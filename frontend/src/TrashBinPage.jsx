@@ -33,7 +33,8 @@ const TrashBinPage = ({ user }) => {
             toast.success("항목이 성공적으로 복구되었습니다.");
             loadTrashItems();
         } catch (error) {
-            toast.error("복구 중 오류가 발생했습니다.");
+            const msg = error.response?.data?.message || error.response?.data?.error || "복구 중 오류가 발생했습니다.";
+            toast.error(`복구 실패: ${msg}`);
         }
     };
 
@@ -45,7 +46,8 @@ const TrashBinPage = ({ user }) => {
             toast.success("항목이 영구 삭제되었습니다.");
             loadTrashItems();
         } catch (error) {
-            toast.error("영구 삭제 중 오류가 발생했습니다.");
+            const msg = error.response?.data?.message || error.response?.data?.error || "영구 삭제 중 오류가 발생했습니다.";
+            toast.error(`영구 삭제 실패: ${msg}`);
         }
     };
 

@@ -130,6 +130,15 @@ public class DataManagementService {
         log.info("[TRASH] Restoring {} ID: {}", type, id);
         switch (type.toUpperCase()) {
             case "PRODUCT":
+                com.example.ims.entity.Product deletedProduct = productRepository.findProductIncludingDeleted(id).orElseThrow(() -> new IllegalArgumentException("복구할 제품을 찾을 수 없습니다. (ID: " + id + ")"));
+                if (deletedProduct.getItemCode() != null) {
+                    boolean activeExists = productRepository.findByItemCode(deletedProduct.getItemCode())
+                            .filter(p -> !p.getId().equals(id) && p.isActive() && !p.isDeleted())
+                            .isPresent();
+                    if (activeExists) {
+                        throw new IllegalStateException("동일한 품목코드(" + deletedProduct.getItemCode() + ")를 가진 활성 제품이 이미 등록되어 있어 복구할 수 없습니다. (409 Conflict)");
+                    }
+                }
                 productRepository.restoreProduct(id);
                 break;
             case "CLAIM":
@@ -139,6 +148,15 @@ public class DataManagementService {
                 auditRepository.restoreAudit(id);
                 break;
             case "MANUFACTURER":
+                com.example.ims.entity.Manufacturer deletedMfr = manufacturerRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("복구할 제조사를 찾을 수 없습니다. (ID: " + id + ")"));
+                if (deletedMfr.getName() != null) {
+                    boolean activeExists = manufacturerRepository.findByName(deletedMfr.getName())
+                            .filter(m -> !m.getId().equals(id) && m.isActive() && !m.isDeleted())
+                            .isPresent();
+                    if (activeExists) {
+                        throw new IllegalStateException("동일한 제조사명(" + deletedMfr.getName() + ")을 가진 활성 제조사가 이미 등록되어 있어 복구할 수 없습니다. (409 Conflict)");
+                    }
+                }
                 manufacturerRepository.restoreManufacturer(id);
                 break;
             case "INBOUND":

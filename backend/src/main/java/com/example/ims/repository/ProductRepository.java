@@ -32,9 +32,28 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     @Query(value = "SELECT * FROM products WHERE is_deleted = true OR active = false ORDER BY updated_at DESC", nativeQuery = true)
     List<Product> findDeletedProducts();
 
+    @Query(value = "SELECT * FROM products WHERE id = :id", nativeQuery = true)
+    java.util.Optional<Product> findProductIncludingDeleted(@Param("id") Long id);
+
     @org.springframework.data.jpa.repository.Modifying
     @Query(value = "UPDATE products SET is_deleted = false, active = true WHERE id = :id", nativeQuery = true)
     void restoreProduct(Long id);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @Query(value = "DELETE FROM product_sales_channels WHERE product_id = :id", nativeQuery = true)
+    void deleteProductSalesChannelsByProductId(@Param("id") Long id);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @Query(value = "DELETE FROM product_components WHERE product_id = :id", nativeQuery = true)
+    void deleteProductComponentsByProductId(@Param("id") Long id);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @Query(value = "DELETE FROM product_ingredients WHERE product_id = :id", nativeQuery = true)
+    void deleteProductIngredientsByProductId(@Param("id") Long id);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @Query(value = "DELETE FROM products WHERE id = :id", nativeQuery = true)
+    void hardDeleteProductById(@Param("id") Long id);
     List<Product> findByManufacturer(String manufacturer);
     List<Product> findTop50ByCreatedAtAfterOrderByCreatedAtDesc(LocalDateTime createdAt);
 

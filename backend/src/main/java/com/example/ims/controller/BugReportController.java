@@ -41,10 +41,10 @@ public class BugReportController {
         if (authentication != null && authentication.isAuthenticated()) {
             String username = authentication.getName();
             if (username != null && !username.trim().isEmpty() && !"anonymousUser".equalsIgnoreCase(username)) {
-                if (targetReport.getReporterUsername() == null || targetReport.getReporterUsername().trim().isEmpty() || "unknown".equalsIgnoreCase(targetReport.getReporterUsername())) {
+                if (targetReport.getReporterUsername() == null || targetReport.getReporterUsername().trim().isEmpty() || "unknown".equalsIgnoreCase(targetReport.getReporterUsername()) || "ANONYMOUS_USER".equalsIgnoreCase(targetReport.getReporterUsername())) {
                     targetReport.setReporterUsername(username);
                 }
-                if (targetReport.getReporterName() == null || targetReport.getReporterName().trim().isEmpty() || "ANONYMOUS_USER".equalsIgnoreCase(targetReport.getReporterName())) {
+                if (targetReport.getReporterName() == null || targetReport.getReporterName().trim().isEmpty() || "ANONYMOUS_USER".equalsIgnoreCase(targetReport.getReporterName()) || "시스템 익명 사용자".equalsIgnoreCase(targetReport.getReporterName())) {
                     userRepository.findByUsername(username).ifPresent(u -> {
                         String company = u.getManufacturer() != null ? u.getManufacturer().getName() : "HQ(본사)";
                         String dept = u.getDepartment() != null ? u.getDepartment() : "품질관리팀";
@@ -52,6 +52,12 @@ public class BugReportController {
                     });
                 }
             }
+        }
+        if (targetReport.getReporterUsername() == null || targetReport.getReporterUsername().trim().isEmpty() || "unknown".equalsIgnoreCase(targetReport.getReporterUsername())) {
+            targetReport.setReporterUsername("ANONYMOUS_USER");
+        }
+        if (targetReport.getReporterName() == null || targetReport.getReporterName().trim().isEmpty()) {
+            targetReport.setReporterName("시스템 익명 사용자");
         }
         return ResponseEntity.ok(bugReportService.submitReport(targetReport));
     }

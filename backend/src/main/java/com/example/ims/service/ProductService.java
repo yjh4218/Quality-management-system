@@ -255,11 +255,16 @@ public class ProductService {
 
         int depth = 0;
         while (currentParent != null && !currentParent.isEmpty() && depth < 20) {
-            if (!visited.add(currentParent.toUpperCase())) {
+            String upperParent = currentParent.toUpperCase();
+            if (upperParent.equalsIgnoreCase(itemCode.trim())) {
                 throw new IllegalArgumentException("상위(모) 품목 간에 순환 참조가 감지되었습니다: " + itemCode + " <-> " + currentParent);
             }
+            if (!visited.add(upperParent)) {
+                log.warn("상위 품목 체인 상에 기존 순환 참조가 감지되었습니다 (품목: {}, 상위: {}). 체인 추적을 중단합니다.", itemCode, currentParent);
+                break;
+            }
             Product parentObj = productRepository.findByItemCode(currentParent).orElse(null);
-            if (parentObj != null && parentObj.getParentItemCode() != null) {
+            if (parentObj != null && parentObj.getParentItemCode() != null && !parentObj.getParentItemCode().trim().isEmpty()) {
                 currentParent = parentObj.getParentItemCode().trim();
             } else {
                 break;
@@ -350,9 +355,12 @@ public class ProductService {
         }
         product.setManufacturerInfo(resolvedMfr);
 
-        // 상위(모) 품목 순환 참조 검증
+        // 상위(모) 품목 순환 참조 검증 (사용자가 전달한 parentItemCode가 자기 자신이거나 순환인지 먼저 엄격 검증)
         if (product.getParentItemCode() != null && !product.getParentItemCode().trim().isEmpty()) {
             validateNoCircularParentReference(product.getItemCode(), product.getParentItemCode());
+        }
+        if (product.isMaster() || product.isParent()) {
+            product.setParentItemCode(null);
         }
 
         // 기획세트 여부 자동 판별 (구성품이 있거나 productType이 기획세트인 경우)
@@ -493,11 +501,16 @@ public class ProductService {
         existingProduct.setProductBarcode(updatedProduct.getProductBarcode());
         existingProduct.setInboxBarcode(updatedProduct.getInboxBarcode());
         existingProduct.setOutboxBarcode(updatedProduct.getOutboxBarcode());
-        // 상위(모) 품목 순환 참조 검증
-        if (updatedProduct.getParentItemCode() != null && !updatedProduct.getParentItemCode().trim().isEmpty()) {
-            validateNoCircularParentReference(existingProduct.getItemCode(), updatedProduct.getParentItemCode());
+        // 상위(모) 품목 순환 참조 검증 (사용자가 전달한 parentItemCode가 자기 자신이거나 순환인지 먼저 엄격 검증)
+        String parentCode = updatedProduct.getParentItemCode();
+        if (parentCode != null && !parentCode.trim().isEmpty()) {
+            validateNoCircularParentReference(existingProduct.getItemCode(), parentCode);
         }
-        existingProduct.setParentItemCode(updatedProduct.getParentItemCode());
+        // 마스터/모품목인 경우 부모 품목코드는 강제로 null 세팅
+        if (updatedProduct.isMaster() || updatedProduct.isParent()) {
+            parentCode = null;
+        }
+        existingProduct.setParentItemCode(parentCode);
         existingProduct.setParent(updatedProduct.isParent());
         existingProduct.setMaster(updatedProduct.isMaster());
         existingProduct.setIngredients(updatedProduct.getIngredients());
@@ -747,7 +760,7 @@ public class ProductService {
         if (!user.getRole().contains("ADMIN")) {
             throw new RuntimeException("완전 삭제 권한이 없습니다. (관리자 전용)");
         }
-        Product product = productRepository.findById(id)
+        Product product = productRepository.findProductIncludingDeleted(id)
                 .orElseThrow(() -> new RuntimeException("Product not found"));
 
         if (specRepository != null && specRepository.existsByProductId(id)) {
@@ -779,7 +792,10 @@ public class ProductService {
                 fileStorageService.deleteFile(path);
         }
 
-        productRepository.delete(product);
+        productRepository.deleteProductSalesChannelsByProductId(id);
+        productRepository.deleteProductComponentsByProductId(id);
+        productRepository.deleteProductIngredientsByProductId(id);
+        productRepository.hardDeleteProductById(id);
         String modifierName = user.getName() + " (" + user.getCompanyName() + ")";
 
         eventPublisher.publishEvent(com.example.ims.event.EntityChangeEvent.builder()

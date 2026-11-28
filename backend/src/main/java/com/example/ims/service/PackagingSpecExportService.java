@@ -1992,14 +1992,14 @@ public class PackagingSpecExportService {
             }
         }
 
-        // 로컬 파일에서 읽지 못한 경우 URL 네트워크 통신으로 Fallback 다운로드 시도
-        if (origImg == null && imgEntity.getImageUrl() != null && imgEntity.getImageUrl().startsWith("http")) {
+        // 로컬 파일에서 읽지 못한 경우(컨테이너 재시작, DB 영구저장소 복구, 원격 URL 등) Fallback 복원 시도
+        if (origImg == null && imgEntity.getImageUrl() != null && !imgEntity.getImageUrl().isBlank()) {
             byte[] remoteBytes = getImageBytesFromFileOrUrl(imgEntity.getImageUrl());
             if (remoteBytes != null && remoteBytes.length > 0) {
                 try {
                     origImg = ImageIO.read(new java.io.ByteArrayInputStream(remoteBytes));
                 } catch (Exception e) {
-                    log.warn("Failed to read image from downloaded bytes: " + imgEntity.getImageUrl(), e);
+                    log.warn("Failed to read image from downloaded/restored bytes: " + imgEntity.getImageUrl(), e);
                 }
             }
         }

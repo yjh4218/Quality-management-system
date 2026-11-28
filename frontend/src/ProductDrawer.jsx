@@ -3015,15 +3015,22 @@ const ProductDrawer = ({ product, onClose, user }) => {
             try {
                 const isSaved = await executeSaveAll(true);
                 if (!isSaved) {
-                    toast.update(toastId, { render: "저장에 실패하여 엑셀 다운로드가 취소되었습니다.", type: "error", isLoading: false, autoClose: 3000 });
+                    const proceed = window.confirm("⚠️ 작성 및 수정 내용 저장에 실패했습니다.\n저장을 건너뛰고 기존 저장된 사양서로 엑셀 다운로드를 계속 진행하시겠습니까?");
+                    if (!proceed) {
+                        toast.update(toastId, { render: "저장 실패로 엑셀 다운로드가 취소되었습니다.", type: "error", isLoading: false, autoClose: 3000 });
+                        setIsDownloadingSpec(false);
+                        return;
+                    }
+                }
+                toast.update(toastId, { render: "📑 포장사양서 엑셀을 생성 중입니다...", type: "info", isLoading: true });
+            } catch (err) {
+                const proceed = window.confirm("⚠️ 저장 중 오류가 발생했습니다.\n저장을 건너뛰고 기존 저장된 사양서로 엑셀 다운로드를 계속 진행하시겠습니까?");
+                if (!proceed) {
+                    toast.update(toastId, { render: "저장 중 오류로 엑셀 다운로드가 취소되었습니다.", type: "error", isLoading: false, autoClose: 3000 });
                     setIsDownloadingSpec(false);
                     return;
                 }
                 toast.update(toastId, { render: "📑 포장사양서 엑셀을 생성 중입니다...", type: "info", isLoading: true });
-            } catch (err) {
-                toast.update(toastId, { render: "저장 중 오류가 발생했습니다.", type: "error", isLoading: false, autoClose: 3000 });
-                setIsDownloadingSpec(false);
-                return;
             }
         } else {
             toastId = toast.loading("⚡ 포장사양서 엑셀을 고속 다운로드 중입니다...");
@@ -3040,7 +3047,20 @@ const ProductDrawer = ({ product, onClose, user }) => {
             link.remove();
             toast.update(toastId, { render: wantSave ? "💾 저장 완료 후 📑 포장사양서 엑셀 다운로드가 완료되었습니다!" : "⚡ 포장사양서 엑셀 다운로드가 완료되었습니다!", type: "success", isLoading: false, autoClose: 3000 });
         } catch (error) {
-            toast.update(toastId, { render: "엑셀 다운로드에 실패했습니다.", type: "error", isLoading: false, autoClose: 3000 });
+            let errorMsg = "엑셀 다운로드에 실패했습니다.";
+            if (error?.response?.data instanceof Blob) {
+                try {
+                    const text = await error.response.data.text();
+                    const json = JSON.parse(text);
+                    if (json.message) errorMsg = json.message;
+                    else if (json.error) errorMsg = json.error;
+                } catch (_) {}
+            } else if (error?.response?.data?.message) {
+                errorMsg = error.response.data.message;
+            } else if (error?.message) {
+                errorMsg = error.message;
+            }
+            toast.update(toastId, { render: errorMsg, type: "error", isLoading: false, autoClose: 3000 });
             console.error(error);
         } finally {
             setIsDownloadingSpec(false);
@@ -3105,15 +3125,22 @@ const ProductDrawer = ({ product, onClose, user }) => {
             try {
                 const isSaved = await executeSaveAll(true);
                 if (!isSaved) {
-                    toast.update(toastId, { render: "저장에 실패하여 PDF 다운로드가 취소되었습니다.", type: "error", isLoading: false, autoClose: 3000 });
+                    const proceed = window.confirm("⚠️ 작성 및 수정 내용 저장에 실패했습니다.\n저장을 건너뛰고 기존 저장된 사양서로 PDF 다운로드를 계속 진행하시겠습니까?");
+                    if (!proceed) {
+                        toast.update(toastId, { render: "저장 실패로 PDF 다운로드가 취소되었습니다.", type: "error", isLoading: false, autoClose: 3000 });
+                        setIsDownloadingSpec(false);
+                        return;
+                    }
+                }
+                toast.update(toastId, { render: "📄 포장사양서 PDF를 생성 중입니다...", type: "info", isLoading: true });
+            } catch (err) {
+                const proceed = window.confirm("⚠️ 저장 중 오류가 발생했습니다.\n저장을 건너뛰고 기존 저장된 사양서로 PDF 다운로드를 계속 진행하시겠습니까?");
+                if (!proceed) {
+                    toast.update(toastId, { render: "저장 중 오류로 PDF 다운로드가 취소되었습니다.", type: "error", isLoading: false, autoClose: 3000 });
                     setIsDownloadingSpec(false);
                     return;
                 }
                 toast.update(toastId, { render: "📄 포장사양서 PDF를 생성 중입니다...", type: "info", isLoading: true });
-            } catch (err) {
-                toast.update(toastId, { render: "저장 중 오류가 발생했습니다.", type: "error", isLoading: false, autoClose: 3000 });
-                setIsDownloadingSpec(false);
-                return;
             }
         } else {
             toastId = toast.loading("⚡ 포장사양서 PDF를 고속 다운로드 중입니다...");
@@ -3130,7 +3157,20 @@ const ProductDrawer = ({ product, onClose, user }) => {
             link.remove();
             toast.update(toastId, { render: wantSave ? "💾 저장 완료 후 📄 포장사양서 PDF 다운로드가 완료되었습니다!" : "⚡ 포장사양서 PDF 다운로드가 완료되었습니다!", type: "success", isLoading: false, autoClose: 3000 });
         } catch (error) {
-            toast.update(toastId, { render: "PDF 다운로드에 실패했습니다.", type: "error", isLoading: false, autoClose: 3000 });
+            let errorMsg = "PDF 다운로드에 실패했습니다.";
+            if (error?.response?.data instanceof Blob) {
+                try {
+                    const text = await error.response.data.text();
+                    const json = JSON.parse(text);
+                    if (json.message) errorMsg = json.message;
+                    else if (json.error) errorMsg = json.error;
+                } catch (_) {}
+            } else if (error?.response?.data?.message) {
+                errorMsg = error.response.data.message;
+            } else if (error?.message) {
+                errorMsg = error.message;
+            }
+            toast.update(toastId, { render: errorMsg, type: "error", isLoading: false, autoClose: 3000 });
             console.error(error);
         } finally {
             setIsDownloadingSpec(false);

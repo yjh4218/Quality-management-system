@@ -996,7 +996,11 @@ public class SystemInitializationService {
                     "recycle_grade = COALESCE(recycle_grade, '우수'), " +
                     "recycle_eval_no = COALESCE(recycle_eval_no, '2026-RE-009'), " +
                     "recycle_material = COALESCE(recycle_material, 'PP/LDPE'), " +
-                    "parent_item_code = COALESCE(parent_item_code, 'PARENT-001'), " +
+                    "parent_item_code = CASE " +
+                    "  WHEN item_code IN ('PARENT-001', 'KOLMAR-MASTER-001') OR is_parent = true OR is_master = true THEN NULL " +
+                    "  WHEN parent_item_code = item_code THEN NULL " +
+                    "  ELSE COALESCE(parent_item_code, 'PARENT-001') " +
+                    "END, " +
                     "inbox_quantity = COALESCE(inbox_quantity, 10), " +
                     "inbox_width = COALESCE(inbox_width, 250), " +
                     "inbox_length = COALESCE(inbox_length, 350), " +
@@ -1012,7 +1016,8 @@ public class SystemInitializationService {
                     "pallet_length = COALESCE(pallet_length, 1100), " +
                     "pallet_height = COALESCE(pallet_height, 1200)"
                 );
-                log.info(">>>> [SYSTEM INIT] Repaired/Filled dummy data for empty product fields.");
+                jdbcTemplate.update("UPDATE products SET parent_item_code = NULL WHERE item_code = parent_item_code OR item_code IN ('PARENT-001', 'KOLMAR-MASTER-001') OR is_parent = true OR is_master = true");
+                log.info(">>>> [SYSTEM INIT] Repaired/Filled dummy data for empty product fields and cleaned circular parent references.");
             } catch (Exception e) {
                 log.warn(">>>> [SYSTEM INIT] Could not fill empty product fields: {}", e.getMessage());
             }

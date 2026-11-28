@@ -32,9 +32,17 @@ public class DataManagementController {
         try {
             dataManagementService.restoreItem(type, id);
             return ResponseEntity.ok(Map.of("message", "항목이 성공적으로 복구되었습니다."));
+        } catch (IllegalStateException e) {
+            log.warn("[TRASH] Restoration conflict: {}", e.getMessage());
+            return ResponseEntity.status(org.springframework.http.HttpStatus.CONFLICT)
+                    .body(Map.of("error", "Conflict", "message", e.getMessage()));
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            log.warn("[TRASH] Restoration data integrity conflict: {}", e.getMessage());
+            return ResponseEntity.status(org.springframework.http.HttpStatus.CONFLICT)
+                    .body(Map.of("error", "DataIntegrityViolation", "message", "유니크 제약조건 충돌로 인해 복구할 수 없습니다: " + e.getMessage()));
         } catch (Exception e) {
             log.error("[TRASH] Restoration failed: {}", e.getMessage());
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage(), "message", e.getMessage()));
         }
     }
 
