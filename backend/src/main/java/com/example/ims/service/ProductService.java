@@ -59,7 +59,7 @@ public class ProductService {
             log.info("Starting automatic initialization of shelf life for existing products...");
             List<Product> products = productRepository.findAll();
             java.util.Random random = new java.util.Random();
-            int[] options = {24, 30, 36};
+            int[] options = { 24, 30, 36 };
             int updatedCount = 0;
             for (Product p : products) {
                 boolean changed = false;
@@ -83,39 +83,55 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true)
-    public org.springframework.data.domain.Page<com.example.ims.dto.ProductSummaryRecord> getProductsPaginated(String username, int page, int size) {
-        org.springframework.data.domain.Pageable pageable = org.springframework.data.domain.PageRequest.of(page, size, org.springframework.data.domain.Sort.by("createdAt").descending());
+    public org.springframework.data.domain.Page<com.example.ims.dto.ProductSummaryRecord> getProductsPaginated(
+            String username, int page, int size) {
+        org.springframework.data.domain.Pageable pageable = org.springframework.data.domain.PageRequest.of(page, size,
+                org.springframework.data.domain.Sort.by("createdAt").descending());
 
         String companyFilter = null;
+        boolean isManufacturerUser = false;
         if (username != null && !username.trim().isEmpty() && !username.equalsIgnoreCase("anonymousUser")) {
-            org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+            org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder
+                    .getContext().getAuthentication();
             boolean isManufacturerRole = auth != null && auth.getAuthorities().stream()
                     .anyMatch(a -> a.getAuthority().equals("ROLE_MANUFACTURER"));
             if (isManufacturerRole) {
                 User user = userRepository.findByUsername(username).orElse(null);
-                if (user != null && (user.getRole().contains("ROLE_MANUFACTURER") || "제조사".equals(user.getDepartment()))) {
-                    companyFilter = user.getCompanyName();
+                if (user != null
+                        && (user.getRole().contains("ROLE_MANUFACTURER") || "제조사".equals(user.getDepartment()))) {
+                    isManufacturerUser = true;
+                    if (user.getManufacturer() != null && user.getManufacturer().getName() != null) {
+                        companyFilter = user.getManufacturer().getName().trim();
+                    } else if (user.getCompanyName() != null) {
+                        companyFilter = user.getCompanyName().trim();
+                    }
                 }
             }
         }
 
-        if (companyFilter != null && !companyFilter.trim().isEmpty()) {
-            return productRepository.findActiveProductsSummaryByManufacturer(companyFilter.trim(), pageable);
+        if (isManufacturerUser) {
+            if (companyFilter != null && !companyFilter.isEmpty()) {
+                return productRepository.findActiveProductsSummaryByManufacturer(companyFilter, pageable);
+            }
+            return new org.springframework.data.domain.PageImpl<>(java.util.Collections.emptyList(), pageable, 0);
         }
 
         // [최적화] COALESCE와 서브쿼리가 없는 순수 인덱스 스캔 페이징 쿼리 실행
         return productRepository.findActiveProductsSummary(pageable);
     }
-    
+
     @Transactional(readOnly = true)
     public List<Product> getProducts(String username) {
         if (username != null && !username.trim().isEmpty()) {
             User user = userRepository.findByUsername(username).orElse(null);
             if (user != null && (user.getRole().contains("ROLE_MANUFACTURER") || "제조사".equals(user.getDepartment()))) {
-                String companyName = user.getCompanyName();
-                if (companyName != null && !companyName.trim().isEmpty()) {
+                String companyName = (user.getManufacturer() != null && user.getManufacturer().getName() != null)
+                        ? user.getManufacturer().getName().trim()
+                        : (user.getCompanyName() != null ? user.getCompanyName().trim() : null);
+                if (companyName != null && !companyName.isEmpty()) {
                     return productRepository.findByActiveTrueAndManufacturer(companyName);
                 }
+                return java.util.Collections.emptyList();
             }
         }
         return productRepository.findByActiveTrue();
@@ -131,7 +147,8 @@ public class ProductService {
      */
     @Transactional(readOnly = true)
     public java.util.Optional<Product> getProductById(Long id, String username) {
-        if (id == null) return java.util.Optional.empty();
+        if (id == null)
+            return java.util.Optional.empty();
 
         // 1. 인메모리 Caffeine 캐시 확인
         org.springframework.cache.Cache cache = cacheManager != null ? cacheManager.getCache("product_detail") : null;
@@ -139,18 +156,26 @@ public class ProductService {
 
         if (product == null) {
             product = productRepository.findDetailedById(id).orElse(null);
-            if (product == null) return java.util.Optional.empty();
+            if (product == null)
+                return java.util.Optional.empty();
 
             // [FIX] LAZY 단일 엔티티 강제 초기화
-            if (product.getBrand() != null) org.hibernate.Hibernate.initialize(product.getBrand());
-            if (product.getManufacturerInfo() != null) org.hibernate.Hibernate.initialize(product.getManufacturerInfo());
+            if (product.getBrand() != null)
+                org.hibernate.Hibernate.initialize(product.getBrand());
+            if (product.getManufacturerInfo() != null)
+                org.hibernate.Hibernate.initialize(product.getManufacturerInfo());
 
             // [FIX] LAZY 컬렉션 강제 초기화 - JSON 직렬화 시 세션 종료로 인한 LazyInitializationException 방지
-            if (product.getImagePaths() != null) product.getImagePaths().size();
-            if (product.getProductIngredients() != null) product.getProductIngredients().size();
-            if (product.getChannels() != null) product.getChannels().size();
-            if (product.getComponents() != null) product.getComponents().size();
-            if (product.getPackagingCertificates() != null) product.getPackagingCertificates().size();
+            if (product.getImagePaths() != null)
+                product.getImagePaths().size();
+            if (product.getProductIngredients() != null)
+                product.getProductIngredients().size();
+            if (product.getChannels() != null)
+                product.getChannels().size();
+            if (product.getComponents() != null)
+                product.getComponents().size();
+            if (product.getPackagingCertificates() != null)
+                product.getPackagingCertificates().size();
 
             if (cache != null) {
                 cache.put(id, product);
@@ -159,20 +184,33 @@ public class ProductService {
 
         // 2. 제조사 권한 보안 검증 (ROLE_MANUFACTURER 인 경우에만 User 조회)
         if (username != null && !username.trim().isEmpty() && !username.equalsIgnoreCase("anonymousUser")) {
-            org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+            org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder
+                    .getContext().getAuthentication();
             boolean isManufacturerRole = auth != null && auth.getAuthorities().stream()
                     .anyMatch(a -> a.getAuthority().equals("ROLE_MANUFACTURER"));
             if (isManufacturerRole) {
                 User user = userRepository.findByUsername(username).orElse(null);
                 if (user != null) {
-                    String userCompany = user.getCompanyName() != null ? user.getCompanyName().trim() : "";
-                    String productCompany = (product.getManufacturerInfo() != null && product.getManufacturerInfo().getName() != null) 
-                            ? product.getManufacturerInfo().getName().trim() : "";
+                    boolean isMfr = (user.getRole() != null && user.getRole().contains("ROLE_MANUFACTURER"))
+                            || "제조사".equalsIgnoreCase(user.getDepartment());
+                    if (isMfr) {
+                        String userCompany = (user.getManufacturer() != null
+                                && user.getManufacturer().getName() != null)
+                                        ? user.getManufacturer().getName().trim()
+                                        : (user.getCompanyName() != null ? user.getCompanyName().trim() : "");
+                        String productCompany = (product.getManufacturerInfo() != null
+                                && product.getManufacturerInfo().getName() != null)
+                                        ? product.getManufacturerInfo().getName().trim()
+                                        : (product.getManufacturer() != null ? product.getManufacturer().trim() : "");
 
-                    boolean isMfr = (user.getRole() != null && user.getRole().contains("ROLE_MANUFACTURER")) || "제조사".equalsIgnoreCase(user.getDepartment());
-                    if (isMfr && !userCompany.isEmpty() && !productCompany.isEmpty() && !userCompany.contains(productCompany) && !productCompany.contains(userCompany)) {
-                        log.warn(">>>> [SECURITY] Manufacturer {} attempted to access product {} owned by {}", userCompany, product.getItemCode(), productCompany);
-                        return java.util.Optional.empty();
+                        if (userCompany.isEmpty() || productCompany.isEmpty()
+                                || (!userCompany.equalsIgnoreCase(productCompany)
+                                        && !userCompany.contains(productCompany)
+                                        && !productCompany.contains(userCompany))) {
+                            log.warn(">>>> [SECURITY] Manufacturer {} attempted to access product {} owned by {}",
+                                    userCompany, product.getItemCode(), productCompany);
+                            return java.util.Optional.empty();
+                        }
                     }
                 }
             }
@@ -180,7 +218,7 @@ public class ProductService {
 
         return java.util.Optional.of(product);
     }
-    
+
     /**
      * Check if a given item code already exists in the database.
      * 전달된 품목코드가 이미 등록되어 있는지(중복 여부) 확인합니다.
@@ -191,15 +229,16 @@ public class ProductService {
     public Boolean checkItemCodeDuplicate(String itemCode) {
         return productRepository.existsByItemCode(itemCode);
     }
-    
+
     /**
-     * Register a new Product in the database. Checks user authorization, validates Brand/Manufacturer,
+     * Register a new Product in the database. Checks user authorization, validates
+     * Brand/Manufacturer,
      * checks for component SKU duplication, and logs the creation event.
      * 
      * 신규 제품을 시스템에 등록합니다. 사용자 권한(관리자, 품질팀 유무)을 검증하고, 브랜드 및 제조사 존재 여부를 확인하며,
      * 구성품(Component)의 품목코드가 기존 시스템 코드와 충돌하지 않는지 검사한 후 최종 저장 및 이력을 남깁니다.
      * 
-     * @param product New product entity data (신규 등록할 제품 객체 데이터)
+     * @param product  New product entity data (신규 등록할 제품 객체 데이터)
      * @param username The ID of the user requesting creation (요청자 아이디)
      * @return The saved Product entity (저장 완료된 제품 객체)
      */
@@ -230,7 +269,7 @@ public class ProductService {
     }
 
     @Transactional
-    @org.springframework.cache.annotation.CacheEvict(value = {"dashboard", "dashboard_stats"}, allEntries = true)
+    @org.springframework.cache.annotation.CacheEvict(value = { "dashboard", "dashboard_stats" }, allEntries = true)
     public Product createProduct(Product product, String username) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
@@ -247,7 +286,8 @@ public class ProductService {
         }
 
         // 유통 채널 영속성 엔티티 룩업 (캐시 우선 룩업으로 루프 내 N+1 쿼리 제거)
-        java.util.List<com.example.ims.entity.SalesChannel> persistentChannels = resolvePersistentChannels(product.getChannels());
+        java.util.List<com.example.ims.entity.SalesChannel> persistentChannels = resolvePersistentChannels(
+                product.getChannels());
         if (persistentChannels.isEmpty()) {
             throw new IllegalArgumentException("선택하신 유통 채널 정보가 유효하지 않습니다.");
         }
@@ -255,13 +295,14 @@ public class ProductService {
 
         // 선택된 채널 정보를 기반으로 제품명 뒤에 _채널코드 접미사 자동 반영
         formatProductNameWithChannel(product);
-        
+
         // Handle Brand verification (하드코딩 제거 및 필수값 검증 적용)
         Brand resolvedBrand = null;
         if (product.getBrand() != null && product.getBrand().getId() != null) {
             resolvedBrand = brandRepository.findById(product.getBrand().getId()).orElse(null);
         }
-        if (resolvedBrand == null && product.getBrand() != null && product.getBrand().getName() != null && !product.getBrand().getName().trim().isEmpty()) {
+        if (resolvedBrand == null && product.getBrand() != null && product.getBrand().getName() != null
+                && !product.getBrand().getName().trim().isEmpty()) {
             resolvedBrand = brandRepository.findByName(product.getBrand().getName().trim()).orElse(null);
         }
         if (resolvedBrand == null) {
@@ -280,8 +321,11 @@ public class ProductService {
         if (product.getManufacturerInfo() != null && product.getManufacturerInfo().getId() != null) {
             resolvedMfr = manufacturerRepository.findById(product.getManufacturerInfo().getId()).orElse(null);
         }
-        if (resolvedMfr == null && product.getManufacturerInfo() != null && product.getManufacturerInfo().getName() != null && !product.getManufacturerInfo().getName().trim().isEmpty()) {
-            resolvedMfr = manufacturerRepository.findByName(product.getManufacturerInfo().getName().trim()).orElse(null);
+        if (resolvedMfr == null && product.getManufacturerInfo() != null
+                && product.getManufacturerInfo().getName() != null
+                && !product.getManufacturerInfo().getName().trim().isEmpty()) {
+            resolvedMfr = manufacturerRepository.findByName(product.getManufacturerInfo().getName().trim())
+                    .orElse(null);
         }
         if (resolvedMfr == null && product.getComponents() != null && !product.getComponents().isEmpty()) {
             // 구성품이 있는 기획세트인 경우 첫 번째 구성품의 등록 제조사 룩업 시도
@@ -290,7 +334,8 @@ public class ProductService {
                     resolvedMfr = productRepository.findByItemCode(pc.getItemCode())
                             .map(Product::getManufacturerInfo)
                             .orElse(null);
-                    if (resolvedMfr != null) break;
+                    if (resolvedMfr != null)
+                        break;
                 }
             }
         }
@@ -311,20 +356,21 @@ public class ProductService {
         }
 
         // 기획세트 여부 자동 판별 (구성품이 있거나 productType이 기획세트인 경우)
-        if (product.getProductType() == ProductType.SET || (product.getComponents() != null && !product.getComponents().isEmpty())) {
+        if (product.getProductType() == ProductType.SET
+                || (product.getComponents() != null && !product.getComponents().isEmpty())) {
             product.setPlanningSet(true);
             product.setParent(true);
             if (product.getProductType() == null) {
                 product.setProductType(ProductType.SET);
             }
         }
-        
+
         if (product.getProductIngredients() != null) {
             product.getProductIngredients().forEach(ing -> ing.setProduct(product));
             // [고도화] 성분 요약 캐시 생성 (대규모 조회 성능 최적화)
             product.setIngredients(generateIngredientsSummary(product.getProductIngredients()));
         }
-            
+
         Product saved = productRepository.save(product);
 
         // [고도화] 신규제품 등록 시 자동으로 신제품 생산감리(사진감리) 연계 (자동으로 DB에 생성)
@@ -338,7 +384,7 @@ public class ProductService {
 
         String company = user.getCompanyName() != null ? user.getCompanyName() : "시스템";
         String modifierName = user.getName() + " (" + company + ")";
-        
+
         eventPublisher.publishEvent(com.example.ims.event.EntityChangeEvent.builder()
                 .entityType("PRODUCT")
                 .entityId(saved.getId())
@@ -347,24 +393,26 @@ public class ProductService {
                 .description("\uC2E0\uCD5C \uC81C\uD488 \uB4F1\uB85D: " + saved.getProductName())
                 .newEntity(saved)
                 .build());
-        
+
         return saved;
     }
 
     /**
-     * Update an existing Product. Verifies permissions, logs all changed fields for audit purposes, 
+     * Update an existing Product. Verifies permissions, logs all changed fields for
+     * audit purposes,
      * and maps new values over existing record.
      * 
      * 기존 제품 정보를 수정합니다. 권한 검사를 수행하고, 어딧 로깅(Audit Log)과 상세 이력(History) 테이블에
      * 변경 전/후 데이터를 비교하여 남긴 뒤 최종적으로 필드를 업데이트합니다.
      * 
-     * @param id The ID of the Product to update (수정할 제품의 데이터베이스 ID)
+     * @param id             The ID of the Product to update (수정할 제품의 데이터베이스 ID)
      * @param updatedProduct The new product data (업데이트할 새 데이터가 담긴 객체)
-     * @param username The ID of the user requesting the update (요청자 아이디)
+     * @param username       The ID of the user requesting the update (요청자 아이디)
      * @return The updated Product entity (수정이 반영된 제품 객체)
      */
     @Transactional
-    @org.springframework.cache.annotation.CacheEvict(value = {"dashboard", "dashboard_stats", "product_detail"}, allEntries = true)
+    @org.springframework.cache.annotation.CacheEvict(value = { "dashboard", "dashboard_stats",
+            "product_detail" }, allEntries = true)
     public Product updateProduct(Long id, Product updatedProduct, String username) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
@@ -377,13 +425,16 @@ public class ProductService {
 
         Product existingProduct = productRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Product not found"));
-        
+
         // 1. Fetch all master data FIRST to avoid mid-transaction flushes
         com.example.ims.entity.Manufacturer manufacturerInfo = null;
         if (updatedProduct.getManufacturerInfo() != null && updatedProduct.getManufacturerInfo().getId() != null) {
-            manufacturerInfo = manufacturerRepository.findById(updatedProduct.getManufacturerInfo().getId()).orElse(null);
+            manufacturerInfo = manufacturerRepository.findById(updatedProduct.getManufacturerInfo().getId())
+                    .orElse(null);
         }
-        if (manufacturerInfo == null && updatedProduct.getManufacturerInfo() != null && updatedProduct.getManufacturerInfo().getName() != null && !updatedProduct.getManufacturerInfo().getName().trim().isEmpty()) {
+        if (manufacturerInfo == null && updatedProduct.getManufacturerInfo() != null
+                && updatedProduct.getManufacturerInfo().getName() != null
+                && !updatedProduct.getManufacturerInfo().getName().trim().isEmpty()) {
             String mfrName = updatedProduct.getManufacturerInfo().getName().trim();
             manufacturerInfo = manufacturerRepository.findByName(mfrName).orElse(null);
         }
@@ -396,13 +447,14 @@ public class ProductService {
 
         // 2. Capture safe snapshot BEFORE modification
         String oldJson = captureJson(existingProduct);
-        
+
         String company = user.getCompanyName() != null ? user.getCompanyName() : "시스템";
         String modifierName = user.getName() + " (" + company + ")";
-        
+
         // 채널 정보 검증 및 _채널코드 자동 반영 (캐시 우선 룩업으로 N+1 쿼리 제거)
         if (updatedProduct.getChannels() != null && !updatedProduct.getChannels().isEmpty()) {
-            java.util.List<com.example.ims.entity.SalesChannel> persistentChannels = resolvePersistentChannels(updatedProduct.getChannels());
+            java.util.List<com.example.ims.entity.SalesChannel> persistentChannels = resolvePersistentChannels(
+                    updatedProduct.getChannels());
             if (persistentChannels.isEmpty()) {
                 throw new IllegalArgumentException("선택하신 유통 채널 정보가 유효하지 않습니다.");
             }
@@ -480,41 +532,49 @@ public class ProductService {
         if (existingProduct.getImagePaths() == null) {
             existingProduct.setImagePaths(new java.util.ArrayList<>());
         }
-        
+
         // [수정] 이미지 리스트 변경 시 삭제된 파일 처리
         java.util.List<String> oldImages = new java.util.ArrayList<>(existingProduct.getImagePaths());
-        java.util.List<String> newImages = updatedProduct.getImagePaths() != null ? updatedProduct.getImagePaths() : new java.util.ArrayList<>();
-        
+        java.util.List<String> newImages = updatedProduct.getImagePaths() != null ? updatedProduct.getImagePaths()
+                : new java.util.ArrayList<>();
+
         for (String oldImg : oldImages) {
             if (!newImages.contains(oldImg)) {
                 fileStorageService.deleteFile(oldImg);
             }
         }
-        
+
         existingProduct.getImagePaths().clear();
         existingProduct.getImagePaths().addAll(newImages);
-        
+
         // 대표 이미지 경로 교체 시 삭제
-        if (updatedProduct.getImagePath() != null && !Objects.equals(existingProduct.getImagePath(), updatedProduct.getImagePath())) {
-            if (existingProduct.getImagePath() != null) fileStorageService.deleteFile(existingProduct.getImagePath());
+        if (updatedProduct.getImagePath() != null
+                && !Objects.equals(existingProduct.getImagePath(), updatedProduct.getImagePath())) {
+            if (existingProduct.getImagePath() != null)
+                fileStorageService.deleteFile(existingProduct.getImagePath());
             existingProduct.setImagePath(updatedProduct.getImagePath());
-        }
-        else if (existingProduct.getImagePaths() != null && !existingProduct.getImagePaths().isEmpty())
+        } else if (existingProduct.getImagePaths() != null && !existingProduct.getImagePaths().isEmpty())
             existingProduct.setImagePath(existingProduct.getImagePaths().get(0));
         else
             existingProduct.setImagePath(null);
 
         // 인증서 파일 교체 시 삭제
-        if (updatedProduct.getCertStandard() != null && !Objects.equals(existingProduct.getCertStandard(), updatedProduct.getCertStandard())) {
-            if (existingProduct.getCertStandard() != null) fileStorageService.deleteFile(existingProduct.getCertStandard());
+        if (updatedProduct.getCertStandard() != null
+                && !Objects.equals(existingProduct.getCertStandard(), updatedProduct.getCertStandard())) {
+            if (existingProduct.getCertStandard() != null)
+                fileStorageService.deleteFile(existingProduct.getCertStandard());
             existingProduct.setCertStandard(updatedProduct.getCertStandard());
         }
-        if (updatedProduct.getCertMsds() != null && !Objects.equals(existingProduct.getCertMsds(), updatedProduct.getCertMsds())) {
-            if (existingProduct.getCertMsds() != null) fileStorageService.deleteFile(existingProduct.getCertMsds());
+        if (updatedProduct.getCertMsds() != null
+                && !Objects.equals(existingProduct.getCertMsds(), updatedProduct.getCertMsds())) {
+            if (existingProduct.getCertMsds() != null)
+                fileStorageService.deleteFile(existingProduct.getCertMsds());
             existingProduct.setCertMsds(updatedProduct.getCertMsds());
         }
-        if (updatedProduct.getCertFunction() != null && !Objects.equals(existingProduct.getCertFunction(), updatedProduct.getCertFunction())) {
-            if (existingProduct.getCertFunction() != null) fileStorageService.deleteFile(existingProduct.getCertFunction());
+        if (updatedProduct.getCertFunction() != null
+                && !Objects.equals(existingProduct.getCertFunction(), updatedProduct.getCertFunction())) {
+            if (existingProduct.getCertFunction() != null)
+                fileStorageService.deleteFile(existingProduct.getCertFunction());
             existingProduct.setCertFunction(updatedProduct.getCertFunction());
         }
         if (updatedProduct.getCertExpiry() != null)
@@ -538,7 +598,9 @@ public class ProductService {
         if (existingProduct.getPackagingCertificates() != null) {
             // [수정] 포장재 인증서 교체 시 삭제
             java.util.List<String> oldCerts = new java.util.ArrayList<>(existingProduct.getPackagingCertificates());
-            java.util.List<String> newCerts = updatedProduct.getPackagingCertificates() != null ? updatedProduct.getPackagingCertificates() : new java.util.ArrayList<>();
+            java.util.List<String> newCerts = updatedProduct.getPackagingCertificates() != null
+                    ? updatedProduct.getPackagingCertificates()
+                    : new java.util.ArrayList<>();
             for (String oldCert : oldCerts) {
                 if (!newCerts.contains(oldCert)) {
                     fileStorageService.deleteFile(oldCert);
@@ -553,15 +615,21 @@ public class ProductService {
         }
 
         Product saved = productRepository.saveAndFlush(existingProduct);
-        
+
         // [FIX] LAZY 단일 엔티티 및 컬렉션 강제 초기화 - JSON 직렬화 시 세션 종료로 인한 channels/brand 증발 방지
-        if (saved.getBrand() != null) org.hibernate.Hibernate.initialize(saved.getBrand());
-        if (saved.getManufacturerInfo() != null) org.hibernate.Hibernate.initialize(saved.getManufacturerInfo());
-        if (saved.getChannels() != null) saved.getChannels().size();
-        if (saved.getImagePaths() != null) saved.getImagePaths().size();
-        if (saved.getComponents() != null) saved.getComponents().size();
-        if (saved.getPackagingCertificates() != null) saved.getPackagingCertificates().size();
-        
+        if (saved.getBrand() != null)
+            org.hibernate.Hibernate.initialize(saved.getBrand());
+        if (saved.getManufacturerInfo() != null)
+            org.hibernate.Hibernate.initialize(saved.getManufacturerInfo());
+        if (saved.getChannels() != null)
+            saved.getChannels().size();
+        if (saved.getImagePaths() != null)
+            saved.getImagePaths().size();
+        if (saved.getComponents() != null)
+            saved.getComponents().size();
+        if (saved.getPackagingCertificates() != null)
+            saved.getPackagingCertificates().size();
+
         // Capture safe snapshot AFTER modification
         String newJson = captureJson(saved);
 
@@ -575,21 +643,24 @@ public class ProductService {
                 .newEntity(newJson) // Send safe snapshot string
                 .build());
 
-        // Note: Detailed field tracking (logChanges) is suppressed or needs DTO-based refactor
+        // Note: Detailed field tracking (logChanges) is suppressed or needs DTO-based
+        // refactor
         // For now, we rely on the EntityChangeEvent + AuditLogService
-        
+
         return saved;
     }
 
     /**
-     * Soft delete a product. Instead of removing from DB, it sets active flag to false.
+     * Soft delete a product. Instead of removing from DB, it sets active flag to
+     * false.
      * 제품을 비활성화(Soft Delete) 처리합니다. 실제 데이터는 삭제되지 않고 목록에서만 보이지 않게 됩니다.
      * 
-     * @param id The ID of the Product to delete
+     * @param id       The ID of the Product to delete
      * @param username The user performing the action
      */
     @Transactional
-    @org.springframework.cache.annotation.CacheEvict(value = {"dashboard", "dashboard_stats", "product_detail"}, allEntries = true)
+    @org.springframework.cache.annotation.CacheEvict(value = { "dashboard", "dashboard_stats",
+            "product_detail" }, allEntries = true)
     public void deleteProduct(Long id, String username) {
         User user = userRepository.findByUsername(username).orElseThrow();
         String company = user.getCompanyName() != null ? user.getCompanyName() : "시스템";
@@ -602,14 +673,14 @@ public class ProductService {
         product.setDeletedAt(LocalDateTime.now());
         Product saved = productRepository.save(product);
         String newJson = captureJson(saved);
-        
+
         // Cascade soft delete to ProductionAudit
         productionAuditRepository.findByItemCode(product.getItemCode()).ifPresent(audit -> {
             audit.setIsDeleted(true);
             audit.setDeletedAt(LocalDateTime.now());
             productionAuditRepository.save(audit);
         });
-        
+
         eventPublisher.publishEvent(com.example.ims.event.EntityChangeEvent.builder()
                 .entityType("PRODUCT")
                 .entityId(id)
@@ -625,11 +696,12 @@ public class ProductService {
      * Restore a soft-deleted product back to active status.
      * 비활성화 된 제품을 다시 활성 상태로 복구(Restore)합니다.
      * 
-     * @param id The ID of the Product to restore
+     * @param id       The ID of the Product to restore
      * @param username The user performing the restoration
      */
     @Transactional
-    @org.springframework.cache.annotation.CacheEvict(value = {"dashboard", "dashboard_stats", "product_detail"}, allEntries = true)
+    @org.springframework.cache.annotation.CacheEvict(value = { "dashboard", "dashboard_stats",
+            "product_detail" }, allEntries = true)
     public void restoreProduct(Long id, String username) {
         User user = userRepository.findByUsername(username).orElseThrow();
         String company = user.getCompanyName() != null ? user.getCompanyName() : "시스템";
@@ -642,12 +714,12 @@ public class ProductService {
         product.setDeletedAt(null);
         Product saved = productRepository.save(product);
         String newJson = captureJson(saved);
-        
+
         // Cascade restore to ProductionAudit
         productionAuditRepository.findDeletedAuditsByItemCode(product.getItemCode()).forEach(audit -> {
             productionAuditRepository.restoreAudit(audit.getId());
         });
-        
+
         eventPublisher.publishEvent(com.example.ims.event.EntityChangeEvent.builder()
                 .entityType("PRODUCT")
                 .entityId(id)
@@ -663,11 +735,12 @@ public class ProductService {
      * Permanently delete a product from the database (Hard Delete).
      * ADMIN 권한 확인 후, 데이터베이스에서 제품을 영구적으로 삭제(Hard Delete)합니다.
      * 
-     * @param id The ID of the Product to be completely removed
+     * @param id       The ID of the Product to be completely removed
      * @param username The admin user performing the hard delete
      */
     @Transactional
-    @org.springframework.cache.annotation.CacheEvict(value = {"dashboard", "dashboard_stats", "product_detail"}, allEntries = true)
+    @org.springframework.cache.annotation.CacheEvict(value = { "dashboard", "dashboard_stats",
+            "product_detail" }, allEntries = true)
     public void hardDeleteProduct(Long id, String username) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
@@ -678,29 +751,37 @@ public class ProductService {
                 .orElseThrow(() -> new RuntimeException("Product not found"));
 
         if (specRepository != null && specRepository.existsByProductId(id)) {
-            throw new org.springframework.dao.DataIntegrityViolationException("해당 제품을 참조하는 포장규격서(PackagingSpecification)가 존재하여 완전히 삭제할 수 없습니다.");
+            throw new org.springframework.dao.DataIntegrityViolationException(
+                    "해당 제품을 참조하는 포장규격서(PackagingSpecification)가 존재하여 완전히 삭제할 수 없습니다.");
         }
 
         // Cascade hard delete to ProductionAudit
-        productionAuditRepository.findDeletedAuditsByItemCode(product.getItemCode()).forEach(audit -> productionAuditRepository.delete(audit));
+        productionAuditRepository.findDeletedAuditsByItemCode(product.getItemCode())
+                .forEach(audit -> productionAuditRepository.delete(audit));
         productionAuditRepository.findByItemCode(product.getItemCode())
                 .ifPresent(audit -> productionAuditRepository.delete(audit));
 
         // [추가] 영구 삭제 시 연결된 모든 파일 물리적 삭제
-        if (product.getImagePath() != null) fileStorageService.deleteFile(product.getImagePath());
+        if (product.getImagePath() != null)
+            fileStorageService.deleteFile(product.getImagePath());
         if (product.getImagePaths() != null) {
-            for (String path : product.getImagePaths()) fileStorageService.deleteFile(path);
+            for (String path : product.getImagePaths())
+                fileStorageService.deleteFile(path);
         }
-        if (product.getCertStandard() != null) fileStorageService.deleteFile(product.getCertStandard());
-        if (product.getCertMsds() != null) fileStorageService.deleteFile(product.getCertMsds());
-        if (product.getCertFunction() != null) fileStorageService.deleteFile(product.getCertFunction());
+        if (product.getCertStandard() != null)
+            fileStorageService.deleteFile(product.getCertStandard());
+        if (product.getCertMsds() != null)
+            fileStorageService.deleteFile(product.getCertMsds());
+        if (product.getCertFunction() != null)
+            fileStorageService.deleteFile(product.getCertFunction());
         if (product.getPackagingCertificates() != null) {
-            for (String path : product.getPackagingCertificates()) fileStorageService.deleteFile(path);
+            for (String path : product.getPackagingCertificates())
+                fileStorageService.deleteFile(path);
         }
 
         productRepository.delete(product);
         String modifierName = user.getName() + " (" + user.getCompanyName() + ")";
-        
+
         eventPublisher.publishEvent(com.example.ims.event.EntityChangeEvent.builder()
                 .entityType("PRODUCT")
                 .entityId(id)
@@ -713,38 +794,46 @@ public class ProductService {
     }
 
     /**
-     * Compare old and new product objects and log only the fields that were modified.
+     * Compare old and new product objects and log only the fields that were
+     * modified.
      * 기존 객체와 신규 객체를 속성별로 비교하여, 변경사항이 있는 항목만 ProductHistory에 기록합니다.
      * 
-     * @param oldP Legacy Product state (변경 전 기존 데이터)
-     * @param newP Updated Product state (업데이트될 신규 데이터)
+     * @param oldP     Legacy Product state (변경 전 기존 데이터)
+     * @param newP     Updated Product state (업데이트될 신규 데이터)
      * @param modifier Name of the modifier (수정자 실명/소속)
      */
 
     private String captureJson(Object obj) {
-        if (obj == null) return "-";
+        if (obj == null)
+            return "-";
         try {
             // Check if obj is already a String (likely pre-serialized)
-            if (obj instanceof String) return (String) obj;
-            
+            if (obj instanceof String)
+                return (String) obj;
+
             // Use ObjectMapper safely
             java.util.Map<String, Object> map;
             if (obj instanceof java.util.Collection) {
                 // If it's a collection, serialize as list then return (or just return string)
                 return objectMapper.writeValueAsString(obj);
             } else {
-                map = objectMapper.convertValue(obj, new com.fasterxml.jackson.core.type.TypeReference<java.util.Map<String, Object>>() {});
+                map = objectMapper.convertValue(obj,
+                        new com.fasterxml.jackson.core.type.TypeReference<java.util.Map<String, Object>>() {
+                        });
             }
-            
-            String[] exclude = {"imagePaths", "productIngredients", "channels", "components", "packagingCertificates", "packagingMaterial", "inboxInfo", "outboxInfo", "palletInfo"};
-            for (String f : exclude) if (map != null) map.remove(f);
+
+            String[] exclude = { "imagePaths", "productIngredients", "channels", "components", "packagingCertificates",
+                    "packagingMaterial", "inboxInfo", "outboxInfo", "palletInfo" };
+            for (String f : exclude)
+                if (map != null)
+                    map.remove(f);
             return objectMapper.writeValueAsString(map);
         } catch (Exception e) {
-            log.warn("Failed to capture snapshot for audit log (Type: {}): {}", (obj != null ? obj.getClass().getSimpleName() : "NULL"), e.getMessage());
+            log.warn("Failed to capture snapshot for audit log (Type: {}): {}",
+                    (obj != null ? obj.getClass().getSimpleName() : "NULL"), e.getMessage());
             return "SNAPSHOT_ERROR";
         }
     }
-
 
     public List<ProductHistory> getHistory(Long productId) {
         return historyRepository.findByProductIdOrderByModifiedAtDesc(productId);
@@ -801,7 +890,8 @@ public class ProductService {
                         .weightEtc(master.getPackagingMaterial().getWeightEtc())
                         .materialRemarks(master.getPackagingMaterial().getMaterialRemarks())
                         .build() : null)
-                .imagePaths(master.getImagePaths() != null ? new java.util.ArrayList<>(master.getImagePaths()) : new java.util.ArrayList<>())
+                .imagePaths(master.getImagePaths() != null ? new java.util.ArrayList<>(master.getImagePaths())
+                        : new java.util.ArrayList<>())
                 .imagePath(master.getImagePath())
 
                 .certStandard(master.getCertStandard())
@@ -833,24 +923,29 @@ public class ProductService {
                             return clone;
                         })
                         .toList() : null)
-                .packagingCertificates(master.getPackagingCertificates() != null ? new java.util.ArrayList<>(master.getPackagingCertificates()) : new java.util.ArrayList<>())
+                .packagingCertificates(master.getPackagingCertificates() != null
+                        ? new java.util.ArrayList<>(master.getPackagingCertificates())
+                        : new java.util.ArrayList<>())
                 .build();
     }
-    
-    public List<ProductIngredientDto> parseIngredientsExcel(org.springframework.web.multipart.MultipartFile file) throws Exception {
+
+    public List<ProductIngredientDto> parseIngredientsExcel(org.springframework.web.multipart.MultipartFile file)
+            throws Exception {
         return excelParsingService.parseIngredientExcel(file);
     }
 
     public byte[] generateIngredientTemplate() throws IOException {
         // [성능] 메모리 효율적인 SXSSFWorkbook 사용 (대용량 데이터 대비 최적화)
-        try (org.apache.poi.xssf.streaming.SXSSFWorkbook workbook = new org.apache.poi.xssf.streaming.SXSSFWorkbook(100)) {
+        try (org.apache.poi.xssf.streaming.SXSSFWorkbook workbook = new org.apache.poi.xssf.streaming.SXSSFWorkbook(
+                100)) {
             Sheet sheet = workbook.createSheet("\uC804\uC131\uBD84 \uD15C\uD50C\uB9BF");
 
             // Instruction Row (Row 0 - Excel Row 1)
             Row noteRow = sheet.createRow(0);
             Cell noteCell = noteRow.createCell(2); // C1
-            noteCell.setCellValue("* \uD568\uB2C9(%)\uB9CC \uAE30\uC7AC\uD558\uACE0 ppm, ppb\uB97C \uBE44\uC6CC\uB450\uC2DC\uBA74 \uC5C5\uB85C\uB4DC \uC2DC \uC790\uB3D9\uC73C\uB85C \uCC44\uC6CC\uC9D1\uB2C8\uB2E4.");
-            
+            noteCell.setCellValue(
+                    "* \uD568\uB2C9(%)\uB9CC \uAE30\uC7AC\uD558\uACE0 ppm, ppb\uB97C \uBE44\uC6CC\uB450\uC2DC\uBA74 \uC5C5\uB85C\uB4DC \uC2DC \uC790\uB3D9\uC73C\uB85C \uCC44\uC6CC\uC9D1\uB2C8\uB2E4.");
+
             CellStyle noteStyle = workbook.createCellStyle();
             Font noteFont = workbook.createFont();
             noteFont.setColor(IndexedColors.RED.getIndex());
@@ -861,7 +956,7 @@ public class ProductService {
 
             // Header Row (Row 1 - Excel Row 2)
             Row headerRow = sheet.createRow(1);
-            String[] columns = {"국문 전성분", "영문 전성분", "함량(%)", "INCI명", "알러젠 표시", "배합 한도 성분 분류"};
+            String[] columns = { "국문 전성분", "영문 전성분", "함량(%)", "INCI명", "알러젠 표시", "배합 한도 성분 분류" };
 
             // Header Style
             CellStyle headerStyle = workbook.createCellStyle();
@@ -886,12 +981,15 @@ public class ProductService {
         }
     }
 
-    public org.springframework.data.domain.Page<com.example.ims.dto.ProductSummaryRecord> searchProducts(String username, String itemCode, String productName, String englishProductName, String brand, String manufacturer,
-            String ingredients, Boolean isMaster, java.util.List<String> channelNames, org.springframework.data.domain.Pageable pageable) {
-        
+    public org.springframework.data.domain.Page<com.example.ims.dto.ProductSummaryRecord> searchProducts(
+            String username, String itemCode, String productName, String englishProductName, String brand,
+            String manufacturer,
+            String ingredients, Boolean isMaster, java.util.List<String> channelNames,
+            org.springframework.data.domain.Pageable pageable) {
+
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
-        
+
         String companyFilter = null;
         if (user.getRole().contains("ROLE_MANUFACTURER") || "제조사".equals(user.getDepartment())) {
             companyFilter = user.getCompanyName();
@@ -899,27 +997,36 @@ public class ProductService {
 
         // [고도화] 빈 문자열은 null로 변환 + 소문자 변환 (JPQL에서 LOWER(:param) 제거 대응)
         // Hibernate 6 + PostgreSQL JDBC 드라이버가 LOWER(:param)의 파라미터를 bytea로 바인딩하는 버그 회피
-        String pItemCode = (itemCode == null || itemCode.trim().isEmpty()) ? null : "%" + itemCode.trim().toLowerCase() + "%";
-        String pProductName = (productName == null || productName.trim().isEmpty()) ? null : "%" + productName.trim().toLowerCase() + "%";
-        String pEngName = (englishProductName == null || englishProductName.trim().isEmpty()) ? null : "%" + englishProductName.trim().toLowerCase() + "%";
+        String pItemCode = (itemCode == null || itemCode.trim().isEmpty()) ? null
+                : "%" + itemCode.trim().toLowerCase() + "%";
+        String pProductName = (productName == null || productName.trim().isEmpty()) ? null
+                : "%" + productName.trim().toLowerCase() + "%";
+        String pEngName = (englishProductName == null || englishProductName.trim().isEmpty()) ? null
+                : "%" + englishProductName.trim().toLowerCase() + "%";
         String pBrand = (brand == null || brand.trim().isEmpty()) ? null : "%" + brand.trim().toLowerCase() + "%";
-        String pMfr = (manufacturer == null || manufacturer.trim().isEmpty()) ? null : "%" + manufacturer.trim().toLowerCase() + "%";
-        String pIngredients = (ingredients == null || ingredients.trim().isEmpty()) ? null : "%" + ingredients.trim().toLowerCase() + "%";
+        String pMfr = (manufacturer == null || manufacturer.trim().isEmpty()) ? null
+                : "%" + manufacturer.trim().toLowerCase() + "%";
+        String pIngredients = (ingredients == null || ingredients.trim().isEmpty()) ? null
+                : "%" + ingredients.trim().toLowerCase() + "%";
         // 채널 필터: 빈 리스트이면 null로 처리하여 전체 조회
         java.util.List<String> pChannelNames = (channelNames == null || channelNames.isEmpty()) ? null : channelNames;
 
-        log.info(">>>> [DEBUG] Searching products - user={}, role={}, companyFilter={}, itemCode={}, productName={}, brand={}, manufacturer={}, ingredients={}, isMaster={}, channels={}",
-                username, user.getRole(), companyFilter, pItemCode, pProductName, pBrand, pMfr, pIngredients, isMaster, pChannelNames);
-        
+        log.info(
+                ">>>> [DEBUG] Searching products - user={}, role={}, companyFilter={}, itemCode={}, productName={}, brand={}, manufacturer={}, ingredients={}, isMaster={}, channels={}",
+                username, user.getRole(), companyFilter, pItemCode, pProductName, pBrand, pMfr, pIngredients, isMaster,
+                pChannelNames);
+
         try {
-            var result = productRepository.searchProductsSummary(companyFilter, pItemCode, pProductName, pEngName, pBrand, pMfr, pIngredients, pChannelNames, pageable);
+            var result = productRepository.searchProductsSummary(companyFilter, pItemCode, pProductName, pEngName,
+                    pBrand, pMfr, pIngredients, pChannelNames, pageable);
             if (Boolean.TRUE.equals(isMaster)) {
                 java.util.List<com.example.ims.dto.ProductSummaryRecord> filtered = result.getContent().stream()
                         .filter(p -> Boolean.TRUE.equals(p.isMaster()))
                         .collect(java.util.stream.Collectors.toList());
                 return new org.springframework.data.domain.PageImpl<>(filtered, pageable, filtered.size());
             }
-            log.info(">>>> [DEBUG] Search result: {} items found (totalElements={})", result.getContent().size(), result.getTotalElements());
+            log.info(">>>> [DEBUG] Search result: {} items found (totalElements={})", result.getContent().size(),
+                    result.getTotalElements());
             return result;
         } catch (Exception e) {
             log.error(">>>> [ERROR] Product search failed: {}", e.getMessage(), e);
@@ -959,17 +1066,20 @@ public class ProductService {
 
     /**
      * 상세 성분 목록으로부터 콤마로 구분된 요약 문자열을 생성합니다.
+     * 
      * @param ingredients 성분 리스트
      * @return 요약 문자열 (예: "정제수, 글리세린, ...")
      */
     private String generateIngredientsSummary(List<ProductIngredient> ingredients) {
-        if (ingredients == null || ingredients.isEmpty()) return null;
+        if (ingredients == null || ingredients.isEmpty())
+            return null;
         return ingredients.stream()
-                .map(i -> i.getKorName() != null ? i.getKorName().trim() : (i.getEngName() != null ? i.getEngName().trim() : ""))
+                .map(i -> i.getKorName() != null ? i.getKorName().trim()
+                        : (i.getEngName() != null ? i.getEngName().trim() : ""))
                 .filter(name -> !name.isEmpty())
                 .collect(java.util.stream.Collectors.joining(", "));
     }
-    
+
     /**
      * [고도화] 제품 목록을 엑셀 파일로 추출합니다.
      */
@@ -989,9 +1099,10 @@ public class ProductService {
         Long modifierId = null;
         String modifierNameOnly = null;
         String modifierCompany = null;
-        
+
         if (user != null) {
-            modifierName = user.getName() + " (" + (user.getCompanyName() != null ? user.getCompanyName() : "시스템") + ")";
+            modifierName = user.getName() + " (" + (user.getCompanyName() != null ? user.getCompanyName() : "시스템")
+                    + ")";
             modifierId = user.getId();
             modifierNameOnly = user.getName();
             modifierCompany = user.getCompanyName();
@@ -1018,10 +1129,14 @@ public class ProductService {
         };
 
         return excelExportService.exportToExcel("제품마스터", headers, data, p -> {
-            List<com.example.ims.entity.PackagingSpecification> specs = packagingSpecService.getSpecsByProductId(p.id());
-            com.example.ims.entity.PackagingSpecification spec = (specs != null && !specs.isEmpty()) ? specs.get(specs.size() - 1) : null;
+            List<com.example.ims.entity.PackagingSpecification> specs = packagingSpecService
+                    .getSpecsByProductId(p.id());
+            com.example.ims.entity.PackagingSpecification spec = (specs != null && !specs.isEmpty())
+                    ? specs.get(specs.size() - 1)
+                    : null;
 
-            String unitMarking = spec != null && spec.getContainerMarkingText() != null ? spec.getContainerMarkingText() : "";
+            String unitMarking = spec != null && spec.getContainerMarkingText() != null ? spec.getContainerMarkingText()
+                    : "";
             if (unitMarking.isEmpty() && spec != null && spec.getUnitBoxMarkingText() != null) {
                 unitMarking = spec.getUnitBoxMarkingText();
             }
@@ -1030,26 +1145,37 @@ public class ProductService {
             String outboxMarking = "";
             String palletMarking = "";
             String inboxDateFormat = spec != null && spec.getInboxDateFormat() != null ? spec.getInboxDateFormat() : "";
-            String outboxDateFormat = spec != null && spec.getOutboxDateFormat() != null ? spec.getOutboxDateFormat() : "";
-            String palletDateFormat = spec != null && spec.getPalletDateFormat() != null ? spec.getPalletDateFormat() : "";
+            String outboxDateFormat = spec != null && spec.getOutboxDateFormat() != null ? spec.getOutboxDateFormat()
+                    : "";
+            String palletDateFormat = spec != null && spec.getPalletDateFormat() != null ? spec.getPalletDateFormat()
+                    : "";
 
             com.example.ims.entity.Product productEntity = productRepository.findById(p.id()).orElse(null);
-            if (productEntity != null && productEntity.getChannels() != null && !productEntity.getChannels().isEmpty()) {
+            if (productEntity != null && productEntity.getChannels() != null
+                    && !productEntity.getChannels().isEmpty()) {
                 com.example.ims.entity.SalesChannel chan = productEntity.getChannels().get(0);
-                if (unitMarking.isEmpty() && chan.getUnitBoxMarkingRule() != null) unitMarking = chan.getUnitBoxMarkingRule();
-                if (chan.getInboxLabelMarkingRule() != null) inboxMarking = chan.getInboxLabelMarkingRule();
-                if (chan.getOutboxLabelMarkingRule() != null) outboxMarking = chan.getOutboxLabelMarkingRule();
-                if (chan.getPalletLabelMarkingRule() != null) palletMarking = chan.getPalletLabelMarkingRule();
-                if (inboxDateFormat.isEmpty() && chan.getInboxDateFormat() != null) inboxDateFormat = chan.getInboxDateFormat();
-                if (outboxDateFormat.isEmpty() && chan.getOutboxDateFormat() != null) outboxDateFormat = chan.getOutboxDateFormat();
-                if (palletDateFormat.isEmpty() && chan.getPalletDateFormat() != null) palletDateFormat = chan.getPalletDateFormat();
+                if (unitMarking.isEmpty() && chan.getUnitBoxMarkingRule() != null)
+                    unitMarking = chan.getUnitBoxMarkingRule();
+                if (chan.getInboxLabelMarkingRule() != null)
+                    inboxMarking = chan.getInboxLabelMarkingRule();
+                if (chan.getOutboxLabelMarkingRule() != null)
+                    outboxMarking = chan.getOutboxLabelMarkingRule();
+                if (chan.getPalletLabelMarkingRule() != null)
+                    palletMarking = chan.getPalletLabelMarkingRule();
+                if (inboxDateFormat.isEmpty() && chan.getInboxDateFormat() != null)
+                    inboxDateFormat = chan.getInboxDateFormat();
+                if (outboxDateFormat.isEmpty() && chan.getOutboxDateFormat() != null)
+                    outboxDateFormat = chan.getOutboxDateFormat();
+                if (palletDateFormat.isEmpty() && chan.getPalletDateFormat() != null)
+                    palletDateFormat = chan.getPalletDateFormat();
             }
 
             return new Object[] {
                     p.id(), p.itemCode(), p.productName(), p.englishProductName(), p.productType(), p.brandName(),
                     p.manufacturerName(),
                     p.shelfLifeMonths(), p.ingredients(), p.isMaster(), p.active(), p.isPlanningSet(), p.createdAt(),
-                    p.width(), p.length(), p.height(), p.weight(), p.inboxQuantity(), p.outboxQuantity(), p.palletQuantity(),
+                    p.width(), p.length(), p.height(), p.weight(), p.inboxQuantity(), p.outboxQuantity(),
+                    p.palletQuantity(),
                     unitMarking, inboxMarking, outboxMarking, palletMarking,
                     inboxDateFormat, outboxDateFormat, palletDateFormat
             };
@@ -1078,26 +1204,34 @@ public class ProductService {
         }
     }
 
-    private java.util.List<com.example.ims.entity.SalesChannel> resolvePersistentChannels(java.util.List<com.example.ims.entity.SalesChannel> inputChannels) {
-        if (inputChannels == null || inputChannels.isEmpty()) return new java.util.ArrayList<>();
+    private java.util.List<com.example.ims.entity.SalesChannel> resolvePersistentChannels(
+            java.util.List<com.example.ims.entity.SalesChannel> inputChannels) {
+        if (inputChannels == null || inputChannels.isEmpty())
+            return new java.util.ArrayList<>();
         java.util.List<com.example.ims.entity.SalesChannel> allActive = salesChannelService.getActiveChannels();
         java.util.Map<Long, com.example.ims.entity.SalesChannel> idMap = new java.util.HashMap<>();
         java.util.Map<String, com.example.ims.entity.SalesChannel> nameMap = new java.util.HashMap<>();
         if (allActive != null) {
             for (com.example.ims.entity.SalesChannel sc : allActive) {
-                if (sc.getId() != null) idMap.put(sc.getId(), sc);
-                if (sc.getName() != null && !sc.getName().trim().isEmpty()) nameMap.put(sc.getName().trim(), sc);
+                if (sc.getId() != null)
+                    idMap.put(sc.getId(), sc);
+                if (sc.getName() != null && !sc.getName().trim().isEmpty())
+                    nameMap.put(sc.getName().trim(), sc);
             }
         }
 
         java.util.List<com.example.ims.entity.SalesChannel> persistentChannels = new java.util.ArrayList<>();
         for (com.example.ims.entity.SalesChannel ch : inputChannels) {
-            if (ch == null) continue;
+            if (ch == null)
+                continue;
             com.example.ims.entity.SalesChannel matched = null;
-            if (ch.getId() != null) matched = idMap.get(ch.getId());
-            if (matched == null && ch.getName() != null) matched = nameMap.get(ch.getName().trim());
+            if (ch.getId() != null)
+                matched = idMap.get(ch.getId());
+            if (matched == null && ch.getName() != null)
+                matched = nameMap.get(ch.getName().trim());
             // 캐시에 없을 경우 DB 단건 폴백
-            if (matched == null && ch.getId() != null) matched = salesChannelRepository.findById(ch.getId()).orElse(null);
+            if (matched == null && ch.getId() != null)
+                matched = salesChannelRepository.findById(ch.getId()).orElse(null);
             if (matched == null && ch.getName() != null && !ch.getName().trim().isEmpty()) {
                 matched = salesChannelRepository.findByNameAndIsDeletedFalse(ch.getName().trim()).orElse(null);
             }

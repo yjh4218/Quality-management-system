@@ -36,6 +36,7 @@ public class DocumentRequestManagementController {
     private final com.example.ims.repository.SystemSettingRepository settingRepository;
     private final com.example.ims.repository.DocumentRequirementHistoryRepository historyRepository;
     private final com.example.ims.repository.ProductRepository productRepository;
+    private final com.example.ims.repository.ManufacturerRepository manufacturerRepository;
 
     /**
      * 필터 조건 및 페이징 처리를 지원하는 품질 서류 요구사항 리스트 조회 API
@@ -59,9 +60,14 @@ public class DocumentRequestManagementController {
         if (userDetails != null) {
             com.example.ims.entity.User user = userRepository.findByUsername(userDetails.getUsername()).orElse(null);
             if (user != null && user.getRole() != null &&
-               (user.getRole().equals("ROLE_MANUFACTURER") || user.getRole().equals("MANUFACTURER"))) {
+               (user.getRole().equals("ROLE_MANUFACTURER") || user.getRole().equals("MANUFACTURER") || user.getRole().contains("ROLE_MANUFACTURER"))) {
                 if (user.getManufacturer() != null) {
                     manufacturerId = user.getManufacturer().getId();
+                } else if (user.getCompanyName() != null && !user.getCompanyName().trim().isEmpty()) {
+                    manufacturerId = manufacturerRepository.findByName(user.getCompanyName().trim()).map(Manufacturer::getId).orElse(null);
+                }
+                if (manufacturerId == null) {
+                    manufacturerId = -1L;
                 }
             }
         }
@@ -328,7 +334,29 @@ public class DocumentRequestManagementController {
      */
     @GetMapping("/{id}/histories")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER')")
-    public ResponseEntity<?> getRequirementHistories(@PathVariable Long id) {
+    public ResponseEntity<?> getRequirementHistories(
+            @PathVariable Long id,
+            @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.core.userdetails.UserDetails userDetails) {
+        if (userDetails != null) {
+            com.example.ims.entity.User user = userRepository.findByUsername(userDetails.getUsername()).orElse(null);
+            if (user != null && user.getRole() != null &&
+               (user.getRole().equals("ROLE_MANUFACTURER") || user.getRole().equals("MANUFACTURER") || user.getRole().contains("ROLE_MANUFACTURER"))) {
+                DocumentRequirement req = requirementRepository.findById(id).orElse(null);
+                if (req == null) {
+                    return ResponseEntity.notFound().build();
+                }
+                Long userMfrId = user.getManufacturer() != null ? user.getManufacturer().getId() : null;
+                if (userMfrId == null && user.getCompanyName() != null && !user.getCompanyName().trim().isEmpty()) {
+                    userMfrId = manufacturerRepository.findByName(user.getCompanyName().trim()).map(Manufacturer::getId).orElse(null);
+                }
+                Long reqMfrId = req.getManufacturer() != null ? req.getManufacturer().getId() : null;
+                if (userMfrId == null || reqMfrId == null || !userMfrId.equals(reqMfrId)) {
+                    log.warn("[SECURITY] Manufacturer {} attempted to access histories of requirement {} owned by manufacturer {}",
+                            user.getUsername(), id, reqMfrId);
+                    return ResponseEntity.status(org.springframework.http.HttpStatus.FORBIDDEN).build();
+                }
+            }
+        }
         List<DocumentRequirementHistory> histories = historyRepository.findByRequirementIdOrderByUploadedAtDesc(id);
         return ResponseEntity.ok(histories);
     }

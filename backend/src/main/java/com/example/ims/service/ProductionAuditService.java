@@ -95,8 +95,9 @@ public class ProductionAuditService {
             }
         } else {
             // 제조사는 본인 업체 미진행 중 '공개요청'된 것만 조회
-            log.info(">>>> [AUDIT] Pending Audits request. User: '{}', User Company: '{}'", username, user.getCompanyName());
-            products = repository.findPendingProductsByManufacturerAndIsDisclosedTrue(cleanCompanyName(user.getCompanyName()));
+            String mfrName = (user.getManufacturer() != null) ? user.getManufacturer().getName() : user.getCompanyName();
+            log.info(">>>> [AUDIT] Pending Audits request. User: '{}', User Company: '{}'", username, mfrName);
+            products = repository.findPendingProductsByManufacturerAndIsDisclosedTrue(cleanCompanyName(mfrName));
             log.debug(">>>> [AUDIT] Found Pending count: {}", products.size());
         }
         

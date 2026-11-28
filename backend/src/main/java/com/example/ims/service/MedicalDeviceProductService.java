@@ -41,12 +41,50 @@ public class MedicalDeviceProductService {
         return repository.searchDevices(keyword, deviceClass, pageable);
     }
 
+    @Transactional(readOnly = true)
+    public Page<MedicalDeviceProduct> getDevicesPaginated(String keyword, String deviceClass, int page, int size, String username) {
+        Pageable pageable = PageRequest.of(Math.max(0, page), Math.min(100, Math.max(1, size)));
+        String mfrFilter = null;
+        if (username != null && !username.trim().isEmpty() && !username.equalsIgnoreCase("anonymousUser")) {
+            User user = userRepository.findByUsername(username).orElse(null);
+            if (user != null && user.getRole() != null && user.getRole().contains("ROLE_MANUFACTURER")) {
+                mfrFilter = (user.getManufacturer() != null && user.getManufacturer().getName() != null)
+                        ? user.getManufacturer().getName().trim()
+                        : (user.getCompanyName() != null ? user.getCompanyName().trim() : null);
+                if (mfrFilter == null || mfrFilter.isEmpty()) {
+                    return Page.empty(pageable);
+                }
+            }
+        }
+        return repository.searchDevices(keyword, deviceClass, mfrFilter, pageable);
+    }
+
     /**
      * 의료기기 단건 조회.
      */
     @Transactional(readOnly = true)
     public Optional<MedicalDeviceProduct> getDeviceById(Long id) {
-        return repository.findById(id);
+        return getDeviceById(id, null);
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<MedicalDeviceProduct> getDeviceById(Long id, String username) {
+        Optional<MedicalDeviceProduct> opt = repository.findById(id);
+        if (opt.isEmpty()) return opt;
+        if (username != null && !username.trim().isEmpty() && !username.equalsIgnoreCase("anonymousUser")) {
+            User user = userRepository.findByUsername(username).orElse(null);
+            if (user != null && user.getRole() != null && user.getRole().contains("ROLE_MANUFACTURER")) {
+                String mfrFilter = (user.getManufacturer() != null && user.getManufacturer().getName() != null)
+                        ? user.getManufacturer().getName().trim()
+                        : (user.getCompanyName() != null ? user.getCompanyName().trim() : "");
+                String devMfr = opt.get().getManufacturer() != null ? opt.get().getManufacturer().trim() : "";
+                if (mfrFilter.isEmpty() || devMfr.isEmpty() || (!mfrFilter.equalsIgnoreCase(devMfr) && !mfrFilter.contains(devMfr) && !devMfr.contains(mfrFilter))) {
+                    log.warn("[SECURITY] Manufacturer {} attempted to access medical device {} of manufacturer {}", username, id, devMfr);
+                    return Optional.empty();
+                }
+            }
+        }
+        return opt;
     }
 
     /**

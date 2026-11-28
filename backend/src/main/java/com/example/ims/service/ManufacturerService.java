@@ -74,8 +74,14 @@ public class ManufacturerService {
 
         boolean isManufacturer = user.getRole().contains("ROLE_MANUFACTURER") || "제조사".equals(user.getDepartment());
         
-        if (isManufacturer && user.getCompanyName() != null) {
-            return manufacturerRepository.findByActiveTrueAndDeletedFalseAndName(user.getCompanyName());
+        if (isManufacturer) {
+            String mfrName = (user.getManufacturer() != null && user.getManufacturer().getName() != null)
+                    ? user.getManufacturer().getName().trim()
+                    : (user.getCompanyName() != null ? user.getCompanyName().trim() : null);
+            if (mfrName != null && !mfrName.isBlank()) {
+                return manufacturerRepository.findByActiveTrueAndDeletedFalseAndName(mfrName);
+            }
+            return java.util.Collections.emptyList();
         }
         return manufacturerRepository.findByActiveTrueAndDeletedFalse();
     }
@@ -86,8 +92,14 @@ public class ManufacturerService {
             if (user != null) {
                 boolean isManufacturer = (user.getRole() != null && user.getRole().contains("ROLE_MANUFACTURER"))
                         || "제조사".equals(user.getDepartment());
-                if (isManufacturer && user.getCompanyName() != null && !user.getCompanyName().isBlank()) {
-                    return manufacturerRepository.findByActiveTrueAndDeletedFalseAndName(user.getCompanyName(), pageable);
+                if (isManufacturer) {
+                    String mfrName = (user.getManufacturer() != null && user.getManufacturer().getName() != null)
+                            ? user.getManufacturer().getName().trim()
+                            : (user.getCompanyName() != null ? user.getCompanyName().trim() : null);
+                    if (mfrName != null && !mfrName.isBlank()) {
+                        return manufacturerRepository.findByActiveTrueAndDeletedFalseAndName(mfrName, pageable);
+                    }
+                    return new org.springframework.data.domain.PageImpl<>(java.util.Collections.emptyList(), pageable, 0);
                 }
             }
         }

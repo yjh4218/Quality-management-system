@@ -19,6 +19,7 @@ public interface MedicalDeviceProductRepository extends JpaRepository<MedicalDev
     boolean existsByItemCode(String itemCode);
 
     @Query("SELECT m FROM MedicalDeviceProduct m WHERE " +
+           "(:manufacturer IS NULL OR :manufacturer = '' OR LOWER(m.manufacturer) LIKE LOWER(CONCAT('%', :manufacturer, '%'))) AND " +
            "(:keyword IS NULL OR :keyword = '' OR " +
            "LOWER(m.itemCode) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
            "LOWER(m.productName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
@@ -29,7 +30,12 @@ public interface MedicalDeviceProductRepository extends JpaRepository<MedicalDev
            "ORDER BY m.createdAt DESC")
     Page<MedicalDeviceProduct> searchDevices(@Param("keyword") String keyword,
                                             @Param("deviceClass") String deviceClass,
+                                            @Param("manufacturer") String manufacturer,
                                             Pageable pageable);
+
+    default Page<MedicalDeviceProduct> searchDevices(String keyword, String deviceClass, Pageable pageable) {
+        return searchDevices(keyword, deviceClass, null, pageable);
+    }
 
     @Query("SELECT m.deviceClassification, COUNT(m) FROM MedicalDeviceProduct m GROUP BY m.deviceClassification")
     List<Object[]> countByClassificationGroup();

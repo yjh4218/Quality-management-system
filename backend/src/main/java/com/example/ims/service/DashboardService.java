@@ -62,7 +62,10 @@ public class DashboardService {
     @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public DashboardDTO getDashboardData(User user) {
         String role = user.getRole();
-        String company = user.getCompanyName();
+        String company = (user.getCompanyName() != null && !user.getCompanyName().trim().isEmpty())
+                ? user.getCompanyName().trim()
+                : ((user.getManufacturer() != null && user.getManufacturer().getName() != null)
+                        ? user.getManufacturer().getName().trim() : null);
 
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime oneMonthAgo = now.minusMonths(1);
@@ -356,7 +359,10 @@ public class DashboardService {
     @org.springframework.cache.annotation.Cacheable(value = "dashboard_stats", key = "#user.username + ':' + #user.role")
     @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public DashboardStatsDTO getDashboardStats(User user) {
-        String company = user.getCompanyName();
+        String company = (user.getCompanyName() != null && !user.getCompanyName().trim().isEmpty())
+                ? user.getCompanyName().trim()
+                : ((user.getManufacturer() != null && user.getManufacturer().getName() != null)
+                        ? user.getManufacturer().getName().trim() : null);
         String role = user.getRole();
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime oneMonthAgo = now.minusMonths(1);

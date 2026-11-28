@@ -35,6 +35,34 @@ public class PackagingSpecificationController {
     private final com.example.ims.repository.PackagingMethodImageRepository methodImageRepository;
     private final com.example.ims.service.FileStorageService fileStorageService;
     private final org.springframework.cache.CacheManager cacheManager;
+    private final com.example.ims.repository.UserRepository userRepository;
+
+    private boolean canAccessProduct(Long productId, UserDetails userDetails) {
+        if (productId == null) return false;
+        if (userDetails == null) return true;
+        org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        boolean isManufacturer = auth != null && auth.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_MANUFACTURER"));
+        if (!isManufacturer) return true;
+
+        com.example.ims.entity.User user = userRepository.findByUsername(userDetails.getUsername()).orElse(null);
+        if (user == null) return false;
+
+        Product product = productRepository.findById(productId).orElse(null);
+        if (product == null) return true;
+
+        String userCompany = (user.getCompanyName() != null && !user.getCompanyName().trim().isEmpty())
+                ? user.getCompanyName().trim()
+                : ((user.getManufacturer() != null && user.getManufacturer().getName() != null)
+                        ? user.getManufacturer().getName().trim() : "");
+        String productCompany = (product.getManufacturer() != null && !product.getManufacturer().trim().isEmpty())
+                ? product.getManufacturer().trim()
+                : ((product.getManufacturerInfo() != null && product.getManufacturerInfo().getName() != null)
+                        ? product.getManufacturerInfo().getName().trim() : "");
+
+        if (userCompany.isEmpty() || productCompany.isEmpty()) return false;
+        return userCompany.equalsIgnoreCase(productCompany) || userCompany.contains(productCompany) || productCompany.contains(userCompany);
+    }
 
     private void evictSpecCaches(PackagingSpecification spec) {
         if (spec == null || cacheManager == null) return;
@@ -62,7 +90,12 @@ public class PackagingSpecificationController {
     }
 
     @GetMapping("/product/{productId}")
-    public ResponseEntity<List<PackagingSpecification>> getSpecsByProduct(@PathVariable Long productId) {
+    public ResponseEntity<List<PackagingSpecification>> getSpecsByProduct(
+            @PathVariable Long productId,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        if (!canAccessProduct(productId, userDetails)) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.FORBIDDEN).build();
+        }
         return ResponseEntity.ok(specRepository.findByProductId(productId));
     }
 
@@ -183,7 +216,12 @@ public class PackagingSpecificationController {
      * 엑셀 파일 포맷으로 포장사양서를 다운로드합니다.
      */
     @GetMapping("/export-excel/{productId}")
-    public ResponseEntity<Resource> exportToExcel(@PathVariable Long productId) {
+    public ResponseEntity<Resource> exportToExcel(
+            @PathVariable Long productId,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        if (!canAccessProduct(productId, userDetails)) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.FORBIDDEN).build();
+        }
         try {
             Product product = productRepository.findById(productId).orElse(null);
             String itemCode = product != null && product.getItemCode() != null ? product.getItemCode() : String.valueOf(productId);
@@ -213,7 +251,12 @@ public class PackagingSpecificationController {
      * PDF 파일 포맷으로 포장사양서를 다운로드합니다.
      */
     @GetMapping("/export-pdf/{productId}")
-    public ResponseEntity<Resource> exportToPdf(@PathVariable Long productId) {
+    public ResponseEntity<Resource> exportToPdf(
+            @PathVariable Long productId,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        if (!canAccessProduct(productId, userDetails)) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.FORBIDDEN).build();
+        }
         try {
             Product product = productRepository.findById(productId).orElse(null);
             String itemCode = product != null && product.getItemCode() != null ? product.getItemCode() : String.valueOf(productId);
@@ -236,7 +279,12 @@ public class PackagingSpecificationController {
     }
 
     @GetMapping("/full/product/{productId}")
-    public ResponseEntity<PackagingSpecFullDto> getFullSpecByProduct(@PathVariable Long productId) {
+    public ResponseEntity<PackagingSpecFullDto> getFullSpecByProduct(
+            @PathVariable Long productId,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        if (!canAccessProduct(productId, userDetails)) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.FORBIDDEN).build();
+        }
         try {
             PackagingSpecFullDto fullDto = specService.getFullSpecByProductId(productId);
             return ResponseEntity.ok(fullDto);

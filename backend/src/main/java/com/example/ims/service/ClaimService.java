@@ -367,7 +367,7 @@ public class ClaimService {
             }
 
             if (!nameMatches || !claim.isSharedWithManufacturer()) {
-                throw new RuntimeException("해당 클레임에 대한 접근 권한이 없습니다.");
+                throw new org.springframework.security.access.AccessDeniedException("해당 클레임에 대한 접근 권한이 없습니다.");
             }
         }
 

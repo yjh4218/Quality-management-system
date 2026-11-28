@@ -34,7 +34,11 @@ public class MedicalDeviceProductController {
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String deviceClass,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "50") int size) {
+            @RequestParam(defaultValue = "50") int size,
+            @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.core.userdetails.UserDetails userDetails) {
+        if (userDetails != null && userDetails.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_MANUFACTURER"))) {
+            return ResponseEntity.ok(service.getDevicesPaginated(keyword, deviceClass, page, size, userDetails.getUsername()));
+        }
         return ResponseEntity.ok(service.getDevicesPaginated(keyword, deviceClass, page, size));
     }
 
@@ -42,7 +46,14 @@ public class MedicalDeviceProductController {
      * 의료기기 품목 단건 조회.
      */
     @GetMapping("/{id}")
-    public ResponseEntity<MedicalDeviceProduct> getDeviceById(@PathVariable Long id) {
+    public ResponseEntity<MedicalDeviceProduct> getDeviceById(
+            @PathVariable Long id,
+            @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.core.userdetails.UserDetails userDetails) {
+        if (userDetails != null && userDetails.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_MANUFACTURER"))) {
+            return service.getDeviceById(id, userDetails.getUsername())
+                    .map(ResponseEntity::ok)
+                    .orElse(ResponseEntity.notFound().build());
+        }
         return service.getDeviceById(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());

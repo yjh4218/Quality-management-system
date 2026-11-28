@@ -1035,6 +1035,33 @@ const App = () => {
         }
     }, [isLoggedIn, user]);
 
+    // [URL 직접 우회 보안 감시] 브라우저 해시/경로 변경 시 권한 검증 및 차단
+    useEffect(() => {
+        if (!isLoggedIn || !user) return;
+        const handleHashOrRoute = () => {
+            const rawHash = window.location.hash.replace(/^#\/?/, '').trim();
+            const searchParams = new URLSearchParams(window.location.search);
+            const targetPage = rawHash || searchParams.get('page');
+            if (targetPage && targetPage !== activeTabId) {
+                if (!canAccess(targetPage)) {
+                    const pageTitle = PAGE_INFO[targetPage]?.title || targetPage;
+                    toast.warning(`'${pageTitle}' 화면에 대한 접근 권한이 없습니다.`);
+                    if (window.location.hash) {
+                        try {
+                            window.history.replaceState(null, '', window.location.pathname + window.location.search);
+                        } catch (e) {}
+                    }
+                    return;
+                }
+                handleNavigate(targetPage);
+            }
+        };
+
+        handleHashOrRoute();
+        window.addEventListener('hashchange', handleHashOrRoute);
+        return () => window.removeEventListener('hashchange', handleHashOrRoute);
+    }, [isLoggedIn, user, activeTabId]);
+
     // [추가] 탭 변경 시 사이드바 동기화 및 페이지 열람 로깅
     useEffect(() => {
         if (!activeTabId || !isLoggedIn) return;
@@ -1143,6 +1170,12 @@ const App = () => {
             'approvalDocTypes', 'approvalTemplates', 'approvalNotificationRules'
         ];
         if (isManufacturer && approvalPagesList.includes(menuKey)) return false;
+        const internalAdminPages = [
+            'users', 'roles', 'logs', 'trashBin', 'guideManagement', 'dashboardMgmt',
+            'ingredientCompliance', 'systemBenchmark', 'mailTemplates', 'notificationSettings',
+            'screenMenuManagement', 'medicalDevices', 'productBomInquiry', 'controlledDocuments'
+        ];
+        if (isManufacturer && internalAdminPages.includes(menuKey)) return false;
         if (menuKey === 'productBomInquiry') return isAdmin || hasPermission('bomMaster') || hasPermission('products') || hasPermission('productBomInquiry');
         if (menuKey === 'medicalDevices') return isAdmin || hasPermission('products') || hasPermission('medicalDevices');
         const eqmsManualPages = [
@@ -2510,6 +2543,13 @@ const App = () => {
                                         tabTitle={tab.title} 
                                         onCloseTab={() => handleCloseTab(tab.id)}
                                     >
+                                        {!canAccess(tab.page) && (
+                                            <div className="access-denied-container" style={{ padding: '60px 20px', textAlign: 'center', color: '#64748b' }}>
+                                                <div style={{ fontSize: '48px', marginBottom: '16px' }}>🚫</div>
+                                                <h3 style={{ fontSize: '18px', fontWeight: 700, color: '#1e293b', marginBottom: '8px' }}>접근 권한이 없습니다</h3>
+                                                <p style={{ fontSize: '14px', color: '#64748b' }}>해당 화면에 접근할 수 있는 권한이 없습니다. 관리자에게 문의하세요.</p>
+                                            </div>
+                                        )}
                                         {canAccess('users') && tab.page === 'users' && (
                                             <UserManagementPage 
                                                 user={user}

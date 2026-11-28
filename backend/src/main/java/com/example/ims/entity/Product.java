@@ -94,7 +94,7 @@ public class Product {
      * Reference to the Manufacturer entity.
      * 상세 제조사 정보 연관 관계 매핑
      */
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "manufacturer_id")
     private Manufacturer manufacturerInfo;
 

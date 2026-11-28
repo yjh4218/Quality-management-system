@@ -23,6 +23,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Map;
+import java.util.List;
+import com.example.ims.entity.Manufacturer;
+import com.example.ims.entity.User;
+import com.example.ims.repository.UserRepository;
+import com.example.ims.repository.ManufacturerRepository;
+import com.example.ims.repository.DocumentRequirementRepository;
+import com.example.ims.repository.ClaimRepository;
 
 /**
  * [배포 환경 파일/사진 전용 서빙 컨트롤러]
@@ -35,6 +42,10 @@ import java.util.Map;
 public class FileServingController {
 
     private final FileStorageService fileStorageService;
+    private final UserRepository userRepository;
+    private final ManufacturerRepository manufacturerRepository;
+    private final DocumentRequirementRepository requirementRepository;
+    private final ClaimRepository claimRepository;
 
     @GetMapping("/uploads/**")
     public ResponseEntity<Resource> serveUploadFile(HttpServletRequest request) {
@@ -68,13 +79,22 @@ public class FileServingController {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
 
-        // [D-2 해결] 기밀 품질 서류/성적서/사양서/클레임 보고서 익명 열람 원천 차단
+        // [D-2 해결] 기밀 품질 서류/성적서/사양서/클레임 보고서 익명 열람 원천 차단 및 제조사 B2B 격리
         if (isSensitiveDocument(relativePath)) {
             Authentication auth = SecurityContextHolder.getContext().getAuthentication();
             boolean isAuthenticated = auth != null && auth.isAuthenticated() && !(auth instanceof AnonymousAuthenticationToken);
             if (!isAuthenticated) {
                 log.warn("[SECURITY] Unauthenticated attempt to access sensitive quality document: {}", relativePath);
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            }
+
+            boolean isManufacturer = auth.getAuthorities().stream()
+                    .anyMatch(a -> a.getAuthority().equals("ROLE_MANUFACTURER"));
+            if (isManufacturer) {
+                if (!canManufacturerAccessFile(auth.getName(), relativePath)) {
+                    log.warn("[SECURITY] Manufacturer {} attempted to access unauthorized sensitive file: {}", auth.getName(), relativePath);
+                    return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+                }
             }
         }
 
@@ -170,4 +190,59 @@ public class FileServingController {
                lower.contains("/specs/") || lower.contains("/documents/") ||
                lower.contains("/audits/") || lower.contains("/reports/") || lower.contains("/dms/");
     }
+
+    /**
+     * 제조사 계정의 민감 파일 접근 권한 검증 (B2B 권한 격리)
+     */
+    private boolean canManufacturerAccessFile(String username, String relativePath) {
+        if (username == null || relativePath == null) return false;
+        User user = userRepository.findByUsername(username).orElse(null);
+        if (user == null) return false;
+
+        String userCompany = (user.getManufacturer() != null && user.getManufacturer().getName() != null)
+                ? user.getManufacturer().getName().trim()
+                : (user.getCompanyName() != null ? user.getCompanyName().trim() : "");
+        Long userMfrId = user.getManufacturer() != null ? user.getManufacturer().getId() : null;
+        if (userMfrId == null && !userCompany.isEmpty()) {
+            userMfrId = manufacturerRepository.findByName(userCompany).map(Manufacturer::getId).orElse(null);
+        }
+
+        if (userCompany.isEmpty() && userMfrId == null) {
+            return false;
+        }
+
+        String lowerPath = relativePath.toLowerCase();
+        String normPath = "/" + lowerPath.replace('\\', '/').replaceAll("^/+", "");
+
+        // 1. 사내 전용 관리/감사/DMS 문서는 제조사 열람 불가
+        if (normPath.contains("/dms/") || normPath.contains("/audits/internal/") || normPath.contains("/internal/") || normPath.contains("/users/")) {
+            return false;
+        }
+
+        // 2. 파일 경로 자체에 타 등록 제조사명/슬러그가 포함된 경우 차단
+        List<Manufacturer> allMfrs = manufacturerRepository.findAll();
+        for (Manufacturer m : allMfrs) {
+            if (userMfrId != null && m.getId().equals(userMfrId)) continue;
+            String otherName = m.getName() != null ? m.getName().trim().toLowerCase() : "";
+            if (!otherName.isEmpty() && otherName.length() >= 2) {
+                String cleanOther = otherName.replace("(주)", "").replace("주식회사", "").trim();
+                if (!cleanOther.isEmpty()) {
+                    if (lowerPath.contains(cleanOther)) {
+                        return false;
+                    }
+                    if (cleanOther.contains("코스맥스") && lowerPath.contains("cosmax")) return false;
+                    if (cleanOther.contains("콜마") && lowerPath.contains("kolmar")) return false;
+                }
+            }
+            if (m.getManufacturerCode() != null && !m.getManufacturerCode().trim().isEmpty()) {
+                if (lowerPath.contains(m.getManufacturerCode().trim().toLowerCase())) return false;
+            }
+            if (m.getIdentificationCode() != null && !m.getIdentificationCode().trim().isEmpty()) {
+                if (lowerPath.contains(m.getIdentificationCode().trim().toLowerCase())) return false;
+            }
+        }
+
+        return true;
+    }
+
 }
