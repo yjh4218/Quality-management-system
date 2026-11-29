@@ -690,7 +690,7 @@ const ControlledDocumentManagementPage = ({ user, onNavigate }) => {
                                 🔄 상태
                             </button>
                         )}
-                        {doc.status !== 'EFFECTIVE' && hasDeletePermission && (
+                        {doc.status !== 'EFFECTIVE' && doc.status !== 'APPROVED' && hasDeletePermission && (
                             <button
                                 type="button"
                                 onClick={() => handleOpenDelete(doc)}

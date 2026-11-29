@@ -95,6 +95,16 @@ public class AccessLogService {
         return accessLogRepository.findAllByOrderByCreatedAtDesc(pageable);
     }
 
+    @Transactional(readOnly = true)
+    public org.springframework.data.domain.Page<AccessLog> searchLogs(
+            String keyword,
+            java.time.LocalDateTime startDate,
+            java.time.LocalDateTime endDate,
+            org.springframework.data.domain.Pageable pageable) {
+        String cleanKeyword = (keyword != null && !keyword.trim().isEmpty()) ? keyword.trim() : null;
+        return accessLogRepository.searchLogs(cleanKeyword, startDate, endDate, pageable);
+    }
+
     /**
      * [Supabase 500MB 용량 보호] 90일(설정값) 경과한 단순 트래픽성 접속/페이지뷰 로그 정리
      * 법적 보존 대상인 AuditLog는 절대 삭제하지 않으며, AccessLog만 배치 삭제합니다.

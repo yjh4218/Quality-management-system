@@ -22,7 +22,7 @@ public class AdminLogController {
             @org.springframework.web.bind.annotation.RequestParam(required = false) String search,
             @org.springframework.web.bind.annotation.RequestParam(required = false) String startDate,
             @org.springframework.web.bind.annotation.RequestParam(required = false) String endDate,
-            org.springframework.data.domain.Pageable pageable) {
+            @org.springframework.data.web.PageableDefault(size = 50, sort = "modifiedAt", direction = org.springframework.data.domain.Sort.Direction.DESC) org.springframework.data.domain.Pageable pageable) {
         log.info("[DEBUG] Accessing Global Audit Logs. Params: entityType={}, search={}", entityType, search);
         return ResponseEntity.ok(auditLogService.searchLogs(entityType, search, startDate, endDate, com.example.ims.util.PageableUtils.clamp(pageable)));
     }

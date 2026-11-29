@@ -75,8 +75,7 @@ public class CapaService {
                         cb.like(root.get("problemDescription"), pattern),
                         cb.like(root.get("sourceNumber"), pattern),
                         cb.like(root.get("productName"), pattern),
-                        cb.like(root.get("itemCode"), pattern)
-                ));
+                        cb.like(root.get("itemCode"), pattern)));
             }
 
             if (sourceType != null) {
@@ -103,8 +102,7 @@ public class CapaService {
                 predicates.add(cb.and(
                         cb.notEqual(root.get("status"), CapaStatus.CLOSED),
                         cb.notEqual(root.get("status"), CapaStatus.VOID),
-                        cb.lessThan(root.get("targetCompletionDate"), LocalDate.now())
-                ));
+                        cb.lessThan(root.get("targetCompletionDate"), LocalDate.now())));
             }
 
             if (startDate != null) {
@@ -249,6 +247,11 @@ public class CapaService {
         CapaActionItem item = actionItemRepository.findById(itemId)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 조치과제입니다. ID: " + itemId));
 
+        CapaRecord parent = item.getCapaRecord();
+        if (parent != null && (parent.getStatus() == CapaStatus.CLOSED || parent.getStatus() == CapaStatus.VOID)) {
+            throw new IllegalStateException("종결되었거나 무효화된 CAPA의 조치과제는 수정할 수 없습니다.");
+        }
+
         item.setActionType(req.getActionType());
         item.setTitle(req.getTitle());
         item.setDescription(req.getDescription());
@@ -264,7 +267,6 @@ public class CapaService {
         item.setUpdatedBy(actor);
 
         // 부모 CAPA 상태 연동 (모든 조치가 등록되어 진행 중일 때 IMPLEMENTATION 전환)
-        CapaRecord parent = item.getCapaRecord();
         if (parent != null && parent.getStatus() == CapaStatus.ACTION_PLANNING) {
             parent.setStatus(CapaStatus.IMPLEMENTATION);
             parent.setUpdatedBy(actor);
@@ -281,6 +283,11 @@ public class CapaService {
         String actor = (username != null && !username.trim().isEmpty()) ? username : "system";
         CapaActionItem item = actionItemRepository.findById(itemId)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 조치과제입니다. ID: " + itemId));
+
+        CapaRecord parent = item.getCapaRecord();
+        if (parent != null && (parent.getStatus() == CapaStatus.CLOSED || parent.getStatus() == CapaStatus.VOID)) {
+            throw new IllegalStateException("종결되었거나 무효화된 CAPA의 조치과제는 검증할 수 없습니다.");
+        }
 
         item.setStatus("COMPLETED");
         if (item.getCompletionDate() == null) {
@@ -301,6 +308,12 @@ public class CapaService {
     public void deleteActionItem(Long itemId) {
         CapaActionItem item = actionItemRepository.findById(itemId)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 조치과제입니다. ID: " + itemId));
+
+        CapaRecord parent = item.getCapaRecord();
+        if (parent != null && (parent.getStatus() == CapaStatus.CLOSED || parent.getStatus() == CapaStatus.VOID)) {
+            throw new IllegalStateException("종결되었거나 무효화된 CAPA의 조치과제는 삭제할 수 없습니다.");
+        }
+
         actionItemRepository.delete(item);
     }
 
@@ -320,7 +333,8 @@ public class CapaService {
         // 효과성 검증 전 조치과제 완료 여부 확인
         long pendingActions = actionItemRepository.countByCapaRecordIdAndStatusNot(id, "COMPLETED");
         if (pendingActions > 0) {
-            log.warn(">>>> [CAPA-EFF-WARN] Action items not fully completed yet ({} pending) for CAPA: {}", pendingActions, record.getCapaNumber());
+            log.warn(">>>> [CAPA-EFF-WARN] Action items not fully completed yet ({} pending) for CAPA: {}",
+                    pendingActions, record.getCapaNumber());
         }
 
         record.setEffectivenessResult(req.getEffectivenessResult());
@@ -331,7 +345,8 @@ public class CapaService {
         record.setStatus(CapaStatus.EFFECTIVENESS_REVIEW);
         record.setUpdatedBy(actor);
 
-        log.info(">>>> [CAPA-EFF] Evaluated effectiveness for {}: Result={}", record.getCapaNumber(), req.getEffectivenessResult());
+        log.info(">>>> [CAPA-EFF] Evaluated effectiveness for {}: Result={}", record.getCapaNumber(),
+                req.getEffectivenessResult());
         return CapaResponse.fromEntity(record);
     }
 
@@ -351,13 +366,15 @@ public class CapaService {
         // 1. 미완료 조치과제 잔존 가드 (ISO 13485 §8.5.2)
         long pendingActions = actionItemRepository.countByCapaRecordIdAndStatusNot(id, "COMPLETED");
         if (pendingActions > 0) {
-            throw new IllegalStateException(String.format("미완료된 조치과제가 %d건 남아 있어 종결할 수 없습니다. 모든 과제를 완료 후 검증하십시오.", pendingActions));
+            throw new IllegalStateException(
+                    String.format("미완료된 조치과제가 %d건 남아 있어 종결할 수 없습니다. 모든 과제를 완료 후 검증하십시오.", pendingActions));
         }
 
         // 2. 효과성 판정 결과 검증 가드 (21 CFR 820.100(a)(4))
         if (record.getEffectivenessResult() != EffectivenessResult.EFFECTIVE) {
-            throw new IllegalStateException("효과성 검증 결과가 '효과적(EFFECTIVE)'으로 판정되지 않은 CAPA는 종결할 수 없습니다. 현재 상태: " 
-                    + (record.getEffectivenessResult() != null ? record.getEffectivenessResult().getDescription() : "미평가"));
+            throw new IllegalStateException("효과성 검증 결과가 '효과적(EFFECTIVE)'으로 판정되지 않은 CAPA는 종결할 수 없습니다. 현재 상태: "
+                    + (record.getEffectivenessResult() != null ? record.getEffectivenessResult().getDescription()
+                            : "미평가"));
         }
 
         record.setStatus(CapaStatus.CLOSED);

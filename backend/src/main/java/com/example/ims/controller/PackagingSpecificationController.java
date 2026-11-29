@@ -302,6 +302,9 @@ public class PackagingSpecificationController {
             String username = userDetails != null ? userDetails.getUsername() : "system";
             PackagingSpecFullDto saved = specService.saveFullSpec(dto, username);
             return ResponseEntity.ok(saved);
+        } catch (org.springframework.orm.ObjectOptimisticLockingFailureException | jakarta.persistence.OptimisticLockException e) {
+            log.warn("Optimistic locking failure saving packaging spec: {}", e.getMessage());
+            throw e;
         } catch (RuntimeException e) {
             log.warn("Business validation error saving packaging spec: {}", e.getMessage());
             throw new org.springframework.web.server.ResponseStatusException(

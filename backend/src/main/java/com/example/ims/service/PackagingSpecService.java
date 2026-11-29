@@ -511,6 +511,13 @@ public class PackagingSpecService {
         }
 
         if (existingToUpdate != null) {
+            // [동시 편집 방어] 낙관적 락(@Version) 정합성 검증: 클라이언트의 optLockVersion과 DB 최신 버전 비교
+            if (spec.getOptLockVersion() != null && existingToUpdate.getOptLockVersion() != null
+                    && !spec.getOptLockVersion().equals(existingToUpdate.getOptLockVersion())) {
+                throw new org.springframework.orm.ObjectOptimisticLockingFailureException(
+                        PackagingSpecification.class, existingToUpdate.getId());
+            }
+
             // Update managed entity fields
             existingToUpdate.setBarcode(spec.getBarcode());
             existingToUpdate.setLabNumber(spec.getLabNumber());

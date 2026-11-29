@@ -172,9 +172,12 @@ public class GlobalExceptionHandler {
     /**
      * [추가] 낙관적 락 충돌 시 발생하는 예외 처리 (409 Conflict).
      */
-    @ExceptionHandler(org.springframework.orm.ObjectOptimisticLockingFailureException.class)
-    public ResponseEntity<Map<String, String>> handleOptimisticLockingFailureException(org.springframework.orm.ObjectOptimisticLockingFailureException ex) {
-        log.warn("Optimistic locking failure: {}", ex.getMessage());
+    @ExceptionHandler({
+        org.springframework.orm.ObjectOptimisticLockingFailureException.class,
+        jakarta.persistence.OptimisticLockException.class
+    })
+    public ResponseEntity<Map<String, String>> handleOptimisticLockingFailureException(Exception ex) {
+        log.warn("Optimistic locking failure (409): {}", ex.getMessage());
         Map<String, String> response = new HashMap<>();
         response.put("error", "OptimisticLockingFailure");
         response.put("message", "다른 사용자가 먼저 수정했습니다. 새로고침 후 다시 시도해 주세요.");
@@ -216,6 +219,7 @@ public class GlobalExceptionHandler {
         response.put("message", ex.getMessage());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
+
 
     /**
      * [보안/안정성 O-1] 데이터 무결성 제약조건 위반 (중복 키, 외래키 위반 등 - 409 Conflict)

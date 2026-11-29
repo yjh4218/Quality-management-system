@@ -24,11 +24,14 @@ public class AccessLogController {
     @GetMapping
     @PreAuthorize("@perm.can('accessLogs', 'VIEW')")
     public ResponseEntity<?> getAllLogs(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE_TIME) java.time.LocalDateTime startDate,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE_TIME) java.time.LocalDateTime endDate,
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size,
             @org.springframework.data.web.PageableDefault(size = 50, sort = "createdAt", direction = org.springframework.data.domain.Sort.Direction.DESC) org.springframework.data.domain.Pageable pageable) {
-        if (page != null || size != null) {
-            return ResponseEntity.ok(accessLogService.getLogsPaged(pageable));
+        if (page != null || size != null || keyword != null || startDate != null || endDate != null) {
+            return ResponseEntity.ok(accessLogService.searchLogs(keyword, startDate, endDate, com.example.ims.util.PageableUtils.clamp(pageable)));
         }
         return ResponseEntity.ok(accessLogService.getAllLogs());
     }

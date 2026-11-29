@@ -162,4 +162,37 @@ class CapaServiceTest {
         assertThat(res.getClosedBy()).isEqualTo("qaManager");
         assertThat(res.getClosedDate()).isEqualTo(LocalDate.now());
     }
+
+    @Test
+    @DisplayName("종결(CLOSED) 상태의 CAPA 조치과제 수정/삭제/검증 시도 시 예외 차단")
+    void closedCapa_actionItemModifications_blocked() {
+        // given
+        CapaRecord closedRecord = CapaRecord.builder()
+                .id(1L)
+                .capaNumber("CAPA-202610-001")
+                .status(CapaStatus.CLOSED)
+                .build();
+
+        CapaActionItem item = CapaActionItem.builder()
+                .id(100L)
+                .capaRecord(closedRecord)
+                .status("COMPLETED")
+                .build();
+
+        given(actionItemRepository.findById(100L)).willReturn(Optional.of(item));
+
+        // when & then
+        CapaActionItemRequest req = CapaActionItemRequest.builder().title("임의 변경").build();
+        assertThatThrownBy(() -> capaService.updateActionItem(100L, req, "user"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("종결되었거나 무효화된 CAPA의 조치과제는 수정할 수 없습니다");
+
+        assertThatThrownBy(() -> capaService.verifyActionItem(100L, "verifier", "확인", "user"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("종결되었거나 무효화된 CAPA의 조치과제는 검증할 수 없습니다");
+
+        assertThatThrownBy(() -> capaService.deleteActionItem(100L))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("종결되었거나 무효화된 CAPA의 조치과제는 삭제할 수 없습니다");
+    }
 }

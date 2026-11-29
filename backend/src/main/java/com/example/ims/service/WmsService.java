@@ -162,6 +162,10 @@ public class WmsService {
                 } catch (IllegalArgumentException ignored) {}
             }
 
+            if (query != null) {
+                query.orderBy(criteriaBuilder.desc(root.get("inboundDate")));
+            }
+
             return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
         });
     }

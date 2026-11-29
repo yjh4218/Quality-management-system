@@ -13,6 +13,16 @@ public interface AccessLogRepository extends JpaRepository<AccessLog, Long> {
     List<AccessLog> findTop200ByOrderByCreatedAtDesc();
     Page<AccessLog> findAllByOrderByCreatedAtDesc(Pageable pageable);
 
+    @org.springframework.data.jpa.repository.Query("SELECT a FROM AccessLog a WHERE " +
+            "(:keyword IS NULL OR LOWER(a.username) LIKE LOWER(CONCAT('%', :keyword, '%')) OR LOWER(a.name) LIKE LOWER(CONCAT('%', :keyword, '%')) OR LOWER(a.action) LIKE LOWER(CONCAT('%', :keyword, '%')) OR LOWER(a.pageName) LIKE LOWER(CONCAT('%', :keyword, '%'))) AND " +
+            "(:startDate IS NULL OR a.createdAt >= :startDate) AND " +
+            "(:endDate IS NULL OR a.createdAt <= :endDate)")
+    Page<AccessLog> searchLogs(
+            @org.springframework.data.repository.query.Param("keyword") String keyword,
+            @org.springframework.data.repository.query.Param("startDate") java.time.LocalDateTime startDate,
+            @org.springframework.data.repository.query.Param("endDate") java.time.LocalDateTime endDate,
+            Pageable pageable);
+
     @org.springframework.data.jpa.repository.Modifying
     @org.springframework.data.jpa.repository.Query("DELETE FROM AccessLog a WHERE a.createdAt < :cutoffDate")
     int deleteByCreatedAtBefore(@org.springframework.data.repository.query.Param("cutoffDate") java.time.LocalDateTime cutoffDate);

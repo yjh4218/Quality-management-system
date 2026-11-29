@@ -331,4 +331,50 @@ class NonConformanceServiceTest {
         assertThat(res.getBlockingNcrCount()).isEqualTo(0);
         assertThat(res.getMessage()).contains("출하 승인이 가능합니다");
     }
+
+    @Test
+    @DisplayName("종결(CLOSED) 상태의 NCR 수정/조치과제 조작 시도 시 예외 차단")
+    void closedNcr_operations_blocked() {
+        NonConformanceReport closedNcr = NonConformanceReport.builder()
+                .id(2L)
+                .status(NcrStatus.CLOSED)
+                .actionItems(new java.util.ArrayList<>())
+                .build();
+
+        NcrActionItem actionItem = NcrActionItem.builder()
+                .id(20L)
+                .ncrReport(closedNcr)
+                .status(NcrActionStatus.COMPLETED)
+                .build();
+
+        when(ncrRepository.findById(2L)).thenReturn(Optional.of(closedNcr));
+        when(actionItemRepository.findById(20L)).thenReturn(Optional.of(actionItem));
+
+        NcrInvestigationRequest invReq = NcrInvestigationRequest.builder().rootCauseAnalysis("원인").build();
+        assertThatThrownBy(() -> service.submitInvestigation(2L, invReq, "user"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("종결되었거나 무효화된 부적합 보고서는 원인 조사를 수정할 수 없습니다");
+
+        NcrDispositionRequest dispReq = NcrDispositionRequest.builder().dispositionType(NcrDispositionType.SCRAP).build();
+        assertThatThrownBy(() -> service.decideDisposition(2L, dispReq, "user"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("종결되었거나 무효화된 부적합 보고서는 처리 방안을 변경할 수 없습니다");
+
+        NcrActionItemRequest itemReq = NcrActionItemRequest.builder().description("새 과제").build();
+        assertThatThrownBy(() -> service.addActionItem(2L, itemReq, "user"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("종결되었거나 무효화된 부적합 보고서에는 조치 과제를 추가할 수 없습니다");
+
+        assertThatThrownBy(() -> service.completeActionItem(20L, "user"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("종결되었거나 무효화된 부적합 보고서의 조치 과제는 완료 처리할 수 없습니다");
+
+        assertThatThrownBy(() -> service.verifyActionItem(20L, VerificationResult.PASS, "검증", "user"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("종결되었거나 무효화된 부적합 보고서의 조치 과제는 검증할 수 없습니다");
+
+        assertThatThrownBy(() -> service.deleteActionItem(20L, "user"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("종결되었거나 무효화된 부적합 보고서의 조치 과제는 삭제할 수 없습니다");
+    }
 }

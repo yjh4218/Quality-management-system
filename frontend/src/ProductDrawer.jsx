@@ -1143,8 +1143,13 @@ const ProductDrawer = ({ product, onClose, user }) => {
             }
             return true;
         } catch (error) {
+            const isConflict = error.response?.status === 409;
             const errMsg = error.response?.data?.message || error.message || "오류가 발생했습니다.";
-            if (!isSilent) toast.error(`포장사양서 저장 실패: ${errMsg}`);
+            if (isConflict) {
+                if (!isSilent) toast.error(errMsg);
+            } else {
+                if (!isSilent) toast.error(`포장사양서 저장 실패: ${errMsg}`);
+            }
             console.error(error);
             return false;
         }
@@ -2973,27 +2978,34 @@ const ProductDrawer = ({ product, onClose, user }) => {
             return true;
         } catch (error) {
             console.error("Batch save error:", error);
+            const isConflict = error.response?.status === 409;
             let serverMsg = error.response?.data?.message || (typeof error.response?.data === 'string' ? error.response.data : null);
             if (!serverMsg && error.response?.data && typeof error.response.data === 'object') {
                 serverMsg = Object.entries(error.response.data).map(([k, v]) => `${k}: ${v}`).join(', ');
             }
             serverMsg = serverMsg || error.message || "서버 통신 오류";
-            alert(`저장 중 오류가 발생했습니다.\n사유: ${serverMsg}`);
+            if (isConflict) {
+                alert(`⚠️ 동시 수정 충돌 감지\n${serverMsg}`);
+            } else {
+                alert(`저장 중 오류가 발생했습니다.\n사유: ${serverMsg}`);
+            }
 
-            // [오류 추적 및 버그 리포트] 저장 실패 시 시스템 버그 리포트에 자동 적재
-            try {
-                await api.submitBugReport({
-                    screenName: '제품코드 마스터 (ProductDrawer)',
-                    url: window.location.href,
-                    errorCategory: 'API_400_SAVE_ERROR',
-                    errorMessage: `제품 저장 실패 (itemCode: ${formData.itemCode || '미입력'}): ${serverMsg}`,
-                    description: `제품 저장 실패 (itemCode: ${formData.itemCode || '미입력'}). 사유: ${serverMsg}`,
-                    serverError: typeof error.response?.data === 'object' ? JSON.stringify(error.response.data) : (error.response?.data || error.message),
-                    steps: error.stack || 'No Stack Trace',
-                    severity: 'HIGH'
-                });
-            } catch (reportErr) {
-                console.warn("[QMS] Failed to submit bug report on save error:", reportErr);
+            // [오류 추적 및 버그 리포트] 저장 실패 시 시스템 버그 리포트에 자동 적재 (단, 409 충돌은 정상 동시성 제어이므로 제외)
+            if (!isConflict) {
+                try {
+                    await api.submitBugReport({
+                        screenName: '제품코드 마스터 (ProductDrawer)',
+                        url: window.location.href,
+                        errorCategory: 'API_400_SAVE_ERROR',
+                        errorMessage: `제품 저장 실패 (itemCode: ${formData.itemCode || '미입력'}): ${serverMsg}`,
+                        description: `제품 저장 실패 (itemCode: ${formData.itemCode || '미입력'}). 사유: ${serverMsg}`,
+                        serverError: typeof error.response?.data === 'object' ? JSON.stringify(error.response.data) : (error.response?.data || error.message),
+                        steps: error.stack || 'No Stack Trace',
+                        severity: 'HIGH'
+                    });
+                } catch (reportErr) {
+                    console.warn("[QMS] Failed to submit bug report on save error:", reportErr);
+                }
             }
             return false;
         }

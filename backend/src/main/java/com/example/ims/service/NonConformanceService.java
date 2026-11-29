@@ -250,6 +250,10 @@ public class NonConformanceService {
         NonConformanceReport ncr = ncrRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("부적합 보고서를 찾을 수 없습니다. (ID: " + id + ")"));
 
+        if (ncr.getStatus() == NcrStatus.CLOSED || ncr.getStatus() == NcrStatus.VOID) {
+            throw new IllegalStateException("종결되었거나 무효화된 부적합 보고서는 원인 조사를 수정할 수 없습니다.");
+        }
+
         ncr.setRootCauseAnalysis(req.getRootCauseAnalysis());
         if (req.getCapaRequired() != null) {
             ncr.setCapaRequired(req.getCapaRequired());
@@ -275,6 +279,10 @@ public class NonConformanceService {
     public NonConformanceReportResponse decideDisposition(Long id, NcrDispositionRequest req, String username) {
         NonConformanceReport ncr = ncrRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("부적합 보고서를 찾을 수 없습니다. (ID: " + id + ")"));
+
+        if (ncr.getStatus() == NcrStatus.CLOSED || ncr.getStatus() == NcrStatus.VOID) {
+            throw new IllegalStateException("종결되었거나 무효화된 부적합 보고서는 처리 방안을 변경할 수 없습니다.");
+        }
 
         if (req.getDispositionType() == NcrDispositionType.CONCESSION) {
             if (req.getConcessionJustification() == null || req.getConcessionJustification().trim().isEmpty()) {
@@ -457,6 +465,10 @@ public class NonConformanceService {
         NonConformanceReport ncr = ncrRepository.findById(ncrId)
                 .orElseThrow(() -> new IllegalArgumentException("부적합 보고서를 찾을 수 없습니다. (ID: " + ncrId + ")"));
 
+        if (ncr.getStatus() == NcrStatus.CLOSED || ncr.getStatus() == NcrStatus.VOID) {
+            throw new IllegalStateException("종결되었거나 무효화된 부적합 보고서에는 조치 과제를 추가할 수 없습니다.");
+        }
+
         int order = req.getItemOrder() != null ? req.getItemOrder() : (ncr.getActionItems().size() + 1);
 
         NcrActionItem item = NcrActionItem.builder()
@@ -482,6 +494,10 @@ public class NonConformanceService {
         NcrActionItem item = actionItemRepository.findById(actionId)
                 .orElseThrow(() -> new IllegalArgumentException("조치 과제를 찾을 수 없습니다. (ID: " + actionId + ")"));
 
+        if (item.getNcrReport() != null && (item.getNcrReport().getStatus() == NcrStatus.CLOSED || item.getNcrReport().getStatus() == NcrStatus.VOID)) {
+            throw new IllegalStateException("종결되었거나 무효화된 부적합 보고서의 조치 과제는 완료 처리할 수 없습니다.");
+        }
+
         item.setStatus(NcrActionStatus.COMPLETED);
         item.setCompletedAt(LocalDateTime.now());
         item.setUpdatedBy(username);
@@ -492,6 +508,10 @@ public class NonConformanceService {
     public NcrActionItemResponse verifyActionItem(Long actionId, VerificationResult result, String notes, String username) {
         NcrActionItem item = actionItemRepository.findById(actionId)
                 .orElseThrow(() -> new IllegalArgumentException("조치 과제를 찾을 수 없습니다. (ID: " + actionId + ")"));
+
+        if (item.getNcrReport() != null && (item.getNcrReport().getStatus() == NcrStatus.CLOSED || item.getNcrReport().getStatus() == NcrStatus.VOID)) {
+            throw new IllegalStateException("종결되었거나 무효화된 부적합 보고서의 조치 과제는 검증할 수 없습니다.");
+        }
 
         item.setVerificationResult(result);
         item.setVerifiedBy(username);
@@ -505,6 +525,11 @@ public class NonConformanceService {
     public void deleteActionItem(Long actionId, String username) {
         NcrActionItem item = actionItemRepository.findById(actionId)
                 .orElseThrow(() -> new IllegalArgumentException("조치 과제를 찾을 수 없습니다. (ID: " + actionId + ")"));
+
+        if (item.getNcrReport() != null && (item.getNcrReport().getStatus() == NcrStatus.CLOSED || item.getNcrReport().getStatus() == NcrStatus.VOID)) {
+            throw new IllegalStateException("종결되었거나 무효화된 부적합 보고서의 조치 과제는 삭제할 수 없습니다.");
+        }
+
         actionItemRepository.delete(item);
     }
 
