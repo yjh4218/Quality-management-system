@@ -130,6 +130,9 @@ public class ControlledDocumentService {
             existing.getStatus() == ControlledDocStatus.OBSOLETE) {
             throw new IllegalStateException("이미 배포(Effective), 대체(Superseded), 폐기(Obsolete)된 문서는 직접 수정할 수 없습니다. 새 개정(Revision)을 생성하세요.");
         }
+        if (existing.getStatus() == ControlledDocStatus.APPROVED) {
+            throw new IllegalStateException("이미 승인(Approved)된 문서는 직접 수정할 수 없습니다. 새 개정(Revision)을 생성하세요.");
+        }
 
         String oldSnapshot = serialize(existing);
 
@@ -256,6 +259,9 @@ public class ControlledDocumentService {
 
         if (document.getStatus() == ControlledDocStatus.EFFECTIVE) {
             throw new IllegalStateException("현재 배포/유효(EFFECTIVE) 상태인 통제문서는 직접 삭제할 수 없습니다. 먼저 폐기(OBSOLETE) 승인 처리를 진행하십시오.");
+        }
+        if (document.getStatus() == ControlledDocStatus.APPROVED) {
+            throw new IllegalStateException("현재 승인(APPROVED) 상태인 통제문서는 직접 삭제할 수 없습니다. 먼저 폐기(OBSOLETE) 승인 처리를 진행하십시오.");
         }
 
         document.setIsDeleted(true);

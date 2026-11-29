@@ -30,7 +30,13 @@ public class MailDispatchHistoryController {
 
     @GetMapping("/all")
     @PreAuthorize("hasAnyRole('ADMIN','QUALITY','QUALITY_TEAM')")
-    public ResponseEntity<List<MailDispatchHistory>> getAllHistories() {
+    public ResponseEntity<?> getAllHistories(
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @org.springframework.data.web.PageableDefault(size = 50, sort = "sentAt", direction = org.springframework.data.domain.Sort.Direction.DESC) org.springframework.data.domain.Pageable pageable) {
+        if (page != null || size != null) {
+            return ResponseEntity.ok(mailDispatchHistoryService.getHistoriesPaged(pageable));
+        }
         return ResponseEntity.ok(mailDispatchHistoryService.getAllHistories());
     }
 

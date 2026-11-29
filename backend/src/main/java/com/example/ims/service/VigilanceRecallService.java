@@ -84,6 +84,10 @@ public class VigilanceRecallService {
                 .filter(r -> !r.getIsDeleted())
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않거나 삭제된 보고서입니다. (ID: " + id + ")"));
 
+        if (report.getSubmissionStatus() == VigilanceSubmissionStatus.CLOSED) {
+            throw new IllegalStateException("이미 최종 종결(CLOSED)된 이상사례 규제보고서는 수정할 수 없습니다.");
+        }
+
         LocalDate calculatedDueDate = req.getDueDate() != null 
                 ? req.getDueDate() 
                 : calculateStatutoryDueDate(req.getReportClassification(), req.getAwarenessDate());
@@ -236,6 +240,10 @@ public class VigilanceRecallService {
                 .filter(r -> !r.getIsDeleted())
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 회수 건입니다. (ID: " + id + ")"));
 
+        if (recall.getStatus() == RecallStatus.COMPLETED) {
+            throw new IllegalStateException("이미 종결(COMPLETED)된 제품 회수 건은 수정할 수 없습니다.");
+        }
+
         recall.setTitle(req.getTitle());
         recall.setRecallClass(req.getRecallClass());
         recall.setAuthorityType(req.getAuthorityType());
@@ -279,6 +287,10 @@ public class VigilanceRecallService {
         ProductRecall recall = recallRepository.findById(id)
                 .filter(r -> !r.getIsDeleted())
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 회수 건입니다. (ID: " + id + ")"));
+
+        if (recall.getStatus() == RecallStatus.COMPLETED) {
+            throw new IllegalStateException("이미 종결(COMPLETED)된 제품 회수 건은 수정할 수 없습니다.");
+        }
 
         recall.setShippedQuantity(req.getShippedQuantity());
         recall.setRecalledQuantity(req.getRecalledQuantity());

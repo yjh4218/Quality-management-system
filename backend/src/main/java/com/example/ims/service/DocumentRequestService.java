@@ -213,7 +213,7 @@ public class DocumentRequestService {
                 "</html>";
 
         // EmailService의 공용 비동기 발송 활용
-        emailService.sendCustomEmail(emailAddress, subject, body);
+        emailService.sendCustomEmailAsync(emailAddress, subject, body);
 
         // 3. 요구사항 상태 및 보안 토큰 변경
         req.setStatus(DocumentStatus.REQUESTED);
@@ -251,6 +251,7 @@ public class DocumentRequestService {
         String token = UUID.randomUUID().toString();
         LocalDateTime expiresAt = LocalDateTime.now().plusDays(14);
 
+        List<DocumentRequestLog> logEntities = new ArrayList<>();
         for (int i = 0; i < reqs.size(); i++) {
             DocumentRequirement req = reqs.get(i);
             String docName = getDocumentName(req);
@@ -265,13 +266,14 @@ public class DocumentRequestService {
                     .emailSentTo(emailAddress)
                     .reminderCount(0)
                     .build();
-            requestLogRepository.save(logEntity);
+            logEntities.add(logEntity);
 
             req.setStatus(DocumentStatus.REQUESTED);
             req.setSecurityToken(token);
             req.setTokenExpiresAt(expiresAt);
-            requirementRepository.save(req);
         }
+        requestLogRepository.saveAll(logEntities);
+        requirementRepository.saveAll(reqs);
 
         String allDocNames = docNamesBuilder.toString();
         String uploadLink = frontendUrl + "/vendor/upload?token=" + token;
@@ -293,7 +295,7 @@ public class DocumentRequestService {
                 "</body>" +
                 "</html>";
 
-        emailService.sendCustomEmail(emailAddress, subject, body);
+        emailService.sendCustomEmailAsync(emailAddress, subject, body);
         return reqs.size();
     }
 

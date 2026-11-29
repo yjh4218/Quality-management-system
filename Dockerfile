@@ -46,7 +46,6 @@ USER qmsuser
 EXPOSE 7860
 
 # 애플리케이션 실행 설정
-# -Xmx512m: 메모리 제한 설정
-# -Djava.awt.headless=true: 서버 그래픽 환경 활성화
-# -Dspring.profiles.active=prod: 운영 프로필 활성화
-ENTRYPOINT ["java", "-Xmx512m", "-Djava.awt.headless=true", "-Dspring.profiles.active=prod", "-Dserver.port=7860", "-jar", "app.jar"]
+# [JVM 메모리 최적화] Hugging Face 컨테이너 cgroup 메모리 자동 인식 및 G1GC 저지연 가비지 컬렉션 적용
+ENV JAVA_OPTS="-XX:MaxRAMPercentage=75.0 -XX:+UseG1GC -XX:+ExitOnOutOfMemoryError"
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -Djava.awt.headless=true -Dspring.profiles.active=prod -Dserver.port=7860 -jar app.jar"]

@@ -147,6 +147,11 @@ public class MailDispatchHistoryService {
     }
 
     @Transactional(readOnly = true)
+    public org.springframework.data.domain.Page<MailDispatchHistory> getHistoriesPaged(org.springframework.data.domain.Pageable pageable) {
+        return mailDispatchHistoryRepository.findAll(pageable);
+    }
+
+    @Transactional(readOnly = true)
     @Cacheable(value = "mailHistoryStats", sync = true)
     public List<MailDispatchHistoryRepository.ManufacturerLeadTimeStatsProjection> getManufacturerLeadTimeStats() {
         return mailDispatchHistoryRepository.getManufacturerLeadTimeStats();

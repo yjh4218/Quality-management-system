@@ -12,4 +12,8 @@ public interface AccessLogRepository extends JpaRepository<AccessLog, Long> {
     List<AccessLog> findAllByOrderByCreatedAtDesc();
     List<AccessLog> findTop200ByOrderByCreatedAtDesc();
     Page<AccessLog> findAllByOrderByCreatedAtDesc(Pageable pageable);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.data.jpa.repository.Query("DELETE FROM AccessLog a WHERE a.createdAt < :cutoffDate")
+    int deleteByCreatedAtBefore(@org.springframework.data.repository.query.Param("cutoffDate") java.time.LocalDateTime cutoffDate);
 }

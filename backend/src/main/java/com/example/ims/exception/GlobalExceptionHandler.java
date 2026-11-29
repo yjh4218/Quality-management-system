@@ -177,7 +177,7 @@ public class GlobalExceptionHandler {
         log.warn("Optimistic locking failure: {}", ex.getMessage());
         Map<String, String> response = new HashMap<>();
         response.put("error", "OptimisticLockingFailure");
-        response.put("message", "다른 사용자가 이 클레임의 정보를 변경하였습니다. 최신 정보를 다시 조회해 주십시오.");
+        response.put("message", "다른 사용자가 먼저 수정했습니다. 새로고침 후 다시 시도해 주세요.");
         return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
     }
 

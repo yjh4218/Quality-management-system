@@ -197,6 +197,11 @@ public class PackagingSpecification {
     private String outboxLabelImage;                // 아웃박스 현품표 실물 부착 이미지 URL
     private String palletLabelImage;                // 팔레트 현품표 실물 부착 이미지 URL
 
+    @Version
+    @Column(name = "opt_lock_version")
+    @Builder.Default
+    private Long optLockVersion = 0L;
+
     private Integer version;
     private String revisionNotes;
     private String lastModifiedBy;

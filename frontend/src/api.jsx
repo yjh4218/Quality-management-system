@@ -41,6 +41,12 @@ export const extractDomainPrefix = (url) => {
         if (clean.startsWith('/api/guides')) return '/api/guides';
         if (clean.startsWith('/api/departments')) return '/api/departments';
         if (clean.startsWith('/api/admin/departments')) return '/api/admin/departments';
+        if (clean.startsWith('/api/sales-channels')) return '/api/sales-channels';
+        if (clean.startsWith('/api/bom-categories')) return '/api/bom-categories';
+        if (clean.startsWith('/api/manufacturer-categories')) return '/api/manufacturer-categories';
+        if (clean.startsWith('/api/channel-note-categories')) return '/api/channel-note-categories';
+        if (clean.startsWith('/api/menu-builder')) return '/api/menu-builder';
+        if (clean.startsWith('/api/admin/menus')) return '/api/admin/menus';
         if (clean.startsWith('/api/approvals')) return '/api/approvals';
         if (clean.startsWith('/api/training')) return '/api/training';
         if (clean.startsWith('/api/quality/risks')) return '/api/quality/risks';
@@ -621,7 +627,11 @@ const originalGet = api.get.bind(api);
 const MASTER_PREFIXES = [
     '/api/manufacturers',
     '/api/brands',
+    '/api/sales-channels',
     '/api/admin/master-data',
+    '/api/bom-categories',
+    '/api/manufacturer-categories',
+    '/api/channel-note-categories',
     '/api/admin/roles',
     '/api/system-settings',
     '/api/audit-templates',

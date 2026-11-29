@@ -249,6 +249,10 @@ public class ComplaintSafetyService {
         ComplaintSafetyEvaluation eval = evaluationRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 안전성 평가 보고서입니다. ID: " + id));
 
+        if (eval.getEvaluationStatus() == ComplaintEvaluationStatus.CLOSED) {
+            throw new IllegalStateException("이미 종결(CLOSED)된 안전성 평가 건은 수정할 수 없습니다.");
+        }
+
         eval.setCausalityGrade(req.getCausalityGrade());
         eval.setCausalityRationale(req.getCausalityRationale());
 
@@ -292,6 +296,10 @@ public class ComplaintSafetyService {
         ComplaintSafetyEvaluation eval = evaluationRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 안전성 평가 보고서입니다. ID: " + id));
 
+        if (eval.getEvaluationStatus() == ComplaintEvaluationStatus.CLOSED) {
+            throw new IllegalStateException("이미 종결(CLOSED)된 안전성 평가 건은 수정할 수 없습니다.");
+        }
+
         eval.setReportabilityStatus(req.getReportabilityStatus());
         eval.setAuthorityReportDate(req.getAuthorityReportDate() != null ? req.getAuthorityReportDate() : LocalDate.now());
         eval.setAuthorityReportNumber(req.getAuthorityReportNumber());
@@ -312,6 +320,10 @@ public class ComplaintSafetyService {
     public ComplaintSafetyResponse recordInvestigation(Long id, ComplaintInvestigationRequest req, String currentUsername) {
         ComplaintSafetyEvaluation eval = evaluationRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 안전성 평가 보고서입니다. ID: " + id));
+
+        if (eval.getEvaluationStatus() == ComplaintEvaluationStatus.CLOSED) {
+            throw new IllegalStateException("이미 종결(CLOSED)된 안전성 평가 건은 수정할 수 없습니다.");
+        }
 
         // 21 CFR 820.198(b) 검증: 조사 미실시 시 사유 필수
         if (Boolean.FALSE.equals(req.getInvestigationRequired())) {
@@ -372,6 +384,10 @@ public class ComplaintSafetyService {
         ComplaintSafetyEvaluation eval = evaluationRepository.findById(evaluationId)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 안전성 평가 보고서입니다. ID: " + evaluationId));
 
+        if (eval.getEvaluationStatus() == ComplaintEvaluationStatus.CLOSED) {
+            throw new IllegalStateException("이미 종결(CLOSED)된 안전성 평가 건은 수정할 수 없습니다.");
+        }
+
         long count = actionItemRepository.countByEvaluationId(evaluationId) + 1;
         String actionItemNumber = String.format("ACT-%s-%02d", eval.getEvaluationNumber().replace("SAFE-", ""), count);
 
@@ -403,6 +419,10 @@ public class ComplaintSafetyService {
     public ComplaintActionItemResponse updateActionItem(Long itemId, ComplaintActionItemRequest req, String currentUsername) {
         ComplaintActionItem item = actionItemRepository.findById(itemId)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 조치과제입니다. ID: " + itemId));
+
+        if (item.getEvaluation() != null && item.getEvaluation().getEvaluationStatus() == ComplaintEvaluationStatus.CLOSED) {
+            throw new IllegalStateException("이미 종결(CLOSED)된 안전성 평가 건의 조치과제는 수정할 수 없습니다.");
+        }
 
         if (req.getTitle() != null) item.setTitle(req.getTitle());
         if (req.getDescription() != null) item.setDescription(req.getDescription());
