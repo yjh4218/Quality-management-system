@@ -39,6 +39,10 @@ import {
     getPIValues
 } from './utils/packingCalculator';
 
+// [성능 최적화] 기준정보(브랜드/제조사/부자재/템플릿/유통채널) 인메모리 캐시 풀 (동일 세션 내 중복 네트워크 워터폴 방지)
+let cachedMasterData = null;
+let masterDataInFlightPromise = null;
+
 const ProductDrawer = ({ product, onClose, user }) => {
     const isMobile = window.innerWidth <= 768; // Simple check for mobile
     const [formData, setFormData] = useState({
@@ -102,6 +106,8 @@ const ProductDrawer = ({ product, onClose, user }) => {
     const [salesChannels, setSalesChannels] = useState([]);
     const [history, setHistory] = useState([]);
     const [activeTab, setActiveTab] = useState('details');
+    // [성능 최적화] 하위 탭 Lazy Loading 상태 (필요 시에만 비동기 로딩)
+    const [loadedTabs, setLoadedTabs] = useState({ details: true });
     const [isSearchOpen, setIsSearchOpen] = useState(false);
     const [isMasterSearchOpen, setIsMasterSearchOpen] = useState(false);
     const [isBomSearchOpen, setIsBomSearchOpen] = useState(false);
@@ -2227,7 +2233,6 @@ const ProductDrawer = ({ product, onClose, user }) => {
                         productIngredients: fullProduct.productIngredients || [],
                         photoAuditDisclosed: fullProduct.photoAuditDisclosed || false
                     }));
-                    fetchPackagingSpecs(product.id, fullProduct);
                 } catch (error) {
                     // Fallback to passed product prop
                     setFormData(enrichWithCalculations({
@@ -2274,12 +2279,9 @@ const ProductDrawer = ({ product, onClose, user }) => {
                     if (ingList && ingList.length > 0) {
                         triggerEvaluatePrecautions(ingList);
                     }
-                    fetchPackagingSpecs(product.id, product);
                 }
             };
             fetchFullProduct();
-            fetchHistory(product.id);
-            fetchTestReports(product.id);
         } else if (product) {
             resetForm();
             setFormData(prev => ({
@@ -2293,25 +2295,65 @@ const ProductDrawer = ({ product, onClose, user }) => {
         }
     }, [product]);
 
+    // [성능 최적화] 하위 탭 Lazy Loading: 활성화된 탭의 상세 데이터만 요청하고 캐싱
+    useEffect(() => {
+        if (!product?.id) return;
+
+        if (activeTab === 'packaging' && !loadedTabs.packaging) {
+            setLoadedTabs(prev => ({ ...prev, packaging: true }));
+            fetchPackagingSpecs(product.id, formData);
+        } else if (activeTab === 'testReports' && !loadedTabs.testReports) {
+            setLoadedTabs(prev => ({ ...prev, testReports: true }));
+            fetchTestReports(product.id);
+        } else if (activeTab === 'history' && !loadedTabs.history) {
+            setLoadedTabs(prev => ({ ...prev, history: true }));
+            fetchHistory(product.id);
+        }
+    }, [activeTab, product?.id, loadedTabs.packaging, loadedTabs.testReports, loadedTabs.history]);
+
     const loadData = async () => {
         try {
-            const [brandsRes, mfrsRes, matRes, tmplRes, channelsRes] = await Promise.allSettled([
-                getBrands(),
-                getManufacturers(),
-                api.getMasterMaterials(),
-                api.getMasterTemplates(),
-                api.getSalesChannels()
-            ]);
+            // 모듈 레벨 메모리 캐시가 있으면 즉시 복원 (추가 네트워크 왕복 0회)
+            if (cachedMasterData) {
+                setBrands(cachedMasterData.brands || []);
+                setManufacturers(cachedMasterData.manufacturers || []);
+                setMasterMaterials(cachedMasterData.masterMaterials || []);
+                setMasterTemplates(cachedMasterData.masterTemplates || []);
+                setMasterRules([]);
+                setSalesChannels(cachedMasterData.salesChannels || []);
+                return;
+            }
 
-            setBrands(brandsRes.status === 'fulfilled' && brandsRes.value?.data ? brandsRes.value.data : []);
-            setManufacturers(mfrsRes.status === 'fulfilled' && mfrsRes.value?.data ? mfrsRes.value.data : []);
-            setMasterMaterials(matRes.status === 'fulfilled' && matRes.value?.data ? matRes.value.data : []);
-            setMasterTemplates(tmplRes.status === 'fulfilled' && tmplRes.value?.data ? tmplRes.value.data : []);
+            if (!masterDataInFlightPromise) {
+                masterDataInFlightPromise = Promise.allSettled([
+                    getBrands(),
+                    getManufacturers(),
+                    api.getMasterMaterials(),
+                    api.getMasterTemplates(),
+                    api.getSalesChannels()
+                ]);
+            }
+
+            const [brandsRes, mfrsRes, matRes, tmplRes, channelsRes] = await masterDataInFlightPromise;
+
+            const brands = brandsRes.status === 'fulfilled' && brandsRes.value?.data ? brandsRes.value.data : [];
+            const manufacturers = mfrsRes.status === 'fulfilled' && mfrsRes.value?.data ? mfrsRes.value.data : [];
+            const masterMaterials = matRes.status === 'fulfilled' && matRes.value?.data ? matRes.value.data : [];
+            const masterTemplates = tmplRes.status === 'fulfilled' && tmplRes.value?.data ? tmplRes.value.data : [];
+            const rawChannels = channelsRes.status === 'fulfilled' && channelsRes.value?.data ? channelsRes.value.data : [];
+            const salesChannels = rawChannels.filter(c => c.active);
+
+            cachedMasterData = { brands, manufacturers, masterMaterials, masterTemplates, salesChannels };
+            masterDataInFlightPromise = null;
+
+            setBrands(brands);
+            setManufacturers(manufacturers);
+            setMasterMaterials(masterMaterials);
+            setMasterTemplates(masterTemplates);
             setMasterRules([]);
-
-            const channels = channelsRes.status === 'fulfilled' && channelsRes.value?.data ? channelsRes.value.data : [];
-            setSalesChannels(channels.filter(c => c.active));
+            setSalesChannels(salesChannels);
         } catch (error) {
+            masterDataInFlightPromise = null;
             console.error("General master data load error:", error);
         }
     };

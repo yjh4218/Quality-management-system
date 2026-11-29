@@ -6,6 +6,14 @@ CREATE EXTENSION IF NOT EXISTS pg_trgm;
 -- Products
 CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_products_active_created ON products (active, created_at DESC);
 CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_products_dimensions_status ON products (status);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_products_parent_item_code ON products (parent_item_code);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_products_brand_id ON products (brand_id);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_products_is_deleted_active ON products (is_deleted, active);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_product_ingredients_product_id ON product_ingredients (product_id);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_product_test_reports_product_id ON product_test_reports (product_id);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_product_history_product_modified ON product_history (product_id, modified_at DESC);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_packaging_spec_product_id ON packaging_specifications (product_id);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_prod_sales_channels_channel_id ON product_sales_channels (channel_id);
 
 -- Claims
 CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_claims_receipt_mfr ON claims (receipt_date DESC, manufacturer);

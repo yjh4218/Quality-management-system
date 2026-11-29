@@ -68,6 +68,7 @@ public class MasterDataService {
     }
 
     // --- Master Packaging Material (Feature 11) ---
+    @org.springframework.cache.annotation.Cacheable(value = "packagingMaterials", key = "#username != null ? #username : 'all'")
     @Transactional(readOnly = true)
     public List<MasterPackagingMaterial> getAllMaterials(String username) {
         User user = userRepository.findByUsername(username).orElseThrow();
@@ -106,6 +107,7 @@ public class MasterDataService {
         return String.format("%s%04d", fullPrefix, maxSeq + 1);
     }
 
+    @org.springframework.cache.annotation.CacheEvict(value = "packagingMaterials", allEntries = true)
     @Transactional
     public MasterPackagingMaterial saveMaterial(MasterPackagingMaterial material, String username) {
         // [수정] BOM 코드 자동 생성 지원

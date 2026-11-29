@@ -90,6 +90,49 @@ public class CacheConfig {
                 .recordStats()
                 .build());
 
+        // 기준정보 마스터 데이터 전용 캐시 풀 (TTL 30분)
+        cacheManager.registerCustomCache("brands", Caffeine.newBuilder()
+                .initialCapacity(20)
+                .maximumSize(200)
+                .expireAfterWrite(30, TimeUnit.MINUTES)
+                .recordStats()
+                .build());
+
+        cacheManager.registerCustomCache("manufacturers", Caffeine.newBuilder()
+                .initialCapacity(20)
+                .maximumSize(200)
+                .expireAfterWrite(30, TimeUnit.MINUTES)
+                .recordStats()
+                .build());
+
+        cacheManager.registerCustomCache("salesChannels", Caffeine.newBuilder()
+                .initialCapacity(10)
+                .maximumSize(100)
+                .expireAfterWrite(30, TimeUnit.MINUTES)
+                .recordStats()
+                .build());
+
+        cacheManager.registerCustomCache("packagingMaterials", Caffeine.newBuilder()
+                .initialCapacity(50)
+                .maximumSize(500)
+                .expireAfterWrite(30, TimeUnit.MINUTES)
+                .recordStats()
+                .build());
+
+        cacheManager.registerCustomCache("packagingTemplates", Caffeine.newBuilder()
+                .initialCapacity(10)
+                .maximumSize(100)
+                .expireAfterWrite(30, TimeUnit.MINUTES)
+                .recordStats()
+                .build());
+
+        cacheManager.registerCustomCache("bomCategories", Caffeine.newBuilder()
+                .initialCapacity(20)
+                .maximumSize(100)
+                .expireAfterWrite(30, TimeUnit.MINUTES)
+                .recordStats()
+                .build());
+
         return cacheManager;
     }
 }

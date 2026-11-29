@@ -15,6 +15,10 @@ import java.time.LocalDateTime;
 public interface ProductRepository extends JpaRepository<Product, Long> {
     Optional<Product> findByItemCode(String itemCode);
     Optional<Product> findByItemCodeIgnoreCase(String itemCode);
+
+    @Query("SELECT p.parentItemCode FROM Product p WHERE p.itemCode = :itemCode")
+    Optional<String> findParentItemCodeByItemCode(@Param("itemCode") String itemCode);
+
     List<Product> findByItemCodeIn(java.util.Collection<String> itemCodes);
     List<Product> findByParentItemCode(String parentItemCode);
     List<Product> findByIsMasterTrue();

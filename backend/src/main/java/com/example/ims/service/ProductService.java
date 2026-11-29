@@ -263,9 +263,9 @@ public class ProductService {
                 log.warn("상위 품목 체인 상에 기존 순환 참조가 감지되었습니다 (품목: {}, 상위: {}). 체인 추적을 중단합니다.", itemCode, currentParent);
                 break;
             }
-            Product parentObj = productRepository.findByItemCode(currentParent).orElse(null);
-            if (parentObj != null && parentObj.getParentItemCode() != null && !parentObj.getParentItemCode().trim().isEmpty()) {
-                currentParent = parentObj.getParentItemCode().trim();
+            String nextParent = productRepository.findParentItemCodeByItemCode(currentParent).orElse(null);
+            if (nextParent != null && !nextParent.trim().isEmpty()) {
+                currentParent = nextParent.trim();
             } else {
                 break;
             }

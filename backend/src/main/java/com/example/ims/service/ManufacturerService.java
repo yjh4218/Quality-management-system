@@ -66,7 +66,7 @@ public class ManufacturerService {
                 .build();
     }
 
-    @org.springframework.cache.annotation.Cacheable(value = "manufacturers", key = "#username")
+    @org.springframework.cache.annotation.Cacheable(value = "manufacturers", key = "#username != null ? #username : 'all'")
     @Transactional(readOnly = true)
     public List<Manufacturer> getAll(String username) {
         com.example.ims.entity.User user = userRepository.findByUsername(username)
