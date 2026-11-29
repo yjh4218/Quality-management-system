@@ -1120,7 +1120,7 @@ public class ApprovalService {
 
             if (emailActive && u.getEmail() != null && !u.getEmail().isBlank()) {
                 try {
-                    emailService.sendCustomEmail(u.getEmail(), "[QMS 전자결재] " + title,
+                    emailService.sendCustomEmailAsync(u.getEmail(), "[QMS 전자결재] " + title,
                             String.format("<html><body><div style='padding:20px; font-family:sans-serif;'>" +
                                     "<h3>%s</h3><p>%s</p>" +
                                     "<p style='margin-top:20px;'><a href='%s' style='background:#003366;color:#fff;padding:10px 20px;text-decoration:none;border-radius:4px;'>결재 문서 바로가기</a></p>" +

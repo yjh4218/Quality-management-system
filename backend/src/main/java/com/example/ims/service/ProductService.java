@@ -419,8 +419,10 @@ public class ProductService {
      * @return The updated Product entity (수정이 반영된 제품 객체)
      */
     @Transactional
-    @org.springframework.cache.annotation.CacheEvict(value = { "dashboard", "dashboard_stats",
-            "product_detail" }, allEntries = true)
+    @org.springframework.cache.annotation.Caching(evict = {
+            @org.springframework.cache.annotation.CacheEvict(value = { "dashboard", "dashboard_stats" }, allEntries = true),
+            @org.springframework.cache.annotation.CacheEvict(value = "product_detail", key = "#id")
+    })
     public Product updateProduct(Long id, Product updatedProduct, String username) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
@@ -672,8 +674,10 @@ public class ProductService {
      * @param username The user performing the action
      */
     @Transactional
-    @org.springframework.cache.annotation.CacheEvict(value = { "dashboard", "dashboard_stats",
-            "product_detail" }, allEntries = true)
+    @org.springframework.cache.annotation.Caching(evict = {
+            @org.springframework.cache.annotation.CacheEvict(value = { "dashboard", "dashboard_stats" }, allEntries = true),
+            @org.springframework.cache.annotation.CacheEvict(value = "product_detail", key = "#id")
+    })
     public void deleteProduct(Long id, String username) {
         User user = userRepository.findByUsername(username).orElseThrow();
         String company = user.getCompanyName() != null ? user.getCompanyName() : "시스템";
@@ -713,8 +717,10 @@ public class ProductService {
      * @param username The user performing the restoration
      */
     @Transactional
-    @org.springframework.cache.annotation.CacheEvict(value = { "dashboard", "dashboard_stats",
-            "product_detail" }, allEntries = true)
+    @org.springframework.cache.annotation.Caching(evict = {
+            @org.springframework.cache.annotation.CacheEvict(value = { "dashboard", "dashboard_stats" }, allEntries = true),
+            @org.springframework.cache.annotation.CacheEvict(value = "product_detail", key = "#id")
+    })
     public void restoreProduct(Long id, String username) {
         User user = userRepository.findByUsername(username).orElseThrow();
         String company = user.getCompanyName() != null ? user.getCompanyName() : "시스템";
@@ -752,8 +758,10 @@ public class ProductService {
      * @param username The admin user performing the hard delete
      */
     @Transactional
-    @org.springframework.cache.annotation.CacheEvict(value = { "dashboard", "dashboard_stats",
-            "product_detail" }, allEntries = true)
+    @org.springframework.cache.annotation.Caching(evict = {
+            @org.springframework.cache.annotation.CacheEvict(value = { "dashboard", "dashboard_stats" }, allEntries = true),
+            @org.springframework.cache.annotation.CacheEvict(value = "product_detail", key = "#id")
+    })
     public void hardDeleteProduct(Long id, String username) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
@@ -1054,7 +1062,7 @@ public class ProductService {
      * 감사 로그나 부가 트리거 없이 제품 엔티티를 조용히 업데이트합니다.
      */
     @Transactional
-    @org.springframework.cache.annotation.CacheEvict(value = "product_detail", allEntries = true)
+    @org.springframework.cache.annotation.CacheEvict(value = "product_detail", key = "#product.id")
     public void updateProductSilently(Product product) {
         productRepository.save(product);
     }

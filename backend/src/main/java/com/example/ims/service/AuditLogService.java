@@ -253,8 +253,10 @@ public class AuditLogService {
     }
 
     /**
-     * 사용자의 페이지 열람 기록을 AccessLogService에 저장합니다.
+     * 사용자의 페이지 열람 기록을 AccessLogService에 비동기 저장합니다.
+     * HTTP 응답 스레드 블로킹 방지를 위해 auditExecutor 기반 비동기 처리
      */
+    @org.springframework.scheduling.annotation.Async("auditExecutor")
     @Transactional
     public void logPageView(String username, String pageKey, String pageTitle) {
         try {

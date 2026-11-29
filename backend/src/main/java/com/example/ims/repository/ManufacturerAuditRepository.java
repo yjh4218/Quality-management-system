@@ -34,4 +34,11 @@ public interface ManufacturerAuditRepository extends JpaRepository<ManufacturerA
     void restoreAudit(Long id);
 
     List<ManufacturerAudit> findByManufacturerId(Long manufacturerId);
+
+    @Query("SELECT ma.grade, COUNT(ma) FROM ManufacturerAudit ma " +
+           "LEFT JOIN ma.manufacturer m " +
+           "WHERE (:manufacturerName IS NULL OR :manufacturerName = '' OR m.name LIKE %:manufacturerName%) " +
+           "AND ma.grade IS NOT NULL AND ma.grade != '' " +
+           "GROUP BY ma.grade")
+    List<Object[]> countByGradeGrouped(@Param("manufacturerName") String manufacturerName);
 }

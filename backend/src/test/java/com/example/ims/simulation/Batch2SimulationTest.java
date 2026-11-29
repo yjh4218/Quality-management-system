@@ -106,6 +106,8 @@ public class Batch2SimulationTest {
                         .companyName("본사")
                         .enabled(true)
                         .build()));
+        seedAdmin.setPassword(passwordEncoder.encode("AdminPass123!@#"));
+        seedAdmin = userRepository.save(seedAdmin);
 
         seedApprover = userRepository.findByUsername("b2_approver").orElseGet(() ->
                 userRepository.save(User.builder()

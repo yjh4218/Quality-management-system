@@ -630,7 +630,11 @@ const MASTER_PREFIXES = [
     '/api/announcements/categories',
     '/api/mail-categories',
     '/api/approval-doc-types',
-    '/api/admin/approval-doc-types'
+    '/api/admin/approval-doc-types',
+    '/api/departments',
+    '/api/admin/departments',
+    '/api/menu-builder',
+    '/api/admin/menus'
 ];
 
 const getTtlForUrl = (url) => {

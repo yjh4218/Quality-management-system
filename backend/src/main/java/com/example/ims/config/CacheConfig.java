@@ -133,6 +133,21 @@ public class CacheConfig {
                 .recordStats()
                 .build());
 
+        // 대시보드 요약 및 통계 전용 캐시 풀 (사용자/제조사별 격리, 최대 100건, 5분)
+        cacheManager.registerCustomCache("dashboard", Caffeine.newBuilder()
+                .initialCapacity(10)
+                .maximumSize(100)
+                .expireAfterWrite(5, TimeUnit.MINUTES)
+                .recordStats()
+                .build());
+
+        cacheManager.registerCustomCache("dashboard_stats", Caffeine.newBuilder()
+                .initialCapacity(10)
+                .maximumSize(100)
+                .expireAfterWrite(5, TimeUnit.MINUTES)
+                .recordStats()
+                .build());
+
         return cacheManager;
     }
 }

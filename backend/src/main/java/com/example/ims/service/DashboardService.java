@@ -394,17 +394,17 @@ public class DashboardService {
                 .filter(c -> c.getPrimaryCategory() != null && !c.getPrimaryCategory().isEmpty())
                 .collect(Collectors.groupingBy(Claim::getPrimaryCategory, Collectors.counting()));
 
-        // 3. 제조사 등급 및 Audit 현황
-        List<ManufacturerAudit> mfrAudits;
-        if ("ROLE_MANUFACTURER".equals(role)) {
-            mfrAudits = manufacturerAuditRepository.searchAudits(null, null, company, null, null);
-        } else {
-            mfrAudits = manufacturerAuditRepository.searchAudits(null, null, null, null, null);
+        // 3. 제조사 등급 및 Audit 현황 (DB 레벨 GROUP BY 집계 쿼리로 N+1 및 메모리 풀스캔 제거)
+        String auditMfrName = "ROLE_MANUFACTURER".equals(role) ? company : null;
+        List<Object[]> gradeCounts = manufacturerAuditRepository.countByGradeGrouped(auditMfrName);
+        java.util.Map<String, Long> auditGradeDistribution = new java.util.HashMap<>();
+        if (gradeCounts != null) {
+            for (Object[] row : gradeCounts) {
+                if (row != null && row.length >= 2 && row[0] != null && row[1] != null) {
+                    auditGradeDistribution.put(row[0].toString(), ((Number) row[1]).longValue());
+                }
+            }
         }
-
-        java.util.Map<String, Long> auditGradeDistribution = mfrAudits.stream()
-                .filter(a -> a.getGrade() != null && !a.getGrade().isEmpty())
-                .collect(Collectors.groupingBy(ManufacturerAudit::getGrade, Collectors.counting()));
 
         // Production Audit Status
         List<com.example.ims.entity.ProductionAudit> approvedAudits;

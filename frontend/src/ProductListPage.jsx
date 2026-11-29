@@ -803,8 +803,12 @@ const ProductListPage = ({ user, navigationData, onNavigated, isActive = true })
                     user={user}
                     onClose={(saved) => {
                         setIsDrawerOpen(false);
-                        if (saved === true) {
-                            fetchProducts();
+                        if (saved && typeof saved === 'object' && saved.deletedId) {
+                            setRowData(prev => prev.filter(p => p.id !== saved.deletedId));
+                        } else if (saved && typeof saved === 'object' && saved.id) {
+                            setRowData(prev => prev.map(p => p.id === saved.id ? { ...p, ...saved } : p));
+                        } else if (saved === true) {
+                            fetchProducts(page);
                         }
                     }}
                 />

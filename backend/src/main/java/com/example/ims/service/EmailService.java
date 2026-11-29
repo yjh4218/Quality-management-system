@@ -207,6 +207,11 @@ public class EmailService {
         sendCustomEmail(toEmail, subject, content);
     }
 
+    @Async("mailExecutor")
+    public void sendCustomEmailAsync(String toEmail, String subject, String body) {
+        sendCustomEmail(toEmail, subject, body);
+    }
+
     public boolean sendCustomEmail(String toEmail, String subject, String body) {
         String htmlBody = body;
         if (htmlBody != null) {

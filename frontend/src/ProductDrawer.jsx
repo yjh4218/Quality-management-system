@@ -2070,7 +2070,7 @@ const ProductDrawer = ({ product, onClose, user }) => {
                 const isSaved = await executeSaveAll(false);
                 if (isSaved) {
                     isUserInteractedRef.current = false;
-                    onClose(true);
+                    onClose({ ...formData, id: product?.id });
                     return true;
                 }
                 return false;
@@ -3589,7 +3589,7 @@ const ProductDrawer = ({ product, onClose, user }) => {
         setIsConfirmOpen(false);
         const isSaved = await executeSaveAll(false);
         if (isSaved) {
-            onClose(true);
+            onClose({ ...formData, id: product?.id });
         }
     };
 
@@ -3611,7 +3611,7 @@ const ProductDrawer = ({ product, onClose, user }) => {
             try {
                 await api.deleteProduct(product.id);
                 alert("제품이 삭제되었습니다.");
-                onClose(true);
+                onClose({ deletedId: product.id });
             } catch (error) {
                 alert("삭제 중 오류가 발생했습니다.");
             }
