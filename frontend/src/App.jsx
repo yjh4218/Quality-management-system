@@ -1,4 +1,4 @@
-import React, { useState, useEffect, lazy, Suspense, useCallback } from 'react';
+import React, { useState, useEffect, lazy, Suspense, useCallback, useRef } from 'react';
 import { toast } from 'react-toastify';
 import { TabErrorBoundary } from './components/common/GlobalErrorBoundary.jsx';
 import { useNavigationGuard } from './context/NavigationGuardContext.jsx';
