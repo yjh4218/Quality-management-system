@@ -3,6 +3,7 @@ import { toast } from 'react-toastify';
 import apiDefault, * as api from '../../api';
 import ProductSearchPopup from '../../ProductSearchPopup';
 import ExcelColorPickerPopover from '../common/ExcelColorPickerPopover';
+import { optimizeImage } from '../../utils/imageCompressor';
 
 /**
  * 주석 데이터(annotationsJson)가 포함된 이미지를 카드 위에 렌더링하는 소형 캔버스 컴포넌트
@@ -452,8 +453,8 @@ const PackagingMethodTab = ({ specId, canEdit, masterMethodImages, specComponent
         }
     }, [onRegisterChangesCheckHandler]);
 
-    // 로컬 파일 임시 추가 (서버 자동 전송 X ➔ 로컬 미리보기 생성)
-    const handleFileChange = (e) => {
+    // 로컬 파일 임시 추가 (서버 자동 전송 X ➔ 로컬 미리보기 생성 및 사전 최적화)
+    const handleFileChange = async (e) => {
         const selectedFiles = Array.from(e.target.files || []);
         if (selectedFiles.length === 0) return;
 
@@ -477,10 +478,11 @@ const PackagingMethodTab = ({ specId, canEdit, masterMethodImages, specComponent
                 continue;
             }
 
+            const optimizedFile = await optimizeImage(file);
             const tempId = `temp_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-            const blobUrl = URL.createObjectURL(file);
+            const blobUrl = URL.createObjectURL(optimizedFile);
 
-            newFiles.push({ tempId, file });
+            newFiles.push({ tempId, file: optimizedFile });
             newImages.push({
                 id: tempId,
                 imageUrl: blobUrl,

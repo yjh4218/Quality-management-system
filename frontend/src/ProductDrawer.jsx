@@ -43,6 +43,21 @@ import {
 let cachedMasterData = null;
 let masterDataInFlightPromise = null;
 
+// [단위 포맷팅 헬퍼] 용량/중량 중복 표기(100mlmL, 120gg) 방지
+const formatUnitValue = (val, unit) => {
+    if (val === undefined || val === null || val === '') return '-';
+    const str = String(val).trim();
+    if (unit.toLowerCase() === 'ml') {
+        if (/m[lL]$/i.test(str)) return str;
+        return `${str}mL`;
+    }
+    if (unit.toLowerCase() === 'g') {
+        if (/g$/i.test(str)) return str;
+        return `${str}g`;
+    }
+    return `${str}${unit}`;
+};
+
 const ProductDrawer = ({ product, onClose, user }) => {
     const isMobile = window.innerWidth <= 768; // Simple check for mobile
     const [formData, setFormData] = useState({
@@ -2933,8 +2948,8 @@ const ProductDrawer = ({ product, onClose, user }) => {
         if (payload.brand && !payload.brand.id && !payload.brand.name) payload.brand = null;
         if (payload.manufacturerInfo && !payload.manufacturerInfo.id && !payload.manufacturerInfo.name) payload.manufacturerInfo = null;
 
-        if (payload.capacity && !String(payload.capacity).includes('mL')) payload.capacity = `${payload.capacity}mL`;
-        if (payload.weight && !String(payload.weight).includes('g')) payload.weight = `${payload.weight}g`;
+        if (payload.capacity && !/m[lL]$/i.test(String(payload.capacity).trim())) payload.capacity = `${payload.capacity}mL`;
+        if (payload.weight && !/g$/i.test(String(payload.weight).trim())) payload.weight = `${payload.weight}g`;
 
         // 유통 채널 payload 규격화 (JPA ManyToMany 룩업 및 영속화 완벽 보장)
         if (payload.channels && Array.isArray(payload.channels)) {
@@ -4360,7 +4375,7 @@ const ProductDrawer = ({ product, onClose, user }) => {
                                                         <td style={{ padding: '8px 10px', fontWeight: 'bold', color: '#1d4ed8' }}>{c.itemCode}</td>
                                                         <td style={{ padding: '8px 10px', fontWeight: '500' }}>{c.productName}</td>
                                                         <td style={{ padding: '8px 10px', color: '#475569' }}>
-                                                            {c.capacity ? `${c.capacity}mL` : '-'} / {c.weight ? `${c.weight}g` : '-'}
+                                                            {formatUnitValue(c.capacity, 'mL')} / {formatUnitValue(c.weight, 'g')}
                                                         </td>
                                                         <td style={{ padding: '6px 10px', textAlign: 'center' }}>
                                                             <input

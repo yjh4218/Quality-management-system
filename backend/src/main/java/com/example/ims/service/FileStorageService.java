@@ -23,6 +23,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.Set;
@@ -295,6 +296,18 @@ public class FileStorageService {
         if (storedFileRepository == null || data == null || data.length == 0) return;
         java.util.concurrent.CompletableFuture.runAsync(() -> {
             saveToDatabase(data, relativePath, originalFileName, contentType);
+        }, DB_FILE_BACKUP_EXECUTOR);
+    }
+
+    public void saveToDatabaseBatchAsync(List<StoredFile> storedFiles) {
+        if (storedFileRepository == null || storedFiles == null || storedFiles.isEmpty()) return;
+        java.util.concurrent.CompletableFuture.runAsync(() -> {
+            try {
+                storedFileRepository.saveAll(storedFiles);
+                log.info("[FILE-PERSISTENCE] Batch stored in DB: {} files", storedFiles.size());
+            } catch (Exception e) {
+                log.error("[FILE-PERSISTENCE-ERROR] Failed to batch save to DB: {}", e.getMessage());
+            }
         }, DB_FILE_BACKUP_EXECUTOR);
     }
 

@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
 import java.net.URLDecoder;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -141,15 +142,21 @@ public class FileServingController {
             if (isInlineMedia) {
                 disposition = "inline";
             } else {
-                String safeFileName = Paths.get(relativePath).getFileName().toString().replaceAll("[^a-zA-Z0-9._-]", "_");
-                disposition = "attachment; filename=\"" + safeFileName + "\"";
+                String rawFileName = Paths.get(relativePath).getFileName().toString();
+                String encodedFileName = URLEncoder.encode(rawFileName, StandardCharsets.UTF_8).replace("+", "%20");
+                String safeAsciiName = rawFileName.replaceAll("[^a-zA-Z0-9._-]", "_");
+                disposition = "attachment; filename=\"" + safeAsciiName + "\"; filename*=UTF-8''" + encodedFileName;
             }
 
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.parseMediaType(contentType));
             headers.setContentLength(contentLength);
             headers.set(HttpHeaders.CONTENT_DISPOSITION, disposition);
-            headers.set(HttpHeaders.CACHE_CONTROL, "public, max-age=86400, must-revalidate");
+            if (isSensitiveDocument(relativePath)) {
+                headers.set(HttpHeaders.CACHE_CONTROL, "private, max-age=3600, must-revalidate");
+            } else {
+                headers.set(HttpHeaders.CACHE_CONTROL, "private, max-age=3600");
+            }
             headers.set(HttpHeaders.ETAG, etag);
             headers.set("X-Content-Type-Options", "nosniff");
             headers.set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
     createProductionAudit,
     updateProductionAudit,
@@ -6,7 +7,8 @@ import {
     uploadFile,
     getProductionAuditHistory,
     deleteProductionAudit,
-    fetchApprovalDocTypes
+    fetchApprovalDocTypes,
+    getFileUrl
 } from './api';
 import * as api from './api';
 import { toast } from 'react-toastify';
@@ -15,6 +17,10 @@ import ProductSearchPopup from './ProductSearchPopup';
 import SaveConfirmModal from './components/SaveConfirmModal';
 import { usePermissions } from './usePermissions';
 import ApprovalSubmitModal from './ApprovalSubmitModal';
+import CommonFilePreviewModal from './components/common/CommonFilePreviewModal';
+import { optimizeImage, runWithConcurrency, MAX_CONCURRENT_UPLOADS } from './utils/imageCompressor';
+
+const FALLBACK_IMAGE_SVG = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 24 24" fill="none" stroke="%2394a3b8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/><line x1="2" y1="2" x2="22" y2="22" stroke="%23ef4444" stroke-width="2"/></svg>';
 
 const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
     const [formData, setFormData] = useState({
@@ -53,6 +59,10 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
     const [emailModalTab, setEmailModalTab] = useState('preview');
     const [isApprovalModalOpen, setIsApprovalModalOpen] = useState(false);
     const [isProdAuditDocTypeActive, setIsProdAuditDocTypeActive] = useState(false);
+    const [previewModalFile, setPreviewModalFile] = useState(null);
+    const [isUploading, setIsUploading] = useState(false);
+    const [uploadProgress, setUploadProgress] = useState(null);
+    const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768;
 
     const { canEdit, isAdmin, hasPerm, canDelete, canApproveProdAudit } = usePermissions(user);
     const canRegister = canEdit('qualityPhotoAudit');
@@ -178,30 +188,41 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
         const files = Array.from(e.target.files);
         if (files.length === 0) return;
 
-        const MAX_SIZE = 3 * 1024 * 1024; // 3MB per file
-        
-        try {
-            const uploadTasks = files.map(async (file) => {
-                if (file.size > MAX_SIZE) {
-                    toast.warn(`[${file.name}] 용량이 3MB를 초과하여 제외되었습니다.`);
-                    return null;
-                }
-                const res = await uploadFile(file, formData.productName || 'audit');
-                return res.data;
-            });
+        setIsUploading(true);
+        setUploadProgress({ current: 0, total: files.length });
 
-            const results = (await Promise.all(uploadTasks)).filter(Boolean);
-            if (results.length > 0) {
+        try {
+            const results = await runWithConcurrency(
+                files,
+                async (file) => {
+                    const optimized = await optimizeImage(file);
+                    const res = await uploadFile(optimized, formData.productName || 'audit');
+                    return res.data;
+                },
+                MAX_CONCURRENT_UPLOADS,
+                (completed, total) => {
+                    setUploadProgress({ current: completed, total });
+                }
+            );
+
+            const successfulPaths = results.filter(r => r && !r.error);
+            if (successfulPaths.length > 0) {
                 setFormData(prev => {
-                    const currentPaths = prev[field] ? prev[field].split(',') : [];
-                    const newPaths = [...currentPaths, ...results];
+                    const currentPaths = prev[field] ? prev[field].split(',').filter(Boolean) : [];
+                    const newPaths = [...currentPaths, ...successfulPaths];
                     return { ...prev, [field]: newPaths.join(',') };
                 });
-                toast.success(`${results.length}개의 사진이 업로드되었습니다.`);
+                toast.success(`${successfulPaths.length}개의 사진이 최적화 업로드되었습니다.`);
+            }
+            const failCount = results.filter(r => !r || r.error).length;
+            if (failCount > 0) {
+                toast.warn(`${failCount}개 사진 업로드 실패 (재시도해 주세요)`);
             }
         } catch (error) {
             toast.error("업로드 중 오류가 발생했습니다.");
         } finally {
+            setIsUploading(false);
+            setUploadProgress(null);
             e.target.value = '';
         }
     };
@@ -451,9 +472,34 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
                     <h4 style={{ margin: 0, fontSize: '15px', color: '#2d3748', fontWeight: '800' }}>{title} <span style={{ color: '#e53e3e', fontSize: '13px' }}>(필수)</span> <span style={{ fontSize: '12px', fontWeight: 'normal', color: '#718096' }}>({limitLabel})</span></h4>
                     {canEditForm && canRegister && (
-                        <label className="secondary" style={{ padding: '6px 12px', fontSize: '12px', cursor: 'pointer', borderRadius: '6px', border: '1px solid #cbd5e0', background: '#fff' }}>
-                            📸 사진 추가
-                            <input type="file" multiple accept="image/*" onChange={(e) => handleFileUpload(e, field)} style={{ display: 'none' }} />
+                        <label 
+                            className="secondary" 
+                            style={{ 
+                                padding: '6px 12px', 
+                                fontSize: '12px', 
+                                cursor: isUploading ? 'not-allowed' : 'pointer', 
+                                borderRadius: '6px', 
+                                border: '1px solid #cbd5e0', 
+                                background: isUploading ? '#f1f5f9' : '#fff',
+                                opacity: isUploading ? 0.7 : 1,
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '6px'
+                            }}
+                        >
+                            {isUploading && uploadProgress ? (
+                                <>⏳ 업로드 중... ({uploadProgress.current}/{uploadProgress.total})</>
+                            ) : (
+                                <>📸 사진 추가</>
+                            )}
+                            <input 
+                                type="file" 
+                                multiple 
+                                accept="image/*" 
+                                onChange={(e) => handleFileUpload(e, field)} 
+                                style={{ display: 'none' }} 
+                                disabled={isUploading}
+                            />
                         </label>
                     )}
                 </div>
@@ -467,18 +513,31 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
                             {field === 'containerImages' && <li>정면/후면/하단 등 <b>3~5장</b> 업로드 (<b>튜브 제품은 기장 길이 사진 필수</b>)</li>}
                             {field === 'boxImages' && <li><b>총 6장 필수 업로드</b> (정면, 후면, 측면, 상단, 하단 등)</li>}
                             {field === 'loadImages' && <li>인박스/아웃박스 입수, 현품표, 팔레트 적재 등 <b>3~5장</b> 업로드</li>}
-                            <li>사진 한 장당 최대 용량 <b>3MB</b> 이하 준수</li>
+                            <li>사진 한 장당 최대 용량 <b>3MB</b> 이하 준수 (업로드 시 자동 최적화 적용)</li>
                         </ul>
                     </div>
                 )}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: '12px' }}>
                     {images.map((path, idx) => (
                         <div key={idx} style={{ position: 'relative', aspectRatio: '1/1', borderRadius: '12px', overflow: 'hidden', border: '2px solid #f1f5f9', transition: 'transform 0.2s', cursor: 'pointer' }} className="image-hover">
-                            <img src={path} alt="audit" style={{ width: '100%', height: '100%', objectFit: 'cover' }} onClick={() => window.open(path, '_blank')} />
+                            <img 
+                                src={getFileUrl(path)} 
+                                alt="audit" 
+                                style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
+                                onClick={() => setPreviewModalFile({ url: getFileUrl(path), title: `${title} - 사진 #${idx + 1}` })}
+                                onError={(e) => {
+                                    e.target.onerror = null;
+                                    e.target.src = FALLBACK_IMAGE_SVG;
+                                }}
+                            />
                             {canEditForm && canRegister && (
                                 <button 
-                                    onClick={() => removeImage(field, idx)}
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        removeImage(field, idx);
+                                    }}
                                     style={{ position: 'absolute', top: '6px', right: '6px', background: 'rgba(231, 76, 60, 0.9)', color: 'white', border: 'none', borderRadius: '50%', width: '22px', height: '22px', fontSize: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                                    title="사진 삭제"
                                 >
                                     ×
                                 </button>
@@ -495,69 +554,65 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
         );
     };
 
-    return (
-        <div className="modal-overlay">
-            <div className="modal-content" style={{ width: '850px', maxWidth: '95vw' }}>
-                <div className="modal-header" style={{ paddingBottom: '10px' }}>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '15px', width: '100%' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <h2 style={{ margin: 0 }}>{isEditMode ? '📸 생산감리 상세 정보' : '✨ 신규 생산감리 등록'}</h2>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                {isEditMode && canApproveProdAudit && isProdAuditDocTypeActive && (
-                                    <button 
-                                        type="button"
-                                        onClick={() => setIsApprovalModalOpen(true)} 
-                                        className="outline" 
-                                        style={{ padding: '6px 14px', borderColor: '#6366f1', color: '#4f46e5', fontWeight: 'bold', display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', borderRadius: '6px' }}
-                                        title="이 생산감리 건을 전자결재로 상신합니다."
-                                    >
-                                        📝 전자결재 상신
-                                    </button>
-                                )}
-                                <button onClick={onClose} className="secondary close-button">
-                                    <span className="icon">×</span> 닫기
-                                </button>
-                            </div>
-                        </div>
-                        
-                        <div style={{ display: 'flex', gap: '5px' }}>
+    return createPortal(
+        <div className="drawer-overlay">
+            <div className="drawer" onClick={(e) => e.stopPropagation()}>
+                <div className="drawer-header">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
+                        <h2 style={{ margin: 0, fontSize: isMobile ? '20px' : '22px' }}>
+                            {isEditMode ? '📸 생산감리 상세 정보' : '✨ 신규 생산감리 등록'}
+                        </h2>
+                        {formData.itemCode && (
+                            <span className="badge" style={{ background: '#e2e8f0', padding: '4px 12px', borderRadius: '20px', fontSize: '13px', fontWeight: 'bold', color: '#475569', border: '1px solid #cbd5e1' }}>
+                                📑 {formData.itemCode}
+                            </span>
+                        )}
+                        {formData.productName && (
+                            <span style={{ fontSize: '14px', color: '#64748b', fontWeight: '500' }}>
+                                {formData.productName}
+                            </span>
+                        )}
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        {isEditMode && canApproveProdAudit && isProdAuditDocTypeActive && (
                             <button 
-                                onClick={() => setActiveTab('details')}
-                                style={{ 
-                                    padding: '10px 20px', 
-                                    border: 'none', 
-                                    background: activeTab === 'details' ? '#003366' : 'transparent',
-                                    color: activeTab === 'details' ? '#fff' : '#666',
-                                    borderRadius: '8px',
-                                    fontWeight: 'bold',
-                                    cursor: 'pointer',
-                                    transition: 'all 0.2s'
-                                }}
+                                type="button"
+                                onClick={() => setIsApprovalModalOpen(true)} 
+                                className="outline" 
+                                style={{ padding: '6px 14px', borderColor: '#6366f1', color: '#4f46e5', fontWeight: 'bold', display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', borderRadius: '6px' }}
+                                title="이 생산감리 건을 전자결재로 상신합니다."
                             >
-                                📋 상세 정보
+                                📝 전자결재 상신
                             </button>
-                            {permissions.canViewHistory && isEditMode && (
-                                <button 
-                                    onClick={() => setActiveTab('history')}
-                                    style={{ 
-                                        padding: '10px 20px', 
-                                        border: 'none', 
-                                        background: activeTab === 'history' ? '#003366' : 'transparent',
-                                        color: activeTab === 'history' ? '#fff' : '#666',
-                                        borderRadius: '8px',
-                                        fontWeight: 'bold',
-                                        cursor: 'pointer',
-                                        transition: 'all 0.2s'
-                                    }}
-                                >
-                                    🕒 변경 이력
-                                </button>
-                            )}
-                        </div>
+                        )}
+                        <button type="button" onClick={onClose} className="secondary close-button">
+                            <span className="icon">×</span> 닫기
+                        </button>
                     </div>
                 </div>
 
-                <div className="modal-body white-bg" style={{ padding: '25px', overflowY: 'auto' }}>
+                <div className="drawer-tabs-wrapper">
+                    <div className="drawer-tabs">
+                        <button 
+                            type="button"
+                            className={`drawer-tab-btn ${activeTab === 'details' ? 'active' : ''}`}
+                            onClick={() => setActiveTab('details')}
+                        >
+                            📋 상세 정보
+                        </button>
+                        {permissions.canViewHistory && isEditMode && (
+                            <button 
+                                type="button"
+                                className={`drawer-tab-btn ${activeTab === 'history' ? 'active' : ''}`}
+                                onClick={() => setActiveTab('history')}
+                            >
+                                🕒 변경 이력
+                            </button>
+                        )}
+                    </div>
+                </div>
+
+                <div className="drawer-body">
                     {activeTab === 'details' && (
                         <>
                     {/* Guidance Notice */}
@@ -818,57 +873,65 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
                         )}
                     </div>
                 </div>
-
-                {isSearchOpen && <ProductSearchPopup onClose={() => setIsSearchOpen(false)} onSelect={handleProductSelect} />}
-                
-                <SaveConfirmModal 
-                    isOpen={isConfirmOpen}
-                    onClose={() => setIsConfirmOpen(false)}
-                    onConfirm={handleSave}
-                />
-
-                {isApprovalModalOpen && (
-                    <ApprovalSubmitModal
-                        isOpen={isApprovalModalOpen}
-                        onClose={() => setIsApprovalModalOpen(false)}
-                        initialDocTypeCode="PROD_AUDIT"
-                        initialSourceRecordId={audit?.id}
-                        initialTitle={`[생산감리] ${formData.productName || formData.itemCode || '품목'} 감리 품의`}
-                        initialContent={[
-                            '■ 1. 생산감리 기본 정보',
-                            '--------------------------------------------------------------------------------',
-                            `• 품 목 명 : [${formData.itemCode || '-'}] ${formData.productName || '-'}`,
-                            `• 제 조 사 : ${formData.manufacturerName || '-'}`,
-                            `• 생산일자 : ${formData.productionDate || '-'} | 판정상태: ${formData.status || '-'}`,
-                            `• 감리담당 : ${user?.name || '품질관리팀'}`,
-                            '',
-                            '■ 2. 공정 및 품질 점검 현황 (사진 감리 첨부 현황)',
-                            '--------------------------------------------------------------------------------',
-                            `• 용기/외관 사진 : ${formData.containerImages ? '등록 완료' : '미등록'}`,
-                            `• 단상자/포장 사진 : ${formData.boxImages ? '등록 완료' : '미등록'}`,
-                            `• 팔레트/적재 사진 : ${formData.loadImages ? '등록 완료' : '미등록'}`,
-                            `• 제조사 공개 여부 : ${formData.isDisclosed ? '공개' : '비공개'}`,
-                            '',
-                            '■ 3. 주요 지적사항 및 보완/반려 사유',
-                            '--------------------------------------------------------------------------------',
-                            formData.rejectionReason ? `[지적 사항]\n${formData.rejectionReason}` : '특이 지적사항 및 부적합 사항 없음.',
-                            '',
-                            '■ 4. 품질보증팀 종합 검토 의견',
-                            '--------------------------------------------------------------------------------',
-                            '생산 공정 전반이 표준 작업 지침서 및 품질 기준에 준하여 적합하게 수행되었음을 확인하여 품의를 상신합니다.'
-                        ].join('\n')}
-                        currentUser={user}
-                        onSubmitted={() => {
-                            setIsApprovalModalOpen(false);
-                            toast.success("생산감리 전자결재 상신이 완료되었습니다.");
-                            onSaveSuccess?.();
-                            if (window.confirm("생산감리 전자결재가 정상 상신되었습니다.\n기안 문서함으로 이동하여 진행 상태를 확인하시겠습니까?")) {
-                                window.__QMS_NAVIGATE__?.('approvalSubmitted');
-                            }
-                        }}
-                    />
-                )}
             </div>
+
+            {/* Common File / Photo Preview Modal */}
+            <CommonFilePreviewModal
+                isOpen={!!previewModalFile}
+                file={previewModalFile}
+                title={previewModalFile?.title || '생산감리 사진 미리보기'}
+                onClose={() => setPreviewModalFile(null)}
+            />
+
+            {isSearchOpen && <ProductSearchPopup onClose={() => setIsSearchOpen(false)} onSelect={handleProductSelect} />}
+            
+            <SaveConfirmModal 
+                isOpen={isConfirmOpen}
+                onClose={() => setIsConfirmOpen(false)}
+                onConfirm={handleSave}
+            />
+
+            {isApprovalModalOpen && (
+                <ApprovalSubmitModal
+                    isOpen={isApprovalModalOpen}
+                    onClose={() => setIsApprovalModalOpen(false)}
+                    initialDocTypeCode="PROD_AUDIT"
+                    initialSourceRecordId={audit?.id}
+                    initialTitle={`[생산감리] ${formData.productName || formData.itemCode || '품목'} 감리 품의`}
+                    initialContent={[
+                        '■ 1. 생산감리 기본 정보',
+                        '--------------------------------------------------------------------------------',
+                        `• 품 목 명 : [${formData.itemCode || '-'}] ${formData.productName || '-'}`,
+                        `• 제 조 사 : ${formData.manufacturerName || '-'}`,
+                        `• 생산일자 : ${formData.productionDate || '-'} | 판정상태: ${formData.status || '-'}`,
+                        `• 감리담당 : ${user?.name || '품질관리팀'}`,
+                        '',
+                        '■ 2. 공정 및 품질 점검 현황 (사진 감리 첨부 현황)',
+                        '--------------------------------------------------------------------------------',
+                        `• 용기/외관 사진 : ${formData.containerImages ? '등록 완료' : '미등록'}`,
+                        `• 단상자/포장 사진 : ${formData.boxImages ? '등록 완료' : '미등록'}`,
+                        `• 팔레트/적재 사진 : ${formData.loadImages ? '등록 완료' : '미등록'}`,
+                        `• 제조사 공개 여부 : ${formData.isDisclosed ? '공개' : '비공개'}`,
+                        '',
+                        '■ 3. 주요 지적사항 및 보완/반려 사유',
+                        '--------------------------------------------------------------------------------',
+                        formData.rejectionReason ? `[지적 사항]\n${formData.rejectionReason}` : '특이 지적사항 및 부적합 사항 없음.',
+                        '',
+                        '■ 4. 품질보증팀 종합 검토 의견',
+                        '--------------------------------------------------------------------------------',
+                        '생산 공정 전반이 표준 작업 지침서 및 품질 기준에 준하여 적합하게 수행되었음을 확인하여 품의를 상신합니다.'
+                    ].join('\n')}
+                    currentUser={user}
+                    onSubmitted={() => {
+                        setIsApprovalModalOpen(false);
+                        toast.success("생산감리 전자결재 상신이 완료되었습니다.");
+                        onSaveSuccess?.();
+                        if (window.confirm("생산감리 전자결재가 정상 상신되었습니다.\n기안 문서함으로 이동하여 진행 상태를 확인하시겠습니까?")) {
+                            window.__QMS_NAVIGATE__?.('approvalSubmitted');
+                        }
+                    }}
+                />
+            )}
             
             {/* Email Preview & Send Modal */}
             {isEmailModalOpen && (
@@ -1027,7 +1090,8 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
                     </div>
                 </div>
             )}
-        </div>
+        </div>,
+        document.body
     );
 };
 

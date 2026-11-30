@@ -81,6 +81,8 @@ export const getFileUrl = (path) => {
     if (!path) return '';
     const baseURL = getBaseURL();
 
+    let resolvedPath = path;
+
     // 1. 이미 완전한 URL인 경우 (http:// 또는 https://)
     if (path.startsWith('http://') || path.startsWith('https://')) {
         try {
@@ -88,20 +90,32 @@ export const getFileUrl = (path) => {
             // 현재 페이지가 https인데 http 링크이거나, 로컬호스트 주소가 배포 DB에 들어간 경우 현재 baseURL 경로로 보정
             if ((window.location.protocol === 'https:' && url.protocol === 'http:') ||
                 (window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1' && (url.hostname === 'localhost' || url.hostname === '127.0.0.1'))) {
-                return `${baseURL}${url.pathname}`;
+                resolvedPath = url.pathname;
+            } else {
+                return path;
             }
-            return path;
         } catch (e) {
-            return path;
+            resolvedPath = path;
         }
     }
 
     // 2. 상대 경로인 경우 /uploads/ 자동 보정
-    let cleanPath = path.startsWith('/') ? path : `/${path}`;
+    let cleanPath = resolvedPath.startsWith('/') ? resolvedPath : `/${resolvedPath}`;
     if (!cleanPath.startsWith('/uploads/') && !cleanPath.startsWith('/api/')) {
         cleanPath = `/uploads${cleanPath}`;
     }
-    return `${baseURL}${cleanPath}`;
+
+    // 3. 한글/특수문자 인코딩 보정 (이미 % 인코딩되어 있지 않은 경우에만 encodeURI 적용)
+    let encodedPath = cleanPath;
+    try {
+        if (!/%[0-9A-Fa-f]{2}/.test(cleanPath)) {
+            encodedPath = encodeURI(cleanPath);
+        }
+    } catch (e) {
+        encodedPath = cleanPath;
+    }
+
+    return `${baseURL}${encodedPath}`;
 };
 
 // [고도화 3] 전역 로딩 상태 (글로벌 스피너) 제어 함수
@@ -1176,9 +1190,10 @@ export const uploadClaimResponse = (id, file, productName) => {
     if (productName) formData.append('productName', productName);
     return api.post(`/api/claims/${id}/upload-response`, formData, { headers: { 'Content-Type': 'multipart/form-data' }});
 };
-export const uploadClaimPhoto = (file) => {
+export const uploadClaimPhoto = async (file) => {
+    const processedFile = await compressImageToWebP(file);
     const formData = new FormData();
-    formData.append('file', file);
+    formData.append('file', processedFile);
     return api.post(`/api/claims/upload-photo`, formData, { headers: { 'Content-Type': 'multipart/form-data' }});
 };
 export const exportClaimsExcel = (params) => {
@@ -1233,9 +1248,10 @@ export const hardDeleteTrashItem = (type, id) => api.delete(`/api/admin/trash/${
 // Manufacturer Audit Management
 export const getAuditTemplates = () => api.get('/api/audit-templates').then(res => res.data);
 export const getAuditTemplate = (id) => api.get(`/api/audit-templates/${id}`).then(res => res.data);
-export const uploadAuditPhoto = (file) => {
+export const uploadAuditPhoto = async (file) => {
+    const processedFile = await compressImageToWebP(file);
     const formData = new FormData();
-    formData.append('file', file);
+    formData.append('file', processedFile);
     return api.post('/api/manufacturer-audits/upload-photo', formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
     });

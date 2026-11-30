@@ -420,7 +420,7 @@ public class PackagingSpecificationController {
                         .createdBy(currentUsername)
                         .build();
 
-                uploadedList.add(methodImageRepository.save(img));
+                uploadedList.add(img);
                 currentOrder += step;
             } catch (Exception e) {
                 // 개별 업로드 진행률 지원 및 일부 실패 시에도 로깅 후 진행
@@ -428,8 +428,12 @@ public class PackagingSpecificationController {
             }
         }
 
+        List<com.example.ims.entity.PackagingMethodImage> savedList = uploadedList.isEmpty() 
+                ? uploadedList 
+                : methodImageRepository.saveAll(uploadedList);
+
         evictSpecCachesBySpecId(specId);
-        return ResponseEntity.ok(uploadedList);
+        return ResponseEntity.ok(savedList);
     }
 
     @PutMapping("/method-images/{id}")

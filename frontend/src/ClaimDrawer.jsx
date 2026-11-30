@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigationGuard } from './context/NavigationGuardContext.jsx';
 import { createClaim, updateClaim, uploadClaimResponse, uploadClaimPhoto, getClaimHistory, deleteClaim, getFileUrl, fetchApprovalDocTypes } from './api';
+import { optimizeImage, runWithConcurrency, MAX_CONCURRENT_UPLOADS } from './utils/imageCompressor';
 import * as api from './api';
 import { toast } from 'react-toastify';
 import DOMPurify from 'dompurify';
@@ -462,12 +463,24 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
             alert("최대 10장까지 가능합니다.");
             return;
         }
-        for (const file of files) {
-            if (file.size > 5 * 1024 * 1024) continue;
-            try {
-                const res = await uploadClaimPhoto(file);
-                setFormData(prev => ({ ...prev, claimPhotos: [...prev.claimPhotos, res.data] }));
-            } catch (error) {}
+        try {
+            const results = await runWithConcurrency(
+                files,
+                async (file) => {
+                    const optimized = await optimizeImage(file);
+                    const res = await uploadClaimPhoto(optimized);
+                    return res.data;
+                },
+                MAX_CONCURRENT_UPLOADS
+            );
+            const successful = results.filter(r => r && !r.error);
+            if (successful.length > 0) {
+                setFormData(prev => ({ ...prev, claimPhotos: [...prev.claimPhotos, ...successful] }));
+            }
+        } catch (error) {
+            console.error("클레임 사진 업로드 실패", error);
+        } finally {
+            e.target.value = '';
         }
     };
     const removePhoto = (indexToRemove) => {

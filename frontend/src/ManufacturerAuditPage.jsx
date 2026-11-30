@@ -10,8 +10,10 @@ import {
     exportAuditToExcel,
     getManufacturerAuditHistory,
     getBaseURL,
+    getFileUrl,
     fetchApprovalDocTypes
 } from './api';
+import { optimizeImage, runWithConcurrency, MAX_CONCURRENT_UPLOADS } from './utils/imageCompressor';
 import { toast } from 'react-toastify';
 import ManufacturerSearchModal from './ManufacturerSearchModal';
 import { usePermissions } from './usePermissions';
@@ -334,24 +336,36 @@ const ManufacturerAuditPage = ({ user }) => {
             return;
         }
 
-        for (const file of files) {
-            if (file.size > 3 * 1024 * 1024) {
-                toast.error(`${file.name} 파일이 3MB를 초과합니다.`);
-                continue;
-            }
+        try {
+            const results = await runWithConcurrency(
+                files,
+                async (file) => {
+                    const optimized = await optimizeImage(file);
+                    const res = await uploadAuditPhoto(optimized);
+                    return res.data;
+                },
+                MAX_CONCURRENT_UPLOADS,
+                (curr, tot) => {
+                    if (tot > 1) toast.info(`사진 압축 및 업로드 중... (${curr}/${tot})`, { autoClose: 1000 });
+                }
+            );
 
-            try {
-                const res = await uploadAuditPhoto(file);
-                const fileUrl = getBaseURL() + res.data;
+            const newUrls = results.filter(r => r && !r.error);
+            if (newUrls.length > 0) {
                 setFormData(prev => ({
                     ...prev,
-                    [type === 'positive' ? 'positivePhotos' : 'negativePhotos']: [...prev[type === 'positive' ? 'positivePhotos' : 'negativePhotos'], fileUrl]
+                    [type === 'positive' ? 'positivePhotos' : 'negativePhotos']: [
+                        ...prev[type === 'positive' ? 'positivePhotos' : 'negativePhotos'],
+                        ...newUrls
+                    ]
                 }));
-            } catch (error) {
-                toast.error(`${file.name} 업로드 실패`);
+                toast.success(`${newUrls.length}장의 사진이 최적화 업로드되었습니다.`);
             }
+        } catch (error) {
+            toast.error('사진 업로드 실패');
+        } finally {
+            e.target.value = null;
         }
-        e.target.value = null;
     };
 
     const removePhoto = (index, type) => {
@@ -833,7 +847,16 @@ const ManufacturerAuditPage = ({ user }) => {
                                                 <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                                                     {formData.positivePhotos.map((url, idx) => (
                                                         <div key={idx} style={{ position: 'relative', width: '120px', height: '120px' }}>
-                                                            <img src={url} alt="pos" onClick={() => setPreviewImage(url)} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '4px', border: '1px solid #eee', cursor: 'pointer' }} />
+                                                            <img 
+                                                                src={getFileUrl(url)} 
+                                                                alt="pos" 
+                                                                onClick={() => setPreviewImage(getFileUrl(url))} 
+                                                                style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '4px', border: '1px solid #eee', cursor: 'pointer' }}
+                                                                onError={(e) => {
+                                                                    e.target.onerror = null;
+                                                                    e.target.src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 24 24" fill="none" stroke="%2394a3b8" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="2" y1="2" x2="22" y2="22" stroke="%23ef4444" stroke-width="2"/></svg>';
+                                                                }}
+                                                            />
                                                             <button onClick={() => removePhoto(idx, 'positive')} style={{ position: 'absolute', top: '0', right: '0', background: 'rgba(255,0,0,0.8)', color: 'white', border: 'none', width: '20px', height: '20px', fontSize: '14px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>&times;</button>
                                                         </div>
                                                     ))}
@@ -851,7 +874,16 @@ const ManufacturerAuditPage = ({ user }) => {
                                                 <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                                                     {formData.negativePhotos.map((url, idx) => (
                                                         <div key={idx} style={{ position: 'relative', width: '120px', height: '120px' }}>
-                                                            <img src={url} alt="neg" onClick={() => setPreviewImage(url)} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '4px', border: '1px solid #eee', cursor: 'pointer' }} />
+                                                            <img 
+                                                                src={getFileUrl(url)} 
+                                                                alt="neg" 
+                                                                onClick={() => setPreviewImage(getFileUrl(url))} 
+                                                                style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '4px', border: '1px solid #eee', cursor: 'pointer' }}
+                                                                onError={(e) => {
+                                                                    e.target.onerror = null;
+                                                                    e.target.src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 24 24" fill="none" stroke="%2394a3b8" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="2" y1="2" x2="22" y2="22" stroke="%23ef4444" stroke-width="2"/></svg>';
+                                                                }}
+                                                            />
                                                             <button onClick={() => removePhoto(idx, 'negative')} style={{ position: 'absolute', top: '0', right: '0', background: 'rgba(255,0,0,0.8)', color: 'white', border: 'none', width: '20px', height: '20px', fontSize: '14px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>&times;</button>
                                                         </div>
                                                     ))}
