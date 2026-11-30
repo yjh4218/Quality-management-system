@@ -55,10 +55,12 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
   showShippingLabel = null,
   showChannelSticker = null,
   onToggleOption = null,
+  isPaused = false,
   style = {}
 }, ref) {
   const containerRef = useRef(null);
   const canvasRef = useRef(null);
+  const isPausedRef = useRef(isPaused);
   const stateRef = useRef({
     scene: null,
     camera: null,
@@ -1617,10 +1619,30 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
     }
   }, [mode, inbox, outbox, unitBox, arrangement, palletConfig, useInbox, hasPop, popHeight, useAirCap, useCornerPost, usePad, labelInfo, localShowShippingLabel, localShowChannelSticker]);
 
-  // ── Render Loop ──
+  // ── Render Loop & Pause Control (저장/다운로드 중 메인 스레드 1000ms+ 블로킹 방지) ──
+  useEffect(() => {
+    isPausedRef.current = isPaused;
+    const s = stateRef.current;
+    if (isPaused) {
+      if (s.animFrame) {
+        cancelAnimationFrame(s.animFrame);
+        s.animFrame = null;
+      }
+    } else {
+      if (!s.animFrame && s.renderer && s.scene && s.camera) {
+        s.animFrame = requestAnimationFrame(renderLoop);
+      }
+    }
+  }, [isPaused]);
+
   const renderLoop = useCallback(() => {
     const s = stateRef.current;
     if (!s.renderer || !s.scene || !s.camera) return;
+
+    if (isPausedRef.current) {
+      s.animFrame = null;
+      return;
+    }
 
     // Smooth lerp to target angles
     s.theta += (s.tgtTheta - s.theta) * 0.15;

@@ -145,13 +145,14 @@ const AnnotatedCardImage = ({ imageUrl, annotationsJson, altText }) => {
  * - 3줄 전용 캡션 textarea
  * - 주석(도형/글씨) 카드 이미지 위 실시간 합성 표시
  */
-const PackagingMethodTab = ({ specId, canEdit, masterMethodImages, specComponents = [], onRegisterSaveHandler, onRegisterReloadHandler, onRegisterInheritHandler, onEnsureSpecCreated, onImagesChange }) => {
+const PackagingMethodTab = ({ specId, canEdit, masterMethodImages, specComponents = [], onRegisterSaveHandler, onRegisterReloadHandler, onRegisterInheritHandler, onRegisterChangesCheckHandler, onEnsureSpecCreated, onImagesChange }) => {
     const [images, setImages] = useState([]);
     const [pendingFiles, setPendingFiles] = useState([]); // 업로드 대기 신규 파일
     const [deletedIds, setDeletedIds] = useState([]); // 삭제 대기 ID 목록
     const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
     const [loading, setLoading] = useState(false);
     const pendingMasterSpecIdRef = useRef(null);
+    const initialImagesRef = useRef([]);
 
     // 드래그 앤 드롭 순서 변경 상태
     const [draggedIndex, setDraggedIndex] = useState(null);
@@ -355,6 +356,12 @@ const PackagingMethodTab = ({ specId, canEdit, masterMethodImages, specComponent
                 originalImageUrl: item.originalImageUrl || item.imageUrl
             }));
             setImages(enhancedList);
+            initialImagesRef.current = enhancedList.map((item, idx) => ({
+                id: item.id,
+                captionText: item.captionText || '',
+                annotationsJson: item.annotationsJson || null,
+                displayOrder: (idx + 1) * 1000.0
+            }));
             setPendingFiles([]);
             setDeletedIds([]);
             setHasUnsavedChanges(false);
@@ -402,7 +409,31 @@ const PackagingMethodTab = ({ specId, canEdit, masterMethodImages, specComponent
         }
     }, [specId]);
 
-    // 부모 컴포넌트에 최종 [저장하기], [새로고침], [마스터승계] 핸들러 단 1회 안정적 바인딩
+    // [스마트 변경 감지] 포장방법 사진의 변경 여부 판별 함수
+    const checkHasAnyChanges = () => {
+        const currentPendingFiles = pendingFilesRef.current || [];
+        const currentImages = imagesRef.current || [];
+        const currentDeletedIds = deletedIdsRef.current || [];
+        const currentHasUnsaved = hasUnsavedChangesRef.current;
+
+        if (currentPendingFiles.length > 0 || currentDeletedIds.length > 0 || currentHasUnsaved || pendingMasterSpecIdRef.current) {
+            return true;
+        }
+
+        const hasChanges = currentImages.some((img, idx) => {
+            if (img.isTemp) return true;
+            const orig = initialImagesRef.current?.find(o => o.id === img.id);
+            if (!orig) return true;
+            const expectedOrder = (idx + 1) * 1000.0;
+            return (img.captionText || '') !== (orig.captionText || '') ||
+                   (img.annotationsJson || null) !== (orig.annotationsJson || null) ||
+                   expectedOrder !== orig.displayOrder;
+        });
+
+        return hasChanges;
+    };
+
+    // 부모 컴포넌트에 최종 [저장하기], [새로고침], [마스터승계], [변경감지] 핸들러 단 1회 안정적 바인딩
     useEffect(() => {
         if (onRegisterSaveHandler) {
             onRegisterSaveHandler((overrideId) => saveAllChanges(overrideId));
@@ -416,7 +447,10 @@ const PackagingMethodTab = ({ specId, canEdit, masterMethodImages, specComponent
         if (onRegisterInheritHandler) {
             onRegisterInheritHandler((masterImgs, masterSpecId) => inheritMasterImages(masterImgs, masterSpecId));
         }
-    }, []);
+        if (onRegisterChangesCheckHandler) {
+            onRegisterChangesCheckHandler(() => checkHasAnyChanges());
+        }
+    }, [onRegisterChangesCheckHandler]);
 
     // 로컬 파일 임시 추가 (서버 자동 전송 X ➔ 로컬 미리보기 생성)
     const handleFileChange = (e) => {
@@ -551,13 +585,23 @@ const PackagingMethodTab = ({ specId, canEdit, masterMethodImages, specComponent
         const currentHasUnsaved = hasUnsavedChangesRef.current;
 
         let activeSpecId = (typeof overrideSpecId === 'number' || (typeof overrideSpecId === 'string' && overrideSpecId)) ? overrideSpecId : (specIdRef.current || specId);
+        
+        // [초고속 최적화] 사진/주석/순서 변경점이 전혀 없다면 API 호출을 일절 생략하고 즉시 반환 (-7초 이상 단축)
+        const hasChanges = checkHasAnyChanges();
         console.log('[PMT-DEBUG] saveAllChanges called:', {
             overrideSpecId, specId, activeSpecId,
             pendingFilesCount: currentPendingFiles.length,
             imagesCount: currentImages.length,
             deletedIdsCount: currentDeletedIds.length,
-            hasUnsavedChanges: currentHasUnsaved
+            hasUnsavedChanges: currentHasUnsaved,
+            hasChanges
         });
+
+        if (!hasChanges) {
+            console.log('[PMT-DEBUG] No image changes detected. Skipping all method-image API calls.');
+            return;
+        }
+
         if (!activeSpecId && onEnsureSpecCreated) {
             activeSpecId = await onEnsureSpecCreated();
             console.log('[PMT-DEBUG] activeSpecId generated from onEnsureSpecCreated:', activeSpecId);
@@ -573,14 +617,16 @@ const PackagingMethodTab = ({ specId, canEdit, masterMethodImages, specComponent
 
         setLoading(true);
         try {
-            // 1. 삭제 예약 파일 삭제 API
-            for (const delId of currentDeletedIds) {
-                try {
-                    console.log('[PMT-DEBUG] deleting image id:', delId);
-                    await apiDefault.delete(`/api/packaging-specs/method-images/${delId}`);
-                } catch (e) {
-                    console.error('Delete failed for id:', delId, e);
-                }
+            // 1. 삭제 예약 파일 병렬 삭제
+            if (currentDeletedIds.length > 0) {
+                console.log('[PMT-DEBUG] deleting image ids in parallel:', currentDeletedIds);
+                await Promise.all(
+                    currentDeletedIds.map(delId =>
+                        apiDefault.delete(`/api/packaging-specs/method-images/${delId}`).catch(e => {
+                            console.error('Delete failed for id:', delId, e);
+                        })
+                    )
+                );
             }
 
             // 2. 신규 임시 파일 배치 업로드 API
@@ -610,35 +656,57 @@ const PackagingMethodTab = ({ specId, canEdit, masterMethodImages, specComponent
                 console.log('[PMT-DEBUG] pendingFiles is EMPTY. Skipping batch-upload.');
             }
 
-            // 3. 기존 및 신규 이미지의 캡션/주석 및 순서(displayOrder) 업데이트
+            // 3. 기존 및 신규 이미지 중 실제로 변경된 항목만 선별하여 Promise.all 병렬 업데이트 (직렬 for문 제거)
+            const changedUpdates = [];
             for (let i = 0; i < currentImages.length; i++) {
                 const img = currentImages[i];
                 const targetId = img.isTemp ? (uploadedImagesMap[img.id]?.id) : img.id;
-                if (targetId) {
-                    const displayOrderVal = (i + 1) * 1000.0;
-                    console.log('[PMT-DEBUG] updating caption/annotation/order for targetId:', targetId, 'displayOrder:', displayOrderVal);
-                    await apiDefault.put(`/api/packaging-specs/method-images/${targetId}`, {
-                        captionText: img.captionText || '',
-                        annotationsJson: img.annotationsJson || null,
-                        displayOrder: displayOrderVal
-                    });
+                if (!targetId) continue;
+                const displayOrderVal = (i + 1) * 1000.0;
+                const orig = initialImagesRef.current?.find(o => o.id === targetId);
+                const isModified = img.isTemp || !orig ||
+                                   (img.captionText || '') !== (orig.captionText || '') ||
+                                   (img.annotationsJson || null) !== (orig.annotationsJson || null) ||
+                                   displayOrderVal !== orig.displayOrder;
+                if (isModified) {
+                    console.log('[PMT-DEBUG] parallel updating targetId:', targetId, 'displayOrder:', displayOrderVal);
+                    changedUpdates.push(
+                        apiDefault.put(`/api/packaging-specs/method-images/${targetId}`, {
+                            captionText: img.captionText || '',
+                            annotationsJson: img.annotationsJson || null,
+                            displayOrder: displayOrderVal
+                        })
+                    );
                 }
             }
 
-            toast.success('포장방법 사진, 순서 및 주석 정보가 성공적으로 저장되었습니다!');
-            try {
-                console.log('[PMT-DEBUG] reloading images for activeSpecId:', activeSpecId);
-                const res = await apiDefault.get(`/api/packaging-specs/${activeSpecId}/method-images`);
-                const rawData = res.data;
-                const list = Array.isArray(rawData) ? rawData : (rawData?.data && Array.isArray(rawData.data) ? rawData.data : []);
-                console.log('[PMT-DEBUG] reloaded list length:', list.length);
-                setImages(list);
-                setPendingFiles([]);
-                setDeletedIds([]);
-                setHasUnsavedChanges(false);
-            } catch (e) {
-                console.error('Failed to load packaging method images', e);
+            if (changedUpdates.length > 0) {
+                await Promise.all(changedUpdates);
             }
+
+            toast.success('포장방법 사진, 순서 및 주석 정보가 성공적으로 저장되었습니다!');
+
+            // 4. 로컬 state 즉시 갱신 (직후 GET /method-images 중복 재조회 제거)
+            const finalImages = currentImages.map((img, i) => {
+                const serverObj = img.isTemp ? uploadedImagesMap[img.id] : null;
+                return {
+                    ...(serverObj || img),
+                    captionText: img.captionText || '',
+                    annotationsJson: img.annotationsJson || null,
+                    displayOrder: (i + 1) * 1000.0,
+                    isTemp: false
+                };
+            });
+            setImages(finalImages);
+            initialImagesRef.current = finalImages.map((item, idx) => ({
+                id: item.id,
+                captionText: item.captionText || '',
+                annotationsJson: item.annotationsJson || null,
+                displayOrder: (idx + 1) * 1000.0
+            }));
+            setPendingFiles([]);
+            setDeletedIds([]);
+            setHasUnsavedChanges(false);
         } catch (err) {
             console.error('Failed to save method image changes', err);
             toast.error('포장방법 정보 저장 중 오류가 발생했습니다.');

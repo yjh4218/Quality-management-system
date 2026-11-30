@@ -721,13 +721,23 @@ const ProductDrawer = ({ product, onClose, user }) => {
     const packagingMethodSaveRef = useRef(null);
     const packagingMethodReloadRef = useRef(null);
     const packagingMethodInheritRef = useRef(null);
+    const packagingMethodHasChangesRef = useRef(null);
+    const [isSaving, setIsSaving] = useState(false);
 
-    // [스마트 변경 감지 - Dirty Checking]
-    // 폼/사양서 로드 시점 스냅샷 보관 후, 수정 항목이 있을 때만 저장 유도 팝업 표출
+    // [스마트 변경 감지 - 세부 도메인별 Dirty Checking]
+    // 품목 마스터(formData)와 사양서(currentSpec)의 스냅샷을 분리 관리하여 불필요한 직렬 저장 체인 원천 차단
     const initialSnapshotRef = useRef(null);
+    const initialProductSnapshotRef = useRef(null);
+    const initialSpecSnapshotRef = useRef(null);
 
     const takeSnapshot = (prod = formData, spec = currentSpec, revs = specRevisions, comps = specComponents, mImgs = packagingMethodImages) => {
         try {
+            initialProductSnapshotRef.current = JSON.stringify(prod);
+            initialSpecSnapshotRef.current = JSON.stringify({
+                spec,
+                revisions: revs,
+                components: comps
+            });
             initialSnapshotRef.current = JSON.stringify({
                 formData: prod,
                 currentSpec: spec,
@@ -740,20 +750,34 @@ const ProductDrawer = ({ product, onClose, user }) => {
         }
     };
 
-    const hasUnsavedChanges = () => {
-        if (!initialSnapshotRef.current) return false;
+    const isProductModified = () => {
+        if (!initialProductSnapshotRef.current) return false;
         try {
-            const currentStr = JSON.stringify({
-                formData,
-                currentSpec,
-                specRevisions,
-                specComponents,
-                packagingMethodImages
-            });
-            return currentStr !== initialSnapshotRef.current;
+            return JSON.stringify(formData) !== initialProductSnapshotRef.current;
         } catch (e) {
             return false;
         }
+    };
+
+    const isSpecModified = () => {
+        if (!initialSpecSnapshotRef.current) return false;
+        try {
+            const currentStr = JSON.stringify({
+                spec: currentSpec,
+                revisions: specRevisions,
+                components: specComponents
+            });
+            return currentStr !== initialSpecSnapshotRef.current;
+        } catch (e) {
+            return false;
+        }
+    };
+
+    const hasUnsavedChanges = () => {
+        const prodDirty = isProductModified();
+        const specDirty = isSpecModified();
+        const methodDirty = packagingMethodHasChangesRef.current ? packagingMethodHasChangesRef.current() : false;
+        return prodDirty || specDirty || methodDirty;
     };
 
     const getFullFileUrl = (url) => {
@@ -2887,8 +2911,8 @@ const ProductDrawer = ({ product, onClose, user }) => {
         }
     };
 
-    // 제품 마스터 및 포장사양서 일괄 저장 실행 함수 (silent: 성공 alert 생략 여부)
-    const executeSaveAll = async (silent = false) => {
+    // 제품 마스터 및 포장사양서 일괄 저장 실행 함수 (silent: 성공 alert 생략 여부, options: 세부 도메인별 저장 건너뛰기 옵션)
+    const executeSaveAll = async (silent = false, options = {}) => {
         if (!formData.itemCode || !formData.itemCode.trim()) {
             alert("⚠️ 품목코드는 필수 입력 항목입니다.");
             return false;
@@ -2923,10 +2947,13 @@ const ProductDrawer = ({ product, onClose, user }) => {
 
         console.log(">>>> [FRONTEND SAVE PAYLOAD] Channels:", payload.channels);
 
+        setIsSaving(true);
         try {
             if (product) {
-                await updateProduct(product.id, payload);
-                if (isSpecLoaded) {
+                if (!options.skipProductUpdate) {
+                    await updateProduct(product.id, payload);
+                }
+                if (isSpecLoaded && !options.skipSpecSave) {
                     const specToSave = { ...currentSpec };
                     delete specToSave.methodImages;
                     delete specToSave.bomItems;
@@ -3008,6 +3035,8 @@ const ProductDrawer = ({ product, onClose, user }) => {
                 }
             }
             return false;
+        } finally {
+            setIsSaving(false);
         }
     };
 
@@ -3015,8 +3044,11 @@ const ProductDrawer = ({ product, onClose, user }) => {
         if (!product || !product.id) return;
 
         // 1. 스마트 변경 감지 (Dirty Checking)
-        // 변경사항이 없으면 확인창 없이 즉시 고속 다운로드, 변경사항이 있는 경우에만 저장 여부 확인창 팝업
-        const isModified = hasUnsavedChanges();
+        // 화면 데이터를 수정하지 않은(!isDirty) 상태에서는 일체 선행 저장/재조회 없이 즉시 고속 다운로드 진행
+        const prodDirty = isProductModified();
+        const specDirty = isSpecModified();
+        const methodDirty = packagingMethodHasChangesRef.current ? packagingMethodHasChangesRef.current() : false;
+        const isModified = prodDirty || specDirty || methodDirty;
         let wantSave = false;
 
         if (isModified) {
@@ -3057,7 +3089,7 @@ const ProductDrawer = ({ product, onClose, user }) => {
             return; // 누락 항목 존재 시 엑셀 다운로드 완전 차단!
         }
 
-        // 3. 사용자가 저장을 원한 경우에만 선행 자동 저장 실행
+        // 3. 사용자가 저장을 원한 경우에만 선행 자동 저장 실행 (미수정 상태 시 즉시 고속 다운로드)
         if (isDownloadingSpec) {
             toast.info("이미 다운로드 작업이 진행 중입니다. 잠시만 기다려주세요.");
             return;
@@ -3067,7 +3099,10 @@ const ProductDrawer = ({ product, onClose, user }) => {
         if (wantSave) {
             toastId = toast.loading("💾 작성 및 수정 내용을 저장 중입니다...");
             try {
-                const isSaved = await executeSaveAll(true);
+                const isSaved = await executeSaveAll(true, {
+                    skipProductUpdate: !prodDirty,
+                    skipSpecSave: !specDirty && !methodDirty
+                });
                 if (!isSaved) {
                     const proceed = window.confirm("⚠️ 작성 및 수정 내용 저장에 실패했습니다.\n저장을 건너뛰고 기존 저장된 사양서로 엑셀 다운로드를 계속 진행하시겠습니까?");
                     if (!proceed) {
@@ -3125,8 +3160,11 @@ const ProductDrawer = ({ product, onClose, user }) => {
         if (!product || !product.id) return;
 
         // 1. 스마트 변경 감지 (Dirty Checking)
-        // 변경사항이 없으면 확인창 없이 즉시 고속 다운로드, 변경사항이 있는 경우에만 저장 여부 확인창 팝업
-        const isModified = hasUnsavedChanges();
+        // 화면 데이터를 수정하지 않은(!isDirty) 상태에서는 일체 선행 저장/재조회 없이 즉시 고속 다운로드 진행
+        const prodDirty = isProductModified();
+        const specDirty = isSpecModified();
+        const methodDirty = packagingMethodHasChangesRef.current ? packagingMethodHasChangesRef.current() : false;
+        const isModified = prodDirty || specDirty || methodDirty;
         let wantSave = false;
 
         if (isModified) {
@@ -3167,7 +3205,7 @@ const ProductDrawer = ({ product, onClose, user }) => {
             return; // 누락 항목 존재 시 PDF 다운로드 완전 차단!
         }
 
-        // 3. 사용자가 저장을 원한 경우에만 선행 자동 저장 실행
+        // 3. 사용자가 저장을 원한 경우에만 선행 자동 저장 실행 (미수정 상태 시 즉시 고속 다운로드)
         if (isDownloadingSpec) {
             toast.info("이미 다운로드 작업이 진행 중입니다. 잠시만 기다려주세요.");
             return;
@@ -3177,7 +3215,10 @@ const ProductDrawer = ({ product, onClose, user }) => {
         if (wantSave) {
             toastId = toast.loading("💾 작성 및 수정 내용을 저장 중입니다...");
             try {
-                const isSaved = await executeSaveAll(true);
+                const isSaved = await executeSaveAll(true, {
+                    skipProductUpdate: !prodDirty,
+                    skipSpecSave: !specDirty && !methodDirty
+                });
                 if (!isSaved) {
                     const proceed = window.confirm("⚠️ 작성 및 수정 내용 저장에 실패했습니다.\n저장을 건너뛰고 기존 저장된 사양서로 PDF 다운로드를 계속 진행하시겠습니까?");
                     if (!proceed) {
@@ -8012,6 +8053,7 @@ const ProductDrawer = ({ product, onClose, user }) => {
 
                                                                         <PackagingViewer3D
                                                                             ref={viewer3DRef}
+                                                                            isPaused={isDownloadingSpec || isSaving}
                                                                             mode={sim3DTab === 'pallet' ? pallet3DMode : (sim3DTab === 'pallet_wrapped' ? 'pallet-wrapped' : sim3DTab)}
                                                                             unitBox={uBox}
                                                                             inbox={iBox}
@@ -8564,6 +8606,7 @@ const ProductDrawer = ({ product, onClose, user }) => {
                                         onRegisterSaveHandler={(fn) => { packagingMethodSaveRef.current = fn; }}
                                         onRegisterReloadHandler={(fn) => { packagingMethodReloadRef.current = fn; }}
                                         onRegisterInheritHandler={(fn) => { packagingMethodInheritRef.current = fn; }}
+                                        onRegisterChangesCheckHandler={(fn) => { packagingMethodHasChangesRef.current = fn; }}
                                         onEnsureSpecCreated={async () => {
                                             if (!product || !product.id) {
                                                 toast.warn("제품 기본 정보를 먼저 저장해주세요.");

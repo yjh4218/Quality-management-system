@@ -76,4 +76,53 @@ public class FileSelfHealingCacheTest {
         Resource result = fileStorageService.loadResourceOrRestore("non_existent_file.pdf");
         assertNull(result, "Missing file should return null without throwing exception");
     }
+
+    @Test
+    public void testUrlEncodedKoreanFileNameDirectDiskHitWithoutDbQuery() throws IOException {
+        String testContent = "Korean WebP Image Bytes";
+        byte[] testBytes = testContent.getBytes();
+        String koreanFileName = "[마스터]_포장방법.webp";
+
+        // 로컬 디스크에 한글 파일명으로 저장
+        Path localFile = tempUploadDir.resolve(koreanFileName);
+        Files.write(localFile, testBytes);
+        assertTrue(Files.exists(localFile));
+
+        // URL 인코딩된 경로로 요청 (%5B = [, %5D = ])
+        String urlEncodedPath = "%5B%EB%A7%88%EC%8A%A4%ED%84%B0%5D_%ED%8F%AC%EC%9E%A5%EB%B0%A9%EB%B2%95.webp";
+
+        Resource resource = fileStorageService.loadResourceOrRestore(urlEncodedPath);
+        assertNotNull(resource, "Resource should be found via URL decoded disk path");
+        assertTrue(resource.exists());
+        assertArrayEquals(testBytes, resource.getContentAsByteArray());
+
+        // 로컬 디스크에서 즉시 히트했으므로 DB 조회가 전혀 발생하지 않아야 함 (0 DB query)
+        verify(storedFileRepository, never()).findById(anyString());
+    }
+
+    @Test
+    public void testBatchRestoreFilesFromDb() throws IOException {
+        String testContent = "Batch Restored Bytes";
+        byte[] testBytes = testContent.getBytes();
+        String filePath = "[마스터]_batch_test.png";
+
+        StoredFile mockStored = StoredFile.builder()
+                .filePath(filePath)
+                .fileName("batch_test.png")
+                .contentType("image/png")
+                .fileSize((long) testBytes.length)
+                .fileData(testBytes)
+                .build();
+
+        when(storedFileRepository.findAllById(any())).thenReturn(java.util.List.of(mockStored));
+
+        // 인코딩된 경로로 일괄 복원 요청
+        String encoded = "%5B%EB%A7%88%EC%8A%A4%ED%84%B0%5D_batch_test.png";
+        fileStorageService.batchRestoreFilesFromDb(java.util.List.of(encoded));
+
+        verify(storedFileRepository, times(1)).findAllById(any());
+        Path restoredFile = tempUploadDir.resolve(filePath);
+        assertTrue(Files.exists(restoredFile), "File should be restored on local disk after batch restore");
+        assertArrayEquals(testBytes, Files.readAllBytes(restoredFile));
+    }
 }

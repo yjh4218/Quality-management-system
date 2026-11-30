@@ -302,7 +302,10 @@ class ErrorBoundary extends React.Component {
     }
 }
 
+const WINDOW_FOCUS_THROTTLE_MS = 60000; // 60초 포커스 재검증 쿨다운
+
 const App = () => {
+    const lastWindowFocusTimeRef = useRef(0);
     // [비인증 라우트] 제조사 업로드 우회 검출
     const path = window.location.pathname;
     if (path.startsWith('/vendor-upload/')) {
@@ -418,12 +421,10 @@ const App = () => {
 
         window.addEventListener('dynamic-menu-updated', handleMenuSyncEvent);
         window.addEventListener('qms_menu_updated', handleMenuSyncEvent);
-        window.addEventListener('focus', handleMenuSyncEvent);
 
         return () => {
             window.removeEventListener('dynamic-menu-updated', handleMenuSyncEvent);
             window.removeEventListener('qms_menu_updated', handleMenuSyncEvent);
-            window.removeEventListener('focus', handleMenuSyncEvent);
         };
     }, [isLoggedIn]);
 
@@ -901,8 +902,13 @@ const App = () => {
         };
         document.addEventListener('mousedown', handleOutsideClick);
 
-        // [SWR 포커스 재검증] 브라우저 복귀 시 상태 최신화
+        // [SWR 포커스 재검증] 브라우저 복귀 시 상태 최신화 (60초 쿨다운 적용으로 불필요한 네트워크 스팸 차단)
         const handleWindowFocus = () => {
+            const now = Date.now();
+            if (now - lastWindowFocusTimeRef.current < WINDOW_FOCUS_THROTTLE_MS) {
+                return; // 60초 쿨다운 동안 중복 호출 스킵
+            }
+            lastWindowFocusTimeRef.current = now;
             fetchUnreadCount();
             loadApprovalUnreadCounts();
             fetchOpenBugCount();

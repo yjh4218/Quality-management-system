@@ -433,19 +433,82 @@ public class FileStorageService {
         }
     }
 
+    public StoredFileRepository getStoredFileRepository() {
+        return this.storedFileRepository;
+    }
+
+    /**
+     * [성능 최적화] 다중 파일 일괄 복원: DB StoredFile 1회 배치 조회 후 로컬 디스크에 사전 복원
+     */
+    public void batchRestoreFilesFromDb(java.util.Collection<String> paths) {
+        if (storedFileRepository == null || paths == null || paths.isEmpty()) return;
+        try {
+            java.util.Set<String> queryKeys = new java.util.HashSet<>();
+            for (String p : paths) {
+                if (p == null || p.isBlank()) continue;
+                String norm = normalizeRelativePath(p);
+                if (!norm.isBlank()) {
+                    queryKeys.add(norm);
+                    if (norm.contains("%")) {
+                        try {
+                            queryKeys.add(URLDecoder.decode(norm, StandardCharsets.UTF_8));
+                        } catch (Exception ignored) {}
+                    }
+                    if (norm.contains("/")) {
+                        String fn = Paths.get(norm).getFileName().toString();
+                        queryKeys.add(fn);
+                    }
+                }
+            }
+            if (queryKeys.isEmpty()) return;
+            java.util.List<StoredFile> files = storedFileRepository.findAllById(queryKeys);
+            for (StoredFile sf : files) {
+                if (sf.getFileData() != null && sf.getFileData().length > 0) {
+                    try {
+                        saveToLocal(sf.getFileData(), sf.getFilePath());
+                        String decoded = sf.getFilePath();
+                        if (decoded.contains("%")) {
+                            try {
+                                decoded = URLDecoder.decode(decoded, StandardCharsets.UTF_8);
+                                saveToLocal(sf.getFileData(), decoded);
+                            } catch (Exception ignored) {}
+                        }
+                    } catch (Exception ignored) {}
+                }
+            }
+        } catch (Exception e) {
+            log.warn("[BATCH-RESTORE-ERROR] Failed to batch restore files: {}", e.getMessage());
+        }
+    }
+
     public Resource loadResourceOrRestore(String relativePath) {
         if (relativePath == null || relativePath.trim().isEmpty()) {
             return null;
         }
         try {
             String normalizedPath = normalizeRelativePath(relativePath);
+            String decodedPath = normalizedPath;
+            if (normalizedPath.contains("%")) {
+                try {
+                    decodedPath = URLDecoder.decode(normalizedPath, StandardCharsets.UTF_8);
+                } catch (Exception ignored) {}
+            }
+
             Path targetLocation = this.fileStorageLocation.resolve(normalizedPath).normalize();
-            if (!targetLocation.startsWith(this.fileStorageLocation)) {
+            Path decodedLocation = this.fileStorageLocation.resolve(decodedPath).normalize();
+            if (!targetLocation.startsWith(this.fileStorageLocation) || !decodedLocation.startsWith(this.fileStorageLocation)) {
                 log.warn("[SECURITY] Path traversal attempt detected: {}", relativePath);
                 return null;
             }
 
-            // 1. Check local disk cache (fast path, 0 DB queries)
+            // 1. Check local disk cache (fast path, 0 DB queries) - Check decoded path first, then raw path
+            if (Files.exists(decodedLocation) && Files.isReadable(decodedLocation)) {
+                try {
+                    return new UrlResource(decodedLocation.toUri());
+                } catch (MalformedURLException e) {
+                    log.error("Malformed URL for existing file: {}", decodedLocation, e);
+                }
+            }
             if (Files.exists(targetLocation) && Files.isReadable(targetLocation)) {
                 try {
                     return new UrlResource(targetLocation.toUri());
@@ -457,28 +520,34 @@ public class FileStorageService {
             // 2. Cache miss: check DB and self-heal
             if (storedFileRepository != null) {
                 try {
-                    Optional<StoredFile> storedOpt = storedFileRepository.findById(normalizedPath);
+                    Optional<StoredFile> storedOpt = storedFileRepository.findById(decodedPath);
+                    if (storedOpt.isEmpty()) {
+                        storedOpt = storedFileRepository.findById(normalizedPath);
+                    }
+                    if (storedOpt.isEmpty() && decodedPath.contains("/")) {
+                        String fileNameOnly = Paths.get(decodedPath).getFileName().toString();
+                        storedOpt = storedFileRepository.findById(fileNameOnly);
+                    }
                     if (storedOpt.isEmpty() && normalizedPath.contains("/")) {
                         String fileNameOnly = Paths.get(normalizedPath).getFileName().toString();
                         storedOpt = storedFileRepository.findById(fileNameOnly);
-                    }
-                    if (storedOpt.isEmpty() && normalizedPath.contains("%")) {
-                        try {
-                            String fullyDecoded = URLDecoder.decode(normalizedPath, StandardCharsets.UTF_8);
-                            storedOpt = storedFileRepository.findById(fullyDecoded);
-                        } catch (Exception ignored) {}
                     }
 
                     if (storedOpt.isPresent()) {
                         StoredFile stored = storedOpt.get();
                         byte[] data = stored.getFileData();
                         if (data != null && data.length > 0) {
-                            if (targetLocation.getParent() != null && !Files.exists(targetLocation.getParent())) {
-                                Files.createDirectories(targetLocation.getParent());
+                            if (decodedLocation.getParent() != null && !Files.exists(decodedLocation.getParent())) {
+                                Files.createDirectories(decodedLocation.getParent());
                             }
-                            Files.write(targetLocation, data, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
-                            log.info("[SELF-HEALING] Restored file from DB to local disk: {} ({} bytes)", normalizedPath, data.length);
-                            return new UrlResource(targetLocation.toUri());
+                            Files.write(decodedLocation, data, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+                            if (!targetLocation.equals(decodedLocation)) {
+                                try {
+                                    Files.write(targetLocation, data, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+                                } catch (Exception ignored) {}
+                            }
+                            log.info("[SELF-HEALING] Restored file from DB to local disk: {} ({} bytes)", decodedPath, data.length);
+                            return new UrlResource(decodedLocation.toUri());
                         }
                     }
                 } catch (Exception e) {
@@ -489,16 +558,19 @@ public class FileStorageService {
             // 3. Fallback: S3 check (if configured)
             if ("s3".equalsIgnoreCase(storageType) && s3Client != null) {
                 try {
-                    String fileName = Paths.get(normalizedPath).getFileName().toString();
+                    String fileName = Paths.get(decodedPath).getFileName().toString();
+                    if (!s3Client.doesObjectExist(bucketName, fileName)) {
+                        fileName = Paths.get(normalizedPath).getFileName().toString();
+                    }
                     if (s3Client.doesObjectExist(bucketName, fileName)) {
                         com.amazonaws.services.s3.model.S3Object s3Object = s3Client.getObject(bucketName, fileName);
                         try (var is = s3Object.getObjectContent()) {
-                            if (targetLocation.getParent() != null && !Files.exists(targetLocation.getParent())) {
-                                Files.createDirectories(targetLocation.getParent());
+                            if (decodedLocation.getParent() != null && !Files.exists(decodedLocation.getParent())) {
+                                Files.createDirectories(decodedLocation.getParent());
                             }
-                            Files.copy(is, targetLocation, StandardCopyOption.REPLACE_EXISTING);
-                            log.info("[SELF-HEALING] Restored file from S3 to local disk: {}", normalizedPath);
-                            return new UrlResource(targetLocation.toUri());
+                            Files.copy(is, decodedLocation, StandardCopyOption.REPLACE_EXISTING);
+                            log.info("[SELF-HEALING] Restored file from S3 to local disk: {}", decodedPath);
+                            return new UrlResource(decodedLocation.toUri());
                         }
                     }
                 } catch (Exception e) {

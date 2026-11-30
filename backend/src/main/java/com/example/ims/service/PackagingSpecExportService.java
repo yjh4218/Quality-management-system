@@ -103,9 +103,34 @@ public class PackagingSpecExportService {
                 if (topSpec.getZipperBagLabelImage() != null) urlsToFetch.add(topSpec.getZipperBagLabelImage());
                 if (topSpec.getOutboxLabelImage() != null) urlsToFetch.add(topSpec.getOutboxLabelImage());
                 if (topSpec.getPalletLabelImage() != null) urlsToFetch.add(topSpec.getPalletLabelImage());
+
+                if (topSpec.getId() != null) {
+                    List<com.example.ims.entity.PackagingMethodImage> methodImages = methodImageRepository.findActiveBySpecId(topSpec.getId());
+                    if (methodImages != null) {
+                        for (com.example.ims.entity.PackagingMethodImage mi : methodImages) {
+                            if (mi.getImageUrl() != null && !mi.getImageUrl().isBlank()) {
+                                urlsToFetch.add(mi.getImageUrl());
+                            }
+                            if (mi.getImagePath() != null && !mi.getImagePath().isBlank()) {
+                                urlsToFetch.add(mi.getImagePath());
+                            }
+                        }
+                    }
+                }
             }
             if (product.getImagePaths() != null) urlsToFetch.addAll(product.getImagePaths());
             if (product.getImagePath() != null) urlsToFetch.add(product.getImagePath());
+
+            // [배치 최적화] 로컬 디스크에 없는 파일들을 모아 StoredFileRepository에서 1회 일괄 복원 (IN 절)
+            if (fileStorageService != null && !urlsToFetch.isEmpty()) {
+                List<String> missingLocally = urlsToFetch.stream()
+                        .filter(u -> u != null && !u.isBlank() && !u.startsWith("data:"))
+                        .filter(u -> findLocalFile(u, null) == null)
+                        .collect(Collectors.toList());
+                if (!missingLocally.isEmpty()) {
+                    fileStorageService.batchRestoreFilesFromDb(missingLocally);
+                }
+            }
 
             List<java.util.concurrent.CompletableFuture<Void>> futures = urlsToFetch.stream()
                 .filter(u -> u != null && !u.isBlank())
@@ -2236,13 +2261,40 @@ public class PackagingSpecExportService {
         candidates.add(imageUrl);
         candidates.add(raw);
 
+        String decodedRaw = raw;
+        if (raw != null && raw.contains("%")) {
+            try {
+                decodedRaw = java.net.URLDecoder.decode(raw, java.nio.charset.StandardCharsets.UTF_8);
+                candidates.add(decodedRaw);
+            } catch (Exception ignored) {}
+        }
+
+        String decodedClean = cleanFileName;
+        if (cleanFileName != null && cleanFileName.contains("%")) {
+            try {
+                decodedClean = java.net.URLDecoder.decode(cleanFileName, java.nio.charset.StandardCharsets.UTF_8);
+                candidates.add(decodedClean);
+            } catch (Exception ignored) {}
+        }
+
         for (String root : uploadRoots) {
             if (cleanFileName != null && !cleanFileName.isBlank()) {
                 candidates.add(root + "/" + cleanFileName);
                 candidates.add(root + "/products/" + cleanFileName);
             }
+            if (decodedClean != null && !decodedClean.isBlank() && !decodedClean.equals(cleanFileName)) {
+                candidates.add(root + "/" + decodedClean);
+                candidates.add(root + "/products/" + decodedClean);
+            }
             if (raw != null && !raw.isBlank()) {
                 String subPath = raw.startsWith("/") ? raw.substring(1) : raw;
+                if (subPath.startsWith("uploads/")) {
+                    subPath = subPath.substring("uploads/".length());
+                }
+                candidates.add(root + "/" + subPath);
+            }
+            if (decodedRaw != null && !decodedRaw.isBlank() && !decodedRaw.equals(raw)) {
+                String subPath = decodedRaw.startsWith("/") ? decodedRaw.substring(1) : decodedRaw;
                 if (subPath.startsWith("uploads/")) {
                     subPath = subPath.substring("uploads/".length());
                 }
