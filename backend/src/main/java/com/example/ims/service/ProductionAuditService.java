@@ -47,6 +47,7 @@ public class ProductionAuditService {
     private final MailTemplateService mailTemplateService;
     private final NotificationService notificationService;
     private final MailDispatchHistoryService mailDispatchHistoryService;
+    private final com.example.ims.repository.PackagingSpecificationRepository packagingSpecificationRepository;
 
     @org.springframework.beans.factory.annotation.Value("${app.frontend.url:http://localhost:5173}")
     private String frontendUrl;
@@ -74,7 +75,11 @@ public class ProductionAuditService {
             log.info(">>>> [AUDIT DEBUG] Found Manufacturer Audits count: {}", audits.size());
         }
 
-        return audits.stream().map(this::convertToDTO).collect(Collectors.toList());
+        java.util.Map<String, PackagingAuditContext> contextMap = resolvePackagingContextMap(
+                audits.stream().map(ProductionAudit::getItemCode).filter(Objects::nonNull).collect(Collectors.toSet()));
+        return audits.stream()
+                .map(a -> convertToDTO(a, contextMap.get(a.getItemCode())))
+                .collect(Collectors.toList());
     }
 
     @SuppressWarnings("deprecation")
@@ -101,6 +106,8 @@ public class ProductionAuditService {
             log.debug(">>>> [AUDIT] Found Pending count: {}", products.size());
         }
         
+        java.util.Map<String, PackagingAuditContext> contextMap = resolvePackagingContextMap(
+                products.stream().map(Product::getItemCode).filter(Objects::nonNull).collect(Collectors.toSet()));
         return products.stream().map(p -> {
             ProductionAuditDTO dto = new ProductionAuditDTO();
             dto.setItemCode(p.getItemCode());
@@ -109,6 +116,7 @@ public class ProductionAuditService {
             dto.setManufacturerName(mfrName);
             dto.setDisclosed(p.isPhotoAuditDisclosed());
             dto.setStatus("PENDING");
+            applyPackagingContext(dto, contextMap.get(p.getItemCode()));
             return dto;
         }).collect(Collectors.toList());
     }
@@ -189,11 +197,23 @@ public class ProductionAuditService {
         // [수정] 사진 리스트 변경 시 삭제된 파일 처리 루틴
         handleFileCleanup(audit.getContainerImages(), dto.getContainerImages());
         handleFileCleanup(audit.getBoxImages(), dto.getBoxImages());
+        handleFileCleanup(audit.getInboxImages(), dto.getInboxImages());
+        handleFileCleanup(audit.getOutboxImages(), dto.getOutboxImages());
+        handleFileCleanup(audit.getPalletImages(), dto.getPalletImages());
         handleFileCleanup(audit.getLoadImages(), dto.getLoadImages());
-        
+
         if (dto.getContainerImages() != null) audit.setContainerImages(dto.getContainerImages());
         if (dto.getBoxImages() != null) audit.setBoxImages(dto.getBoxImages());
-        if (dto.getLoadImages() != null) audit.setLoadImages(dto.getLoadImages());
+        if (dto.getInboxImages() != null) audit.setInboxImages(dto.getInboxImages());
+        if (dto.getOutboxImages() != null) audit.setOutboxImages(dto.getOutboxImages());
+        if (dto.getPalletImages() != null) {
+            audit.setPalletImages(dto.getPalletImages());
+            audit.setLoadImages(dto.getPalletImages());
+        } else if (dto.getLoadImages() != null) {
+            audit.setLoadImages(dto.getLoadImages());
+        }
+        if (dto.getContainerNetWeight() != null) audit.setContainerNetWeight(dto.getContainerNetWeight());
+        if (dto.getPalletTotalHeightMm() != null) audit.setPalletTotalHeightMm(dto.getPalletTotalHeightMm());
         
         if (dto.getStatus() != null) audit.setStatus(dto.getStatus());
         if (dto.getRejectionReason() != null) audit.setRejectionReason(dto.getRejectionReason());
@@ -547,7 +567,12 @@ public class ProductionAuditService {
         compareAndAdd(batch, oldA.getId(), user, "rejectionReason", oldA.getRejectionReason(), newA.getRejectionReason());
         compareAndAdd(batch, oldA.getId(), user, "containerImages", oldA.getContainerImages(), newA.getContainerImages());
         compareAndAdd(batch, oldA.getId(), user, "boxImages", oldA.getBoxImages(), newA.getBoxImages());
+        compareAndAdd(batch, oldA.getId(), user, "inboxImages", oldA.getInboxImages(), newA.getInboxImages());
+        compareAndAdd(batch, oldA.getId(), user, "outboxImages", oldA.getOutboxImages(), newA.getOutboxImages());
+        compareAndAdd(batch, oldA.getId(), user, "palletImages", oldA.getPalletImages(), newA.getPalletImages());
         compareAndAdd(batch, oldA.getId(), user, "loadImages", oldA.getLoadImages(), newA.getLoadImages());
+        compareAndAdd(batch, oldA.getId(), user, "containerNetWeight", oldA.getContainerNetWeight(), newA.getContainerNetWeight());
+        compareAndAdd(batch, oldA.getId(), user, "palletTotalHeightMm", oldA.getPalletTotalHeightMm(), newA.getPalletTotalHeightMm());
 
         if (!batch.isEmpty()) {
             historyRepository.saveAll(batch);
@@ -611,9 +636,125 @@ public class ProductionAuditService {
     }
 
     private ProductionAuditDTO convertToDTO(ProductionAudit entity) {
+        PackagingAuditContext ctx = (entity.getItemCode() != null)
+                ? resolvePackagingContextMap(List.of(entity.getItemCode())).get(entity.getItemCode())
+                : null;
+        return convertToDTO(entity, ctx);
+    }
+
+    private ProductionAuditDTO convertToDTO(ProductionAudit entity, PackagingAuditContext ctx) {
         ProductionAuditDTO dto = new ProductionAuditDTO();
         BeanUtils.copyProperties(entity, dto);
+        // [하위 호환] 기존 loadImages 데이터를 palletImages로 안전하게 폴백 매핑
+        if ((dto.getPalletImages() == null || dto.getPalletImages().isBlank())
+                && dto.getLoadImages() != null && !dto.getLoadImages().isBlank()) {
+            dto.setPalletImages(dto.getLoadImages());
+        }
+        applyPackagingContext(dto, ctx);
         return dto;
+    }
+
+    public record PackagingAuditContext(boolean hasInboxOrZipperBag, boolean hasChannelSticker, boolean hasCornerPost) {}
+
+    @Transactional(readOnly = true)
+    public PackagingAuditContext getPackagingContext(String itemCode) {
+        if (itemCode == null || itemCode.isBlank()) {
+            return new PackagingAuditContext(false, false, false);
+        }
+        return resolvePackagingContextMap(List.of(itemCode)).getOrDefault(itemCode, new PackagingAuditContext(false, false, false));
+    }
+
+    private void applyPackagingContext(ProductionAuditDTO dto, PackagingAuditContext ctx) {
+        if (ctx != null) {
+            dto.setHasInboxOrZipperBag(ctx.hasInboxOrZipperBag());
+            dto.setHasChannelSticker(ctx.hasChannelSticker());
+            dto.setHasCornerPost(ctx.hasCornerPost());
+        }
+    }
+
+    /**
+     * 품목코드 배치 기준 포장사양서/BOM 조건 플래그 일괄 산출 (IN절 2회 쿼리, N+1 방지)
+     */
+    private java.util.Map<String, PackagingAuditContext> resolvePackagingContextMap(java.util.Collection<String> itemCodes) {
+        java.util.Map<String, PackagingAuditContext> result = new java.util.HashMap<>();
+        if (itemCodes == null || itemCodes.isEmpty()) {
+            return result;
+        }
+        List<Product> products = productRepository.findByItemCodeIn(itemCodes);
+        if (products == null || products.isEmpty()) {
+            return result;
+        }
+        java.util.Map<Long, Product> productById = new java.util.HashMap<>();
+        for (Product p : products) {
+            if (p.getId() != null) {
+                productById.put(p.getId(), p);
+            }
+        }
+        List<com.example.ims.entity.PackagingSpecification> specs = productById.isEmpty()
+                ? Collections.emptyList()
+                : packagingSpecificationRepository.findByProductIdsWithBom(productById.keySet());
+
+        java.util.Map<Long, com.example.ims.entity.PackagingSpecification> specByProductId = new java.util.HashMap<>();
+        if (specs != null) {
+            for (com.example.ims.entity.PackagingSpecification spec : specs) {
+                if (spec.getProduct() != null && spec.getProduct().getId() != null) {
+                    specByProductId.putIfAbsent(spec.getProduct().getId(), spec);
+                }
+            }
+        }
+
+        for (Product product : products) {
+            com.example.ims.entity.PackagingSpecification spec = specByProductId.get(product.getId());
+            boolean hasInboxOrZipper = product.getInboxInfo() != null
+                    && Boolean.TRUE.equals(product.getInboxInfo().getHasInbox());
+            boolean hasSticker = false;
+            boolean hasCornerPost = false;
+
+            if (spec != null) {
+                if (isPositiveFlag(spec.getInboxUseYn()) || isMeaningfulSpec(spec.getZipperBagSpec())) {
+                    hasInboxOrZipper = true;
+                }
+                if (!hasInboxOrZipper && spec.getBomItems() != null) {
+                    for (com.example.ims.entity.PackagingSpecBomItem item : spec.getBomItems()) {
+                        if (item.getMasterMaterial() != null) {
+                            String compName = item.getMasterMaterial().getComponentName();
+                            String matType = item.getMasterMaterial().getType();
+                            String detType = item.getMasterMaterial().getDetailedType();
+                            if (containsInboxOrZipperKeyword(compName)
+                                    || containsInboxOrZipperKeyword(matType)
+                                    || containsInboxOrZipperKeyword(detType)) {
+                                hasInboxOrZipper = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+                hasSticker = Boolean.TRUE.equals(spec.getApplyChannelSticker());
+                hasCornerPost = isPositiveFlag(spec.getCornerPostUseYn());
+            }
+
+            result.put(product.getItemCode(), new PackagingAuditContext(hasInboxOrZipper, hasSticker, hasCornerPost));
+        }
+        return result;
+    }
+
+    private boolean isPositiveFlag(String val) {
+        if (val == null) return false;
+        String v = val.trim().toUpperCase();
+        return v.equals("O") || v.equals("Y") || v.equals("YES") || v.equals("TRUE")
+                || v.equals("1") || v.equals("사용") || v.equals("적용");
+    }
+
+    private boolean isMeaningfulSpec(String val) {
+        if (val == null || val.isBlank()) return false;
+        String v = val.trim().toUpperCase();
+        return !v.equals("-") && !v.equals("없음") && !v.equals("미사용") && !v.equals("N/A") && !v.equals("NONE") && !v.equals("X");
+    }
+
+    private boolean containsInboxOrZipperKeyword(String text) {
+        if (text == null || text.isBlank()) return false;
+        String upper = text.toUpperCase();
+        return text.contains("인박스") || text.contains("지퍼백") || upper.contains("INBOX") || upper.contains("ZIPPER");
     }
 
     /**

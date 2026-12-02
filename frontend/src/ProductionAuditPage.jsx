@@ -87,7 +87,8 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated }) => {
     const [selectedAudit, setSelectedAudit] = useState(null);
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
     const [isProductSearchOpen, setIsProductSearchOpen] = useState(false);
-    const [viewMode, setViewMode] = useState('completed'); // 'completed' or 'pending'
+    const [viewMode, setViewMode] = useState('pending'); // 진입 시 '미진행 품목' 우선 조회
+    const [statusCounts, setStatusCounts] = useState({ all: 0, pending: 0, review: 0, completed: 0 });
     const [searchFields, setSearchFields] = useState({
         startDate: '',
         endDate: '',
@@ -236,22 +237,27 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated }) => {
                 }
             }
             
+            const reviewItems = !isManufacturer
+                ? audits.filter(a => a.status === 'SUBMITTED')
+                : audits.filter(a => a.status === 'REJECTED');
+            const completedItems = audits.filter(a => a.status === 'APPROVED');
+
+            setStatusCounts({
+                all: audits.length + pending.length,
+                pending: pending.length,
+                review: reviewItems.length,
+                completed: completedItems.length
+            });
+
             let finalData = [];
             if (viewMode === 'all') {
                 finalData = [...audits, ...pending];
             } else if (viewMode === 'pending') {
                 finalData = pending;
             } else if (viewMode === 'review') {
-                if (!isManufacturer) {
-                    // 관리자: 제출된 모든 내역 (반려 후 재제출 포함)
-                    finalData = audits.filter(a => a.status === 'SUBMITTED');
-                } else {
-                    // 제조사: 품질팀에서 반려한 내역
-                    finalData = audits.filter(a => a.status === 'REJECTED');
-                }
+                finalData = reviewItems;
             } else if (viewMode === 'completed') {
-                // 관리자 & 제조사 공통: 최종 승인된 내역만 노출
-                finalData = audits.filter(a => a.status === 'APPROVED');
+                finalData = completedItems;
             }
             
             let filteredResults = finalData;
@@ -283,12 +289,15 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated }) => {
     };
 
     const handleRowClick = (event) => {
-        if (viewMode === 'pending') {
+        if (viewMode === 'pending' || (!event.data.id && event.data.status === 'PENDING')) {
             setSelectedAudit({
                 itemCode: event.data.itemCode,
                 productName: event.data.productName,
                 manufacturerName: event.data.manufacturerName,
                 isDisclosed: event.data.isDisclosed,
+                hasInboxOrZipperBag: !!event.data.hasInboxOrZipperBag,
+                hasChannelSticker: !!event.data.hasChannelSticker,
+                hasCornerPost: !!event.data.hasCornerPost,
                 status: 'PENDING'
             });
         } else {
@@ -461,7 +470,7 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated }) => {
                                     transition: 'all 0.2s'
                                 }}
                             >
-                                전체 내역
+                                전체 내역 ({statusCounts.all})
                             </button>
                             <button 
                                 onClick={() => setViewMode('pending')}
@@ -477,7 +486,7 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated }) => {
                                     transition: 'all 0.2s'
                                 }}
                             >
-                                미진행 품목
+                                미진행 품목 ({statusCounts.pending})
                             </button>
                             <button 
                                 onClick={() => setViewMode('review')}
@@ -493,7 +502,7 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated }) => {
                                     transition: 'all 0.2s'
                                 }}
                             >
-                                {isManufacturer ? '반려됨' : '검토 필요'}
+                                {isManufacturer ? `반려됨 (${statusCounts.review})` : `검토 필요 (${statusCounts.review})`}
                             </button>
                             <button 
                                 onClick={() => setViewMode('completed')}
@@ -509,7 +518,7 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated }) => {
                                     transition: 'all 0.2s'
                                 }}
                             >
-                                완료 내역
+                                완료 내역 ({statusCounts.completed})
                             </button>
                         </div>
                     </div>

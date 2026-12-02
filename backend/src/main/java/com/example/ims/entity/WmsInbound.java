@@ -111,6 +111,22 @@ public class WmsInbound {
     
     private String lastModifiedBy;
 
+    // --- [입고검사 난이도 차등화] 배치 집계 주입용 비영속(Transient) 필드 ---
+    @Transient
+    private String inspectionLevel; // TIGHTENED, NORMAL, REDUCED
+
+    @Transient
+    private Long nonConformingCount;
+
+    @Transient
+    private Integer consecutivePassCount;
+
+    @Transient
+    private String recentDefectReason;
+
+    @Transient
+    private String recentDefectDate;
+
     // 통합 상태 정의
     public enum OverallStatus {
         STEP1_WAITING("1. 입고 검사 대기 중"),

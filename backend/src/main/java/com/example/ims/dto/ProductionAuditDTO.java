@@ -19,6 +19,14 @@ public class ProductionAuditDTO {
     private String containerImages;
     private String boxImages;
     private String loadImages;
+    private String inboxImages;
+    private String outboxImages;
+    private String palletImages;
+    private Double containerNetWeight;
+    private Double palletTotalHeightMm;
+    private boolean hasInboxOrZipperBag;
+    private boolean hasChannelSticker;
+    private boolean hasCornerPost;
     private String status;
     private String rejectionReason;
     

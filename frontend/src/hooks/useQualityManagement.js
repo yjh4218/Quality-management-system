@@ -2,18 +2,19 @@ import { useState, useEffect, useRef } from 'react';
 import { toast } from 'react-toastify';
 import { usePermissions } from '../usePermissions';
 import { splitSearchTokens, matchesAllTokens } from '../utils/searchUtils';
-import api, { 
-    getInboundData, 
-    updateInboundData, 
+import api, {
+    getInboundData,
+    updateInboundData,
     batchUpdateInboundData,
-    getInboundHistory, 
+    getInboundHistory,
     uploadCoaFile,
     triggerWmsFetch,
     getManufacturers,
     importInboundExcel,
     downloadInboundTemplate,
     requestCoaEmails,
-    getCoaRequestPreview
+    getCoaRequestPreview,
+    getNonConformingStats
 } from '../api';
 
 export const useQualityManagement = (user, navigationData, onNavigated) => {
@@ -31,12 +32,14 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
     const [isCoaHistoryOpen, setIsCoaHistoryOpen] = useState(false);
     const [isLabelModalOpen, setIsLabelModalOpen] = useState(false);
     const [labelInboundId, setLabelInboundId] = useState(null);
+    const [nonConformingStats, setNonConformingStats] = useState(null);
+    const [tightenedOnlyFilter, setTightenedOnlyFilter] = useState(false);
 
     const handleOpenLabelModal = (inboundId) => {
         setLabelInboundId(inboundId);
         setIsLabelModalOpen(true);
     };
-    
+
     const { canEdit: canEditPerm, isAdmin: isPermAdmin } = usePermissions(user);
     const canEdit = canEditPerm('inboundInspection');
     const isAdmin = isPermAdmin;
@@ -55,7 +58,7 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
         };
         return { start: format(lastWeek), end: format(today) };
     };
-    
+
     // 검색 필터 상태
     const [searchParams, setSearchParams] = useState({
         startDate: getInitialDates().start,
@@ -77,13 +80,13 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
         'STEP4_CONTROL_COMPLETE': '4. 관리품 완료',
         'STEP5_FINAL_COMPLETE': '5. 최종 검사 완료'
     };
-    
+
     const getFullUrl = (url) => url?.startsWith('http') ? url : `${api.defaults.baseURL.replace('/api', '')}${url}`;
 
     const getCleanFileName = (path) => {
         if (!path) return '';
         let fileName = decodeURIComponent(path.split('/').pop());
-        
+
         // Handle OLD format: UUID_OriginalName.pdf
         const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}_/;
         if (uuidRegex.test(fileName)) {
@@ -105,7 +108,17 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
         hasFetchedOnMount.current = true;
         fetchInboundData();
         loadManufacturers();
+        fetchNonConformingStats();
     }, []);
+
+    const fetchNonConformingStats = async () => {
+        try {
+            const res = await getNonConformingStats();
+            setNonConformingStats(res.data || null);
+        } catch {
+            // Silently fail
+        }
+    };
 
     const loadManufacturers = async () => {
         try {
@@ -144,7 +157,7 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
 
             const response = await getInboundData(queryParams);
             let data = response.data || [];
-            
+
             // excludeStatus 필터값에 따른 입고검사 상태 필터링
             if (searchParams.excludeStatus) {
                 const statusFilter = searchParams.excludeStatus;
@@ -166,7 +179,7 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
                 if (searchParams.manufacturer?.trim() && !matchesAllTokens(item.manufacturer, searchParams.manufacturer)) return false;
                 return true;
             });
-            
+
             setRowData(data);
         } catch (error) {
             toast.error("입고 데이터를 불러오지 못했습니다.");
@@ -203,7 +216,7 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
         setIsLoading(true);
         const updates = selectedNodes.map(node => node.data);
         let successCount = 0;
-        
+
         try {
             // [일괄 배치 저장 최적화] 다중 개별 HTTP 요청 대신 단일 배치 API로 통합 전송
             await batchUpdateInboundData(updates);
@@ -235,14 +248,14 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
     const handleFileUpload = async (e, record, field = 'coaFileUrl') => {
         const file = e.target.files[0];
         if (!file) return;
-        
+
         // Validation: PDF Extension
         if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
             toast.error("PDF 파일만 업로드 가능합니다.");
             e.target.value = '';
             return;
         }
-        
+
         // Validation: File Size (10MB limit)
         const MAX_SIZE = 10 * 1024 * 1024;
         if (file.size > MAX_SIZE) {
@@ -256,12 +269,12 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
         try {
             const res = await uploadCoaFile(file, record.productName);
             const fileUrl = res.data;
-            
+
             const existingUrls = record[field];
             const newCoaFileUrl = existingUrls ? `${existingUrls},${fileUrl}` : fileUrl;
             const updated = { ...record, [field]: newCoaFileUrl };
             await updateInboundData(record.id, updated);
-            
+
             setRowData(prev => prev.map(row => row.id === record.id ? updated : row));
             const gridApi = gridRef.current?.api;
             if (gridApi) {
@@ -270,20 +283,20 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
             }
 
             if (selectedInbound?.id === record.id) setSelectedInbound(updated);
-            
+
             toast.update(toastId, { render: "COA 파일이 성공적으로 업로드되었습니다.", type: "success", isLoading: false, autoClose: 3000 });
         } catch (error) {
             toast.update(toastId, { render: "업로드 실패: " + (error.response?.data?.message || error.response?.data || error.message), type: "error", isLoading: false, autoClose: 5000 });
         } finally {
             setIsUploading(false);
-            e.target.value = ''; 
+            e.target.value = '';
         }
     };
 
     const handleExcelImport = async (e) => {
         const file = e.target.files[0];
         if (!file) return;
-        
+
         setIsLoading(true);
         const toastId = toast.loading("엑셀 데이터를 업로드 중입니다...");
         try {
@@ -406,6 +419,10 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
         isLabelModalOpen,
         setIsLabelModalOpen,
         labelInboundId,
-        handleOpenLabelModal
+        handleOpenLabelModal,
+        nonConformingStats,
+        fetchNonConformingStats,
+        tightenedOnlyFilter,
+        setTightenedOnlyFilter
     };
 };

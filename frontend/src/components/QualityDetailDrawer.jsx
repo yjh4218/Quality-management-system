@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigationGuard } from '../context/NavigationGuardContext.jsx';
-import { getProductByItemCode, deleteInbound } from '../api';
+import { getProductByItemCode, deleteInbound, getItemInspectionLevel } from '../api';
 import SaveConfirmModal from './SaveConfirmModal';
 import { usePermissions } from '../usePermissions';
 import NumericFormattedInput from './common/NumericFormattedInput';
@@ -34,8 +34,25 @@ const QualityDetailDrawer = ({
     const [isConfirmOpen, setIsConfirmOpen] = useState(false);
     const [isApprovalModalOpen, setIsApprovalModalOpen] = useState(false);
     const [productInfo, setProductInfo] = useState(null);
+    const [inspectionGuide, setInspectionGuide] = useState(null);
     const baselineInboundRef = useRef(null);
     const isUserInteractedRef = useRef(false);
+
+    useEffect(() => {
+        if (!isOpen || !selectedInbound?.itemCode) {
+            setInspectionGuide(null);
+            return;
+        }
+        let cancelled = false;
+        getItemInspectionLevel(selectedInbound.itemCode)
+            .then(res => {
+                if (!cancelled && res?.data) {
+                    setInspectionGuide(res.data);
+                }
+            })
+            .catch(() => {});
+        return () => { cancelled = true; };
+    }, [isOpen, selectedInbound?.itemCode]);
 
     // 팝업 진입 시 초기 데이터 스냅샷 저장 (안정화 딜레이 적용)
     useEffect(() => {
@@ -406,6 +423,65 @@ const QualityDetailDrawer = ({
                 <div className="drawer-body" onChange={() => { isUserInteractedRef.current = true; }} onInput={() => { isUserInteractedRef.current = true; }}>
                     {activeTab === 'info' && (
                         <div className="tab-pane">
+                            {(() => {
+                                const level = inspectionGuide?.inspectionLevel || selectedInbound?.inspectionLevel;
+                                const defectCount = inspectionGuide?.nonConformingCount ?? selectedInbound?.nonConformingCount ?? 0;
+                                const passCount = inspectionGuide?.consecutivePassCount ?? selectedInbound?.consecutivePassCount ?? 0;
+                                const defectDate = inspectionGuide?.recentDefectDate || selectedInbound?.recentDefectDate;
+                                const defectReason = inspectionGuide?.recentDefectReason || selectedInbound?.recentDefectReason;
+                                const defectLot = inspectionGuide?.recentDefectLot;
+                                const targetPass = inspectionGuide?.tightenedConsecutivePass ?? 3;
+
+                                if (level === 'TIGHTENED') {
+                                    return (
+                                        <div style={{
+                                            marginBottom: '16px',
+                                            padding: '14px 18px',
+                                            backgroundColor: '#fef2f2',
+                                            border: '2px solid #f87171',
+                                            borderRadius: '10px',
+                                            color: '#991b1b'
+                                        }}>
+                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                                                <strong style={{ fontSize: '14px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                                    🔴 집중 점검 대상 품목 — 과거 부적합 이력 중점 확인 필요
+                                                </strong>
+                                                <span style={{ fontSize: '12px', fontWeight: '700', backgroundColor: '#fee2e2', padding: '2px 8px', borderRadius: '6px' }}>
+                                                    누적 부적합 {defectCount}건 · 연속 합격 {passCount}/{targetPass}회
+                                                </span>
+                                            </div>
+                                            <div style={{ fontSize: '12.5px', lineHeight: 1.5 }}>
+                                                <span><strong>최근 부적합 일자:</strong> {defectDate || '-'}</span>
+                                                {defectLot && <span style={{ marginLeft: '14px' }}><strong>LOT:</strong> {defectLot}</span>}
+                                                <div style={{ marginTop: '4px' }}>
+                                                    <strong>과거 부적합 사유:</strong> {defectReason || '부적합 판정 이력 있음'}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    );
+                                }
+                                if (level === 'REDUCED') {
+                                    return (
+                                        <div style={{
+                                            marginBottom: '16px',
+                                            padding: '12px 18px',
+                                            backgroundColor: '#f0fdf4',
+                                            border: '1px solid #86efac',
+                                            borderRadius: '10px',
+                                            color: '#166534',
+                                            display: 'flex',
+                                            justifyContent: 'space-between',
+                                            alignItems: 'center'
+                                        }}>
+                                            <strong style={{ fontSize: '13.5px' }}>
+                                                🟢 간소화 점검 대상 품목 — 부적합 이력 0건 (연속 적합 {passCount}회 달성)
+                                            </strong>
+                                            <span style={{ fontSize: '12px', fontWeight: '600' }}>검수 난이도 완화 가능</span>
+                                        </div>
+                                    );
+                                }
+                                return null;
+                            })()}
                             
                             {/* 카드 1: WMS 입고 기본 정보 (Blue Theme - 한 줄에 3개 항목) */}
                             <div className="card" style={{ marginBottom: '20px', borderLeft: '4px solid #2563eb', background: '#ffffff' }}>

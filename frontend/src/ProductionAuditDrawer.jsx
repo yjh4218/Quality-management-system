@@ -19,6 +19,7 @@ import { usePermissions } from './usePermissions';
 import ApprovalSubmitModal from './ApprovalSubmitModal';
 import CommonFilePreviewModal from './components/common/CommonFilePreviewModal';
 import { optimizeImage, runWithConcurrency, MAX_CONCURRENT_UPLOADS } from './utils/imageCompressor';
+import { PRODUCTION_AUDIT_CATEGORIES } from './constants/productionAuditCategories';
 
 const FALLBACK_IMAGE_SVG = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 24 24" fill="none" stroke="%2394a3b8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/><line x1="2" y1="2" x2="22" y2="22" stroke="%23ef4444" stroke-width="2"/></svg>';
 
@@ -31,6 +32,14 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
         containerImages: '',
         boxImages: '',
         loadImages: '',
+        inboxImages: '',
+        outboxImages: '',
+        palletImages: '',
+        containerNetWeight: '',
+        palletTotalHeightMm: '',
+        hasInboxOrZipperBag: false,
+        hasChannelSticker: false,
+        hasCornerPost: false,
         status: 'SUBMITTED',
         rejectionReason: '',
         isDisclosed: false
@@ -91,11 +100,33 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
             setFormData({
                 ...audit,
                 productionDate: audit.productionDate || '',
+                inboxImages: audit.inboxImages || '',
+                outboxImages: audit.outboxImages || '',
+                palletImages: audit.palletImages || audit.loadImages || '',
+                containerNetWeight: audit.containerNetWeight ?? '',
+                palletTotalHeightMm: audit.palletTotalHeightMm ?? '',
+                hasInboxOrZipperBag: !!audit.hasInboxOrZipperBag,
+                hasChannelSticker: !!audit.hasChannelSticker,
+                hasCornerPost: !!audit.hasCornerPost,
                 rejectionReason: audit.rejectionReason || '',
                 status: audit.status || 'SUBMITTED',
                 isDisclosed: !!audit.isDisclosed
             });
-            if (canViewHistory) fetchHistory(audit.id);
+            if (audit.itemCode) {
+                api.getProductionAuditPackagingContext(audit.itemCode)
+                    .then(res => {
+                        if (res?.data) {
+                            setFormData(prev => ({
+                                ...prev,
+                                hasInboxOrZipperBag: !!res.data.hasInboxOrZipperBag,
+                                hasChannelSticker: !!res.data.hasChannelSticker,
+                                hasCornerPost: !!res.data.hasCornerPost
+                            }));
+                        }
+                    })
+                    .catch(() => {});
+            }
+            if (canViewHistory && audit.id) fetchHistory(audit.id);
         }
     }, [audit, user]);
 
@@ -182,6 +213,20 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
             manufacturerName: product.manufacturerName || user?.companyName || ''
         }));
         setIsSearchOpen(false);
+        if (product.itemCode) {
+            api.getProductionAuditPackagingContext(product.itemCode)
+                .then(res => {
+                    if (res?.data) {
+                        setFormData(prev => ({
+                            ...prev,
+                            hasInboxOrZipperBag: !!res.data.hasInboxOrZipperBag,
+                            hasChannelSticker: !!res.data.hasChannelSticker,
+                            hasCornerPost: !!res.data.hasCornerPost
+                        }));
+                    }
+                })
+                .catch(() => {});
+        }
     };
 
     const handleFileUpload = async (e, field) => {
@@ -268,7 +313,18 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
             }
         }
 
-        const dataToSave = { ...formData, status: nextStatus };
+        const parsedNetWeight = formData.containerNetWeight !== '' && formData.containerNetWeight !== null
+            ? Number(formData.containerNetWeight) : null;
+        const parsedPalletHeight = formData.palletTotalHeightMm !== '' && formData.palletTotalHeightMm !== null
+            ? Number(formData.palletTotalHeightMm) : null;
+
+        const dataToSave = {
+            ...formData,
+            loadImages: formData.palletImages || formData.loadImages || '',
+            containerNetWeight: Number.isNaN(parsedNetWeight) ? null : parsedNetWeight,
+            palletTotalHeightMm: Number.isNaN(parsedPalletHeight) ? null : parsedPalletHeight,
+            status: nextStatus
+        };
 
         try {
             if (audit?.id) {
@@ -276,8 +332,8 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
                 toast.success(isQualityUser ? "내역이 저장 및 승인되었습니다." : "내역이 제출되었습니다.");
             } else {
                 // 신규(미진행) 상태에서 저장할 때의 로직 분기
-                const hasImages = formData.containerImages || formData.boxImages || formData.loadImages;
-                const hasData = hasImages || formData.productionDate;
+                const hasImages = formData.containerImages || formData.boxImages || formData.inboxImages || formData.outboxImages || formData.palletImages || formData.loadImages;
+                const hasData = hasImages || formData.productionDate || parsedNetWeight !== null || parsedPalletHeight !== null;
 
                 if (!hasData) {
                     // 사진이나 생산일자가 없는 경우 단순히 제조사 공개 여부만 업데이트
@@ -465,12 +521,43 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
     const isApproved = formData.status === 'APPROVED';
     const canEditForm = !isApproved || permissions.canEditApproved; // Not approved OR has special permission
 
-    const renderImageSection = (title, field, limitLabel) => {
+    const renderImageSection = (category) => {
+        if (category.conditionalFlag && !formData[category.conditionalFlag]) {
+            return (
+                <div key={category.code} style={{
+                    marginBottom: '14px',
+                    padding: '10px 16px',
+                    background: '#f8fafc',
+                    border: '1px dashed #cbd5e1',
+                    borderRadius: '10px',
+                    color: '#64748b',
+                    fontSize: '12px',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center'
+                }}>
+                    <span><strong>{category.title}</strong> — 포장사양서/BOM 기준 인박스·지퍼백 미적용 품목</span>
+                    <span style={{ fontSize: '11px', background: '#e2e8f0', padding: '2px 8px', borderRadius: '999px', fontWeight: '700' }}>해당 없음 (자동 숨김)</span>
+                </div>
+            );
+        }
+
+        const { title, field, description, checklist, conditionalChecklistItem, measurementField } = category;
         const images = formData[field] ? formData[field].split(',').filter(p => p) : [];
+        const showConditionalItem = conditionalChecklistItem && !!formData[conditionalChecklistItem.flag];
+
         return (
-            <div className="card" style={{ marginBottom: '20px', border: '1px solid #edf2f7' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                    <h4 style={{ margin: 0, fontSize: '15px', color: '#2d3748', fontWeight: '800' }}>{title} <span style={{ color: '#e53e3e', fontSize: '13px' }}>(필수)</span> <span style={{ fontSize: '12px', fontWeight: 'normal', color: '#718096' }}>({limitLabel})</span></h4>
+            <div key={category.code} className="card" style={{ marginBottom: '20px', border: '1px solid #edf2f7' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap', gap: '8px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <h4 style={{ margin: 0, fontSize: '15px', color: '#2d3748', fontWeight: '800' }}>
+                            {title} <span style={{ color: '#e53e3e', fontSize: '13px' }}>(필수)</span>
+                        </h4>
+                        <span style={{ fontSize: '11px', fontWeight: '700', padding: '2px 8px', borderRadius: '999px', background: images.length > 0 ? '#dcfce7' : '#f1f5f9', color: images.length > 0 ? '#166534' : '#64748b' }}>
+                            첨부 {images.length}장
+                        </span>
+                        <span style={{ fontSize: '12px', fontWeight: 'normal', color: '#718096' }}>({description})</span>
+                    </div>
                     {canEditForm && canRegister && (
                         <label
                             className="secondary"
@@ -503,17 +590,65 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
                         </label>
                     )}
                 </div>
+
+                {/* 세부 촬영 항목 체크리스트 배지 */}
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '12px' }}>
+                    {checklist.map((item) => (
+                        <span key={item} style={{
+                            fontSize: '11.5px',
+                            fontWeight: '600',
+                            padding: '3px 9px',
+                            borderRadius: '6px',
+                            background: '#eff6ff',
+                            color: '#1d4ed8',
+                            border: '1px solid #bfdbfe'
+                        }}>
+                            ✓ {item}
+                        </span>
+                    ))}
+                    {showConditionalItem && (
+                        <span style={{
+                            fontSize: '11.5px',
+                            fontWeight: '800',
+                            padding: '3px 9px',
+                            borderRadius: '6px',
+                            background: '#fef3c7',
+                            color: '#b45309',
+                            border: '1px solid #fcd34d'
+                        }}>
+                            ★ {conditionalChecklistItem.label}
+                        </span>
+                    )}
+                </div>
+
+                {/* 측정값 입력 필드 (용기 순중량 / 팔레트 총 높이) */}
+                {measurementField && (
+                    <div style={{ marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', background: '#f8fafc', padding: '10px 14px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                        <label style={{ fontSize: '12.5px', fontWeight: '700', color: '#334155', minWidth: '170px' }}>
+                            📏 {measurementField.label}
+                        </label>
+                        <input
+                            type="number"
+                            step="0.1"
+                            value={formData[measurementField.key] ?? ''}
+                            onChange={(e) => setFormData(prev => ({ ...prev, [measurementField.key]: e.target.value }))}
+                            placeholder={measurementField.placeholder}
+                            disabled={!canEditForm}
+                            style={{ width: '160px', padding: '6px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', background: canEditForm ? '#fff' : '#f1f5f9' }}
+                        />
+                        <span style={{ fontSize: '12px', color: '#64748b', fontWeight: '600' }}>{measurementField.unit}</span>
+                    </div>
+                )}
+
                 {canEditForm && (
                     <div style={{ marginBottom: '12px', padding: '10px 15px', background: '#fffaf0', border: '1px solid #feebc8', borderRadius: '10px', fontSize: '12px', color: '#c05621', display: 'flex', flexDirection: 'column', gap: '4px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                             <span>💡</span>
-                            <b>{field === 'containerImages' ? '용기 사진 업로드 가이드' : field === 'boxImages' ? '단상자 사진 업로드 가이드' : '적재 사진 업로드 가이드'}</b>
+                            <b>{title} 촬영 가이드</b>
                         </div>
                         <ul style={{ margin: 0, paddingLeft: '25px' }}>
-                            {field === 'containerImages' && <li>정면/후면/하단 등 <b>3~5장</b> 업로드 (<b>튜브 제품은 기장 길이 사진 필수</b>)</li>}
-                            {field === 'boxImages' && <li><b>총 6장 필수 업로드</b> (정면, 후면, 측면, 상단, 하단 등)</li>}
-                            {field === 'loadImages' && <li>인박스/아웃박스 입수, 현품표, 팔레트 적재 등 <b>3~5장</b> 업로드</li>}
-                            <li>사진 한 장당 최대 용량 <b>3MB</b> 이하 준수 (업로드 시 자동 최적화 적용)</li>
+                            <li>{description}</li>
+                            <li>사진 한 장당 최대 용량 <b>3MB</b> 이하 준수 (업로드 시 WebP 자동 최적화 적용)</li>
                         </ul>
                     </div>
                 )}
@@ -717,9 +852,7 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
                             </div>
 
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '5px' }}>
-                                {renderImageSection("1. 용기 사진", "containerImages", "정면, 후면, 하단 착인 권장")}
-                                {renderImageSection("2. 단상자 사진", "boxImages", "정면, 후면, 측면, 상단, 하단 착인 권장")}
-                                {renderImageSection("3. 적재 사진", "loadImages", "인박스/아웃박스 입수, 현품표, 팔레트 적재 등")}
+                                {PRODUCTION_AUDIT_CATEGORIES.map(category => renderImageSection(category))}
                             </div>
 
                             {/* Rejection Reason Section */}

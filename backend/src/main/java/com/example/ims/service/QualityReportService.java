@@ -39,6 +39,15 @@ public class QualityReportService {
     @org.springframework.beans.factory.annotation.Value("${app.quality.export.max-limit:5000}")
     private int exportMaxLimit = 5000;
 
+    @org.springframework.beans.factory.annotation.Value("${app.quality.inspection.lookback-days:180}")
+    private int inspectionLookbackDays = 180;
+
+    @org.springframework.beans.factory.annotation.Value("${app.quality.inspection.tightened-consecutive-pass:3}")
+    private int tightenedConsecutivePass = 3;
+
+    @org.springframework.beans.factory.annotation.Value("${app.quality.inspection.reduced-consecutive-pass:5}")
+    private int reducedConsecutivePass = 5;
+
     @Transactional
     public QualityReport submitReport(QualityReport report) {
         // 이 메서드는 기존 호환성을 위해 유지하거나, 필요 시 제거/수정합니다.
@@ -1052,5 +1061,266 @@ public class QualityReportService {
         labelData.put("defaultChannel", channelList.get(0));
 
         return labelData;
+    }
+
+    // =========================================================================
+    // [Phase 1] 입고검사 부적합 통계 및 검수 난이도 차등화 (TIGHTENED / NORMAL / REDUCED)
+    // =========================================================================
+
+    private static final String LEVEL_TIGHTENED = "TIGHTENED";
+    private static final String LEVEL_NORMAL = "NORMAL";
+    private static final String LEVEL_REDUCED = "REDUCED";
+
+    private record InspectionEvaluation(
+            String level,
+            long nonConformingCount,
+            int consecutivePassCount,
+            String recentDefectReason,
+            String recentDefectDate,
+            String recentDefectLot
+    ) {}
+
+    /**
+     * 입고 목록에 품목별 검수 등급 및 최근 부적합 이력을 N+1 없이 배치(IN절 1회)로 주입합니다.
+     */
+    @Transactional(readOnly = true)
+    public void enrichInboundInspectionLevels(List<WmsInbound> inbounds, String companyFilter) {
+        if (inbounds == null || inbounds.isEmpty()) {
+            return;
+        }
+        java.util.Set<String> itemCodes = inbounds.stream()
+                .map(WmsInbound::getItemCode)
+                .filter(c -> c != null && !c.isBlank())
+                .collect(java.util.stream.Collectors.toSet());
+        if (itemCodes.isEmpty()) {
+            return;
+        }
+
+        String normalizedFilter = (companyFilter != null && !companyFilter.isBlank()) ? companyFilter : null;
+        List<Object[]> rows = inboundRepository.findInspectionHistoryByItemCodes(itemCodes, normalizedFilter);
+        java.util.Map<String, List<Object[]>> groupedByItem = new java.util.HashMap<>();
+        for (Object[] row : rows) {
+            String code = (String) row[0];
+            if (code != null) {
+                groupedByItem.computeIfAbsent(code, k -> new java.util.ArrayList<>()).add(row);
+            }
+        }
+
+        java.time.LocalDateTime lookbackCutoff = java.time.LocalDateTime.now().minusDays(inspectionLookbackDays);
+        java.util.Map<String, InspectionEvaluation> evalMap = new java.util.HashMap<>();
+        for (String code : itemCodes) {
+            evalMap.put(code, evaluateItemInspection(groupedByItem.getOrDefault(code, java.util.Collections.emptyList()), lookbackCutoff));
+        }
+
+        for (WmsInbound inbound : inbounds) {
+            InspectionEvaluation eval = evalMap.get(inbound.getItemCode());
+            if (eval != null) {
+                inbound.setInspectionLevel(eval.level());
+                inbound.setNonConformingCount(eval.nonConformingCount());
+                inbound.setConsecutivePassCount(eval.consecutivePassCount());
+                inbound.setRecentDefectReason(eval.recentDefectReason());
+                inbound.setRecentDefectDate(eval.recentDefectDate());
+            }
+        }
+    }
+
+    /**
+     * 단건 품목 선택 시 검수 등급 및 직전 부적합 이력 경량 조회
+     */
+    @Transactional(readOnly = true)
+    public java.util.Map<String, Object> getItemInspectionLevel(String itemCode, String companyFilter) {
+        String normalizedFilter = (companyFilter != null && !companyFilter.isBlank()) ? companyFilter : null;
+        List<Object[]> rows = (itemCode != null && !itemCode.isBlank())
+                ? inboundRepository.findInspectionHistoryByItemCodes(List.of(itemCode), normalizedFilter)
+                : java.util.Collections.emptyList();
+
+        InspectionEvaluation eval = evaluateItemInspection(rows, java.time.LocalDateTime.now().minusDays(inspectionLookbackDays));
+        java.util.Map<String, Object> res = new java.util.LinkedHashMap<>();
+        res.put("itemCode", itemCode);
+        res.put("inspectionLevel", eval.level());
+        res.put("nonConformingCount", eval.nonConformingCount());
+        res.put("consecutivePassCount", eval.consecutivePassCount());
+        res.put("recentDefectDate", eval.recentDefectDate());
+        res.put("recentDefectReason", eval.recentDefectReason());
+        res.put("recentDefectLot", eval.recentDefectLot());
+        res.put("lookbackDays", inspectionLookbackDays);
+        res.put("tightenedConsecutivePass", tightenedConsecutivePass);
+        res.put("reducedConsecutivePass", reducedConsecutivePass);
+        return res;
+    }
+
+    /**
+     * 부적합 제품 통계, 제조사별 현황, 검수 등급별 요약 KPI 집계 (DB GROUP BY + 배치 이력 2회 쿼리)
+     */
+    @Transactional(readOnly = true)
+    public java.util.Map<String, Object> getNonConformingStats(String companyFilter) {
+        String normalizedFilter = (companyFilter != null && !companyFilter.isBlank()) ? companyFilter : null;
+        List<Object[]> aggregatedRows = inboundRepository.findAggregatedItemInspectionStats(normalizedFilter);
+        List<Object[]> historyRows = inboundRepository.findAllInspectionHistoryForStats(normalizedFilter);
+
+        java.util.Map<String, List<Object[]>> historyByItem = new java.util.HashMap<>();
+        for (Object[] row : historyRows) {
+            String code = (String) row[0];
+            if (code != null) {
+                historyByItem.computeIfAbsent(code, k -> new java.util.ArrayList<>()).add(row);
+            }
+        }
+
+        java.time.LocalDateTime lookbackCutoff = java.time.LocalDateTime.now().minusDays(inspectionLookbackDays);
+
+        List<java.util.Map<String, Object>> nonConformingItems = new java.util.ArrayList<>();
+        java.util.Map<String, long[]> mfrCounters = new java.util.LinkedHashMap<>();
+        long totalNonConformingCount = 0L;
+        long tightenedItemCount = 0L;
+        long reducedItemCount = 0L;
+
+        for (Object[] agg : aggregatedRows) {
+            String itemCode = (String) agg[0];
+            String productName = (String) agg[1];
+            String manufacturer = (String) agg[2];
+            long totalCount = agg[3] != null ? ((Number) agg[3]).longValue() : 0L;
+            long defectCount = agg[4] != null ? ((Number) agg[4]).longValue() : 0L;
+
+            InspectionEvaluation eval = evaluateItemInspection(
+                    historyByItem.getOrDefault(itemCode, java.util.Collections.emptyList()),
+                    lookbackCutoff
+            );
+
+            totalNonConformingCount += defectCount;
+            if (LEVEL_TIGHTENED.equals(eval.level())) {
+                tightenedItemCount++;
+            } else if (LEVEL_REDUCED.equals(eval.level())) {
+                reducedItemCount++;
+            }
+
+            if (manufacturer != null && !manufacturer.isBlank()) {
+                long[] counts = mfrCounters.computeIfAbsent(manufacturer, k -> new long[3]);
+                counts[0] += totalCount;
+                counts[1] += defectCount;
+                if (LEVEL_TIGHTENED.equals(eval.level())) {
+                    counts[2] += 1;
+                }
+            }
+
+            if (defectCount > 0) {
+                double defectRate = totalCount > 0 ? Math.round((defectCount * 1000.0) / totalCount) / 10.0 : 0.0;
+                java.util.Map<String, Object> itemMap = new java.util.LinkedHashMap<>();
+                itemMap.put("itemCode", itemCode);
+                itemMap.put("productName", productName);
+                itemMap.put("manufacturer", manufacturer);
+                itemMap.put("totalCount", totalCount);
+                itemMap.put("nonConformingCount", defectCount);
+                itemMap.put("defectRate", defectRate);
+                itemMap.put("recentDefectDate", eval.recentDefectDate());
+                itemMap.put("recentDefectReason", eval.recentDefectReason());
+                itemMap.put("recentDefectLot", eval.recentDefectLot());
+                itemMap.put("inspectionLevel", eval.level());
+                itemMap.put("consecutivePassCount", eval.consecutivePassCount());
+                nonConformingItems.add(itemMap);
+            }
+        }
+
+        nonConformingItems.sort((a, b) -> {
+            int cmp = Long.compare(((Number) b.get("nonConformingCount")).longValue(), ((Number) a.get("nonConformingCount")).longValue());
+            if (cmp != 0) return cmp;
+            String dB = String.valueOf(b.getOrDefault("recentDefectDate", ""));
+            String dA = String.valueOf(a.getOrDefault("recentDefectDate", ""));
+            return dB.compareTo(dA);
+        });
+
+        List<java.util.Map<String, Object>> manufacturerStats = new java.util.ArrayList<>();
+        for (java.util.Map.Entry<String, long[]> entry : mfrCounters.entrySet()) {
+            long total = entry.getValue()[0];
+            long defects = entry.getValue()[1];
+            long tightened = entry.getValue()[2];
+            if (defects > 0 || tightened > 0) {
+                double rate = total > 0 ? Math.round((defects * 1000.0) / total) / 10.0 : 0.0;
+                java.util.Map<String, Object> mMap = new java.util.LinkedHashMap<>();
+                mMap.put("manufacturer", entry.getKey());
+                mMap.put("totalCount", total);
+                mMap.put("nonConformingCount", defects);
+                mMap.put("defectRate", rate);
+                mMap.put("tightenedItemCount", tightened);
+                manufacturerStats.add(mMap);
+            }
+        }
+        manufacturerStats.sort((a, b) -> Long.compare(((Number) b.get("nonConformingCount")).longValue(), ((Number) a.get("nonConformingCount")).longValue()));
+
+        java.util.Map<String, Object> summary = new java.util.LinkedHashMap<>();
+        summary.put("totalNonConformingCount", totalNonConformingCount);
+        summary.put("nonConformingItemCount", nonConformingItems.size());
+        summary.put("tightenedItemCount", tightenedItemCount);
+        summary.put("reducedItemCount", reducedItemCount);
+        summary.put("totalInspectedItemCount", aggregatedRows.size());
+        summary.put("lookbackDays", inspectionLookbackDays);
+        summary.put("tightenedConsecutivePass", tightenedConsecutivePass);
+        summary.put("reducedConsecutivePass", reducedConsecutivePass);
+
+        java.util.Map<String, Object> response = new java.util.LinkedHashMap<>();
+        response.put("summary", summary);
+        response.put("items", nonConformingItems);
+        response.put("manufacturers", manufacturerStats);
+        return response;
+    }
+
+    private InspectionEvaluation evaluateItemInspection(List<Object[]> rows, java.time.LocalDateTime lookbackCutoff) {
+        long defectCount = 0L;
+        int consecutivePass = 0;
+        boolean streakBroken = false;
+        boolean recentDefectInLookback = false;
+        String recentDefectReason = null;
+        String recentDefectDate = null;
+        String recentDefectLot = null;
+
+        for (Object[] row : rows) {
+            java.time.LocalDateTime inboundDate = (java.time.LocalDateTime) row[1];
+            String status = (String) row[2];
+            String inboundResult = (String) row[3];
+            String finalResult = (String) row[4];
+
+            boolean isNonConforming = "부적합".equals(inboundResult) || "부적합".equals(finalResult) || "반품".equals(status);
+            boolean isPassing = !isNonConforming && ("적합".equals(inboundResult) || "적합".equals(finalResult));
+
+            if (isNonConforming) {
+                defectCount++;
+                streakBroken = true;
+                if (inboundDate != null && !inboundDate.isBefore(lookbackCutoff)) {
+                    recentDefectInLookback = true;
+                }
+                if (recentDefectDate == null) {
+                    recentDefectDate = inboundDate != null ? inboundDate.toLocalDate().toString() : "-";
+                    recentDefectLot = (String) row[9];
+                    recentDefectReason = firstNonBlank(
+                            (String) row[6], // finalInspectionRemarks
+                            (String) row[5], // remark
+                            (String) row[7], // controlSampleRemarks
+                            (String) row[8], // mfrRemarks
+                            "반품".equals(status) ? "입고 반품 처리" : "부적합 판정"
+                    );
+                }
+            } else if (isPassing && !streakBroken) {
+                consecutivePass++;
+            }
+        }
+
+        String level;
+        if (recentDefectInLookback || (defectCount > 0 && consecutivePass < tightenedConsecutivePass)) {
+            level = LEVEL_TIGHTENED;
+        } else if (defectCount == 0 && consecutivePass >= reducedConsecutivePass) {
+            level = LEVEL_REDUCED;
+        } else {
+            level = LEVEL_NORMAL;
+        }
+
+        return new InspectionEvaluation(level, defectCount, consecutivePass, recentDefectReason, recentDefectDate, recentDefectLot);
+    }
+
+    private String firstNonBlank(String... values) {
+        for (String v : values) {
+            if (v != null && !v.isBlank()) {
+                return v.trim();
+            }
+        }
+        return "부적합 판정";
     }
 }

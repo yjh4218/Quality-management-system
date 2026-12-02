@@ -866,6 +866,9 @@ export const getCoaRequestHistory = (params = {}) => {
 };
 export const sendCoaReminders = (logIds) => api.post('/api/quality/coa-requests/remind', { logIds });
 export const getInboundLabelInfo = (inboundId) => api.get(`/api/quality/inbound/${inboundId}/label-info`);
+export const getNonConformingStats = () => api.get('/api/quality/non-conforming-stats', { skipToast: true });
+export const getItemInspectionLevel = (itemCode) =>
+    api.get(`/api/quality/inbound/inspection-level/${encodeURIComponent(itemCode)}`, { skipToast: true });
 
 // [성능 최적화] 마스터 데이터 프론트엔드 인메모리 캐시 (TTL 5분)
 // [성능 최적화] 마스터 데이터 캐시 호환 래퍼
@@ -1005,6 +1008,8 @@ export const getProductionAudits = (manufacturerName) =>
     api.get(`/api/production-audits${manufacturerName ? `?manufacturerName=${encodeURIComponent(manufacturerName)}` : ''}`);
 export const getPendingProductionAudits = (manufacturerName) => 
     api.get(`/api/production-audits/pending${manufacturerName ? `?manufacturerName=${encodeURIComponent(manufacturerName)}` : ''}`);
+export const getProductionAuditPackagingContext = (itemCode) =>
+    api.get(`/api/production-audits/packaging-context/${encodeURIComponent(itemCode)}`, { skipToast: true });
 export const createProductionAudit = (data) => api.post(`/api/production-audits`, data);
 export const updateProductionAudit = (id, data) => api.put(`/api/production-audits/${id}`, data);
 export const deleteProductionAudit = (id) => api.delete(`/api/production-audits/${id}`);

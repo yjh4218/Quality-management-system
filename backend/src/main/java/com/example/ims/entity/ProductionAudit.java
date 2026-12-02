@@ -38,6 +38,20 @@ public class ProductionAudit {
     @Column(columnDefinition = "TEXT")
     private String loadImages;
 
+    // [Phase 2] 5대 사진 정밀 분류 확장 (기존 containerImages, boxImages, loadImages 하위 호환 유지)
+    @Column(columnDefinition = "TEXT")
+    private String inboxImages;
+
+    @Column(columnDefinition = "TEXT")
+    private String outboxImages;
+
+    @Column(columnDefinition = "TEXT")
+    private String palletImages;
+
+    private Double containerNetWeight;
+
+    private Double palletTotalHeightMm;
+
     private String status; // SUBMITTED, APPROVED, REJECTED
 
     @Column(columnDefinition = "TEXT")

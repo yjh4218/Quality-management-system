@@ -47,6 +47,16 @@ public class ProductionAuditController {
     }
 
     /**
+     * 품목코드 기준 포장사양서/BOM 조건부 노출 플래그 단건 조회
+     */
+    @GetMapping("/packaging-context/{itemCode}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'SALES', 'MANUFACTURER', 'RESPONSIBLE_SALES')")
+    public ResponseEntity<ProductionAuditService.PackagingAuditContext> getPackagingContext(
+            @PathVariable String itemCode) {
+        return ResponseEntity.ok(service.getPackagingContext(itemCode));
+    }
+
+    /**
      * 신규 감리 생성 (관리자, 품질팀 권한)
      */
     @PostMapping

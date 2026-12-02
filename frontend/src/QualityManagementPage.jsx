@@ -19,6 +19,7 @@ import api, {
 import { useQualityManagement } from './hooks/useQualityManagement';
 import useGridTabRecovery from './hooks/useGridTabRecovery';
 import useGridStatePersistence from './hooks/useGridStatePersistence';
+import { getInspectionLevelMeta } from './constants/inspectionLevel';
 
 const QUALITY_LEGENDS = [
     {
@@ -123,8 +124,19 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, isActive = t
         isLabelModalOpen,
         setIsLabelModalOpen,
         labelInboundId,
-        handleOpenLabelModal
+        handleOpenLabelModal,
+        nonConformingStats,
+        fetchNonConformingStats,
+        tightenedOnlyFilter,
+        setTightenedOnlyFilter
     } = useQualityManagement(user, navigationData, onNavigated);
+
+    const [isStatsExpanded, setIsStatsExpanded] = useState(false);
+
+    const displayedRowData = useMemo(() => {
+        if (!tightenedOnlyFilter) return rowData;
+        return rowData.filter(r => r.inspectionLevel === 'TIGHTENED');
+    }, [rowData, tightenedOnlyFilter]);
 
     useGridTabRecovery(gridRef, isActive);
     const { saveColumnState } = useGridStatePersistence(gridRef, 'qms_grid_col_state_quality');
@@ -165,6 +177,39 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, isActive = t
             }
         },
         { field: "grnNumber", headerName: "입고번호", width: 180, pinned: 'left', sortable: true, filter: true, cellStyle: p => getCellStyle('grnNumber', p.value) },
+        {
+            field: "inspectionLevel",
+            headerName: "검수 등급",
+            width: 125,
+            pinned: 'left',
+            sortable: true,
+            filter: true,
+            cellRenderer: p => {
+                const meta = getInspectionLevelMeta(p.value);
+                const tip = p.data?.recentDefectReason
+                    ? `최근 부적합(${p.data.recentDefectDate || '-'}): ${p.data.recentDefectReason}`
+                    : meta.shortLabel;
+                return (
+                    <span
+                        title={tip}
+                        style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            padding: '2px 8px',
+                            borderRadius: '999px',
+                            fontSize: '11px',
+                            fontWeight: '700',
+                            backgroundColor: meta.bg,
+                            color: meta.color,
+                            border: `1px solid ${meta.border}`,
+                            lineHeight: 1.4
+                        }}
+                    >
+                        {meta.label}
+                    </span>
+                );
+            }
+        },
         { field: "inboundDate", headerName: "입고일자", width: 140, pinned: 'left', valueFormatter: p => p.value?.split('T')[0], cellStyle: p => getCellStyle('inboundDate', p.value) },
         { field: "itemCode", headerName: "품목코드", filter: true, width: 130, pinned: 'left', cellStyle: p => getCellStyle('itemCode', p.value) },
         { field: "productName", headerName: "제품명", filter: true, width: 200, pinned: 'left', cellStyle: p => getCellStyle('productName', p.value) },
@@ -532,6 +577,148 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, isActive = t
                 legends={QUALITY_LEGENDS}
             />
 
+            {/* [Phase 1] 부적합 제품 통계 & 집중 점검 현황 요약 패널 */}
+            {nonConformingStats?.summary && (
+                <div style={{
+                    marginBottom: '12px',
+                    backgroundColor: '#ffffff',
+                    borderRadius: '12px',
+                    border: '1px solid #e2e8f0',
+                    padding: '12px 16px',
+                    boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
+                }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                            <span style={{ fontSize: '13px', fontWeight: '800', color: '#1e293b' }}>
+                                📊 부적합 제품 통계 & 집중 점검 현황
+                            </span>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                                <span style={{
+                                    padding: '4px 10px', borderRadius: '8px', fontSize: '12px', fontWeight: '700',
+                                    backgroundColor: '#f8fafc', color: '#334155', border: '1px solid #cbd5e1'
+                                }}>
+                                    전체 부적합: {nonConformingStats.summary.totalNonConformingCount ?? 0}건 ({nonConformingStats.summary.nonConformingItemCount ?? 0}품목)
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() => setTightenedOnlyFilter(prev => !prev)}
+                                    title="클릭하여 집중 점검 대상 품목만 필터링"
+                                    style={{
+                                        padding: '4px 12px', borderRadius: '8px', fontSize: '12px', fontWeight: '800',
+                                        cursor: 'pointer',
+                                        backgroundColor: tightenedOnlyFilter ? '#dc2626' : '#fef2f2',
+                                        color: tightenedOnlyFilter ? '#ffffff' : '#dc2626',
+                                        border: '1px solid #fca5a5'
+                                    }}
+                                >
+                                    🔴 집중 점검 대상: {nonConformingStats.summary.tightenedItemCount ?? 0}품목 {tightenedOnlyFilter ? '(필터 적용 중 ✕)' : '(클릭 필터)'}
+                                </button>
+                                <span style={{
+                                    padding: '4px 10px', borderRadius: '8px', fontSize: '12px', fontWeight: '700',
+                                    backgroundColor: '#f0fdf4', color: '#16a34a', border: '1px solid #86efac'
+                                }}>
+                                    🟢 간소화 점검 가능: {nonConformingStats.summary.reducedItemCount ?? 0}품목
+                                </span>
+                            </div>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => setIsStatsExpanded(prev => !prev)}
+                            style={{
+                                padding: '5px 12px', borderRadius: '8px', fontSize: '12px', fontWeight: '700',
+                                backgroundColor: '#f1f5f9', color: '#334155', border: '1px solid #cbd5e1', cursor: 'pointer'
+                            }}
+                        >
+                            {isStatsExpanded ? '▲ 통계 상세 접기' : '▼ 부적합 품목·제조사 통계 보기'}
+                        </button>
+                    </div>
+
+                    {isStatsExpanded && (
+                        <div style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid #e2e8f0', display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '14px', maxHeight: '220px', overflowY: 'auto' }}>
+                            <div>
+                                <div style={{ fontSize: '12px', fontWeight: '800', color: '#475569', marginBottom: '6px' }}>
+                                    부적합 이력 품목 (클릭 시 품목 필터 적용)
+                                </div>
+                                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
+                                    <thead>
+                                        <tr style={{ backgroundColor: '#f8fafc', textAlign: 'left', borderBottom: '1px solid #e2e8f0' }}>
+                                            <th style={{ padding: '6px' }}>등급</th>
+                                            <th style={{ padding: '6px' }}>품목코드</th>
+                                            <th style={{ padding: '6px' }}>제품명</th>
+                                            <th style={{ padding: '6px' }}>제조사</th>
+                                            <th style={{ padding: '6px' }}>부적합/총입고</th>
+                                            <th style={{ padding: '6px' }}>최근 부적합 사유</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {(nonConformingStats.items || []).slice(0, 20).map(item => {
+                                            const meta = getInspectionLevelMeta(item.inspectionLevel);
+                                            return (
+                                                <tr
+                                                    key={item.itemCode}
+                                                    onClick={() => {
+                                                        setTightenedOnlyFilter(false);
+                                                        setSearchParams(prev => ({ ...prev, itemCode: item.itemCode }));
+                                                        fetchInboundData();
+                                                    }}
+                                                    style={{ borderBottom: '1px solid #f1f5f9', cursor: 'pointer' }}
+                                                >
+                                                    <td style={{ padding: '5px 6px' }}>
+                                                        <span style={{ padding: '2px 6px', borderRadius: '6px', fontSize: '11px', fontWeight: '700', backgroundColor: meta.bg, color: meta.color, border: `1px solid ${meta.border}` }}>
+                                                            {meta.label}
+                                                        </span>
+                                                    </td>
+                                                    <td style={{ padding: '5px 6px', fontFamily: 'monospace', fontWeight: '700' }}>{item.itemCode}</td>
+                                                    <td style={{ padding: '5px 6px' }}>{item.productName}</td>
+                                                    <td style={{ padding: '5px 6px' }}>{item.manufacturer}</td>
+                                                    <td style={{ padding: '5px 6px', fontWeight: '700', color: '#dc2626' }}>
+                                                        {item.nonConformingCount} / {item.totalCount} ({item.defectRate}%)
+                                                    </td>
+                                                    <td style={{ padding: '5px 6px', color: '#475569' }}>
+                                                        {item.recentDefectDate} · {item.recentDefectReason}
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })}
+                                        {(!nonConformingStats.items || nonConformingStats.items.length === 0) && (
+                                            <tr><td colSpan={6} style={{ padding: '10px', textAlign: 'center', color: '#94a3b8' }}>부적합 이력 품목이 없습니다.</td></tr>
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div>
+                                <div style={{ fontSize: '12px', fontWeight: '800', color: '#475569', marginBottom: '6px' }}>
+                                    제조사별 부적합 현황
+                                </div>
+                                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
+                                    <thead>
+                                        <tr style={{ backgroundColor: '#f8fafc', textAlign: 'left', borderBottom: '1px solid #e2e8f0' }}>
+                                            <th style={{ padding: '6px' }}>제조사</th>
+                                            <th style={{ padding: '6px' }}>부적합/입고</th>
+                                            <th style={{ padding: '6px' }}>집중품목</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {(nonConformingStats.manufacturers || []).slice(0, 15).map(m => (
+                                            <tr key={m.manufacturer} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                                                <td style={{ padding: '5px 6px', fontWeight: '700' }}>{m.manufacturer}</td>
+                                                <td style={{ padding: '5px 6px', color: '#dc2626', fontWeight: '700' }}>
+                                                    {m.nonConformingCount}/{m.totalCount} ({m.defectRate}%)
+                                                </td>
+                                                <td style={{ padding: '5px 6px' }}>{m.tightenedItemCount}개</td>
+                                            </tr>
+                                        ))}
+                                        {(!nonConformingStats.manufacturers || nonConformingStats.manufacturers.length === 0) && (
+                                            <tr><td colSpan={3} style={{ padding: '10px', textAlign: 'center', color: '#94a3b8' }}>제조사별 부적합 내역이 없습니다.</td></tr>
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            )}
+
             <div className="ag-theme-alpine" style={{ flex: 1, width: '100%', minHeight: 0, fontSize: '12px' }}>
                 <AgGridReact theme="legacy"
                     rowHeight={54}
@@ -539,7 +726,7 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, isActive = t
                     onColumnResized={saveColumnState}
                     onColumnMoved={saveColumnState}
                     onSortChanged={saveColumnState}
-                    rowData={rowData}
+                    rowData={displayedRowData}
                     getRowId={p => String(p.data.id)}
                     columnDefs={colDefs}
                     getRowClass={getRowClass}
@@ -580,6 +767,7 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, isActive = t
                         import('react-toastify').then(({ toast }) => toast.success("상세 품질 정보가 성공적으로 저장되었습니다."));
                         setIsDrawerOpen(false);
                         fetchInboundData();
+                        fetchNonConformingStats();
                     } catch (e) {
                         import('react-toastify').then(({ toast }) => toast.error("저장 실패: " + (e.response?.data?.message || e.message)));
                     }

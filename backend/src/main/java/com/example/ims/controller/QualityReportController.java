@@ -80,12 +80,36 @@ public class QualityReportController {
             end = java.time.LocalDateTime.now(kst);
         }
         
-        String companyFilter = null;
-        if ((user.getRole() != null && user.getRole().toUpperCase().contains("MANUFACTURER")) || "제조사".equals(user.getDepartment())) {
-            companyFilter = getEffectiveCompanyName(user);
-        }
+        String companyFilter = resolveManufacturerFilter(user);
+        List<WmsInbound> inbounds = wmsService.searchInbound(companyFilter, start, end, itemCode, productName, lotNumber, manufacturer, excludeStatus, grnNumber);
+        qualityReportService.enrichInboundInspectionLevels(inbounds, companyFilter);
+        return ResponseEntity.ok(inbounds);
+    }
 
-        return ResponseEntity.ok(wmsService.searchInbound(companyFilter, start, end, itemCode, productName, lotNumber, manufacturer, excludeStatus, grnNumber));
+    @GetMapping("/non-conforming-stats")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'SALES', 'RESPONSIBLE_SALES')")
+    public ResponseEntity<java.util.Map<String, Object>> getNonConformingStats(
+            @AuthenticationPrincipal UserDetails userDetails) {
+        User user = userRepository.findByUsername(userDetails.getUsername())
+                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
+        return ResponseEntity.ok(qualityReportService.getNonConformingStats(resolveManufacturerFilter(user)));
+    }
+
+    @GetMapping("/inbound/inspection-level/{itemCode}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'SALES', 'RESPONSIBLE_SALES')")
+    public ResponseEntity<java.util.Map<String, Object>> getItemInspectionLevel(
+            @PathVariable String itemCode,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        User user = userRepository.findByUsername(userDetails.getUsername())
+                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
+        return ResponseEntity.ok(qualityReportService.getItemInspectionLevel(itemCode, resolveManufacturerFilter(user)));
+    }
+
+    private String resolveManufacturerFilter(User user) {
+        if ((user.getRole() != null && user.getRole().toUpperCase().contains("MANUFACTURER")) || "제조사".equals(user.getDepartment())) {
+            return getEffectiveCompanyName(user);
+        }
+        return null;
     }
 
     @GetMapping("/inbound/release-record")
