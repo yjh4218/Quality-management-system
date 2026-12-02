@@ -12,6 +12,9 @@ public interface BugReportRepository extends JpaRepository<BugReport, Long> {
     @Query("SELECT b FROM BugReport b ORDER BY COALESCE(b.updatedAt, b.createdAt) DESC, b.id DESC")
     List<BugReport> findAllCustomOrdered();
 
+    @Query("SELECT b FROM BugReport b WHERE UPPER(COALESCE(b.reportType, 'BUG')) = UPPER(:reportType) ORDER BY COALESCE(b.updatedAt, b.createdAt) DESC, b.id DESC")
+    List<BugReport> findByReportTypeCustomOrdered(@org.springframework.data.repository.query.Param("reportType") String reportType);
+
     List<BugReport> findAllByOrderByCreatedAtDesc();
 
     Optional<BugReport> findFirstByScreenNameAndDescriptionAndCreatedAtAfterOrderByCreatedAtDesc(

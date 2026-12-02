@@ -53,6 +53,17 @@ public class BugReport {
     private Integer occurrenceCount = 1;
 
     @Builder.Default
+    @Column(name = "report_type", length = 20, nullable = false)
+    private String reportType = "BUG"; // BUG, FEEDBACK
+
+    @Builder.Default
+    @Column(name = "environment", length = 20)
+    private String environment = "PROD"; // LOCAL, PROD
+
+    @Column(name = "screenshot_path", length = 500)
+    private String screenshotPath;
+
+    @Builder.Default
     @Column(name = "is_read", columnDefinition = "boolean default false")
     private Boolean isRead = false;
 

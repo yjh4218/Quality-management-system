@@ -632,14 +632,42 @@ public class FileStorageService {
         }
     }
 
+    @org.springframework.beans.factory.annotation.Value("${app.storage.db-limit-mb:500}")
+    private double dbLimitMb = 500.0;
+
+    @org.springframework.beans.factory.annotation.Value("${app.storage.warn-threshold-percent:70}")
+    private double warnThresholdPercent = 70.0;
+
+    @org.springframework.beans.factory.annotation.Value("${app.storage.critical-threshold-percent:85}")
+    private double criticalThresholdPercent = 85.0;
+
     public java.util.Map<String, Object> getStorageStats() {
         java.util.Map<String, Object> stats = new java.util.HashMap<>();
         if (storedFileRepository != null) {
             long count = storedFileRepository.count();
-            Long totalBytes = storedFileRepository.getTotalStorageSize();
+            Long totalBytesObj = storedFileRepository.getTotalStorageSize();
+            long totalBytes = totalBytesObj != null ? totalBytesObj : 0L;
+            double usedMb = Math.round((totalBytes / (1024.0 * 1024.0)) * 100.0) / 100.0;
+            double limitMb = dbLimitMb > 0 ? dbLimitMb : 500.0;
+            double usagePercent = Math.round((usedMb / limitMb) * 1000.0) / 10.0;
+            String status = "OK";
+            if (usagePercent >= criticalThresholdPercent) {
+                status = "CRITICAL";
+                log.error("[STORAGE-CRITICAL] stored_files DB usage {}% ({} MB / {} MB) exceeded {}% threshold!",
+                        usagePercent, String.format("%.2f", usedMb), String.format("%.0f", limitMb), criticalThresholdPercent);
+            } else if (usagePercent >= warnThresholdPercent) {
+                status = "WARNING";
+                log.warn("[STORAGE-WARNING] stored_files DB usage {}% ({} MB / {} MB) exceeded {}% threshold.",
+                        usagePercent, String.format("%.2f", usedMb), String.format("%.0f", limitMb), warnThresholdPercent);
+            }
             stats.put("totalFiles", count);
-            stats.put("totalSizeBytes", totalBytes != null ? totalBytes : 0L);
-            stats.put("totalSizeMB", String.format("%.2f MB", (totalBytes != null ? totalBytes : 0L) / (1024.0 * 1024.0)));
+            stats.put("totalSizeBytes", totalBytes);
+            stats.put("totalSizeMB", String.format("%.2f MB", usedMb));
+            stats.put("usedMb", usedMb);
+            stats.put("limitMb", limitMb);
+            stats.put("usagePercent", usagePercent);
+            stats.put("status", status);
+            stats.put("formattedUsage", String.format("%.2f MB / %.0f MB", usedMb, limitMb));
         }
         return stats;
     }

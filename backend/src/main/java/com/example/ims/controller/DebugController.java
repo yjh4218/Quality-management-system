@@ -23,7 +23,7 @@ import java.io.PrintWriter;
 @RestController
 @RequestMapping("/api/debug")
 @RequiredArgsConstructor
-@org.springframework.context.annotation.Profile({"local", "dev"})
+@org.springframework.context.annotation.Profile("!prod")
 @org.springframework.security.access.prepost.PreAuthorize("hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
 public class DebugController {
 

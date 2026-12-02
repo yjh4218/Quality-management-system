@@ -49,6 +49,8 @@ public class ManufacturerInviteController {
                 "expiresAt", inviteToken.getExpiresAt()
             );
             return ResponseEntity.ok(ApiResponse.success(result));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.GONE).body(ApiResponse.error(e.getMessage()));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(ApiResponse.error(e.getMessage()));
         }

@@ -345,6 +345,13 @@ api.interceptors.request.use(
         }
 
         const isFormData = config.data instanceof FormData;
+        if (isFormData && config.headers) {
+            if (typeof config.headers.delete === 'function') {
+                config.headers.delete('Content-Type');
+            } else {
+                delete config.headers['Content-Type'];
+            }
+        }
         const isUrlSearchParams = config.data instanceof URLSearchParams;
         const isLoginEndpoint = config.url && config.url.includes('/auth/login');
 
@@ -398,6 +405,9 @@ const logPerformanceMetrics = (config, response, isError = false) => {
         // 로깅 실패가 비즈니스 로직에 영향을 주지 않도록 보호
     }
 };
+
+const apiErrorCooldownMap = new Map();
+const API_ERROR_COOLDOWN_MS = 15000;
 
 // [고도화 4] Response 인프라: 로딩 종료 및 전역 에러 알림(Toast) 자동화
 api.interceptors.response.use(
@@ -455,10 +465,13 @@ api.interceptors.response.use(
         const isLoginRequest = error.config && error.config.url && (error.config.url.endsWith('/auth/login') || error.config.url.includes('/auth/login'));
         const isBugReportRequest = error.config && error.config.url && (error.config.url.endsWith('/api/bug-reports') || error.config.url.includes('/api/bug-reports'));
         const isSilentAuthCheck = error.config && error.config.silentAuthCheck === true;
-        
+        const isAuthMe401 = error.response?.status === 401 && ((error.config?.url && error.config.url.includes('/auth/me')) || isSilentAuthCheck);
+
         if (error.response && error.response.status === 401 && !isLoginRequest && !isSilentAuthCheck) {
             window.dispatchEvent(new Event('auth-unauthorized'));
-        } else if (!isLoginRequest && !isBugReportRequest && !isSilentAuthCheck) {
+        }
+
+        if (!isBugReportRequest && !isAuthMe401) {
             const skipToast = !!(error.config && error.config.skipToast);
             const skipBugReport = !!(error.config && error.config.skipBugReport);
 
@@ -474,17 +487,15 @@ api.interceptors.response.use(
             }
 
             const isNetworkError = !error.response;
-            const isApi404 = error.response?.status === 404 && error.config?.url?.includes('/api/') && !error.config?.url?.includes('/api/guides');
-            const isSystem400 = (error.response?.status === 400 || error.response?.status === 409) && (
-                typeof errorMsg === 'string' && (
-                    errorMsg.includes('Failed to convert') ||
-                    errorMsg.includes('유효한 결재선') ||
-                    errorMsg.includes('NullPointer') ||
-                    errorMsg.includes('TypeMismatch') ||
-                    errorMsg.includes('IllegalArgumentException')
-                )
-            );
-            const isSystemBug = isNetworkError || (error.response?.status >= 500) || (error.response?.status === 403) || isApi404 || isSystem400 || error.code === 'ECONNABORTED';
+            const statusCode = error.response?.status || 'NET';
+            const reqUrl = error.config?.url || 'N/A';
+            const errorSig = `${errorMsg}:${reqUrl}:${statusCode}`;
+            const nowTs = Date.now();
+            const lastSent = apiErrorCooldownMap.get(errorSig) || 0;
+            const isCoolingDown = (nowTs - lastSent) < API_ERROR_COOLDOWN_MS;
+            if (!isCoolingDown) {
+                apiErrorCooldownMap.set(errorSig, nowTs);
+            }
 
             const sanitizePayloadData = (data) => {
                 if (!data) return 'N/A';
@@ -492,11 +503,11 @@ api.interceptors.response.use(
                 if (!text) {
                     try { text = JSON.stringify(data); } catch (e) { return 'FormData/Binary'; }
                 }
-                return text.replace(/(["']?(?:password|passwd|secret|token|accessToken|refreshToken|credential|authorization|authCode)["']?\s*[:=]\s*["']?)([^"'&\s,}]+)(["']?)/gi, '$1***MASKED***$3')
+                return text.replace(/(["']?(?:password|passwd|secret|token|cookie|set-cookie|accessToken|refreshToken|credential|authorization|authCode)["']?\s*[:=]\s*["']?)([^"'&\s,}]+)(["']?)/gi, '$1***MASKED***$3')
                            .substring(0, 2000);
             };
 
-            if (isSystemBug && !skipBugReport) {
+            if (!skipBugReport && !isCoolingDown) {
                 // 네트워크 에러는 서버에 전송이 원천 불가능하므로, 바로 큐로만 적재하고 불필요한 전송 시도는 건너뜁니다.
                 if (isNetworkError) {
                     console.warn("[QMS] Network Error detected. Skipping API auto-report and queueing offline.");
@@ -1114,8 +1125,16 @@ export const submitBugReport = (report = {}) => {
     const serverError = report?.serverError || (report?.errorMessage ? `[에러메시지] ${report.errorMessage}` : null);
     const steps = report?.steps || report?.stackTrace || '시스템 전역에서 예외 상황이 감지되었습니다.';
 
+    const detectEnv = () => {
+        if (typeof window === 'undefined') return 'PROD';
+        const h = window.location.hostname || '';
+        return (h === 'localhost' || h === '127.0.0.1' || h.startsWith('192.168.')) ? 'LOCAL' : 'PROD';
+    };
+
     const payload = {
         ...report,
+        reportType: report?.reportType || 'BUG',
+        environment: report?.environment || detectEnv(),
         screenName: String(screenName).trim() || '시스템 공통',
         url: String(url).slice(0, 1000),
         description: String(description).trim().slice(0, 5000) || '오류 발생',
@@ -1132,7 +1151,15 @@ export const submitBugReport = (report = {}) => {
     };
     return bugReportAxios.post('/api/bug-reports', payload).then(res => res.data);
 };
-export const getBugReports = () => api.get('/api/bug-reports').then(res => res.data);
+export const submitFeedback = (formData) => api.post('/api/bug-reports/feedback', formData, {
+    headers: { 'Content-Type': undefined },
+    skipBugReport: true
+}).then(res => res.data);
+export const getBugReports = (reportType = '') => {
+    const qs = reportType && reportType !== 'ALL' ? `?reportType=${encodeURIComponent(reportType)}` : '';
+    return api.get(`/api/bug-reports${qs}`).then(res => res.data);
+};
+export const deleteBugReport = (id) => api.delete(`/api/bug-reports/${id}`).then(res => res.data);
 export const getOpenBugReportCount = () => api.get('/api/bug-reports/open-count', { skipLoading: true, skipToast: true }).then(res => res.data?.openCount ?? 0).catch(() => 0);
 export const updateBugReportStatus = (id, status) => api.patch(`/api/bug-reports/${id}/status`, { status }).then(res => res.data);
 export const markBugReportsAsReadBatch = (ids) => api.post('/api/bug-reports/read-batch', { ids }).then(res => res.data);

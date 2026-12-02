@@ -1,6 +1,7 @@
 import React, { useState, useEffect, lazy, Suspense, useCallback, useRef } from 'react';
 import { toast } from 'react-toastify';
 import { TabErrorBoundary } from './components/common/GlobalErrorBoundary.jsx';
+import FeedbackCaptureModal from './components/common/FeedbackCaptureModal.jsx';
 import { useNavigationGuard } from './context/NavigationGuardContext.jsx';
 import LoginPage from './LoginPage';
 import ProductListPage from './ProductListPage';
@@ -2922,6 +2923,9 @@ const App = () => {
                     user={user}
                 />
             )}
+
+            {/* 화면 캡처 기반 사용자 개선 피드백 플로팅 버튼 & 모달 */}
+            <FeedbackCaptureModal currentPageTitle={PAGE_INFO[tabs.find(t => t.id === activeTabId)?.page]?.title || ''} />
 
         </div>
         </ErrorBoundary>

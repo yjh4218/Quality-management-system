@@ -10,8 +10,15 @@ import { submitBugReport, getFormattedReporterInfo } from '../api';
 import { toast } from 'react-toastify';
 
 const reportedErrors = new Set();
+const ERROR_COOLDOWN_MS = 15000;
 const breadcrumbs = [];
 const MAX_BREADCRUMBS = 10;
+
+const detectEnvironment = () => {
+    if (typeof window === 'undefined') return 'PROD';
+    const host = window.location.hostname || '';
+    return (host === 'localhost' || host === '127.0.0.1' || host.startsWith('192.168.')) ? 'LOCAL' : 'PROD';
+};
 
 export const addBreadcrumb = (action, category = 'UI') => {
     try {
@@ -43,20 +50,23 @@ export const reportGlobalError = async (errorMsg, stackTrace, source = 'Global J
         return;
     }
 
-    const dedupeKey = `${errorMsg}:${stackTrace ? stackTrace.slice(0, 100) : ''}`;
+    const currentUrl = typeof window !== 'undefined' ? window.location.href : '';
+    const dedupeKey = `${errorMsg}:${currentUrl}:${category}`;
     if (reportedErrors.has(dedupeKey)) {
         return;
     }
     reportedErrors.add(dedupeKey);
-    setTimeout(() => reportedErrors.delete(dedupeKey), 30000); // 30초 디바운싱
+    setTimeout(() => reportedErrors.delete(dedupeKey), ERROR_COOLDOWN_MS);
 
     const reporterInfo = getFormattedReporterInfo();
     const isNetwork = errorMsg.includes('Load failed') || errorMsg.includes('Failed to fetch') || errorMsg.includes('Network Error');
     const breadcrumbText = breadcrumbs.length > 0 ? `\n\n[최근 사용자 인터랙션 (Breadcrumbs)]\n${breadcrumbs.join('\n')}` : '';
 
     const payload = {
+        reportType: 'BUG',
+        environment: detectEnvironment(),
         screenName: window.__QMS_ACTIVE_PAGE__ || (typeof window !== 'undefined' ? window.location.pathname : '전역 감지'),
-        url: typeof window !== 'undefined' ? window.location.href : '',
+        url: currentUrl,
         severity: isNetwork ? 'HIGH' : 'CRITICAL',
         errorCategory: category,
         description: `[자동 감지] ${source}: ${errorMsg}`,

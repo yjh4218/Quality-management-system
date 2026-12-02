@@ -1,0 +1,19 @@
+{
+  "name": "QMS 품질관리시스템",
+  "short_name": "QMS",
+  "description": "품질관리 및 생산감리 통합 관리 시스템 (QMS/IMS)",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0f172a",
+  "background_color": "#f8fafc",
+  "icons": [
+    {
+      "src": "/pwa-icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

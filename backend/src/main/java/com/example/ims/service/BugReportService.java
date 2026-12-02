@@ -44,6 +44,10 @@ public class BugReportService {
         if (report.getErrorCategory() == null || report.getErrorCategory().trim().isEmpty()) {
             report.setErrorCategory("UNKNOWN");
         }
+        String normalizedType = "FEEDBACK".equalsIgnoreCase(report.getReportType()) ? "FEEDBACK" : "BUG";
+        report.setReportType(normalizedType);
+        String normalizedEnv = "LOCAL".equalsIgnoreCase(report.getEnvironment()) ? "LOCAL" : "PROD";
+        report.setEnvironment(normalizedEnv);
 
         report.setStatus("OPEN");
         report.setCreatedAt(LocalDateTime.now());
@@ -52,42 +56,47 @@ public class BugReportService {
             report.setOccurrenceCount(1);
         }
 
-        // 2. [정밀 중복 방지] 최근 1분 내 동일 화면 + 동일 카테고리 + 유사 에러 내용 매칭 (서로 다른 에러 병합 방지)
-        LocalDateTime oneMinuteAgo = LocalDateTime.now().minusMinutes(1);
-        String screen = report.getScreenName() != null ? report.getScreenName().trim() : "";
-        String category = report.getErrorCategory() != null ? report.getErrorCategory().trim() : "UNKNOWN";
+        // 2. [정밀 중복 방지] BUG 유형에 한해 최근 1분 내 동일 화면 + 동일 카테고리 + 유사 에러 내용 매칭 (FEEDBACK은 매건 독립 저장)
+        if ("BUG".equals(normalizedType)) {
+            LocalDateTime oneMinuteAgo = LocalDateTime.now().minusMinutes(1);
+            String screen = report.getScreenName() != null ? report.getScreenName().trim() : "";
+            String category = report.getErrorCategory() != null ? report.getErrorCategory().trim() : "UNKNOWN";
 
-        String rawDesc = report.getDescription() != null ? report.getDescription() : "";
-        String normalizedDesc = rawDesc.replaceAll("\\[CID:[^\\]]+\\]", "").trim();
-        String descPrefix = normalizedDesc.length() > 60 ? normalizedDesc.substring(0, 60) : normalizedDesc;
+            String rawDesc = report.getDescription() != null ? report.getDescription() : "";
+            String normalizedDesc = rawDesc.replaceAll("\\[CID:[^\\]]+\\]", "").trim();
+            String descPrefix = normalizedDesc.length() > 60 ? normalizedDesc.substring(0, 60) : normalizedDesc;
 
-        List<BugReport> recentList = bugReportRepository.findByScreenNameAndErrorCategoryAndCreatedAtAfter(
-            screen, category, oneMinuteAgo
-        );
+            List<BugReport> recentList = bugReportRepository.findByScreenNameAndErrorCategoryAndCreatedAtAfter(
+                screen, category, oneMinuteAgo
+            );
 
-        BugReport dup = null;
-        for (BugReport candidate : recentList) {
-            String candidateDesc = candidate.getDescription() != null 
-                    ? candidate.getDescription().replaceAll("\\[CID:[^\\]]+\\]", "").trim() : "";
-            if (candidateDesc.startsWith(descPrefix) || descPrefix.startsWith(candidateDesc.length() > 60 ? candidateDesc.substring(0, 60) : candidateDesc)) {
-                dup = candidate;
-                break;
+            BugReport dup = null;
+            for (BugReport candidate : recentList) {
+                if ("FEEDBACK".equalsIgnoreCase(candidate.getReportType())) {
+                    continue;
+                }
+                String candidateDesc = candidate.getDescription() != null 
+                        ? candidate.getDescription().replaceAll("\\[CID:[^\\]]+\\]", "").trim() : "";
+                if (candidateDesc.startsWith(descPrefix) || descPrefix.startsWith(candidateDesc.length() > 60 ? candidateDesc.substring(0, 60) : candidateDesc)) {
+                    dup = candidate;
+                    break;
+                }
             }
-        }
 
-        if (dup != null) {
-            dup.setOccurrenceCount((dup.getOccurrenceCount() != null ? dup.getOccurrenceCount() : 1) + 1);
-            dup.setUpdatedAt(LocalDateTime.now());
-            if (report.getErrorCategory() != null && !"UNKNOWN".equals(report.getErrorCategory())) {
-                dup.setErrorCategory(report.getErrorCategory());
-            }
-            BugReport savedDup = bugReportRepository.save(dup);
+            if (dup != null) {
+                dup.setOccurrenceCount((dup.getOccurrenceCount() != null ? dup.getOccurrenceCount() : 1) + 1);
+                dup.setUpdatedAt(LocalDateTime.now());
+                if (report.getErrorCategory() != null && !"UNKNOWN".equals(report.getErrorCategory())) {
+                    dup.setErrorCategory(report.getErrorCategory());
+                }
+                BugReport savedDup = bugReportRepository.save(dup);
 
-            // 누적 5, 10, 20회 등 주요 임계치 도달 시 관리자 알림 갱신
-            if (savedDup.getOccurrenceCount() % 5 == 0) {
-                notifyAdminsAsync(savedDup);
+                // 누적 5, 10, 20회 등 주요 임계치 도달 시 관리자 알림 갱신
+                if (savedDup.getOccurrenceCount() % 5 == 0) {
+                    notifyAdminsAsync(savedDup);
+                }
+                return savedDup;
             }
-            return savedDup;
         }
 
         BugReport saved = bugReportRepository.save(report);
@@ -111,38 +120,65 @@ public class BugReportService {
 
     private void notifyAdminsAsync(BugReport report) {
         if (report == null) return;
-        try {
-            NotificationService notificationService = notificationServiceProvider.getIfAvailable();
-            if (notificationService != null) {
-                String sev = report.getSeverity() != null ? report.getSeverity() : "CRITICAL";
-                String title = "🚨 [버그 리포트] " + report.getScreenName() + " 오류 감지";
-                String content = String.format("[%s] %s%s",
-                        sev,
-                        report.getDescription(),
-                        (report.getOccurrenceCount() != null && report.getOccurrenceCount() > 1) 
-                                ? " (누적 " + report.getOccurrenceCount() + "회)" : "");
-                if (content.length() > 250) {
-                    content = content.substring(0, 247) + "...";
+        java.util.concurrent.CompletableFuture.runAsync(() -> {
+            try {
+                NotificationService notificationService = notificationServiceProvider.getIfAvailable();
+                if (notificationService != null) {
+                    boolean isFeedback = "FEEDBACK".equalsIgnoreCase(report.getReportType());
+                    String sev = report.getSeverity() != null ? report.getSeverity() : (isFeedback ? "MEDIUM" : "CRITICAL");
+                    String title = isFeedback
+                            ? "💡 [개선 제안] " + report.getScreenName() + " 피드백 접수"
+                            : "🚨 [버그 리포트] " + report.getScreenName() + " 오류 감지";
+                    String content = String.format("[%s/%s] %s%s",
+                            report.getEnvironment() != null ? report.getEnvironment() : "PROD",
+                            sev,
+                            report.getDescription(),
+                            (report.getOccurrenceCount() != null && report.getOccurrenceCount() > 1)
+                                    ? " (누적 " + report.getOccurrenceCount() + "회)" : "");
+                    if (content.length() > 250) {
+                        content = content.substring(0, 247) + "...";
+                    }
+                    notificationService.createNotification(
+                            title,
+                            content,
+                            "BUG_ALERT",
+                            null,
+                            "ROLE_ADMIN",
+                            null,
+                            "/bug-reports"
+                    );
+                    notificationService.broadcastDataUpdate("bugReports");
                 }
-                notificationService.createNotification(
-                        title,
-                        content,
-                        "BUG_ALERT",
-                        null,
-                        "ROLE_ADMIN",
-                        null,
-                        "/bug-reports"
-                );
-                notificationService.broadcastDataUpdate("bugReports");
+            } catch (Exception notifEx) {
+                log.warn("알림 발송 실패 (버그 리포트 연동): {}", notifEx.getMessage());
             }
-        } catch (Exception notifEx) {
-            log.warn("알림 발송 실패 (버그 리포트 연동): {}", notifEx.getMessage());
-        }
+        });
     }
 
     @Transactional(readOnly = true)
     public List<BugReport> getAllReports() {
         return bugReportRepository.findAllCustomOrdered();
+    }
+
+    @Transactional(readOnly = true)
+    public List<BugReport> getReports(String reportType) {
+        if (reportType == null || reportType.isBlank() || "ALL".equalsIgnoreCase(reportType.trim())) {
+            return bugReportRepository.findAllCustomOrdered();
+        }
+        return bugReportRepository.findByReportTypeCustomOrdered(reportType.trim().toUpperCase());
+    }
+
+    @Transactional(readOnly = true)
+    public BugReport getReportById(Long id) {
+        return bugReportRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("해당 리포트를 찾을 수 없습니다."));
+    }
+
+    @Transactional
+    public void deleteReport(Long id) {
+        BugReport report = bugReportRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("해당 리포트를 찾을 수 없습니다."));
+        bugReportRepository.delete(report);
     }
 
     @Transactional

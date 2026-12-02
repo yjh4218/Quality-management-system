@@ -24,11 +24,12 @@ public class VendorUploadController {
 
     private static final Logger log = LoggerFactory.getLogger(VendorUploadController.class);
 
+    private static final long MAX_FILE_SIZE_BYTES = 20L * 1024 * 1024;
     private static final java.util.Set<String> ALLOWED_EXTENSIONS = java.util.Set.of(
             ".pdf", ".xlsx", ".xls", ".doc", ".docx", ".hwp", ".jpg", ".jpeg", ".png", ".webp"
     );
     private static final java.util.Set<String> BLOCKED_EXTENSIONS = java.util.Set.of(
-            ".jsp", ".sh", ".exe", ".html", ".htm", ".js", ".bat", ".cmd", ".php"
+            ".jsp", ".sh", ".exe", ".html", ".htm", ".js", ".svg", ".vbs", ".bat", ".cmd", ".php", ".pif", ".scr"
     );
 
     private final DocumentRequestService requestService;
@@ -97,6 +98,10 @@ public class VendorUploadController {
     ) {
         if (file.isEmpty()) {
             return ResponseEntity.badRequest().body("{\"message\": \"업로드할 파일이 비어 있습니다.\"}");
+        }
+        if (file.getSize() > MAX_FILE_SIZE_BYTES) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body("{\"error\": \"File Too Large\", \"message\": \"파일 크기는 최대 20MB까지 허용됩니다.\"}");
         }
 
         String originalFilename = file.getOriginalFilename();

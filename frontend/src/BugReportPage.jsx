@@ -7,6 +7,8 @@ const BugReportPage = ({ user }) => {
     const [rowData, setRowData] = useState([]);
     const [selectedReport, setSelectedReport] = useState(null);
     const [quickFilterText, setQuickFilterText] = useState('');
+    const [reportTypeFilter, setReportTypeFilter] = useState('ALL');
+    const [lightboxUrl, setLightboxUrl] = useState('');
     const [selectedCount, setSelectedCount] = useState(0);
     const gridRef = React.useRef(null);
 
@@ -86,12 +88,12 @@ const BugReportPage = ({ user }) => {
     };
 
     useEffect(() => {
-        fetchReports();
-    }, []);
+        fetchReports(reportTypeFilter);
+    }, [reportTypeFilter]);
 
-    const fetchReports = async () => {
+    const fetchReports = async (typeFilter = reportTypeFilter) => {
         try {
-            const data = await api.getBugReports();
+            const data = await api.getBugReports(typeFilter);
             setRowData(data);
         } catch (error) {
             toast.error("버그 리포트를 불러오는데 실패했습니다.");
@@ -229,6 +231,47 @@ ${selectedReport.serverError || '없음'}
                 return <span style={{ color: colors[params.value] || '#000', fontWeight: 'bold' }}>{params.value}</span>
             }
         },
+        {
+            field: "reportType",
+            headerName: "유형",
+            width: 105,
+            cellRenderer: (p) => {
+                const isFeedback = p.value === 'FEEDBACK';
+                return (
+                    <span style={{
+                        backgroundColor: isFeedback ? '#eef2ff' : '#fff1f2',
+                        color: isFeedback ? '#4338ca' : '#be123c',
+                        border: `1px solid ${isFeedback ? '#c7d2fe' : '#fecdd3'}`,
+                        padding: '2px 8px',
+                        borderRadius: '12px',
+                        fontSize: '11px',
+                        fontWeight: '700'
+                    }}>
+                        {isFeedback ? '💡 개선제안' : '🚨 버그'}
+                    </span>
+                );
+            }
+        },
+        {
+            field: "environment",
+            headerName: "환경",
+            width: 80,
+            cellRenderer: (p) => {
+                const isLocal = p.value === 'LOCAL';
+                return (
+                    <span style={{
+                        backgroundColor: isLocal ? '#fef3c7' : '#ecfdf5',
+                        color: isLocal ? '#b45309' : '#047857',
+                        padding: '2px 7px',
+                        borderRadius: '10px',
+                        fontSize: '10.5px',
+                        fontWeight: '700'
+                    }}>
+                        {isLocal ? 'LOCAL' : 'PROD'}
+                    </span>
+                );
+            }
+        },
         { field: "screenName", headerName: "발생 화면", width: 140 },
         { field: "description", headerName: "내용 요약", flex: 1, tooltipField: 'description' },
         { field: "reporterName", headerName: "신고자", width: 110 },
@@ -339,8 +382,30 @@ ${selectedReport.serverError || '없음'}
                     borderTop: '1px solid #f1f5f9',
                     borderBottom: '1px solid #f1f5f9'
                 }}>
-                    <div style={{ color: '#64748b', fontSize: '13px' }}>
-                        사용자들이 보고한 버그 및 시스템 오류를 확인하고 처리합니다.
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        {[
+                            { key: 'ALL', label: '전체' },
+                            { key: 'BUG', label: '🚨 버그 (BUG)' },
+                            { key: 'FEEDBACK', label: '💡 개선 제안 (FEEDBACK)' }
+                        ].map(tab => (
+                            <button
+                                key={tab.key}
+                                type="button"
+                                onClick={() => setReportTypeFilter(tab.key)}
+                                style={{
+                                    padding: '6px 14px',
+                                    borderRadius: '8px',
+                                    border: reportTypeFilter === tab.key ? '1px solid #2563eb' : '1px solid #cbd5e1',
+                                    backgroundColor: reportTypeFilter === tab.key ? '#eff6ff' : '#ffffff',
+                                    color: reportTypeFilter === tab.key ? '#1d4ed8' : '#475569',
+                                    fontSize: '12.5px',
+                                    fontWeight: 700,
+                                    cursor: 'pointer'
+                                }}
+                            >
+                                {tab.label}
+                            </button>
+                        ))}
                     </div>
                     <div style={{ display: 'flex', gap: '8px' }}>
                         <button
@@ -476,6 +541,72 @@ ${selectedReport.serverError || '없음'}
                             </div>
                         </div>
 
+                        <div style={{ display: 'flex', gap: '8px', marginBottom: '12px', flexWrap: 'wrap' }}>
+                            <span style={{
+                                backgroundColor: selectedReport.reportType === 'FEEDBACK' ? '#eef2ff' : '#fff1f2',
+                                color: selectedReport.reportType === 'FEEDBACK' ? '#4338ca' : '#be123c',
+                                padding: '3px 10px',
+                                borderRadius: '12px',
+                                fontSize: '11.5px',
+                                fontWeight: '700'
+                            }}>
+                                {selectedReport.reportType === 'FEEDBACK' ? '💡 개선 제안 (FEEDBACK)' : '🚨 버그 (BUG)'}
+                            </span>
+                            <span style={{
+                                backgroundColor: selectedReport.environment === 'LOCAL' ? '#fef3c7' : '#ecfdf5',
+                                color: selectedReport.environment === 'LOCAL' ? '#b45309' : '#047857',
+                                padding: '3px 10px',
+                                borderRadius: '12px',
+                                fontSize: '11.5px',
+                                fontWeight: '700'
+                            }}>
+                                {selectedReport.environment === 'LOCAL' ? 'LOCAL' : 'PROD'}
+                            </span>
+                            <button
+                                type="button"
+                                onClick={async () => {
+                                    if (!window.confirm('이 리포트를 삭제하시겠습니까?')) return;
+                                    try {
+                                        await api.deleteBugReport(selectedReport.id);
+                                        toast.success('삭제되었습니다.');
+                                        setSelectedReport(null);
+                                        fetchReports();
+                                    } catch (e) {
+                                        toast.error('삭제에 실패했습니다.');
+                                    }
+                                }}
+                                style={{ marginLeft: 'auto', padding: '3px 10px', borderRadius: '6px', border: '1px solid #fecaca', background: '#fff1f2', color: '#be123c', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer' }}
+                            >
+                                🗑️ 삭제
+                            </button>
+                        </div>
+
+                        {selectedReport.screenshotPath && (
+                            <div className="info-group" style={{ marginBottom: '15px' }}>
+                                <label style={{ fontWeight: 'bold', fontSize: '13px' }}>📸 첨부 화면 캡처 (클릭 시 확대)</label>
+                                <div
+                                    onClick={() => setLightboxUrl(`${api.getBaseURL()}${selectedReport.screenshotPath}`)}
+                                    style={{
+                                        marginTop: '6px',
+                                        border: '1px solid #cbd5e1',
+                                        borderRadius: '8px',
+                                        overflow: 'hidden',
+                                        cursor: 'zoom-in',
+                                        background: '#f8fafc',
+                                        maxHeight: '200px',
+                                        display: 'flex',
+                                        justifyContent: 'center'
+                                    }}
+                                >
+                                    <img
+                                        src={`${api.getBaseURL()}${selectedReport.screenshotPath}`}
+                                        alt="첨부 캡처"
+                                        style={{ maxWidth: '100%', maxHeight: '200px', objectFit: 'contain' }}
+                                    />
+                                </div>
+                            </div>
+                        )}
+
                         <div className="info-group" style={{ marginBottom: '15px' }}>
                             <label style={{ fontWeight: 'bold', fontSize: '13px' }}>발생 위치</label>
                             <div style={{ backgroundColor: '#fff', padding: '10px', borderRadius: '4px', border: '1px solid #eee', fontSize: '14px', marginTop: '5px' }}>
@@ -556,6 +687,25 @@ ${selectedReport.serverError || '없음'}
                     </div>
                 )}
             </div>
+
+            {lightboxUrl && (
+                <div
+                    className="modal-overlay"
+                    style={{ zIndex: 9999 }}
+                    onClick={() => setLightboxUrl('')}
+                >
+                    <div style={{ position: 'relative', maxWidth: '94vw', maxHeight: '92vh' }} onClick={(e) => e.stopPropagation()}>
+                        <button
+                            type="button"
+                            onClick={() => setLightboxUrl('')}
+                            style={{ position: 'absolute', top: '-14px', right: '-14px', width: '32px', height: '32px', borderRadius: '50%', border: 'none', background: '#0f172a', color: '#fff', fontSize: '16px', cursor: 'pointer', fontWeight: 'bold' }}
+                        >
+                            ✕
+                        </button>
+                        <img src={lightboxUrl} alt="캡처 확대 보기" style={{ maxWidth: '92vw', maxHeight: '88vh', borderRadius: '10px', boxShadow: '0 25px 50px rgba(0,0,0,0.4)' }} />
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

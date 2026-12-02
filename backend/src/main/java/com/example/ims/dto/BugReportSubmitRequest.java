@@ -30,4 +30,7 @@ public class BugReportSubmitRequest {
     private String serverError;
     private String severity;
     private String errorCategory; // NETWORK, RUNTIME, PROMISE, API_500, RENDER, UNKNOWN
+    private String reportType; // BUG, FEEDBACK
+    private String environment; // LOCAL, PROD
+    private String screenshotPath;
 }

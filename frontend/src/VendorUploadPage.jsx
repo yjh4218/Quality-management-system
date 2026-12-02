@@ -53,7 +53,7 @@ export default function VendorUploadPage({ token: propToken }) {
     const handleFileChange = (e) => {
         if (e.target.files && e.target.files[0]) {
             const file = e.target.files[0];
-            const blockedExtensions = ['.exe', '.html', '.htm', '.bat', '.cmd', '.sh', '.js', '.vbs'];
+            const blockedExtensions = ['.exe', '.html', '.htm', '.bat', '.cmd', '.sh', '.js', '.vbs', '.svg'];
             const ext = '.' + (file.name.split('.').pop() || '').toLowerCase();
             if (blockedExtensions.includes(ext)) {
                 toast.error(`보안 정책상 ${ext} 확장자 파일은 업로드할 수 없습니다. (허용: PDF, PNG, JPG, DOC)`);

@@ -24,7 +24,7 @@ import java.util.Map;
 @RequestMapping("/api/internal")
 @RequiredArgsConstructor
 @Slf4j
-@Profile({"local", "dev"})
+@Profile("!prod")
 @PreAuthorize("hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)") // 클래스 레벨 권한 통제 (운영 환경 노출 차단)
 public class InternalDebugController {
 
