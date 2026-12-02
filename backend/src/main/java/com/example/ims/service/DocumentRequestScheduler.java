@@ -14,7 +14,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -118,47 +120,49 @@ public class DocumentRequestScheduler {
     }
 
     /**
-     * 신규 등록(PENDING) 또는 연체(OVERDUE) 또는 다음 기한 도래 대상을 조건부 쿼리(@EntityGraph)로 가져와 이메일 발송
+     * 신규 등록(PENDING) 또는 연체(OVERDUE) 또는 다음 기한 도래 대상을 경량 Projection 쿼리로 가져와 이메일 발송
      */
     private void processScheduledRequests() {
-        List<DocumentRequirement> requirements = requirementRepository.findScheduledTargets(
-                List.of(DocumentStatus.PENDING, DocumentStatus.OVERDUE),
-                LocalDate.now()
-        );
+        List<DocumentRequirementRepository.ScheduledDocumentTargetProjection> targets =
+                requirementRepository.findScheduledTargetProjections(
+                        List.of(DocumentStatus.PENDING, DocumentStatus.OVERDUE),
+                        LocalDate.now()
+                );
 
+        Map<String, String> companyFallbackEmailCache = new HashMap<>();
         int sentCount = 0;
         int skippedCount = 0;
         int failedCount = 0;
 
-        for (DocumentRequirement req : requirements) {
-            if (req.getStatus() == DocumentStatus.FULFILLED) {
+        for (DocumentRequirementRepository.ScheduledDocumentTargetProjection target : targets) {
+            if (target.getStatus() == DocumentStatus.FULFILLED) {
                 continue;
             }
 
-            String recipientEmail = getRecipientEmail(req);
+            String recipientEmail = getRecipientEmail(target, companyFallbackEmailCache);
             if (recipientEmail != null && !recipientEmail.trim().isEmpty()) {
                 String cleanEmail = recipientEmail.trim();
                 if (cleanEmail.endsWith("@example.com") || cleanEmail.endsWith("@test.com") || cleanEmail.contains("example.com")) {
                     skippedCount++;
-                    log.debug("[SCHEDULE] Recipient is dummy email, skipping request: {}, ReqId={}", cleanEmail, req.getId());
+                    log.debug("[SCHEDULE] Recipient is dummy email, skipping request: {}, ReqId={}", cleanEmail, target.getId());
                     continue;
                 }
                 try {
-                    requestService.sendEmailRequest(req, cleanEmail);
+                    requestService.sendEmailRequest(target, cleanEmail);
                     sentCount++;
-                    log.debug("[SCHEDULE] Document request email sent successfully to: {}, ReqId={}", cleanEmail, req.getId());
+                    log.debug("[SCHEDULE] Document request email sent successfully to: {}, ReqId={}", cleanEmail, target.getId());
                 } catch (Exception e) {
                     failedCount++;
-                    log.error("[SCHEDULE] Failed to send document request email to: {}, ReqId={}: {}", cleanEmail, req.getId(), e.getMessage());
+                    log.error("[SCHEDULE] Failed to send document request email to: {}, ReqId={}: {}", cleanEmail, target.getId(), e.getMessage());
                 }
             } else {
                 skippedCount++;
-                log.debug("[SCHEDULE] Recipient email is empty for requirement ID: {}", req.getId());
+                log.debug("[SCHEDULE] Recipient email is empty for requirement ID: {}", target.getId());
             }
         }
 
         log.info("[SCHEDULE] Document request processing summary: Total targets={}, Sent={}, Skipped (Dummy/No email)={}, Failed={}",
-                requirements.size(), sentCount, skippedCount, failedCount);
+                targets.size(), sentCount, skippedCount, failedCount);
     }
 
     /**
@@ -189,49 +193,34 @@ public class DocumentRequestScheduler {
             }
         }
 
-        // 2. 기한 경과(OVERDUE) 상태 갱신 (전용 조건 쿼리로 N+1 및 findAll 제거)
-        List<DocumentRequirement> overdueCandidates = requirementRepository.findOverdueCandidates(
+        // 2. 기한 경과(OVERDUE) 상태 일괄 갱신 (단일 UPDATE 쿼리로 N+1 및 EntityGraph 로딩 제거)
+        int overdueUpdated = requirementRepository.markOverdueRequirements(
                 DocumentStatus.REQUESTED,
+                DocumentStatus.OVERDUE,
                 LocalDate.now()
         );
-        for (DocumentRequirement req : overdueCandidates) {
-            req.setStatus(DocumentStatus.OVERDUE);
-            requirementRepository.save(req);
-            log.info("[SCHEDULE-OVERDUE] Requirement ID {} status updated to OVERDUE due to nextDueDate = {}", req.getId(), req.getNextDueDate());
+        if (overdueUpdated > 0) {
+            log.info("[SCHEDULE-OVERDUE] Updated {} overdue requirements to OVERDUE status.", overdueUpdated);
         }
     }
 
-    private String getRecipientEmail(DocumentRequirement req) {
-        Manufacturer mfr = null;
-
-        if (req.getProduct() != null && req.getProduct().getManufacturerInfo() != null) {
-            mfr = req.getProduct().getManufacturerInfo();
-        } else if (req.getManufacturer() != null) {
-            mfr = req.getManufacturer();
-        } else if (req.getProductId() != null) {
-            Product prod = productRepository.findById(req.getProductId()).orElse(null);
-            if (prod != null && prod.getManufacturerInfo() != null) {
-                mfr = prod.getManufacturerInfo();
-            }
-        } else if (req.getManufacturerId() != null) {
-            mfr = manufacturerRepository.findById(req.getManufacturerId()).orElse(null);
+    private String getRecipientEmail(DocumentRequirementRepository.ScheduledDocumentTargetProjection target,
+                                     Map<String, String> companyFallbackEmailCache) {
+        if (target.getManufacturerEmail() != null && !target.getManufacturerEmail().trim().isEmpty()) {
+            return target.getManufacturerEmail().trim();
         }
-
-        // 1차: 제조사의 email 필드 확인
-        if (mfr != null && mfr.getEmail() != null && !mfr.getEmail().trim().isEmpty()) {
-            return mfr.getEmail().trim();
+        String mfrName = target.getManufacturerName();
+        if (mfrName == null || mfrName.isBlank()) {
+            return null;
         }
-
-        // 2차: 제조사의 상호명(companyName)과 매칭되는 사용자 계정의 email 확인 (폴백 방어선)
-        if (mfr != null && mfr.getName() != null) {
-            List<User> users = userRepository.findByCompanyName(mfr.getName());
+        return companyFallbackEmailCache.computeIfAbsent(mfrName, name -> {
+            List<User> users = userRepository.findByCompanyName(name);
             for (User u : users) {
                 if (u.getEmail() != null && !u.getEmail().trim().isEmpty() && u.isEnabled()) {
                     return u.getEmail().trim();
                 }
             }
-        }
-
-        return null;
+            return "";
+        });
     }
 }

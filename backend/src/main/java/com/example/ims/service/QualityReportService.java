@@ -33,6 +33,12 @@ public class QualityReportService {
     private final com.example.ims.service.EmailService emailService;
     private final com.example.ims.repository.CoaRequestLogRepository coaRequestLogRepository;
 
+    @org.springframework.beans.factory.annotation.Value("${app.quality.export.default-months:6}")
+    private int exportDefaultMonths = 6;
+
+    @org.springframework.beans.factory.annotation.Value("${app.quality.export.max-limit:5000}")
+    private int exportMaxLimit = 5000;
+
     @Transactional
     public QualityReport submitReport(QualityReport report) {
         // 이 메서드는 기존 호환성을 위해 유지하거나, 필요 시 제거/수정합니다.
@@ -455,19 +461,18 @@ public class QualityReportService {
             end = java.time.LocalDate.parse(endDate).atTime(23, 59, 59, 999999999).atZone(kst).toLocalDateTime();
         }
 
-        // [컨테이너 OOM 방어] 시작/종료일자 미지정 시 최근 6개월로 기본 안전 바운드 설정
+        // [컨테이너 OOM 방어] 시작/종료일자 미지정 시 설정된 기본 개월 수(기본 6개월)로 안전 바운드 설정
         if (start == null && end == null) {
-            start = java.time.LocalDate.now().minusMonths(6).atStartOfDay(kst).toLocalDateTime();
+            start = java.time.LocalDate.now().minusMonths(exportDefaultMonths).atStartOfDay(kst).toLocalDateTime();
             end = java.time.LocalDateTime.now(kst);
         }
 
         List<WmsInbound> data = wmsService.searchInbound(companyName, start, end, itemCode, productName, lotNumber, manufacturer, "", grnNumber);
         
-        // [컨테이너 OOM 방어] 최대 5,000건 제한 (초과 시 상위 5,000건 절삭)
-        final int MAX_EXPORT_LIMIT = 5000;
-        if (data.size() > MAX_EXPORT_LIMIT) {
-            log.warn("[EXPORT-SAFETY] Inbound export count ({}) exceeds limit ({}). Truncating to prevent OOM.", data.size(), MAX_EXPORT_LIMIT);
-            data = data.subList(0, MAX_EXPORT_LIMIT);
+        // [컨테이너 OOM 방어] 최대 exportMaxLimit(기본 5,000건) 제한 (초과 시 절삭)
+        if (data.size() > exportMaxLimit) {
+            log.warn("[EXPORT-SAFETY] Inbound export count ({}) exceeds limit ({}). Truncating to prevent OOM.", data.size(), exportMaxLimit);
+            data = data.subList(0, exportMaxLimit);
         }
         
         // [감사 로그] 엑셀 다운로드 이력 기록

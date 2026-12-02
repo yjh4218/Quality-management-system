@@ -114,7 +114,7 @@ public class PerformanceLoggingFilter implements Filter {
             // 2. 민감정보 마스킹된 URI 쿼리스트링 생성
             String method = httpRequest.getMethod();
             String fullPath = getMaskedRequestPath(httpRequest);
-            String username = getAuthenticatedUsername();
+            String username = getAuthenticatedUsername(httpRequest);
 
             // 3. 레이턴시 기준 조건부 로깅 (500ms 이상 WARN, 미만 DEBUG)
             if (durationMs >= SLOW_THRESHOLD_MS) {
@@ -138,11 +138,27 @@ public class PerformanceLoggingFilter implements Filter {
         return uri + "?" + maskedQuery;
     }
 
-    private String getAuthenticatedUsername() {
+    String getAuthenticatedUsername(HttpServletRequest request) {
         try {
             Authentication auth = SecurityContextHolder.getContext().getAuthentication();
             if (auth != null && auth.isAuthenticated() && !"anonymousUser".equals(auth.getName())) {
                 return auth.getName();
+            }
+            java.security.Principal principal = request.getUserPrincipal();
+            if (principal != null && principal.getName() != null && !"anonymousUser".equals(principal.getName())) {
+                return principal.getName();
+            }
+            // SecurityContextHolderFilter가 필터 체인 종료 시 ThreadLocal을 정리한 경우 세션의 SecurityContext에서 복원
+            jakarta.servlet.http.HttpSession session = request.getSession(false);
+            if (session != null) {
+                Object ctxObj = session.getAttribute("SPRING_SECURITY_CONTEXT");
+                if (ctxObj instanceof org.springframework.security.core.context.SecurityContext secCtx) {
+                    Authentication sessionAuth = secCtx.getAuthentication();
+                    if (sessionAuth != null && sessionAuth.isAuthenticated()
+                            && !"anonymousUser".equals(sessionAuth.getName())) {
+                        return sessionAuth.getName();
+                    }
+                }
             }
         } catch (Exception ignored) {
         }

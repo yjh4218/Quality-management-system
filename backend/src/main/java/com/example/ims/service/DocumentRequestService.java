@@ -158,6 +158,29 @@ public class DocumentRequestService {
     }
 
     /**
+     * [스케줄러 경량화] 엔티티 재조회 없이 Projection 데이터만으로 이메일 발송 및 토큰 갱신 수행
+     */
+    @Transactional
+    public void sendEmailRequest(DocumentRequirementRepository.ScheduledDocumentTargetProjection target, String emailAddress) {
+        if (target == null || emailAddress == null || emailAddress.trim().isEmpty()) {
+            throw new IllegalArgumentException("요청 정보 또는 수신처 이메일이 올바르지 않습니다.");
+        }
+
+        if (target.getProductId() != null && !Boolean.TRUE.equals(target.getProductIsMaster())) {
+            throw new IllegalStateException("정합성 위반: 마스터 제품(isMaster=true)에 대해서만 서류를 요청할 수 있습니다.");
+        }
+
+        String docName = resolveDocumentName(target.getDocumentEnumType(), target.getCustomDocumentTypeId(), target.getCustomDocumentName());
+        String targetName = target.getProductName() != null ? target.getProductName()
+                : (target.getManufacturerName() != null ? target.getManufacturerName() : "미지정 대상");
+
+        String token = UUID.randomUUID().toString();
+        LocalDateTime expiresAt = LocalDateTime.now().plusDays(14);
+        dispatchSingleRequestEmail(target.getId(), docName, targetName, emailAddress, token, expiresAt);
+        requirementRepository.updateRequestTokenAndStatus(target.getId(), DocumentStatus.REQUESTED, token, expiresAt);
+    }
+
+    /**
      * 필수 서류 요구사항에 맞게 벤더에 이메일 요청을 발송하고 로그(토큰)를 기록합니다.
      */
     @Transactional
@@ -178,12 +201,21 @@ public class DocumentRequestService {
         String docName = getDocumentName(req);
         String targetName = getTargetName(req);
 
-        // 1. UUID 보안 링크 토큰 생성 (14일 만료)
         String token = UUID.randomUUID().toString();
         LocalDateTime expiresAt = LocalDateTime.now().plusDays(14);
+        dispatchSingleRequestEmail(req.getId(), docName, targetName, emailAddress, token, expiresAt);
 
+        // 3. 요구사항 상태 및 보안 토큰 변경
+        req.setStatus(DocumentStatus.REQUESTED);
+        req.setSecurityToken(token);
+        req.setTokenExpiresAt(expiresAt);
+        requirementRepository.save(req);
+    }
+
+    private void dispatchSingleRequestEmail(Long requirementId, String docName, String targetName,
+                                            String emailAddress, String token, LocalDateTime expiresAt) {
         DocumentRequestLog logEntity = DocumentRequestLog.builder()
-                .requirementId(req.getId())
+                .requirementId(requirementId)
                 .requestedAt(LocalDateTime.now())
                 .uploadToken(token)
                 .tokenExpiresAt(expiresAt)
@@ -215,18 +247,12 @@ public class DocumentRequestService {
         // EmailService의 공용 비동기 발송 활용
         emailService.sendCustomEmailAsync(emailAddress, subject, body);
 
-        // 3. 요구사항 상태 및 보안 토큰 변경
-        req.setStatus(DocumentStatus.REQUESTED);
-        req.setSecurityToken(token);
-        req.setTokenExpiresAt(expiresAt);
-        requirementRepository.save(req);
-
         try {
             auditLogService.logAction(
                     "SYSTEM_MAIL",
                     "DOCUMENT_REQUEST_EMAIL",
                     "필수 품질서류 발송/독촉 이메일",
-                    String.format("서류 ID [%d] 제출 요청 이메일 발송 완료 (수신: %s)", req.getId(), emailAddress)
+                    String.format("서류 ID [%d] 제출 요청 이메일 발송 완료 (수신: %s)", requirementId, emailAddress)
             );
         } catch (Exception e) {
             log.error("Failed to log audit for document request email", e);
@@ -354,15 +380,20 @@ public class DocumentRequestService {
     // --- 헬퍼 유틸리티 메서드 ---
 
     public String getDocumentName(DocumentRequirement req) {
-        if (req.getDocumentEnumType() != null) {
-            switch (req.getDocumentEnumType()) {
+        String customName = (req.getCustomDocumentType() != null) ? req.getCustomDocumentType().getName() : null;
+        return resolveDocumentName(req.getDocumentEnumType(), req.getCustomDocumentTypeId(), customName);
+    }
+
+    private String resolveDocumentName(DocumentEnumType enumType, Long customTypeId, String customName) {
+        if (enumType != null) {
+            switch (enumType) {
                 case MSDS: return "MSDS (물질안전보건자료)";
                 case MANUFACTURING_PROCESS_CHART: return "제조공정도";
                 case PRODUCT_STANDARD: return "제품표준서";
                 case STABILITY_TEST: return "안정성테스트보고서";
             }
-        } else if (req.getCustomDocumentTypeId() != null && req.getCustomDocumentType() != null) {
-            return req.getCustomDocumentType().getName();
+        } else if (customTypeId != null && customName != null) {
+            return customName;
         }
         return "미지정 서류";
     }

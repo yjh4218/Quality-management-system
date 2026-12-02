@@ -32,6 +32,9 @@ public class QualityReportController {
     private final UserRepository userRepository;
     private final FileStorageService fileStorageService;
 
+    @org.springframework.beans.factory.annotation.Value("${app.quality.inbound.default-months:6}")
+    private int inboundDefaultMonths = 6;
+
     private String getEffectiveCompanyName(User user) {
         if (user == null) return null;
         if (user.getManufacturer() != null) {
@@ -65,6 +68,16 @@ public class QualityReportController {
         }
         if (endDate != null && !endDate.isEmpty()) {
             end = java.time.LocalDate.parse(endDate).atTime(23, 59, 59, 999999999).atZone(kst).toOffsetDateTime().toLocalDateTime();
+        }
+
+        // [OOM 방어] 기간 및 개별 식별자 필터가 모두 비어있을 때 전체 테이블 스캔 방지를 위해 기본 조회 기간(6개월) 적용
+        boolean hasIdentifierFilter = (itemCode != null && !itemCode.isBlank())
+                || (productName != null && !productName.isBlank())
+                || (lotNumber != null && !lotNumber.isBlank())
+                || (grnNumber != null && !grnNumber.isBlank());
+        if (start == null && end == null && !hasIdentifierFilter) {
+            start = java.time.LocalDate.now().minusMonths(inboundDefaultMonths).atStartOfDay(kst).toOffsetDateTime().toLocalDateTime();
+            end = java.time.LocalDateTime.now(kst);
         }
         
         String companyFilter = null;

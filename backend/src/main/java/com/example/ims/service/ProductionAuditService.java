@@ -169,6 +169,15 @@ public class ProductionAuditService {
 
         ProductionAudit audit = repository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Audit not found"));
+
+        // [보안] 1. 제조사 계정 수평/수직 격리: 타 제조사의 생산감리 수정 시도 차단
+        validateManufacturerOwnership(user, audit, "수정");
+
+        // [보안] 2. 승인 문서 잠금 (APPROVED Lock): 관리자(ROLE_ADMIN) 및 예외 승인 권한자 외에는 승인 완료된 생산감리 수정 차단
+        if ("APPROVED".equalsIgnoreCase(audit.getStatus()) && !canEditApproved(user)) {
+            log.warn(">>>> [SECURITY] User '{}' attempted to modify APPROVED audit {}. Locked.", username, id);
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN, "승인 완료된 생산감리는 수정할 수 없습니다. (관리자 예외 승인 필요)");
+        }
         
         String oldJson = captureJson(audit);
         ProductionAudit oldAuditClone = new ProductionAudit();
@@ -267,12 +276,52 @@ public class ProductionAuditService {
         return convertToDTO(savedAudit);
     }
 
+    private boolean canEditApproved(User user) {
+        if (isAdmin(user)) return true;
+        if (user == null || user.getRole() == null) return false;
+        return roleService.hasPermission(user.getRole(), "AUDIT_EDIT_APPROVED");
+    }
+
+    private void validateManufacturerOwnership(User user, ProductionAudit audit, String action) {
+        if (!isManufacturerUser(user)) return;
+        String userMfr = cleanCompanyName((user.getManufacturer() != null) ? user.getManufacturer().getName() : user.getCompanyName());
+        String auditMfr = cleanCompanyName(audit.getManufacturerName());
+        if (userMfr.isEmpty() || auditMfr.isEmpty() || !userMfr.equalsIgnoreCase(auditMfr)) {
+            log.warn(">>>> [SECURITY] Manufacturer '{}' denied {} access to audit {} belonging to '{}'",
+                    user.getUsername(), action, audit.getId(), audit.getManufacturerName());
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.FORBIDDEN,
+                    "해당 제조사의 생산감리에 접근할 권한이 없습니다.");
+        }
+    }
+
+    private boolean isAdmin(User user) {
+        if (user == null || user.getRole() == null) return false;
+        String role = user.getRole().toUpperCase();
+        return role.contains("ADMIN") || "admin".equalsIgnoreCase(user.getUsername());
+    }
+
+    private boolean isManufacturerUser(User user) {
+        if (user == null || user.getRole() == null) return false;
+        String role = user.getRole().toUpperCase();
+        return role.contains("MANUFACTURER") || user.getManufacturer() != null;
+    }
+
     @Transactional
     @org.springframework.cache.annotation.CacheEvict(value = {"dashboard", "dashboard_stats"}, allEntries = true)
     public void deleteAudit(Long id, String username) {
         User user = userRepository.findByUsername(username).orElseThrow();
         ProductionAudit audit = repository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Audit not found"));
+
+        // [보안] 1. 제조사 계정 수평/수직 격리: 타 제조사의 생산감리 삭제 시도 차단
+        validateManufacturerOwnership(user, audit, "삭제");
+
+        // [보안] 2. 승인 문서 잠금 (APPROVED Lock): 관리자(ROLE_ADMIN) 및 예외 승인 권한자 외에는 승인 완료된 생산감리 삭제 차단
+        if ("APPROVED".equalsIgnoreCase(audit.getStatus()) && !canEditApproved(user)) {
+            log.warn(">>>> [SECURITY] User '{}' attempted to delete APPROVED audit {}. Locked.", username, id);
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN, "승인 완료된 생산감리는 삭제할 수 없습니다. (관리자 예외 승인 필요)");
+        }
         
         String oldJson = captureJson(audit);
         audit.setDeleted(true);
