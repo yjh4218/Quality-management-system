@@ -10,31 +10,12 @@ const QualityInspectionDetailModal = ({ inbound, onClose }) => {
     const result = inbound.inspectionResult || inbound.inboundInspectionResult || '대기';
 
     return (
-        <div style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: 'rgba(15, 23, 42, 0.75)',
-            backdropFilter: 'blur(5px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1200,
-            padding: '20px'
-        }}>
-            <div style={{
-                backgroundColor: '#ffffff',
-                borderRadius: '20px',
-                width: '800px',
-                maxWidth: '92vw',
-                maxHeight: '90vh',
-                display: 'flex',
-                flexDirection: 'column',
-                boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.3)',
-                overflow: 'hidden'
-            }}>
+        <div
+            className="drawer-overlay"
+            style={{ zIndex: 1200 }}
+            onClick={onClose}
+        >
+            <div className="drawer" onClick={(e) => e.stopPropagation()}>
                 {/* 헤더 */}
                 <div style={{
                     padding: '20px 28px',

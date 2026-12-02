@@ -695,23 +695,23 @@ body:has(.modal-overlay) .floating-help-btn {
   transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
 }
 
-/* Drawer (Workspace Modal - Preserves Left Sidebar & Top Tab Bar with Blur) */
+/* Drawer (Workspace Modal - Full Viewport Coverage with Blur, Standard Reference Size) */
 .drawer-overlay {
   position: fixed !important;
-  top: var(--qms-tab-height, 44px) !important;
-  left: var(--sidebar-width, 240px) !important;
+  top: 0 !important;
+  left: 0 !important;
   right: 0 !important;
   bottom: 0 !important;
   width: auto !important;
   height: auto !important;
-  background-color: rgba(15, 23, 42, 0.45);
+  background-color: rgba(15, 23, 42, 0.55);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   z-index: 5000;
   display: flex;
   justify-content: center;
   align-items: stretch;
-  padding: 12px 24px 20px 24px;
+  padding: 16px 24px;
   box-sizing: border-box;
 }
 
@@ -942,23 +942,23 @@ body:not(:has(.tab-header-container)) .drawer-overlay {
   margin: 0 auto;
 }
 
-/* Modal Styles - Centered (Preserves Left LNB Sidebar & Top Tab Bar with Backdrop Blur) */
+/* Modal Styles - Centered (Full Viewport Coverage with Backdrop Blur) */
 .modal-overlay {
   position: fixed !important;
-  top: var(--qms-tab-height, 44px) !important;
-  left: var(--sidebar-width, 240px) !important;
+  top: 0 !important;
+  left: 0 !important;
   right: 0 !important;
   bottom: 0 !important;
   width: auto !important;
   height: auto !important;
-  background-color: rgba(15, 23, 42, 0.45);
+  background-color: rgba(15, 23, 42, 0.55);
   display: flex;
   justify-content: center;
   align-items: center;
   z-index: 3000;
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
-  padding: 12px 24px 20px 24px;
+  padding: 16px 24px;
   box-sizing: border-box;
 }
 

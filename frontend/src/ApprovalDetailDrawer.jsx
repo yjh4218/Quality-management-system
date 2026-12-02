@@ -149,11 +149,12 @@ const ApprovalDetailDrawer = ({ documentId, onClose, onActionCompleted, showAler
     };
 
     return (
-        <div style={{
-            position: 'fixed', top: 0, right: 0, bottom: 0, width: '560px',
-            backgroundColor: '#fff', boxShadow: '-4px 0 20px rgba(0,0,0,0.15)',
-            zIndex: 1200, display: 'flex', flexDirection: 'column'
-        }}>
+        <div
+            className="drawer-overlay"
+            style={{ zIndex: 5500 }}
+            onClick={(e) => e.target === e.currentTarget && onClose()}
+        >
+            <div className="drawer" onClick={(e) => e.stopPropagation()}>
             {/* Header */}
             <div style={{ padding: '20px 24px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <div>
@@ -408,6 +409,7 @@ const ApprovalDetailDrawer = ({ documentId, onClose, onActionCompleted, showAler
                     </div>
                 </div>
             )}
+            </div>
         </div>
     );
 };

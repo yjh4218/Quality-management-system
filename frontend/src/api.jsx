@@ -321,8 +321,11 @@ api.interceptors.request.use(
         // [성능 측정] E2E 레이턴시 분해 측정을 위한 시작 시각 기록
         config.metadata = { startTime: performance.now() };
 
-        if (!config.skipLoading) {
-            setGlobalLoading(true); // 스피너 시작
+        const upperMethod = config.method ? config.method.toUpperCase() : 'GET';
+        const isBlockingGet = upperMethod === 'GET' && (config.showGlobalLoading === true || config.responseType === 'blob');
+        if (!config.skipLoading && (upperMethod !== 'GET' || isBlockingGet)) {
+            config._triggeredGlobalLoading = true;
+            setGlobalLoading(true); // 명시적 블로킹 작업에만 전역 스피너 시작
         }
 
         // [CSRF SECURITY] XSRF-TOKEN 쿠키를 읽어 X-XSRF-TOKEN 헤더에 주입
@@ -335,7 +338,6 @@ api.interceptors.request.use(
         // Hugging Face 프록시의 OPTIONS Preflight 가로채기(Credentials 누락)를 방어하기 위해
         // PUT, PATCH, DELETE를 POST + _method 조합으로 변환하고 JSON 페이로드를 text/plain으로 전송
         // (백엔드 PreflightBypassFilter에서 application/json으로 자동 복원)
-        const upperMethod = config.method ? config.method.toUpperCase() : '';
         if (['PUT', 'PATCH', 'DELETE'].includes(upperMethod)) {
             const separator = config.url.includes('?') ? '&' : '?';
             config.url = `${config.url}${separator}_method=${upperMethod}`;
@@ -400,7 +402,7 @@ const logPerformanceMetrics = (config, response, isError = false) => {
 // [고도화 4] Response 인프라: 로딩 종료 및 전역 에러 알림(Toast) 자동화
 api.interceptors.response.use(
     (response) => {
-        if (!response.config.skipLoading) {
+        if (response.config?._triggeredGlobalLoading) {
             setGlobalLoading(false); // 스피너 종료
         }
 
@@ -441,7 +443,7 @@ api.interceptors.response.use(
         return response;
     },
     (error) => {
-        if (error.config && !error.config.skipLoading) {
+        if (error.config?._triggeredGlobalLoading) {
             setGlobalLoading(false);
         }
 

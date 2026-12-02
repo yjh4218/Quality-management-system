@@ -4,36 +4,14 @@ export default function ClaimDetailModal({ isOpen = true, claim, onClose }) {
     if (!isOpen || !claim) return null;
 
     return (
-        <div 
+        <div
+            className="drawer-overlay"
             onClick={onClose}
-            style={{
-                position: 'fixed',
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                backgroundColor: 'rgba(15, 23, 42, 0.65)',
-                backdropFilter: 'blur(4px)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                zIndex: 4000,
-                padding: '20px'
-            }}
+            style={{ zIndex: 4000 }}
         >
-            <div 
+            <div
+                className="drawer"
                 onClick={(e) => e.stopPropagation()}
-                style={{
-                    backgroundColor: '#ffffff',
-                    borderRadius: '16px',
-                    width: '100%',
-                    maxWidth: '850px',
-                    maxHeight: '90vh',
-                    overflowY: 'auto',
-                    boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
-                    display: 'flex',
-                    flexDirection: 'column'
-                }}
             >
                 {/* 헤더 */}
                 <div style={{

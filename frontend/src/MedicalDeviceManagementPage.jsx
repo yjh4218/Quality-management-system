@@ -78,7 +78,7 @@ const MedicalDeviceManagementPage = ({ user, onNavigate }) => {
     const [totalElements, setTotalElements] = useState(0);
     const [totalPages, setTotalPages] = useState(1);
     const [currentPage, setCurrentPage] = useState(0);
-    const [pageSize, setPageSize] = useState(20);
+    const [pageSize, setPageSize] = useState(50);
     const [loading, setLoading] = useState(false);
 
     // 검색 필터 상태
@@ -341,65 +341,35 @@ const MedicalDeviceManagementPage = ({ user, onNavigate }) => {
     };
 
     return (
-        <div className="page-container" style={{ padding: '24px 32px', maxWidth: '1800px', margin: '0 auto', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif' }}>
+        <div className="page-container" style={{ padding: '14px 20px', maxWidth: '1800px', margin: '0 auto', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif' }}>
             
-            {/* 1. 표준 3단 페이지 헤더 (3-tier Standard Header) */}
+            {/* 1. 컴팩트 페이지 헤더 */}
             <div style={{
-                marginBottom: '20px',
-                paddingBottom: '16px',
+                marginBottom: '10px',
+                paddingBottom: '10px',
                 borderBottom: '1px solid #e2e8f0',
                 display: 'flex',
                 justifyContent: 'space-between',
-                alignItems: 'flex-start',
+                alignItems: 'center',
                 flexWrap: 'wrap',
-                gap: '16px'
+                gap: '10px'
             }}>
                 <div>
-                    <div style={{ fontSize: '12px', fontWeight: 700, color: '#2563eb', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>
-                        품목코드 관리 &gt; 의료기기 마스터 &gt; UDI 식별·추적성
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-                        <h1 style={{ margin: 0, fontSize: '24px', fontWeight: 800, color: '#0f172a', letterSpacing: '-0.02em', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <h1 style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: '#0f172a', letterSpacing: '-0.02em', display: 'flex', alignItems: 'center', gap: '6px' }}>
                             <span>🩺</span>
                             <span>의료기기 품목 마스터 및 UDI 관리 가이드</span>
                         </h1>
-                        <span style={{
-                            fontSize: '11px',
-                            fontWeight: 700,
-                            padding: '3px 9px',
-                            borderRadius: '12px',
-                            background: '#dbeafe',
-                            color: '#1d4ed8',
-                            border: '1px solid #bfdbfe'
-                        }}>
+                        <span style={{ fontSize: '10.5px', fontWeight: 700, padding: '2px 7px', borderRadius: '10px', background: '#dbeafe', color: '#1d4ed8', border: '1px solid #bfdbfe' }}>
                             ISO 13485:2016 §7.3
                         </span>
-                        <span style={{
-                            fontSize: '11px',
-                            fontWeight: 700,
-                            padding: '3px 9px',
-                            borderRadius: '12px',
-                            background: '#ecfdf5',
-                            color: '#047857',
-                            border: '1px solid #a7f3d0'
-                        }}>
+                        <span style={{ fontSize: '10.5px', fontWeight: 700, padding: '2px 7px', borderRadius: '10px', background: '#ecfdf5', color: '#047857', border: '1px solid #a7f3d0' }}>
                             의료기기법 제6조 &amp; 제31조의2
                         </span>
-                        <span style={{
-                            fontSize: '11px',
-                            fontWeight: 700,
-                            padding: '3px 9px',
-                            borderRadius: '12px',
-                            background: '#fef3c7',
-                            color: '#b45309',
-                            border: '1px solid #fde68a'
-                        }}>
+                        <span style={{ fontSize: '10.5px', fontWeight: 700, padding: '2px 7px', borderRadius: '10px', background: '#fef3c7', color: '#b45309', border: '1px solid #fde68a' }}>
                             UDI 통합정보시스템 연동
                         </span>
                     </div>
-                    <p style={{ margin: '6px 0 0', fontSize: '13px', color: '#64748b', lineHeight: '1.5' }}>
-                        의료기기 품목 기본 제원, 인허가(신고·인증·허가), GS1 GTIN 기반 UDI-DI/PI 바코드 식별자 및 특수속성(소프트웨어/멸균) 전주기 통합 관리
-                    </p>
                 </div>
 
                 {/* 상단 액션 버튼 그룹 */}
@@ -506,126 +476,46 @@ const MedicalDeviceManagementPage = ({ user, onNavigate }) => {
                 </div>
             </div>
 
-            {/* 2. 규제 기준 매뉴얼 가이드 배너 (DEC-10 준수) */}
+            {/* 2. 규제 기준 매뉴얼 가이드 배너 (기본 접힘 상태) */}
             <RegulatoryManualBanner 
                 pageKey="medicalDevices" 
                 standardLabel="ISO 13485:2016 §7.3 & 의료기기법 제6조" 
                 onNavigate={onNavigate}
+                defaultCollapsed={true}
             />
 
-            {/* 3. 상단 핵심 KPI 요약 카드 그리드 (4개 카드) */}
+            {/* 3. 슬림 1줄 핵심 KPI 요약 바 */}
             <div style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-                gap: '14px',
-                marginBottom: '20px'
+                gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+                gap: '10px',
+                marginBottom: '10px'
             }}>
-                <div style={{
-                    background: '#ffffff',
-                    padding: '18px 20px',
-                    borderRadius: '12px',
-                    border: '1px solid #e2e8f0',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between'
-                }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span style={{ fontSize: '13px', fontWeight: 700, color: '#475569' }}>전체 의료기기 품목</span>
-                        <span style={{ fontSize: '18px' }}>📦</span>
-                    </div>
-                    <div style={{ marginTop: '8px' }}>
-                        <div style={{ fontSize: '28px', fontWeight: 800, color: '#0f172a', letterSpacing: '-0.02em' }}>
-                            {metrics.totalCount?.toLocaleString()}
-                            <span style={{ fontSize: '14px', fontWeight: 600, color: '#64748b', marginLeft: '4px' }}>건</span>
-                        </div>
-                        <div style={{ fontSize: '12px', color: '#16a34a', fontWeight: 600, marginTop: '4px' }}>
-                            ✓ 유효 마스터 유지율 100%
-                        </div>
-                    </div>
+                <div style={{ background: '#ffffff', padding: '8px 14px', borderRadius: '10px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <span style={{ fontSize: '12px', fontWeight: 700, color: '#475569' }}>📦 전체 품목</span>
+                    <span style={{ fontSize: '16px', fontWeight: 800, color: '#0f172a' }}>{metrics.totalCount?.toLocaleString() || 0}<span style={{ fontSize: '11px', color: '#64748b', marginLeft: '2px' }}>건</span></span>
                 </div>
-
-                <div style={{
-                    background: '#ffffff',
-                    padding: '18px 20px',
-                    borderRadius: '12px',
-                    border: '1px solid #e2e8f0',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between'
-                }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span style={{ fontSize: '13px', fontWeight: 700, color: '#0284c7' }}>1등급 · 2등급 품목</span>
-                        <span style={{ fontSize: '18px' }}>🛡️</span>
-                    </div>
-                    <div style={{ marginTop: '8px' }}>
-                        <div style={{ fontSize: '26px', fontWeight: 800, color: '#0284c7', letterSpacing: '-0.02em' }}>
-                            {(metrics.classificationCounts?.CLASS_I || 0) + (metrics.classificationCounts?.['1등급'] || 0)}
-                            <span style={{ fontSize: '13px', fontWeight: 500, color: '#64748b', margin: '0 4px' }}>건 /</span>
-                            {(metrics.classificationCounts?.CLASS_II || 0) + (metrics.classificationCounts?.['2등급'] || 0)}
-                            <span style={{ fontSize: '13px', fontWeight: 500, color: '#64748b', marginLeft: '2px' }}>건</span>
-                        </div>
-                        <div style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>
-                            저·중위험군 (신고 및 인증 대상)
-                        </div>
-                    </div>
+                <div style={{ background: '#ffffff', padding: '8px 14px', borderRadius: '10px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <span style={{ fontSize: '12px', fontWeight: 700, color: '#0284c7' }}>🛡️ 1·2등급</span>
+                    <span style={{ fontSize: '16px', fontWeight: 800, color: '#0284c7' }}>
+                        {(metrics.classificationCounts?.CLASS_I || 0) + (metrics.classificationCounts?.['1등급'] || 0)}
+                        <span style={{ fontSize: '11px', color: '#64748b', margin: '0 3px' }}>/</span>
+                        {(metrics.classificationCounts?.CLASS_II || 0) + (metrics.classificationCounts?.['2등급'] || 0)}
+                    </span>
                 </div>
-
-                <div style={{
-                    background: '#ffffff',
-                    padding: '18px 20px',
-                    borderRadius: '12px',
-                    border: '1px solid #e2e8f0',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between'
-                }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span style={{ fontSize: '13px', fontWeight: 700, color: '#dc2626' }}>3등급 · 4등급 (고위험군)</span>
-                        <span style={{ fontSize: '18px' }}>⚡</span>
-                    </div>
-                    <div style={{ marginTop: '8px' }}>
-                        <div style={{ fontSize: '26px', fontWeight: 800, color: '#dc2626', letterSpacing: '-0.02em' }}>
-                            {(metrics.classificationCounts?.CLASS_III || 0) + (metrics.classificationCounts?.['3등급'] || 0)}
-                            <span style={{ fontSize: '13px', fontWeight: 500, color: '#64748b', margin: '0 4px' }}>건 /</span>
-                            {(metrics.classificationCounts?.CLASS_IV || 0) + (metrics.classificationCounts?.['4등급'] || 0)}
-                            <span style={{ fontSize: '13px', fontWeight: 500, color: '#64748b', marginLeft: '2px' }}>건</span>
-                        </div>
-                        <div style={{ fontSize: '12px', color: '#dc2626', fontWeight: 600, marginTop: '4px' }}>
-                            식약처 정밀 허가 및 임상평가 대상
-                        </div>
-                    </div>
+                <div style={{ background: '#ffffff', padding: '8px 14px', borderRadius: '10px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <span style={{ fontSize: '12px', fontWeight: 700, color: '#dc2626' }}>⚡ 3·4등급(고위험)</span>
+                    <span style={{ fontSize: '16px', fontWeight: 800, color: '#dc2626' }}>
+                        {(metrics.classificationCounts?.CLASS_III || 0) + (metrics.classificationCounts?.['3등급'] || 0)}
+                        <span style={{ fontSize: '11px', color: '#64748b', margin: '0 3px' }}>/</span>
+                        {(metrics.classificationCounts?.CLASS_IV || 0) + (metrics.classificationCounts?.['4등급'] || 0)}
+                    </span>
                 </div>
-
-                <div style={{
-                    background: '#ffffff',
-                    padding: '18px 20px',
-                    borderRadius: '12px',
-                    border: '1px solid #e2e8f0',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between'
-                }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span style={{ fontSize: '13px', fontWeight: 700, color: '#16a34a' }}>UDI 고유식별 등록률</span>
-                        <span style={{ fontSize: '18px' }}>🏷️</span>
-                    </div>
-                    <div style={{ marginTop: '8px' }}>
-                        <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
-                            <div style={{ fontSize: '28px', fontWeight: 800, color: '#16a34a', letterSpacing: '-0.02em' }}>
-                                {metrics.udiRate}%
-                            </div>
-                            <span style={{ fontSize: '13px', fontWeight: 600, color: '#64748b' }}>
-                                ({metrics.udiRegisteredCount}건 등록 완료)
-                            </span>
-                        </div>
-                        <div style={{ fontSize: '12px', color: '#15803d', fontWeight: 600, marginTop: '4px' }}>
-                            GS1 GTIN-14 및 공급내역 보고 준수
-                        </div>
-                    </div>
+                <div style={{ background: '#ffffff', padding: '8px 14px', borderRadius: '10px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <span style={{ fontSize: '12px', fontWeight: 700, color: '#16a34a' }}>🏷️ UDI 등록률</span>
+                    <span style={{ fontSize: '16px', fontWeight: 800, color: '#16a34a' }}>
+                        {metrics.udiRate || 0}% <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>({metrics.udiRegisteredCount || 0}건)</span>
+                    </span>
                 </div>
             </div>
 
@@ -694,177 +584,64 @@ const MedicalDeviceManagementPage = ({ user, onNavigate }) => {
             {/* TAB 1: 의료기기 품목 마스터 목록 */}
             {activeTab === 'master' && (
                 <>
-                    {/* 표준 검색 필터 카드 (규칙 준수) */}
+                    {/* 단일 1줄 통합 검색 필터 바 */}
                     <div style={{
                         background: '#ffffff',
-                        padding: '20px 24px',
-                        borderRadius: '12px',
+                        padding: '10px 14px',
+                        borderRadius: '10px',
                         border: '1px solid #e2e8f0',
-                        boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-                        marginBottom: '20px'
+                        boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
+                        marginBottom: '10px'
                     }}>
-                        <form onSubmit={handleSearch}>
-                            <div style={{
-                                display: 'grid',
-                                gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-                                gap: '16px'
-                            }}>
-                                <div>
-                                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#475569', marginBottom: '6px' }}>
-                                        통합 검색어
-                                    </label>
-                                    <input
-                                        type="text"
-                                        placeholder="품목코드, 제품명, 모델명, 허가번호, UDI..."
-                                        value={filters.keyword}
-                                        onChange={(e) => setFilters(prev => ({ ...prev, keyword: e.target.value }))}
-                                        style={{
-                                            width: '100%',
-                                            height: '38px',
-                                            padding: '8px 12px',
-                                            borderRadius: '8px',
-                                            border: '1px solid #cbd5e1',
-                                            fontSize: '13px',
-                                            outline: 'none',
-                                            backgroundColor: '#ffffff'
-                                        }}
-                                    />
-                                </div>
-
-                                <div>
-                                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#475569', marginBottom: '6px' }}>
-                                        의료기기 등급 구분
-                                    </label>
-                                    <select
-                                        value={filters.deviceClass}
-                                        onChange={(e) => setFilters(prev => ({ ...prev, deviceClass: e.target.value }))}
-                                        style={{
-                                            width: '100%',
-                                            height: '38px',
-                                            padding: '8px 12px',
-                                            borderRadius: '8px',
-                                            border: '1px solid #cbd5e1',
-                                            fontSize: '13px',
-                                            background: '#ffffff',
-                                            color: '#334155'
-                                        }}
-                                    >
-                                        {CLASSIFICATION_OPTIONS.map(opt => (
-                                            <option key={opt.value} value={opt.value}>{opt.label}</option>
-                                        ))}
-                                    </select>
-                                </div>
-
-                                <div>
-                                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#475569', marginBottom: '6px' }}>
-                                        특수 속성 (SW / 멸균 관리)
-                                    </label>
-                                    <select
-                                        value={filters.attributeType}
-                                        onChange={(e) => setFilters(prev => ({ ...prev, attributeType: e.target.value }))}
-                                        style={{
-                                            width: '100%',
-                                            height: '38px',
-                                            padding: '8px 12px',
-                                            borderRadius: '8px',
-                                            border: '1px solid #cbd5e1',
-                                            fontSize: '13px',
-                                            background: '#ffffff',
-                                            color: '#334155'
-                                        }}
-                                    >
-                                        <option value="">전체 속성</option>
-                                        <option value="software">소프트웨어 의료기기 (SaMD/SiMD)</option>
-                                        <option value="sterile">멸균 의료기기 (Sterile Device)</option>
-                                        <option value="general">일반 기기 (비멸균·하드웨어)</option>
-                                    </select>
-                                </div>
-
-                                <div>
-                                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#475569', marginBottom: '6px' }}>
-                                        운영 상태
-                                    </label>
-                                    <select
-                                        value={filters.activeStatus}
-                                        onChange={(e) => setFilters(prev => ({ ...prev, activeStatus: e.target.value }))}
-                                        style={{
-                                            width: '100%',
-                                            height: '38px',
-                                            padding: '8px 12px',
-                                            borderRadius: '8px',
-                                            border: '1px solid #cbd5e1',
-                                            fontSize: '13px',
-                                            background: '#ffffff',
-                                            color: '#334155'
-                                        }}
-                                    >
-                                        <option value="">전체 상태</option>
-                                        <option value="true">정상 운영 (Active)</option>
-                                        <option value="false">운영 중지 / 단종 (Inactive)</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            {/* 필터 하단 버튼 바: 좌측 [초기화] vs 우측 [조회] (규칙 필수 준수) */}
-                            <div style={{
-                                marginTop: '16px',
-                                paddingTop: '16px',
-                                borderTop: '1px solid #f1f5f9',
-                                display: 'flex',
-                                justifyContent: 'space-between',
-                                alignItems: 'center'
-                            }}>
-                                <button
-                                    type="button"
-                                    onClick={handleResetFilters}
-                                    style={{
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: '6px',
-                                        padding: '8px 16px',
-                                        borderRadius: '8px',
-                                        border: '1px solid #cbd5e1',
-                                        background: '#ffffff',
-                                        fontSize: '13px',
-                                        fontWeight: 600,
-                                        color: '#475569',
-                                        cursor: 'pointer',
-                                        transition: 'all 0.15s ease'
-                                    }}
-                                    onMouseEnter={(e) => e.currentTarget.style.background = '#f8fafc'}
-                                    onMouseLeave={(e) => e.currentTarget.style.background = '#ffffff'}
-                                >
-                                    <span>♻️</span> 검색 조건 초기화
-                                </button>
-
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                                    <span style={{ fontSize: '13px', color: '#64748b' }}>
-                                        검색 결과 <strong>{totalElements}</strong>건
-                                    </span>
-                                    <button
-                                        type="submit"
-                                        style={{
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            gap: '6px',
-                                            padding: '8px 24px',
-                                            borderRadius: '8px',
-                                            background: '#2563eb',
-                                            color: '#ffffff',
-                                            border: 'none',
-                                            fontSize: '13px',
-                                            fontWeight: 700,
-                                            cursor: 'pointer',
-                                            boxShadow: '0 2px 4px rgba(37,99,235,0.2)',
-                                            transition: 'all 0.15s ease'
-                                        }}
-                                        onMouseEnter={(e) => e.currentTarget.style.background = '#1d4ed8'}
-                                        onMouseLeave={(e) => e.currentTarget.style.background = '#2563eb'}
-                                    >
-                                        <span>🔍</span> 조회
-                                    </button>
-                                </div>
-                            </div>
+                        <form onSubmit={handleSearch} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
+                            <input
+                                type="text"
+                                placeholder="품목코드, 제품명, 모델명, 허가번호, UDI..."
+                                value={filters.keyword}
+                                onChange={(e) => setFilters(prev => ({ ...prev, keyword: e.target.value }))}
+                                style={{ flex: '1 1 220px', minWidth: '180px', height: '34px', padding: '6px 10px', borderRadius: '7px', border: '1px solid #cbd5e1', fontSize: '12.5px', outline: 'none', backgroundColor: '#ffffff' }}
+                            />
+                            <select
+                                value={filters.deviceClass}
+                                onChange={(e) => setFilters(prev => ({ ...prev, deviceClass: e.target.value }))}
+                                style={{ height: '34px', padding: '6px 10px', borderRadius: '7px', border: '1px solid #cbd5e1', fontSize: '12.5px', background: '#ffffff', color: '#334155' }}
+                            >
+                                {CLASSIFICATION_OPTIONS.map(opt => (
+                                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                                ))}
+                            </select>
+                            <select
+                                value={filters.attributeType}
+                                onChange={(e) => setFilters(prev => ({ ...prev, attributeType: e.target.value }))}
+                                style={{ height: '34px', padding: '6px 10px', borderRadius: '7px', border: '1px solid #cbd5e1', fontSize: '12.5px', background: '#ffffff', color: '#334155' }}
+                            >
+                                <option value="">전체 속성</option>
+                                <option value="software">소프트웨어 (SaMD/SiMD)</option>
+                                <option value="sterile">멸균 의료기기</option>
+                                <option value="general">일반 기기</option>
+                            </select>
+                            <select
+                                value={filters.activeStatus}
+                                onChange={(e) => setFilters(prev => ({ ...prev, activeStatus: e.target.value }))}
+                                style={{ height: '34px', padding: '6px 10px', borderRadius: '7px', border: '1px solid #cbd5e1', fontSize: '12.5px', background: '#ffffff', color: '#334155' }}
+                            >
+                                <option value="">전체 상태</option>
+                                <option value="true">정상 운영</option>
+                                <option value="false">중지 / 단종</option>
+                            </select>
+                            <button
+                                type="button"
+                                onClick={handleResetFilters}
+                                style={{ height: '34px', padding: '0 12px', borderRadius: '7px', border: '1px solid #cbd5e1', background: '#f8fafc', fontSize: '12.5px', fontWeight: 600, color: '#475569', cursor: 'pointer', whiteSpace: 'nowrap' }}
+                            >
+                                ♻️ 초기화
+                            </button>
+                            <button
+                                type="submit"
+                                style={{ height: '34px', padding: '0 16px', borderRadius: '7px', background: '#2563eb', color: '#ffffff', border: 'none', fontSize: '12.5px', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}
+                            >
+                                🔍 조회 ({totalElements}건)
+                            </button>
                         </form>
                     </div>
 
@@ -878,16 +655,16 @@ const MedicalDeviceManagementPage = ({ user, onNavigate }) => {
                     }}>
                         {/* 테이블 상단 헤더 바 */}
                         <div style={{
-                            padding: '16px 20px',
+                            padding: '10px 16px',
                             background: '#f8fafc',
                             borderBottom: '1px solid #e2e8f0',
                             display: 'flex',
                             justifyContent: 'space-between',
                             alignItems: 'center'
                         }}>
-                            <div style={{ fontSize: '15px', fontWeight: 800, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <div style={{ fontSize: '14px', fontWeight: 800, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px' }}>
                                 <span>📋</span> 의료기기 등록 품목 목록
-                                <span style={{ fontSize: '12px', fontWeight: 500, color: '#64748b' }}>
+                                <span style={{ fontSize: '11.5px', fontWeight: 500, color: '#64748b' }}>
                                     (행 클릭 시 상세 제원 및 UDI 라벨 규격 열람)
                                 </span>
                             </div>
@@ -899,7 +676,7 @@ const MedicalDeviceManagementPage = ({ user, onNavigate }) => {
                                         setCurrentPage(0);
                                     }}
                                     style={{
-                                        padding: '5px 10px',
+                                        padding: '4px 10px',
                                         borderRadius: '6px',
                                         border: '1px solid #cbd5e1',
                                         fontSize: '12px',
@@ -907,28 +684,28 @@ const MedicalDeviceManagementPage = ({ user, onNavigate }) => {
                                         color: '#334155'
                                     }}
                                 >
-                                    <option value={10}>10개씩 보기</option>
                                     <option value={20}>20개씩 보기</option>
                                     <option value={50}>50개씩 보기</option>
+                                    <option value={100}>100개씩 보기</option>
                                 </select>
                             </div>
                         </div>
 
                         {/* 데이터 테이블 */}
-                        <div style={{ overflowX: 'auto' }}>
-                            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
-                                <thead>
+                        <div style={{ overflowX: 'auto', minHeight: '520px', maxHeight: 'calc(100vh - 230px)', overflowY: 'auto' }}>
+                            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '12.5px' }}>
+                                <thead style={{ position: 'sticky', top: 0, zIndex: 1 }}>
                                     <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', color: '#475569' }}>
-                                        <th style={{ padding: '12px 16px', fontWeight: 700, width: '140px' }}>품목코드 (SKU)</th>
-                                        <th style={{ padding: '12px 16px', fontWeight: 700 }}>제품명 / 영문명</th>
-                                        <th style={{ padding: '12px 16px', fontWeight: 700, width: '130px' }}>모델명</th>
-                                        <th style={{ padding: '12px 16px', fontWeight: 700, width: '120px' }}>등급</th>
-                                        <th style={{ padding: '12px 16px', fontWeight: 700, width: '160px' }}>UDI-DI (고유식별)</th>
-                                        <th style={{ padding: '12px 16px', fontWeight: 700, width: '150px' }}>허가/신고 번호</th>
-                                        <th style={{ padding: '12px 16px', fontWeight: 700, width: '140px' }}>특성 (SW/멸균)</th>
-                                        <th style={{ padding: '12px 16px', fontWeight: 700, width: '130px' }}>유효기간/보관</th>
-                                        <th style={{ padding: '12px 16px', fontWeight: 700, width: '80px', textAlign: 'center' }}>상태</th>
-                                        <th style={{ padding: '12px 16px', fontWeight: 700, width: '150px', textAlign: 'center' }}>관리</th>
+                                        <th style={{ padding: '8px 12px', fontWeight: 700, width: '130px' }}>품목코드 (SKU)</th>
+                                        <th style={{ padding: '8px 12px', fontWeight: 700 }}>제품명 / 영문명</th>
+                                        <th style={{ padding: '8px 12px', fontWeight: 700, width: '120px' }}>모델명</th>
+                                        <th style={{ padding: '8px 12px', fontWeight: 700, width: '110px' }}>등급</th>
+                                        <th style={{ padding: '8px 12px', fontWeight: 700, width: '150px' }}>UDI-DI (고유식별)</th>
+                                        <th style={{ padding: '8px 12px', fontWeight: 700, width: '140px' }}>허가/신고 번호</th>
+                                        <th style={{ padding: '8px 12px', fontWeight: 700, width: '130px' }}>특성 (SW/멸균)</th>
+                                        <th style={{ padding: '8px 12px', fontWeight: 700, width: '120px' }}>유효기간/보관</th>
+                                        <th style={{ padding: '8px 12px', fontWeight: 700, width: '75px', textAlign: 'center' }}>상태</th>
+                                        <th style={{ padding: '8px 12px', fontWeight: 700, width: '140px', textAlign: 'center' }}>관리</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -1435,32 +1212,13 @@ const MedicalDeviceManagementPage = ({ user, onNavigate }) => {
             {/* 5. 모달: 신규 등록 및 수정 (96vw x 92vh 최대화 표준) */}
             {/* ================================================================= */}
             {isModalOpen && (
-                <div 
-                    className="modal-overlay"
+                <div
+                    className="drawer-overlay"
                     role="dialog"
                     aria-modal="true"
-                    style={{
-                    position: 'fixed',
-                    inset: 0,
-                    backgroundColor: 'rgba(0, 0, 0, 0.55)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    zIndex: 9999,
-                    padding: '16px'
-                }}>
-                    <div style={{
-                        backgroundColor: '#ffffff',
-                        borderRadius: '16px',
-                        width: '96vw',
-                        maxWidth: '1280px',
-                        height: '92vh',
-                        maxHeight: '94vh',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
-                        overflow: 'hidden'
-                    }}>
+                    style={{ zIndex: 9999 }}
+                >
+                    <div className="drawer" onClick={(e) => e.stopPropagation()}>
                         {/* 모달 헤더 (고정) */}
                         <div style={{
                             padding: '16px 24px',

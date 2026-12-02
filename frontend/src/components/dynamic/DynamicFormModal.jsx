@@ -166,39 +166,15 @@ const DynamicFormModal = ({
 
     const modalElement = (
         <div
-            className="modal-overlay"
-            style={{
-                position: 'fixed',
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                width: '100%',
-                height: '100%',
-                background: 'rgba(15, 23, 42, 0.65)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                zIndex: 999999,
-                backdropFilter: 'blur(4px)'
-            }}
+            className="drawer-overlay"
+            style={{ zIndex: 999999 }}
             onClick={(e) => {
                 if (e.target === e.currentTarget) {
                     onClose();
                 }
             }}
         >
-            <div style={{
-                background: '#ffffff',
-                width: '740px',
-                maxWidth: '94vw',
-                maxHeight: '90vh',
-                borderRadius: '16px',
-                display: 'flex',
-                flexDirection: 'column',
-                boxShadow: '0 20px 25px -5px rgba(0,0,0,0.2)',
-                overflow: 'hidden'
-            }}>
+            <div className="drawer" onClick={(e) => e.stopPropagation()}>
                 {/* 헤더 */}
                 <div style={{
                     padding: '16px 24px',

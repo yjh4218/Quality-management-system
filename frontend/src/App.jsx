@@ -2090,9 +2090,9 @@ const App = () => {
                                                     {dynamicScreens.filter(s => s.screenCode?.includes('SCR_TEST_EXT') || s.parentMenuCode === 'PRODUCTS_ROOT').map(s => 
                                                         renderSidebarItem(`dynScreen_${s.screenCode}`, `🔬 ${s.screenName}`)
                                                     )}
+                                                    {renderSidebarItem('productDashboard', '📊 제품코드 대시보드')}
                                                     {canAccess('products') && renderSidebarItem('products', '📦 제품코드 마스터')}
                                                     {canAccess('medicalDevices') && renderSidebarItem('medicalDevices', '🩺 의료기기 품목 마스터')}
-                                                    {renderSidebarItem('productDashboard', '📊 제품코드 대시보드')}
                                                     {canAccess('brands') && renderSidebarItem('brands', '🏷️ 브랜드 마스터 관리')}
                                                     {canAccess('salesChannels') && renderSidebarItem('salesChannels', '🌐 유통 채널 관리')}
                                                     {canAccess('ingredientCompliance') && renderSidebarItem('ingredientCompliance', '🧪 성분 안전성 검토 (Global Compliance)')}
@@ -2151,8 +2151,8 @@ const App = () => {
                                 <div className="sidebar-group-content open">
                                     {renderDynamicSidebarSection('AUDIT_ROOT', () => (
                                         <>
-                                            {canAccess('manufacturerAudits') && renderSidebarItem('manufacturerAudits', '📝 제조사 Audit 관리')}
                                             {canAccess('manufacturerAuditDashboard') && renderSidebarItem('manufacturerAuditDashboard', '📊 제조사 Audit 대시보드')}
+                                            {canAccess('manufacturerAudits') && renderSidebarItem('manufacturerAudits', '📝 제조사 Audit 관리')}
                                             {canAccess('manufacturerAuditItems') && renderSidebarItem('manufacturerAuditItems', '📋 제조사 점검항목 관리')}
                                         </>
                                     ))}
@@ -2175,8 +2175,8 @@ const App = () => {
                                 <div className="sidebar-group-content open">
                                     {renderDynamicSidebarSection('QUALITY_ROOT', () => (
                                         <>
-                                            {canAccess('qualityPhotoAudit') && renderSidebarItem('qualityPhotoAudit', '📸 신제품 생산감리 (사진감리)')}
                                             {canAccess('productionAuditDashboard') && renderSidebarItem('productionAuditDashboard', '📊 생산감리 대시보드')}
+                                            {canAccess('qualityPhotoAudit') && renderSidebarItem('qualityPhotoAudit', '📸 신제품 생산감리 (사진감리)')}
                                             {canAccess('documentRequests') && renderSidebarItem('documentRequests', '📋 필수 품질서류 관리')}
                                         </>
                                     ))}
@@ -2225,8 +2225,8 @@ const App = () => {
                                         <>
                                             {canAccess('qualityDashboard') && renderSidebarItem('qualityDashboard', '🚚 입고 품질 검사 대시보드')}
                                             {canAccess('quality') && renderSidebarItem('quality', '📦 입고 품질 관리')}
-                                            {canAccess('releaseRecord') && renderSidebarItem('releaseRecord', '📄 시장출하 적부판정 기록')}
                                             {canAccess('coaHistory') && renderSidebarItem('coaHistory', '📜 성적서 요청 이력')}
+                                            {canAccess('releaseRecord') && renderSidebarItem('releaseRecord', '📄 시장출하 적부판정 기록')}
                                         </>
                                     ))}
                                 </div>
@@ -2249,9 +2249,9 @@ const App = () => {
                                     {renderDynamicSidebarSection('CLAIM_ROOT', () => (
                                         <>
                                             <div className="sidebar-sub-header">클레임 운영</div>
-                                            {canAccess('claims') && renderSidebarItem('claims', '🔍 클레임 조회 및 입력')}
                                             {canAccess('claimDashboard') && renderSidebarItem('claimDashboard', '📈 클레임 대시보드')}
                                             {canAccess('lotPpmDashboard') && renderSidebarItem('lotPpmDashboard', '📉 LOT PPM 분석 & 근본원인')}
+                                            {canAccess('claims') && renderSidebarItem('claims', '🔍 클레임 조회 및 입력')}
                                             {canAccess('complaintSafetyManagement') && renderSidebarItem('complaintSafetyManagement', '🩺 불만·이상사례 평가 (ISO 13485/식약처)')}
                                         </>
                                     ))}

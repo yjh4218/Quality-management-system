@@ -188,14 +188,12 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
     };
 
     const handleSync = async () => {
-        setIsLoading(true);
         try {
             await triggerWmsFetch();
             toast.success("WMS 데이터 동기화 완료!");
             fetchInboundData();
         } catch (error) {
             toast.error("데이터 동기화에 실패했습니다.");
-            setIsLoading(false);
         }
     };
 
@@ -212,7 +210,6 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
             return;
         }
 
-        setIsLoading(true);
         const updates = selectedNodes.map(node => node.data);
         let successCount = 0;
 
@@ -227,8 +224,6 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
         } catch (error) {
             toast.error("일괄 저장 실패: " + (error.response?.data?.message || error.message));
             fetchInboundData();
-        } finally {
-            setIsLoading(false);
         }
     };
 
@@ -296,7 +291,6 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
         const file = e.target.files[0];
         if (!file) return;
 
-        setIsLoading(true);
         const toastId = toast.loading("엑셀 데이터를 업로드 중입니다...");
         try {
             const res = await importInboundExcel(file);
@@ -305,7 +299,6 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
         } catch (error) {
             toast.update(toastId, { render: "엑셀 업로드 실패: " + (error.response?.data?.message || error.response?.data || error.message), type: "error", isLoading: false, autoClose: 5000 });
         } finally {
-            setIsLoading(false);
             e.target.value = '';
         }
     };

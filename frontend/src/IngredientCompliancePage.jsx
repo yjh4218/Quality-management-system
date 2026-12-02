@@ -1339,8 +1339,8 @@ const IngredientCompliancePage = ({ user }) => {
             `}</style>
 
             {editModal.isOpen && editModal.data && (
-                <div className="modal-overlay">
-                    <div className="modal-content animate-fade-in">
+                <div className="drawer-overlay" style={{ zIndex: 5500 }} onClick={() => setEditModal({ isOpen: false, data: null })}>
+                    <div className="drawer animate-fade-in" style={{ padding: '24px', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
                             <h2 style={{ fontSize: '18px', fontWeight: '800' }}>🧪 성분 규제 정보 수정</h2>
                             <button className="btn-outline" onClick={() => setEditModal({ isOpen: false, data: null })} style={{ padding: '4px 8px' }}>✕</button>

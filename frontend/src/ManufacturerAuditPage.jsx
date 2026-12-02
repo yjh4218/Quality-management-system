@@ -666,8 +666,8 @@ const ManufacturerAuditPage = ({ user }) => {
             </div>
 
             {isModalOpen && (
-                <div className="drawer-overlay" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.6)', zIndex: 10000 }} onClick={(e) => e.target === e.currentTarget && setIsModalOpen(false)}>
-                    <div className="card" style={{ width: '1200px', maxWidth: '98vw', maxHeight: '92vh', padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', borderRadius: '12px' }}>
+                <div className="drawer-overlay" style={{ zIndex: 10000 }} onClick={(e) => e.target === e.currentTarget && setIsModalOpen(false)}>
+                    <div className="drawer" onClick={(e) => e.stopPropagation()}>
                         {/* 1. Modal Top Bar (ui-ux-guide.md 표준 헤더) */}
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 24px', borderBottom: '1px solid #e2e8f0', background: '#fff' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>

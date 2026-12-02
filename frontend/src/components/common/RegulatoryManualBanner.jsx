@@ -11,14 +11,17 @@ import { pageGuides } from '../../guides/pageGuides';
 const RegulatoryManualBanner = ({ 
     pageKey = 'medicalDevices', 
     standardLabel = 'ISO 13485:2016 / 의료기기법 제6조 (품목허가 및 품질관리기준)',
-    onNavigate = null 
+    onNavigate = null,
+    defaultCollapsed = false
 }) => {
     const storageKey = `qms_guide_banner_collapsed_${pageKey}`;
     const [isCollapsed, setIsCollapsed] = useState(() => {
         try {
-            return localStorage.getItem(storageKey) === 'true';
+            const saved = localStorage.getItem(storageKey);
+            if (saved !== null) return saved === 'true';
+            return defaultCollapsed;
         } catch (e) {
-            return false;
+            return defaultCollapsed;
         }
     });
     const [guide, setGuide] = useState(null);
