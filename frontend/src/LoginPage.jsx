@@ -86,7 +86,7 @@ const LoginPage = ({ onLoginSuccess }) => {
         right: 0,
         bottom: 0,
         backgroundColor: 'rgba(0,0,0,0.5)',
-        zIndex: 9999,
+        zIndex: 10050,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center'
@@ -267,7 +267,7 @@ const LoginPage = ({ onLoginSuccess }) => {
 
             {/* 커스텀 Alert 모달 */}
             {alertModal.isOpen && (
-                <div className="modal-overlay alert-modal" style={modalOverlayStyle} role="dialog" aria-modal="true">
+                <div className="alert-modal" style={modalOverlayStyle} role="dialog" aria-modal="true">
                     <div className="modal-box" style={modalBoxStyle}>
                         <p style={{ fontSize: '15px', marginBottom: '20px', color: '#333', fontWeight: '500', whiteSpace: 'pre-wrap', lineHeight: '1.5' }}>
                             {alertModal.message}

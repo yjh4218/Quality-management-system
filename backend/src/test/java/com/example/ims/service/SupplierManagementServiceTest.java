@@ -252,9 +252,9 @@ class SupplierManagementServiceTest {
                 .qualificationId(10L)
                 .title("원자재 독점공급 품질보증협약서")
                 .agreementType(AgreementType.RAW_MATERIAL)
-                .effectiveDate(LocalDate.of(2026, 1, 1))
-                .expiryDate(LocalDate.of(2027, 1, 1))
-                .retentionExpiryDate(LocalDate.of(2032, 1, 1))
+                .effectiveDate(LocalDate.now().minusMonths(1))
+                .expiryDate(LocalDate.now().plusYears(1))
+                .retentionExpiryDate(LocalDate.now().plusYears(5))
                 .build();
 
         when(agreementRepository.save(any(QualityAgreement.class))).thenAnswer(inv -> {
