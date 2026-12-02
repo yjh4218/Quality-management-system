@@ -29,7 +29,6 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
     const [activeTab, setActiveTab] = useState('info');
     const [isCoaPreviewOpen, setIsCoaPreviewOpen] = useState(false);
     const [coaPreviewData, setCoaPreviewData] = useState([]);
-    const [isCoaHistoryOpen, setIsCoaHistoryOpen] = useState(false);
     const [isLabelModalOpen, setIsLabelModalOpen] = useState(false);
     const [labelInboundId, setLabelInboundId] = useState(null);
     const [nonConformingStats, setNonConformingStats] = useState(null);
@@ -414,8 +413,6 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
         isCoaPreviewOpen,
         setIsCoaPreviewOpen,
         coaPreviewData,
-        isCoaHistoryOpen,
-        setIsCoaHistoryOpen,
         isLabelModalOpen,
         setIsLabelModalOpen,
         labelInboundId,

@@ -41,6 +41,7 @@ const QualityDashboardPage = lazyRetry(() => import('./QualityDashboardPage.jsx'
 const ProductDashboardPage = lazyRetry(() => import('./ProductDashboardPage.jsx'));
 const ProductionAuditDashboardPage = lazyRetry(() => import('./ProductionAuditDashboardPage.jsx'));
 const QualityManagementPage = lazyRetry(() => import('./QualityManagementPage'));
+const CoaRequestHistoryPage = lazyRetry(() => import('./CoaRequestHistoryPage.jsx'));
 const PackagingSpaceRatioCalculatorPage = lazyRetry(() => import('./PackagingSpaceRatioCalculatorPage.jsx'));
 const OutboxSpecCalculatorPage = lazyRetry(() => import('./OutboxSpecCalculatorPage.jsx'));
 const LotPpmDashboardPage = lazyRetry(() => import('./LotPpmDashboardPage.jsx'));
@@ -126,6 +127,7 @@ const PAGE_INFO = {
     outboxCalculator: { title: '📦 아웃박스 규격 계산기' },
     quality: { title: '📦 입고 품질 관리' },
     releaseRecord: { title: '📄 시장출하 기록' },
+    coaHistory: { title: '📜 성적서 요청 이력' },
     qualityPhotoAudit: { title: '📸 신제품 생산감리' },
     productionAuditDashboard: { title: '📊 생산감리 대시보드' },
     claims: { title: '🔍 클레임 조회/입력' },
@@ -1087,7 +1089,7 @@ const App = () => {
         else if (['manufacturerAudits', 'manufacturerAuditDashboard', 'manufacturerAuditItems'].includes(pageKey)) targetSection = 'audit';
         else if (['qualityPhotoAudit', 'productionAuditDashboard'].includes(pageKey)) targetSection = 'quality';
         else if (['packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator'].includes(pageKey)) targetSection = 'packaging';
-        else if (['qualityDashboard', 'quality', 'releaseRecord'].includes(pageKey)) targetSection = 'inbound';
+        else if (['qualityDashboard', 'quality', 'releaseRecord', 'coaHistory'].includes(pageKey)) targetSection = 'inbound';
         else if (['claims', 'claimDashboard'].includes(pageKey)) targetSection = 'claim';
         else if (['approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory', 'approvalDocTypes', 'approvalTemplates', 'approvalNotificationRules'].includes(pageKey)) targetSection = 'approval';
 
@@ -1198,6 +1200,7 @@ const App = () => {
         if (menuKey?.startsWith('dynScreen_') || menuKey === 'dynScreenProduct' || menuKey === 'dynScreenClaim') {
             return !isManufacturer && (isAdmin || hasPermission(menuKey, 'VIEW') || hasPermission('dynScreenProduct') || hasPermission('dynScreenClaim'));
         }
+        if (menuKey === 'coaHistory') return isAdmin || hasPermission('coaHistory', 'VIEW') || hasPermission('quality', 'VIEW');
         return hasPermission(menuKey, 'VIEW');
     };
 
@@ -1440,7 +1443,7 @@ const App = () => {
     const hasAuditAccess = canAccess('manufacturerAudits') || canAccess('manufacturerAuditDashboard') || canAccess('manufacturerAuditItems');
     const hasQualityAccess = canAccess('qualityPhotoAudit') || canAccess('productionAuditDashboard');
     const hasPackagingAccess = canAccess('packagingTemplates') || canAccess('spaceRatioCalculator') || canAccess('outboxCalculator');
-    const hasInboundAccess = canAccess('quality') || canAccess('releaseRecord') || canAccess('qualityDashboard');
+    const hasInboundAccess = canAccess('quality') || canAccess('releaseRecord') || canAccess('qualityDashboard') || canAccess('coaHistory');
     const hasClaimAccess = canAccess('claims') || canAccess('claimDashboard') || canAccess('lotPpmDashboard') || canAccess('complaintSafetyManagement');
     // [전자결재 RBAC 권한 제어]
     const hasApprovalAccess = !isManufacturer && (
@@ -1498,7 +1501,7 @@ const App = () => {
             case 'audit': return ['manufacturerAudits', 'manufacturerAuditDashboard', 'manufacturerAuditItems'].includes(activePage);
             case 'quality': return ['qualityPhotoAudit', 'productionAuditDashboard'].includes(activePage);
             case 'packaging': return ['packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator'].includes(activePage);
-            case 'inbound': return ['qualityDashboard', 'quality', 'releaseRecord'].includes(activePage);
+            case 'inbound': return ['qualityDashboard', 'quality', 'releaseRecord', 'coaHistory'].includes(activePage);
             case 'claim': return ['claims', 'claimDashboard', 'lotPpmDashboard', 'complaintSafetyManagement'].includes(activePage);
             case 'manual': return ['sopManual', 'regulatoryGuide', 'controlledDocuments', 'trainingManagement', 'riskManagement', 'designControls', 'changeControl', 'supplierManagement', 'traceabilityManagement', 'ncrManagement', 'complaintSafetyManagement', 'capaManagement', 'vigilanceRecallManagement', 'facilityManagement', 'internalAuditManagement', 'officialRecords', 'csvValidation'].includes(activePage);
             case 'dynamic': return ['dynScreenProduct', 'dynScreenClaim'].includes(activePage) || (activePage && activePage.startsWith('dynScreen_'));
@@ -1611,6 +1614,7 @@ const App = () => {
         'SYS_QUALITY_DASHBOARD': { routeKey: 'qualityDashboard', defaultLabel: '입고 품질 검사 대시보드', defaultIcon: '🚚' },
         'SYS_QUALITY': { routeKey: 'quality', defaultLabel: '입고 품질 관리', defaultIcon: '📦' },
         'SYS_RELEASE_RECORD': { routeKey: 'releaseRecord', defaultLabel: '시장출하 적부판정 기록', defaultIcon: '📄' },
+        'SYS_COA_HISTORY': { routeKey: 'coaHistory', defaultLabel: '성적서 요청 이력', defaultIcon: '📜' },
 
         // [CX 클레임 관리]
         'SYS_CLAIMS': { routeKey: 'claims', defaultLabel: '클레임 조회 및 입력', defaultIcon: '🔍' },
@@ -2222,6 +2226,7 @@ const App = () => {
                                             {canAccess('qualityDashboard') && renderSidebarItem('qualityDashboard', '🚚 입고 품질 검사 대시보드')}
                                             {canAccess('quality') && renderSidebarItem('quality', '📦 입고 품질 관리')}
                                             {canAccess('releaseRecord') && renderSidebarItem('releaseRecord', '📄 시장출하 적부판정 기록')}
+                                            {canAccess('coaHistory') && renderSidebarItem('coaHistory', '📜 성적서 요청 이력')}
                                         </>
                                     ))}
                                 </div>
@@ -2711,11 +2716,15 @@ const App = () => {
                                                 user={user} 
                                                 navigationData={tab.data} 
                                                 onNavigated={() => {}} 
+                                                onNavigate={handleNavigate}
                                                 isActive={tab.id === activeTabId}
                                             />
                                         )}
                                         {canAccess('releaseRecord') && tab.page === 'releaseRecord' && (
                                             <MarketReleaseRecordPage user={user} />
+                                        )}
+                                        {canAccess('coaHistory') && tab.page === 'coaHistory' && (
+                                            <CoaRequestHistoryPage currentUser={user} />
                                         )}
                                         {canAccess('qualityPhotoAudit') && tab.page === 'qualityPhotoAudit' && (
                                             <ProductionAuditPage 

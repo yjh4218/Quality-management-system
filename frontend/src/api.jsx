@@ -860,11 +860,13 @@ export const requestCoaEmails = (startDate, endDate, customEmails = {}) => api.p
 export const getCoaRequestPreview = (startDate, endDate) => api.get(`/api/quality/request-coa/preview?startDate=${startDate}&endDate=${endDate}`);
 export const getCoaRequestHistory = (params = {}) => {
     const query = new URLSearchParams();
-    if (params.manufacturer) query.append('manufacturer', params.manufacturer);
-    if (params.status) query.append('status', params.status);
-    if (params.startDate) query.append('startDate', params.startDate);
-    if (params.endDate) query.append('endDate', params.endDate);
-    return api.get(`/api/quality/coa-requests/history?${query.toString()}`);
+    const isValid = (v) => v !== undefined && v !== null && String(v).trim() !== '' && String(v).trim().toUpperCase() !== 'ALL' && String(v).trim() !== '전체';
+    if (isValid(params.manufacturer)) query.append('manufacturer', String(params.manufacturer).trim());
+    if (isValid(params.status)) query.append('status', String(params.status).trim());
+    if (isValid(params.startDate)) query.append('startDate', String(params.startDate).trim());
+    if (isValid(params.endDate)) query.append('endDate', String(params.endDate).trim());
+    const qs = query.toString();
+    return api.get(qs ? `/api/quality/coa-requests/history?${qs}` : '/api/quality/coa-requests/history');
 };
 export const sendCoaReminders = (logIds) => api.post('/api/quality/coa-requests/remind', { logIds });
 export const getInboundLabelInfo = (inboundId) => api.get(`/api/quality/inbound/${inboundId}/label-info`);

@@ -2502,9 +2502,11 @@ public class SystemInitializationService {
                         "db/migration/V143__create_capa_management.sql");
                 org.springframework.core.io.Resource res144 = new org.springframework.core.io.ClassPathResource(
                         "db/migration/V144__create_vigilance_and_recall_management.sql");
+                org.springframework.core.io.Resource res157 = new org.springframework.core.io.ClassPathResource(
+                        "db/migration/V157__add_coa_history_menu_and_permissions.sql");
                 org.springframework.jdbc.datasource.init.ResourceDatabasePopulator populator = new org.springframework.jdbc.datasource.init.ResourceDatabasePopulator(
                         res119, res120, res121, res122, res123, res124, res125, res126, res127, res128, res133, res134,
-                        res135, res136, res137, res138, res139, res140, res141, res142, res143, res144);
+                        res135, res136, res137, res138, res139, res140, res141, res142, res143, res144, res157);
                 populator.setContinueOnError(true);
                 populator.execute(jdbcTemplate.getDataSource());
                 log.info(

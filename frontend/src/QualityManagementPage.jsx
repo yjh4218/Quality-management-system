@@ -4,7 +4,6 @@ import { Backdrop, CircularProgress } from '@mui/material';
 import QualitySearchFilter from './components/QualitySearchFilter';
 import QualityDetailDrawer from './components/QualityDetailDrawer';
 import CoaRequestPreviewModal from './components/CoaRequestPreviewModal';
-import CoaRequestHistoryModal from './components/CoaRequestHistoryModal';
 import ControlSampleLabelModal from './components/ControlSampleLabelModal';
 import GridConditionalFormattingModal from './components/common/GridConditionalFormattingModal';
 import InspectionGradeCriteriaModal from './components/InspectionGradeCriteriaModal';
@@ -46,7 +45,7 @@ const QUALITY_FORMATTABLE_COLUMNS = [
     { field: 'inboundInspectionResult', headerName: '입고 검사 결과' }
 ];
 
-const QualityManagementPage = ({ user, navigationData, onNavigated, isActive = true }) => {
+const QualityManagementPage = ({ user, navigationData, onNavigated, onNavigate, isActive = true }) => {
     const [isFormattingModalOpen, setIsFormattingModalOpen] = useState(false);
     const [customRules, setCustomRules] = useState(() => {
         try {
@@ -120,8 +119,6 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, isActive = t
         setIsCoaPreviewOpen,
         coaPreviewData,
         isLoading,
-        isCoaHistoryOpen,
-        setIsCoaHistoryOpen,
         isLabelModalOpen,
         setIsLabelModalOpen,
         labelInboundId,
@@ -131,6 +128,14 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, isActive = t
         tightenedOnlyFilter,
         setTightenedOnlyFilter
     } = useQualityManagement(user, navigationData, onNavigated);
+
+    const userRoleUpper = String(user?.role || '').toUpperCase();
+    const canConfigureCriteria = !isManufacturer && (
+        isAdmin ||
+        isInternalQuality ||
+        ['ADMIN', 'QA', 'QC', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES'].some(r => userRoleUpper.includes(r)) ||
+        (Array.isArray(user?.permissions) && (user.permissions.includes('MENU_QUALITY_EDIT') || user.permissions.includes('inboundInspection')))
+    );
 
     const [isStatsExpanded, setIsStatsExpanded] = useState(false);
     const [isCriteriaModalOpen, setIsCriteriaModalOpen] = useState(false);
@@ -559,7 +564,7 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, isActive = t
                 setSearchParams={setSearchParams}
                 onSearch={fetchInboundData}
                 onRequestCoa={handleRequestCoa}
-                onOpenCoaHistory={() => setIsCoaHistoryOpen(true)}
+                onOpenCoaHistory={() => onNavigate && onNavigate('coaHistory')}
                 onReset={() => {
                     const initD = getInitialDates();
                     setSearchParams({ startDate: initD.start, endDate: initD.end, itemCode: '', productName: '', lotNumber: '', manufacturer: '', excludeStatus: 'STEP5_FINAL_COMPLETE', grnNumber: '' });
@@ -578,6 +583,35 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, isActive = t
                 onOpenFormattingModal={() => setIsFormattingModalOpen(true)}
                 legends={QUALITY_LEGENDS}
             />
+
+            {/* [Phase 3] 검수 등급 기준 설정 & 부적합 제품 통계 현황 패널 */}
+            {canConfigureCriteria && !nonConformingStats?.summary && (
+                <div style={{
+                    marginBottom: '12px',
+                    backgroundColor: '#ffffff',
+                    borderRadius: '12px',
+                    border: '1px solid #e2e8f0',
+                    padding: '10px 16px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
+                }}>
+                    <span style={{ fontSize: '13px', fontWeight: '800', color: '#1e293b' }}>
+                        📊 검수 등급 기준 및 부적합 점검 설정
+                    </span>
+                    <button
+                        type="button"
+                        onClick={() => setIsCriteriaModalOpen(true)}
+                        style={{
+                            padding: '5px 12px', borderRadius: '8px', fontSize: '12px', fontWeight: '700',
+                            backgroundColor: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe', cursor: 'pointer'
+                        }}
+                    >
+                        ⚙️ 검수 등급 기준 설정
+                    </button>
+                </div>
+            )}
 
             {/* [Phase 1] 부적합 제품 통계 & 집중 점검 현황 요약 패널 */}
             {nonConformingStats?.summary && (
@@ -624,7 +658,7 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, isActive = t
                             </div>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            {(isAdmin || isInternalQuality) && !isManufacturer && (
+                            {canConfigureCriteria && (
                                 <button
                                     type="button"
                                     onClick={() => setIsCriteriaModalOpen(true)}
@@ -798,10 +832,6 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, isActive = t
                 onSend={handleCoaSend}
                 startDate={searchParams.startDate}
                 endDate={searchParams.endDate}
-            />
-            <CoaRequestHistoryModal
-                isOpen={isCoaHistoryOpen}
-                onClose={() => setIsCoaHistoryOpen(false)}
             />
             <ControlSampleLabelModal
                 isOpen={isLabelModalOpen}

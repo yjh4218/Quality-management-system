@@ -894,12 +894,38 @@ public class QualityReportService {
     public java.util.Map<String, Object> getCoaRequestHistory(String manufacturer, String status, java.time.LocalDate startDate, java.time.LocalDate endDate) {
         java.time.LocalDateTime start = startDate != null ? startDate.atStartOfDay() : null;
         java.time.LocalDateTime end = endDate != null ? endDate.atTime(23, 59, 59) : null;
-        
-        List<com.example.ims.entity.CoaRequestLog> logs = coaRequestLogRepository.searchHistory(
-                (manufacturer != null && !manufacturer.isBlank()) ? manufacturer : null,
-                (status != null && !status.isBlank()) ? status : null,
-                start, end
-        );
+        String cleanManufacturer = (manufacturer != null && !manufacturer.isBlank()
+                && !"ALL".equalsIgnoreCase(manufacturer.trim()) && !"전체".equals(manufacturer.trim()))
+                ? manufacturer.trim() : null;
+        String cleanStatus = (status != null && !status.isBlank()
+                && !"ALL".equalsIgnoreCase(status.trim()) && !"전체".equals(status.trim()))
+                ? status.trim() : null;
+
+        org.springframework.data.jpa.domain.Specification<com.example.ims.entity.CoaRequestLog> spec = (root, query, cb) -> {
+            java.util.List<jakarta.persistence.criteria.Predicate> predicates = new java.util.ArrayList<>();
+            if (cleanManufacturer != null) {
+                predicates.add(cb.like(cb.lower(root.get("manufacturer")), "%" + cleanManufacturer.toLowerCase() + "%"));
+            }
+            if (cleanStatus != null) {
+                predicates.add(cb.equal(cb.upper(root.get("status")), cleanStatus.toUpperCase()));
+            }
+            if (start != null) {
+                predicates.add(cb.greaterThanOrEqualTo(root.get("requestedAt"), start));
+            }
+            if (end != null) {
+                predicates.add(cb.lessThanOrEqualTo(root.get("requestedAt"), end));
+            }
+            return cb.and(predicates.toArray(new jakarta.persistence.criteria.Predicate[0]));
+        };
+
+        List<com.example.ims.entity.CoaRequestLog> logs = coaRequestLogRepository.findAll(
+                spec,
+                org.springframework.data.domain.PageRequest.of(
+                        0,
+                        500,
+                        org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "requestedAt")
+                )
+        ).getContent();
 
         long total = logs.size();
         long fulfilled = logs.stream().filter(l -> "FULFILLED".equalsIgnoreCase(l.getStatus())).count();

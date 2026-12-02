@@ -313,20 +313,51 @@ public class QualityReportController {
         private List<Long> logIds;
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'QA', 'QC', 'RESPONSIBLE_SALES', 'MANUFACTURER')")
     @GetMapping("/coa-requests/history")
     public ResponseEntity<java.util.Map<String, Object>> getCoaRequestHistory(
+            @AuthenticationPrincipal UserDetails userDetails,
             @RequestParam(required = false) String manufacturer,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String startDate,
             @RequestParam(required = false) String endDate) {
-        java.time.LocalDate start = (startDate != null && !startDate.isBlank()) ? java.time.LocalDate.parse(startDate) : null;
-        java.time.LocalDate end = (endDate != null && !endDate.isBlank()) ? java.time.LocalDate.parse(endDate) : null;
-        java.util.Map<String, Object> history = qualityReportService.getCoaRequestHistory(manufacturer, status, start, end);
+        String effectiveManufacturer = normalizeFilterParam(manufacturer);
+        if (userDetails != null) {
+            User user = userRepository.findByUsername(userDetails.getUsername()).orElse(null);
+            if (user != null && user.getRole() != null && user.getRole().contains("MANUFACTURER")) {
+                String company = getEffectiveCompanyName(user);
+                effectiveManufacturer = (company != null && !company.isBlank()) ? company.trim() : "__NO_COMPANY__";
+            }
+        }
+        String effectiveStatus = normalizeFilterParam(status);
+        java.time.LocalDate start;
+        java.time.LocalDate end;
+        try {
+            start = parseOptionalDate(startDate);
+            end = parseOptionalDate(endDate);
+        } catch (java.time.format.DateTimeParseException e) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("message", "날짜 형식이 올바르지 않습니다. (YYYY-MM-DD)"));
+        }
+        java.util.Map<String, Object> history = qualityReportService.getCoaRequestHistory(effectiveManufacturer, effectiveStatus, start, end);
         return ResponseEntity.ok(history);
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
+    private String normalizeFilterParam(String val) {
+        if (val == null) return null;
+        String trimmed = val.trim();
+        if (trimmed.isEmpty() || "ALL".equalsIgnoreCase(trimmed) || "전체".equals(trimmed)
+                || "null".equalsIgnoreCase(trimmed) || "undefined".equalsIgnoreCase(trimmed)) {
+            return null;
+        }
+        return trimmed;
+    }
+
+    private java.time.LocalDate parseOptionalDate(String val) {
+        String normalized = normalizeFilterParam(val);
+        return normalized != null ? java.time.LocalDate.parse(normalized) : null;
+    }
+
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'QA', 'QC', 'RESPONSIBLE_SALES')")
     @PostMapping("/coa-requests/remind")
     public ResponseEntity<java.util.Map<String, Object>> sendCoaReminders(
             @AuthenticationPrincipal UserDetails userDetails,

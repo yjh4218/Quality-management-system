@@ -189,9 +189,9 @@ const QualitySearchFilter = ({
                                 className="outline" 
                                 onClick={onOpenCoaHistory}
                                 style={{ fontSize: '14px', padding: '10px 18px', backgroundColor: '#fff', color: '#4f46e5', borderColor: '#6366f1' }}
-                                title="제조사 성적서 발송 이력 및 리드타임 추적"
+                                title="성적서 요청 이력 페이지 열기"
                             >
-                                📜 성적서 발송 이력
+                                📜 성적서 요청 이력
                             </button>
                         )}
                         <button 

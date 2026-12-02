@@ -397,6 +397,14 @@ export const MENU_REGISTRY = [
         path: 'releaseRecord',
         actions: ['VIEW', 'EDIT']
     },
+    {
+        key: 'coaHistory',
+        category: '🚚 입고검사 관리',
+        label: '성적서 요청 이력',
+        icon: '📜',
+        path: 'coaHistory',
+        actions: ['VIEW', 'EDIT']
+    },
 
     // 9. ⚠️ CX 클레임 관리
     {

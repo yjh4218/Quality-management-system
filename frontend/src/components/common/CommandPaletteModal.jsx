@@ -57,6 +57,7 @@ const PAGE_CATEGORIES = {
     qualityDashboard: '입고검사 관리',
     quality: '입고검사 관리',
     releaseRecord: '입고검사 관리',
+    coaHistory: '입고검사 관리',
     claims: 'CX 클레임 관리',
     claimDashboard: 'CX 클레임 관리',
     lotPpmDashboard: 'CX 클레임 관리'

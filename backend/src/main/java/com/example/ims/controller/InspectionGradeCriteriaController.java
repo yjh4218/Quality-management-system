@@ -26,7 +26,7 @@ public class InspectionGradeCriteriaController {
     }
 
     @PutMapping("/inspection-grade-criteria")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'QA', 'QC', 'RESPONSIBLE_SALES')")
     public ResponseEntity<?> updateCriteria(
             @Valid @RequestBody InspectionGradeCriteriaDto dto,
             @AuthenticationPrincipal UserDetails userDetails) {
