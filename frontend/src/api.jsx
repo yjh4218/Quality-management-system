@@ -79,23 +79,25 @@ export const getBaseURL = () => {
  */
 export const getFileUrl = (path) => {
     if (!path) return '';
+    const trimmedPath = String(path).trim();
+    if (!trimmedPath) return '';
     const baseURL = getBaseURL();
 
-    let resolvedPath = path;
+    let resolvedPath = trimmedPath;
 
     // 1. 이미 완전한 URL인 경우 (http:// 또는 https://)
-    if (path.startsWith('http://') || path.startsWith('https://')) {
+    if (trimmedPath.startsWith('http://') || trimmedPath.startsWith('https://')) {
         try {
-            const url = new URL(path);
+            const url = new URL(trimmedPath);
             // 현재 페이지가 https인데 http 링크이거나, 로컬호스트 주소가 배포 DB에 들어간 경우 현재 baseURL 경로로 보정
             if ((window.location.protocol === 'https:' && url.protocol === 'http:') ||
                 (window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1' && (url.hostname === 'localhost' || url.hostname === '127.0.0.1'))) {
                 resolvedPath = url.pathname;
             } else {
-                return path;
+                return trimmedPath;
             }
         } catch (e) {
-            resolvedPath = path;
+            resolvedPath = trimmedPath;
         }
     }
 
@@ -869,6 +871,10 @@ export const getInboundLabelInfo = (inboundId) => api.get(`/api/quality/inbound/
 export const getNonConformingStats = () => api.get('/api/quality/non-conforming-stats', { skipToast: true });
 export const getItemInspectionLevel = (itemCode) =>
     api.get(`/api/quality/inbound/inspection-level/${encodeURIComponent(itemCode)}`, { skipToast: true });
+export const getInspectionGradeCriteria = () =>
+    api.get('/api/quality-reports/inspection-grade-criteria', { skipToast: true });
+export const updateInspectionGradeCriteria = (data) =>
+    api.put('/api/quality-reports/inspection-grade-criteria', data);
 
 // [성능 최적화] 마스터 데이터 프론트엔드 인메모리 캐시 (TTL 5분)
 // [성능 최적화] 마스터 데이터 캐시 호환 래퍼

@@ -1,6 +1,8 @@
 package com.example.ims.service;
 
+import com.example.ims.entity.SystemSetting;
 import com.example.ims.entity.WmsInbound;
+import com.example.ims.repository.SystemSettingRepository;
 import com.example.ims.repository.WmsInboundRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -22,6 +24,9 @@ class QualityReportInspectionLevelTest {
 
     @Mock
     private WmsInboundRepository inboundRepository;
+
+    @Mock
+    private SystemSettingRepository systemSettingRepository;
 
     @InjectMocks
     private QualityReportService qualityReportService;
@@ -156,5 +161,34 @@ class QualityReportInspectionLevelTest {
         assertEquals(1L, summary.get("reducedItemCount"));
         assertEquals(1, items.size());
         assertEquals("이물 혼입", items.get(0).get("recentDefectReason"));
+    }
+
+    @Test
+    @DisplayName("DB 동적 기준 변경 시(간소화 기준 5회 -> 4회) 품목의 검수 등급이 즉시 NORMAL에서 REDUCED로 재계산된다")
+    void evaluateItemInspection_dynamicCriteriaChange() {
+        LocalDateTime now = LocalDateTime.now();
+        List<Object[]> rows = List.of(
+                historyRow("ITEM-DYN", now.minusDays(1), "검사 완료", "적합", "적합", null, "L4"),
+                historyRow("ITEM-DYN", now.minusDays(5), "검사 완료", "적합", "적합", null, "L3"),
+                historyRow("ITEM-DYN", now.minusDays(10), "검사 완료", "적합", "적합", null, "L2"),
+                historyRow("ITEM-DYN", now.minusDays(15), "검사 완료", "적합", "적합", null, "L1")
+        );
+
+        when(inboundRepository.findInspectionHistoryByItemCodes(List.of("ITEM-DYN"), null)).thenReturn(rows);
+
+        // 기본값(5회)에서는 NORMAL
+        when(systemSettingRepository.findAllById(anyCollection())).thenReturn(List.of());
+        Map<String, Object> before = qualityReportService.getItemInspectionLevel("ITEM-DYN", null);
+        assertEquals("NORMAL", before.get("inspectionLevel"));
+
+        // 동적 기준을 4회로 변경하면 REDUCED로 전환
+        when(systemSettingRepository.findAllById(anyCollection())).thenReturn(List.of(
+                SystemSetting.builder()
+                        .settingKey(QualityReportService.KEY_REDUCED_CONSECUTIVE_PASS)
+                        .settingValue("4")
+                        .build()
+        ));
+        Map<String, Object> after = qualityReportService.getItemInspectionLevel("ITEM-DYN", null);
+        assertEquals("REDUCED", after.get("inspectionLevel"));
     }
 }

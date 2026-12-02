@@ -7,6 +7,7 @@ import CoaRequestPreviewModal from './components/CoaRequestPreviewModal';
 import CoaRequestHistoryModal from './components/CoaRequestHistoryModal';
 import ControlSampleLabelModal from './components/ControlSampleLabelModal';
 import GridConditionalFormattingModal from './components/common/GridConditionalFormattingModal';
+import InspectionGradeCriteriaModal from './components/InspectionGradeCriteriaModal';
 import api, {
     getInboundData,
     updateInboundData,
@@ -132,6 +133,7 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, isActive = t
     } = useQualityManagement(user, navigationData, onNavigated);
 
     const [isStatsExpanded, setIsStatsExpanded] = useState(false);
+    const [isCriteriaModalOpen, setIsCriteriaModalOpen] = useState(false);
 
     const displayedRowData = useMemo(() => {
         if (!tightenedOnlyFilter) return rowData;
@@ -621,16 +623,30 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, isActive = t
                                 </span>
                             </div>
                         </div>
-                        <button
-                            type="button"
-                            onClick={() => setIsStatsExpanded(prev => !prev)}
-                            style={{
-                                padding: '5px 12px', borderRadius: '8px', fontSize: '12px', fontWeight: '700',
-                                backgroundColor: '#f1f5f9', color: '#334155', border: '1px solid #cbd5e1', cursor: 'pointer'
-                            }}
-                        >
-                            {isStatsExpanded ? '▲ 통계 상세 접기' : '▼ 부적합 품목·제조사 통계 보기'}
-                        </button>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            {(isAdmin || isInternalQuality) && !isManufacturer && (
+                                <button
+                                    type="button"
+                                    onClick={() => setIsCriteriaModalOpen(true)}
+                                    style={{
+                                        padding: '5px 12px', borderRadius: '8px', fontSize: '12px', fontWeight: '700',
+                                        backgroundColor: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe', cursor: 'pointer'
+                                    }}
+                                >
+                                    ⚙️ 검수 등급 기준 설정
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                onClick={() => setIsStatsExpanded(prev => !prev)}
+                                style={{
+                                    padding: '5px 12px', borderRadius: '8px', fontSize: '12px', fontWeight: '700',
+                                    backgroundColor: '#f1f5f9', color: '#334155', border: '1px solid #cbd5e1', cursor: 'pointer'
+                                }}
+                            >
+                                {isStatsExpanded ? '▲ 통계 상세 접기' : '▼ 부적합 품목·제조사 통계 보기'}
+                            </button>
+                        </div>
                     </div>
 
                     {isStatsExpanded && (
@@ -803,6 +819,15 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, isActive = t
                 gridId="quality_management"
                 user={user}
                 onSave={handleSaveCustomRules}
+            />
+
+            {/* [Phase 2] 검수 등급 기준 동적 설정 모달 */}
+            <InspectionGradeCriteriaModal
+                isOpen={isCriteriaModalOpen}
+                onClose={() => setIsCriteriaModalOpen(false)}
+                onSaved={async () => {
+                    await Promise.all([fetchInboundData(), fetchNonConformingStats()]);
+                }}
             />
 
             {/* Loading Overlay */}

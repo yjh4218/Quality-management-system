@@ -21,8 +21,6 @@ import CommonFilePreviewModal from './components/common/CommonFilePreviewModal';
 import { optimizeImage, runWithConcurrency, MAX_CONCURRENT_UPLOADS } from './utils/imageCompressor';
 import { PRODUCTION_AUDIT_CATEGORIES } from './constants/productionAuditCategories';
 
-const FALLBACK_IMAGE_SVG = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 24 24" fill="none" stroke="%2394a3b8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/><line x1="2" y1="2" x2="22" y2="22" stroke="%23ef4444" stroke-width="2"/></svg>';
-
 const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
     const [formData, setFormData] = useState({
         itemCode: '',
@@ -71,6 +69,7 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
     const [previewModalFile, setPreviewModalFile] = useState(null);
     const [isUploading, setIsUploading] = useState(false);
     const [uploadProgress, setUploadProgress] = useState(null);
+    const [brokenImages, setBrokenImages] = useState({});
     const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768;
 
     const { canEdit, isAdmin, hasPerm, canDelete, canApproveProdAudit } = usePermissions(user);
@@ -97,6 +96,7 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
         setPermissions({ canManageDisclosure, canViewHistory, canEditApproved });
 
         if (audit) {
+            setBrokenImages({});
             setFormData({
                 ...audit,
                 productionDate: audit.productionDate || '',
@@ -543,7 +543,7 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
         }
 
         const { title, field, description, checklist, conditionalChecklistItem, measurementField } = category;
-        const images = formData[field] ? formData[field].split(',').filter(p => p) : [];
+        const images = formData[field] ? formData[field].split(',').map(p => p.trim()).filter(Boolean) : [];
         const showConditionalItem = conditionalChecklistItem && !!formData[conditionalChecklistItem.flag];
 
         return (
@@ -653,32 +653,43 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
                     </div>
                 )}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: '12px' }}>
-                    {images.map((path, idx) => (
-                        <div key={idx} style={{ position: 'relative', aspectRatio: '1/1', borderRadius: '12px', overflow: 'hidden', border: '2px solid #f1f5f9', transition: 'transform 0.2s', cursor: 'pointer' }} className="image-hover">
-                            <img
-                                src={getFileUrl(path)}
-                                alt="audit"
-                                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                                onClick={() => setPreviewModalFile({ url: getFileUrl(path), title: `${title} - 사진 #${idx + 1}` })}
-                                onError={(e) => {
-                                    e.target.onerror = null;
-                                    e.target.src = FALLBACK_IMAGE_SVG;
-                                }}
-                            />
-                            {canEditForm && canRegister && (
-                                <button
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        removeImage(field, idx);
-                                    }}
-                                    style={{ position: 'absolute', top: '6px', right: '6px', background: 'rgba(231, 76, 60, 0.9)', color: 'white', border: 'none', borderRadius: '50%', width: '22px', height: '22px', fontSize: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                                    title="사진 삭제"
-                                >
-                                    ×
-                                </button>
-                            )}
-                        </div>
-                    ))}
+                    {images.map((path, idx) => {
+                        const resolvedUrl = getFileUrl(path);
+                        const isBroken = !!brokenImages[path];
+                        return (
+                            <div key={idx} style={{ position: 'relative', aspectRatio: '1/1', borderRadius: '12px', overflow: 'hidden', border: '2px solid #f1f5f9', transition: 'transform 0.2s', cursor: isBroken ? 'default' : 'pointer', background: '#f8fafc' }} className="image-hover">
+                                {isBroken ? (
+                                    <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: '#64748b', fontSize: '11px', textAlign: 'center', padding: '8px', boxSizing: 'border-box' }}>
+                                        <span style={{ fontSize: '20px', marginBottom: '4px' }}>🖼️</span>
+                                        <span style={{ fontWeight: '700' }}>이미지 파일 없음</span>
+                                        <span style={{ fontSize: '10px', color: '#94a3b8', marginTop: '2px', wordBreak: 'break-all', overflow: 'hidden', maxHeight: '28px' }}>
+                                            {path.split('/').pop()}
+                                        </span>
+                                    </div>
+                                ) : (
+                                    <img
+                                        src={resolvedUrl}
+                                        alt="audit"
+                                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                        onClick={() => setPreviewModalFile({ url: resolvedUrl, title: `${title} - 사진 #${idx + 1}` })}
+                                        onError={() => setBrokenImages(prev => ({ ...prev, [path]: true }))}
+                                    />
+                                )}
+                                {canEditForm && canRegister && (
+                                    <button
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            removeImage(field, idx);
+                                        }}
+                                        style={{ position: 'absolute', top: '6px', right: '6px', background: 'rgba(231, 76, 60, 0.9)', color: 'white', border: 'none', borderRadius: '50%', width: '22px', height: '22px', fontSize: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                                        title="사진 삭제"
+                                    >
+                                        ×
+                                    </button>
+                                )}
+                            </div>
+                        );
+                    })}
                     {images.length === 0 && (
                         <div style={{ gridColumn: '1/-1', textAlign: 'center', padding: '30px', background: '#f8fafc', borderRadius: '12px', color: '#a0aec0', fontSize: '13px', border: '1px dashed #cbd5e0' }}>
                             등록된 사진이 없습니다.

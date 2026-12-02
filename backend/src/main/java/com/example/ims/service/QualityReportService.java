@@ -32,6 +32,7 @@ public class QualityReportService {
     private final com.example.ims.repository.ManufacturerRepository manufacturerRepository;
     private final com.example.ims.service.EmailService emailService;
     private final com.example.ims.repository.CoaRequestLogRepository coaRequestLogRepository;
+    private final com.example.ims.repository.SystemSettingRepository systemSettingRepository;
 
     @org.springframework.beans.factory.annotation.Value("${app.quality.export.default-months:6}")
     private int exportDefaultMonths = 6;
@@ -41,6 +42,9 @@ public class QualityReportService {
 
     @org.springframework.beans.factory.annotation.Value("${app.quality.inspection.lookback-days:180}")
     private int inspectionLookbackDays = 180;
+
+    @org.springframework.beans.factory.annotation.Value("${app.quality.inspection.tightened-defect-count:1}")
+    private int tightenedDefectCount = 1;
 
     @org.springframework.beans.factory.annotation.Value("${app.quality.inspection.tightened-consecutive-pass:3}")
     private int tightenedConsecutivePass = 3;
@@ -1071,6 +1075,110 @@ public class QualityReportService {
     private static final String LEVEL_NORMAL = "NORMAL";
     private static final String LEVEL_REDUCED = "REDUCED";
 
+    public static final String KEY_LOOKBACK_DAYS = "inspection.grade.lookback-days";
+    public static final String KEY_TIGHTENED_DEFECT_COUNT = "inspection.grade.tightened-defect-count";
+    public static final String KEY_RELEASE_CONSECUTIVE_PASS = "inspection.grade.release-consecutive-pass";
+    public static final String KEY_REDUCED_CONSECUTIVE_PASS = "inspection.grade.reduced-consecutive-pass";
+
+    private static final List<String> INSPECTION_CRITERIA_KEYS = List.of(
+            KEY_LOOKBACK_DAYS,
+            KEY_TIGHTENED_DEFECT_COUNT,
+            KEY_RELEASE_CONSECUTIVE_PASS,
+            KEY_REDUCED_CONSECUTIVE_PASS
+    );
+
+    /**
+     * DB(SystemSetting) 기반 동적 검수 등급 기준 조회 (미설정 시 application.properties 기본값 폴백)
+     */
+    @Transactional(readOnly = true)
+    public com.example.ims.dto.InspectionGradeCriteriaDto getInspectionGradeCriteria() {
+        java.util.Map<String, String> dbValues = new java.util.HashMap<>();
+        if (systemSettingRepository != null) {
+            for (com.example.ims.entity.SystemSetting s : systemSettingRepository.findAllById(INSPECTION_CRITERIA_KEYS)) {
+                dbValues.put(s.getSettingKey(), s.getSettingValue());
+            }
+        }
+        return com.example.ims.dto.InspectionGradeCriteriaDto.builder()
+                .lookbackDays(parsePositiveInt(dbValues.get(KEY_LOOKBACK_DAYS), inspectionLookbackDays))
+                .tightenedDefectCount(parsePositiveInt(dbValues.get(KEY_TIGHTENED_DEFECT_COUNT), tightenedDefectCount))
+                .releaseConsecutivePass(parsePositiveInt(dbValues.get(KEY_RELEASE_CONSECUTIVE_PASS), tightenedConsecutivePass))
+                .reducedConsecutivePass(parsePositiveInt(dbValues.get(KEY_REDUCED_CONSECUTIVE_PASS), reducedConsecutivePass))
+                .build();
+    }
+
+    /**
+     * 검수 등급 기준 저장 + 논리 검증 + 캐시 무효화 + 감사 로그 기록
+     */
+    @Transactional
+    @org.springframework.cache.annotation.CacheEvict(value = {"dashboard", "dashboard_stats"}, allEntries = true)
+    public com.example.ims.dto.InspectionGradeCriteriaDto updateInspectionGradeCriteria(
+            com.example.ims.dto.InspectionGradeCriteriaDto dto,
+            String username) {
+        if (dto == null
+                || dto.getLookbackDays() == null || dto.getLookbackDays() < 1
+                || dto.getTightenedDefectCount() == null || dto.getTightenedDefectCount() < 1
+                || dto.getReleaseConsecutivePass() == null || dto.getReleaseConsecutivePass() < 1
+                || dto.getReducedConsecutivePass() == null || dto.getReducedConsecutivePass() < 1) {
+            throw new IllegalArgumentException("모든 검수 등급 기준 수치는 1 이상의 정수여야 합니다.");
+        }
+        if (dto.getReducedConsecutivePass() < dto.getReleaseConsecutivePass()) {
+            throw new IllegalArgumentException("간소화 점검 연속 적합 기준은 집중 점검 해제 기준 이상이어야 합니다.");
+        }
+
+        com.example.ims.dto.InspectionGradeCriteriaDto prev = getInspectionGradeCriteria();
+
+        upsertSetting(KEY_LOOKBACK_DAYS, String.valueOf(dto.getLookbackDays()), "입고검사 등급 산출 이력 조회 기간(일)");
+        upsertSetting(KEY_TIGHTENED_DEFECT_COUNT, String.valueOf(dto.getTightenedDefectCount()), "집중 점검 전환 기간 내 부적합 건수 기준");
+        upsertSetting(KEY_RELEASE_CONSECUTIVE_PASS, String.valueOf(dto.getReleaseConsecutivePass()), "집중 점검 해제 연속 적합 횟수 기준");
+        upsertSetting(KEY_REDUCED_CONSECUTIVE_PASS, String.valueOf(dto.getReducedConsecutivePass()), "간소화 점검 전환 연속 적합 횟수 기준");
+
+        if (auditLogService != null) {
+            try {
+                auditLogService.logAction(
+                        username != null ? username : "SYSTEM",
+                        "UPDATE",
+                        "검수 등급 기준 설정",
+                        String.format(
+                                "입고검사 등급 기준 변경: [이전] 기간=%d일, 집중부적합=%d건, 해제연속=%d회, 간소화연속=%d회 -> [변경] 기간=%d일, 집중부적합=%d건, 해제연속=%d회, 간소화연속=%d회",
+                                prev.getLookbackDays(), prev.getTightenedDefectCount(), prev.getReleaseConsecutivePass(), prev.getReducedConsecutivePass(),
+                                dto.getLookbackDays(), dto.getTightenedDefectCount(), dto.getReleaseConsecutivePass(), dto.getReducedConsecutivePass()
+                        )
+                );
+            } catch (Exception e) {
+                log.warn("[INSPECTION-CRITERIA] Failed to write audit log: {}", e.getMessage());
+            }
+        }
+
+        return getInspectionGradeCriteria();
+    }
+
+    private void upsertSetting(String key, String value, String description) {
+        if (systemSettingRepository == null) {
+            return;
+        }
+        com.example.ims.entity.SystemSetting setting = systemSettingRepository.findById(key)
+                .orElse(com.example.ims.entity.SystemSetting.builder()
+                        .settingKey(key)
+                        .settingValue(value)
+                        .description(description)
+                        .build());
+        setting.setSettingValue(value);
+        setting.setDescription(description);
+        systemSettingRepository.save(setting);
+    }
+
+    private int parsePositiveInt(String raw, int fallback) {
+        if (raw == null || raw.isBlank()) {
+            return fallback;
+        }
+        try {
+            int parsed = Integer.parseInt(raw.trim());
+            return parsed >= 1 ? parsed : fallback;
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
+    }
+
     private record InspectionEvaluation(
             String level,
             long nonConformingCount,
@@ -1106,10 +1214,11 @@ public class QualityReportService {
             }
         }
 
-        java.time.LocalDateTime lookbackCutoff = java.time.LocalDateTime.now().minusDays(inspectionLookbackDays);
+        com.example.ims.dto.InspectionGradeCriteriaDto criteria = getInspectionGradeCriteria();
+        java.time.LocalDateTime lookbackCutoff = java.time.LocalDateTime.now().minusDays(criteria.getLookbackDays());
         java.util.Map<String, InspectionEvaluation> evalMap = new java.util.HashMap<>();
         for (String code : itemCodes) {
-            evalMap.put(code, evaluateItemInspection(groupedByItem.getOrDefault(code, java.util.Collections.emptyList()), lookbackCutoff));
+            evalMap.put(code, evaluateItemInspection(groupedByItem.getOrDefault(code, java.util.Collections.emptyList()), lookbackCutoff, criteria));
         }
 
         for (WmsInbound inbound : inbounds) {
@@ -1134,7 +1243,8 @@ public class QualityReportService {
                 ? inboundRepository.findInspectionHistoryByItemCodes(List.of(itemCode), normalizedFilter)
                 : java.util.Collections.emptyList();
 
-        InspectionEvaluation eval = evaluateItemInspection(rows, java.time.LocalDateTime.now().minusDays(inspectionLookbackDays));
+        com.example.ims.dto.InspectionGradeCriteriaDto criteria = getInspectionGradeCriteria();
+        InspectionEvaluation eval = evaluateItemInspection(rows, java.time.LocalDateTime.now().minusDays(criteria.getLookbackDays()), criteria);
         java.util.Map<String, Object> res = new java.util.LinkedHashMap<>();
         res.put("itemCode", itemCode);
         res.put("inspectionLevel", eval.level());
@@ -1143,9 +1253,10 @@ public class QualityReportService {
         res.put("recentDefectDate", eval.recentDefectDate());
         res.put("recentDefectReason", eval.recentDefectReason());
         res.put("recentDefectLot", eval.recentDefectLot());
-        res.put("lookbackDays", inspectionLookbackDays);
-        res.put("tightenedConsecutivePass", tightenedConsecutivePass);
-        res.put("reducedConsecutivePass", reducedConsecutivePass);
+        res.put("lookbackDays", criteria.getLookbackDays());
+        res.put("tightenedDefectCount", criteria.getTightenedDefectCount());
+        res.put("tightenedConsecutivePass", criteria.getReleaseConsecutivePass());
+        res.put("reducedConsecutivePass", criteria.getReducedConsecutivePass());
         return res;
     }
 
@@ -1166,7 +1277,8 @@ public class QualityReportService {
             }
         }
 
-        java.time.LocalDateTime lookbackCutoff = java.time.LocalDateTime.now().minusDays(inspectionLookbackDays);
+        com.example.ims.dto.InspectionGradeCriteriaDto criteria = getInspectionGradeCriteria();
+        java.time.LocalDateTime lookbackCutoff = java.time.LocalDateTime.now().minusDays(criteria.getLookbackDays());
 
         List<java.util.Map<String, Object>> nonConformingItems = new java.util.ArrayList<>();
         java.util.Map<String, long[]> mfrCounters = new java.util.LinkedHashMap<>();
@@ -1183,7 +1295,8 @@ public class QualityReportService {
 
             InspectionEvaluation eval = evaluateItemInspection(
                     historyByItem.getOrDefault(itemCode, java.util.Collections.emptyList()),
-                    lookbackCutoff
+                    lookbackCutoff,
+                    criteria
             );
 
             totalNonConformingCount += defectCount;
@@ -1252,9 +1365,10 @@ public class QualityReportService {
         summary.put("tightenedItemCount", tightenedItemCount);
         summary.put("reducedItemCount", reducedItemCount);
         summary.put("totalInspectedItemCount", aggregatedRows.size());
-        summary.put("lookbackDays", inspectionLookbackDays);
-        summary.put("tightenedConsecutivePass", tightenedConsecutivePass);
-        summary.put("reducedConsecutivePass", reducedConsecutivePass);
+        summary.put("lookbackDays", criteria.getLookbackDays());
+        summary.put("tightenedDefectCount", criteria.getTightenedDefectCount());
+        summary.put("tightenedConsecutivePass", criteria.getReleaseConsecutivePass());
+        summary.put("reducedConsecutivePass", criteria.getReducedConsecutivePass());
 
         java.util.Map<String, Object> response = new java.util.LinkedHashMap<>();
         response.put("summary", summary);
@@ -1263,11 +1377,14 @@ public class QualityReportService {
         return response;
     }
 
-    private InspectionEvaluation evaluateItemInspection(List<Object[]> rows, java.time.LocalDateTime lookbackCutoff) {
+    private InspectionEvaluation evaluateItemInspection(
+            List<Object[]> rows,
+            java.time.LocalDateTime lookbackCutoff,
+            com.example.ims.dto.InspectionGradeCriteriaDto criteria) {
         long defectCount = 0L;
+        long defectCountInLookback = 0L;
         int consecutivePass = 0;
         boolean streakBroken = false;
-        boolean recentDefectInLookback = false;
         String recentDefectReason = null;
         String recentDefectDate = null;
         String recentDefectLot = null;
@@ -1285,7 +1402,7 @@ public class QualityReportService {
                 defectCount++;
                 streakBroken = true;
                 if (inboundDate != null && !inboundDate.isBefore(lookbackCutoff)) {
-                    recentDefectInLookback = true;
+                    defectCountInLookback++;
                 }
                 if (recentDefectDate == null) {
                     recentDefectDate = inboundDate != null ? inboundDate.toLocalDate().toString() : "-";
@@ -1304,9 +1421,10 @@ public class QualityReportService {
         }
 
         String level;
-        if (recentDefectInLookback || (defectCount > 0 && consecutivePass < tightenedConsecutivePass)) {
+        if (defectCountInLookback >= criteria.getTightenedDefectCount()
+                || (defectCount > 0 && consecutivePass < criteria.getReleaseConsecutivePass())) {
             level = LEVEL_TIGHTENED;
-        } else if (defectCount == 0 && consecutivePass >= reducedConsecutivePass) {
+        } else if (defectCount == 0 && consecutivePass >= criteria.getReducedConsecutivePass()) {
             level = LEVEL_REDUCED;
         } else {
             level = LEVEL_NORMAL;
