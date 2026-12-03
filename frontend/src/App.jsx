@@ -735,14 +735,15 @@ const App = () => {
     }, [isLoggedIn]);
 
     const fetchOpenBugCount = useCallback(async () => {
-        if (!isLoggedIn) return;
+        const isAdminUser = isLoggedIn && user && String(user.role || '').toUpperCase().includes('ADMIN');
+        if (!isAdminUser) return;
         try {
             const count = await getOpenBugReportCount();
             setOpenBugCount(count);
         } catch (err) {
             console.debug("Failed to fetch open bug count", err);
         }
-    }, [isLoggedIn]);
+    }, [isLoggedIn, user]);
 
     const handleReadNotification = async (notification) => {
         try {
@@ -2413,6 +2414,7 @@ const App = () => {
                         {/* 📐 전역 밀도(Compact / Comfortable) 토글 버튼 */}
                         <button
                             type="button"
+                            className="hide-on-mobile"
                             onClick={handleToggleDensity}
                             title={`화면 표시 밀도 전환 (현재: ${density === 'compact' ? '컴팩트 모드' : '기본 모드'})`}
                             style={{
@@ -2452,8 +2454,8 @@ const App = () => {
                                 transition: 'all 0.15s'
                             }}
                         >
-                            <span>🔍 이동</span>
-                            <kbd style={{
+                            <span>🔍<span className="hide-on-mobile"> 이동</span></span>
+                            <kbd className="hide-on-mobile" style={{
                                 padding: '1px 4px',
                                 background: '#ffffff',
                                 border: '1px solid #cbd5e1',

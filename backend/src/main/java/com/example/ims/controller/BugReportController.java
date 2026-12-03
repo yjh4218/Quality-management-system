@@ -63,8 +63,18 @@ public class BugReportController {
             Authentication authentication) {
         String screenshotPath = null;
         if (file != null && !file.isEmpty()) {
+            final long maxScreenshotBytes = 10L * 1024 * 1024;
+            if (file.getSize() > maxScreenshotBytes) {
+                return ResponseEntity.badRequest().build();
+            }
+            String originalName = file.getOriginalFilename() != null ? file.getOriginalFilename().toLowerCase() : "";
+            java.util.Set<String> blockedExts = java.util.Set.of(".exe", ".sh", ".html", ".htm", ".js", ".svg", ".jsp", ".php", ".bat", ".cmd", ".vbs");
+            java.util.Set<String> allowedExts = java.util.Set.of(".png", ".jpg", ".jpeg", ".webp", ".gif");
+            if (blockedExts.stream().anyMatch(originalName::endsWith) || allowedExts.stream().noneMatch(originalName::endsWith)) {
+                return ResponseEntity.badRequest().build();
+            }
             String contentType = file.getContentType();
-            if (contentType == null || !contentType.toLowerCase().startsWith("image/")) {
+            if (contentType == null || !contentType.toLowerCase().startsWith("image/") || contentType.toLowerCase().contains("svg")) {
                 return ResponseEntity.badRequest().build();
             }
             String storedName = fileStorageService.storeFile(file, UploadType.GENERAL, "feedback");
@@ -175,7 +185,7 @@ public class BugReportController {
     }
 
     @GetMapping("/open-count")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     public ResponseEntity<java.util.Map<String, Long>> getOpenCount() {
         return ResponseEntity.ok(java.util.Map.of("openCount", bugReportService.getOpenReportCount()));
     }

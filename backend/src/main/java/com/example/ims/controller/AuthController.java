@@ -229,18 +229,24 @@ public class AuthController {
     }
 
     /**
-     * 관리자 전용: 사용자 비밀번호 직접 재설정
+     * 관리자 전용: 사용자 비밀번호 직접 재설정 / 랜덤 메일 발송 초기화
      */
     @PutMapping("/reset-password/{id}")
-    @org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN') or @perm.can('users', 'EDIT')")
+    @org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<String>> resetUserPassword(
             @PathVariable Long id,
-            @RequestBody Map<String, String> body,
+            @RequestBody(required = false) com.example.ims.dto.PasswordResetDto.AdminPasswordResetRequest body,
             @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.core.userdetails.UserDetails userDetails) {
         String modifier = userDetails != null ? userDetails.getUsername() : "ADMIN";
-        String newPassword = body != null ? body.get("newPassword") : null;
-        authService.resetUserPasswordByAdmin(id, newPassword, modifier);
-        return ResponseEntity.ok(ApiResponse.success("비밀번호가 성공적으로 재설정되었습니다.", null));
+        String mode = body != null ? body.mode() : "MANUAL";
+        String newPassword = body != null ? body.newPassword() : null;
+        Boolean bypassPolicy = body != null ? body.bypassPolicy() : Boolean.TRUE;
+        try {
+            String msg = authService.resetUserPasswordByAdmin(id, mode, newPassword, bypassPolicy, modifier);
+            return ResponseEntity.ok(ApiResponse.success(msg, null));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(ApiResponse.error(e.getMessage()));
+        }
     }
 
     /**

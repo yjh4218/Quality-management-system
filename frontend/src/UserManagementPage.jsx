@@ -37,6 +37,14 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
 
     const [confirmModal, setConfirmModal] = useState({ isOpen: false, message: '', onConfirm: null });
     const [alertModal, setAlertModal] = useState({ isOpen: false, message: '' });
+    const [resetModal, setResetModal] = useState({
+        isOpen: false,
+        targetUser: null,
+        mode: 'MANUAL',
+        newPassword: '',
+        bypassPolicy: true,
+        submitting: false
+    });
 
     const showConfirm = React.useCallback((message, onConfirm) => {
         setConfirmModal({ isOpen: true, message, onConfirm });
@@ -250,14 +258,40 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
         });
     }, [fetchUsers, showConfirm, showAlert]);
 
-    const handleResetPassword = async (id) => {
-        const newPassword = window.prompt("**[보안 경고] 비밀번호를 수동으로 재설정합니다.**\n새로운 비밀번호를 입력해 주세요:");
-        if (!newPassword) return;
+    const handleResetPassword = (targetUser) => {
+        if (!targetUser) return;
+        setResetModal({
+            isOpen: true,
+            targetUser,
+            mode: 'MANUAL',
+            newPassword: '',
+            bypassPolicy: true,
+            submitting: false
+        });
+    };
+
+    const handleSubmitResetPassword = async (e) => {
+        e.preventDefault();
+        const { targetUser, mode, newPassword, bypassPolicy } = resetModal;
+        if (!targetUser) return;
+        if (mode === 'MANUAL' && !newPassword.trim()) {
+            showAlert('새 비밀번호를 입력해 주세요.');
+            return;
+        }
+        setResetModal(prev => ({ ...prev, submitting: true }));
         try {
-            await resetUserPassword(id, newPassword);
-            showAlert("비밀번호가 성공적으로 변경되었습니다.");
+            const res = await resetUserPassword(targetUser.id, {
+                mode,
+                newPassword: mode === 'MANUAL' ? newPassword : null,
+                bypassPolicy
+            });
+            setResetModal(prev => ({ ...prev, isOpen: false, submitting: false }));
+            showAlert(res?.data?.message || (mode === 'RANDOM_EMAIL' ? '임시 비밀번호를 생성하여 등록된 이메일로 발송했습니다.' : '비밀번호가 성공적으로 변경되었습니다.'));
+            await fetchUsers();
         } catch (error) {
-            showAlert("변경 실패");
+            const msg = error?.response?.data?.message || error?.response?.data || '비밀번호 초기화에 실패했습니다.';
+            setResetModal(prev => ({ ...prev, submitting: false }));
+            showAlert(typeof msg === 'string' ? msg : '비밀번호 초기화에 실패했습니다.');
         }
     };
 
@@ -357,7 +391,7 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
                     disabled={cannotEdit}
                     onClick={(e) => {
                         e.stopPropagation();
-                        if (!cannotEdit) handleResetPassword(user.id);
+                        if (!cannotEdit) handleResetPassword(user);
                     }}
                     style={{ ...actionStyle, backgroundColor: '#3b82f6', color: 'white', padding: '4px 8px', border: 'none', borderRadius: '4px', fontSize: '11px' }}
                 >
@@ -803,6 +837,113 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
                         showAlert={showAlert}
                         showConfirm={showConfirm}
                     />
+                </div>
+            )}
+
+            {/* 관리자 2-모드 비밀번호 초기화 모달 */}
+            {resetModal.isOpen && resetModal.targetUser && (
+                <div className="modal-overlay" style={{ zIndex: 9999 }} onClick={() => !resetModal.submitting && setResetModal(prev => ({ ...prev, isOpen: false }))}>
+                    <div
+                        style={{ backgroundColor: '#ffffff', borderRadius: '12px', width: '460px', maxWidth: '94vw', overflow: 'hidden', boxShadow: '0 20px 40px rgba(0,0,0,0.2)' }}
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div style={{ padding: '16px 20px', background: '#0f172a', color: '#ffffff', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <div>
+                                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800 }}>🔐 관리자 비밀번호 초기화</h3>
+                                <div style={{ fontSize: '12px', color: '#cbd5e1', marginTop: '2px' }}>
+                                    대상: {resetModal.targetUser.name} ({resetModal.targetUser.username})
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setResetModal(prev => ({ ...prev, isOpen: false }))}
+                                style={{ background: 'transparent', border: 'none', color: '#cbd5e1', fontSize: '20px', cursor: 'pointer' }}
+                            >
+                                ×
+                            </button>
+                        </div>
+
+                        <div style={{ display: 'flex', borderBottom: '1px solid #e2e8f0', background: '#f8fafc' }}>
+                            <button
+                                type="button"
+                                onClick={() => setResetModal(prev => ({ ...prev, mode: 'MANUAL' }))}
+                                style={{
+                                    flex: 1, padding: '11px 12px', border: 'none', cursor: 'pointer', fontSize: '13px', fontWeight: 700,
+                                    background: resetModal.mode === 'MANUAL' ? '#ffffff' : 'transparent',
+                                    color: resetModal.mode === 'MANUAL' ? '#2563eb' : '#64748b',
+                                    borderBottom: resetModal.mode === 'MANUAL' ? '2px solid #2563eb' : '2px solid transparent'
+                                }}
+                            >
+                                ✏️ 관리자 직접 설정
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setResetModal(prev => ({ ...prev, mode: 'RANDOM_EMAIL' }))}
+                                style={{
+                                    flex: 1, padding: '11px 12px', border: 'none', cursor: 'pointer', fontSize: '13px', fontWeight: 700,
+                                    background: resetModal.mode === 'RANDOM_EMAIL' ? '#ffffff' : 'transparent',
+                                    color: resetModal.mode === 'RANDOM_EMAIL' ? '#2563eb' : '#64748b',
+                                    borderBottom: resetModal.mode === 'RANDOM_EMAIL' ? '2px solid #2563eb' : '2px solid transparent'
+                                }}
+                            >
+                                📧 랜덤 생성 후 메일 발송
+                            </button>
+                        </div>
+
+                        <form onSubmit={handleSubmitResetPassword} style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                            {resetModal.mode === 'MANUAL' ? (
+                                <>
+                                    <div>
+                                        <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 700, color: '#334155', marginBottom: '6px' }}>
+                                            새 비밀번호
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={resetModal.newPassword}
+                                            onChange={(e) => setResetModal(prev => ({ ...prev, newPassword: e.target.value }))}
+                                            placeholder="초기화할 비밀번호를 입력하세요"
+                                            autoFocus
+                                            required
+                                            style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13.5px', boxSizing: 'border-box' }}
+                                        />
+                                    </div>
+                                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', color: '#475569', cursor: 'pointer', background: '#f8fafc', padding: '10px 12px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                                        <input
+                                            type="checkbox"
+                                            checked={resetModal.bypassPolicy}
+                                            onChange={(e) => setResetModal(prev => ({ ...prev, bypassPolicy: e.target.checked }))}
+                                        />
+                                        <span><strong>비밀번호 복잡도 제약 미적용 (관리자 권한)</strong></span>
+                                    </label>
+                                </>
+                            ) : (
+                                <div style={{ padding: '14px', borderRadius: '8px', background: '#eff6ff', border: '1px solid #bfdbfe', fontSize: '13px', color: '#1e3a8a', lineHeight: 1.6 }}>
+                                    <div>보안 난수(12자)로 임시 비밀번호를 생성하여 저장한 뒤, 등록된 이메일로 즉시 발송합니다.</div>
+                                    <div style={{ marginTop: '8px', fontWeight: 700 }}>
+                                        수신 이메일: {resetModal.targetUser.email ? resetModal.targetUser.email : <span style={{ color: '#dc2626' }}>미등록 (발송 불가)</span>}
+                                    </div>
+                                </div>
+                            )}
+
+                            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '6px' }}>
+                                <button
+                                    type="button"
+                                    disabled={resetModal.submitting}
+                                    onClick={() => setResetModal(prev => ({ ...prev, isOpen: false }))}
+                                    style={{ padding: '8px 16px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', color: '#475569', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
+                                >
+                                    취소
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={resetModal.submitting}
+                                    style={{ padding: '8px 18px', borderRadius: '8px', border: 'none', background: '#2563eb', color: '#ffffff', fontSize: '13px', fontWeight: 700, cursor: resetModal.submitting ? 'wait' : 'pointer' }}
+                                >
+                                    {resetModal.submitting ? '처리 중...' : (resetModal.mode === 'RANDOM_EMAIL' ? '생성 및 메일 발송' : '비밀번호 변경')}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
                 </div>
             )}
 

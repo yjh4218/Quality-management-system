@@ -43,7 +43,7 @@ public class AdminController {
             @RequestParam(required = false) String companyName,
             @RequestParam(required = false) String department,
             @RequestParam(required = false) String role) {
-        
+
         List<User> users;
         if ((name != null && !name.isBlank()) || (companyName != null && !companyName.isBlank())
                 || (department != null && !department.isBlank()) || (role != null && !role.isBlank())) {
@@ -56,13 +56,13 @@ public class AdminController {
         List<UserResponseDto> response = users.stream()
                 .map(UserResponseDto::fromEntity)
                 .collect(Collectors.toList());
-        
+
         return ResponseEntity.ok(response);
     }
 
     @PostMapping("/{id}/approve")
     @PreAuthorize("@perm.can('users', 'EDIT')")
-    @org.springframework.cache.annotation.CacheEvict(value = {"dashboard", "dashboard_stats"}, allEntries = true)
+    @org.springframework.cache.annotation.CacheEvict(value = { "dashboard", "dashboard_stats" }, allEntries = true)
     public ResponseEntity<?> approveUser(
             @PathVariable Long id,
             @AuthenticationPrincipal UserDetails userDetails) {
@@ -73,21 +73,21 @@ public class AdminController {
                     user.setEmailVerified(true);
                     userRepository.save(user);
                     permissionService.invalidateCache();
-                    
+
                     if (user.getEmail() != null && !user.getEmail().isBlank()) {
                         mailService.sendApprovalEmail(user.getEmail(), user.getName());
                     } else {
                         log.warn("No email address found for user: {}, skipping notification.", user.getUsername());
                     }
-                    
+
                     String modifier = (userDetails != null) ? userDetails.getUsername() : "ADMIN";
                     try {
                         auditLogService.logAction(
-                            modifier,
-                            "USER_APPROVE",
-                            "사용자 승인",
-                            String.format("사용자 [%s](ID:%d, %s) 계정 승인 처리", user.getName(), user.getId(), user.getUsername())
-                        );
+                                modifier,
+                                "USER_APPROVE",
+                                "사용자 승인",
+                                String.format("사용자 [%s](ID:%d, %s) 계정 승인 처리", user.getName(), user.getId(),
+                                        user.getUsername()));
                     } catch (Exception auditEx) {
                         log.error("Failed to log audit for user approval", auditEx);
                     }
@@ -104,7 +104,7 @@ public class AdminController {
             @jakarta.validation.Valid @RequestBody RoleUpdateRequestDto payload,
             @AuthenticationPrincipal UserDetails userDetails) {
         String newRole = payload.role();
-        
+
         // [수정] 하드코딩된 RoleConstants 대신 동적 RoleService를 통해 유효성 검증
         if (!roleService.isValidRole(newRole)) {
             log.warn("[SECURITY] Invalid dynamic role update attempt: {}", newRole);
@@ -127,11 +127,11 @@ public class AdminController {
                     String modifier = (userDetails != null) ? userDetails.getUsername() : "ADMIN";
                     try {
                         auditLogService.logAction(
-                            modifier,
-                            "USER_ROLE_UPDATE",
-                            "사용자 권한 변경",
-                            String.format("사용자 [%s](ID:%d, %s) 권한 변경: [%s] -> [%s]", user.getName(), user.getId(), user.getUsername(), oldRole, newRole)
-                        );
+                                modifier,
+                                "USER_ROLE_UPDATE",
+                                "사용자 권한 변경",
+                                String.format("사용자 [%s](ID:%d, %s) 권한 변경: [%s] -> [%s]", user.getName(), user.getId(),
+                                        user.getUsername(), oldRole, newRole));
                     } catch (Exception auditEx) {
                         log.error("Failed to log audit for user role update", auditEx);
                     }
@@ -143,7 +143,7 @@ public class AdminController {
 
     @PostMapping("/{id}/toggle-status")
     @PreAuthorize("@perm.can('users', 'EDIT')")
-    @org.springframework.cache.annotation.CacheEvict(value = {"dashboard", "dashboard_stats"}, allEntries = true)
+    @org.springframework.cache.annotation.CacheEvict(value = { "dashboard", "dashboard_stats" }, allEntries = true)
     public ResponseEntity<?> toggleUserStatus(
             @PathVariable Long id,
             @AuthenticationPrincipal UserDetails userDetails) {
@@ -161,11 +161,11 @@ public class AdminController {
                     String modifier = (userDetails != null) ? userDetails.getUsername() : "ADMIN";
                     try {
                         auditLogService.logAction(
-                            modifier,
-                            "USER_STATUS_TOGGLE",
-                            "사용자 상태 변경",
-                            String.format("사용자 [%s](ID:%d, %s) 상태 변경: [enabled=%s]", user.getName(), user.getId(), user.getUsername(), user.isEnabled())
-                        );
+                                modifier,
+                                "USER_STATUS_TOGGLE",
+                                "사용자 상태 변경",
+                                String.format("사용자 [%s](ID:%d, %s) 상태 변경: [enabled=%s]", user.getName(), user.getId(),
+                                        user.getUsername(), user.isEnabled()));
                     } catch (Exception auditEx) {
                         log.error("Failed to log audit for user status toggle", auditEx);
                     }
@@ -202,11 +202,10 @@ public class AdminController {
                     String modifier = (userDetails != null) ? userDetails.getUsername() : "ADMIN";
                     try {
                         auditLogService.logAction(
-                            modifier,
-                            "EMAIL_VERIFY_RESEND",
-                            "이메일 인증 재발송",
-                            String.format("사용자 [%s](%s) 대상 인증 이메일 재발송", user.getName(), user.getEmail())
-                        );
+                                modifier,
+                                "EMAIL_VERIFY_RESEND",
+                                "이메일 인증 재발송",
+                                String.format("사용자 [%s](%s) 대상 인증 이메일 재발송", user.getName(), user.getEmail()));
                     } catch (Exception auditEx) {
                         log.error("Failed to log audit for email verify resend", auditEx);
                     }
@@ -233,11 +232,11 @@ public class AdminController {
                     String modifier = (userDetails != null) ? userDetails.getUsername() : "ADMIN";
                     try {
                         auditLogService.logAction(
-                            modifier,
-                            "EMAIL_VERIFY_MANUAL",
-                            "이메일 수동 인증 완료",
-                            String.format("관리자에 의해 사용자 [%s](%s) 이메일 인증 강제 완료 처리", user.getName(), user.getUsername())
-                        );
+                                modifier,
+                                "EMAIL_VERIFY_MANUAL",
+                                "이메일 수동 인증 완료",
+                                String.format("관리자에 의해 사용자 [%s](%s) 이메일 인증 강제 완료 처리", user.getName(),
+                                        user.getUsername()));
                     } catch (Exception auditEx) {
                         log.error("Failed to log audit for manual email verification", auditEx);
                     }
@@ -261,17 +260,23 @@ public class AdminController {
     }
 
     /**
-     * 관리자 화면: 사용자 비밀번호 직접 재설정
+     * 관리자 화면: 사용자 비밀번호 직접 재설정 / 랜덤 메일 발송 초기화
      */
     @PutMapping("/{id}/reset-password")
-    @PreAuthorize("@perm.can('users', 'EDIT')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> resetPassword(
             @PathVariable Long id,
-            @RequestBody java.util.Map<String, String> body,
+            @RequestBody(required = false) com.example.ims.dto.PasswordResetDto.AdminPasswordResetRequest body,
             @AuthenticationPrincipal UserDetails userDetails) {
         String modifier = (userDetails != null) ? userDetails.getUsername() : "ADMIN";
-        String newPassword = body != null ? body.get("newPassword") : null;
-        authService.resetUserPasswordByAdmin(id, newPassword, modifier);
-        return ResponseEntity.ok("User password reset successfully");
+        String mode = body != null ? body.mode() : "MANUAL";
+        String newPassword = body != null ? body.newPassword() : null;
+        Boolean bypassPolicy = body != null ? body.bypassPolicy() : Boolean.TRUE;
+        try {
+            String msg = authService.resetUserPasswordByAdmin(id, mode, newPassword, bypassPolicy, modifier);
+            return ResponseEntity.ok(msg);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
     }
 }

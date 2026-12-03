@@ -101,4 +101,25 @@ class BugReportFeedbackSecurityTest {
                 .andExpect(jsonPath("$.reportType", is("BUG")))
                 .andExpect(jsonPath("$.environment", is("LOCAL")));
     }
+
+    @Test
+    void unauthenticatedAndNonAdminCannotAccessOpenCount() throws Exception {
+        mockMvc.perform(get("/api/bug-reports/open-count"))
+                .andExpect(status().is4xxClientError());
+    }
+
+    @Test
+    @WithMockUser(username = "qa_user", roles = {"QUALITY"})
+    void nonAdminCannotAccessOpenCountAndBlockedScreenshotRejected() throws Exception {
+        mockMvc.perform(get("/api/bug-reports/open-count"))
+                .andExpect(status().isForbidden());
+
+        MockMultipartFile svgFile = new MockMultipartFile(
+                "file", "xss.svg", "image/svg+xml", "<svg></svg>".getBytes()
+        );
+        mockMvc.perform(multipart("/api/bug-reports/feedback")
+                        .file(svgFile)
+                        .param("description", "SVG 차단 테스트"))
+                .andExpect(status().isBadRequest());
+    }
 }

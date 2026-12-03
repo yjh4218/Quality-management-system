@@ -11,6 +11,7 @@ import GridColorLegendPopover from './components/common/GridColorLegendPopover';
 import GridConditionalFormattingModal from './components/common/GridConditionalFormattingModal';
 import useGridTabRecovery from './hooks/useGridTabRecovery';
 import useGridStatePersistence from './hooks/useGridStatePersistence';
+import useIsMobile from './hooks/useIsMobile';
 
 const PRODUCT_LEGENDS = [
     { label: '필수 정보 미기입 품목', color: '#b91c1c', bg: '#fff4f4', icon: '⚠️', scope: '행 전체', desc: '브랜드/제조사/재활용등급 등 필수 품질 규격 미기입 품목 (연빨강 배경 경고)' },
@@ -35,6 +36,8 @@ const PRODUCT_FORMATTABLE_COLUMNS = [
 const ProductListPage = ({ user, navigationData, onNavigated, isActive = true }) => {
     const defaultPageSize = 20;
     const { canView, canEdit: canEditProduct, hasPerm, isAdmin } = usePermissions(user);
+    const isMobile = useIsMobile();
+    const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
     const gridRef = useRef(null);
     useGridTabRecovery(gridRef, isActive);
     const { saveColumnState } = useGridStatePersistence(gridRef, 'qms_grid_col_state_products');
@@ -420,14 +423,13 @@ const ProductListPage = ({ user, navigationData, onNavigated, isActive = true })
     };
 
     // Responsive height for mobile/desktop
-    const isMobile = window.innerWidth <= 768;
     const containerStyle = {
-        padding: '15px',
+        padding: isMobile ? '8px' : '15px',
         display: 'flex',
         flexDirection: 'column',
-        height: '100%',
+        height: isMobile ? 'auto' : '100%',
         minHeight: isMobile ? '700px' : 'auto', /* Ensure enough space for filter + grid */
-        overflow: 'hidden'
+        overflow: isMobile ? 'visible' : 'hidden'
     };
 
     /** 
@@ -563,11 +565,24 @@ const ProductListPage = ({ user, navigationData, onNavigated, isActive = true })
                 </div>
             </div>
 
+            {/* 모바일 검색 필터 접기/펼치기 버튼 */}
+            {isMobile && (
+                <button
+                    type="button"
+                    className="mobile-filter-toggle-btn"
+                    onClick={() => setMobileFilterOpen(prev => !prev)}
+                >
+                    <span>🔍 검색 필터 {mobileFilterOpen ? '접기' : '펼치기'}</span>
+                    <span>{mobileFilterOpen ? '▲' : '▼'}</span>
+                </button>
+            )}
+
             {/* 검색 필터 그리드 */}
+            {(!isMobile || mobileFilterOpen) && (
             <div className="card qms-filter-card">
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '15px', alignItems: 'flex-end' }}>
                     {/* 1. 등록 기간 (날짜 + ⚡빠른선택) */}
-                    <div style={{ gridColumn: 'span 2', minWidth: '420px' }}>
+                    <div style={{ gridColumn: isMobile ? 'span 1' : 'span 2', minWidth: 'min(420px, 100%)' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
                             <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'flex', alignItems: 'center', gap: '4px', margin: 0 }}>🗓️ 등록 기간</label>
                             {renderPresetButtons()}
@@ -759,6 +774,7 @@ const ProductListPage = ({ user, navigationData, onNavigated, isActive = true })
                     )}
                 </div>
             </div>
+            )}
 
             <div className="ag-theme-alpine" style={{ flex: 1, width: '100%', minHeight: 0 }}>
                 <AgGridReact theme="legacy"

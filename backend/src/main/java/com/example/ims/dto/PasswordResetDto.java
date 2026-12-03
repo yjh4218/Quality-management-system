@@ -50,5 +50,11 @@ public class PasswordResetDto {
             @Size(min = 8, max = 64, message = "비밀번호는 8자 이상 64자 이하이어야 합니다.")
             String newPassword
     ) {}
+
+    public record AdminPasswordResetRequest(
+            String mode, // MANUAL or RANDOM_EMAIL
+            String newPassword,
+            Boolean bypassPolicy
+    ) {}
 }
 

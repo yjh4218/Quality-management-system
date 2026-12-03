@@ -62,7 +62,7 @@ export const getBaseURL = () => {
     if (import.meta.env.VITE_API_BASE_URL) {
         return import.meta.env.VITE_API_BASE_URL;
     }
-    
+
     // 2. 로컬 개발 환경인 경우 백엔드 포트 기본값 사용
     if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
         return "http://localhost:8080";
@@ -221,7 +221,7 @@ export const downloadBlob = async (response, defaultFileName, customMimeType = n
 
     // 4. Windows 및 OS 파일 시스템 금지 문자 정제 (\ / : * ? " < > | 및 줄바꿈)
     fileName = fileName.replace(/[\/\\:*?"<>|\r\n]/g, '_').trim();
-    
+
     // 확장자 누락 방지
     if (!fileName.includes('.')) {
         if (determinedType.includes('sheet') || (defaultFileName && defaultFileName.toLowerCase().endsWith('.xlsx'))) {
@@ -356,11 +356,11 @@ api.interceptors.request.use(
         const isLoginEndpoint = config.url && config.url.includes('/auth/login');
 
         // 순수 JSON 객체/배열에 대해서만 text/plain 우회 적용 (URLSearchParams 및 폼 로그인은 기존 포맷 보존)
-        if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(upperMethod) && 
-            config.data && 
-            typeof config.data === 'object' && 
-            !isFormData && 
-            !isUrlSearchParams && 
+        if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(upperMethod) &&
+            config.data &&
+            typeof config.data === 'object' &&
+            !isFormData &&
+            !isUrlSearchParams &&
             !isLoginEndpoint) {
             config.headers['Content-Type'] = 'text/plain;charset=UTF-8';
         }
@@ -382,11 +382,11 @@ const logPerformanceMetrics = (config, response, isError = false) => {
         const serverDurationHeader = headers['x-response-time-millis'] || headers['X-Response-Time-Millis'];
         const serverDurationMs = serverDurationHeader ? parseInt(serverDurationHeader, 10) : null;
         const networkDurationMs = serverDurationMs !== null ? Math.max(0, totalDurationMs - serverDurationMs) : null;
-        
+
         const method = (config.method || 'GET').toUpperCase();
         const url = config.url || '';
-        const breakdown = serverDurationMs !== null 
-            ? ` (서버: ${serverDurationMs}ms / 네트워크: ${networkDurationMs}ms)` 
+        const breakdown = serverDurationMs !== null
+            ? ` (서버: ${serverDurationMs}ms / 네트워크: ${networkDurationMs}ms)`
             : '';
 
         const isSilentAuth = config.silentAuthCheck === true || (config.url && config.url.includes('/auth/me'));
@@ -504,7 +504,7 @@ api.interceptors.response.use(
                     try { text = JSON.stringify(data); } catch (e) { return 'FormData/Binary'; }
                 }
                 return text.replace(/(["']?(?:password|passwd|secret|token|cookie|set-cookie|accessToken|refreshToken|credential|authorization|authCode)["']?\s*[:=]\s*["']?)([^"'&\s,}]+)(["']?)/gi, '$1***MASKED***$3')
-                           .substring(0, 2000);
+                    .substring(0, 2000);
             };
 
             if (!skipBugReport && !isCoolingDown) {
@@ -685,13 +685,13 @@ const getTtlForUrl = (url) => {
 
 api.get = (url, config = {}) => {
     const isBlob = config.responseType === 'blob';
-    const skipCache = config.skipCache || 
-                      isBlob || 
-                      (url.startsWith('/api/auth/') && !url.startsWith('/api/auth/me')) || 
-                      url.includes('/logs') || 
-                      url.includes('/bug-reports') ||
-                      url.includes('/stream') ||
-                      url.includes('/notifications/stream');
+    const skipCache = config.skipCache ||
+        isBlob ||
+        (url.startsWith('/api/auth/') && !url.startsWith('/api/auth/me')) ||
+        url.includes('/logs') ||
+        url.includes('/bug-reports') ||
+        url.includes('/stream') ||
+        url.includes('/notifications/stream');
 
     const key = `${url}_${JSON.stringify(config.params || {})}`;
 
@@ -745,11 +745,11 @@ api.get = (url, config = {}) => {
 };
 
 // Dashboard
-export const getDashboard = () => 
-  api.get('/api/dashboard').then(res => res.data);
+export const getDashboard = () =>
+    api.get('/api/dashboard').then(res => res.data);
 
-export const getDashboardStats = () => 
-  api.get('/api/dashboard/stats').then(res => res.data);
+export const getDashboardStats = () =>
+    api.get('/api/dashboard/stats').then(res => res.data);
 
 // Auth
 export const logout = () => {
@@ -778,11 +778,11 @@ export const verifyPasswordResetCode = (username, code) => api.post('/api/auth/p
 export const confirmPasswordReset = (username, resetToken, newPassword) => api.post('/api/auth/password-reset/confirm', { username, resetToken, newPassword });
 
 // System Settings
-export const getSystemSettings = (forceRefresh = false) => 
+export const getSystemSettings = (forceRefresh = false) =>
     api.get('/api/system-settings', { skipCache: forceRefresh }).then(res => res.data);
-export const saveSystemSettings = (settings) => 
+export const saveSystemSettings = (settings) =>
     api.post('/api/system-settings', settings).then(res => res.data);
-export const testSendEmail = (targetEmail) => 
+export const testSendEmail = (targetEmail) =>
     api.post('/api/system-settings/test-email', { targetEmail });
 
 // Admin APIs
@@ -796,7 +796,7 @@ export const getUsers = (params = {}) => {
 };
 
 // Role Management APIs
-export const getRoles = (forceRefresh = false) => 
+export const getRoles = (forceRefresh = false) =>
     api.get('/api/admin/roles', { skipCache: forceRefresh });
 export const createRole = (data) => api.post('/api/admin/roles', data);
 export const updateRole = (id, data) => api.put(`/api/admin/roles/${id}`, data);
@@ -810,7 +810,12 @@ export const adminResendVerification = (id) => api.post(`/api/admin/users/${id}/
 export const adminVerifyEmailManual = (id) => api.post(`/api/admin/users/${id}/verify-email-manual`);
 export const resendVerificationEmail = (username) => api.post('/api/auth/resend-verification', { username });
 export const unlockUser = (id) => api.put(`/api/auth/unlock/${id}`, {});
-export const resetUserPassword = (id, newPassword) => api.put(`/api/auth/reset-password/${id}`, { newPassword });
+export const resetUserPassword = (id, payloadOrPassword) => {
+    const body = typeof payloadOrPassword === 'string'
+        ? { mode: 'MANUAL', newPassword: payloadOrPassword, bypassPolicy: true }
+        : payloadOrPassword;
+    return api.put(`/api/auth/reset-password/${id}`, body);
+};
 
 // Quality & WMS
 export const getInboundData = (params = {}) => {
@@ -898,7 +903,7 @@ export const clearMasterDataCache = () => {
 };
 
 // Manufacturer APIs
-export const getManufacturers = (forceRefresh = false) => 
+export const getManufacturers = (forceRefresh = false) =>
     api.get('/api/manufacturers', { skipCache: forceRefresh });
 export const createManufacturer = (m) => api.post('/api/manufacturers', m);
 export const updateManufacturer = (id, m) => api.put(`/api/manufacturers/${id}`, m);
@@ -909,7 +914,7 @@ export const getCompanyDepartmentsAndEmails = (companyName) => api.get('/api/man
 export const getManufacturerScorecard = (id) => api.get(`/api/manufacturers/${id}/scorecard`);
 
 // Brand APIs
-export const getBrands = (forceRefresh = false) => 
+export const getBrands = (forceRefresh = false) =>
     api.get('/api/brands', { skipCache: forceRefresh });
 export const createBrand = (brand) => api.post('/api/brands', brand);
 export const updateBrand = (id, brand) => api.put(`/api/brands/${id}`, brand);
@@ -983,26 +988,26 @@ export const saveFullPackagingSpec = (dto) => api.post('/api/packaging-specs/sav
 export const getProductInfoByItemCode = (itemCode) => api.get(`/api/packaging-specs/product-info/${itemCode}`);
 export const createPackagingSpec = (productId) => api.post(`/api/packaging-specs/product/${productId}`);
 export const savePackagingSpec = (spec) => api.post('/api/packaging-specs', spec); // This might be used for updates
-export const copyMasterPackagingSpec = (productId, masterProductId) => 
+export const copyMasterPackagingSpec = (productId, masterProductId) =>
     api.post(`/api/packaging-specs/copy-master?productId=${productId}&masterProductId=${masterProductId}`);
-export const downloadPackagingSpecExcel = (productId) => api.get(`/api/packaging-specs/export-excel/${productId}`, { 
+export const downloadPackagingSpecExcel = (productId) => api.get(`/api/packaging-specs/export-excel/${productId}`, {
     responseType: 'blob',
     headers: {
         'Accept': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/octet-stream'
     }
 });
-export const downloadPackagingSpecPdf = (productId) => api.get(`/api/packaging-specs/export-pdf/${productId}`, { 
+export const downloadPackagingSpecPdf = (productId) => api.get(`/api/packaging-specs/export-pdf/${productId}`, {
     responseType: 'blob',
     headers: {
         'Accept': 'application/pdf, application/octet-stream'
     }
 });
 export const getPackagingMethodImages = (specId) => api.get(`/api/packaging-specs/${specId}/method-images`);
-export const copyPackagingMethodImagesFromProduct = (targetSpecId, sourceItemCode) => 
+export const copyPackagingMethodImagesFromProduct = (targetSpecId, sourceItemCode) =>
     api.post(`/api/packaging-specs/${targetSpecId}/method-images/copy-from-product/${encodeURIComponent(sourceItemCode)}`);
-export const aggregateBomByComponents = (components) => 
+export const aggregateBomByComponents = (components) =>
     api.post('/api/packaging-specs/components/aggregate-bom', components);
-export const uploadPackagingSpec3DSnapshot = (specId, mode, imageBase64, viewConfig = null) => 
+export const uploadPackagingSpec3DSnapshot = (specId, mode, imageBase64, viewConfig = null) =>
     api.post(`/api/packaging-specs/${specId}/3d-snapshot`, { mode, imageBase64, viewConfig });
 export const uploadPackagingSpecLabelImage = (specId, labelType, file) => {
     const formData = new FormData();
@@ -1025,16 +1030,16 @@ export const getProductBomSummaries = (params = {}) => {
 
 
 // Production Audit (Photo Audit) APIs
-export const getProductionAudits = (manufacturerName) => 
+export const getProductionAudits = (manufacturerName) =>
     api.get(`/api/production-audits${manufacturerName ? `?manufacturerName=${encodeURIComponent(manufacturerName)}` : ''}`);
-export const getPendingProductionAudits = (manufacturerName) => 
+export const getPendingProductionAudits = (manufacturerName) =>
     api.get(`/api/production-audits/pending${manufacturerName ? `?manufacturerName=${encodeURIComponent(manufacturerName)}` : ''}`);
 export const getProductionAuditPackagingContext = (itemCode) =>
     api.get(`/api/production-audits/packaging-context/${encodeURIComponent(itemCode)}`, { skipToast: true });
 export const createProductionAudit = (data) => api.post(`/api/production-audits`, data);
 export const updateProductionAudit = (id, data) => api.put(`/api/production-audits/${id}`, data);
 export const deleteProductionAudit = (id) => api.delete(`/api/production-audits/${id}`);
-export const toggleProductDisclosure = (itemCode, isDisclosed) => 
+export const toggleProductDisclosure = (itemCode, isDisclosed) =>
     api.patch(`/api/production-audits/pending/${encodeURIComponent(itemCode)}/disclosure`, { isDisclosed });
 export const getProductionAuditHistory = (id) => api.get(`/api/production-audits/${id}/history`);
 export const getProductionAuditEmailPreview = (id) => api.get(`/api/production-audits/${id}/email-preview`);
@@ -1050,7 +1055,7 @@ export const exportAuditsExcel = (params) => {
 // Master Data APIs (Feature 2, 11)
 export const getMasterTemplates = () => api.get('/api/admin/master-data/templates', { skipToast: true }).catch(() => ({ data: [] }));
 export const saveMasterTemplate = (template) => api.post('/api/admin/master-data/templates', template);
-export const getMasterMaterials = (forceRefresh = false) => 
+export const getMasterMaterials = (forceRefresh = false) =>
     api.get('/api/admin/master-data/materials', { skipCache: forceRefresh, skipToast: true }).catch(() => ({ data: [] }));
 export const getMasterMaterialsSearch = (params = {}) => {
     const queryParams = new URLSearchParams();
@@ -1068,9 +1073,9 @@ export const getMasterStickers = () => api.get('/api/admin/master-data/stickers'
 export const saveMasterSticker = (sticker) => api.post('/api/admin/master-data/stickers', sticker);
 
 // --- Sales Channels (Distribution Channel Management) ---
-export const getSalesChannels = (forceRefresh = false) => 
+export const getSalesChannels = (forceRefresh = false) =>
     api.get('/api/admin/master-data/sales-channels', { skipCache: forceRefresh, skipToast: true }).catch(() => ({ data: [] }));
-export const getActiveSalesChannels = (forceRefresh = false) => 
+export const getActiveSalesChannels = (forceRefresh = false) =>
     api.get('/api/admin/master-data/sales-channels/active', { skipCache: forceRefresh, skipToast: true }).catch(() => ({ data: [] }));
 export const saveSalesChannel = (channel) => api.post('/api/admin/master-data/sales-channels', channel);
 export const toggleSalesChannel = (id) => api.post(`/api/admin/master-data/sales-channels/${id}/toggle`);
@@ -1089,7 +1094,7 @@ export const uploadMasterFile = async (file, prefix = 'MASTER') => {
 };
 
 // BOM Category APIs (New - Relocated to stable MasterDataController)
-export const getActiveBomCategories = (forceRefresh = false) => 
+export const getActiveBomCategories = (forceRefresh = false) =>
     api.get('/api/admin/master-data/bom-categories/active', { skipCache: forceRefresh });
 export const getAllBomCategories = () => api.get('/api/admin/master-data/bom-categories/all');
 export const saveBomCategory = (category) => api.post('/api/admin/master-data/bom-categories', category);
@@ -1111,7 +1116,7 @@ export const rollbackAuditLog = (logId) => api.post(`/api/admin/logs/${logId}/re
 export const updateProfile = (profileData) => api.put('/api/auth/profile', profileData);
 
 // Page View Logging (비인증 경량 로깅: withCredentials: false로 Preflight CORS 원천 방지)
-export const logPageView = (data) => bugReportAxios.post('/api/logs/access/page-move', data).catch(() => {});
+export const logPageView = (data) => bugReportAxios.post('/api/logs/access/page-move', data).catch(() => { });
 
 // User Access Logs
 export const getAccessLogs = () => api.get('/api/logs/access').then(res => res.data);
@@ -1214,10 +1219,10 @@ export const getClaimDashboard = (params = {}, config = {}) => {
     if (params.itemCode) queryParams.append('itemCode', params.itemCode);
     if (params.productName) queryParams.append('productName', params.productName);
     if (params.manufacturer) queryParams.append('manufacturer', params.manufacturer);
-    
+
     const qStr = queryParams.toString();
     if (qStr) url += '?' + qStr;
-    
+
     return api.get(url, config);
 };
 
@@ -1230,13 +1235,13 @@ export const uploadClaimResponse = (id, file, productName) => {
     const formData = new FormData();
     formData.append('file', file);
     if (productName) formData.append('productName', productName);
-    return api.post(`/api/claims/${id}/upload-response`, formData, { headers: { 'Content-Type': 'multipart/form-data' }});
+    return api.post(`/api/claims/${id}/upload-response`, formData, { headers: { 'Content-Type': 'multipart/form-data' } });
 };
 export const uploadClaimPhoto = async (file) => {
     const processedFile = await compressImageToWebP(file);
     const formData = new FormData();
     formData.append('file', processedFile);
-    return api.post(`/api/claims/upload-photo`, formData, { headers: { 'Content-Type': 'multipart/form-data' }});
+    return api.post(`/api/claims/upload-photo`, formData, { headers: { 'Content-Type': 'multipart/form-data' } });
 };
 export const exportClaimsExcel = (params) => {
     const queryParams = new URLSearchParams();
@@ -1354,12 +1359,12 @@ const recipientSearchCache = new Map();
 export const searchUserRecipients = async (keyword) => {
     const trimmed = (keyword || '').trim().toLowerCase();
     if (!trimmed) return [];
-    
+
     const cached = recipientSearchCache.get(trimmed);
     if (cached && (Date.now() - cached.timestamp < 300000)) { // 5분 캐시
         return cached.data;
     }
-    
+
     try {
         const res = await api.get('/api/announcements/search-recipients', {
             params: { keyword: trimmed },
@@ -1432,7 +1437,7 @@ let flushDisabledUntil = 0;
 
 export const flushPendingBugReports = async () => {
     const now = Date.now();
-    
+
     // 연속 실패 시 일정 시간(예: 3분) 동안 큐 전송 시도 자체를 비활성화하여 리소스 무한 소모 방지
     if (now < flushDisabledUntil) {
         return;
@@ -1440,11 +1445,11 @@ export const flushPendingBugReports = async () => {
 
     // 쿨다운을 60초로 늘려 빈번한 API 콜을 억제합니다.
     if (isFlushing || (now - lastFlushTime < 60000)) return;
-    
+
     try {
         const queue = JSON.parse(localStorage.getItem('qms_pending_bug_reports') || '[]');
         if (queue.length === 0) return;
-        
+
         // 큐 항목별 24시간 TTL 필터링 (너무 오래된 정보는 자동 유실 처리)
         const ONE_DAY_MS = 24 * 60 * 60 * 1000;
         const validQueue = queue.filter(report => {
@@ -1459,11 +1464,11 @@ export const flushPendingBugReports = async () => {
 
         isFlushing = true;
         lastFlushTime = now;
-        
+
         console.log(`[QMS] Flushing ${validQueue.length} pending offline bug reports...`);
         const remaining = [];
         let hasErrorThisRun = false;
-        
+
         for (const report of validQueue) {
             if (hasErrorThisRun) {
                 remaining.push(report);
@@ -1490,12 +1495,12 @@ export const flushPendingBugReports = async () => {
                 consecutiveFailures++;
             }
         }
-        
+
         if (remaining.length > 0) {
             // 최대 50건까지 FIFO 유지
             const trimmedQueue = remaining.slice(-50);
             localStorage.setItem('qms_pending_bug_reports', JSON.stringify(trimmedQueue));
-            
+
             // 5회 이상 연속 실패 시 2분 쿨다운
             if (consecutiveFailures >= 5) {
                 console.warn("[QMS] Bug reports keep failing. Disabling queue flush for 2 minutes.");
@@ -1548,38 +1553,38 @@ export const getSpaceRatioLogs = (page = 0, size = 20) => {
 // ════════════════════════════════════════════════════════════════
 
 // 1. 부서 및 부서 역할 관리 API
-export const fetchActiveDepartments = (companyName) => 
+export const fetchActiveDepartments = (companyName) =>
     api.get('/api/departments', { params: { companyName }, skipToast: true });
 
-export const fetchCompanyUsersForApproval = (keyword, companyName) => 
+export const fetchCompanyUsersForApproval = (keyword, companyName) =>
     api.get('/api/departments/users', { params: { keyword, companyName }, skipToast: true });
 
-export const fetchAdminDepartments = (companyName, activeOnly = false) => 
+export const fetchAdminDepartments = (companyName, activeOnly = false) =>
     api.get('/api/admin/departments', { params: { companyName, activeOnly } });
 
-export const fetchAdminDepartment = (id) => 
+export const fetchAdminDepartment = (id) =>
     api.get(`/api/admin/departments/${id}`);
 
-export const saveDepartment = (data) => 
+export const saveDepartment = (data) =>
     data.id ? api.put(`/api/admin/departments/${data.id}`, data) : api.post('/api/admin/departments', data);
 
-export const deleteDepartment = (id) => 
+export const deleteDepartment = (id) =>
     api.delete(`/api/admin/departments/${id}`);
 
-export const assignDepartmentRole = (deptId, data) => 
+export const assignDepartmentRole = (deptId, data) =>
     api.post(`/api/admin/departments/${deptId}/roles`, data);
 
-export const removeDepartmentRole = (deptId, roleCode) => 
+export const removeDepartmentRole = (deptId, roleCode) =>
     api.delete(`/api/admin/departments/${deptId}/roles/${roleCode}`);
 
-export const fetchDepartmentRoleHistory = (deptId) => 
+export const fetchDepartmentRoleHistory = (deptId) =>
     api.get(`/api/admin/departments/${deptId}/roles`);
 
-export const initBatchDepartments = (companyName) => 
+export const initBatchDepartments = (companyName) =>
     api.post('/api/admin/departments/batch-init', null, { params: companyName ? { companyName } : {} });
 
 // 2. 결재 문서유형 & 템플릿 & 알림규칙 관리 API
-export const fetchApprovalDocTypes = (activeOnly = false) => 
+export const fetchApprovalDocTypes = (activeOnly = false) =>
     api.get(activeOnly ? '/api/approval-doc-types' : '/api/admin/approval-doc-types');
 
 export const saveApprovalDocType = (data) => {
@@ -1588,99 +1593,99 @@ export const saveApprovalDocType = (data) => {
     return data.id ? api.put(`/api/admin/approval-doc-types/${data.id}`, data) : api.post('/api/admin/approval-doc-types', data);
 };
 
-export const fetchApprovalTemplate = (docTypeCode) => 
+export const fetchApprovalTemplate = (docTypeCode) =>
     api.get(`/api/approval-templates/${docTypeCode}`);
 
-export const fetchAdminApprovalTemplateByDocTypeId = (docTypeId) => 
+export const fetchAdminApprovalTemplateByDocTypeId = (docTypeId) =>
     api.get(`/api/admin/approval-templates/${docTypeId}`);
 
-export const fetchApprovalTemplateHistory = (docTypeId) => 
+export const fetchApprovalTemplateHistory = (docTypeId) =>
     api.get(`/api/admin/approval-templates/${docTypeId}/history`);
 
-export const saveApprovalTemplate = (data) => 
+export const saveApprovalTemplate = (data) =>
     api.post('/api/admin/approval-templates', data);
 
-export const fetchNotificationRules = () => 
+export const fetchNotificationRules = () =>
     api.get('/api/admin/notification-rules');
 
-export const updateNotificationRule = (id, isActive) => 
+export const updateNotificationRule = (id, isActive) =>
     api.put(`/api/admin/notification-rules/${id}`, { isActive });
 
 // 3. 결재 상신 및 문서 처리 API
-export const submitApproval = (data) => 
+export const submitApproval = (data) =>
     api.post('/api/approvals', data);
 
-export const fetchApprovalInbox = (tab = 'PENDING', page = 0, size = 20) => 
+export const fetchApprovalInbox = (tab = 'PENDING', page = 0, size = 20) =>
     api.get('/api/approvals', { params: { tab, page, size } });
 
-export const fetchApprovalDocumentDetail = (id) => 
+export const fetchApprovalDocumentDetail = (id) =>
     api.get(`/api/approvals/${id}`);
 
-export const approveApprovalDocument = (id, comment) => 
+export const approveApprovalDocument = (id, comment) =>
     api.post(`/api/approvals/${id}/approve`, { comment });
 
-export const rejectApprovalDocument = (id, comment) => 
+export const rejectApprovalDocument = (id, comment) =>
     api.post(`/api/approvals/${id}/reject`, { comment });
 
-export const recallApprovalDocument = (id) => 
+export const recallApprovalDocument = (id) =>
     api.post(`/api/approvals/${id}/recall`);
 
-export const resubmitApprovalDocument = (id, data) => 
+export const resubmitApprovalDocument = (id, data) =>
     api.post(`/api/approvals/${id}/resubmit`, data);
 
-export const addAdhocApprover = (id, userId, stepType = 'APPROVAL') => 
+export const addAdhocApprover = (id, userId, stepType = 'APPROVAL') =>
     api.post(`/api/approvals/${id}/adhoc-approver`, { userId, stepType });
 
-export const fetchApprovalStatusBySource = (docTypeCode, sourceRecordId) => 
+export const fetchApprovalStatusBySource = (docTypeCode, sourceRecordId) =>
     api.get('/api/approvals/status-by-source', { params: { docTypeCode, sourceRecordId }, skipToast: true });
 
-export const markApprovalDocumentAsRead = (id) => 
+export const markApprovalDocumentAsRead = (id) =>
     api.post(`/api/approvals/${id}/read`, null, { skipToast: true });
 
-export const markApprovalDocumentsAsReadBatch = (documentIds) => 
+export const markApprovalDocumentsAsReadBatch = (documentIds) =>
     api.post('/api/approvals/read-batch', { documentIds }, { skipToast: true });
 
-export const markAllApprovalDocumentsAsRead = (boxType) => 
+export const markAllApprovalDocumentsAsRead = (boxType) =>
     api.post('/api/approvals/read-all', null, { params: { boxType }, skipToast: true });
 
-export const fetchApprovalUnreadCounts = () => 
+export const fetchApprovalUnreadCounts = () =>
     api.get('/api/approvals/unread-counts', { skipToast: true });
 
 // [동적 화면 빌더 API]
-export const fetchDynamicScreens = (config = {}) => 
+export const fetchDynamicScreens = (config = {}) =>
     api.get('/api/dynamic/screens', { skipToast: true, silentAuthCheck: true, ...config });
 
-export const createDynamicScreen = (data) => 
+export const createDynamicScreen = (data) =>
     api.post('/api/dynamic/screens', data);
 
-export const updateDynamicScreen = (id, data) => 
+export const updateDynamicScreen = (id, data) =>
     api.put(`/api/dynamic/screens/${id}`, data);
 
-export const fetchDynamicSearchCatalogs = () => 
+export const fetchDynamicSearchCatalogs = () =>
     api.get('/api/dynamic/screens/catalogs');
 
-export const fetchDynamicMasterDataSources = () => 
+export const fetchDynamicMasterDataSources = () =>
     api.get('/api/dynamic/screens/data-sources');
 
-export const fetchDynamicMenusTree = (config = {}) => 
+export const fetchDynamicMenusTree = (config = {}) =>
     api.get('/api/dynamic/menus/tree', { skipToast: true, silentAuthCheck: true, ...config });
 
-export const createDynamicMenu = (data) => 
+export const createDynamicMenu = (data) =>
     api.post('/api/dynamic/menus', data);
 
-export const updateDynamicMenu = (id, data) => 
+export const updateDynamicMenu = (id, data) =>
     api.put(`/api/dynamic/menus/${id}`, data);
 
-export const deleteDynamicMenu = (id) => 
+export const deleteDynamicMenu = (id) =>
     api.delete(`/api/dynamic/menus/${id}`);
 
-export const fetchScreenMenuMappings = () => 
+export const fetchScreenMenuMappings = () =>
     api.get('/api/dynamic/menus/screens');
 
-export const linkScreenToMenu = (screenId, data) => 
+export const linkScreenToMenu = (screenId, data) =>
     api.put(`/api/dynamic/menus/screens/${screenId}/link`, data);
 
-export const batchReorderDynamicMenus = (items) => 
+export const batchReorderDynamicMenus = (items) =>
     api.put('/api/dynamic/menus/batch-reorder', items);
 
 // [의료기기 품목 마스터 API - Step 06 & ISO 13485]

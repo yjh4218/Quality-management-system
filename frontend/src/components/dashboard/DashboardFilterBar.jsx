@@ -6,18 +6,21 @@ import React from 'react';
  */
 const DashboardFilterBar = ({ fields = [], onSearch, onReset, children }) => {
     return (
-        <div style={{
-            display: 'flex',
-            alignItems: 'flex-end',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: '20px',
-            padding: '24px 28px',
-            backgroundColor: '#ffffff', // 밝은 배경 복원
-            borderRadius: '20px',
-            border: '1px solid #e2e8f0', // 밝은 보더 복원
-            boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.03)'
-        }}>
+        <div
+            className="dashboard-filter-bar"
+            style={{
+                display: 'flex',
+                alignItems: 'flex-end',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '20px',
+                padding: '24px 28px',
+                backgroundColor: '#ffffff', // 밝은 배경 복원
+                borderRadius: '20px',
+                border: '1px solid #e2e8f0', // 밝은 보더 복원
+                boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.03)'
+            }}
+        >
             {/* 필터 입력 필드 영역 */}
             <div style={{
                 display: 'flex',

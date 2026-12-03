@@ -18,15 +18,18 @@ const AnalyticsDashboardShell = ({
     onNavigate
 }) => {
     return (
-        <div style={{
-            padding: '28px 36px',
-            backgroundColor: '#f1f5f9', // 밝은 테마 배경색
-            color: '#1e293b',
-            minHeight: '100vh',
-            width: '100%',
-            boxSizing: 'border-box',
-            fontFamily: 'system-ui, -apple-system, sans-serif'
-        }}>
+        <div
+            className="analytics-dashboard-shell"
+            style={{
+                padding: '28px 36px',
+                backgroundColor: '#f1f5f9', // 밝은 테마 배경색
+                color: '#1e293b',
+                minHeight: '100vh',
+                width: '100%',
+                boxSizing: 'border-box',
+                fontFamily: 'system-ui, -apple-system, sans-serif'
+            }}
+        >
             {/* 상단 헤더 영역 */}
             <header style={{
                 display: 'flex',

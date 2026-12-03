@@ -17,6 +17,7 @@ import ProductSearchPopup from '../ProductSearchPopup';
 import * as api from '../api';
 import useDateRangePreset from '../hooks/useDateRangePreset';
 import GridColorLegendPopover from './common/GridColorLegendPopover';
+import useIsMobile from '../hooks/useIsMobile';
 
 
 const QualitySearchFilter = ({
@@ -41,6 +42,8 @@ const QualitySearchFilter = ({
     legends = []
 }) => {
     const [showSearchPopup, setShowSearchPopup] = React.useState(false);
+    const isMobile = useIsMobile();
+    const [mobileFilterOpen, setMobileFilterOpen] = React.useState(false);
 
     const { renderPresetButtons } = useDateRangePreset(
         (start) => setSearchParams(prev => ({ ...prev, startDate: start })),
@@ -214,11 +217,24 @@ const QualitySearchFilter = ({
                 </div>
             </div>
 
+            {/* 모바일 검색 필터 접기/펼치기 버튼 */}
+            {isMobile && (
+                <button
+                    type="button"
+                    className="mobile-filter-toggle-btn"
+                    onClick={() => setMobileFilterOpen(prev => !prev)}
+                >
+                    <span>🔍 검색 필터 {mobileFilterOpen ? '접기' : '펼치기'}</span>
+                    <span>{mobileFilterOpen ? '▲' : '▼'}</span>
+                </button>
+            )}
+
             {/* 검색 필터 그리드 (제품코드 마스터 표준 규격) */}
+            {(!isMobile || mobileFilterOpen) && (
             <div className="card" style={{ marginBottom: '20px', padding: '20px', background: 'white', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '20px', alignItems: 'flex-end' }}>
                     {/* 1. 입고 기간 (날짜 + ⚡빠른선택) */}
-                    <div style={{ gridColumn: 'span 2', minWidth: '420px' }}>
+                    <div style={{ gridColumn: isMobile ? 'span 1' : 'span 2', minWidth: 'min(420px, 100%)' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
                             <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'flex', alignItems: 'center', gap: '4px', margin: 0 }}>🗓️ 입고 기간</label>
                             {renderPresetButtons()}
@@ -332,6 +348,7 @@ const QualitySearchFilter = ({
                     </div>
                 </div>
             </div>
+            )}
 
             {showSearchPopup && (
                 <ProductSearchPopup 

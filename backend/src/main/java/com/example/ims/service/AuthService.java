@@ -30,6 +30,17 @@ public class AuthService {
     private final EmailService emailService;
     private final NotificationService notificationService;
     private final AuditLogService auditLogService;
+    private final org.springframework.beans.factory.ObjectProvider<EmailSender> emailSenderProvider;
+
+    @org.springframework.beans.factory.annotation.Value("${app.security.temp-password-length:12}")
+    private int tempPasswordLength = 12;
+
+    private static final java.security.SecureRandom SECURE_RANDOM = new java.security.SecureRandom();
+    private static final String TEMP_PW_UPPER = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+    private static final String TEMP_PW_LOWER = "abcdefghjkmnpqrstuvwxyz";
+    private static final String TEMP_PW_DIGITS = "23456789";
+    private static final String TEMP_PW_SPECIAL = "!@#$%^&*";
+    private static final String TEMP_PW_ALL = TEMP_PW_UPPER + TEMP_PW_LOWER + TEMP_PW_DIGITS + TEMP_PW_SPECIAL;
 
     /**
      * 신규 사용자 가입 신청을 처리합니다.
@@ -40,7 +51,7 @@ public class AuthService {
         if (userRepository.findByUsername(dto.username()).isPresent()) {
             throw new IllegalArgumentException("이미 존재하는 아이디입니다.");
         }
-        if (dto.email() != null && !dto.email().isBlank() && 
+        if (dto.email() != null && !dto.email().isBlank() &&
                 userRepository.findByEmail(dto.email().trim()).isPresent()) {
             throw new IllegalArgumentException("이미 사용 중인 이메일 주소입니다.");
         }
@@ -83,8 +94,7 @@ public class AuthService {
                     "USER_REGISTER",
                     "신규 회원가입 신청",
                     String.format("신규 사용자 가입 신청 [ID: %s, 이메일: %s, 소속: %s, 초기부여권한: %s]",
-                            savedUser.getUsername(), savedUser.getEmail(), savedUser.getCompanyName(), initialRole)
-            );
+                            savedUser.getUsername(), savedUser.getEmail(), savedUser.getCompanyName(), initialRole));
         } catch (Exception e) {
             log.warn("감사 로그 적재 실패 (회원가입): {}", e.getMessage());
         }
@@ -92,7 +102,8 @@ public class AuthService {
 
         try {
             // 이메일 인증 링크 발송
-            emailService.sendVerificationEmail(newUser.getEmail(), newUser.getVerificationToken(), baseUrl + "/api/auth");
+            emailService.sendVerificationEmail(newUser.getEmail(), newUser.getVerificationToken(),
+                    baseUrl + "/api/auth");
         } catch (Exception e) {
             log.error("Failed to send verification email for {}: {}", newUser.getUsername(), e.getMessage());
         }
@@ -115,8 +126,7 @@ public class AuthService {
                     savedUser.getUsername(),
                     "EMAIL_VERIFIED",
                     "이메일 인증 완료",
-                    String.format("사용자 이메일 인증 완료 [ID: %s, 이메일: %s]", savedUser.getUsername(), savedUser.getEmail())
-            );
+                    String.format("사용자 이메일 인증 완료 [ID: %s, 이메일: %s]", savedUser.getUsername(), savedUser.getEmail()));
         } catch (Exception e) {
             log.warn("감사 로그 적재 실패 (이메일 인증): {}", e.getMessage());
         }
@@ -124,18 +134,19 @@ public class AuthService {
         // 이메일 인증 완료 후 관리자 승인 대기 알림 발송
         try {
             notificationService.createNotification(
-                "신규 회원가입 승인 대기",
-                String.format("사용자 %s(%s, %s)님이 가입 신청을 완료했습니다. 승인이 필요합니다.", 
-                    savedUser.getName(), savedUser.getUsername(), 
-                    savedUser.getCompanyName() != null ? savedUser.getCompanyName() : "소속 없음"),
-                "USER_APPROVAL",
-                null, // targetUsername
-                "ROLE_ADMIN", // targetRole
-                null, // targetCompanyName
-                "/user-management" // linkUrl (사용자 관리 딥링크)
+                    "신규 회원가입 승인 대기",
+                    String.format("사용자 %s(%s, %s)님이 가입 신청을 완료했습니다. 승인이 필요합니다.",
+                            savedUser.getName(), savedUser.getUsername(),
+                            savedUser.getCompanyName() != null ? savedUser.getCompanyName() : "소속 없음"),
+                    "USER_APPROVAL",
+                    null, // targetUsername
+                    "ROLE_ADMIN", // targetRole
+                    null, // targetCompanyName
+                    "/user-management" // linkUrl (사용자 관리 딥링크)
             );
         } catch (Exception e) {
-            log.error("Failed to create user approval notification for {}: {}", savedUser.getUsername(), e.getMessage());
+            log.error("Failed to create user approval notification for {}: {}", savedUser.getUsername(),
+                    e.getMessage());
         }
     }
 
@@ -188,8 +199,7 @@ public class AuthService {
                             username,
                             "TEMP_PASSWORD_ISSUED",
                             "임시 비밀번호 발급",
-                            String.format("임시 비밀번호 발급 처리 [ID: %s, 이메일: %s]", username, email)
-                    );
+                            String.format("임시 비밀번호 발급 처리 [ID: %s, 이메일: %s]", username, email));
                 } catch (Exception ex) {
                     log.warn("감사 로그 적재 실패 (임시 비밀번호): {}", ex.getMessage());
                 }
@@ -218,41 +228,112 @@ public class AuthService {
                     modifier != null ? modifier : "ADMIN",
                     "USER_UNLOCK",
                     "계정 잠금 해제",
-                    String.format("사용자 [%s](ID:%d, %s) 계정 잠금 해제 및 실패 횟수 초기화", user.getName(), user.getId(), user.getUsername())
-            );
+                    String.format("사용자 [%s](ID:%d, %s) 계정 잠금 해제 및 실패 횟수 초기화", user.getName(), user.getId(),
+                            user.getUsername()));
         } catch (Exception e) {
             log.warn("감사 로그 적재 실패 (계정 잠금 해제): {}", e.getMessage());
         }
     }
 
     /**
-     * 관리자 전용: 사용자 비밀번호 직접 재설정 및 잠금 해제
+     * 관리자 전용: 사용자 비밀번호 직접 재설정 및 잠금 해제 (기존 호환 시그니처)
      */
     @Transactional
     public void resetUserPasswordByAdmin(Long userId, String newPassword, String modifier) {
-        if (newPassword == null || newPassword.isBlank()) {
-            throw new IllegalArgumentException("새 비밀번호를 입력해 주세요.");
-        }
-        validatePasswordComplexity(newPassword);
+        resetUserPasswordByAdmin(userId, "MANUAL", newPassword, true, modifier);
+    }
 
+    /**
+     * 관리자 전용: 2가지 모드(MANUAL / RANDOM_EMAIL) 비밀번호 초기화 및 잠금 해제
+     */
+    @Transactional
+    public String resetUserPasswordByAdmin(Long userId, String mode, String newPassword, Boolean bypassPolicy,
+            String modifier) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다."));
-        user.setPassword(passwordEncoder.encode(newPassword));
-        user.setLocked(false);
-        user.setFailedAttempts(0);
-        user.setPasswordResetRequired(true);
-        userRepository.save(user);
+
+        String effectiveMode = (mode != null && "RANDOM_EMAIL".equalsIgnoreCase(mode.trim())) ? "RANDOM_EMAIL"
+                : "MANUAL";
+        String rawPasswordToEncode;
+
+        if ("RANDOM_EMAIL".equals(effectiveMode)) {
+            if (user.getEmail() == null || user.getEmail().trim().isEmpty()) {
+                throw new IllegalArgumentException("사용자에 등록된 이메일이 없어 임시 비밀번호를 발송할 수 없습니다.");
+            }
+            EmailSender sender = emailSenderProvider.getIfAvailable();
+            if (sender == null) {
+                throw new IllegalStateException("메일 발송기가 설정되어 있지 않습니다.");
+            }
+            rawPasswordToEncode = generateSecureTempPassword(Math.max(8, tempPasswordLength));
+            user.setPassword(passwordEncoder.encode(rawPasswordToEncode));
+            user.setLocked(false);
+            user.setFailedAttempts(0);
+            user.setPasswordResetRequired(true);
+            userRepository.save(user);
+
+            String subject = "[QMS 품질관리시스템] 관리자 임시 비밀번호 안내";
+            String body = String.format(
+                    "<div style='font-family:sans-serif;line-height:1.6;'>"
+                            + "<h3>임시 비밀번호 안내</h3>"
+                            + "<p>안녕하세요, <strong>%s</strong>님 (%s).</p>"
+                            + "<p>관리자에 의해 비밀번호가 초기화되었습니다. 아래 임시 비밀번호로 로그인 후 비밀번호를 변경해 주세요.</p>"
+                            + "<div style='padding:12px 16px;background:#f1f5f9;border-radius:8px;font-size:16px;font-weight:bold;letter-spacing:1px;display:inline-block;'>%s</div>"
+                            + "</div>",
+                    user.getName() != null ? user.getName() : user.getUsername(),
+                    user.getUsername(),
+                    rawPasswordToEncode);
+            try {
+                sender.send(user.getEmail().trim(), subject, body);
+            } catch (Exception e) {
+                throw new IllegalStateException("임시 비밀번호 메일 발송에 실패하여 초기화가 취소되었습니다: " + e.getMessage(), e);
+            }
+        } else {
+            if (newPassword == null || newPassword.isBlank()) {
+                throw new IllegalArgumentException("새 비밀번호를 입력해 주세요.");
+            }
+            boolean shouldBypass = bypassPolicy == null || Boolean.TRUE.equals(bypassPolicy);
+            if (!shouldBypass) {
+                validatePasswordComplexity(newPassword);
+            }
+            rawPasswordToEncode = newPassword;
+            user.setPassword(passwordEncoder.encode(rawPasswordToEncode));
+            user.setLocked(false);
+            user.setFailedAttempts(0);
+            user.setPasswordResetRequired(true);
+            userRepository.save(user);
+        }
 
         try {
             auditLogService.logAction(
                     modifier != null ? modifier : "ADMIN",
                     "USER_PASSWORD_RESET_ADMIN",
-                    "관리자 비밀번호 재설정",
-                    String.format("관리자에 의해 사용자 [%s](ID:%d, %s) 비밀번호 재설정 및 잠금 해제", user.getName(), user.getId(), user.getUsername())
-            );
+                    "관리자 비밀번호 재설정 (" + effectiveMode + ")",
+                    String.format("관리자에 의해 사용자 [%s](ID:%d, %s) 비밀번호 재설정(%s) 및 잠금 해제", user.getName(), user.getId(),
+                            user.getUsername(), effectiveMode));
         } catch (Exception e) {
             log.warn("감사 로그 적재 실패 (관리자 비밀번호 재설정): {}", e.getMessage());
         }
+
+        return "RANDOM_EMAIL".equals(effectiveMode)
+                ? "임시 비밀번호를 생성하여 등록된 이메일로 발송했습니다."
+                : "비밀번호가 성공적으로 변경되었습니다.";
+    }
+
+    private String generateSecureTempPassword(int length) {
+        java.util.List<Character> chars = new java.util.ArrayList<>(length);
+        chars.add(TEMP_PW_UPPER.charAt(SECURE_RANDOM.nextInt(TEMP_PW_UPPER.length())));
+        chars.add(TEMP_PW_LOWER.charAt(SECURE_RANDOM.nextInt(TEMP_PW_LOWER.length())));
+        chars.add(TEMP_PW_DIGITS.charAt(SECURE_RANDOM.nextInt(TEMP_PW_DIGITS.length())));
+        chars.add(TEMP_PW_SPECIAL.charAt(SECURE_RANDOM.nextInt(TEMP_PW_SPECIAL.length())));
+        for (int i = 4; i < length; i++) {
+            chars.add(TEMP_PW_ALL.charAt(SECURE_RANDOM.nextInt(TEMP_PW_ALL.length())));
+        }
+        java.util.Collections.shuffle(chars, SECURE_RANDOM);
+        StringBuilder sb = new StringBuilder(length);
+        for (char c : chars) {
+            sb.append(c);
+        }
+        return sb.toString();
     }
 
     /**
@@ -269,7 +350,8 @@ public class AuthService {
                 .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다."));
 
         // 임시 비밀번호 변경이 아닐 경우 기존 비밀번호 일치 여부 확인
-        if (Boolean.FALSE.equals(user.getPasswordResetRequired()) && currentPassword != null && !currentPassword.isBlank()) {
+        if (Boolean.FALSE.equals(user.getPasswordResetRequired()) && currentPassword != null
+                && !currentPassword.isBlank()) {
             if (!passwordEncoder.matches(currentPassword, user.getPassword())) {
                 throw new IllegalArgumentException("현재 비밀번호가 일치하지 않습니다.");
             }
@@ -286,8 +368,7 @@ public class AuthService {
                     username,
                     "USER_PASSWORD_CHANGE",
                     "비밀번호 변경",
-                    String.format("사용자 [%s] 비밀번호 변경 완료", username)
-            );
+                    String.format("사용자 [%s] 비밀번호 변경 완료", username));
         } catch (Exception e) {
             log.warn("감사 로그 적재 실패 (비밀번호 변경): {}", e.getMessage());
         }

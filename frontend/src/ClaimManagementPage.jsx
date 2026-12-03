@@ -11,6 +11,7 @@ import GridColorLegendPopover from './components/common/GridColorLegendPopover';
 import GridConditionalFormattingModal from './components/common/GridConditionalFormattingModal';
 import useGridTabRecovery from './hooks/useGridTabRecovery';
 import useGridStatePersistence from './hooks/useGridStatePersistence';
+import useIsMobile from './hooks/useIsMobile';
 
 const CLAIM_LEGENDS = [
     { label: '치명 클레임 (CRITICAL)', color: '#be123c', bg: '#fff5f5', icon: '🔴', scope: '행 전체', desc: '중대 결함으로 지정된 고위험 클레임 건 (연분홍 배경 & 붉은 글자)' },
@@ -33,6 +34,8 @@ const CLAIM_FORMATTABLE_COLUMNS = [
 
 const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, isActive = true }) => {
     const { canView, isAdmin } = usePermissions(user);
+    const isMobile = useIsMobile();
+    const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
     const gridRef = useRef(null);
     useGridTabRecovery(gridRef, isActive);
     const { saveColumnState } = useGridStatePersistence(gridRef, 'qms_grid_col_state_claims');
@@ -401,12 +404,25 @@ const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, is
                 </div>
             </div>
 
+            {/* 모바일 검색 필터 접기/펼치기 버튼 */}
+            {isMobile && (
+                <button
+                    type="button"
+                    className="mobile-filter-toggle-btn"
+                    onClick={() => setMobileFilterOpen(prev => !prev)}
+                >
+                    <span>🔍 검색 필터 {mobileFilterOpen ? '접기' : '펼치기'}</span>
+                    <span>{mobileFilterOpen ? '▲' : '▼'}</span>
+                </button>
+            )}
+
             {/* 검색 필터 그리드 */}
+            {(!isMobile || mobileFilterOpen) && (
             <div className="card" style={{ marginBottom: '20px', padding: '20px', background: 'white', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '20px', alignItems: 'flex-end' }}>
                     
                     {/* 1. 기간 (날짜 + ⚡빠른선택 버튼) */}
-                    <div style={{ gridColumn: 'span 2', minWidth: '420px' }}>
+                    <div style={{ gridColumn: isMobile ? 'span 1' : 'span 2', minWidth: 'min(420px, 100%)' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
                             <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'flex', alignItems: 'center', gap: '4px', margin: 0 }}>🗓️ 발생 기간</label>
                             {renderPresetButtons()}
@@ -605,6 +621,7 @@ const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, is
                     </div>
                 </div>
             </div>
+            )}
 
             {/* Dashboard Stats are moved to ClaimDashboardPage */}
 

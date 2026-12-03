@@ -2,8 +2,10 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import * as api from './api';
 import { toast } from 'react-toastify';
+import useIsMobile from './hooks/useIsMobile';
 
 const BugReportPage = ({ user }) => {
+    const isMobile = useIsMobile();
     const [rowData, setRowData] = useState([]);
     const [selectedReport, setSelectedReport] = useState(null);
     const [quickFilterText, setQuickFilterText] = useState('');
@@ -72,7 +74,7 @@ const BugReportPage = ({ user }) => {
         if (!report) return;
         const willMarkAsRead = !report.isRead;
         const updatedReport = willMarkAsRead ? { ...report, isRead: true, readAt: new Date().toISOString() } : report;
-        
+
         setSelectedReport(updatedReport);
 
         if (willMarkAsRead) {
@@ -116,7 +118,7 @@ const BugReportPage = ({ user }) => {
 
     const handleCopy = () => {
         if (!selectedReport) return;
-        
+
         const textToCopy = `
 [버그 리포트 #${selectedReport.id}]
 상태: ${selectedReport.status}
@@ -150,9 +152,9 @@ ${selectedReport.serverError || '없음'}
             checkboxSelection: true,
             cellStyle: { display: 'flex', alignItems: 'center', justifyContent: 'center' }
         },
-        { 
-            field: "id", 
-            headerName: "ID", 
+        {
+            field: "id",
+            headerName: "ID",
             width: 100,
             cellRenderer: (p) => {
                 const isUnread = p.data && p.data.isRead === false;
@@ -275,11 +277,11 @@ ${selectedReport.serverError || '없음'}
         { field: "screenName", headerName: "발생 화면", width: 140 },
         { field: "description", headerName: "내용 요약", flex: 1, tooltipField: 'description' },
         { field: "reporterName", headerName: "신고자", width: 110 },
-        { 
-            field: "updatedAt", 
-            headerName: "최근 발생시각", 
-            width: 160, 
-            valueFormatter: p => (p.value || p.data?.createdAt) ? new Date(p.value || p.data?.createdAt).toLocaleString() : '' 
+        {
+            field: "updatedAt",
+            headerName: "최근 발생시각",
+            width: 160,
+            valueFormatter: p => (p.value || p.data?.createdAt) ? new Date(p.value || p.data?.createdAt).toLocaleString() : ''
         },
         {
             headerName: "작업",
@@ -452,7 +454,7 @@ ${selectedReport.serverError || '없음'}
                 </div>
             </div>
 
-            <div style={{ display: 'flex', flex: 1, gap: '20px', minHeight: 0 }}>
+            <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', flex: 1, gap: '20px', minHeight: 0 }}>
                 <div className="ag-theme-alpine" style={{ flex: 1, height: '100%' }}>
                     <AgGridReact
                         ref={gridRef}
@@ -483,7 +485,7 @@ ${selectedReport.serverError || '없음'}
                 </div>
 
                 {selectedReport && (
-                    <div style={{ width: '500px', minWidth: '500px', backgroundColor: '#f8f9fa', borderRadius: '8px', border: '1px solid #dee2e6', padding: '20px', overflowY: 'auto' }}>
+                    <div style={{ width: isMobile ? '100%' : '500px', minWidth: isMobile ? 0 : '500px', backgroundColor: '#f8f9fa', borderRadius: '8px', border: '1px solid #dee2e6', padding: isMobile ? '14px' : '20px', overflowY: 'auto' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                 <h3 style={{ margin: 0 }}>Report Detail</h3>
@@ -514,8 +516,8 @@ ${selectedReport.serverError || '없음'}
                                 )}
                             </div>
                             <div style={{ display: 'flex', gap: '8px' }}>
-                                <button 
-                                    className="btn-small outline" 
+                                <button
+                                    className="btn-small outline"
                                     onClick={handleCopy}
                                     style={{ padding: '4px 12px', fontSize: '11px', borderColor: '#2563eb', color: '#2563eb' }}
                                 >
