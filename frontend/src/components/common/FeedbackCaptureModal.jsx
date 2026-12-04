@@ -10,7 +10,7 @@ const detectEnvironment = () => {
     return (host === 'localhost' || host === '127.0.0.1' || host.startsWith('192.168.')) ? 'LOCAL' : 'PROD';
 };
 
-const FeedbackCaptureModal = ({ currentPageTitle = '' }) => {
+const FeedbackCaptureModal = ({ currentPageTitle = '', embeddedInStack = false }) => {
     const [isOpen, setIsOpen] = useState(false);
     const [capturing, setCapturing] = useState(false);
     const [submitting, setSubmitting] = useState(false);
@@ -147,25 +147,30 @@ const FeedbackCaptureModal = ({ currentPageTitle = '' }) => {
             {/* 우측 하단 플로팅 개선 제안 버튼 */}
             <button
                 type="button"
+                className="floating-feedback-trigger"
                 data-feedback-ignore="true"
                 onClick={handleOpenAndCapture}
                 disabled={capturing}
                 title="현재 화면 캡처 후 개선 제안 보내기"
                 style={{
-                    position: 'fixed',
-                    right: isMobile ? '14px' : '22px',
-                    bottom: isMobile ? '70px' : '22px',
-                    zIndex: 2500,
+                    ...(embeddedInStack ? { position: 'static' } : {
+                        position: 'fixed',
+                        right: isMobile ? '14px' : '22px',
+                        bottom: isMobile ? '70px' : '22px',
+                        zIndex: 2500
+                    }),
                     display: 'flex',
                     alignItems: 'center',
                     gap: '6px',
-                    padding: isMobile ? '10px 12px' : '10px 16px',
+                    padding: isMobile ? '9px 11px' : '10px 16px',
                     borderRadius: '9999px',
                     border: '1px solid rgba(99, 102, 241, 0.35)',
                     background: 'linear-gradient(135deg, #1e293b 0%, #312e81 100%)',
                     color: '#ffffff',
                     fontSize: '13px',
                     fontWeight: 700,
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0,
                     cursor: capturing ? 'wait' : 'pointer',
                     boxShadow: '0 8px 20px rgba(15, 23, 42, 0.25)'
                 }}

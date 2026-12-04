@@ -26,6 +26,7 @@ public class SpaceRatioService {
     private final ProductRepository productRepository;
     private final PackagingComponentRepository componentRepository;
     private final SpaceRatioCheckLogRepository logRepository;
+    private final SpaceRatioRuleService ruleService;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     /**
@@ -37,13 +38,14 @@ public class SpaceRatioService {
                 .orElseThrow(() -> new IllegalArgumentException("해당 제품을 찾을 수 없습니다."));
 
         List<PackagingComponent> components = componentRepository.findByProductId(productId);
+        java.util.Map<String, com.example.ims.entity.PackagingSpaceRule> ruleMap = ruleService.getRuleMap();
 
         List<RatioResult> rawResults = new ArrayList<>();
-        rawResults.add(new KoreaSpaceRatioStrategy().calculate(product, components));
-        rawResults.add(new ChinaSpaceRatioStrategy().calculate(product, components));
+        rawResults.add(new KoreaSpaceRatioStrategy(ruleMap, false, false, false).calculate(product, components));
+        rawResults.add(new ChinaSpaceRatioStrategy(ruleMap).calculate(product, components));
         rawResults.add(new TaiwanSpaceRatioStrategy().calculate(product, components));
         rawResults.add(new JapanSpaceRatioStrategy().calculate(product, components));
-        rawResults.add(new EuSpaceRatioStrategy().calculate(product, components));
+        rawResults.add(new EuSpaceRatioStrategy(ruleMap, false).calculate(product, components));
         rawResults.add(new UsSpaceRatioStrategy().calculate(product, components));
 
         List<SpaceRatioResult> results = rawResults.stream()
@@ -89,6 +91,9 @@ public class SpaceRatioService {
         tempProduct.setContentVolumeMl(request.getContentVolumeMl());
         tempProduct.setContentType(request.getContentType());
         tempProduct.setPlanningSet(request.getIsPlanningSet() != null ? request.getIsPlanningSet() : false);
+        if (Boolean.TRUE.equals(request.getIsCleansingProduct())) {
+            tempProduct.setProductName("클렌징 세정용");
+        }
 
         // 치수(dimensions) 정보 설정
         com.example.ims.entity.Dimensions dims = new com.example.ims.entity.Dimensions();
@@ -122,12 +127,18 @@ public class SpaceRatioService {
             tempComponents.add(comp);
         }
 
+        java.util.Map<String, com.example.ims.entity.PackagingSpaceRule> ruleMap = ruleService.getRuleMap();
+        boolean usePvc = Boolean.TRUE.equals(request.getUsesCompositePvcCushion());
+        boolean isParcel = Boolean.TRUE.equals(request.getIsParcel());
+        boolean isPerfume = Boolean.TRUE.equals(request.getIsPerfume());
+        boolean useVoidFill = Boolean.TRUE.equals(request.getUseVoidFill());
+
         List<RatioResult> rawResults = new ArrayList<>();
-        rawResults.add(new KoreaSpaceRatioStrategy().calculate(tempProduct, tempComponents));
-        rawResults.add(new ChinaSpaceRatioStrategy().calculate(tempProduct, tempComponents));
+        rawResults.add(new KoreaSpaceRatioStrategy(ruleMap, usePvc, isParcel, isPerfume).calculate(tempProduct, tempComponents));
+        rawResults.add(new ChinaSpaceRatioStrategy(ruleMap).calculate(tempProduct, tempComponents));
         rawResults.add(new TaiwanSpaceRatioStrategy().calculate(tempProduct, tempComponents));
         rawResults.add(new JapanSpaceRatioStrategy().calculate(tempProduct, tempComponents));
-        rawResults.add(new EuSpaceRatioStrategy().calculate(tempProduct, tempComponents));
+        rawResults.add(new EuSpaceRatioStrategy(ruleMap, useVoidFill).calculate(tempProduct, tempComponents));
         rawResults.add(new UsSpaceRatioStrategy().calculate(tempProduct, tempComponents));
 
         List<SpaceRatioResult> results = rawResults.stream()

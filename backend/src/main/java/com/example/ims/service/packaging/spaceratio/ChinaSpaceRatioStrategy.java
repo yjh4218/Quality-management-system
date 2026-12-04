@@ -2,16 +2,44 @@ package com.example.ims.service.packaging.spaceratio;
 
 import com.example.ims.entity.Product;
 import com.example.ims.entity.PackagingComponent;
+import com.example.ims.entity.PackagingSpaceRule;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 public class ChinaSpaceRatioStrategy implements PackagingSpaceRatioStrategy {
 
+    private final Map<String, PackagingSpaceRule> ruleMap;
+
+    public ChinaSpaceRatioStrategy() {
+        this(Collections.emptyMap());
+    }
+
+    public ChinaSpaceRatioStrategy(Map<String, PackagingSpaceRule> ruleMap) {
+        this.ruleMap = ruleMap != null ? ruleMap : Collections.emptyMap();
+    }
+
+    /**
+     * GB 23350-2021 순함량(Q, mL/g) 구간별 공극률 상한(%)
+     */
+    public static double resolveGb23350MaxRatio(double q) {
+        if (q <= 1.0) return 85.0;
+        if (q <= 5.0) return 70.0;
+        if (q <= 15.0) return 60.0;
+        if (q <= 30.0) return 50.0;
+        if (q <= 50.0) return 40.0;
+        return 30.0;
+    }
+
     @Override
     public RatioResult calculate(Product product, List<PackagingComponent> components) {
+        PackagingSpaceRule cnRule = ruleMap.get(SpaceRatioRuleService.CN_GB23350);
+        int maxAllowedLayers = (cnRule != null && cnRule.getMaxLayers() != null) ? cnRule.getMaxLayers() : 4;
+
         List<String> flags = new ArrayList<>();
-        flags.add("원문 표 A.1 확인 후 정확한 합격선 반영 필요");
+        flags.add("중국 GB 23350-2021 순함량 구간별 공극률 상한 및 포장층수 " + maxAllowedLayers + "층 이하 검증");
 
         // 1. 판매포장 층수 확인 (구성품의 레이어 수 기반)
         int maxLayerCount = 0;
@@ -34,8 +62,9 @@ public class ChinaSpaceRatioStrategy implements PackagingSpaceRatioStrategy {
                     .build();
         }
 
-        if (maxLayerCount > 4) {
-            flags.add("보안 경고: 판매포장 층수가 4겹을 초과하여 규격 위반 가능성 있음 (현재: " + maxLayerCount + "겹)");
+        boolean layerViolation = maxLayerCount > maxAllowedLayers;
+        if (layerViolation) {
+            flags.add("규격 위반: 판매포장 층수가 " + maxAllowedLayers + "층을 초과했습니다 (현재: " + maxLayerCount + "층)");
         }
 
         // 2. k값 설정
@@ -88,22 +117,26 @@ public class ChinaSpaceRatioStrategy implements PackagingSpaceRatioStrategy {
                     .build();
         }
 
+        double qMl = product.getContentVolumeMl() != null ? product.getContentVolumeMl() : 0.0;
+        double limitPct = resolveGb23350MaxRatio(qMl);
+        // DB 상에 Q>50 기준 상한(기본 30%)이 개정된 경우 반영
+        if (qMl > 50.0 && cnRule != null && cnRule.getMaxRatioPct() != null) {
+            limitPct = cnRule.getMaxRatioPct();
+        }
+
         // 포장공간비율 = (판매포장체적 - k * 내용물체적) ÷ 판매포장체적 * 100
         double ratio = ((boxVol - (k * contentVol)) / boxVol) * 100.0;
 
-        // k값에 따른 합격선 기준: GB 23350-2021에서는 공간비율이 k배 내용적 대비 허용되는 상한선이 있음.
-        // 공식: 공간비율 <= 허용상한 (일반적으로 화장품류는 층수별 공간비율 규제가 있음 - 예: 2겹 50%, 3겹 40%, 4겹 30% 이하 등)
-        // 원문 미확보에 대한 경고 메세지 추가
-        boolean isPass = (ratio >= 0 && ratio <= 60.0); // 임시 안전상한 60% 가이드라인 설정
+        boolean isPass = !layerViolation && (ratio <= limitPct);
         String status = isPass ? "PASS" : "FAIL";
 
-        String detail = String.format("중국 포장공간비율: %.1f%% (적용 k값: %.1f, 판매포장부피: %.0f mm³, 내용물부피: %.0f mm³)", 
-                ratio, k, boxVol, contentVol);
+        String detail = String.format("중국 GB 23350-2021 공극률: %.1f%% (상한: %.0f%%, 순함량: %.1fmL, k=%.1f, 층수: %d/%d층)",
+                ratio, limitPct, qMl, k, maxLayerCount, maxAllowedLayers);
 
         // 역산 권장 제안
-        double targetBoxVol = (k * contentVol) / (1.0 - (40.0 / 100.0)); // 3겹 기준 임시 상한 40% 대입 역산
-        String recommended = String.format("[잠정치] 3겹 이하 포장 통과 권장 판매포장부피: %.0f mm³ 이하 (현재: %.0f mm³)", 
-                targetBoxVol, boxVol);
+        double targetBoxVol = (k * contentVol) / (1.0 - (limitPct / 100.0));
+        String recommended = String.format("GB 23350-2021 (%.0f%% 이하) 통과 권장 판매포장부피: %.0f mm³ 이하 (현재: %.0f mm³)",
+                limitPct, targetBoxVol, boxVol);
 
         return RatioResult.builder()
                 .country("CN")

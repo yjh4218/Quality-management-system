@@ -19,6 +19,7 @@ import api, {
 import { useQualityManagement } from './hooks/useQualityManagement';
 import useGridTabRecovery from './hooks/useGridTabRecovery';
 import useGridStatePersistence from './hooks/useGridStatePersistence';
+import useResponsiveGridColumns from './hooks/useResponsiveGridColumns';
 import { getInspectionLevelMeta } from './constants/inspectionLevel';
 
 const QUALITY_LEGENDS = [
@@ -452,6 +453,8 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, onNavigate, 
         }
     ], [isInternalQuality, isManufacturer, isAdmin, customRules, handleOpenLabelModal]);
 
+    const { processedColumnDefs, pinEnabled, canTogglePin, togglePin } = useResponsiveGridColumns(colDefs);
+
     const updateDetailField = async (field, value) => {
         if (!selectedInbound) return;
 
@@ -476,7 +479,7 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, onNavigate, 
     };
 
     return (
-        <div style={{ padding: '20px', height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: '#f1f5f9' }}>
+        <div className="qms-page-root" style={{ padding: '20px', height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: '#f1f5f9' }}>
             <style>{`
                 /* Quality Area */
                 .quality-group-header {
@@ -582,6 +585,9 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, onNavigate, 
                 setCustomRules={handleSaveCustomRules}
                 onOpenFormattingModal={() => setIsFormattingModalOpen(true)}
                 legends={QUALITY_LEGENDS}
+                pinEnabled={pinEnabled}
+                canTogglePin={canTogglePin}
+                onTogglePin={togglePin}
             />
 
             {/* [Phase 3] 검수 등급 기준 설정 & 부적합 제품 통계 현황 패널 */}
@@ -778,7 +784,7 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, onNavigate, 
                     onSortChanged={saveColumnState}
                     rowData={displayedRowData}
                     getRowId={p => String(p.data.id)}
-                    columnDefs={colDefs}
+                    columnDefs={processedColumnDefs}
                     getRowClass={getRowClass}
                     rowSelection={{ mode: 'multiRow' }}
                     suppressRowClickSelection={true}

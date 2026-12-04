@@ -8,6 +8,8 @@ import { usePermissions } from './usePermissions';
 import useDateRangePreset from './hooks/useDateRangePreset';
 import GridColorLegendPopover from './components/common/GridColorLegendPopover';
 import GridConditionalFormattingModal from './components/common/GridConditionalFormattingModal';
+import useIsMobile from './hooks/useIsMobile';
+import useResponsiveGridColumns from './hooks/useResponsiveGridColumns';
 
 const PROD_AUDIT_LEGENDS = [
     {
@@ -149,17 +151,26 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated }) => {
                     setIsDrawerOpen(true);
                 });
             } else if (auditId) {
-                // auditId 기반으로 목록에서 조회를 시도하여 해당 서랍 오픈
-                api.getProductionAudits(isManufacturer ? user.companyName : '')
+                // auditId 기반으로 단건 조회 API 우선 호출 후 서랍 오픈
+                api.getProductionAuditById(auditId)
                     .then(res => {
+                        if (res?.data) {
+                            setSelectedAudit(res.data);
+                            setIsDrawerOpen(true);
+                            return null;
+                        }
+                        return api.getProductionAudits(isManufacturer ? user.companyName : '');
+                    })
+                    .then(res => {
+                        if (!res) return;
                         const list = res.data || [];
                         const target = list.find(a => String(a.id) === String(auditId));
                         if (target) {
                             setSelectedAudit(target);
                             setIsDrawerOpen(true);
-                        } else {
-                            return api.getPendingProductionAudits(isManufacturer ? user.companyName : '');
+                            return null;
                         }
+                        return api.getPendingProductionAudits(isManufacturer ? user.companyName : '');
                     })
                     .then(res => {
                         if (!res) return;
@@ -398,8 +409,12 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated }) => {
         { field: "rejectionReason", headerName: "승인/반려 의견", flex: 1, minWidth: 200 }
     ], [viewMode, isManufacturer, customRules]);
 
+    const isCompactViewport = useIsMobile(1366);
+    const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+    const { processedColumnDefs, pinEnabled, canTogglePin, togglePin } = useResponsiveGridColumns(colDefs);
+
     return (
-        <div style={{ padding: '20px', height: '100%', display: 'flex', flexDirection: 'column', backgroundColor: '#f1f5f9' }}>
+        <div className="qms-page-root" style={{ padding: '20px', height: '100%', display: 'flex', flexDirection: 'column', backgroundColor: '#f1f5f9' }}>
             
             {/* 3단계 표준 헤더 레이아웃 */}
             <div className="page-header-standard" style={{ 
@@ -522,7 +537,25 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated }) => {
                             </button>
                         </div>
                     </div>
-                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                    <div className="qms-action-bar" style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                        {canTogglePin && (
+                            <button
+                                type="button"
+                                className="outline"
+                                onClick={togglePin}
+                                title="좌/우 열고정(Pin) 켜기/끄기"
+                                style={{
+                                    fontSize: '12.5px',
+                                    padding: '6px 10px',
+                                    borderColor: pinEnabled ? '#0284c7' : '#cbd5e1',
+                                    backgroundColor: pinEnabled ? '#eff6ff' : '#fff',
+                                    color: pinEnabled ? '#0369a1' : '#64748b',
+                                    fontWeight: 'bold'
+                                }}
+                            >
+                                📌 열고정 {pinEnabled ? 'ON' : 'OFF'}
+                            </button>
+                        )}
                         {/* 🎨 색상 범례 팝오버 */}
                         <GridColorLegendPopover 
                             legends={PROD_AUDIT_LEGENDS}
@@ -584,12 +617,43 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated }) => {
                 </div>
             </div>
 
+            {/* 소형 화면(<=1366px) 및 모바일 1줄 핵심 검색어 + 상세 필터 토글 */}
+            {isCompactViewport && (
+                <div className="compact-filter-bar">
+                    <input
+                        type="text"
+                        placeholder="🔍 품목코드 또는 제품명 빠른 검색..."
+                        value={searchFields.productName || searchFields.itemCode}
+                        onChange={(e) => setSearchFields(prev => ({ ...prev, productName: e.target.value, itemCode: '' }))}
+                        onKeyDown={(e) => e.key === 'Enter' && handleSearchClick()}
+                        style={{ flex: 1, minWidth: 0, padding: '7px 10px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '13px' }}
+                    />
+                    <button
+                        type="button"
+                        className="primary"
+                        onClick={handleSearchClick}
+                        disabled={loading}
+                        style={{ padding: '7px 12px', fontSize: '12.5px', fontWeight: 700, whiteSpace: 'nowrap', flexShrink: 0 }}
+                    >
+                        {loading ? '⏳' : '🔍 조회'}
+                    </button>
+                    <button
+                        type="button"
+                        className="compact-filter-toggle-btn"
+                        onClick={() => setMobileFilterOpen(prev => !prev)}
+                    >
+                        <span>🔍 검색 조건 {mobileFilterOpen ? '접기 ▲' : '펼치기 ▼'}</span>
+                    </button>
+                </div>
+            )}
+
             {/* 검색 필터 그리드 */}
+            {(!isCompactViewport || mobileFilterOpen) && (
             <div className="card" style={{ marginBottom: '20px', padding: '20px', background: 'white', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '20px', alignItems: 'flex-end' }}>
                     {/* 1. 감리 기간 (날짜 + ⚡빠른선택) */}
-                    <div style={{ gridColumn: 'span 2', minWidth: '420px' }}>
+                    <div style={{ gridColumn: isCompactViewport ? 'span 1' : 'span 2', minWidth: 'min(420px, 100%)' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
                             <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'flex', alignItems: 'center', gap: '4px', margin: 0 }}>🗓️ 감리 기간</label>
                             {renderPresetButtons()}
@@ -667,6 +731,7 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated }) => {
                     )}
                 </div>
             </div>
+            )}
 
             {/* 데이터 카드 */}
             <div className="card" style={{ padding: '24px', borderRadius: '16px', flex: 1, display: 'flex', flexDirection: 'column', background: 'white', border: '1px solid #e2e8f0' }}>
@@ -679,7 +744,7 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated }) => {
                         rowHeight={54}
                         ref={gridRef}
                         rowData={rowData}
-                        columnDefs={colDefs}
+                        columnDefs={processedColumnDefs}
                         onRowDoubleClicked={handleRowClick}
                         animateRows={true}
                         overlayNoRowsTemplate={

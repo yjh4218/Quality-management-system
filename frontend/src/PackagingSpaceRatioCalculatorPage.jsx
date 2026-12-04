@@ -1,6 +1,7 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import AnalyticsDashboardShell from './components/dashboard/AnalyticsDashboardShell';
 import NumericFormattedInput from './components/common/NumericFormattedInput';
+import { getSpaceRatioRules, updateSpaceRatioRule } from './api';
 import { 
     calculateAllCountrySpaceRatios, 
     calculateBoxVolume, 
@@ -42,6 +43,47 @@ const PackagingSpaceRatioCalculatorPage = ({ user, onNavigate }) => {
     const [isElectricDeviceIncluded, setIsElectricDeviceIncluded] = useState(false);
     const [taiwanCValue, setTaiwanCValue] = useState(3.1); // 3.1: 단일재질, 2.7: 복합재질
     const [packagingLayers, setPackagingLayers] = useState(2);
+    const [usesCompositePvcCushion, setUsesCompositePvcCushion] = useState(false);
+    const [isParcel, setIsParcel] = useState(false);
+    const [isPerfume, setIsPerfume] = useState(false);
+    const [useVoidFill, setUseVoidFill] = useState(false);
+
+    // 4. DB 동적 법규 기준 관리 상태
+    const [rules, setRules] = useState([]);
+    const [ruleModalOpen, setRuleModalOpen] = useState(false);
+    const [editingRules, setEditingRules] = useState([]);
+    const [savingRuleId, setSavingRuleId] = useState(null);
+
+    const canManageRules = useMemo(() => {
+        const authorities = (user?.roles || []).map(r => r?.authority || r);
+        return authorities.some(a => ['ROLE_ADMIN', 'ROLE_QUALITY', 'ROLE_QUALITY_TEAM', 'ADMIN', 'QUALITY', 'QUALITY_TEAM'].includes(a))
+            || ['ADMIN', 'QUALITY', 'QUALITY_TEAM', 'ROLE_ADMIN', 'ROLE_QUALITY', 'ROLE_QUALITY_TEAM'].includes(user?.role);
+    }, [user]);
+
+    const loadRules = async () => {
+        try {
+            const res = await getSpaceRatioRules();
+            const list = res?.data?.data || res?.data || [];
+            if (Array.isArray(list)) {
+                setRules(list);
+                setEditingRules(list.map(r => ({ ...r })));
+            }
+        } catch (err) {
+            console.warn('법규 기준 로드 실패 (기본값 사용):', err?.message);
+        }
+    };
+
+    useEffect(() => {
+        loadRules();
+    }, []);
+
+    const rulesMap = useMemo(() => {
+        const map = {};
+        rules.forEach(r => {
+            if (r?.ruleKey) map[r.ruleKey] = r;
+        });
+        return map;
+    }, [rules]);
 
     // 툴팁 및 UI 상태
     const [activeTooltip, setActiveTooltip] = useState(null);
@@ -111,9 +153,27 @@ const PackagingSpaceRatioCalculatorPage = ({ user, onNavigate }) => {
             chinaKValue: parseFloat(chinaKValue) || 9.0,
             isElectricDeviceIncluded,
             taiwanCValue: parseFloat(taiwanCValue) || 3.1,
-            packagingLayers: parseInt(packagingLayers, 10) || 2
+            packagingLayers: parseInt(packagingLayers, 10) || 2,
+            usesCompositePvcCushion,
+            isParcel,
+            isPerfume,
+            useVoidFill,
+            rulesMap
         });
-    }, [secondaryBox, primaryContainers, productCategory, chinaKValue, isElectricDeviceIncluded, taiwanCValue, packagingLayers]);
+    }, [
+        secondaryBox,
+        primaryContainers,
+        productCategory,
+        chinaKValue,
+        isElectricDeviceIncluded,
+        taiwanCValue,
+        packagingLayers,
+        usesCompositePvcCushion,
+        isParcel,
+        isPerfume,
+        useVoidFill,
+        rulesMap
+    ]);
 
     // 최적화 역산 제안 옵션
     const optimizationOptions = useMemo(() => {
@@ -155,7 +215,31 @@ const PackagingSpaceRatioCalculatorPage = ({ user, onNavigate }) => {
         setIsElectricDeviceIncluded(false);
         setTaiwanCValue(3.1);
         setPackagingLayers(2);
+        setUsesCompositePvcCushion(false);
+        setIsParcel(false);
+        setIsPerfume(false);
+        setUseVoidFill(false);
         import('react-toastify').then(({ toast }) => toast.info('입력값이 초기화되었습니다.'));
+    };
+
+    const handleSaveRule = async (rule) => {
+        setSavingRuleId(rule.id);
+        try {
+            await updateSpaceRatioRule(rule.id, {
+                maxRatioPct: rule.maxRatioPct === '' || rule.maxRatioPct == null ? null : parseFloat(rule.maxRatioPct),
+                lawName: rule.lawName,
+                notes: rule.notes,
+                effectiveDate: rule.effectiveDate
+            });
+            await loadRules();
+            const { toast } = await import('react-toastify');
+            toast.success(`${rule.ruleName || rule.ruleKey} 법규 기준이 저장되었습니다.`);
+        } catch (err) {
+            const { toast } = await import('react-toastify');
+            toast.error('법규 기준 저장 실패: ' + (err?.response?.data?.message || err?.message));
+        } finally {
+            setSavingRuleId(null);
+        }
     };
 
     // 카드 스타일
@@ -191,6 +275,30 @@ const PackagingSpaceRatioCalculatorPage = ({ user, onNavigate }) => {
             icon="📐"
             title="국가별 포장공간비율 계산기 (6개국 통합)"
             subtitle="한국, 중국, 대만, 유럽, 미국, 일본의 최신 환경 규제 및 법적 기준에 맞춘 포장공간비율 자동 검증 및 규격 역산 시뮬레이터"
+            extraHeaderActions={
+                canManageRules ? (
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setEditingRules(rules.map(r => ({ ...r })));
+                            setRuleModalOpen(true);
+                        }}
+                        style={{
+                            padding: '8px 14px',
+                            fontSize: '12px',
+                            fontWeight: '700',
+                            backgroundColor: '#1e293b',
+                            color: '#ffffff',
+                            border: 'none',
+                            borderRadius: '8px',
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap'
+                        }}
+                    >
+                        ⚙️ 국가별 법규 기준 관리
+                    </button>
+                ) : null
+            }
         >
             <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', fontFamily: '"Inter", "Outfit", system-ui, sans-serif' }}>
                 
@@ -519,17 +627,57 @@ const PackagingSpaceRatioCalculatorPage = ({ user, onNavigate }) => {
                                 </div>
                             </div>
 
-                            {/* 전동기구 동봉 옵션 */}
-                            <div style={{ marginTop: '14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                <input
-                                    type="checkbox"
-                                    id="electric-device-chk"
-                                    checked={isElectricDeviceIncluded}
-                                    onChange={e => setIsElectricDeviceIncluded(e.target.checked)}
-                                    style={{ width: '16px', height: '16px' }}
-                                />
-                                <label htmlFor="electric-device-chk" style={{ fontSize: '13px', fontWeight: '600', color: '#334155', cursor: 'pointer' }}>
-                                    ⚡ 전동 미용기기 동봉 제품 (중국 K값 1.5배 가산 적용)
+                            {/* 세부 법규 체크박스 옵션 */}
+                            <div style={{ marginTop: '14px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '10px' }}>
+                                <label htmlFor="electric-device-chk" style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', fontWeight: '600', color: '#334155', cursor: 'pointer' }}>
+                                    <input
+                                        type="checkbox"
+                                        id="electric-device-chk"
+                                        checked={isElectricDeviceIncluded}
+                                        onChange={e => setIsElectricDeviceIncluded(e.target.checked)}
+                                        style={{ width: '16px', height: '16px' }}
+                                    />
+                                    ⚡ 전동 미용기기 동봉 (중국 K값 1.5배)
+                                </label>
+                                <label htmlFor="pvc-cushion-chk" style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', fontWeight: '600', color: '#334155', cursor: 'pointer' }}>
+                                    <input
+                                        type="checkbox"
+                                        id="pvc-cushion-chk"
+                                        checked={usesCompositePvcCushion}
+                                        onChange={e => setUsesCompositePvcCushion(e.target.checked)}
+                                        style={{ width: '16px', height: '16px' }}
+                                    />
+                                    ♻️ 복합합성수지/PVC 완충재 (한국 세트 20%)
+                                </label>
+                                <label htmlFor="parcel-chk" style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', fontWeight: '600', color: '#334155', cursor: 'pointer' }}>
+                                    <input
+                                        type="checkbox"
+                                        id="parcel-chk"
+                                        checked={isParcel}
+                                        onChange={e => setIsParcel(e.target.checked)}
+                                        style={{ width: '16px', height: '16px' }}
+                                    />
+                                    📦 수송용 택배·이커머스 포장 (50% 기준)
+                                </label>
+                                <label htmlFor="perfume-chk" style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', fontWeight: '600', color: '#334155', cursor: 'pointer' }}>
+                                    <input
+                                        type="checkbox"
+                                        id="perfume-chk"
+                                        checked={isPerfume}
+                                        onChange={e => setIsPerfume(e.target.checked)}
+                                        style={{ width: '16px', height: '16px' }}
+                                    />
+                                    🌸 향수 품목 (한국 10% 기준 예외)
+                                </label>
+                                <label htmlFor="void-fill-chk" style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', fontWeight: '600', color: '#334155', cursor: 'pointer' }}>
+                                    <input
+                                        type="checkbox"
+                                        id="void-fill-chk"
+                                        checked={useVoidFill}
+                                        onChange={e => setUseVoidFill(e.target.checked)}
+                                        style={{ width: '16px', height: '16px' }}
+                                    />
+                                    🫧 Void fill(에어캡·종이) 사용 (EU 공극 산입)
                                 </label>
                             </div>
 
@@ -775,6 +923,121 @@ const PackagingSpaceRatioCalculatorPage = ({ user, onNavigate }) => {
                     </div>
                 </div>
             </div>
+            {/* 국가별 법규 기준 관리 모달 */}
+            {ruleModalOpen && (
+                <div style={{
+                    position: 'fixed',
+                    inset: 0,
+                    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    zIndex: 9999,
+                    padding: '16px'
+                }}>
+                    <div style={{
+                        backgroundColor: '#fff',
+                        borderRadius: '16px',
+                        width: '100%',
+                        maxWidth: '900px',
+                        maxHeight: '85vh',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        overflow: 'hidden',
+                        boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)'
+                    }}>
+                        <div style={{ padding: '16px 20px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <div>
+                                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '800', color: '#0f172a' }}>
+                                    ⚙️ 국가별 포장공간비율 법규 기준 관리
+                                </h3>
+                                <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#64748b' }}>
+                                    법령 개정 시 DB 기준치를 수정하면 계산기 및 검사 기록에 즉시 반영됩니다. (변경 이력 감사 로그 기록)
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setRuleModalOpen(false)}
+                                style={{ border: 'none', background: '#f1f5f9', borderRadius: '8px', padding: '6px 12px', fontWeight: '700', cursor: 'pointer' }}
+                            >
+                                닫기 ✕
+                            </button>
+                        </div>
+
+                        <div style={{ padding: '16px 20px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                            {editingRules.map((rule, idx) => (
+                                <div key={rule.id || rule.ruleKey} style={{ border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px', background: '#f8fafc' }}>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', gap: '10px', flexWrap: 'wrap' }}>
+                                        <div style={{ fontWeight: '800', fontSize: '13px', color: '#1e293b' }}>
+                                            [{rule.countryCode}] {rule.ruleName} <span style={{ fontSize: '11px', color: '#64748b', fontWeight: '600' }}>({rule.ruleKey})</span>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            disabled={savingRuleId === rule.id}
+                                            onClick={() => handleSaveRule(rule)}
+                                            style={{
+                                                padding: '6px 14px',
+                                                fontSize: '12px',
+                                                fontWeight: '700',
+                                                backgroundColor: '#2563eb',
+                                                color: '#fff',
+                                                border: 'none',
+                                                borderRadius: '6px',
+                                                cursor: 'pointer'
+                                            }}
+                                        >
+                                            {savingRuleId === rule.id ? '저장 중...' : '저장'}
+                                        </button>
+                                    </div>
+                                    <div style={{ display: 'grid', gridTemplateColumns: '120px 150px 1fr', gap: '8px' }}>
+                                        <div>
+                                            <label style={{ fontSize: '11px', fontWeight: '700', color: '#475569' }}>상한(%)</label>
+                                            <input
+                                                type="number"
+                                                step="0.1"
+                                                value={rule.maxRatioPct ?? ''}
+                                                onChange={e => {
+                                                    const next = [...editingRules];
+                                                    next[idx] = { ...rule, maxRatioPct: e.target.value };
+                                                    setEditingRules(next);
+                                                }}
+                                                style={{ ...inputStyle, padding: '6px 8px', fontSize: '12px' }}
+                                            />
+                                        </div>
+                                        <div>
+                                            <label style={{ fontSize: '11px', fontWeight: '700', color: '#475569' }}>시행일</label>
+                                            <input
+                                                type="text"
+                                                value={rule.effectiveDate || ''}
+                                                onChange={e => {
+                                                    const next = [...editingRules];
+                                                    next[idx] = { ...rule, effectiveDate: e.target.value };
+                                                    setEditingRules(next);
+                                                }}
+                                                placeholder="YYYY-MM-DD"
+                                                style={{ ...inputStyle, padding: '6px 8px', fontSize: '12px' }}
+                                            />
+                                        </div>
+                                        <div>
+                                            <label style={{ fontSize: '11px', fontWeight: '700', color: '#475569' }}>근거 법령</label>
+                                            <input
+                                                type="text"
+                                                value={rule.lawName || ''}
+                                                onChange={e => {
+                                                    const next = [...editingRules];
+                                                    next[idx] = { ...rule, lawName: e.target.value };
+                                                    setEditingRules(next);
+                                                }}
+                                                style={{ ...inputStyle, padding: '6px 8px', fontSize: '12px' }}
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            )}
         </AnalyticsDashboardShell>
     );
 };

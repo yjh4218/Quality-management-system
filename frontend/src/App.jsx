@@ -1064,6 +1064,11 @@ const App = () => {
                     return;
                 }
                 handleNavigate(targetPage);
+                if (window.location.hash || searchParams.get('page')) {
+                    try {
+                        window.history.replaceState(null, '', window.location.pathname);
+                    } catch (e) {}
+                }
             }
         };
 
@@ -2874,14 +2879,20 @@ const App = () => {
                 </div>
             </main>
 
-            {/* Global floating help button */}
-            <button 
-                className="floating-help-btn" 
-                onClick={() => setIsHelpOpen(prev => !prev)}
-                title="작업 병행형 가이드 보기"
-            >
-                💡
-            </button>
+            {/* Global floating actions stack (single flex-col container to prevent overlap) */}
+            <div className="floating-actions-stack">
+                <FeedbackCaptureModal
+                    currentPageTitle={PAGE_INFO[tabs.find(t => t.id === activeTabId)?.page]?.title || ''}
+                    embeddedInStack={true}
+                />
+                <button
+                    className="floating-help-btn"
+                    onClick={() => setIsHelpOpen(prev => !prev)}
+                    title="작업 병행형 가이드 보기"
+                >
+                    💡
+                </button>
+            </div>
 
             {/* Smart Tab Context Menu */}
             {tabContextMenu.visible && (
@@ -2925,9 +2936,6 @@ const App = () => {
                     user={user}
                 />
             )}
-
-            {/* 화면 캡처 기반 사용자 개선 피드백 플로팅 버튼 & 모달 */}
-            <FeedbackCaptureModal currentPageTitle={PAGE_INFO[tabs.find(t => t.id === activeTabId)?.page]?.title || ''} />
 
         </div>
         </ErrorBoundary>

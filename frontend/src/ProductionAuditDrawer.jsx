@@ -1041,6 +1041,8 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
                     onClose={() => setIsApprovalModalOpen(false)}
                     initialDocTypeCode="PROD_AUDIT"
                     initialSourceRecordId={audit?.id}
+                    initialReferenceType="PRODUCTION_AUDIT"
+                    initialReferenceId={audit?.id}
                     initialTitle={`[생산감리] ${formData.productName || formData.itemCode || '품목'} 감리 품의`}
                     initialContent={[
                         '■ 1. 생산감리 기본 정보',

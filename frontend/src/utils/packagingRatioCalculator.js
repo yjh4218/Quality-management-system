@@ -113,11 +113,20 @@ export const calculateAllCountrySpaceRatios = ({
     chinaKValue = 9.0,
     isElectricDeviceIncluded = false,
     taiwanCValue = 3.1,
-    packagingLayers = 2
+    packagingLayers = 2,
+    usesCompositePvcCushion = false,
+    isParcel = false,
+    isPerfume = false,
+    useVoidFill = false,
+    rulesMap = {}
 }) => {
     const boxVolume = calculateBoxVolume(secondaryBox);
     const totalContentVolume = calculateTotalContainersVolume(primaryContainers);
     const containerCount = primaryContainers.reduce((sum, c) => sum + (parseInt(c.quantity, 10) || 1), 0);
+    const totalCapacityMl = primaryContainers.reduce(
+        (sum, c) => sum + ((parseFloat(c.capacity_ml) || 0) * (parseInt(c.quantity, 10) || 1)),
+        0
+    );
     const isSetProduct = productCategory === 'SET' || containerCount > 1;
 
     const isZeroInput = boxVolume <= 0 || totalContentVolume <= 0;
@@ -131,15 +140,39 @@ export const calculateAllCountrySpaceRatios = ({
     // ==========================================
     // 1. 🇰🇷 한국 (Korea) - 법적 강제
     // ==========================================
-    let koreaLimit = 10.0;
-    if (productCategory === 'CLEANSING') koreaLimit = 15.0;
-    else if (isSetProduct) koreaLimit = 25.0;
+    const ruleVal = (key, fallback) => {
+        const r = rulesMap && rulesMap[key];
+        return r && r.maxRatioPct != null ? Number(r.maxRatioPct) : fallback;
+    };
+    const isKoreaSmallExemption = !isParcel && !isSetProduct && containerCount === 1 && totalCapacityMl > 0 && totalCapacityMl <= 30;
+    let koreaLimit = ruleVal('KR_GENERAL', 10.0);
+    if (isParcel) {
+        koreaLimit = ruleVal('KR_PARCEL', 50.0);
+    } else if (productCategory === 'CLEANSING') {
+        koreaLimit = ruleVal('KR_CLEANSING', 15.0);
+    } else if (isSetProduct) {
+        koreaLimit = usesCompositePvcCushion
+            ? ruleVal('KR_SET_PVC', 20.0)
+            : ruleVal('KR_SET_STANDARD', 25.0);
+    }
 
-    const isKoreaPass = !isZeroInput && roundedBasicRatio <= koreaLimit;
+    const isKoreaPass = !isZeroInput && (isKoreaSmallExemption || roundedBasicRatio <= koreaLimit);
     const koreaFlags = [];
-    if (packagingLayers > 2) {
+    if (packagingLayers > 2 && !isParcel) {
         koreaFlags.push('⚠️ 포장횟수 2차 초과 (법령 위반 주의)');
     }
+    if (isKoreaSmallExemption) {
+        koreaFlags.push('ℹ️ 내용량 30mL/30g 이하 단위 화장품 제외 대상 (참고 산출)');
+    }
+    if (isPerfume && productCategory === 'GENERAL') {
+        koreaFlags.push('ℹ️ 향수는 일반 화장품 10% 제한 예외 품목');
+    }
+    if (isParcel) {
+        koreaFlags.push('📦 수송용 택배 포장 기준(50% 이하) 적용');
+    } else if (isSetProduct && usesCompositePvcCushion) {
+        koreaFlags.push('⚠️ 복합합성수지/PVC 받침·완충재 사용 (상한 20% 강화 적용)');
+    }
+    koreaFlags.push('📐 고정·완충재 필요공간용적 가산 여유치: 각 방향 5mm (2.5mm×2)');
     if (isZeroInput) {
         koreaFlags.push('⚠️ 단상자 치수 또는 내용량 미입력');
     }
@@ -151,36 +184,51 @@ export const calculateAllCountrySpaceRatios = ({
         ratio: isZeroInput ? null : roundedBasicRatio,
         limit: koreaLimit,
         unit: '%',
-        status: isZeroInput ? 'WAITING_INPUT' : (isKoreaPass ? 'PASS' : 'FAIL'),
-        badgeType: isZeroInput ? 'WAITING_INPUT' : 'LEGAL_DECISION',
-        title: isZeroInput ? '치수 미입력' : (isKoreaPass ? '적합' : '부적합 (기준 초과)'),
-        summary: isZeroInput 
+        status: isZeroInput ? 'WAITING_INPUT' : (isKoreaSmallExemption ? 'NOT_APPLICABLE' : (isKoreaPass ? 'PASS' : 'FAIL')),
+        badgeType: isZeroInput ? 'WAITING_INPUT' : (isKoreaSmallExemption ? 'NOT_APPLICABLE' : 'LEGAL_DECISION'),
+        title: isZeroInput ? '치수 미입력' : (isKoreaSmallExemption ? '규제 제외 (30mL 이하)' : (isKoreaPass ? '적합' : '부적합 (기준 초과)')),
+        summary: isZeroInput
             ? `단상자 규격(가로×세로×높이)과 내용량을 입력하세요 (기준: ${koreaLimit}% 이하)`
-            : `한국 포장공간비율 ${roundedBasicRatio.toFixed(1)}% (기준: ${koreaLimit}% 이하)`,
-        lawName: '「제품의 포장재질·포장방법에 관한 기준 등에 관한 규칙」(환경부)',
+            : (isKoreaSmallExemption
+                ? `한국 포장공간비율 ${roundedBasicRatio.toFixed(1)}% (30mL 이하 단위제품 제외)`
+                : `한국 포장공간비율 ${roundedBasicRatio.toFixed(1)}% (기준: ${koreaLimit}% 이하)`),
+        lawName: '「제품의 포장재질·포장방법에 관한 기준 등에 관한 규칙」 별표1 / KS T 1303',
         detailDescription: isZeroInput
             ? '제품 본체 체적정보(가로/세로/높이)와 용량(mL)이 입력되면 대한민국 환경부 고시 기준에 따라 즉시 적합/부적합을 자동 판정합니다.'
-            : (isKoreaPass 
-                ? `법적 상한선인 ${koreaLimit}% 이하를 만족하여 유통에 적합합니다.`
-                : `법적 상한선(${koreaLimit}%)을 ${(roundedBasicRatio - koreaLimit).toFixed(1)}%p 초과하였습니다. 단상자 축소가 권장됩니다.`),
+            : (isKoreaSmallExemption
+                ? '내용량 30mL 또는 30g 이하의 단위 화장품은 포장공간비율 법적 적용 제외 대상입니다.'
+                : (isKoreaPass
+                    ? `법적 상한선인 ${koreaLimit}% 이하를 만족하여 유통에 적합합니다.`
+                    : `법적 상한선(${koreaLimit}%)을 ${(roundedBasicRatio - koreaLimit).toFixed(1)}%p 초과하였습니다. 단상자 축소가 권장됩니다.`)),
         flags: koreaFlags,
-        isLegalForce: true,
-        recommendedSpec: (!isZeroInput && !isKoreaPass) ? shrinkBoxToFit({ secondaryBox, totalContentVolume, targetRatio: koreaLimit }) : null
+        isLegalForce: !isKoreaSmallExemption,
+        recommendedSpec: (!isZeroInput && !isKoreaPass && !isKoreaSmallExemption) ? shrinkBoxToFit({ secondaryBox, totalContentVolume, targetRatio: koreaLimit }) : null
     });
 
     // ==========================================
-    // 2. 🇨🇳 중국 (China) - 법적 강제
+    // 2. 🇨🇳 중국 (China) - 법적 강제 (GB 23350-2021)
     // ==========================================
     const effectiveK = isElectricDeviceIncluded ? (chinaKValue * 1.5) : chinaKValue;
-    // 중국 공식: [boxVolume - (1 + K) * totalContentVolume] / boxVolume * 100
     const chinaRatio = (!isZeroInput && boxVolume > 0)
-        ? ((boxVolume - (1 + effectiveK) * totalContentVolume) / boxVolume) * 100 
+        ? ((boxVolume - (1 + effectiveK) * totalContentVolume) / boxVolume) * 100
         : 0;
     const roundedChinaRatio = Math.round(chinaRatio * 10) / 10;
 
+    // Q 구간별 GB 23350-2021 공극률 상한
+    let chinaLimit = 30.0;
+    if (totalCapacityMl <= 1) chinaLimit = 85.0;
+    else if (totalCapacityMl <= 5) chinaLimit = 70.0;
+    else if (totalCapacityMl <= 15) chinaLimit = 60.0;
+    else if (totalCapacityMl <= 30) chinaLimit = 50.0;
+    else if (totalCapacityMl <= 50) chinaLimit = 40.0;
+    else chinaLimit = 30.0;
+
+    const isChinaLayerViolation = packagingLayers > 4;
+    const isChinaPass = !isZeroInput && roundedChinaRatio <= chinaLimit && !isChinaLayerViolation;
+
     const chinaFlags = [];
-    if (packagingLayers > 4) {
-        chinaFlags.push('⚠️ 포장 층수 4층 초과 (GB 23350 규격 위반)');
+    if (isChinaLayerViolation) {
+        chinaFlags.push('🚫 포장 층수 4층 초과 (GB 23350-2021 부적합)');
     }
     if (isZeroInput) {
         chinaFlags.push('⚠️ 단상자 치수 또는 내용량 미입력');
@@ -191,18 +239,23 @@ export const calculateAllCountrySpaceRatios = ({
         countryName: '중국',
         flag: '🇨🇳',
         ratio: isZeroInput ? null : roundedChinaRatio,
+        limit: chinaLimit,
         kValue: effectiveK,
         unit: '%',
-        status: isZeroInput ? 'WAITING_INPUT' : 'OFFICIAL_CALC',
-        badgeType: isZeroInput ? 'WAITING_INPUT' : 'OFFICIAL_VALUE',
-        title: isZeroInput ? '치수 미입력' : `공극률 ${roundedChinaRatio.toFixed(1)}%`,
+        status: isZeroInput ? 'WAITING_INPUT' : (isChinaPass ? 'PASS' : 'FAIL'),
+        badgeType: isZeroInput ? 'WAITING_INPUT' : 'LEGAL_DECISION',
+        title: isZeroInput ? '치수 미입력' : (isChinaPass ? '적합' : '부적합 (기준 초과)'),
         summary: isZeroInput
-            ? `단상자 규격과 내용량을 입력하세요 (적용 K값: ${effectiveK.toFixed(1)})`
-            : `GB 23350 공식 공극률: ${roundedChinaRatio.toFixed(1)}% (적용 K값: ${effectiveK.toFixed(1)})`,
+            ? `단상자 규격과 내용량을 입력하세요 (Q=${totalCapacityMl.toFixed(1)}mL 기준 상한: ${chinaLimit}%)`
+            : `GB 23350 공극률 ${roundedChinaRatio.toFixed(1)}% (Q=${totalCapacityMl.toFixed(1)}mL 상한: ${chinaLimit}%, K=${effectiveK.toFixed(1)})`,
         lawName: 'GB 23350-2021 「限制商品过度包装要求 食品和化妆品」(2024 수정단)',
         detailDescription: isZeroInput
-            ? `제품 본체 치수와 용량 입력 시 GB 23350-2021(2024 수정단) K=${effectiveK.toFixed(1)} 계수 공식 공극률이 자동 산출됩니다.`
-            : `화장품 K=${effectiveK.toFixed(1)} 계수를 적용한 국가표준 공식 산출치입니다. 포장 층수는 4층 이하여야 합니다.`,
+            ? `제품 본체 치수와 용량 입력 시 GB 23350-2021 Q구간별 상한(${chinaLimit}%) 및 K=${effectiveK.toFixed(1)} 계수로 적합/부적합을 판정합니다.`
+            : (isChinaLayerViolation
+                ? `포장 층수(${packagingLayers}층)가 법적 상한(4층 이하)을 초과하여 부적합입니다.`
+                : (isChinaPass
+                    ? `Q=${totalCapacityMl.toFixed(1)}mL 구간 공극률 상한(${chinaLimit}%) 및 층수(4층 이하) 기준을 충족합니다.`
+                    : `Q=${totalCapacityMl.toFixed(1)}mL 구간 공극률 상한(${chinaLimit}%)을 ${(roundedChinaRatio - chinaLimit).toFixed(1)}%p 초과하였습니다.`)),
         flags: chinaFlags,
         isLegalForce: true
     });
@@ -286,24 +339,39 @@ export const calculateAllCountrySpaceRatios = ({
     }
 
     // ==========================================
-    // 4. 🇪🇺 유럽 (EU) - 수송/이커머스 포장 대상 (참고용)
+    // 4. 🇪🇺 유럽 (EU) - PPWR Regulation (EU) 2025/40
     // ==========================================
+    const euLimit = ruleVal('EU_TRANSPORT', 50.0);
+    const isEuTransportPass = !isZeroInput && roundedBasicRatio <= euLimit;
+    const euFlags = [
+        '📦 수송·그룹·이커머스 포장 최대 공극률 50% 이하 의무 (PPWR Art. 24)',
+        '🫧 에어캡·종이충전재(Void Fill)도 빈 공간(공극)으로 산입됨',
+        '🚫 판매포장(단상자)은 이중벽·가짜바닥 등 불필요한 부피 확대 금지'
+    ];
+    if (useVoidFill) {
+        euFlags.push('✓ Void fill(에어캡/종이) 공간 포함 기준 적용됨');
+    }
     results.push({
         countryCode: 'EU',
         countryName: '유럽 (EU)',
         flag: '🇪🇺',
         ratio: isZeroInput ? null : roundedBasicRatio,
+        limit: euLimit,
         unit: '%',
-        status: isZeroInput ? 'WAITING_INPUT' : 'REFER_ONLY',
-        badgeType: 'REFERENCE_ONLY',
-        title: isZeroInput ? '미입력' : '참고용',
+        status: isZeroInput ? 'WAITING_INPUT' : (isParcel ? (isEuTransportPass ? 'PASS' : 'FAIL') : 'REFER_ONLY'),
+        badgeType: isZeroInput ? 'WAITING_INPUT' : (isParcel ? 'LEGAL_DECISION' : 'REFERENCE_ONLY'),
+        title: isZeroInput ? '미입력' : (isParcel ? (isEuTransportPass ? '적합 (수송포장)' : '부적합 (50% 초과)') : '참고용 (판매포장 최소화 의무)'),
         summary: isZeroInput
-            ? '단상자 규격 및 내용량을 입력하세요 (개별 화장품 법적 기준 아님)'
-            : `공간비율 산출치: ${roundedBasicRatio.toFixed(1)}% (개별 화장품 법적 기준 아님)`,
-        lawName: 'EU PPWR (Regulation (EU) 2025/40) Article 24',
-        detailDescription: '⚠️ PPWR의 공극률 규제(40%~50% 이하)는 개별 화장품의 1차 용기+2차 단상자가 아니라 "수송포장·그룹포장·이커머스 포장"에 적용되는 규정입니다. 본 결과는 참고용이며 법적 판정 기준이 아닙니다.',
-        flags: ['개별 단상자 법적 규제 비해당', '수송/이커머스 포장 시에만 40~50% 규제 적용'],
-        isLegalForce: false
+            ? `단상자 규격 및 내용량을 입력하세요 (수송/이커머스 기준: ${euLimit}% 이하)`
+            : (isParcel
+                ? `EU PPWR 수송포장 공극률: ${roundedBasicRatio.toFixed(1)}% (기준: ${euLimit}% 이하)`
+                : `단상자 공간비율: ${roundedBasicRatio.toFixed(1)}% (수송포장 기준 ${euLimit}% 이하 · 판매포장 기능적 최소화)`),
+        lawName: 'EU PPWR (Regulation (EU) 2025/40) Article 10 & Article 24',
+        detailDescription: isParcel
+            ? `PPWR 제24조에 따라 집합·수송·이커머스 포장은 Void fill(에어캡·완충종이)을 빈 공간으로 포함하여 최대 공극률 ${euLimit}% 이하여야 합니다.`
+            : `개별 화장품 판매포장은 기능적 최소화가 의무이며(이중벽/가짜바닥 금지), 집합·수송·이커머스 포장 시 Void fill 포함 ${euLimit}% 이하가 강제됩니다.`,
+        flags: euFlags,
+        isLegalForce: isParcel
     });
 
     // ==========================================

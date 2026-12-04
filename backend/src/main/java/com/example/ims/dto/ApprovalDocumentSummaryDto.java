@@ -18,6 +18,8 @@ public class ApprovalDocumentSummaryDto {
     private String docTypeCode;
     private String docTypeName;
     private Long sourceRecordId;
+    private String referenceType;
+    private Long referenceId;
     private String title;
     private String status;
     private Long submittedById;

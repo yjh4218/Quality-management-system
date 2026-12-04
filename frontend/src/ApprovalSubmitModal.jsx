@@ -11,6 +11,7 @@ import {
     recallApprovalDocument
 } from './api';
 import ApprovalLineModal from './ApprovalLineModal';
+import { hasApprovalReference, openApprovalReferenceDocument } from './utils/approvalDeepLink';
 
 /**
  * HTML 문자열에서 태그를 안전하게 제거하고 줄바꿈/기호를 보존하여 모노스페이스 ERP 서식으로 정제하는 유틸리티
@@ -55,6 +56,8 @@ const ApprovalSubmitModal = ({
     documentId = null,
     initialDocTypeCode = '',
     initialSourceRecordId = null,
+    initialReferenceType = '',
+    initialReferenceId = null,
     initialTitle = '',
     initialContent = '',
     currentUser,
@@ -94,6 +97,8 @@ const ApprovalSubmitModal = ({
     const [docTypes, setDocTypes] = useState([]);
     const [docTypeCode, setDocTypeCode] = useState(initialDocTypeCode);
     const [sourceRecordId, setSourceRecordId] = useState(initialSourceRecordId || '');
+    const [referenceType, setReferenceType] = useState(initialReferenceType || '');
+    const [referenceId, setReferenceId] = useState(initialReferenceId || initialSourceRecordId || '');
     const [title, setTitle] = useState(initialTitle);
     const [content, setContent] = useState(stripHtmlToPlainText(initialContent || ''));
     const [comment, setComment] = useState('');
@@ -121,6 +126,8 @@ const ApprovalSubmitModal = ({
             setDetail(d);
             setDocTypeCode(d.docTypeCode || '');
             setSourceRecordId(d.sourceRecordId || '');
+            setReferenceType(d.referenceType || d.docTypeCode || '');
+            setReferenceId(d.referenceId || d.sourceRecordId || '');
             setTitle(d.title || '');
             setContent(stripHtmlToPlainText(d.content || ''));
             setRetentionPeriod(d.retentionPeriod || '5년');
@@ -181,6 +188,8 @@ const ApprovalSubmitModal = ({
                     const targetCode = initialDocTypeCode || (list[0]?.code || '');
                     setDocTypeCode(targetCode);
                     setSourceRecordId(initialSourceRecordId || '');
+                    setReferenceType(initialReferenceType || targetCode || '');
+                    setReferenceId(initialReferenceId || initialSourceRecordId || '');
                     setTitle(initialTitle || '');
                     setContent(stripHtmlToPlainText(initialContent || ''));
                     setComment('');
@@ -278,6 +287,8 @@ const ApprovalSubmitModal = ({
             const res = await submitApproval({
                 docTypeCode,
                 sourceRecordId: sourceRecordId ? Number(sourceRecordId) : null,
+                referenceType: referenceType || docTypeCode || null,
+                referenceId: (referenceId || sourceRecordId) ? Number(referenceId || sourceRecordId) : null,
                 title: title.trim(),
                 content: content.trim(),
                 retentionPeriod,
@@ -318,6 +329,8 @@ const ApprovalSubmitModal = ({
                 content: content.trim(),
                 retentionPeriod,
                 sourceRecordId: sourceRecordId ? Number(sourceRecordId) : null,
+                referenceType: referenceType || docTypeCode || null,
+                referenceId: (referenceId || sourceRecordId) ? Number(referenceId || sourceRecordId) : null,
                 comment: comment.trim(),
                 adhocApproverUserIds: approverList.map(u => Number(u.id)).filter(id => id > 0),
                 adhocConsensusUserIds: consensusList.map(u => Number(u.id)).filter(id => id > 0),
@@ -1038,6 +1051,23 @@ const ApprovalSubmitModal = ({
                                         </>
                                     )}
 
+                                    {hasApprovalReference(detail || { docTypeCode, sourceRecordId, referenceType, referenceId }) && (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                const targetDoc = detail || { docTypeCode, sourceRecordId, referenceType, referenceId };
+                                                onClose?.();
+                                                openApprovalReferenceDocument(targetDoc);
+                                            }}
+                                            style={{
+                                                padding: '10px 18px', backgroundColor: '#eff6ff', border: '1px solid #93c5fd',
+                                                borderRadius: '6px', fontSize: '13px', fontWeight: 'bold', color: '#1d4ed8', cursor: 'pointer'
+                                            }}
+                                        >
+                                            🔗 원본 문서 열기
+                                        </button>
+                                    )}
+
                                     <button
                                         type="button"
                                         onClick={onClose}
@@ -1105,6 +1135,23 @@ const ApprovalSubmitModal = ({
                                             👥 결재라인 수정
                                         </button>
                                     )}
+                                    {hasApprovalReference(detail || { docTypeCode, sourceRecordId, referenceType, referenceId }) && (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                const targetDoc = detail || { docTypeCode, sourceRecordId, referenceType, referenceId };
+                                                onClose?.();
+                                                openApprovalReferenceDocument(targetDoc);
+                                            }}
+                                            style={{
+                                                padding: '10px 18px', backgroundColor: '#eff6ff', border: '1px solid #93c5fd',
+                                                borderRadius: '6px', fontSize: '13px', fontWeight: 'bold', color: '#1d4ed8', cursor: 'pointer'
+                                            }}
+                                        >
+                                            🔗 원본 문서 열기
+                                        </button>
+                                    )}
+
                                     <button
                                         type="button"
                                         onClick={onClose}

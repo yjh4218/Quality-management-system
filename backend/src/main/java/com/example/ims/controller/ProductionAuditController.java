@@ -35,6 +35,14 @@ public class ProductionAuditController {
         return ResponseEntity.ok(service.getAllAudits(userDetails.getUsername(), manufacturerName));
     }
 
+    @GetMapping("/{id:\\d+}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'SALES', 'MANUFACTURER', 'RESPONSIBLE_SALES')")
+    public ResponseEntity<ProductionAuditDTO> getAuditById(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        return ResponseEntity.ok(service.getAuditById(id, userDetails.getUsername()));
+    }
+
     /**
      * 대기 중인 감리 목록 조회 (모든 역할 허용)
      */

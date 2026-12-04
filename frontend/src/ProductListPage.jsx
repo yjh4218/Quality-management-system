@@ -12,6 +12,7 @@ import GridConditionalFormattingModal from './components/common/GridConditionalF
 import useGridTabRecovery from './hooks/useGridTabRecovery';
 import useGridStatePersistence from './hooks/useGridStatePersistence';
 import useIsMobile from './hooks/useIsMobile';
+import useResponsiveGridColumns from './hooks/useResponsiveGridColumns';
 
 const PRODUCT_LEGENDS = [
     { label: '필수 정보 미기입 품목', color: '#b91c1c', bg: '#fff4f4', icon: '⚠️', scope: '행 전체', desc: '브랜드/제조사/재활용등급 등 필수 품질 규격 미기입 품목 (연빨강 배경 경고)' },
@@ -36,7 +37,8 @@ const PRODUCT_FORMATTABLE_COLUMNS = [
 const ProductListPage = ({ user, navigationData, onNavigated, isActive = true }) => {
     const defaultPageSize = 20;
     const { canView, canEdit: canEditProduct, hasPerm, isAdmin } = usePermissions(user);
-    const isMobile = useIsMobile();
+    const isMobile = useIsMobile(768);
+    const isCompactViewport = useIsMobile(1366);
     const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
     const gridRef = useRef(null);
     useGridTabRecovery(gridRef, isActive);
@@ -399,6 +401,8 @@ const ProductListPage = ({ user, navigationData, onNavigated, isActive = true })
         return true;
     }), [canViewPackaging, customRules]);
 
+    const { processedColumnDefs, pinEnabled, canTogglePin, togglePin } = useResponsiveGridColumns(colDefs);
+
     const getRowStyle = (params) => {
         const p = params.data;
         if (!p) return null;
@@ -436,7 +440,7 @@ const ProductListPage = ({ user, navigationData, onNavigated, isActive = true })
      * Modified Header with .page-header class 
      */
     return (
-        <div style={{ padding: '20px', height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: '#f1f5f9' }}>
+        <div className="qms-page-root" style={{ padding: '20px', height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: '#f1f5f9' }}>
 
             {/* 3단계 표준 헤더 레이아웃 */}
             <div className="page-header-standard" style={{
@@ -480,10 +484,28 @@ const ProductListPage = ({ user, navigationData, onNavigated, isActive = true })
                     borderTop: '1px solid #f1f5f9',
                     borderBottom: '1px solid #f1f5f9'
                 }}>
-                    <div style={{ color: '#64748b', fontSize: '13px' }}>
+                    <div className="header-desc-desktop" style={{ color: '#64748b', fontSize: '13px' }}>
                         전체 제품의 마스터 정보를 관리하고 상세 스펙 및 인증 서류를 확인합니다.
                     </div>
-                    <div style={{ display: 'flex', gap: '8px' }}>
+                    <div className="qms-action-bar" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+                        {canTogglePin && (
+                            <button
+                                type="button"
+                                className="outline"
+                                onClick={togglePin}
+                                title="좌/우 열고정(Pin) 켜기/끄기"
+                                style={{
+                                    fontSize: '12.5px',
+                                    padding: '6px 10px',
+                                    borderColor: pinEnabled ? '#0284c7' : '#cbd5e1',
+                                    backgroundColor: pinEnabled ? '#eff6ff' : '#fff',
+                                    color: pinEnabled ? '#0369a1' : '#64748b',
+                                    fontWeight: 'bold'
+                                }}
+                            >
+                                📌 열고정 {pinEnabled ? 'ON' : 'OFF'}
+                            </button>
+                        )}
                         <button
                             onClick={() => {
                                 setShowOnlyMaster(!showOnlyMaster);
@@ -565,20 +587,38 @@ const ProductListPage = ({ user, navigationData, onNavigated, isActive = true })
                 </div>
             </div>
 
-            {/* 모바일 검색 필터 접기/펼치기 버튼 */}
-            {isMobile && (
-                <button
-                    type="button"
-                    className="mobile-filter-toggle-btn"
-                    onClick={() => setMobileFilterOpen(prev => !prev)}
-                >
-                    <span>🔍 검색 필터 {mobileFilterOpen ? '접기' : '펼치기'}</span>
-                    <span>{mobileFilterOpen ? '▲' : '▼'}</span>
-                </button>
+            {/* 소형 화면(<=1366px) 및 모바일 1줄 핵심 검색어 + 상세 필터 토글 */}
+            {isCompactViewport && (
+                <div className="compact-filter-bar">
+                    <input
+                        type="text"
+                        placeholder="🔍 품목코드 또는 제품명 빠른 검색..."
+                        value={searchFields.productName || searchFields.itemCode}
+                        onChange={(e) => setSearchFields(prev => ({ ...prev, productName: e.target.value, itemCode: '' }))}
+                        onKeyDown={(e) => e.key === 'Enter' && handleSearchClick()}
+                        style={{ flex: 1, minWidth: 0, padding: '7px 10px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '13px' }}
+                    />
+                    <button
+                        type="button"
+                        className="primary"
+                        onClick={handleSearchClick}
+                        disabled={loading}
+                        style={{ padding: '7px 12px', fontSize: '12.5px', fontWeight: 700, whiteSpace: 'nowrap', flexShrink: 0 }}
+                    >
+                        {loading ? '⏳' : '🔍 조회'}
+                    </button>
+                    <button
+                        type="button"
+                        className="compact-filter-toggle-btn"
+                        onClick={() => setMobileFilterOpen(prev => !prev)}
+                    >
+                        <span>🔍 검색 조건 {mobileFilterOpen ? '접기 ▲' : '펼치기 ▼'}</span>
+                    </button>
+                </div>
             )}
 
             {/* 검색 필터 그리드 */}
-            {(!isMobile || mobileFilterOpen) && (
+            {(!isCompactViewport || mobileFilterOpen) && (
             <div className="card qms-filter-card">
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '15px', alignItems: 'flex-end' }}>
                     {/* 1. 등록 기간 (날짜 + ⚡빠른선택) */}
@@ -783,7 +823,7 @@ const ProductListPage = ({ user, navigationData, onNavigated, isActive = true })
                     onColumnResized={saveColumnState}
                     onColumnMoved={saveColumnState}
                     onSortChanged={saveColumnState}
-                    columnDefs={colDefs}
+                    columnDefs={processedColumnDefs}
                     onRowDoubleClicked={handleRowClick}
                     pagination={false}
                     rowSelection={{ mode: 'multiRow' }}

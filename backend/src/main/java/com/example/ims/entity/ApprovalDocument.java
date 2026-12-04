@@ -35,6 +35,12 @@ public class ApprovalDocument {
     @Column(name = "source_record_id")
     private Long sourceRecordId;
 
+    @Column(name = "reference_type", length = 60)
+    private String referenceType;
+
+    @Column(name = "reference_id")
+    private Long referenceId;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "template_id")
     private ApprovalTemplate template;

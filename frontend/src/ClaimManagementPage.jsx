@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import { toast } from 'react-toastify';
-import { getClaims, getClaimsPaged, getClaimDashboard } from './api';
+import { getClaims, getClaimsPaged, getClaimDashboard, getClaimById } from './api';
 import ClaimDrawer from './ClaimDrawer';
 import ProductSearchPopup from './ProductSearchPopup';
 import { usePermissions } from './usePermissions';
@@ -12,6 +12,7 @@ import GridConditionalFormattingModal from './components/common/GridConditionalF
 import useGridTabRecovery from './hooks/useGridTabRecovery';
 import useGridStatePersistence from './hooks/useGridStatePersistence';
 import useIsMobile from './hooks/useIsMobile';
+import useResponsiveGridColumns from './hooks/useResponsiveGridColumns';
 
 const CLAIM_LEGENDS = [
     { label: '치명 클레임 (CRITICAL)', color: '#be123c', bg: '#fff5f5', icon: '🔴', scope: '행 전체', desc: '중대 결함으로 지정된 고위험 클레임 건 (연분홍 배경 & 붉은 글자)' },
@@ -34,7 +35,8 @@ const CLAIM_FORMATTABLE_COLUMNS = [
 
 const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, isActive = true }) => {
     const { canView, isAdmin } = usePermissions(user);
-    const isMobile = useIsMobile();
+    const isMobile = useIsMobile(768);
+    const isCompactViewport = useIsMobile(1366);
     const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
     const gridRef = useRef(null);
     useGridTabRecovery(gridRef, isActive);
@@ -165,9 +167,22 @@ const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, is
         lastNavData.current = navigationData;
 
         if (navigationData) {
-            setSelectedClaim(navigationData);
-            setIsDrawerOpen(true);
-            if (onNavigated) onNavigated();
+            const targetId = navigationData.claimId || navigationData.id;
+            if (!navigationData.claimNumber && targetId) {
+                getClaimById(targetId)
+                    .then((res) => {
+                        if (res?.data) {
+                            setSelectedClaim(res.data);
+                            setIsDrawerOpen(true);
+                        }
+                    })
+                    .catch((err) => console.error('Failed to load claim by deep link', err))
+                    .finally(() => { if (onNavigated) onNavigated(); });
+            } else {
+                setSelectedClaim(navigationData);
+                setIsDrawerOpen(true);
+                if (onNavigated) onNavigated();
+            }
         }
     }, [navigationData, onNavigated]);
 
@@ -254,6 +269,8 @@ const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, is
         { field: 'terminationDate', headerName: '종결일', sortable: true, filter: true, width: 150 }
     ], [isManufacturer, customRules]);
 
+    const { processedColumnDefs, pinEnabled, canTogglePin, togglePin } = useResponsiveGridColumns(columnDefs);
+
     const handleRowClick = (e) => {
         setSelectedClaim(e.data);
         setIsDrawerOpen(true);
@@ -298,7 +315,7 @@ const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, is
     };
 
     return (
-        <div style={{ padding: '20px', height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: '#f1f5f9' }}>
+        <div className="qms-page-root" style={{ padding: '20px', height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: '#f1f5f9' }}>
             
             {/* 3단계 표준 헤더 레이아웃 */}
             <div className="page-header-standard" style={{ 
@@ -342,10 +359,28 @@ const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, is
                     borderTop: '1px solid #f1f5f9',
                     borderBottom: '1px solid #f1f5f9'
                 }}>
-                    <div style={{ color: '#64748b', fontSize: '13px' }}>
+                    <div className="header-desc-desktop" style={{ color: '#64748b', fontSize: '13px' }}>
                         국내외 고객 클레임 접수 내역 및 단계별 처리 현황을 관리합니다.
                     </div>
-                    <div style={{ display: 'flex', gap: '8px' }}>
+                    <div className="qms-action-bar" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+                        {canTogglePin && (
+                            <button
+                                type="button"
+                                className="outline"
+                                onClick={togglePin}
+                                title="좌/우 열고정(Pin) 켜기/끄기"
+                                style={{
+                                    fontSize: '12.5px',
+                                    padding: '6px 10px',
+                                    borderColor: pinEnabled ? '#0284c7' : '#cbd5e1',
+                                    backgroundColor: pinEnabled ? '#eff6ff' : '#fff',
+                                    color: pinEnabled ? '#0369a1' : '#64748b',
+                                    fontWeight: 'bold'
+                                }}
+                            >
+                                📌 열고정 {pinEnabled ? 'ON' : 'OFF'}
+                            </button>
+                        )}
                         {canViewDashboard && (
                             <button 
                                 className="outline" 
@@ -404,20 +439,38 @@ const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, is
                 </div>
             </div>
 
-            {/* 모바일 검색 필터 접기/펼치기 버튼 */}
-            {isMobile && (
-                <button
-                    type="button"
-                    className="mobile-filter-toggle-btn"
-                    onClick={() => setMobileFilterOpen(prev => !prev)}
-                >
-                    <span>🔍 검색 필터 {mobileFilterOpen ? '접기' : '펼치기'}</span>
-                    <span>{mobileFilterOpen ? '▲' : '▼'}</span>
-                </button>
+            {/* 소형 화면(<=1366px) 및 모바일 1줄 핵심 검색어 + 상세 필터 토글 */}
+            {isCompactViewport && (
+                <div className="compact-filter-bar">
+                    <input
+                        type="text"
+                        placeholder="🔍 품목코드 또는 제품명 빠른 검색..."
+                        value={searchParams.productName || searchParams.itemCode || ''}
+                        onChange={(e) => setSearchParams(prev => ({ ...prev, productName: e.target.value, itemCode: '' }))}
+                        onKeyDown={(e) => e.key === 'Enter' && loadData(true, 0)}
+                        style={{ flex: 1, minWidth: 0, padding: '7px 10px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '13px' }}
+                    />
+                    <button
+                        type="button"
+                        className="primary"
+                        onClick={() => loadData(true, 0)}
+                        disabled={loading}
+                        style={{ padding: '7px 12px', fontSize: '12.5px', fontWeight: 700, whiteSpace: 'nowrap', flexShrink: 0 }}
+                    >
+                        {loading ? '⏳' : '🔍 조회'}
+                    </button>
+                    <button
+                        type="button"
+                        className="compact-filter-toggle-btn"
+                        onClick={() => setMobileFilterOpen(prev => !prev)}
+                    >
+                        <span>🔍 검색 조건 {mobileFilterOpen ? '접기 ▲' : '펼치기 ▼'}</span>
+                    </button>
+                </div>
             )}
 
             {/* 검색 필터 그리드 */}
-            {(!isMobile || mobileFilterOpen) && (
+            {(!isCompactViewport || mobileFilterOpen) && (
             <div className="card" style={{ marginBottom: '20px', padding: '20px', background: 'white', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '20px', alignItems: 'flex-end' }}>
                     
@@ -633,7 +686,7 @@ const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, is
                     onColumnResized={saveColumnState}
                     onColumnMoved={saveColumnState}
                     onSortChanged={saveColumnState}
-                    columnDefs={columnDefs}
+                    columnDefs={processedColumnDefs}
                     pagination={false}
                     onRowDoubleClicked={handleRowClick}
                     getRowStyle={getRowStyle}

@@ -94,10 +94,16 @@ public class ApprovalService {
             throw new IllegalArgumentException("해당 문서 유형에 기본 결재선 템플릿이 없으므로, [결재라인 지정]에서 결재자를 직접 선택해 주십시오.");
         }
 
+        Long effectiveSourceRecordId = dto.getSourceRecordId() != null ? dto.getSourceRecordId() : dto.getReferenceId();
+        String effectiveReferenceType = (dto.getReferenceType() != null && !dto.getReferenceType().isBlank())
+                ? dto.getReferenceType().trim().toUpperCase()
+                : docType.getCode();
+        Long effectiveReferenceId = dto.getReferenceId() != null ? dto.getReferenceId() : effectiveSourceRecordId;
+
         // 중복 상신 체크 (동일 소속 원본 레코드에 대해 이미 진행 중인 결재가 있는 경우, sourceRecordId가 있을 때만 검사)
-        if (dto.getSourceRecordId() != null) {
+        if (effectiveSourceRecordId != null) {
             documentRepository.findFirstByDocTypeCodeAndSourceRecordIdAndStatusInOrderByCreatedAtDesc(
-                    dto.getDocTypeCode(), dto.getSourceRecordId(), List.of("PENDING")
+                    dto.getDocTypeCode(), effectiveSourceRecordId, List.of("PENDING")
             ).ifPresent(existing -> {
                 throw new IllegalStateException("해당 건에 대해 이미 진행 중인 결재가 존재합니다. (문서번호: " + existing.getId() + ")");
             });
@@ -106,7 +112,9 @@ public class ApprovalService {
         // 1. 문서 인스턴스 생성
         ApprovalDocument doc = ApprovalDocument.builder()
                 .docType(docType)
-                .sourceRecordId(dto.getSourceRecordId())
+                .sourceRecordId(effectiveSourceRecordId)
+                .referenceType(effectiveReferenceType)
+                .referenceId(effectiveReferenceId)
                 .template(template)
                 .title(dto.getTitle() != null && !dto.getTitle().isBlank()
                         ? dto.getTitle()
@@ -568,6 +576,16 @@ public class ApprovalService {
         }
         if (dto.getSourceRecordId() != null) {
             doc.setSourceRecordId(dto.getSourceRecordId());
+        }
+        if (dto.getReferenceType() != null && !dto.getReferenceType().isBlank()) {
+            doc.setReferenceType(dto.getReferenceType().trim().toUpperCase());
+        } else if (doc.getReferenceType() == null && doc.getDocType() != null) {
+            doc.setReferenceType(doc.getDocType().getCode());
+        }
+        if (dto.getReferenceId() != null) {
+            doc.setReferenceId(dto.getReferenceId());
+        } else if (doc.getReferenceId() == null && doc.getSourceRecordId() != null) {
+            doc.setReferenceId(doc.getSourceRecordId());
         }
         doc.setStatus("PENDING");
         doc.setSubmittedAt(LocalDateTime.now());
@@ -1147,12 +1165,19 @@ public class ApprovalService {
                 .filter(name -> !name.isBlank())
                 .collect(Collectors.toList());
 
+        String resolvedRefType = (doc.getReferenceType() != null && !doc.getReferenceType().isBlank())
+                ? doc.getReferenceType()
+                : (doc.getDocType() != null && doc.getSourceRecordId() != null ? doc.getDocType().getCode() : null);
+        Long resolvedRefId = doc.getReferenceId() != null ? doc.getReferenceId() : doc.getSourceRecordId();
+
         return ApprovalDocumentSummaryDto.builder()
                 .id(doc.getId())
                 .docTypeId(doc.getDocType() != null ? doc.getDocType().getId() : null)
                 .docTypeCode(doc.getDocType() != null ? doc.getDocType().getCode() : null)
                 .docTypeName(doc.getDocType() != null ? doc.getDocType().getName() : null)
                 .sourceRecordId(doc.getSourceRecordId())
+                .referenceType(resolvedRefType)
+                .referenceId(resolvedRefId)
                 .title(doc.getTitle())
                 .status(doc.getStatus())
                 .submittedById(doc.getSubmittedBy() != null ? doc.getSubmittedBy().getId() : null)
@@ -1203,12 +1228,42 @@ public class ApprovalService {
                 .build()
         ).collect(Collectors.toList());
 
+        String resolvedRefType = (doc.getReferenceType() != null && !doc.getReferenceType().isBlank())
+                ? doc.getReferenceType()
+                : (doc.getDocType() != null && doc.getSourceRecordId() != null ? doc.getDocType().getCode() : null);
+        Long resolvedRefId = doc.getReferenceId() != null ? doc.getReferenceId() : doc.getSourceRecordId();
+
+        Map<String, Object> sourceMetadata = null;
+        if (resolvedRefId != null && ("PROD_AUDIT".equalsIgnoreCase(resolvedRefType) || "PRODUCTION_AUDIT".equalsIgnoreCase(resolvedRefType))) {
+            sourceMetadata = productionAuditRepository.findById(resolvedRefId)
+                    .map(audit -> {
+                        Map<String, Object> meta = new LinkedHashMap<>();
+                        meta.put("id", audit.getId());
+                        meta.put("itemCode", audit.getItemCode());
+                        meta.put("productName", audit.getProductName());
+                        meta.put("manufacturerName", audit.getManufacturerName());
+                        meta.put("productionDate", audit.getProductionDate() != null ? audit.getProductionDate().toString() : null);
+                        meta.put("status", audit.getStatus());
+                        meta.put("containerImages", audit.getContainerImages());
+                        meta.put("boxImages", audit.getBoxImages());
+                        meta.put("inboxImages", audit.getInboxImages());
+                        meta.put("outboxImages", audit.getOutboxImages());
+                        meta.put("palletImages", audit.getPalletImages());
+                        meta.put("loadImages", audit.getLoadImages());
+                        return meta;
+                    })
+                    .orElse(null);
+        }
+
         return ApprovalDocumentDetailDto.builder()
                 .id(doc.getId())
                 .docTypeId(doc.getDocType() != null ? doc.getDocType().getId() : null)
                 .docTypeCode(doc.getDocType() != null ? doc.getDocType().getCode() : null)
                 .docTypeName(doc.getDocType() != null ? doc.getDocType().getName() : null)
                 .sourceRecordId(doc.getSourceRecordId())
+                .referenceType(resolvedRefType)
+                .referenceId(resolvedRefId)
+                .sourceMetadata(sourceMetadata)
                 .templateId(doc.getTemplate() != null ? doc.getTemplate().getId() : null)
                 .title(doc.getTitle())
                 .content(doc.getContent())

@@ -1,8 +1,10 @@
 package com.example.ims.controller;
 
+import com.example.ims.entity.PackagingSpaceRule;
 import com.example.ims.entity.SpaceRatioCheckLog;
 import com.example.ims.service.packaging.spaceratio.SpaceRatioRequest;
 import com.example.ims.service.packaging.spaceratio.SpaceRatioResult;
+import com.example.ims.service.packaging.spaceratio.SpaceRatioRuleService;
 import com.example.ims.service.packaging.spaceratio.SpaceRatioService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -23,6 +25,7 @@ import java.util.List;
 public class SpaceRatioController {
 
     private final SpaceRatioService spaceRatioService;
+    private final SpaceRatioRuleService spaceRatioRuleService;
 
     /**
      * 특정 상품 기준 6개국 포장공간비율 자동 검증 실행 API
@@ -59,5 +62,27 @@ public class SpaceRatioController {
             @PageableDefault(size = 20, sort = "checkedAt") Pageable pageable) {
         Page<SpaceRatioCheckLog> logs = spaceRatioService.getCheckLogs(com.example.ims.util.PageableUtils.clamp(pageable));
         return ResponseEntity.ok(logs);
+    }
+
+    /**
+     * 국가별 포장공간비율 법규 기준 목록 조회 API (DB 동적 관리)
+     */
+    @GetMapping("/space-ratio/rules")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
+    public ResponseEntity<List<PackagingSpaceRule>> getSpaceRatioRules() {
+        return ResponseEntity.ok(spaceRatioRuleService.getAllRules());
+    }
+
+    /**
+     * 국가별 포장공간비율 법규 기준 개정/수정 API (AuditLog 자동 기록)
+     */
+    @PutMapping("/space-ratio/rules/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
+    public ResponseEntity<PackagingSpaceRule> updateSpaceRatioRule(
+            @PathVariable Long id,
+            @RequestBody PackagingSpaceRule request,
+            Principal principal) {
+        String username = principal != null ? principal.getName() : "Anonymous";
+        return ResponseEntity.ok(spaceRatioRuleService.updateRule(id, request, username));
     }
 }

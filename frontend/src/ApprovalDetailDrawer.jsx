@@ -5,8 +5,10 @@ import {
     rejectApprovalDocument,
     recallApprovalDocument,
     addAdhocApprover,
-    fetchCompanyUsersForApproval
+    fetchCompanyUsersForApproval,
+    getFileUrl
 } from './api';
+import { hasApprovalReference, openApprovalReferenceDocument } from './utils/approvalDeepLink';
 
 const ApprovalDetailDrawer = ({ documentId, onClose, onActionCompleted, showAlert, showConfirm }) => {
     const [detail, setDetail] = useState(null);
@@ -244,6 +246,47 @@ const ApprovalDetailDrawer = ({ documentId, onClose, onActionCompleted, showAler
                             </div>
                         </div>
 
+                        {/* 생산감리 첨부 사진 미리보기 (sourceMetadata) */}
+                        {detail.sourceMetadata && (
+                            <div style={{ padding: '12px 14px', borderRadius: '8px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc' }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                                    <span style={{ fontSize: '13px', fontWeight: 'bold', color: '#0f172a' }}>
+                                        📸 생산감리 첨부 사진 미리보기 ({detail.sourceMetadata.itemCode || '-'})
+                                    </span>
+                                    {hasApprovalReference(detail) && (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                onClose();
+                                                openApprovalReferenceDocument(detail);
+                                            }}
+                                            style={{ padding: '4px 10px', fontSize: '11.5px', fontWeight: 'bold', color: '#1d4ed8', backgroundColor: '#eff6ff', border: '1px solid #93c5fd', borderRadius: '6px', cursor: 'pointer' }}
+                                        >
+                                            🔗 원본 문서 열기
+                                        </button>
+                                    )}
+                                </div>
+                                <div style={{ display: 'flex', gap: '8px', overflowX: 'auto', paddingBottom: '4px' }}>
+                                    {[
+                                        ...(String(detail.sourceMetadata.containerImages || '').split(',').filter(Boolean)),
+                                        ...(String(detail.sourceMetadata.boxImages || '').split(',').filter(Boolean)),
+                                        ...(String(detail.sourceMetadata.inboxImages || '').split(',').filter(Boolean)),
+                                        ...(String(detail.sourceMetadata.outboxImages || '').split(',').filter(Boolean)),
+                                        ...(String(detail.sourceMetadata.palletImages || '').split(',').filter(Boolean)),
+                                        ...(String(detail.sourceMetadata.loadImages || '').split(',').filter(Boolean))
+                                    ].slice(0, 8).map((imgPath, i) => (
+                                        <a key={i} href={getFileUrl(imgPath.trim())} target="_blank" rel="noreferrer" style={{ flexShrink: 0 }}>
+                                            <img
+                                                src={getFileUrl(imgPath.trim())}
+                                                alt={`생산감리 사진 ${i + 1}`}
+                                                style={{ width: '72px', height: '72px', objectFit: 'cover', borderRadius: '6px', border: '1px solid #cbd5e1' }}
+                                            />
+                                        </a>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
                         {/* 결재 이력 감사 로그 (Audit Trail) */}
                         <div>
                             <h3 style={{ fontSize: '14px', fontWeight: 'bold', color: '#1e293b', marginBottom: '10px' }}>
@@ -272,7 +315,19 @@ const ApprovalDetailDrawer = ({ documentId, onClose, onActionCompleted, showAler
             </div>
 
             {/* Footer 액션 바 */}
-            <div style={{ padding: '16px 24px', borderTop: '1px solid #e2e8f0', backgroundColor: '#f8fafc', display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+            <div style={{ padding: '16px 24px', borderTop: '1px solid #e2e8f0', backgroundColor: '#f8fafc', display: 'flex', justifyContent: 'flex-end', gap: '10px', flexWrap: 'wrap' }}>
+                {hasApprovalReference(detail) && (
+                    <button
+                        type="button"
+                        onClick={() => {
+                            onClose();
+                            openApprovalReferenceDocument(detail);
+                        }}
+                        style={{ padding: '10px 16px', backgroundColor: '#eff6ff', color: '#1d4ed8', border: '1px solid #93c5fd', borderRadius: '6px', fontWeight: 'bold', fontSize: '13px', cursor: 'pointer', marginRight: 'auto' }}
+                    >
+                        🔗 원본 문서 열기
+                    </button>
+                )}
                 {detail?.canRecall && (
                     <button
                         onClick={handleRecall}

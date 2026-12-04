@@ -3,11 +3,35 @@ package com.example.ims.service.packaging.spaceratio;
 import com.example.ims.entity.Product;
 import com.example.ims.entity.PackagingComponent;
 import com.example.ims.entity.PackagingLayer;
+import com.example.ims.entity.PackagingSpaceRule;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 public class KoreaSpaceRatioStrategy implements PackagingSpaceRatioStrategy {
+
+    private final Map<String, PackagingSpaceRule> ruleMap;
+    private final boolean usesCompositePvcCushion;
+    private final boolean isParcel;
+    private final boolean isPerfume;
+
+    public KoreaSpaceRatioStrategy() {
+        this(Collections.emptyMap(), false, false, false);
+    }
+
+    public KoreaSpaceRatioStrategy(Map<String, PackagingSpaceRule> ruleMap, boolean usesCompositePvcCushion, boolean isParcel, boolean isPerfume) {
+        this.ruleMap = ruleMap != null ? ruleMap : Collections.emptyMap();
+        this.usesCompositePvcCushion = usesCompositePvcCushion;
+        this.isParcel = isParcel;
+        this.isPerfume = isPerfume;
+    }
+
+    private double ruleRatio(String key, double fallback) {
+        PackagingSpaceRule r = ruleMap.get(key);
+        return (r != null && r.getMaxRatioPct() != null) ? r.getMaxRatioPct() : fallback;
+    }
 
     @Override
     public RatioResult calculate(Product product, List<PackagingComponent> components) {
@@ -36,13 +60,38 @@ public class KoreaSpaceRatioStrategy implements PackagingSpaceRatioStrategy {
             isCleansing = true;
         }
 
-        double singleLimit = isCleansing ? 15.0 : 10.0;
-        double setLimit = 25.0;
+        double singleLimit = isCleansing
+                ? ruleRatio(SpaceRatioRuleService.KR_CLEANSING, 15.0)
+                : ruleRatio(SpaceRatioRuleService.KR_GENERAL, 10.0);
+        if (isParcel) {
+            singleLimit = ruleRatio(SpaceRatioRuleService.KR_PARCEL, 50.0);
+        }
+        double setLimit = usesCompositePvcCushion
+                ? ruleRatio(SpaceRatioRuleService.KR_SET_PVC, 20.0)
+                : ruleRatio(SpaceRatioRuleService.KR_SET_STANDARD, 25.0);
+
+        PackagingSpaceRule genRule = ruleMap.get(SpaceRatioRuleService.KR_GENERAL);
+        double exemptMl = (genRule != null && genRule.getExemptVolumeMl() != null) ? genRule.getExemptVolumeMl() : 30.0;
+        double cushionAllowanceMm = (genRule != null && genRule.getCushionAllowanceMm() != null) ? genRule.getCushionAllowanceMm() : 5.0;
 
         List<String> flags = new ArrayList<>();
+        if (isPerfume) {
+            flags.add("향수류는 일반 화장품 10% 기준 제외 대상 여부 확인 필요");
+        }
         
         // 1. 단품 계산 (PackagingComponent가 1개인 경우)
-        if (components.size() == 1) {
+        if (components.size() == 1 && !product.isPlanningSet()) {
+            double volMl = product.getContentVolumeMl() != null ? product.getContentVolumeMl() : 0.0;
+            if (!isParcel && !isCleansing && volMl > 0 && volMl <= exemptMl) {
+                flags.add(String.format("내용량 %.1fmL/g 이하 단위 화장품 적용 제외 (기준: %.0fmL 이하)", volMl, exemptMl));
+                return RatioResult.builder()
+                        .country("KR")
+                        .ratio(0.0)
+                        .status("PASS")
+                        .detailMessage(String.format("내용량 %.1fmL(<=%.0fmL) 소형 단품 화장품으로 한국 포장공간비율 기준 적용 제외 대상입니다.", volMl, exemptMl))
+                        .flags(flags)
+                        .build();
+            }
             PackagingComponent comp = components.get(0);
             List<PackagingLayer> layers = comp.getLayers();
             if (layers == null || layers.isEmpty()) {
@@ -82,14 +131,14 @@ public class KoreaSpaceRatioStrategy implements PackagingSpaceRatioStrategy {
                     // 직육면체 각 변에 +5mm 가산 효과 적용 (부피 간이 가산 계산 반영)
                     if (i > 0) {
                         PackagingLayer prevLayer = layers.get(i - 1);
-                        double cushioningVol = (prevLayer.getOuterLengthMm() + 5.0) 
-                                             * (prevLayer.getOuterWidthMm() + 5.0) 
-                                             * (prevLayer.getOuterHeightMm() + 5.0);
+                        double cushioningVol = (prevLayer.getOuterLengthMm() + cushionAllowanceMm) 
+                                             * (prevLayer.getOuterWidthMm() + cushionAllowanceMm) 
+                                             * (prevLayer.getOuterHeightMm() + cushionAllowanceMm);
                         targetContentVol = cushioningVol;
                     } else {
                         // 내용물 자체 가산 (contentVolume을 가상 구형으로 환산 혹은 직육면체 가정)
                         double side = Math.cbrt(contentVolume);
-                        targetContentVol = Math.pow(side + 5.0, 3);
+                        targetContentVol = Math.pow(side + cushionAllowanceMm, 3);
                     }
                 }
 

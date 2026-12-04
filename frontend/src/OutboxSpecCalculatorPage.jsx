@@ -248,8 +248,18 @@ const OutboxSpecCalculatorPage = ({ user, onNavigate }) => {
 
   const [hasPop, setHasPop] = useState(false);
   const [popHeight, setPopHeight] = useState(15);
+  const [useAirCap, setUseAirCap] = useState(false);
+  const [airCapThicknessMm, setAirCapThicknessMm] = useState(4);
   const [useCustomH, setUseCustomH] = useState(false);
   const [customHVal, setCustomHVal] = useState(141);
+
+  // [Batch 3/3] 수동 가로×세로×단수 입수량 지정 모드 + 골판지 두께 + 팔레트 외곽 각대
+  const [packingMode, setPackingMode] = useState('auto'); // 'auto' | 'manual'
+  const [manualCols, setManualCols] = useState(4);
+  const [manualRows, setManualRows] = useState(2);
+  const [manualLayers, setManualLayers] = useState(1);
+  const [cardboardThicknessMm, setCardboardThicknessMm] = useState(6);
+  const [useCornerPost, setUseCornerPost] = useState(false);
 
   // 아웃박스 높이 입수 (단상자 몇 단: 1~15)
   const [outboxLayers, setOutboxLayers] = useState(1);
@@ -300,12 +310,13 @@ const OutboxSpecCalculatorPage = ({ user, onNavigate }) => {
     return found || limitsList[0] || DEFAULT_LIMITS_LIST[0];
   }, [selectedLimitId, limitsList]);
 
-  // 실효 높이 (단상자 높이 + POP)
+  // 실효 높이 (단상자 높이 + POP + 에어캡 두께)
   const effHeight = useMemo(() => {
     const baseH = useCustomH ? (Number(customHVal) || unitBox.h) : unitBox.h;
     const popH = hasPop ? (Number(popHeight) || 15) : 0;
-    return baseH + popH;
-  }, [unitBox.h, useCustomH, customHVal, hasPop, popHeight]);
+    const airCapH = (hasPop && useAirCap) ? (Number(airCapThicknessMm) || 4) : 0;
+    return baseH + popH + airCapH;
+  }, [unitBox.h, useCustomH, customHVal, hasPop, popHeight, useAirCap, airCapThicknessMm]);
 
   // 실효 아웃박스 단수
   const effectiveOutboxLayers = useMemo(() => {
@@ -388,7 +399,54 @@ const OutboxSpecCalculatorPage = ({ user, onNavigate }) => {
           B[k] = { standardProposals: {}, alternativeProposals: {} };
         });
 
-        if (useInbox) {
+        if (packingMode === 'manual') {
+          // [Batch 3/3] 수동 가로×세로×단수 직접 지정 모드
+          const mCols = Math.max(1, Number(manualCols) || 1);
+          const mRows = Math.max(1, Number(manualRows) || 1);
+          const mLayers = hasPop ? 1 : Math.max(1, Number(manualLayers) || 1);
+          const cbThick = Math.max(0, Number(cardboardThicknessMm) || 0);
+          const innerW = Math.round(mCols * uw + gapW);
+          const innerD = Math.round(mRows * ud + gapD);
+          const innerH = Math.round(mLayers * effHeight + gapH);
+          const obw = Math.round(innerW + cbThick * 2);
+          const obd = Math.round(innerD + cbThick * 2);
+          const curH = Math.round(innerH + cbThick * 2);
+          const qty = mCols * mRows * mLayers;
+          const totalWeightKg = Number(((qty * uwt) / 1000).toFixed(2));
+          const area = obw * obd;
+          const cfg = `${mCols}열×${mRows}행×${mLayers}단 (수동 · 내경 ${innerW}×${innerD}×${innerH})`;
+
+          Object.entries(checkers).forEach(([k, fn]) => {
+            const pat = fn(obw, obd) || {
+              id: k,
+              name: k,
+              count: Math.max(1, Math.floor(palletSpec.w / obw) * Math.floor(palletSpec.d / obd)),
+              fp: obw + obd,
+              positions: [{ x: 0, z: 0, w: obw, d: obd }]
+            };
+            const pq = pat.count * qty;
+            const bktKey = qty % 5 === 0 ? 'standardProposals' : 'alternativeProposals';
+            const propKey = `manual_${qty}_${obw}_${obd}_${k}`;
+            B[k][bktKey][propKey] = {
+              qty,
+              bw: obw,
+              bd: obd,
+              bh: curH,
+              innerW,
+              innerD,
+              innerH,
+              cols: mCols,
+              rows: mRows,
+              layers: mLayers,
+              cfg,
+              pat,
+              pq,
+              wt: totalWeightKg,
+              area,
+              isInbox: false
+            };
+          });
+        } else if (useInbox) {
           // 인박스 모드 계산
           const ibGapW = Number(inboxGap.w) || 17;
           const ibGapD = Number(inboxGap.d) || 17;
@@ -525,6 +583,9 @@ const OutboxSpecCalculatorPage = ({ user, onNavigate }) => {
                       bw: obw,
                       bd: obd,
                       bh: curH,
+                      cols,
+                      rows,
+                      layers: az,
                       cfg,
                       pat,
                       pq,
@@ -808,6 +869,33 @@ const OutboxSpecCalculatorPage = ({ user, onNavigate }) => {
                     />
                     <span>POP 적용 (15mm 돌출 · 1단 고정)</span>
                   </label>
+
+                  {hasPop && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#fff1f2', padding: '4px 10px', borderRadius: '6px', border: '1px solid #fecdd3' }}>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontSize: '12px', color: '#be123c', fontWeight: 700 }}>
+                        <input
+                          type="checkbox"
+                          checked={useAirCap}
+                          onChange={e => setUseAirCap(e.target.checked)}
+                          style={{ width: '15px', height: '15px', accentColor: '#e11d48' }}
+                        />
+                        <span>POP + 에어캡 완충재</span>
+                      </label>
+                      {useAirCap && (
+                        <>
+                          <input
+                            type="number"
+                            min="1"
+                            max="30"
+                            value={airCapThicknessMm}
+                            onChange={e => setAirCapThicknessMm(Number(e.target.value) || 4)}
+                            style={{ width: '56px', height: '26px', padding: '0 6px', borderRadius: '4px', border: '1px solid #fda4af', fontSize: '12px', fontWeight: 'bold', textAlign: 'center' }}
+                          />
+                          <span style={{ fontSize: '11px', color: '#be123c' }}>mm</span>
+                        </>
+                      )}
+                    </div>
+                  )}
 
                   <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '12px', color: '#1e293b', fontWeight: 600 }}>
                     <input
@@ -1115,6 +1203,107 @@ const OutboxSpecCalculatorPage = ({ user, onNavigate }) => {
                         순수 박스: {palletMaxHeightLimit.toLocaleString()}mm 이내
                       </div>
                     </div>
+                  </div>
+
+                  {/* [Batch 3/3] 수동 가로×세로×단수 입수량 & 팔레트 외곽 각대 */}
+                  <div style={{ marginTop: '12px', paddingTop: '10px', borderTop: '1px dashed #cbd5e1', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <span style={{ fontSize: '12px', fontWeight: 800, color: '#1e3a8a' }}>📦 입수 배치 모드:</span>
+                        <button
+                          type="button"
+                          onClick={() => setPackingMode('auto')}
+                          style={{
+                            padding: '4px 10px',
+                            fontSize: '11px',
+                            fontWeight: packingMode === 'auto' ? 800 : 600,
+                            background: packingMode === 'auto' ? '#1e40af' : '#fff',
+                            color: packingMode === 'auto' ? '#fff' : '#475569',
+                            border: '1px solid #cbd5e1',
+                            borderRadius: '6px',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          자동 최적화
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPackingMode('manual')}
+                          style={{
+                            padding: '4px 10px',
+                            fontSize: '11px',
+                            fontWeight: packingMode === 'manual' ? 800 : 600,
+                            background: packingMode === 'manual' ? '#1e40af' : '#fff',
+                            color: packingMode === 'manual' ? '#fff' : '#475569',
+                            border: '1px solid #cbd5e1',
+                            borderRadius: '6px',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          수동 가로×세로×단수
+                        </button>
+                      </div>
+
+                      <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>
+                        <input
+                          type="checkbox"
+                          checked={useCornerPost}
+                          onChange={e => setUseCornerPost(e.target.checked)}
+                          style={{ width: '15px', height: '15px', accentColor: '#1e40af' }}
+                        />
+                        <span>📐 팔레트 외곽 각대 적용 (+10mm / +1.2kg)</span>
+                      </label>
+                    </div>
+
+                    {packingMode === 'manual' && (
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px', background: '#f8fafc', padding: '10px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                        <div>
+                          <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>가로 열 (Cols)</label>
+                          <input
+                            type="number"
+                            min="1"
+                            max="20"
+                            value={manualCols}
+                            onChange={e => setManualCols(Number(e.target.value) || 1)}
+                            style={{ ...inputStyle, height: '30px', fontSize: '12px', textAlign: 'center' }}
+                          />
+                        </div>
+                        <div>
+                          <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>세로 행 (Rows)</label>
+                          <input
+                            type="number"
+                            min="1"
+                            max="20"
+                            value={manualRows}
+                            onChange={e => setManualRows(Number(e.target.value) || 1)}
+                            style={{ ...inputStyle, height: '30px', fontSize: '12px', textAlign: 'center' }}
+                          />
+                        </div>
+                        <div>
+                          <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>적재 단수</label>
+                          <input
+                            type="number"
+                            min="1"
+                            max="15"
+                            disabled={hasPop}
+                            value={hasPop ? 1 : manualLayers}
+                            onChange={e => setManualLayers(Number(e.target.value) || 1)}
+                            style={{ ...inputStyle, height: '30px', fontSize: '12px', textAlign: 'center' }}
+                          />
+                        </div>
+                        <div>
+                          <label style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>골판지 두께(mm)</label>
+                          <input
+                            type="number"
+                            min="0"
+                            max="20"
+                            value={cardboardThicknessMm}
+                            onChange={e => setCardboardThicknessMm(Number(e.target.value) || 0)}
+                            style={{ ...inputStyle, height: '30px', fontSize: '12px', textAlign: 'center' }}
+                          />
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -1511,12 +1700,17 @@ const OutboxSpecCalculatorPage = ({ user, onNavigate }) => {
                           unitBox={unitBox}
                           inbox={viewerInbox}
                           outbox={viewerOutbox}
-                          arrangement={{ cols: 4, rows: 2, layers: 1 }}
+                          arrangement={{
+                            cols: activeProposal?.cols || (packingMode === 'manual' ? manualCols : 4),
+                            rows: activeProposal?.rows || (packingMode === 'manual' ? manualRows : 2),
+                            layers: activeProposal?.layers || (packingMode === 'manual' ? manualLayers : 1)
+                          }}
                           inboxArrangement={{ cols: 3, rows: 2, layers: 1 }}
                           useInbox={useInbox}
                           hasPop={hasPop}
                           popHeight={popHeight}
-                          useAirCap={false}
+                          useAirCap={hasPop && useAirCap}
+                          useCornerPost={useCornerPost}
                           palletConfig={viewerPalletConfig}
                           height="100%"
                         />

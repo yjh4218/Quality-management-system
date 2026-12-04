@@ -1032,6 +1032,8 @@ export const getProductBomSummaries = (params = {}) => {
 // Production Audit (Photo Audit) APIs
 export const getProductionAudits = (manufacturerName) =>
     api.get(`/api/production-audits${manufacturerName ? `?manufacturerName=${encodeURIComponent(manufacturerName)}` : ''}`);
+export const getProductionAuditById = (id) =>
+    api.get(`/api/production-audits/${id}`);
 export const getPendingProductionAudits = (manufacturerName) =>
     api.get(`/api/production-audits/pending${manufacturerName ? `?manufacturerName=${encodeURIComponent(manufacturerName)}` : ''}`);
 export const getProductionAuditPackagingContext = (itemCode) =>
@@ -2509,3 +2511,17 @@ export const createOrUpdateCsvGoLive = (data) =>
 
 
 
+
+// [Batch 2/3] 마스터 공통 스펙 통합 관리 API
+export const getMasterCommonSpecs = () =>
+    api.get('/api/products/master-common-specs');
+
+export const syncMasterCommonSpecs = (payload) =>
+    api.post('/api/products/master-common-specs/sync', payload);
+
+// [Batch 3/3] 국가별 포장공간비율 법규 기준 동적 관리 API
+export const getSpaceRatioRules = () =>
+    api.get('/api/space-ratio/rules');
+
+export const updateSpaceRatioRule = (id, payload) =>
+    api.put(`/api/space-ratio/rules/${id}`, payload);

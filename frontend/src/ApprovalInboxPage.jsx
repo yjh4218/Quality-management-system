@@ -3,6 +3,7 @@ import { AgGridReact } from 'ag-grid-react';
 import { fetchApprovalInbox, markApprovalDocumentAsRead, markApprovalDocumentsAsReadBatch, markAllApprovalDocumentsAsRead } from './api';
 import ApprovalSubmitModal from './ApprovalSubmitModal';
 import useGridTabRecovery from './hooks/useGridTabRecovery';
+import { hasApprovalReference, openApprovalReferenceDocument } from './utils/approvalDeepLink';
 
 const TAB_CONFIG = {
     'PENDING': { label: '📥 결재 대기함', desc: '내가 지금 검토 및 승인/반려해야 하는 결재 문서입니다.' },
@@ -265,6 +266,36 @@ const ApprovalInboxPage = ({
                     <span style={{ color: '#b45309', fontWeight: 'bold', fontSize: '12px' }}>
                         ⏳ {names.join(', ')}
                     </span>
+                );
+            }
+        },
+        {
+            headerName: '원본 연동',
+            width: 110,
+            cellStyle: { textAlign: 'center' },
+            cellRenderer: (p) => {
+                if (!hasApprovalReference(p.data)) return <span style={{ color: '#cbd5e1' }}>-</span>;
+                return (
+                    <button
+                        type="button"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            openApprovalReferenceDocument(p.data);
+                        }}
+                        style={{
+                            padding: '3px 8px',
+                            fontSize: '11px',
+                            fontWeight: 'bold',
+                            backgroundColor: '#eff6ff',
+                            color: '#1d4ed8',
+                            border: '1px solid #93c5fd',
+                            borderRadius: '4px',
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap'
+                        }}
+                    >
+                        🔗 원본
+                    </button>
                 );
             }
         }

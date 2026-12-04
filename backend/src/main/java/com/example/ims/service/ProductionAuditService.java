@@ -57,20 +57,25 @@ public class ProductionAuditService {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
-        boolean isManager = roleService.hasPermission(user.getRole(), "AUDIT_DISCLOSE_MANAGE");
+        boolean hasDiscloseManage = roleService.hasPermission(user.getRole(), "AUDIT_DISCLOSE_MANAGE");
+        boolean isManager = hasDiscloseManage || (user.getRole() != null && user.getRole().contains("ROLE_ADMIN"));
         List<ProductionAudit> audits;
 
         if (isManager) {
             // 관리 권한이 있는 사용자는 요청한 제조사명으로 조회 (필터링 없이 전체)
-            if (manufacturerName != null && !manufacturerName.trim().isEmpty() && !"ALL".equalsIgnoreCase(manufacturerName.trim()) && !"전체".equalsIgnoreCase(manufacturerName.trim())) {
+            if (manufacturerName != null && !manufacturerName.trim().isEmpty()
+                    && !"ALL".equalsIgnoreCase(manufacturerName.trim())
+                    && !"전체".equalsIgnoreCase(manufacturerName.trim())) {
                 audits = repository.findByManufacturerNameAndIsDeletedFalseInternal(manufacturerName);
             } else {
                 audits = repository.findByIsDeletedFalse();
             }
         } else {
             // 제조사는 무조건 본인 업체 데이터 중 '공개'된 것만 조회
-            String mfrName = (user.getManufacturer() != null) ? user.getManufacturer().getName() : user.getCompanyName();
-            log.info(">>>> [AUDIT DEBUG] Manufacturer Audits request. User: '{}', User Company: '{}'", username, mfrName);
+            String mfrName = (user.getManufacturer() != null) ? user.getManufacturer().getName()
+                    : user.getCompanyName();
+            log.info(">>>> [AUDIT DEBUG] Manufacturer Audits request. User: '{}', User Company: '{}'", username,
+                    mfrName);
             audits = repository.findByManufacturerNameAndIsDisclosedTrueAndIsDeletedFalse(cleanCompanyName(mfrName));
             log.info(">>>> [AUDIT DEBUG] Found Manufacturer Audits count: {}", audits.size());
         }
@@ -82,37 +87,64 @@ public class ProductionAuditService {
                 .collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
+    public ProductionAuditDTO getAuditById(Long id, String username) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
+        ProductionAudit audit = repository.findById(id)
+                .filter(a -> !a.isDeleted())
+                .orElseThrow(() -> new IllegalArgumentException("생산감리 내역을 찾을 수 없습니다. ID: " + id));
+
+        boolean hasDiscloseManage = roleService.hasPermission(user.getRole(), "AUDIT_DISCLOSE_MANAGE");
+        boolean isManager = hasDiscloseManage || (user.getRole() != null && user.getRole().contains("ROLE_ADMIN"));
+        if (!isManager) {
+            String mfrName = (user.getManufacturer() != null) ? user.getManufacturer().getName() : user.getCompanyName();
+            if (!audit.isDisclosed() || !cleanCompanyName(mfrName).equalsIgnoreCase(cleanCompanyName(audit.getManufacturerName()))) {
+                throw new org.springframework.security.access.AccessDeniedException("해당 생산감리 내역에 접근할 수 없습니다.");
+            }
+        }
+        java.util.Map<String, PackagingAuditContext> contextMap = audit.getItemCode() != null
+                ? resolvePackagingContextMap(java.util.Set.of(audit.getItemCode()))
+                : java.util.Map.of();
+        return convertToDTO(audit, contextMap.get(audit.getItemCode()));
+    }
+
     @SuppressWarnings("deprecation")
     @Transactional(readOnly = true)
     public List<ProductionAuditDTO> getPendingAudits(String username, String manufacturerName) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
-        boolean isManager = roleService.hasPermission(user.getRole(), "AUDIT_DISCLOSE_MANAGE");
+        boolean hasDiscloseManage = roleService.hasPermission(user.getRole(), "AUDIT_DISCLOSE_MANAGE");
+        boolean isManager = hasDiscloseManage || (user.getRole() != null && user.getRole().contains("ROLE_ADMIN"));
         List<Product> products;
 
         if (isManager) {
             // 관리 권한이 있는 사용자는 요청한 제조사의 미진행 전체 조회
-            if (manufacturerName != null && !manufacturerName.trim().isEmpty() && !"ALL".equalsIgnoreCase(manufacturerName.trim()) && !"전체".equalsIgnoreCase(manufacturerName.trim())) {
+            if (manufacturerName != null && !manufacturerName.trim().isEmpty()
+                    && !"ALL".equalsIgnoreCase(manufacturerName.trim())
+                    && !"전체".equalsIgnoreCase(manufacturerName.trim())) {
                 products = repository.findPendingProductsByManufacturerInternal(manufacturerName);
             } else {
                 products = repository.findPendingProducts();
             }
         } else {
             // 제조사는 본인 업체 미진행 중 '공개요청'된 것만 조회
-            String mfrName = (user.getManufacturer() != null) ? user.getManufacturer().getName() : user.getCompanyName();
+            String mfrName = (user.getManufacturer() != null) ? user.getManufacturer().getName()
+                    : user.getCompanyName();
             log.info(">>>> [AUDIT] Pending Audits request. User: '{}', User Company: '{}'", username, mfrName);
             products = repository.findPendingProductsByManufacturerAndIsDisclosedTrue(cleanCompanyName(mfrName));
             log.debug(">>>> [AUDIT] Found Pending count: {}", products.size());
         }
-        
+
         java.util.Map<String, PackagingAuditContext> contextMap = resolvePackagingContextMap(
                 products.stream().map(Product::getItemCode).filter(Objects::nonNull).collect(Collectors.toSet()));
         return products.stream().map(p -> {
             ProductionAuditDTO dto = new ProductionAuditDTO();
             dto.setItemCode(p.getItemCode());
             dto.setProductName(p.getProductName());
-            String mfrName = (p.getManufacturerInfo() != null) ? p.getManufacturerInfo().getName() : (p.getManufacturer() != null ? p.getManufacturer() : "");
+            String mfrName = (p.getManufacturerInfo() != null) ? p.getManufacturerInfo().getName()
+                    : (p.getManufacturer() != null ? p.getManufacturer() : "");
             dto.setManufacturerName(mfrName);
             dto.setDisclosed(p.isPhotoAuditDisclosed());
             dto.setStatus("PENDING");
@@ -122,15 +154,16 @@ public class ProductionAuditService {
     }
 
     @Transactional
-    @org.springframework.cache.annotation.CacheEvict(value = {"dashboard", "dashboard_stats"}, allEntries = true)
+    @org.springframework.cache.annotation.CacheEvict(value = { "dashboard", "dashboard_stats" }, allEntries = true)
     public ProductionAuditDTO createAudit(ProductionAuditDTO dto, String username) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
-        
+
         ProductionAudit audit = new ProductionAudit();
         BeanUtils.copyProperties(dto, audit, "id", "uploadDate");
+        audit.setIsDeleted(false);
         ProductionAudit savedAudit = repository.save(audit);
-        
+
         // 제품 정보와 동기화
         productRepository.findByItemCode(dto.getItemCode()).ifPresent(p -> {
             p.setPhotoAuditDisclosed(dto.isDisclosed());
@@ -138,9 +171,11 @@ public class ProductionAuditService {
         });
 
         // 생산감리 메일 회신 완료 기록 및 리드타임 산출
-        mailDispatchHistoryService.recordReply("PRODUCTION_AUDIT", savedAudit.getId(), java.time.LocalDateTime.now(), "생산감리 사진 및 결과 등록 완료");
+        mailDispatchHistoryService.recordReply("PRODUCTION_AUDIT", savedAudit.getId(), java.time.LocalDateTime.now(),
+                "생산감리 사진 및 결과 등록 완료");
 
-        String modifierName = user.getName() + " (" + (user.getCompanyName() != null ? user.getCompanyName() : "시스템") + ")";
+        String modifierName = user.getName() + " (" + (user.getCompanyName() != null ? user.getCompanyName() : "시스템")
+                + ")";
         eventPublisher.publishEvent(EntityChangeEvent.builder()
                 .entityType("PRODUCTION_AUDIT")
                 .entityId(savedAudit.getId())
@@ -164,13 +199,13 @@ public class ProductionAuditService {
      * 2. 제품(Product) 엔티티의 '사진감리 공개여부' 필드와 동기화합니다.
      * 3. 시스템 글로벌 Audit Log 이벤트를 발생시킵니다.
      * 
-     * @param id 감리 ID
-     * @param dto 수정할 데이터
+     * @param id       감리 ID
+     * @param dto      수정할 데이터
      * @param username 수정자 ID
      * @return 업데이트된 ProductionAuditDTO
      */
     @Transactional
-    @org.springframework.cache.annotation.CacheEvict(value = {"dashboard", "dashboard_stats"}, allEntries = true)
+    @org.springframework.cache.annotation.CacheEvict(value = { "dashboard", "dashboard_stats" }, allEntries = true)
     public ProductionAuditDTO updateAudit(Long id, ProductionAuditDTO dto, String username) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
@@ -181,19 +216,22 @@ public class ProductionAuditService {
         // [보안] 1. 제조사 계정 수평/수직 격리: 타 제조사의 생산감리 수정 시도 차단
         validateManufacturerOwnership(user, audit, "수정");
 
-        // [보안] 2. 승인 문서 잠금 (APPROVED Lock): 관리자(ROLE_ADMIN) 및 예외 승인 권한자 외에는 승인 완료된 생산감리 수정 차단
+        // [보안] 2. 승인 문서 잠금 (APPROVED Lock): 관리자(ROLE_ADMIN) 및 예외 승인 권한자 외에는 승인 완료된 생산감리
+        // 수정 차단
         if ("APPROVED".equalsIgnoreCase(audit.getStatus()) && !canEditApproved(user)) {
             log.warn(">>>> [SECURITY] User '{}' attempted to modify APPROVED audit {}. Locked.", username, id);
-            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN, "승인 완료된 생산감리는 수정할 수 없습니다. (관리자 예외 승인 필요)");
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.FORBIDDEN, "승인 완료된 생산감리는 수정할 수 없습니다. (관리자 예외 승인 필요)");
         }
-        
+
         String oldJson = captureJson(audit);
         ProductionAudit oldAuditClone = new ProductionAudit();
         BeanUtils.copyProperties(audit, oldAuditClone);
 
         // Update fields if they are not null in DTO
-        if (dto.getProductionDate() != null) audit.setProductionDate(dto.getProductionDate());
-        
+        if (dto.getProductionDate() != null)
+            audit.setProductionDate(dto.getProductionDate());
+
         // [수정] 사진 리스트 변경 시 삭제된 파일 처리 루틴
         handleFileCleanup(audit.getContainerImages(), dto.getContainerImages());
         handleFileCleanup(audit.getBoxImages(), dto.getBoxImages());
@@ -202,23 +240,31 @@ public class ProductionAuditService {
         handleFileCleanup(audit.getPalletImages(), dto.getPalletImages());
         handleFileCleanup(audit.getLoadImages(), dto.getLoadImages());
 
-        if (dto.getContainerImages() != null) audit.setContainerImages(dto.getContainerImages());
-        if (dto.getBoxImages() != null) audit.setBoxImages(dto.getBoxImages());
-        if (dto.getInboxImages() != null) audit.setInboxImages(dto.getInboxImages());
-        if (dto.getOutboxImages() != null) audit.setOutboxImages(dto.getOutboxImages());
+        if (dto.getContainerImages() != null)
+            audit.setContainerImages(dto.getContainerImages());
+        if (dto.getBoxImages() != null)
+            audit.setBoxImages(dto.getBoxImages());
+        if (dto.getInboxImages() != null)
+            audit.setInboxImages(dto.getInboxImages());
+        if (dto.getOutboxImages() != null)
+            audit.setOutboxImages(dto.getOutboxImages());
         if (dto.getPalletImages() != null) {
             audit.setPalletImages(dto.getPalletImages());
             audit.setLoadImages(dto.getPalletImages());
         } else if (dto.getLoadImages() != null) {
             audit.setLoadImages(dto.getLoadImages());
         }
-        if (dto.getContainerNetWeight() != null) audit.setContainerNetWeight(dto.getContainerNetWeight());
-        if (dto.getPalletTotalHeightMm() != null) audit.setPalletTotalHeightMm(dto.getPalletTotalHeightMm());
-        
-        if (dto.getStatus() != null) audit.setStatus(dto.getStatus());
-        if (dto.getRejectionReason() != null) audit.setRejectionReason(dto.getRejectionReason());
+        if (dto.getContainerNetWeight() != null)
+            audit.setContainerNetWeight(dto.getContainerNetWeight());
+        if (dto.getPalletTotalHeightMm() != null)
+            audit.setPalletTotalHeightMm(dto.getPalletTotalHeightMm());
+
+        if (dto.getStatus() != null)
+            audit.setStatus(dto.getStatus());
+        if (dto.getRejectionReason() != null)
+            audit.setRejectionReason(dto.getRejectionReason());
         audit.setDisclosed(dto.isDisclosed());
-        
+
         ProductionAudit savedAudit = repository.save(audit);
 
         // 제품 정보와 동기화
@@ -227,29 +273,31 @@ public class ProductionAuditService {
             p.setPhotoAuditDisclosed(audit.isDisclosed());
             productRepository.save(p);
 
-            if (!wasDisclosed && audit.isDisclosed() && p.getManufacturerInfo() != null && p.getManufacturerInfo().getName() != null) {
+            if (!wasDisclosed && audit.isDisclosed() && p.getManufacturerInfo() != null
+                    && p.getManufacturerInfo().getName() != null) {
                 com.example.ims.entity.Manufacturer mfr = p.getManufacturerInfo();
                 String mfrEmail = (mfr.getEmail() != null && !mfr.getEmail().isEmpty())
                         ? mfr.getEmail()
-                        : manufacturerRepository.findByName(mfr.getName()).map(com.example.ims.entity.Manufacturer::getEmail).orElse(null);
+                        : manufacturerRepository.findByName(mfr.getName())
+                                .map(com.example.ims.entity.Manufacturer::getEmail).orElse(null);
                 if (mfrEmail != null && !mfrEmail.isEmpty()) {
                     emailService.sendProductionAuditNotificationEmail(mfrEmail, p);
                 } else {
-                    log.warn("Cannot send audit notification email: Manufacturer email not found for {}", p.getManufacturerInfo().getName());
+                    log.warn("Cannot send audit notification email: Manufacturer email not found for {}",
+                            p.getManufacturerInfo().getName());
                 }
 
                 // [알림 연동] 생산감리 공개요청(사진 등록 요청) 시 제조사에 알림 적재
                 try {
                     notificationService.createNotification(
-                        "생산감리 사진 등록 요청",
-                        String.format("품목 %s(%s)의 생산감리 사진 등록 요청이 등록되었습니다. 사진을 업로드해 주세요.", 
-                            p.getProductName(), p.getItemCode()),
-                        "PRODUCTION_AUDIT",
-                        null,
-                        "ROLE_MANUFACTURER",
-                        p.getManufacturerInfo().getName(),
-                        String.format("/production-audits?itemCode=%s", p.getItemCode())
-                    );
+                            "생산감리 사진 등록 요청",
+                            String.format("품목 %s(%s)의 생산감리 사진 등록 요청이 등록되었습니다. 사진을 업로드해 주세요.",
+                                    p.getProductName(), p.getItemCode()),
+                            "PRODUCTION_AUDIT",
+                            null,
+                            "ROLE_MANUFACTURER",
+                            p.getManufacturerInfo().getName(),
+                            String.format("/production-audits?itemCode=%s", p.getItemCode()));
                 } catch (Exception e) {
                     log.error("Failed to create audit request notification: {}", e.getMessage());
                 }
@@ -260,22 +308,22 @@ public class ProductionAuditService {
         if ("SUBMITTED".equals(savedAudit.getStatus()) && !"SUBMITTED".equals(oldAuditClone.getStatus())) {
             try {
                 notificationService.createNotification(
-                    "생산감리 사진 제출 완료",
-                    String.format("제조사(%s)에서 품목 %s의 생산감리 사진 3종 제출을 완료했습니다. 검토 바랍니다.", 
-                        savedAudit.getManufacturerName(), savedAudit.getProductName()),
-                    "PRODUCTION_AUDIT",
-                    null,
-                    "ROLE_QUALITY",
-                    null,
-                    String.format("/production-audits?itemCode=%s", savedAudit.getItemCode())
-                );
+                        "생산감리 사진 제출 완료",
+                        String.format("제조사(%s)에서 품목 %s의 생산감리 사진 3종 제출을 완료했습니다. 검토 바랍니다.",
+                                savedAudit.getManufacturerName(), savedAudit.getProductName()),
+                        "PRODUCTION_AUDIT",
+                        null,
+                        "ROLE_QUALITY",
+                        null,
+                        String.format("/production-audits?itemCode=%s", savedAudit.getItemCode()));
             } catch (Exception e) {
                 log.error("Failed to create audit submit notification: {}", e.getMessage());
             }
         }
 
-        String modifierName = user.getName() + " (" + (user.getCompanyName() != null ? user.getCompanyName() : "시스템") + ")";
-        
+        String modifierName = user.getName() + " (" + (user.getCompanyName() != null ? user.getCompanyName() : "시스템")
+                + ")";
+
         // 기록을 위해 상세 변경사항(ProductionAuditHistory) 자동 생성
         logChanges(oldAuditClone, savedAudit, user);
 
@@ -292,19 +340,23 @@ public class ProductionAuditService {
                 .oldEntity(oldJson)
                 .newEntity(captureJson(savedAudit))
                 .build());
-        
+
         return convertToDTO(savedAudit);
     }
 
     private boolean canEditApproved(User user) {
-        if (isAdmin(user)) return true;
-        if (user == null || user.getRole() == null) return false;
+        if (isAdmin(user))
+            return true;
+        if (user == null || user.getRole() == null)
+            return false;
         return roleService.hasPermission(user.getRole(), "AUDIT_EDIT_APPROVED");
     }
 
     private void validateManufacturerOwnership(User user, ProductionAudit audit, String action) {
-        if (!isManufacturerUser(user)) return;
-        String userMfr = cleanCompanyName((user.getManufacturer() != null) ? user.getManufacturer().getName() : user.getCompanyName());
+        if (!isManufacturerUser(user))
+            return;
+        String userMfr = cleanCompanyName(
+                (user.getManufacturer() != null) ? user.getManufacturer().getName() : user.getCompanyName());
         String auditMfr = cleanCompanyName(audit.getManufacturerName());
         if (userMfr.isEmpty() || auditMfr.isEmpty() || !userMfr.equalsIgnoreCase(auditMfr)) {
             log.warn(">>>> [SECURITY] Manufacturer '{}' denied {} access to audit {} belonging to '{}'",
@@ -316,19 +368,21 @@ public class ProductionAuditService {
     }
 
     private boolean isAdmin(User user) {
-        if (user == null || user.getRole() == null) return false;
+        if (user == null || user.getRole() == null)
+            return false;
         String role = user.getRole().toUpperCase();
         return role.contains("ADMIN") || "admin".equalsIgnoreCase(user.getUsername());
     }
 
     private boolean isManufacturerUser(User user) {
-        if (user == null || user.getRole() == null) return false;
+        if (user == null || user.getRole() == null)
+            return false;
         String role = user.getRole().toUpperCase();
         return role.contains("MANUFACTURER") || user.getManufacturer() != null;
     }
 
     @Transactional
-    @org.springframework.cache.annotation.CacheEvict(value = {"dashboard", "dashboard_stats"}, allEntries = true)
+    @org.springframework.cache.annotation.CacheEvict(value = { "dashboard", "dashboard_stats" }, allEntries = true)
     public void deleteAudit(Long id, String username) {
         User user = userRepository.findByUsername(username).orElseThrow();
         ProductionAudit audit = repository.findById(id)
@@ -337,18 +391,21 @@ public class ProductionAuditService {
         // [보안] 1. 제조사 계정 수평/수직 격리: 타 제조사의 생산감리 삭제 시도 차단
         validateManufacturerOwnership(user, audit, "삭제");
 
-        // [보안] 2. 승인 문서 잠금 (APPROVED Lock): 관리자(ROLE_ADMIN) 및 예외 승인 권한자 외에는 승인 완료된 생산감리 삭제 차단
+        // [보안] 2. 승인 문서 잠금 (APPROVED Lock): 관리자(ROLE_ADMIN) 및 예외 승인 권한자 외에는 승인 완료된 생산감리
+        // 삭제 차단
         if ("APPROVED".equalsIgnoreCase(audit.getStatus()) && !canEditApproved(user)) {
             log.warn(">>>> [SECURITY] User '{}' attempted to delete APPROVED audit {}. Locked.", username, id);
-            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN, "승인 완료된 생산감리는 삭제할 수 없습니다. (관리자 예외 승인 필요)");
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.FORBIDDEN, "승인 완료된 생산감리는 삭제할 수 없습니다. (관리자 예외 승인 필요)");
         }
-        
+
         String oldJson = captureJson(audit);
         audit.setDeleted(true);
         audit.setDeletedAt(java.time.LocalDateTime.now());
         repository.save(audit);
 
-        String modifierName = user.getName() + " (" + (user.getCompanyName() != null ? user.getCompanyName() : "시스템") + ")";
+        String modifierName = user.getName() + " (" + (user.getCompanyName() != null ? user.getCompanyName() : "시스템")
+                + ")";
         eventPublisher.publishEvent(EntityChangeEvent.builder()
                 .entityType("PRODUCTION_AUDIT")
                 .entityId(id)
@@ -396,7 +453,7 @@ public class ProductionAuditService {
                 if (product == null && !itemCode.equals("null") && !itemCode.equals("undefined")) {
                     product = productRepository.findByItemCodeIgnoreCase(itemCode).orElse(null);
                 }
-                
+
                 if (product != null) {
                     audit = new ProductionAudit();
                     audit.setItemCode(product.getItemCode());
@@ -418,14 +475,17 @@ public class ProductionAuditService {
 
         String toEmail = "";
         if (audit.getManufacturerName() != null && !audit.getManufacturerName().isEmpty()) {
-            com.example.ims.entity.Manufacturer mfr = manufacturerRepository.findByName(audit.getManufacturerName()).orElse(null);
+            com.example.ims.entity.Manufacturer mfr = manufacturerRepository.findByName(audit.getManufacturerName())
+                    .orElse(null);
             if (mfr != null && mfr.getEmail() != null) {
                 toEmail = mfr.getEmail();
             }
         }
 
-        // Try to load active template for PRODUCTION_AUDIT, fallback to default hardcoded if not found
-        com.example.ims.entity.MailTemplate template = mailTemplateService.getActiveTemplatesByCategory("PRODUCTION_AUDIT")
+        // Try to load active template for PRODUCTION_AUDIT, fallback to default
+        // hardcoded if not found
+        com.example.ims.entity.MailTemplate template = mailTemplateService
+                .getActiveTemplatesByCategory("PRODUCTION_AUDIT")
                 .stream()
                 .findFirst()
                 .orElse(null);
@@ -438,22 +498,31 @@ public class ProductionAuditService {
             body = emailService.processAuditTemplate(template.getBody(), audit);
         } else {
             subject = "[QMS 알림] 신제품 생산감리 사진 등록 요청 (" + audit.getProductName() + ")";
-            body = "<html>\n<body style=\"font-family: 'Malgun Gothic', sans-serif; line-height: 1.6; color: #333;\">\n" +
-                    "  <div style=\"max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);\">\n" +
-                    "    <h2 style=\"color: #0f172a; border-bottom: 2px solid #cbd5e1; padding-bottom: 10px;\">통합 품질 관리 시스템 (QMS)</h2>\n" +
+            body = "<html>\n<body style=\"font-family: 'Malgun Gothic', sans-serif; line-height: 1.6; color: #333;\">\n"
+                    +
+                    "  <div style=\"max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);\">\n"
+                    +
+                    "    <h2 style=\"color: #0f172a; border-bottom: 2px solid #cbd5e1; padding-bottom: 10px;\">통합 품질 관리 시스템 (QMS)</h2>\n"
+                    +
                     "    <p>안녕하세요, 귀사에 <b>신제품 생산감리 사진 등록</b>이 요청되었습니다.</p>\n" +
-                    "    <div style=\"background-color: #f8fafc; padding: 15px; border-radius: 8px; margin: 20px 0;\">\n" +
+                    "    <div style=\"background-color: #f8fafc; padding: 15px; border-radius: 8px; margin: 20px 0;\">\n"
+                    +
                     "      <ul style=\"margin: 0; padding-left: 20px; color: #475569;\">\n" +
-                    "        <li style=\"margin-bottom: 8px;\"><b>품목코드:</b> " + (audit.getItemCode() != null ? audit.getItemCode() : "") + "</li>\n" +
-                    "        <li style=\"margin-bottom: 8px;\"><b>제품명:</b> " + (audit.getProductName() != null ? audit.getProductName() : "") + "</li>\n" +
+                    "        <li style=\"margin-bottom: 8px;\"><b>품목코드:</b> "
+                    + (audit.getItemCode() != null ? audit.getItemCode() : "") + "</li>\n" +
+                    "        <li style=\"margin-bottom: 8px;\"><b>제품명:</b> "
+                    + (audit.getProductName() != null ? audit.getProductName() : "") + "</li>\n" +
                     "      </ul>\n" +
                     "    </div>\n" +
                     "    <p>QMS 시스템에 접속하여 해당 제품에 대한 용기, 단상자, 적재 사진을 업로드해 주시기 바랍니다.</p>\n" +
                     "    <div style=\"text-align: center; margin: 30px 0;\">\n" +
-                    "      <a href=\"" + frontendUrl + "/production-audit?itemCode=" + audit.getItemCode() + "\" style=\"display: inline-block; padding: 12px 24px; color: #ffffff; background-color: #003366; text-decoration: none; border-radius: 6px; font-weight: bold;\">📸 생산감리 사진 등록하러 가기</a>\n" +
+                    "      <a href=\"" + frontendUrl + "/production-audit?itemCode=" + audit.getItemCode()
+                    + "\" style=\"display: inline-block; padding: 12px 24px; color: #ffffff; background-color: #003366; text-decoration: none; border-radius: 6px; font-weight: bold;\">📸 생산감리 사진 등록하러 가기</a>\n"
+                    +
                     "    </div>\n" +
                     "    <hr style=\"border: none; border-top: 1px solid #cbd5e1; margin: 20px 0;\" />\n" +
-                    "    <p style=\"font-size: 12px; color: #94a3b8; text-align: center;\">본 메일은 QMS 시스템에서 자동으로 발송된 메일입니다.</p>\n" +
+                    "    <p style=\"font-size: 12px; color: #94a3b8; text-align: center;\">본 메일은 QMS 시스템에서 자동으로 발송된 메일입니다.</p>\n"
+                    +
                     "  </div>\n" +
                     "</body>\n" +
                     "</html>";
@@ -467,7 +536,9 @@ public class ProductionAuditService {
     }
 
     @Transactional
-    public boolean sendAuditCustomEmail(String idOrItemCode, com.example.ims.dto.AuditCustomEmailRequestDto emailRequest, org.springframework.security.core.userdetails.UserDetails userDetails) {
+    public boolean sendAuditCustomEmail(String idOrItemCode,
+            com.example.ims.dto.AuditCustomEmailRequestDto emailRequest,
+            org.springframework.security.core.userdetails.UserDetails userDetails) {
         String toEmail = emailRequest.toEmail();
         String subject = emailRequest.subject();
         String body = emailRequest.body();
@@ -541,8 +612,7 @@ public class ProductionAuditService {
                 body,
                 modifierName,
                 "MANUAL",
-                0
-        );
+                0);
 
         eventPublisher.publishEvent(EntityChangeEvent.builder()
                 .entityType("PRODUCTION_AUDIT")
@@ -564,28 +634,37 @@ public class ProductionAuditService {
         compareAndAdd(batch, oldA.getId(), user, "productionDate", oldA.getProductionDate(), newA.getProductionDate());
         compareAndAdd(batch, oldA.getId(), user, "status", oldA.getStatus(), newA.getStatus());
         compareAndAdd(batch, oldA.getId(), user, "isDisclosed", oldA.isDisclosed(), newA.isDisclosed());
-        compareAndAdd(batch, oldA.getId(), user, "rejectionReason", oldA.getRejectionReason(), newA.getRejectionReason());
-        compareAndAdd(batch, oldA.getId(), user, "containerImages", oldA.getContainerImages(), newA.getContainerImages());
+        compareAndAdd(batch, oldA.getId(), user, "rejectionReason", oldA.getRejectionReason(),
+                newA.getRejectionReason());
+        compareAndAdd(batch, oldA.getId(), user, "containerImages", oldA.getContainerImages(),
+                newA.getContainerImages());
         compareAndAdd(batch, oldA.getId(), user, "boxImages", oldA.getBoxImages(), newA.getBoxImages());
         compareAndAdd(batch, oldA.getId(), user, "inboxImages", oldA.getInboxImages(), newA.getInboxImages());
         compareAndAdd(batch, oldA.getId(), user, "outboxImages", oldA.getOutboxImages(), newA.getOutboxImages());
         compareAndAdd(batch, oldA.getId(), user, "palletImages", oldA.getPalletImages(), newA.getPalletImages());
         compareAndAdd(batch, oldA.getId(), user, "loadImages", oldA.getLoadImages(), newA.getLoadImages());
-        compareAndAdd(batch, oldA.getId(), user, "containerNetWeight", oldA.getContainerNetWeight(), newA.getContainerNetWeight());
-        compareAndAdd(batch, oldA.getId(), user, "palletTotalHeightMm", oldA.getPalletTotalHeightMm(), newA.getPalletTotalHeightMm());
+        compareAndAdd(batch, oldA.getId(), user, "containerNetWeight", oldA.getContainerNetWeight(),
+                newA.getContainerNetWeight());
+        compareAndAdd(batch, oldA.getId(), user, "palletTotalHeightMm", oldA.getPalletTotalHeightMm(),
+                newA.getPalletTotalHeightMm());
 
         if (!batch.isEmpty()) {
             historyRepository.saveAll(batch);
         }
     }
 
-    private void compareAndAdd(List<ProductionAuditHistory> batch, Long auditId, User user, String field, Object oldVal, Object newVal) {
+    private void compareAndAdd(List<ProductionAuditHistory> batch, Long auditId, User user, String field, Object oldVal,
+            Object newVal) {
         String sOld = (oldVal == null) ? "-" : oldVal.toString();
         String sNew = (newVal == null) ? "-" : newVal.toString();
-        if ("true".equals(sOld)) sOld = "공개";
-        if ("false".equals(sOld)) sOld = "비공개";
-        if ("true".equals(sNew)) sNew = "공개";
-        if ("false".equals(sNew)) sNew = "비공개";
+        if ("true".equals(sOld))
+            sOld = "공개";
+        if ("false".equals(sOld))
+            sOld = "비공개";
+        if ("true".equals(sNew))
+            sNew = "공개";
+        if ("false".equals(sNew))
+            sNew = "비공개";
 
         if (!Objects.equals(sOld, sNew)) {
             String company = user.getCompanyName() != null ? user.getCompanyName() : "시스템";
@@ -605,7 +684,8 @@ public class ProductionAuditService {
     }
 
     private String captureJson(Object obj) {
-        if (obj == null) return "-";
+        if (obj == null)
+            return "-";
         try {
             return objectMapper.writeValueAsString(obj);
         } catch (Exception e) {
@@ -614,7 +694,7 @@ public class ProductionAuditService {
     }
 
     @Transactional
-    @org.springframework.cache.annotation.CacheEvict(value = {"dashboard", "dashboard_stats"}, allEntries = true)
+    @org.springframework.cache.annotation.CacheEvict(value = { "dashboard", "dashboard_stats" }, allEntries = true)
     public void toggleProductDisclosure(String itemCode, boolean isDisclosed) {
         log.info("[SERVICE] Updating Disclosure for Item: {} to {}", itemCode, isDisclosed);
         Product product = productRepository.findByItemCode(itemCode)
@@ -623,12 +703,15 @@ public class ProductionAuditService {
         product.setPhotoAuditDisclosed(isDisclosed);
         productRepository.save(product);
 
-        if (!wasDisclosed && isDisclosed && product.getManufacturerInfo() != null && product.getManufacturerInfo().getName() != null) {
-            com.example.ims.entity.Manufacturer mfr = manufacturerRepository.findByName(product.getManufacturerInfo().getName()).orElse(null);
+        if (!wasDisclosed && isDisclosed && product.getManufacturerInfo() != null
+                && product.getManufacturerInfo().getName() != null) {
+            com.example.ims.entity.Manufacturer mfr = manufacturerRepository
+                    .findByName(product.getManufacturerInfo().getName()).orElse(null);
             if (mfr != null && mfr.getEmail() != null && !mfr.getEmail().isEmpty()) {
                 emailService.sendProductionAuditNotificationEmail(mfr.getEmail(), product);
             } else {
-                log.warn("Cannot send audit notification email: Manufacturer email not found for {}", product.getManufacturerInfo().getName());
+                log.warn("Cannot send audit notification email: Manufacturer email not found for {}",
+                        product.getManufacturerInfo().getName());
             }
         }
 
@@ -654,14 +737,16 @@ public class ProductionAuditService {
         return dto;
     }
 
-    public record PackagingAuditContext(boolean hasInboxOrZipperBag, boolean hasChannelSticker, boolean hasCornerPost) {}
+    public record PackagingAuditContext(boolean hasInboxOrZipperBag, boolean hasChannelSticker, boolean hasCornerPost) {
+    }
 
     @Transactional(readOnly = true)
     public PackagingAuditContext getPackagingContext(String itemCode) {
         if (itemCode == null || itemCode.isBlank()) {
             return new PackagingAuditContext(false, false, false);
         }
-        return resolvePackagingContextMap(List.of(itemCode)).getOrDefault(itemCode, new PackagingAuditContext(false, false, false));
+        return resolvePackagingContextMap(List.of(itemCode)).getOrDefault(itemCode,
+                new PackagingAuditContext(false, false, false));
     }
 
     private void applyPackagingContext(ProductionAuditDTO dto, PackagingAuditContext ctx) {
@@ -675,7 +760,8 @@ public class ProductionAuditService {
     /**
      * 품목코드 배치 기준 포장사양서/BOM 조건 플래그 일괄 산출 (IN절 2회 쿼리, N+1 방지)
      */
-    private java.util.Map<String, PackagingAuditContext> resolvePackagingContextMap(java.util.Collection<String> itemCodes) {
+    private java.util.Map<String, PackagingAuditContext> resolvePackagingContextMap(
+            java.util.Collection<String> itemCodes) {
         java.util.Map<String, PackagingAuditContext> result = new java.util.HashMap<>();
         if (itemCodes == null || itemCodes.isEmpty()) {
             return result;
@@ -739,20 +825,24 @@ public class ProductionAuditService {
     }
 
     private boolean isPositiveFlag(String val) {
-        if (val == null) return false;
+        if (val == null)
+            return false;
         String v = val.trim().toUpperCase();
         return v.equals("O") || v.equals("Y") || v.equals("YES") || v.equals("TRUE")
                 || v.equals("1") || v.equals("사용") || v.equals("적용");
     }
 
     private boolean isMeaningfulSpec(String val) {
-        if (val == null || val.isBlank()) return false;
+        if (val == null || val.isBlank())
+            return false;
         String v = val.trim().toUpperCase();
-        return !v.equals("-") && !v.equals("없음") && !v.equals("미사용") && !v.equals("N/A") && !v.equals("NONE") && !v.equals("X");
+        return !v.equals("-") && !v.equals("없음") && !v.equals("미사용") && !v.equals("N/A") && !v.equals("NONE")
+                && !v.equals("X");
     }
 
     private boolean containsInboxOrZipperKeyword(String text) {
-        if (text == null || text.isBlank()) return false;
+        if (text == null || text.isBlank())
+            return false;
         String upper = text.toUpperCase();
         return text.contains("인박스") || text.contains("지퍼백") || upper.contains("INBOX") || upper.contains("ZIPPER");
     }
@@ -761,13 +851,14 @@ public class ProductionAuditService {
      * 이미지 문자열 비교 후 삭제된 파일 스토리지에서 제거
      */
     private void handleFileCleanup(String oldImages, String newImages) {
-        if (oldImages == null || oldImages.isBlank()) return;
-        
+        if (oldImages == null || oldImages.isBlank())
+            return;
+
         List<String> oldList = Arrays.asList(oldImages.split(","));
-        List<String> newList = (newImages == null || newImages.isBlank()) 
-                               ? Collections.emptyList() 
-                               : Arrays.asList(newImages.split(","));
-                               
+        List<String> newList = (newImages == null || newImages.isBlank())
+                ? Collections.emptyList()
+                : Arrays.asList(newImages.split(","));
+
         for (String oldPath : oldList) {
             String trimmedPath = oldPath.trim();
             if (!trimmedPath.isEmpty() && !newList.stream().anyMatch(n -> n.trim().equals(trimmedPath))) {
@@ -775,17 +866,21 @@ public class ProductionAuditService {
             }
         }
     }
+
     /**
      * [고도화] 생산감리 목록을 엑셀 파일로 추출합니다.
      */
-    public byte[] exportAudits(String username, String manufacturerName, String itemCode, String productName) throws java.io.IOException {
+    public byte[] exportAudits(String username, String manufacturerName, String itemCode, String productName)
+            throws java.io.IOException {
         List<ProductionAuditDTO> audits = getAllAudits(username, manufacturerName);
-        
+
         // 추가 필터링 (품목코드, 제품명)
         if ((itemCode != null && !itemCode.isEmpty()) || (productName != null && !productName.isEmpty())) {
             audits = audits.stream().filter(a -> {
-                boolean matchesItem = (itemCode == null || itemCode.isEmpty()) || (a.getItemCode() != null && a.getItemCode().contains(itemCode));
-                boolean matchesProduct = (productName == null || productName.isEmpty()) || (a.getProductName() != null && a.getProductName().contains(productName));
+                boolean matchesItem = (itemCode == null || itemCode.isEmpty())
+                        || (a.getItemCode() != null && a.getItemCode().contains(itemCode));
+                boolean matchesProduct = (productName == null || productName.isEmpty())
+                        || (a.getProductName() != null && a.getProductName().contains(productName));
                 return matchesItem && matchesProduct;
             }).collect(java.util.stream.Collectors.toList());
         }
@@ -796,9 +891,10 @@ public class ProductionAuditService {
         Long modifierId = null;
         String modifierNameOnly = null;
         String modifierCompany = null;
-        
+
         if (userObj != null) {
-            modifierName = userObj.getName() + " (" + (userObj.getCompanyName() != null ? userObj.getCompanyName() : "시스템") + ")";
+            modifierName = userObj.getName() + " ("
+                    + (userObj.getCompanyName() != null ? userObj.getCompanyName() : "시스템") + ")";
             modifierId = userObj.getId();
             modifierNameOnly = userObj.getName();
             modifierCompany = userObj.getCompanyName();
@@ -817,17 +913,18 @@ public class ProductionAuditService {
                 .build());
 
         String[] headers = {
-            "ID", "상태", "품목코드", "제품명", "제조사", "생산일자", "업로드일시", "제조사공개", "반려사유"
+                "ID", "상태", "품목코드", "제품명", "제조사", "생산일자", "업로드일시", "제조사공개", "반려사유"
         };
-        
-        return excelExportService.exportToExcel("생산감리", headers, audits, a -> new Object[]{
-            a.getId(), a.getStatus(), a.getItemCode(), a.getProductName(), a.getManufacturerName(),
-            a.getProductionDate(), a.getUploadDate(), a.isDisclosed(), a.getRejectionReason()
+
+        return excelExportService.exportToExcel("생산감리", headers, audits, a -> new Object[] {
+                a.getId(), a.getStatus(), a.getItemCode(), a.getProductName(), a.getManufacturerName(),
+                a.getProductionDate(), a.getUploadDate(), a.isDisclosed(), a.getRejectionReason()
         });
     }
 
     private String cleanCompanyName(String name) {
-        if (name == null) return "";
+        if (name == null)
+            return "";
         int idx = name.indexOf("•");
         if (idx != -1) {
             name = name.substring(0, idx);

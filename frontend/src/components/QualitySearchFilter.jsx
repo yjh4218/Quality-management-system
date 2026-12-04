@@ -39,10 +39,13 @@ const QualitySearchFilter = ({
     customRules = [],
     setCustomRules,
     onOpenFormattingModal,
-    legends = []
+    legends = [],
+    pinEnabled = true,
+    canTogglePin = false,
+    onTogglePin
 }) => {
     const [showSearchPopup, setShowSearchPopup] = React.useState(false);
-    const isMobile = useIsMobile();
+    const isCompactViewport = useIsMobile(1366);
     const [mobileFilterOpen, setMobileFilterOpen] = React.useState(false);
 
     const { renderPresetButtons } = useDateRangePreset(
@@ -118,10 +121,30 @@ const QualitySearchFilter = ({
                     borderTop: '1px solid #f1f5f9',
                     borderBottom: '1px solid #f1f5f9'
                 }}>
-                    <div style={{ color: '#64748b', fontSize: '13px' }}>
+                    <div className="header-desc-desktop" style={{ color: '#64748b', fontSize: '13px' }}>
                         검색 필터를 설정하고 데이터를 조회하세요.
                     </div>
-                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                    <div className="qms-action-bar" style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                        {canTogglePin && onTogglePin && (
+                            <button
+                                type="button"
+                                className="outline"
+                                onClick={onTogglePin}
+                                title="좌/우 열고정(Pin) 켜기/끄기"
+                                style={{
+                                    fontSize: '12.5px',
+                                    padding: '6px 10px',
+                                    borderColor: pinEnabled ? '#0284c7' : '#cbd5e1',
+                                    backgroundColor: pinEnabled ? '#eff6ff' : '#fff',
+                                    color: pinEnabled ? '#0369a1' : '#64748b',
+                                    fontWeight: 'bold',
+                                    borderRadius: '6px',
+                                    cursor: 'pointer'
+                                }}
+                            >
+                                📌 열고정 {pinEnabled ? 'ON' : 'OFF'}
+                            </button>
+                        )}
                         {/* 🎨 색상 범례 팝오버 */}
                         <GridColorLegendPopover 
                             legends={legends}
@@ -217,24 +240,41 @@ const QualitySearchFilter = ({
                 </div>
             </div>
 
-            {/* 모바일 검색 필터 접기/펼치기 버튼 */}
-            {isMobile && (
-                <button
-                    type="button"
-                    className="mobile-filter-toggle-btn"
-                    onClick={() => setMobileFilterOpen(prev => !prev)}
-                >
-                    <span>🔍 검색 필터 {mobileFilterOpen ? '접기' : '펼치기'}</span>
-                    <span>{mobileFilterOpen ? '▲' : '▼'}</span>
-                </button>
+            {/* 소형 화면(<=1366px) 및 모바일 1줄 핵심 검색어 + 상세 필터 토글 */}
+            {isCompactViewport && (
+                <div className="compact-filter-bar">
+                    <input
+                        type="text"
+                        placeholder="🔍 품목코드 또는 제품명 빠른 검색..."
+                        value={searchParams.productName || searchParams.itemCode || ''}
+                        onChange={(e) => setSearchParams(prev => ({ ...prev, productName: e.target.value, itemCode: '' }))}
+                        onKeyDown={(e) => e.key === 'Enter' && onSearch()}
+                        style={{ flex: 1, minWidth: 0, padding: '7px 10px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '13px' }}
+                    />
+                    <button
+                        type="button"
+                        className="primary"
+                        onClick={onSearch}
+                        style={{ padding: '7px 12px', fontSize: '12.5px', fontWeight: 700, whiteSpace: 'nowrap', flexShrink: 0 }}
+                    >
+                        🔍 조회
+                    </button>
+                    <button
+                        type="button"
+                        className="compact-filter-toggle-btn"
+                        onClick={() => setMobileFilterOpen(prev => !prev)}
+                    >
+                        <span>🔍 검색 조건 {mobileFilterOpen ? '접기 ▲' : '펼치기 ▼'}</span>
+                    </button>
+                </div>
             )}
 
             {/* 검색 필터 그리드 (제품코드 마스터 표준 규격) */}
-            {(!isMobile || mobileFilterOpen) && (
+            {(!isCompactViewport || mobileFilterOpen) && (
             <div className="card" style={{ marginBottom: '20px', padding: '20px', background: 'white', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '20px', alignItems: 'flex-end' }}>
                     {/* 1. 입고 기간 (날짜 + ⚡빠른선택) */}
-                    <div style={{ gridColumn: isMobile ? 'span 1' : 'span 2', minWidth: 'min(420px, 100%)' }}>
+                    <div style={{ gridColumn: isCompactViewport ? 'span 1' : 'span 2', minWidth: 'min(420px, 100%)' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
                             <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'flex', alignItems: 'center', gap: '4px', margin: 0 }}>🗓️ 입고 기간</label>
                             {renderPresetButtons()}

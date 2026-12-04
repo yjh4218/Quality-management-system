@@ -2,17 +2,39 @@ package com.example.ims.service.packaging.spaceratio;
 
 import com.example.ims.entity.Product;
 import com.example.ims.entity.PackagingComponent;
+import com.example.ims.entity.PackagingSpaceRule;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 public class EuSpaceRatioStrategy implements PackagingSpaceRatioStrategy {
 
+    private final Map<String, PackagingSpaceRule> ruleMap;
+    private final boolean useVoidFill;
+
+    public EuSpaceRatioStrategy() {
+        this(Collections.emptyMap(), true);
+    }
+
+    public EuSpaceRatioStrategy(Map<String, PackagingSpaceRule> ruleMap, boolean useVoidFill) {
+        this.ruleMap = ruleMap != null ? ruleMap : Collections.emptyMap();
+        this.useVoidFill = useVoidFill;
+    }
+
     @Override
     public RatioResult calculate(Product product, List<PackagingComponent> components) {
+        PackagingSpaceRule euRule = ruleMap.get(SpaceRatioRuleService.EU_TRANSPORT);
+        double euLimit = (euRule != null && euRule.getMaxRatioPct() != null) ? euRule.getMaxRatioPct() : 50.0;
+        boolean voidFillAsEmpty = euRule == null || !Boolean.FALSE.equals(euRule.getCountVoidFillAsEmpty());
+
         List<String> flags = new ArrayList<>();
-        flags.add("EU PPWR 2025/40 Article 24 기준 (그룹/수송/이커머스 포장 대상)");
-        flags.add("잠정 참고치, 정식 기준 아님 (2028년 2월 공식 측정방법론 확정 예정)");
+        flags.add("EU PPWR Regulation (EU) 2025/40 Article 24 기준 (집합·운송·이커머스 포장 최대 공극률 " + euLimit + "% 이하)");
+        if (voidFillAsEmpty) {
+            flags.add("에어캡·종이 등 Void fill(완충재) 공간도 빈 공간(Empty Space)으로 산입" + (useVoidFill ? " (완충재 사용 반영)" : ""));
+        }
+        flags.add("판매포장(단상자): 고정 % 상한 대신 기능상 최소한 축소 의무 (이중벽·가짜 바닥 금지)");
 
         // 포장총부피 (아웃박스 외용적)
         double outboxVol = 0.0;
@@ -52,15 +74,15 @@ public class EuSpaceRatioStrategy implements PackagingSpaceRatioStrategy {
         // 계산식: (포장총부피 - 판매포장부피) ÷ 포장총부피 * 100
         double ratio = ((outboxVol - totalSalesVol) / outboxVol) * 100.0;
         
-        // 기준: 50% 이하
-        boolean isPass = (ratio <= 50.0);
+        // 기준: 50% 이하 (DB 동적 기준)
+        boolean isPass = (ratio <= euLimit);
         String status = isPass ? "PASS" : "FAIL";
 
-        String detail = String.format("EU 수송포장 공간비율: %.1f%% (합격선: 50.0%% 이하, 아웃박스체적: %.0f mm³, 입수: %d)", 
-                ratio, outboxVol, inQty);
+        String detail = String.format("EU 수송포장 공극률: %.1f%% (합격선: %.1f%% 이하, 아웃박스체적: %.0f mm³, 입수: %d)", 
+                ratio, euLimit, outboxVol, inQty);
 
         // 역산 결과 제안
-        double targetOutboxVol = totalSalesVol / (1.0 - (50.0 / 100.0));
+        double targetOutboxVol = totalSalesVol / (1.0 - (euLimit / 100.0));
         String recommended = String.format("EU 수송규격 만족 권장 아웃박스체적: %.0f mm³ 이하 (현재: %.0f mm³)", 
                 targetOutboxVol, outboxVol);
 

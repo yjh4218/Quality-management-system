@@ -50,6 +50,7 @@ public class ProductService {
     private final com.example.ims.repository.SalesChannelRepository salesChannelRepository;
     private final SalesChannelService salesChannelService;
     private final org.springframework.cache.CacheManager cacheManager;
+    private final AuditLogService auditLogService;
 
     /**
      * Helper to initialize shelf life for existing products if missing.
@@ -420,7 +421,8 @@ public class ProductService {
      */
     @Transactional
     @org.springframework.cache.annotation.Caching(evict = {
-            @org.springframework.cache.annotation.CacheEvict(value = { "dashboard", "dashboard_stats" }, allEntries = true),
+            @org.springframework.cache.annotation.CacheEvict(value = { "dashboard",
+                    "dashboard_stats" }, allEntries = true),
             @org.springframework.cache.annotation.CacheEvict(value = "product_detail", key = "#id")
     })
     public Product updateProduct(Long id, Product updatedProduct, String username) {
@@ -675,7 +677,8 @@ public class ProductService {
      */
     @Transactional
     @org.springframework.cache.annotation.Caching(evict = {
-            @org.springframework.cache.annotation.CacheEvict(value = { "dashboard", "dashboard_stats" }, allEntries = true),
+            @org.springframework.cache.annotation.CacheEvict(value = { "dashboard",
+                    "dashboard_stats" }, allEntries = true),
             @org.springframework.cache.annotation.CacheEvict(value = "product_detail", key = "#id")
     })
     public void deleteProduct(Long id, String username) {
@@ -718,7 +721,8 @@ public class ProductService {
      */
     @Transactional
     @org.springframework.cache.annotation.Caching(evict = {
-            @org.springframework.cache.annotation.CacheEvict(value = { "dashboard", "dashboard_stats" }, allEntries = true),
+            @org.springframework.cache.annotation.CacheEvict(value = { "dashboard",
+                    "dashboard_stats" }, allEntries = true),
             @org.springframework.cache.annotation.CacheEvict(value = "product_detail", key = "#id")
     })
     public void restoreProduct(Long id, String username) {
@@ -759,7 +763,8 @@ public class ProductService {
      */
     @Transactional
     @org.springframework.cache.annotation.Caching(evict = {
-            @org.springframework.cache.annotation.CacheEvict(value = { "dashboard", "dashboard_stats" }, allEntries = true),
+            @org.springframework.cache.annotation.CacheEvict(value = { "dashboard",
+                    "dashboard_stats" }, allEntries = true),
             @org.springframework.cache.annotation.CacheEvict(value = "product_detail", key = "#id")
     })
     public void hardDeleteProduct(Long id, String username) {
@@ -1264,5 +1269,205 @@ public class ProductService {
             }
         }
         return persistentChannels;
+    }
+
+    @Transactional(readOnly = true)
+    public List<com.example.ims.dto.MasterCommonSpecDto.MasterCommonSpecGroupDto> getMasterCommonSpecs(String username) {
+        User currentUser = userRepository.findByUsername(username).orElse(null);
+        boolean isManufacturer = currentUser != null && currentUser.getRole() != null
+                && currentUser.getRole().contains("ROLE_MANUFACTURER");
+        String userCompany = (currentUser != null && currentUser.getCompanyName() != null)
+                ? currentUser.getCompanyName().trim() : "";
+
+        List<Product> all = productRepository.findMasterAndDerivedProductsWithDetails();
+        if (isManufacturer && !userCompany.isBlank()) {
+            all = all.stream()
+                    .filter(p -> {
+                        String mName = p.getManufacturerInfo() != null ? p.getManufacturerInfo().getName() : p.getManufacturer();
+                        return mName != null && mName.trim().equalsIgnoreCase(userCompany);
+                    })
+                    .toList();
+        }
+
+        java.util.Map<String, Product> masterByCode = new java.util.LinkedHashMap<>();
+        java.util.Map<String, List<Product>> derivedByParentCode = new java.util.LinkedHashMap<>();
+
+        for (Product p : all) {
+            if (p.isMaster() && p.getItemCode() != null && !p.getItemCode().isBlank()) {
+                masterByCode.put(p.getItemCode().trim(), p);
+            }
+        }
+        for (Product p : all) {
+            if (p.getParentItemCode() != null && !p.getParentItemCode().isBlank()) {
+                String parentCode = p.getParentItemCode().trim();
+                if (!p.isMaster() || !parentCode.equalsIgnoreCase(p.getItemCode() != null ? p.getItemCode().trim() : "")) {
+                    derivedByParentCode.computeIfAbsent(parentCode, k -> new java.util.ArrayList<>()).add(p);
+                }
+            }
+        }
+
+        java.util.Set<String> groupKeys = new java.util.LinkedHashSet<>();
+        groupKeys.addAll(masterByCode.keySet());
+        groupKeys.addAll(derivedByParentCode.keySet());
+
+        List<com.example.ims.dto.MasterCommonSpecDto.MasterCommonSpecGroupDto> result = new java.util.ArrayList<>();
+        for (String code : groupKeys) {
+            Product master = masterByCode.get(code);
+            List<Product> derived = derivedByParentCode.getOrDefault(code, List.of());
+            if (master == null && derived.isEmpty()) continue;
+
+            Product refProduct = master != null ? master : derived.get(0);
+            String masterIng = normalizeIngredients(refProduct.getIngredients());
+            Double mW = refProduct.getDimensions() != null ? refProduct.getDimensions().getWidth() : null;
+            Double mL = refProduct.getDimensions() != null ? refProduct.getDimensions().getLength() : null;
+            Double mH = refProduct.getDimensions() != null ? refProduct.getDimensions().getHeight() : null;
+            String mBoxSpec = formatBoxSpec(mW, mL, mH);
+
+            java.util.Set<String> allChannels = new java.util.LinkedHashSet<>();
+            if (master != null && master.getChannels() != null) {
+                master.getChannels().forEach(ch -> { if (ch != null && ch.getName() != null) allChannels.add(ch.getName()); });
+            }
+
+            int ingDriftCount = 0;
+            int boxDriftCount = 0;
+            int totalDriftCount = 0;
+            List<com.example.ims.dto.MasterCommonSpecDto.DerivedProductSpecDto> derivedDtos = new java.util.ArrayList<>();
+
+            for (Product d : derived) {
+                List<String> chNames = d.getChannels() != null
+                        ? d.getChannels().stream().filter(Objects::nonNull).map(com.example.ims.entity.SalesChannel::getName).filter(Objects::nonNull).toList()
+                        : List.of();
+                allChannels.addAll(chNames);
+
+                String dIng = normalizeIngredients(d.getIngredients());
+                Double dW = d.getDimensions() != null ? d.getDimensions().getWidth() : null;
+                Double dL = d.getDimensions() != null ? d.getDimensions().getLength() : null;
+                Double dH = d.getDimensions() != null ? d.getDimensions().getHeight() : null;
+                String dBoxSpec = formatBoxSpec(dW, dL, dH);
+
+                boolean ingMismatch = master != null && !Objects.equals(masterIng, dIng);
+                boolean boxMismatch = master != null && (!dimEquals(mW, dW) || !dimEquals(mL, dL) || !dimEquals(mH, dH));
+                boolean hasDrift = ingMismatch || boxMismatch;
+                if (ingMismatch) ingDriftCount++;
+                if (boxMismatch) boxDriftCount++;
+                if (hasDrift) totalDriftCount++;
+
+                derivedDtos.add(com.example.ims.dto.MasterCommonSpecDto.DerivedProductSpecDto.builder()
+                        .id(d.getId())
+                        .itemCode(d.getItemCode())
+                        .productName(d.getProductName())
+                        .channels(chNames)
+                        .ingredients(d.getIngredients() != null ? d.getIngredients() : "")
+                        .boxWidth(dW)
+                        .boxLength(dL)
+                        .boxHeight(dH)
+                        .boxSpec(dBoxSpec)
+                        .ingredientMismatch(ingMismatch)
+                        .boxSpecMismatch(boxMismatch)
+                        .hasDrift(hasDrift)
+                        .build());
+            }
+
+            String brandName = refProduct.getBrand() != null ? refProduct.getBrand().getName() : "-";
+            String manuName = refProduct.getManufacturerInfo() != null ? refProduct.getManufacturerInfo().getName()
+                    : (refProduct.getManufacturer() != null ? refProduct.getManufacturer() : "-");
+
+            result.add(com.example.ims.dto.MasterCommonSpecDto.MasterCommonSpecGroupDto.builder()
+                    .masterProductId(master != null ? master.getId() : null)
+                    .masterItemCode(code)
+                    .masterProductName(refProduct.getProductName())
+                    .brandName(brandName)
+                    .manufacturerName(manuName)
+                    .masterIngredients(refProduct.getIngredients() != null ? refProduct.getIngredients() : "")
+                    .masterBoxWidth(mW)
+                    .masterBoxLength(mL)
+                    .masterBoxHeight(mH)
+                    .masterBoxSpec(mBoxSpec)
+                    .derivedCount(derivedDtos.size())
+                    .channelList(new java.util.ArrayList<>(allChannels))
+                    .ingredientDriftCount(ingDriftCount)
+                    .boxSpecDriftCount(boxDriftCount)
+                    .totalDriftCount(totalDriftCount)
+                    .derivedItems(derivedDtos)
+                    .build());
+        }
+
+        result.sort((a, b) -> Integer.compare(b.getTotalDriftCount(), a.getTotalDriftCount()));
+        return result;
+    }
+
+    @Transactional
+    public int syncMasterCommonSpecs(com.example.ims.dto.MasterCommonSpecDto.MasterSpecSyncRequest req, String username) {
+        if (req == null || req.getMasterProductId() == null) {
+            throw new IllegalArgumentException("기준 마스터 제품 ID가 필요합니다.");
+        }
+        if (req.getTargetProductIds() == null || req.getTargetProductIds().isEmpty()) {
+            throw new IllegalArgumentException("동기화할 파생 품목을 선택해 주세요.");
+        }
+
+        Product master = productRepository.findById(req.getMasterProductId())
+                .orElseThrow(() -> new IllegalArgumentException("마스터 제품을 찾을 수 없습니다. ID: " + req.getMasterProductId()));
+
+        List<Product> targets = productRepository.findAllById(req.getTargetProductIds());
+        int updated = 0;
+        List<String> syncedCodes = new java.util.ArrayList<>();
+
+        for (Product target : targets) {
+            if (target.getId().equals(master.getId())) continue;
+            if (req.isSyncIngredients()) {
+                target.setIngredients(master.getIngredients());
+            }
+            if (req.isSyncBoxSpec() && master.getDimensions() != null) {
+                if (target.getDimensions() == null) {
+                    target.setDimensions(new com.example.ims.entity.Dimensions());
+                }
+                target.getDimensions().setWidth(master.getDimensions().getWidth());
+                target.getDimensions().setLength(master.getDimensions().getLength());
+                target.getDimensions().setHeight(master.getDimensions().getHeight());
+                target.getDimensions().setWidthInch(master.getDimensions().getWidthInch());
+                target.getDimensions().setLengthInch(master.getDimensions().getLengthInch());
+                target.getDimensions().setHeightInch(master.getDimensions().getHeightInch());
+                target.getDimensions().setVolume(master.getDimensions().getVolume());
+            }
+            updated++;
+            if (target.getItemCode() != null) syncedCodes.add(target.getItemCode());
+        }
+
+        if (updated > 0) {
+            productRepository.saveAll(targets);
+            auditLogService.logAction(
+                    username,
+                    "MASTER_SPEC_SYNC",
+                    String.format("마스터(%s) 공통 스펙 동기화 (%d건)", master.getItemCode(), updated),
+                    String.format("ingredients=%s, boxSpec=%s, targets=%s",
+                            req.isSyncIngredients(), req.isSyncBoxSpec(), String.join(",", syncedCodes))
+            );
+        }
+        return updated;
+    }
+
+    private String normalizeIngredients(String raw) {
+        if (raw == null) return "";
+        return raw.trim().replaceAll("\\s+", " ");
+    }
+
+    private boolean dimEquals(Double a, Double b) {
+        if (a == null && b == null) return true;
+        if (a == null || b == null) return false;
+        return Math.abs(a - b) < 0.001;
+    }
+
+    private String formatBoxSpec(Double w, Double l, Double h) {
+        if (w == null && l == null && h == null) return "-";
+        return String.format("%s × %s × %s",
+                w != null ? stripTrailingZero(w) : "-",
+                l != null ? stripTrailingZero(l) : "-",
+                h != null ? stripTrailingZero(h) : "-");
+    }
+
+    private String stripTrailingZero(Double val) {
+        if (val == null) return "-";
+        if (val == Math.floor(val)) return String.valueOf(val.longValue());
+        return String.valueOf(val);
     }
 }

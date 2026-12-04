@@ -18,6 +18,9 @@ public class ApprovalDocumentDetailDto {
     private String docTypeCode;
     private String docTypeName;
     private Long sourceRecordId;
+    private String referenceType;
+    private Long referenceId;
+    private java.util.Map<String, Object> sourceMetadata;
     private Long templateId;
     private String title;
     private String status;

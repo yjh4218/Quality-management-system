@@ -204,4 +204,23 @@ public class ProductController {
         }
     }
 
+    @GetMapping("/master-common-specs")
+    public ResponseEntity<List<com.example.ims.dto.MasterCommonSpecDto.MasterCommonSpecGroupDto>> getMasterCommonSpecs(
+            @AuthenticationPrincipal UserDetails userDetails) {
+        return ResponseEntity.ok(productService.getMasterCommonSpecs(userDetails.getUsername()));
+    }
+
+    @PostMapping("/master-common-specs/sync")
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('MENU_PRODUCTS_EDIT')")
+    public ResponseEntity<java.util.Map<String, Object>> syncMasterCommonSpecs(
+            @RequestBody com.example.ims.dto.MasterCommonSpecDto.MasterSpecSyncRequest request,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        int updatedCount = productService.syncMasterCommonSpecs(request, userDetails.getUsername());
+        return ResponseEntity.ok(java.util.Map.of(
+                "success", true,
+                "updatedCount", updatedCount,
+                "message", String.format("%d개 파생 품목에 마스터 공통 스펙을 동기화했습니다.", updatedCount)
+        ));
+    }
+
 }

@@ -199,4 +199,12 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
                     @Param("ingredients") String ingredients,
                     @Param("channelNames") List<String> channelNames,
                     Pageable pageable);
+
+    @Query("SELECT DISTINCT p FROM Product p " +
+           "LEFT JOIN FETCH p.brand " +
+           "LEFT JOIN FETCH p.manufacturerInfo " +
+           "LEFT JOIN FETCH p.channels " +
+           "WHERE p.active = true " +
+           "AND (p.isMaster = true OR (p.parentItemCode IS NOT NULL AND TRIM(p.parentItemCode) <> ''))")
+    List<Product> findMasterAndDerivedProductsWithDetails();
 }

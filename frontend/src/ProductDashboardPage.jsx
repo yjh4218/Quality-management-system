@@ -5,8 +5,10 @@ import DashboardFilterBar from './components/dashboard/DashboardFilterBar';
 import SummaryCardRow from './components/dashboard/SummaryCardRow';
 import ChartCard from './components/dashboard/ChartCard';
 import DashboardDataTable from './components/dashboard/DashboardDataTable';
+import MasterCommonSpecSplitView from './components/MasterCommonSpecSplitView';
 
 const ProductDashboardPage = ({ user, onNavigate }) => {
+    const [activeSubView, setActiveSubView] = useState('overview');
     const gridRef = useRef();
     const [products, setProducts] = useState([]);
     const [brands, setBrands] = useState([]);
@@ -242,7 +244,49 @@ const ProductDashboardPage = ({ user, onNavigate }) => {
             backLabel="품목 관리로 돌아가기"
             onDownloadReport={() => alert("통계 다운로드 준비 중입니다.")}
             onNavigate={onNavigate}
+            extraHeaderActions={
+                <div style={{ display: 'inline-flex', background: '#e2e8f0', padding: '3px', borderRadius: '10px', gap: '4px' }}>
+                    <button
+                        type="button"
+                        onClick={() => setActiveSubView('overview')}
+                        style={{
+                            padding: '7px 14px',
+                            borderRadius: '8px',
+                            border: 'none',
+                            fontSize: '12.5px',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            background: activeSubView === 'overview' ? '#ffffff' : 'transparent',
+                            color: activeSubView === 'overview' ? '#0f172a' : '#475569',
+                            boxShadow: activeSubView === 'overview' ? '0 1px 2px rgba(0,0,0,0.08)' : 'none'
+                        }}
+                    >
+                        📊 전체 현황
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setActiveSubView('masterSpecs')}
+                        style={{
+                            padding: '7px 14px',
+                            borderRadius: '8px',
+                            border: 'none',
+                            fontSize: '12.5px',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            background: activeSubView === 'masterSpecs' ? '#ffffff' : 'transparent',
+                            color: activeSubView === 'masterSpecs' ? '#2563eb' : '#475569',
+                            boxShadow: activeSubView === 'masterSpecs' ? '0 1px 2px rgba(0,0,0,0.08)' : 'none'
+                        }}
+                    >
+                        🧬 마스터 공통 스펙 관리
+                    </button>
+                </div>
+            }
         >
+            {activeSubView === 'masterSpecs' ? (
+                <MasterCommonSpecSplitView user={user} />
+            ) : (
+            <>
             {/* 필터바 */}
             <DashboardFilterBar 
                 fields={filterFields}
@@ -309,6 +353,8 @@ const ProductDashboardPage = ({ user, onNavigate }) => {
                 columnDefs={columnDefs}
                 defaultPageSize={20}
             />
+            </>
+            )}
         </AnalyticsDashboardShell>
     );
 };

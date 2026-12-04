@@ -21,6 +21,14 @@ export default function useGridTabRecovery(gridRef, isActive, options = {}) {
 
         const executeRecovery = () => {
             try {
+                // 0) 1280px 미만(모바일/소형 모니터)에서는 열고정(pinned) 자동 해제하여 가로 스크롤 보장
+                if (typeof window !== 'undefined' && window.innerWidth < 1280 && typeof api.getAllGridColumns === 'function' && typeof api.setColumnsPinned === 'function') {
+                    const allCols = api.getAllGridColumns() || [];
+                    const pinnedCols = allCols.filter((c) => typeof c.isPinned === 'function' && c.isPinned());
+                    if (pinnedCols.length > 0) {
+                        api.setColumnsPinned(pinnedCols, null);
+                    }
+                }
                 // 1) 그리드 뷰포트 크기 강제 재측정 (AG Grid 31+)
                 if (typeof api.checkGridSize === 'function') {
                     api.checkGridSize();

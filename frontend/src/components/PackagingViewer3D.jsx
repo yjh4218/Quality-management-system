@@ -662,21 +662,18 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
       const popThickness = Math.max(ud * 0.09, 0.003);
       const popH = Math.max((popHVal || 15) * sc, 0.012); // POP 기본 15mm
       
+      // [Batch 3/3] POP 마주보기 (인접한 짝수/홀수 열이 서로 180도 마주 보도록 배치)
       let isFacingRear;
       if (forceWallFacing !== null) {
         isFacingRear = forceWallFacing;
-      } else if (totalRows === 1) {
+      } else if (totalRows <= 1) {
         isFacingRear = false;
-      } else if (totalRows === 2) {
-        isFacingRear = (rowIdx === 1);
+      } else if (rowIdx % 2 === 0) {
+        // 짝수 열(0, 2, 4...)은 다음 홀수 열이 있으면 뒤(+Z)를 바라봐 마주보게 함
+        isFacingRear = (rowIdx + 1 < totalRows);
       } else {
-        if (rowIdx === 0) {
-          isFacingRear = false;
-        } else if (rowIdx === totalRows - 1) {
-          isFacingRear = true;
-        } else {
-          isFacingRear = (rowIdx % 2 === 1);
-        }
+        // 홀수 열(1, 3, 5...)은 앞(-Z)을 바라봐 이전 짝수 열과 180도 마주봄
+        isFacingRear = false;
       }
 
       const popZ = isFacingRear ? (pz + ud - popThickness) : pz;
@@ -1283,8 +1280,21 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
         }
       }
 
-      // [사용자 요구사항] 아웃박스 3D 도면에서는 순수 박스 입수 배치(인박스/단상자)에 집중하기 위해
-      // 아웃박스 외관 현품표 및 채널 스티커 미표시 (사양서 Sheet 4 및 별도 규격 섹션에서 관리)
+      // [Batch 3/3] 아웃박스 외관 단측면(짧은 면) 전용 현품표 부착
+      if (localShowShippingLabel && outboxMat) {
+        const isZShort = bw < bd;
+        const shortSpan = isZShort ? bw : bd;
+        const lblW = shortSpan * 0.42;
+        const lblH = bh * 0.38;
+        const lMesh = new THREE.Mesh(new THREE.PlaneGeometry(lblW, lblH), outboxMat);
+        if (isZShort) {
+          lMesh.position.set(0, bh * 0.55, bd / 2 + 0.003);
+        } else {
+          lMesh.position.set(bw / 2 + 0.003, bh * 0.55, 0);
+          lMesh.rotation.set(0, Math.PI / 2, 0);
+        }
+        s.scene.add(lMesh);
+      }
 
       const popH = Math.max((popHeight || 15) * sc, 0.012);
       const totalHeight = bh + (hasPop ? popH : (useAirCap ? 0.024 : 0));
@@ -1382,10 +1392,13 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
           const stkW = bw * 0.32;
           const stkH = obh * 0.32;
 
+          const isZShort = bw < bd;
+          const isXShort = bd <= bw;
+
           // 1. Front (+Z face)
           if (Math.abs((bz + bd) - boundMaxZ) < 0.02) {
-            // 왼쪽 상단: 현품표
-            if (localShowShippingLabel && outboxMat) {
+            // 단측면(짧은 면)인 경우에만 현품표 부착
+            if (isZShort && localShowShippingLabel && outboxMat) {
               const lMesh = new THREE.Mesh(new THREE.PlaneGeometry(lblW, lblH), outboxMat);
               lMesh.position.set(bx + bw * 0.26, layerY + obh * 0.68, bz + bd + 0.003);
               s.scene.add(lMesh);
@@ -1402,8 +1415,8 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
           if (Math.abs((bx + bw) - boundMaxX) < 0.02) {
             const sideLblW = bd * 0.38;
             const sideStkW = bd * 0.32;
-            // +X 면 바라볼 때: 왼쪽은 +Z, 오른쪽은 -Z
-            if (localShowShippingLabel && outboxMat) {
+            // 단측면(짧은 면)인 경우에만 현품표 부착
+            if (isXShort && localShowShippingLabel && outboxMat) {
               const lMesh = new THREE.Mesh(new THREE.PlaneGeometry(sideLblW, lblH), outboxMat);
               lMesh.position.set(bx + bw + 0.003, layerY + obh * 0.68, bz + bd * 0.74);
               lMesh.rotation.set(0, Math.PI / 2, 0);
@@ -1421,8 +1434,8 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
           if (Math.abs(bx - boundMinX) < 0.02) {
             const sideLblW = bd * 0.38;
             const sideStkW = bd * 0.32;
-            // -X 면 바라볼 때: 왼쪽은 -Z, 오른쪽은 +Z
-            if (localShowShippingLabel && outboxMat) {
+            // 단측면(짧은 면)인 경우에만 현품표 부착
+            if (isXShort && localShowShippingLabel && outboxMat) {
               const lMesh = new THREE.Mesh(new THREE.PlaneGeometry(sideLblW, lblH), outboxMat);
               lMesh.position.set(bx - 0.003, layerY + obh * 0.68, bz + bd * 0.26);
               lMesh.rotation.set(0, -Math.PI / 2, 0);

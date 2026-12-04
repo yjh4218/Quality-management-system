@@ -14,6 +14,8 @@ import java.util.List;
 public class ApprovalSubmitRequestDto {
     private String docTypeCode;
     private Long sourceRecordId;
+    private String referenceType;
+    private Long referenceId;
     private String title;
     private Long parentDocumentId;
     private String comment;
