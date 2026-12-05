@@ -1272,18 +1272,21 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true)
-    public List<com.example.ims.dto.MasterCommonSpecDto.MasterCommonSpecGroupDto> getMasterCommonSpecs(String username) {
+    public List<com.example.ims.dto.MasterCommonSpecDto.MasterCommonSpecGroupDto> getMasterCommonSpecs(
+            String username) {
         User currentUser = userRepository.findByUsername(username).orElse(null);
         boolean isManufacturer = currentUser != null && currentUser.getRole() != null
                 && currentUser.getRole().contains("ROLE_MANUFACTURER");
         String userCompany = (currentUser != null && currentUser.getCompanyName() != null)
-                ? currentUser.getCompanyName().trim() : "";
+                ? currentUser.getCompanyName().trim()
+                : "";
 
         List<Product> all = productRepository.findMasterAndDerivedProductsWithDetails();
         if (isManufacturer && !userCompany.isBlank()) {
             all = all.stream()
                     .filter(p -> {
-                        String mName = p.getManufacturerInfo() != null ? p.getManufacturerInfo().getName() : p.getManufacturer();
+                        String mName = p.getManufacturerInfo() != null ? p.getManufacturerInfo().getName()
+                                : p.getManufacturer();
                         return mName != null && mName.trim().equalsIgnoreCase(userCompany);
                     })
                     .toList();
@@ -1300,7 +1303,8 @@ public class ProductService {
         for (Product p : all) {
             if (p.getParentItemCode() != null && !p.getParentItemCode().isBlank()) {
                 String parentCode = p.getParentItemCode().trim();
-                if (!p.isMaster() || !parentCode.equalsIgnoreCase(p.getItemCode() != null ? p.getItemCode().trim() : "")) {
+                if (!p.isMaster()
+                        || !parentCode.equalsIgnoreCase(p.getItemCode() != null ? p.getItemCode().trim() : "")) {
                     derivedByParentCode.computeIfAbsent(parentCode, k -> new java.util.ArrayList<>()).add(p);
                 }
             }
@@ -1314,7 +1318,8 @@ public class ProductService {
         for (String code : groupKeys) {
             Product master = masterByCode.get(code);
             List<Product> derived = derivedByParentCode.getOrDefault(code, List.of());
-            if (master == null && derived.isEmpty()) continue;
+            if (master == null && derived.isEmpty())
+                continue;
 
             Product refProduct = master != null ? master : derived.get(0);
             String masterIng = normalizeIngredients(refProduct.getIngredients());
@@ -1325,7 +1330,10 @@ public class ProductService {
 
             java.util.Set<String> allChannels = new java.util.LinkedHashSet<>();
             if (master != null && master.getChannels() != null) {
-                master.getChannels().forEach(ch -> { if (ch != null && ch.getName() != null) allChannels.add(ch.getName()); });
+                master.getChannels().forEach(ch -> {
+                    if (ch != null && ch.getName() != null)
+                        allChannels.add(ch.getName());
+                });
             }
 
             int ingDriftCount = 0;
@@ -1335,7 +1343,8 @@ public class ProductService {
 
             for (Product d : derived) {
                 List<String> chNames = d.getChannels() != null
-                        ? d.getChannels().stream().filter(Objects::nonNull).map(com.example.ims.entity.SalesChannel::getName).filter(Objects::nonNull).toList()
+                        ? d.getChannels().stream().filter(Objects::nonNull)
+                                .map(com.example.ims.entity.SalesChannel::getName).filter(Objects::nonNull).toList()
                         : List.of();
                 allChannels.addAll(chNames);
 
@@ -1346,11 +1355,15 @@ public class ProductService {
                 String dBoxSpec = formatBoxSpec(dW, dL, dH);
 
                 boolean ingMismatch = master != null && !Objects.equals(masterIng, dIng);
-                boolean boxMismatch = master != null && (!dimEquals(mW, dW) || !dimEquals(mL, dL) || !dimEquals(mH, dH));
+                boolean boxMismatch = master != null
+                        && (!dimEquals(mW, dW) || !dimEquals(mL, dL) || !dimEquals(mH, dH));
                 boolean hasDrift = ingMismatch || boxMismatch;
-                if (ingMismatch) ingDriftCount++;
-                if (boxMismatch) boxDriftCount++;
-                if (hasDrift) totalDriftCount++;
+                if (ingMismatch)
+                    ingDriftCount++;
+                if (boxMismatch)
+                    boxDriftCount++;
+                if (hasDrift)
+                    totalDriftCount++;
 
                 derivedDtos.add(com.example.ims.dto.MasterCommonSpecDto.DerivedProductSpecDto.builder()
                         .id(d.getId())
@@ -1397,7 +1410,8 @@ public class ProductService {
     }
 
     @Transactional
-    public int syncMasterCommonSpecs(com.example.ims.dto.MasterCommonSpecDto.MasterSpecSyncRequest req, String username) {
+    public int syncMasterCommonSpecs(com.example.ims.dto.MasterCommonSpecDto.MasterSpecSyncRequest req,
+            String username) {
         if (req == null || req.getMasterProductId() == null) {
             throw new IllegalArgumentException("기준 마스터 제품 ID가 필요합니다.");
         }
@@ -1411,15 +1425,46 @@ public class ProductService {
         List<Product> targets = productRepository.findAllById(req.getTargetProductIds());
         int updated = 0;
         List<String> syncedCodes = new java.util.ArrayList<>();
+        List<ProductHistory> histories = new java.util.ArrayList<>();
 
         for (Product target : targets) {
-            if (target.getId().equals(master.getId())) continue;
+            if (target.getId().equals(master.getId()))
+                continue;
+            boolean changed = false;
             if (req.isSyncIngredients()) {
-                target.setIngredients(master.getIngredients());
+                String oldIng = target.getIngredients();
+                String newIng = master.getIngredients();
+                if (!java.util.Objects.equals(oldIng, newIng)) {
+                    histories.add(ProductHistory.builder()
+                            .productId(target.getId())
+                            .modifier(username)
+                            .modifierUsername(username)
+                            .fieldName("전성분 (마스터 동기화)")
+                            .oldValue(oldIng != null ? oldIng : "-")
+                            .newValue(newIng != null ? newIng : "-")
+                            .build());
+                    target.setIngredients(newIng);
+                    changed = true;
+                }
             }
             if (req.isSyncBoxSpec() && master.getDimensions() != null) {
+                String oldBox = target.getDimensions() != null
+                        ? formatBoxSpec(target.getDimensions().getWidth(), target.getDimensions().getLength(), target.getDimensions().getHeight())
+                        : "-";
+                String newBox = formatBoxSpec(master.getDimensions().getWidth(), master.getDimensions().getLength(), master.getDimensions().getHeight());
                 if (target.getDimensions() == null) {
                     target.setDimensions(new com.example.ims.entity.Dimensions());
+                }
+                if (!oldBox.equals(newBox)) {
+                    histories.add(ProductHistory.builder()
+                            .productId(target.getId())
+                            .modifier(username)
+                            .modifierUsername(username)
+                            .fieldName("단상자 규격 (마스터 동기화)")
+                            .oldValue(oldBox)
+                            .newValue(newBox)
+                            .build());
+                    changed = true;
                 }
                 target.getDimensions().setWidth(master.getDimensions().getWidth());
                 target.getDimensions().setLength(master.getDimensions().getLength());
@@ -1429,36 +1474,44 @@ public class ProductService {
                 target.getDimensions().setHeightInch(master.getDimensions().getHeightInch());
                 target.getDimensions().setVolume(master.getDimensions().getVolume());
             }
-            updated++;
-            if (target.getItemCode() != null) syncedCodes.add(target.getItemCode());
+            if (changed || req.isSyncIngredients() || req.isSyncBoxSpec()) {
+                updated++;
+                if (target.getItemCode() != null) syncedCodes.add(target.getItemCode());
+            }
         }
 
         if (updated > 0) {
             productRepository.saveAll(targets);
+            if (!histories.isEmpty()) {
+                historyRepository.saveAll(histories);
+            }
             auditLogService.logAction(
                     username,
                     "MASTER_SPEC_SYNC",
                     String.format("마스터(%s) 공통 스펙 동기화 (%d건)", master.getItemCode(), updated),
                     String.format("ingredients=%s, boxSpec=%s, targets=%s",
-                            req.isSyncIngredients(), req.isSyncBoxSpec(), String.join(",", syncedCodes))
-            );
+                            req.isSyncIngredients(), req.isSyncBoxSpec(), String.join(",", syncedCodes)));
         }
         return updated;
     }
 
     private String normalizeIngredients(String raw) {
-        if (raw == null) return "";
+        if (raw == null)
+            return "";
         return raw.trim().replaceAll("\\s+", " ");
     }
 
     private boolean dimEquals(Double a, Double b) {
-        if (a == null && b == null) return true;
-        if (a == null || b == null) return false;
+        if (a == null && b == null)
+            return true;
+        if (a == null || b == null)
+            return false;
         return Math.abs(a - b) < 0.001;
     }
 
     private String formatBoxSpec(Double w, Double l, Double h) {
-        if (w == null && l == null && h == null) return "-";
+        if (w == null && l == null && h == null)
+            return "-";
         return String.format("%s × %s × %s",
                 w != null ? stripTrailingZero(w) : "-",
                 l != null ? stripTrailingZero(l) : "-",
@@ -1466,8 +1519,10 @@ public class ProductService {
     }
 
     private String stripTrailingZero(Double val) {
-        if (val == null) return "-";
-        if (val == Math.floor(val)) return String.valueOf(val.longValue());
+        if (val == null)
+            return "-";
+        if (val == Math.floor(val))
+            return String.valueOf(val.longValue());
         return String.valueOf(val);
     }
 }

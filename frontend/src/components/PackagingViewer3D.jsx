@@ -1019,15 +1019,23 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
     const s = stateRef.current;
     if (!s.scene) return;
 
-    // Clear previous meshes except lights & ground
+    // Clear previous meshes except lights & ground (traverse nested Groups + textures)
+    const disposeObject3D = (root) => {
+      root.traverse((child) => {
+        if (child.geometry) child.geometry.dispose();
+        if (child.material) {
+          const mats = Array.isArray(child.material) ? child.material : [child.material];
+          mats.forEach((m) => {
+            if (m && m.map) m.map.dispose();
+            if (m) m.dispose();
+          });
+        }
+      });
+    };
     while (s.scene.children.length > 7) {
       const obj = s.scene.children[7];
       s.scene.remove(obj);
-      if (obj.geometry) obj.geometry.dispose();
-      if (obj.material) {
-        if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose());
-        else obj.material.dispose();
-      }
+      disposeObject3D(obj);
     }
 
     // 화사하고 밝은 크라프트 박스 색상 팔레트
@@ -1281,6 +1289,7 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
       }
 
       // [Batch 3/3] 아웃박스 외관 단측면(짧은 면) 전용 현품표 부착
+      const outboxMat = localShowShippingLabel ? makeLabelMaterial(createOutboxLabelTexture(labelInfo), labelInfo?.outboxLabelImage) : null;
       if (localShowShippingLabel && outboxMat) {
         const isZShort = bw < bd;
         const shortSpan = isZShort ? bw : bd;
@@ -1451,8 +1460,8 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
 
           // 4. Back (-Z face)
           if (Math.abs(bz - boundMinZ) < 0.02) {
-            // -Z 면 바라볼 때: 왼쪽은 +X, 오른쪽은 -X
-            if (localShowShippingLabel && outboxMat) {
+            // -Z 면 바라볼 때: 단측면(짧은 면)인 경우에만 현품표 부착
+            if (isZShort && localShowShippingLabel && outboxMat) {
               const lMesh = new THREE.Mesh(new THREE.PlaneGeometry(lblW, lblH), outboxMat);
               lMesh.position.set(bx + bw * 0.74, layerY + obh * 0.68, bz - 0.003);
               lMesh.rotation.set(0, Math.PI, 0);
@@ -2183,6 +2192,22 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
       canvas.removeEventListener('touchstart', onTouchStart);
       canvas.removeEventListener('touchmove', onTouchMove);
       canvas.removeEventListener('touchend', onTouchEnd);
+      if (stateRef.current.scene) {
+        while (stateRef.current.scene.children.length > 0) {
+          const child = stateRef.current.scene.children[0];
+          stateRef.current.scene.remove(child);
+          child.traverse((node) => {
+            if (node.geometry) node.geometry.dispose();
+            if (node.material) {
+              const mats = Array.isArray(node.material) ? node.material : [node.material];
+              mats.forEach((m) => {
+                if (m && m.map) m.map.dispose();
+                if (m) m.dispose();
+              });
+            }
+          });
+        }
+      }
       if (renderer) renderer.dispose();
     };
   }, [height, buildScene, renderLoop]);

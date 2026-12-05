@@ -246,20 +246,40 @@ const OutboxSpecCalculatorPage = ({ user, onNavigate }) => {
     weight: 100 // g
   });
 
-  const [hasPop, setHasPop] = useState(false);
-  const [popHeight, setPopHeight] = useState(15);
-  const [useAirCap, setUseAirCap] = useState(false);
-  const [airCapThicknessMm, setAirCapThicknessMm] = useState(4);
+  const savedCalcOpts = useMemo(() => {
+    try {
+      const raw = localStorage.getItem('qms_outbox_calc_options_v1');
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  }, []);
+
+  const [hasPop, setHasPop] = useState(() => Boolean(savedCalcOpts.hasPop));
+  const [popHeight, setPopHeight] = useState(() => Number(savedCalcOpts.popHeight) || 15);
+  const [useAirCap, setUseAirCap] = useState(() => Boolean(savedCalcOpts.useAirCap));
+  const [airCapThicknessMm, setAirCapThicknessMm] = useState(() => Number(savedCalcOpts.airCapThicknessMm) || 4);
   const [useCustomH, setUseCustomH] = useState(false);
   const [customHVal, setCustomHVal] = useState(141);
 
-  // [Batch 3/3] 수동 가로×세로×단수 입수량 지정 모드 + 골판지 두께 + 팔레트 외곽 각대
-  const [packingMode, setPackingMode] = useState('auto'); // 'auto' | 'manual'
-  const [manualCols, setManualCols] = useState(4);
-  const [manualRows, setManualRows] = useState(2);
-  const [manualLayers, setManualLayers] = useState(1);
-  const [cardboardThicknessMm, setCardboardThicknessMm] = useState(6);
-  const [useCornerPost, setUseCornerPost] = useState(false);
+  // [Batch 3/3] 수동 가로×세로×단수 입수량 지정 모드 + 골판지 두께 + 팔레트 외곽 각대 (새로고침 시 localStorage 복원)
+  const [packingMode, setPackingMode] = useState(() => savedCalcOpts.packingMode || 'auto'); // 'auto' | 'manual'
+  const [manualCols, setManualCols] = useState(() => Number(savedCalcOpts.manualCols) || 4);
+  const [manualRows, setManualRows] = useState(() => Number(savedCalcOpts.manualRows) || 2);
+  const [manualLayers, setManualLayers] = useState(() => Number(savedCalcOpts.manualLayers) || 1);
+  const [cardboardThicknessMm, setCardboardThicknessMm] = useState(() => (savedCalcOpts.cardboardThicknessMm ?? 6));
+  const [useCornerPost, setUseCornerPost] = useState(() => Boolean(savedCalcOpts.useCornerPost));
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('qms_outbox_calc_options_v1', JSON.stringify({
+        hasPop, popHeight, useAirCap, airCapThicknessMm,
+        packingMode, manualCols, manualRows, manualLayers, cardboardThicknessMm, useCornerPost
+      }));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [hasPop, popHeight, useAirCap, airCapThicknessMm, packingMode, manualCols, manualRows, manualLayers, cardboardThicknessMm, useCornerPost]);
 
   // 아웃박스 높이 입수 (단상자 몇 단: 1~15)
   const [outboxLayers, setOutboxLayers] = useState(1);

@@ -211,7 +211,7 @@ public class ProductController {
     }
 
     @PostMapping("/master-common-specs/sync")
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('MENU_PRODUCTS_EDIT')")
+    @PreAuthorize("not hasRole('MANUFACTURER') and (hasRole('ADMIN') or hasAuthority('MENU_PRODUCTS_EDIT'))")
     public ResponseEntity<java.util.Map<String, Object>> syncMasterCommonSpecs(
             @RequestBody com.example.ims.dto.MasterCommonSpecDto.MasterSpecSyncRequest request,
             @AuthenticationPrincipal UserDetails userDetails) {
