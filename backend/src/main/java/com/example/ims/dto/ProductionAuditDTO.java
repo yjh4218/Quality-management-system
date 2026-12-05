@@ -27,6 +27,9 @@ public class ProductionAuditDTO {
     private boolean hasInboxOrZipperBag;
     private boolean hasChannelSticker;
     private boolean hasCornerPost;
+    private String channelCode;
+    private String channelName;
+    private java.util.Map<String, Object> channelGuidance;
     private String status;
     private String rejectionReason;
     

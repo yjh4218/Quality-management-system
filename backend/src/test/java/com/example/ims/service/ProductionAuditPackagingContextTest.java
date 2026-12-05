@@ -75,7 +75,7 @@ class ProductionAuditPackagingContextTest {
                 .bomItems(List.of(bomItem))
                 .build();
 
-        when(productRepository.findByItemCodeIn(anyCollection())).thenReturn(List.of(product));
+        when(productRepository.findByItemCodeInWithDetails(anyCollection())).thenReturn(List.of(product));
         when(packagingSpecificationRepository.findByProductIdsWithBom(anyCollection())).thenReturn(List.of(spec));
 
         ProductionAuditService.PackagingAuditContext ctx = service.getPackagingContext("ITEM-BOX-01");
@@ -103,7 +103,7 @@ class ProductionAuditPackagingContextTest {
                 .bomItems(List.of())
                 .build();
 
-        when(productRepository.findByItemCodeIn(anyCollection())).thenReturn(List.of(product));
+        when(productRepository.findByItemCodeInWithDetails(anyCollection())).thenReturn(List.of(product));
         when(packagingSpecificationRepository.findByProductIdsWithBom(anyCollection())).thenReturn(List.of(spec));
 
         ProductionAuditService.PackagingAuditContext ctx = service.getPackagingContext("ITEM-PLAIN-01");
@@ -128,7 +128,7 @@ class ProductionAuditPackagingContextTest {
         when(userRepository.findByUsername("admin")).thenReturn(Optional.of(admin));
         when(roleService.hasPermission("ROLE_ADMIN", "AUDIT_DISCLOSE_MANAGE")).thenReturn(true);
         when(repository.findByIsDeletedFalse()).thenReturn(List.of(legacyAudit));
-        when(productRepository.findByItemCodeIn(anyCollection())).thenReturn(List.of());
+        when(productRepository.findByItemCodeInWithDetails(anyCollection())).thenReturn(List.of());
 
         List<ProductionAuditDTO> list = service.getAllAudits("admin", null);
 

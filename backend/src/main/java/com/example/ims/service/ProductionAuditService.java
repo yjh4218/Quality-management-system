@@ -737,16 +737,22 @@ public class ProductionAuditService {
         return dto;
     }
 
-    public record PackagingAuditContext(boolean hasInboxOrZipperBag, boolean hasChannelSticker, boolean hasCornerPost) {
+    public record PackagingAuditContext(
+            boolean hasInboxOrZipperBag,
+            boolean hasChannelSticker,
+            boolean hasCornerPost,
+            String channelCode,
+            String channelName,
+            java.util.Map<String, Object> channelGuidance) {
     }
 
     @Transactional(readOnly = true)
     public PackagingAuditContext getPackagingContext(String itemCode) {
         if (itemCode == null || itemCode.isBlank()) {
-            return new PackagingAuditContext(false, false, false);
+            return new PackagingAuditContext(false, false, false, null, null, null);
         }
         return resolvePackagingContextMap(List.of(itemCode)).getOrDefault(itemCode,
-                new PackagingAuditContext(false, false, false));
+                new PackagingAuditContext(false, false, false, null, null, null));
     }
 
     private void applyPackagingContext(ProductionAuditDTO dto, PackagingAuditContext ctx) {
@@ -754,11 +760,14 @@ public class ProductionAuditService {
             dto.setHasInboxOrZipperBag(ctx.hasInboxOrZipperBag());
             dto.setHasChannelSticker(ctx.hasChannelSticker());
             dto.setHasCornerPost(ctx.hasCornerPost());
+            dto.setChannelCode(ctx.channelCode());
+            dto.setChannelName(ctx.channelName());
+            dto.setChannelGuidance(ctx.channelGuidance());
         }
     }
 
     /**
-     * 품목코드 배치 기준 포장사양서/BOM 조건 플래그 일괄 산출 (IN절 2회 쿼리, N+1 방지)
+     * 품목코드 배치 기준 포장사양서/BOM/채널 기준 일괄 산출 (IN절 배치 조회, N+1 방지)
      */
     private java.util.Map<String, PackagingAuditContext> resolvePackagingContextMap(
             java.util.Collection<String> itemCodes) {
@@ -766,7 +775,7 @@ public class ProductionAuditService {
         if (itemCodes == null || itemCodes.isEmpty()) {
             return result;
         }
-        List<Product> products = productRepository.findByItemCodeIn(itemCodes);
+        List<Product> products = productRepository.findByItemCodeInWithDetails(itemCodes);
         if (products == null || products.isEmpty()) {
             return result;
         }
@@ -791,13 +800,14 @@ public class ProductionAuditService {
 
         for (Product product : products) {
             com.example.ims.entity.PackagingSpecification spec = specByProductId.get(product.getId());
-            boolean hasInboxOrZipper = product.getInboxInfo() != null
-                    && Boolean.TRUE.equals(product.getInboxInfo().getHasInbox());
+            boolean hasInboxOrZipper = false;
             boolean hasSticker = false;
             boolean hasCornerPost = false;
 
+            boolean explicitNegativeInbox = spec != null && isNegativeFlag(spec.getInboxUseYn());
             if (spec != null) {
-                if (isPositiveFlag(spec.getInboxUseYn()) || isMeaningfulSpec(spec.getZipperBagSpec())) {
+                if (isPositiveFlag(spec.getInboxUseYn()) || isMeaningfulSpec(spec.getZipperBagSpec())
+                        || isMeaningfulSpec(spec.getInboxSpec())) {
                     hasInboxOrZipper = true;
                 }
                 if (!hasInboxOrZipper && spec.getBomItems() != null) {
@@ -819,9 +829,152 @@ public class ProductionAuditService {
                 hasCornerPost = isPositiveFlag(spec.getCornerPostUseYn());
             }
 
-            result.put(product.getItemCode(), new PackagingAuditContext(hasInboxOrZipper, hasSticker, hasCornerPost));
+            if (!hasInboxOrZipper && !explicitNegativeInbox && product.getInboxInfo() != null
+                    && Boolean.TRUE.equals(product.getInboxInfo().getHasInbox())) {
+                boolean hasValidInboxMetrics = (product.getInboxInfo().getInboxQuantity() != null
+                        && product.getInboxInfo().getInboxQuantity() > 0)
+                        || (product.getInboxInfo().getInboxWidth() != null
+                        && product.getInboxInfo().getInboxWidth() > 0);
+                if (hasValidInboxMetrics) {
+                    hasInboxOrZipper = true;
+                }
+            }
+
+            com.example.ims.entity.SalesChannel channel = (product.getChannels() != null && !product.getChannels().isEmpty())
+                    ? product.getChannels().iterator().next()
+                    : null;
+            if (channel != null) {
+                if (!hasSticker && Boolean.TRUE.equals(channel.getChannelStickerRequired())) {
+                    hasSticker = true;
+                }
+                if (!hasCornerPost && Boolean.TRUE.equals(channel.getPadAndFrameRequired())) {
+                    hasCornerPost = true;
+                }
+            }
+
+            String channelCode = channel != null ? channel.getChannelCode() : null;
+            String channelName = channel != null ? channel.getName() : null;
+            java.util.Map<String, Object> guidance = buildChannelGuidance(product, spec, channel, hasSticker, hasCornerPost);
+
+            result.put(product.getItemCode(), new PackagingAuditContext(
+                    hasInboxOrZipper, hasSticker, hasCornerPost, channelCode, channelName, guidance));
         }
         return result;
+    }
+
+    private java.util.Map<String, Object> buildChannelGuidance(
+            Product product,
+            com.example.ims.entity.PackagingSpecification spec,
+            com.example.ims.entity.SalesChannel channel,
+            boolean hasSticker,
+            boolean hasCornerPost) {
+        java.util.Map<String, Object> map = new java.util.LinkedHashMap<>();
+        boolean isSet = product.isPlanningSet();
+
+        // 1. 용기 기준
+        java.util.Map<String, Object> container = new java.util.LinkedHashMap<>();
+        putIfPresent(container, "markingType", spec != null ? firstNonBlank(spec.getContainerMarkingType(), spec.getContainerMarkingDisplay()) : null);
+        putIfPresent(container, "markingLocation", spec != null ? spec.getContainerMarkingLocation() : null);
+        String cStd = spec != null ? firstNonBlank(spec.getContainerMarkingStandard(), spec.getContainerMarkingText(), spec.getMarkingStandard()) : null;
+        if (cStd == null && channel != null) {
+            cStd = firstNonBlank(isSet ? channel.getSetContainerMarkingDisplay() : channel.getUnitBoxMarkingRule(),
+                    channel.getExpDateFormat() != null ? "사용기한 표기: " + channel.getExpDateFormat() : null);
+        }
+        putIfPresent(container, "markingStandard", cStd);
+        putIfPresent(container, "lotAndExpiryFormat", spec != null ? firstNonBlank(spec.getLotAndExpiryFormat(), spec.getContainerMarkingLotFormat(), channel != null ? channel.getExpDateFormat() : null) : (channel != null ? channel.getExpDateFormat() : null));
+        putIfPresent(container, "weight", product.getWeight());
+        putIfPresent(container, "capacity", product.getCapacity());
+        map.put("container", container);
+
+        // 2. 단상자 기준
+        java.util.Map<String, Object> unitBox = new java.util.LinkedHashMap<>();
+        putIfPresent(unitBox, "markingType", spec != null ? firstNonBlank(spec.getUnitBoxMarkingType(), spec.getUnitBoxMarkingDisplay()) : null);
+        putIfPresent(unitBox, "markingLocation", spec != null ? spec.getUnitBoxMarkingLocation() : null);
+        String uStd = spec != null ? firstNonBlank(spec.getUnitBoxMarkingStandard(), spec.getUnitBoxMarkingText(), spec.getMarkingStandard()) : null;
+        if (uStd == null && channel != null) {
+            uStd = firstNonBlank(isSet ? channel.getSetUnitBoxMarkingRule() : channel.getUnitBoxMarkingRule(),
+                    channel.getExpDateFormat() != null ? "사용기한 표기: " + channel.getExpDateFormat() : null);
+        }
+        putIfPresent(unitBox, "markingStandard", uStd);
+        putIfPresent(unitBox, "lotAndExpiryFormat", spec != null ? firstNonBlank(spec.getUnitBoxMarkingLotFormat(), spec.getUnitBoxMarkingExpiryFormat(), channel != null ? channel.getExpDateFormat() : null) : (channel != null ? channel.getExpDateFormat() : null));
+        if (product.getDimensions() != null && product.getDimensions().getWidth() != null) {
+            putIfPresent(unitBox, "dimensions", String.format("%s×%s×%smm",
+                    stripZero(product.getDimensions().getWidth()),
+                    stripZero(product.getDimensions().getLength()),
+                    stripZero(product.getDimensions().getHeight())));
+        }
+        map.put("unitBox", unitBox);
+
+        // 3. 인박스(지퍼백) 기준
+        java.util.Map<String, Object> inbox = new java.util.LinkedHashMap<>();
+        if (spec != null && spec.getInboxQty() != null) inbox.put("inboxQty", spec.getInboxQty());
+        putIfPresent(inbox, "zipperBagSpec", spec != null ? firstNonBlank(spec.getZipperBagSpec(), spec.getInboxSpec()) : null);
+        if (channel != null) {
+            putIfPresent(inbox, "labelMarkingRule", isSet ? channel.getSetInboxLabelMarkingRule() : channel.getInboxLabelMarkingRule());
+            putIfPresent(inbox, "dateFormat", channel.getInboxDateFormat());
+        }
+        map.put("inbox", inbox);
+
+        // 4. 아웃박스 기준
+        java.util.Map<String, Object> outbox = new java.util.LinkedHashMap<>();
+        outbox.put("applyChannelSticker", hasSticker);
+        String stickerStd = spec != null ? spec.getOutboxChannelStickerStandard() : null;
+        if (stickerStd == null && hasSticker && channel != null) {
+            stickerStd = "채널 스티커 단측면 부착 필수 (" + channel.getName() + ")";
+        }
+        putIfPresent(outbox, "channelStickerStandard", stickerStd);
+        putIfPresent(outbox, "barcodeStickerStandard", spec != null ? spec.getOutboxBarcodeStickerStandard() : null);
+        if (channel != null) {
+            putIfPresent(outbox, "outboxLabelMarkingRule", isSet ? channel.getSetOutboxLabelMarkingRule() : channel.getOutboxLabelMarkingRule());
+            putIfPresent(outbox, "outboxDateFormat", channel.getOutboxDateFormat());
+        }
+        if (spec != null && spec.getOutboxTotalQty() != null) outbox.put("outboxTotalQty", spec.getOutboxTotalQty());
+        else if (spec != null && spec.getOutboxQty() != null) outbox.put("outboxTotalQty", spec.getOutboxQty());
+        if (spec != null && spec.getOneOutboxWeight() != null) outbox.put("oneOutboxWeight", spec.getOneOutboxWeight());
+        map.put("outbox", outbox);
+
+        // 5. 팔레트 기준
+        java.util.Map<String, Object> pallet = new java.util.LinkedHashMap<>();
+        pallet.put("cornerPostUseYn", hasCornerPost ? "Y" : "N");
+        putIfPresent(pallet, "palletHeightLimit", spec != null ? firstNonBlank(spec.getPalletHeightLimit(), channel != null ? channel.getSetPalletHeightLimit() : null) : (channel != null && channel.getMaxStackHeightMm() != null ? channel.getMaxStackHeightMm() + "mm" : null));
+        putIfPresent(pallet, "palletPrecautions", spec != null ? spec.getPalletPrecautions() : null);
+        if (channel != null) {
+            putIfPresent(pallet, "palletLabelMarkingRule", isSet ? channel.getSetPalletLabelMarkingRule() : channel.getPalletLabelMarkingRule());
+            putIfPresent(pallet, "palletDateFormat", channel.getPalletDateFormat());
+            putIfPresent(pallet, "palletType", channel.getPalletType());
+        }
+        map.put("pallet", pallet);
+
+        if (channel != null && channel.getSpecialNotes() != null && !channel.getSpecialNotes().isBlank()) {
+            map.put("specialNotes", channel.getSpecialNotes());
+        }
+        return map;
+    }
+
+    private void putIfPresent(java.util.Map<String, Object> map, String key, Object val) {
+        if (val != null && !(val instanceof String s && s.isBlank())) {
+            map.put(key, val);
+        }
+    }
+
+    private String firstNonBlank(String... values) {
+        if (values == null) return null;
+        for (String v : values) {
+            if (v != null && !v.isBlank()) return v.trim();
+        }
+        return null;
+    }
+
+    private String stripZero(Double v) {
+        if (v == null) return "";
+        return v == Math.floor(v) ? String.valueOf(v.longValue()) : String.valueOf(v);
+    }
+
+    private boolean isNegativeFlag(String val) {
+        if (val == null || val.isBlank()) return false;
+        String v = val.trim().toUpperCase();
+        return v.equals("N") || v.equals("X") || v.equals("NO") || v.equals("FALSE")
+                || v.equals("0") || v.equals("미사용") || v.equals("미적용") || v.equals("없음");
     }
 
     private boolean isPositiveFlag(String val) {

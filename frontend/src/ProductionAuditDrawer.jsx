@@ -38,6 +38,9 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
         hasInboxOrZipperBag: false,
         hasChannelSticker: false,
         hasCornerPost: false,
+        channelCode: '',
+        channelName: '',
+        channelGuidance: null,
         status: 'SUBMITTED',
         rejectionReason: '',
         isDisclosed: false
@@ -108,6 +111,9 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
                 hasInboxOrZipperBag: !!audit.hasInboxOrZipperBag,
                 hasChannelSticker: !!audit.hasChannelSticker,
                 hasCornerPost: !!audit.hasCornerPost,
+                channelCode: audit.channelCode || '',
+                channelName: audit.channelName || '',
+                channelGuidance: audit.channelGuidance || null,
                 rejectionReason: audit.rejectionReason || '',
                 status: audit.status || 'SUBMITTED',
                 isDisclosed: !!audit.isDisclosed
@@ -120,7 +126,10 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
                                 ...prev,
                                 hasInboxOrZipperBag: !!res.data.hasInboxOrZipperBag,
                                 hasChannelSticker: !!res.data.hasChannelSticker,
-                                hasCornerPost: !!res.data.hasCornerPost
+                                hasCornerPost: !!res.data.hasCornerPost,
+                                channelCode: res.data.channelCode || prev.channelCode || '',
+                                channelName: res.data.channelName || prev.channelName || '',
+                                channelGuidance: res.data.channelGuidance || prev.channelGuidance || null
                             }));
                         }
                     })
@@ -221,7 +230,10 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
                             ...prev,
                             hasInboxOrZipperBag: !!res.data.hasInboxOrZipperBag,
                             hasChannelSticker: !!res.data.hasChannelSticker,
-                            hasCornerPost: !!res.data.hasCornerPost
+                            hasCornerPost: !!res.data.hasCornerPost,
+                            channelCode: res.data.channelCode || '',
+                            channelName: res.data.channelName || '',
+                            channelGuidance: res.data.channelGuidance || null
                         }));
                     }
                 })
@@ -521,25 +533,88 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
     const isApproved = formData.status === 'APPROVED';
     const canEditForm = !isApproved || permissions.canEditApproved; // Not approved OR has special permission
 
-    const renderImageSection = (category) => {
-        if (category.conditionalFlag && !formData[category.conditionalFlag]) {
-            return (
-                <div key={category.code} style={{
-                    marginBottom: '14px',
-                    padding: '10px 16px',
-                    background: '#f8fafc',
-                    border: '1px dashed #cbd5e1',
-                    borderRadius: '10px',
-                    color: '#64748b',
-                    fontSize: '12px',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center'
-                }}>
-                    <span><strong>{category.title}</strong> — 포장사양서/BOM 기준 인박스·지퍼백 미적용 품목</span>
-                    <span style={{ fontSize: '11px', background: '#e2e8f0', padding: '2px 8px', borderRadius: '999px', fontWeight: '700' }}>해당 없음 (자동 숨김)</span>
+    const renderChannelGuidanceBox = (field) => {
+        const g = formData.channelGuidance;
+        if (!g) return null;
+        const chTitle = formData.channelName || formData.channelCode || '기본 사양';
+        const rows = [];
+
+        if (field === 'containerImages' && g.container) {
+            const c = g.container;
+            if (c.markingType) rows.push({ label: '착인 방식', value: c.markingType });
+            if (c.markingLocation) rows.push({ label: '착인 위치', value: c.markingLocation });
+            if (c.markingStandard) rows.push({ label: '착인 기준', value: c.markingStandard });
+            if (c.lotAndExpiryFormat) rows.push({ label: 'LOT/사용기한 형식', value: c.lotAndExpiryFormat });
+            if (c.weight) rows.push({ label: '순중량/표기중량', value: c.weight });
+            if (c.capacity) rows.push({ label: '표기 용량', value: c.capacity });
+        } else if (field === 'boxImages' && g.unitBox) {
+            const u = g.unitBox;
+            if (u.markingType) rows.push({ label: '단상자 착인 방식', value: u.markingType });
+            if (u.markingLocation) rows.push({ label: '단상자 착인 위치', value: u.markingLocation });
+            if (u.markingStandard) rows.push({ label: '단상자 착인 기준', value: u.markingStandard });
+            if (u.lotAndExpiryFormat) rows.push({ label: 'LOT/사용기한 형식', value: u.lotAndExpiryFormat });
+            if (u.dimensions) rows.push({ label: '단상자 규격', value: u.dimensions });
+        } else if (field === 'inboxImages' && g.inbox) {
+            const ib = g.inbox;
+            if (ib.inboxQty) rows.push({ label: '인박스 입수량', value: `${ib.inboxQty}개` });
+            if (ib.zipperBagSpec) rows.push({ label: '지퍼백/인박스 규격', value: ib.zipperBagSpec });
+            if (ib.labelMarkingRule) rows.push({ label: '라벨 표기 기준', value: ib.labelMarkingRule });
+            if (ib.dateFormat) rows.push({ label: '날짜 표기 양식', value: ib.dateFormat });
+        } else if (field === 'outboxImages' && g.outbox) {
+            const ob = g.outbox;
+            rows.push({ label: '채널 스티커', value: ob.applyChannelSticker ? '단측면 부착 필수' : '미적용' });
+            if (ob.channelStickerStandard) rows.push({ label: '스티커 부착 기준', value: ob.channelStickerStandard });
+            if (ob.barcodeStickerStandard) rows.push({ label: '바코드/현품표 기준', value: ob.barcodeStickerStandard });
+            if (ob.outboxLabelMarkingRule) rows.push({ label: '아웃박스 라벨 기준', value: ob.outboxLabelMarkingRule });
+            if (ob.outboxDateFormat) rows.push({ label: '날짜 표기 양식', value: ob.outboxDateFormat });
+            if (ob.outboxTotalQty) rows.push({ label: '아웃박스 총 입수량', value: `${ob.outboxTotalQty}개` });
+            if (ob.oneOutboxWeight) rows.push({ label: '1 아웃박스 중량', value: `${ob.oneOutboxWeight}kg` });
+        } else if (field === 'palletImages' && g.pallet) {
+            const pl = g.pallet;
+            rows.push({ label: '코너 각대 적용', value: pl.cornerPostUseYn === 'Y' ? '적용 (4모서리)' : '미적용' });
+            if (pl.palletType) rows.push({ label: '팔레트 종류', value: pl.palletType });
+            if (pl.palletHeightLimit) rows.push({ label: '최대 적재 높이', value: pl.palletHeightLimit });
+            if (pl.palletLabelMarkingRule) rows.push({ label: '팔레트 현품표 기준', value: pl.palletLabelMarkingRule });
+            if (pl.palletDateFormat) rows.push({ label: '날짜 표기 양식', value: pl.palletDateFormat });
+            if (pl.palletPrecautions) rows.push({ label: '팔레트 주의사항', value: pl.palletPrecautions });
+        }
+
+        if (rows.length === 0 && !(field === 'outboxImages' && g.specialNotes)) return null;
+
+        return (
+            <div style={{
+                marginBottom: '12px',
+                padding: '10px 14px',
+                backgroundColor: '#eff6ff',
+                border: '1px solid #bfdbfe',
+                borderRadius: '8px',
+                fontSize: '12px',
+                color: '#1e3a8a'
+            }}>
+                <div style={{ fontWeight: '800', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <span>📋 [{chTitle}] 필수 확인 기준</span>
                 </div>
-            );
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '6px 12px' }}>
+                    {rows.map((r, i) => (
+                        <div key={i} style={{ lineHeight: 1.4 }}>
+                            <span style={{ fontWeight: '700', color: '#1d4ed8' }}>{r.label}:</span>{' '}
+                            <span style={{ color: '#0f172a' }}>{r.value}</span>
+                        </div>
+                    ))}
+                </div>
+                {field === 'outboxImages' && g.specialNotes && (
+                    <div style={{ marginTop: '6px', paddingTop: '6px', borderTop: '1px dashed #93c5fd', fontSize: '11px', color: '#1e40af' }}>
+                        <strong>채널 특이사항:</strong> {g.specialNotes}
+                    </div>
+                )}
+            </div>
+        );
+    };
+
+    const renderImageSection = (category) => {
+        const legacyInboxImages = String(formData[category.field] || '').trim();
+        if (category.conditionalFlag && !formData[category.conditionalFlag] && !legacyInboxImages) {
+            return null;
         }
 
         const { title, field, description, checklist, conditionalChecklistItem, measurementField } = category;
@@ -590,6 +665,8 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
                         </label>
                     )}
                 </div>
+
+                {renderChannelGuidanceBox(field)}
 
                 {/* 세부 촬영 항목 체크리스트 배지 */}
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '12px' }}>

@@ -20,6 +20,10 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     Optional<String> findParentItemCodeByItemCode(@Param("itemCode") String itemCode);
 
     List<Product> findByItemCodeIn(java.util.Collection<String> itemCodes);
+
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"channels", "dimensions", "inboxInfo"})
+    @org.springframework.data.jpa.repository.Query("SELECT DISTINCT p FROM Product p WHERE p.itemCode IN :itemCodes")
+    List<Product> findByItemCodeInWithDetails(@org.springframework.data.repository.query.Param("itemCodes") java.util.Collection<String> itemCodes);
     List<Product> findByParentItemCode(String parentItemCode);
     List<Product> findByIsMasterTrue();
     boolean existsByItemCode(String itemCode);

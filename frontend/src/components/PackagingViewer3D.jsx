@@ -138,7 +138,7 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
     }
   };
 
-  // ── Procedural Eco Green Air Pillow Texture Generator (실제 현장 에어쿠션 100% 동일 구현) ──
+  // ── Procedural Translucent Sky-Blue Air Cap Bubble Sheet Texture Generator ──
   const airPillowTextureRef = useRef(null);
   const getEcoAirPillowTexture = () => {
     if (airPillowTextureRef.current) return airPillowTextureRef.current;
@@ -148,67 +148,57 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
       canvas.height = 512;
       const ctx = canvas.getContext('2d');
 
-      // 1. Semi-translucent lime-green vinyl base with plastic sheen gradient (사진 실물 색상)
+      // 1. Translucent sky-blue polyethylene film base (#7dd3fc / #38bdf8)
       const bgGrad = ctx.createLinearGradient(0, 0, 512, 512);
-      bgGrad.addColorStop(0, 'rgba(187, 247, 208, 0.88)'); // #bbf7d0
-      bgGrad.addColorStop(0.5, 'rgba(134, 239, 172, 0.78)'); // #86efac
-      bgGrad.addColorStop(1, 'rgba(74, 222, 128, 0.82)'); // #4ade80
+      bgGrad.addColorStop(0, 'rgba(186, 230, 253, 0.55)');
+      bgGrad.addColorStop(0.5, 'rgba(125, 211, 252, 0.48)');
+      bgGrad.addColorStop(1, 'rgba(56, 189, 248, 0.52)');
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, 512, 512);
 
-      // 2. Heat-sealed perimeter border lines (실링 테두리)
-      ctx.strokeStyle = 'rgba(22, 163, 74, 0.75)';
-      ctx.lineWidth = 14;
-      ctx.strokeRect(12, 12, 488, 488);
+      // 2. Regular circular air-bubble cells (staggered honeycomb grid)
+      const stepX = 48;
+      const stepY = 42;
+      const radius = 17;
+      for (let row = 0; row * stepY < 540; row++) {
+        const offsetX = (row % 2 === 1) ? stepX / 2 : 0;
+        for (let col = -1; col * stepX < 540; col++) {
+          const cx = col * stepX + offsetX;
+          const cy = row * stepY;
 
-      // Dotted crimping lines on top/bottom seal
-      ctx.fillStyle = 'rgba(21, 128, 61, 0.70)';
-      for (let x = 20; x < 490; x += 16) {
-        ctx.fillRect(x, 14, 8, 10);
-        ctx.fillRect(x, 488, 8, 10);
+          // Subtle bubble shadow rim
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+          ctx.fill();
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = 'rgba(14, 165, 233, 0.45)';
+          ctx.stroke();
+
+          // Soft dome gradient + crisp vinyl highlight
+          const domeGrad = ctx.createRadialGradient(cx - 5, cy - 5, 2, cx, cy, radius);
+          domeGrad.addColorStop(0, 'rgba(255, 255, 255, 0.78)');
+          domeGrad.addColorStop(0.45, 'rgba(224, 242, 254, 0.36)');
+          domeGrad.addColorStop(1, 'rgba(56, 189, 248, 0.12)');
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius - 1.5, 0, Math.PI * 2);
+          ctx.fillStyle = domeGrad;
+          ctx.fill();
+        }
       }
 
-      // 3. Realistic Green Branding / Eco-Leaf / AirSpeed print
-      ctx.fillStyle = 'rgba(21, 128, 61, 0.85)';
-      ctx.textAlign = 'center';
-
-      // Oval branding seal
-      ctx.beginPath();
-      ctx.ellipse(256, 210, 110, 48, -0.05, 0, Math.PI * 2);
-      ctx.lineWidth = 3.5;
-      ctx.strokeStyle = 'rgba(21, 128, 61, 0.85)';
-      ctx.stroke();
-
-      ctx.font = 'bold 26px sans-serif';
-      ctx.fillText('AIRSPEED', 256, 218);
-
-      ctx.font = 'bold 16px sans-serif';
-      ctx.fillText('ECO AIR CUSHION', 256, 246);
-
-      // Recycling symbol & leaf
-      ctx.font = '22px sans-serif';
-      ctx.fillText('♳ 100% RECYCLABLE', 256, 310);
-
-      // Elegant wave curve (as seen in photo)
-      ctx.beginPath();
-      ctx.moveTo(80, 360);
-      ctx.bezierCurveTo(180, 320, 320, 400, 430, 350);
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = 'rgba(22, 163, 74, 0.65)';
-      ctx.stroke();
-
-      // 4. Diagonal plastic reflection / specular sheen
+      // 3. Subtle diagonal vinyl sheen
       const sheenGrad = ctx.createLinearGradient(0, 0, 512, 512);
-      sheenGrad.addColorStop(0.2, 'rgba(255, 255, 255, 0)');
-      sheenGrad.addColorStop(0.38, 'rgba(255, 255, 255, 0.40)');
-      sheenGrad.addColorStop(0.42, 'rgba(255, 255, 255, 0.50)');
-      sheenGrad.addColorStop(0.48, 'rgba(255, 255, 255, 0)');
+      sheenGrad.addColorStop(0.25, 'rgba(255, 255, 255, 0)');
+      sheenGrad.addColorStop(0.42, 'rgba(255, 255, 255, 0.25)');
+      sheenGrad.addColorStop(0.50, 'rgba(255, 255, 255, 0)');
       ctx.fillStyle = sheenGrad;
       ctx.fillRect(0, 0, 512, 512);
 
       const tex = new THREE.CanvasTexture(canvas);
-      tex.wrapS = THREE.ClampToEdgeWrapping;
-      tex.wrapT = THREE.ClampToEdgeWrapping;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(2, 2);
       airPillowTextureRef.current = tex;
       return tex;
     } catch (e) {
@@ -677,12 +667,12 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
       }
 
       const popZ = isFacingRear ? (pz + ud - popThickness) : pz;
-      const popColor = 0xFF2D55; // 선명한 비비드 로즈 마젠타 POP 헤더
+      const popColor = color; // 각 단상자의 실제 색상(교차 톤 포함)과 일체화
       const popGeo = new THREE.BoxGeometry(uw * 0.96, popH, popThickness);
       const popMat = new THREE.MeshStandardMaterial({
         color: popColor,
-        roughness: 0.35,
-        metalness: 0.1
+        roughness: 0.50,
+        metalness: 0.02
       });
       const popMesh = new THREE.Mesh(popGeo, popMat);
       popMesh.position.set(px + uw / 2, py + uh + popH / 2, popZ + popThickness / 2);
@@ -691,7 +681,7 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
       scene.add(popMesh);
 
       const eGeo = new THREE.EdgesGeometry(popGeo, 10);
-      popMesh.add(new THREE.LineSegments(eGeo, new THREE.LineBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.95 })));
+      popMesh.add(new THREE.LineSegments(eGeo, new THREE.LineBasicMaterial({ color: 0xCBD5E1, transparent: true, opacity: 0.85 })));
     }
     return mesh;
   };
@@ -725,12 +715,12 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
 
     const tex = getEcoAirPillowTexture();
     const mat = new THREE.MeshStandardMaterial({
-      color: 0x86EFAC, // 친환경 라이트 라임 그린 (실물 사진 일치)
+      color: 0x7DD3FC, // 자연스러운 반투명 하늘색 버블 에어캡
       map: tex || undefined,
       transparent: true,
-      opacity: 0.78,
-      roughness: 0.08,
-      metalness: 0.05,
+      opacity: 0.44,
+      roughness: 0.14,
+      metalness: 0.08,
       depthWrite: false,
       side: THREE.DoubleSide
     });
@@ -738,16 +728,16 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.set(px + pw / 2, py + ph / 2, pz + pd / 2);
     mesh.rotation.y = rotY;
-    mesh.castShadow = true;
+    mesh.castShadow = false;
     mesh.receiveShadow = true;
 
-    // 테두리 실링선 라인
+    // 얇은 비닐 실링 테두리선
     const seamEdges = new THREE.EdgesGeometry(geo, 22);
-    mesh.add(new THREE.LineSegments(seamEdges, new THREE.LineBasicMaterial({ color: 0x16A34A, transparent: true, opacity: 0.88 })));
+    mesh.add(new THREE.LineSegments(seamEdges, new THREE.LineBasicMaterial({ color: 0x38BDF8, transparent: true, opacity: 0.55 })));
 
-    // 상단 팽창 반사광 리지 (Shiny Highlight)
-    const ridgeGeo = new THREE.BoxGeometry(pw * 0.80, ph * 0.06, pd * 0.80);
-    const ridgeMat = new THREE.MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.35 });
+    // 상단 은은한 비닐 광택 하이라이트
+    const ridgeGeo = new THREE.BoxGeometry(pw * 0.82, ph * 0.08, pd * 0.82);
+    const ridgeMat = new THREE.MeshBasicMaterial({ color: 0xE0F2FE, transparent: true, opacity: 0.25 });
     const ridgeMesh = new THREE.Mesh(ridgeGeo, ridgeMat);
     ridgeMesh.position.set(0, ph * 0.85, 0);
     mesh.add(ridgeMesh);
@@ -769,7 +759,7 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
     const pillowGap = 0.008; // 에어필로우 간 경계 분리 유격
     const pillowW = Math.max(cellW - pillowGap, 0.012);
     const pillowD = Math.max(cellD - pillowGap, 0.012);
-    const pillowH = Math.max(padH * 1.05, 0.022); // 푹신하고 볼록한 두께감
+    const pillowH = Math.min(Math.max(padH * 0.48, 0.009), 0.022); // 얇고 자연스러운 버블 시트 두께
 
     for (let r = 0; r < nRows; r++) {
       for (let c = 0; c < nCols; c++) {
@@ -787,11 +777,11 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
   const makeCornerPostsAndStraps = (scene, boundMinX, boundMaxX, boundMinZ, boundMaxZ, totalHeight, baseY, sc) => {
     const stackWidth = boundMaxX - boundMinX;
     const stackDepth = boundMaxZ - boundMinZ;
-    const angleWidth = Math.min(0.080, Math.max(0.030, Math.min(stackWidth, stackDepth) * 0.22)); // 적재 박스에 비례한 L-flange 너비
-    const angleThickness = 0.010; // 10mm board thickness
+    const angleWidth = Math.min(0.110, Math.max(0.045, Math.min(stackWidth, stackDepth) * 0.24)); // 적재 박스에 비례한 L-flange 너비
+    const angleThickness = 0.014; // 명확히 식별되는 크라프트 L-각대 두께
     const postH = totalHeight;
-    const postColor = 0xF59E0B; // Vibrant safety gold kraft
-    const eps = 0.003; // 3mm outward protrusion outside stacked outbox wall to eliminate Z-fighting & ensure clear visibility
+    const postColor = 0xD97706; // 크라프트/종이각대 앰버 브라운
+    const eps = 0.004; // 4mm 외벽 돌출 오프셋 (박스 내부 파묻힘 및 Z-fighting 방지)
 
     const W = angleWidth;
     const T = angleThickness;
@@ -1976,10 +1966,10 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
     handleResize: () => {
       if (containerRef.current && stateRef.current.renderer && stateRef.current.camera) {
         const w = containerRef.current.clientWidth || 480;
-        const h = typeof height === 'number' ? height : (containerRef.current.clientHeight || 410);
+        const h = containerRef.current.clientHeight || (typeof height === 'number' ? height : 420);
         stateRef.current.camera.aspect = w / h;
         stateRef.current.camera.updateProjectionMatrix();
-        stateRef.current.renderer.setSize(w, h);
+        stateRef.current.renderer.setSize(w, h, false);
         if (stateRef.current.scene) {
           stateRef.current.renderer.render(stateRef.current.scene, stateRef.current.camera);
         }
@@ -2003,13 +1993,12 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
     if (!canvas || !container) return;
 
     const W = container.clientWidth || 480;
-    const H = height;
+    const H = (typeof height === 'number' ? height : container.clientHeight) || 420;
     const pr = window.devicePixelRatio || 1;
 
-    canvas.width = W * pr;
-    canvas.height = H * pr;
     canvas.style.width = '100%';
-    canvas.style.height = `${H}px`;
+    canvas.style.height = '100%';
+    canvas.style.display = 'block';
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0xFFFFFF); // Pure studio white
@@ -2022,7 +2011,7 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
       preserveDrawingBuffer: true
     });
     renderer.setPixelRatio(pr);
-    renderer.setSize(W, H);
+    renderer.setSize(W, H, false);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -2182,24 +2171,39 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
     canvas.addEventListener('touchmove', onTouchMove, { passive: false });
     canvas.addEventListener('touchend', onTouchEnd);
 
-    // Resize Observer
-    const ro = new ResizeObserver(entries => {
-      for (const entry of entries) {
-        const width = entry.contentRect.width;
-        const currentHeight = entry.contentRect.height || (typeof height === 'number' ? height : container.clientHeight || 520);
-        if (width > 0 && currentHeight > 0 && stateRef.current.renderer && stateRef.current.camera) {
-          stateRef.current.camera.aspect = width / currentHeight;
-          stateRef.current.camera.updateProjectionMatrix();
-          stateRef.current.renderer.setSize(width, currentHeight);
-          if (stateRef.current.scene) {
-            stateRef.current.renderer.render(stateRef.current.scene, stateRef.current.camera);
-          }
+    // Resize Observer + Fullscreen Exit Sync
+    const syncRendererSize = () => {
+      if (!container || !stateRef.current.renderer || !stateRef.current.camera) return;
+      const width = container.clientWidth;
+      const currentHeight = container.clientHeight || (typeof height === 'number' ? height : 420);
+      if (width > 0 && currentHeight > 0) {
+        stateRef.current.camera.aspect = width / currentHeight;
+        stateRef.current.camera.updateProjectionMatrix();
+        stateRef.current.renderer.setSize(width, currentHeight, false);
+        if (stateRef.current.scene) {
+          stateRef.current.renderer.render(stateRef.current.scene, stateRef.current.camera);
         }
       }
+    };
+
+    const ro = new ResizeObserver(() => {
+      syncRendererSize();
     });
     ro.observe(container);
 
+    const onFullscreenChange = () => {
+      const fsActive = Boolean(document.fullscreenElement);
+      setIsFullscreen(fsActive);
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          syncRendererSize();
+        });
+      });
+    };
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+
     return () => {
+      document.removeEventListener('fullscreenchange', onFullscreenChange);
       ro.disconnect();
       cancelAnimationFrame(stateRef.current.animFrame);
       canvas.removeEventListener('mousedown', onMouseDown);
@@ -2209,6 +2213,10 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
       canvas.removeEventListener('touchstart', onTouchStart);
       canvas.removeEventListener('touchmove', onTouchMove);
       canvas.removeEventListener('touchend', onTouchEnd);
+      if (airPillowTextureRef.current) {
+        airPillowTextureRef.current.dispose();
+        airPillowTextureRef.current = null;
+      }
       if (stateRef.current.scene) {
         while (stateRef.current.scene.children.length > 0) {
           const child = stateRef.current.scene.children[0];
@@ -2236,15 +2244,38 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
 
   const containerHeightStyle = typeof height === 'number' ? `${height}px` : (height || '100%');
 
+  useEffect(() => {
+    const raf1 = requestAnimationFrame(() => {
+      const raf2 = requestAnimationFrame(() => {
+        if (containerRef.current && stateRef.current.renderer && stateRef.current.camera) {
+          const w = containerRef.current.clientWidth;
+          const h = containerRef.current.clientHeight || (typeof height === 'number' ? height : 420);
+          if (w > 0 && h > 0) {
+            stateRef.current.camera.aspect = w / h;
+            stateRef.current.camera.updateProjectionMatrix();
+            stateRef.current.renderer.setSize(w, h, false);
+            if (stateRef.current.scene) {
+              stateRef.current.renderer.render(stateRef.current.scene, stateRef.current.camera);
+            }
+          }
+        }
+      });
+      return () => cancelAnimationFrame(raf2);
+    });
+    return () => cancelAnimationFrame(raf1);
+  }, [isFullscreen, height]);
+
   return (
     <div
       ref={containerRef}
       style={{
-        position: 'relative',
-        width: '100%',
-        height: containerHeightStyle,
-        minHeight: '420px',
-        borderRadius: '10px',
+        position: isFullscreen ? 'fixed' : 'relative',
+        inset: isFullscreen ? 0 : undefined,
+        zIndex: isFullscreen ? 9999 : undefined,
+        width: isFullscreen ? '100vw' : '100%',
+        height: isFullscreen ? '100dvh' : containerHeightStyle,
+        minHeight: isFullscreen ? '100dvh' : '420px',
+        borderRadius: isFullscreen ? 0 : '10px',
         overflow: 'hidden',
         border: '1px solid #E2E8F0',
         background: '#F8FAFC',
