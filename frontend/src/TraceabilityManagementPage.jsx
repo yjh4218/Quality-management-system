@@ -916,7 +916,7 @@ export default function TraceabilityManagementPage({ user, onNavigate }) {
                                 paginationPageSize={10}
                                 onRowDoubleClicked={(e) => {
                                     if (e?.data) {
-                                        setSelectedLog(e.data);
+                                        setSelectedReconcileLog(e.data);
                                         setReconcileModalOpen(true);
                                     }
                                 }}
@@ -979,7 +979,7 @@ export default function TraceabilityManagementPage({ user, onNavigate }) {
                                 paginationPageSize={10}
                                 onRowDoubleClicked={(e) => {
                                     if (e?.data) {
-                                        setEditingBarcode(e.data);
+                                        setSelectedBarcodeForPrint(e.data);
                                         setBarcodeModalOpen(true);
                                     }
                                 }}
@@ -1239,9 +1239,9 @@ function BatchRegistrationModal({ batch, batches, onClose, onSuccess }) {
                     display: 'flex', justifyContent: 'space-between', alignItems: 'center'
                 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                        {isEdit && formData.batchNumber && (
+                        {isEdit && form.batchNumber && (
                             <span style={{ fontFamily: 'monospace', fontWeight: 800, color: '#2563eb', fontSize: '13px', background: '#eff6ff', padding: '3px 10px', borderRadius: '6px', border: '1px solid #bfdbfe' }}>
-                                {formData.batchNumber}
+                                {form.batchNumber}
                             </span>
                         )}
                         <div>
@@ -1845,9 +1845,9 @@ function BarcodeIssuanceModal({ barcode, batches, onClose, onSuccess }) {
                     display: 'flex', justifyContent: 'space-between', alignItems: 'center'
                 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                        {batch.batchNumber && (
+                        {form.batchNumber && (
                             <span style={{ fontFamily: 'monospace', fontWeight: 800, color: '#059669', fontSize: '13px', background: '#ecfdf5', padding: '3px 10px', borderRadius: '6px', border: '1px solid #a7f3d0' }}>
-                                {batch.batchNumber}
+                                {form.batchNumber}
                             </span>
                         )}
                         <div>

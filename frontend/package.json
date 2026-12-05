@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "lint:undef": "node scripts/check-no-undef.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

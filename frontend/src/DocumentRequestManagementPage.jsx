@@ -479,8 +479,9 @@ export default function DocumentRequestManagementPage({ user, onNavigateToConfig
                     <Button
                         variant="contained"
                         onClick={() => {
-                            if (masterSummaryRows && masterSummaryRows.length > 0) {
-                                openBatchPreviewModal(masterSummaryRows[0]);
+                            const masterValues = Object.values(groupedMasterRequirements || {});
+                            if (masterValues.length > 0) {
+                                openBatchReRequestModal(masterValues[0]);
                             } else {
                                 toast.info("메일을 발송할 마스터 서류 항목이 존재하지 않습니다.");
                             }
@@ -741,7 +742,7 @@ export default function DocumentRequestManagementPage({ user, onNavigateToConfig
                                     <Button
                                         variant="contained"
                                         size="small"
-                                        onClick={() => openBatchPreviewModal(selectedMasterDetail)}
+                                        onClick={() => openBatchReRequestModal(selectedMasterDetail)}
                                         sx={{ backgroundColor: '#2563eb', borderRadius: '6px', fontSize: '12px', fontWeight: 'bold' }}
                                     >
                                         ✉️ 제조사 서류 요청 메일 발송

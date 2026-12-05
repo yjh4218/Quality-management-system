@@ -34,6 +34,7 @@ jobs:
         run: |
           cd frontend
           npm ci
+          npm run lint:undef
           npm run build
 
   deploy:

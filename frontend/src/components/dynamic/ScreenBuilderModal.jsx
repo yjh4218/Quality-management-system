@@ -875,7 +875,7 @@ const ScreenBuilderModal = ({ isOpen, onClose, onSuccess, mode = 'create', scree
         } catch (err) {
             console.error('[SCREEN BUILDER] Failed to save screen', err);
             const msg = err.response?.data?.message || err.message || (isEditMode ? '화면 수정에 실패했습니다.' : '화면 생성에 실패했습니다.');
-            reportGlobalError(msg, err?.stack, `ScreenBuilderModal:handleSubmit:${finalScreenCode}`, 'API_COMMUNICATION');
+            reportGlobalError(msg, err?.stack, 'ScreenBuilderModal:handleSubmit', 'API_COMMUNICATION');
             toast.error(msg);
         } finally {
             setSubmitting(false);

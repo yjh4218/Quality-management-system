@@ -236,6 +236,8 @@ const DynamicDetailDrawer = ({
 
                             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '14px' }}>
                                 {(() => {
+                                    const isProductCodeField = (k) => ['itemcode', 'productcode', '품목코드'].includes(String(k || '').toLowerCase());
+                                    const isProductNameField = (k) => ['productname', '제품명'].includes(String(k || '').toLowerCase());
                                     const productCodeCol = columns.find(c => isProductCodeField(c.fieldKey));
                                     const productNameCol = columns.find(c => isProductNameField(c.fieldKey));
 

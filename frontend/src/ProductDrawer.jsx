@@ -2316,10 +2316,10 @@ const ProductDrawer = ({ product, onClose, user }) => {
                         palletInfo: product.palletInfo || { palletWidth: '', palletLength: '', palletHeight: '', palletWidthInch: '', palletLengthInch: '', palletHeightInch: '', palletQuantity: '' },
                         packagingMaterial: product.packagingMaterial || { manufacturerContainer: '', manufacturerLabel: '', manufacturerOuterBox: '', manufacturerEtc: '', materialBody: '', materialLabel: '', materialCap: '', materialSealing: '', materialPump: '', materialOuterBox: '', materialTool: '', materialEtc: '', materialRemarks: '' },
                         packagingCertificates: product.packagingCertificates || [],
-                        productIngredients: fullProduct.productIngredients || product.productIngredients || [],
+                        productIngredients: product.productIngredients || [],
                         photoAuditDisclosed: product.photoAuditDisclosed || false
                     }));
-                    const ingList = fullProduct.productIngredients || product.productIngredients;
+                    const ingList = product.productIngredients;
                     if (ingList && ingList.length > 0) {
                         triggerEvaluatePrecautions(ingList);
                     }
