@@ -1731,6 +1731,9 @@ const OutboxSpecCalculatorPage = ({ user, onNavigate }) => {
                           popHeight={popHeight}
                           useAirCap={hasPop && useAirCap}
                           useCornerPost={useCornerPost}
+                          onToggleOption={({ useCornerPost: nextCp }) => {
+                            if (nextCp !== undefined) setUseCornerPost(nextCp);
+                          }}
                           palletConfig={viewerPalletConfig}
                           height="100%"
                         />

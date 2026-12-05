@@ -113,6 +113,7 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
 
   const [localShowShippingLabel, setLocalShowShippingLabel] = useState(effectiveShowShippingLabel);
   const [localShowChannelSticker, setLocalShowChannelSticker] = useState(effectiveShowChannelSticker);
+  const [localUseCornerPost, setLocalUseCornerPost] = useState(!!useCornerPost);
 
   useEffect(() => {
     setLocalShowShippingLabel(effectiveShowShippingLabel);
@@ -122,11 +123,15 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
     setLocalShowChannelSticker(effectiveShowChannelSticker);
   }, [effectiveShowChannelSticker]);
 
+  useEffect(() => {
+    setLocalUseCornerPost(!!useCornerPost);
+  }, [useCornerPost]);
+
   const handleToggleShippingLabel = () => {
     const nextVal = !localShowShippingLabel;
     setLocalShowShippingLabel(nextVal);
     if (onToggleOption) {
-      onToggleOption({ showShippingLabel: nextVal, showChannelSticker: localShowChannelSticker });
+      onToggleOption({ showShippingLabel: nextVal, showChannelSticker: localShowChannelSticker, useCornerPost: localUseCornerPost });
     }
   };
 
@@ -134,7 +139,15 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
     const nextVal = !localShowChannelSticker;
     setLocalShowChannelSticker(nextVal);
     if (onToggleOption) {
-      onToggleOption({ showShippingLabel: localShowShippingLabel, showChannelSticker: nextVal });
+      onToggleOption({ showShippingLabel: localShowShippingLabel, showChannelSticker: nextVal, useCornerPost: localUseCornerPost });
+    }
+  };
+
+  const handleToggleCornerPost = () => {
+    const nextVal = !localUseCornerPost;
+    setLocalUseCornerPost(nextVal);
+    if (onToggleOption) {
+      onToggleOption({ showShippingLabel: localShowShippingLabel, showChannelSticker: localShowChannelSticker, useCornerPost: nextVal });
     }
   };
 
@@ -1579,8 +1592,8 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
         }
       };
 
-      // Pallet Pads & Corner Posts (하단/상단 보호 패드 및 모서리 각대 결속 렌더링)
-      if (useCornerPost || usePad) {
+      // Pallet Pads & Corner Posts (사용자 선택 유무에 따라 각대 노출/미노출)
+      if (localUseCornerPost || usePad) {
         let boundMinX = Infinity, boundMaxX = -Infinity;
         let boundMinZ = Infinity, boundMaxZ = -Infinity;
 
@@ -1607,10 +1620,10 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
         }
 
         const totalHeight = stacks * obh;
-        if (usePad || useCornerPost) {
+        if (usePad || localUseCornerPost) {
           makePalletPads(s.scene, boundMinX, boundMaxX, boundMinZ, boundMaxZ, baseY, totalHeight, sc);
         }
-        if (useCornerPost) {
+        if (localUseCornerPost) {
           makeCornerPostsAndStraps(s.scene, boundMinX, boundMaxX, boundMinZ, boundMaxZ, totalHeight, baseY, sc);
         }
       }
@@ -1646,7 +1659,7 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
         s.tgtTheta = defaultTheta;
       }
     }
-  }, [mode, inbox, outbox, unitBox, arrangement, palletConfig, useInbox, hasPop, popHeight, useAirCap, useCornerPost, usePad, labelInfo, localShowShippingLabel, localShowChannelSticker]);
+  }, [mode, inbox, outbox, unitBox, arrangement, palletConfig, useInbox, hasPop, popHeight, useAirCap, localUseCornerPost, usePad, labelInfo, localShowShippingLabel, localShowChannelSticker]);
 
   // ── Render Loop & Pause Control (저장/다운로드 중 메인 스레드 1000ms+ 블로킹 방지) ──
   useEffect(() => {
@@ -2479,6 +2492,27 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
             >
               <span>🏷️ 채널스티커</span>
               <span style={{ fontSize: '9px', opacity: 0.9 }}>{localShowChannelSticker ? 'ON' : 'OFF'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleToggleCornerPost}
+              style={{
+                background: localUseCornerPost ? '#D97706' : '#F1F5F9',
+                border: localUseCornerPost ? '1px solid #B45309' : '1px solid #CBD5E1',
+                borderRadius: '4px',
+                padding: '2px 6px',
+                fontSize: '11px',
+                fontWeight: 700,
+                color: localUseCornerPost ? '#FFFFFF' : '#64748B',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '3px'
+              }}
+              title="팔레트 각대(Corner Post) 적용 여부 실시간 선택"
+            >
+              <span>📐 각대</span>
+              <span style={{ fontSize: '9px', opacity: 0.9 }}>{localUseCornerPost ? 'ON' : 'OFF'}</span>
             </button>
           </div>
         )}

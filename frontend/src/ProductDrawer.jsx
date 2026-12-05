@@ -7233,7 +7233,10 @@ const ProductDrawer = ({ product, onClose, user }) => {
                                             const outboxInboxesQty = hasInbox ? Math.max(1, Math.round(totalProductQty / inboxQty)) : totalProductQty;
                                             const palletStacks = parseInt(currentSpec.palletTierCount || 8, 10) || 8;
                                             const normalizeYnFlag = (v) => v === 'O' || v === 'Y' || v === true || String(v).toUpperCase() === 'TRUE';
-                                            const isCornerPostActive = normalizeYnFlag(currentSpec.cornerPostUseYn) || Boolean(formData?.channels?.[0]?.padAndFrameRequired);
+                                            const hasExplicitCornerPost = currentSpec.cornerPostUseYn !== undefined && currentSpec.cornerPostUseYn !== null && String(currentSpec.cornerPostUseYn).trim() !== '';
+                                            const isCornerPostActive = hasExplicitCornerPost
+                                                ? normalizeYnFlag(currentSpec.cornerPostUseYn)
+                                                : Boolean(formData?.channels?.[0]?.padAndFrameRequired);
 
                                             // 아웃박스 입수 배열 옵션 (인박스 사용 시 인박스 수량 기준, 미사용 시 단상자 수량 기준)
                                             const outboxContainerBox = oBox;
@@ -8099,11 +8102,12 @@ const ProductDrawer = ({ product, onClose, user }) => {
                                                                             onCapture={(dataUrl, renderedMode) => handleSave3DSnapshot(dataUrl, renderedMode)}
                                                                             showShippingLabel={currentSpec.applyShippingLabel !== false}
                                                                             showChannelSticker={!!currentSpec.applyChannelSticker}
-                                                                            onToggleOption={({ showShippingLabel, showChannelSticker }) => {
+                                                                            onToggleOption={({ showShippingLabel, showChannelSticker, useCornerPost: nextCornerPost }) => {
                                                                                 setCurrentSpec(prev => ({
                                                                                     ...prev,
                                                                                     applyShippingLabel: showShippingLabel,
-                                                                                    applyChannelSticker: showChannelSticker
+                                                                                    applyChannelSticker: showChannelSticker,
+                                                                                    ...(nextCornerPost !== undefined ? { cornerPostUseYn: nextCornerPost ? 'O' : 'X' } : {})
                                                                                 }));
                                                                             }}
                                                                             height={410}
