@@ -791,7 +791,7 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
     const angleThickness = 0.010; // 10mm board thickness
     const postH = totalHeight;
     const postColor = 0xF59E0B; // Vibrant safety gold kraft
-    const eps = 0.0015; // 1.5mm outward offset to eliminate Z-fighting completely
+    const eps = 0.003; // 3mm outward protrusion outside stacked outbox wall to eliminate Z-fighting & ensure clear visibility
 
     const W = angleWidth;
     const T = angleThickness;
@@ -1288,21 +1288,39 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
         }
       }
 
-      // [Batch 3/3] 아웃박스 외관 단측면(짧은 면) 전용 현품표 부착
+      // [Batch 3/3] 아웃박스 외관 단측면(짧은 면) 전용 현품표 & 채널스티커 부착 (비겹침 분리 배치)
       const outboxMat = localShowShippingLabel ? makeLabelMaterial(createOutboxLabelTexture(labelInfo), labelInfo?.outboxLabelImage) : null;
+      const outboxStickerMat = localShowChannelSticker ? makeLabelMaterial(createChannelStickerTexture(labelInfo), labelInfo?.channelStickerImage) : null;
+      const isZShort = bw < bd;
+      const shortSpan = isZShort ? bw : bd;
+      const hasBothOutboxLabels = Boolean(localShowShippingLabel && outboxMat && localShowChannelSticker && outboxStickerMat);
+
       if (localShowShippingLabel && outboxMat) {
-        const isZShort = bw < bd;
-        const shortSpan = isZShort ? bw : bd;
-        const lblW = shortSpan * 0.42;
-        const lblH = bh * 0.38;
+        const lblW = shortSpan * (hasBothOutboxLabels ? 0.38 : 0.42);
+        const lblH = bh * 0.36;
+        const offsetAlongShort = hasBothOutboxLabels ? -shortSpan * 0.24 : 0;
         const lMesh = new THREE.Mesh(new THREE.PlaneGeometry(lblW, lblH), outboxMat);
         if (isZShort) {
-          lMesh.position.set(0, bh * 0.55, bd / 2 + 0.003);
+          lMesh.position.set(offsetAlongShort, bh * 0.58, bd / 2 + 0.003);
         } else {
-          lMesh.position.set(bw / 2 + 0.003, bh * 0.55, 0);
+          lMesh.position.set(bw / 2 + 0.003, bh * 0.58, -offsetAlongShort);
           lMesh.rotation.set(0, Math.PI / 2, 0);
         }
         s.scene.add(lMesh);
+      }
+
+      if (localShowChannelSticker && outboxStickerMat) {
+        const stkW = shortSpan * (hasBothOutboxLabels ? 0.34 : 0.38);
+        const stkH = bh * 0.34;
+        const offsetAlongShort = hasBothOutboxLabels ? shortSpan * 0.24 : 0;
+        const sMesh = new THREE.Mesh(new THREE.PlaneGeometry(stkW, stkH), outboxStickerMat);
+        if (isZShort) {
+          sMesh.position.set(offsetAlongShort, bh * 0.58, bd / 2 + 0.0035);
+        } else {
+          sMesh.position.set(bw / 2 + 0.0035, bh * 0.58, -offsetAlongShort);
+          sMesh.rotation.set(0, Math.PI / 2, 0);
+        }
+        s.scene.add(sMesh);
       }
 
       const popH = Math.max((popHeight || 15) * sc, 0.012);
@@ -1406,16 +1424,15 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
 
           // 1. Front (+Z face)
           if (Math.abs((bz + bd) - boundMaxZ) < 0.02) {
-            // 단측면(짧은 면)인 경우에만 현품표 부착
+            // 단측면(짧은 면)인 경우에만 현품표 & 채널스티커 부착
             if (isZShort && localShowShippingLabel && outboxMat) {
               const lMesh = new THREE.Mesh(new THREE.PlaneGeometry(lblW, lblH), outboxMat);
               lMesh.position.set(bx + bw * 0.26, layerY + obh * 0.68, bz + bd + 0.003);
               s.scene.add(lMesh);
             }
-            // 오른쪽 상단: 채널 스티커
-            if (localShowChannelSticker && stickerMat) {
+            if (isZShort && localShowChannelSticker && stickerMat) {
               const sMesh = new THREE.Mesh(new THREE.PlaneGeometry(stkW, stkH), stickerMat);
-              sMesh.position.set(bx + bw * 0.74, layerY + obh * 0.68, bz + bd + 0.003);
+              sMesh.position.set(bx + bw * 0.74, layerY + obh * 0.68, bz + bd + 0.0035);
               s.scene.add(sMesh);
             }
           }
@@ -1424,16 +1441,16 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
           if (Math.abs((bx + bw) - boundMaxX) < 0.02) {
             const sideLblW = bd * 0.38;
             const sideStkW = bd * 0.32;
-            // 단측면(짧은 면)인 경우에만 현품표 부착
+            // 단측면(짧은 면)인 경우에만 현품표 & 채널스티커 부착
             if (isXShort && localShowShippingLabel && outboxMat) {
               const lMesh = new THREE.Mesh(new THREE.PlaneGeometry(sideLblW, lblH), outboxMat);
               lMesh.position.set(bx + bw + 0.003, layerY + obh * 0.68, bz + bd * 0.74);
               lMesh.rotation.set(0, Math.PI / 2, 0);
               s.scene.add(lMesh);
             }
-            if (localShowChannelSticker && stickerMat) {
+            if (isXShort && localShowChannelSticker && stickerMat) {
               const sMesh = new THREE.Mesh(new THREE.PlaneGeometry(sideStkW, stkH), stickerMat);
-              sMesh.position.set(bx + bw + 0.003, layerY + obh * 0.68, bz + bd * 0.26);
+              sMesh.position.set(bx + bw + 0.0035, layerY + obh * 0.68, bz + bd * 0.26);
               sMesh.rotation.set(0, Math.PI / 2, 0);
               s.scene.add(sMesh);
             }
@@ -1443,16 +1460,16 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
           if (Math.abs(bx - boundMinX) < 0.02) {
             const sideLblW = bd * 0.38;
             const sideStkW = bd * 0.32;
-            // 단측면(짧은 면)인 경우에만 현품표 부착
+            // 단측면(짧은 면)인 경우에만 현품표 & 채널스티커 부착
             if (isXShort && localShowShippingLabel && outboxMat) {
               const lMesh = new THREE.Mesh(new THREE.PlaneGeometry(sideLblW, lblH), outboxMat);
               lMesh.position.set(bx - 0.003, layerY + obh * 0.68, bz + bd * 0.26);
               lMesh.rotation.set(0, -Math.PI / 2, 0);
               s.scene.add(lMesh);
             }
-            if (localShowChannelSticker && stickerMat) {
+            if (isXShort && localShowChannelSticker && stickerMat) {
               const sMesh = new THREE.Mesh(new THREE.PlaneGeometry(sideStkW, stkH), stickerMat);
-              sMesh.position.set(bx - 0.003, layerY + obh * 0.68, bz + bd * 0.74);
+              sMesh.position.set(bx - 0.0035, layerY + obh * 0.68, bz + bd * 0.74);
               sMesh.rotation.set(0, -Math.PI / 2, 0);
               s.scene.add(sMesh);
             }
@@ -1460,16 +1477,16 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
 
           // 4. Back (-Z face)
           if (Math.abs(bz - boundMinZ) < 0.02) {
-            // -Z 면 바라볼 때: 단측면(짧은 면)인 경우에만 현품표 부착
+            // -Z 면 바라볼 때: 단측면(짧은 면)인 경우에만 현품표 & 채널스티커 부착
             if (isZShort && localShowShippingLabel && outboxMat) {
               const lMesh = new THREE.Mesh(new THREE.PlaneGeometry(lblW, lblH), outboxMat);
               lMesh.position.set(bx + bw * 0.74, layerY + obh * 0.68, bz - 0.003);
               lMesh.rotation.set(0, Math.PI, 0);
               s.scene.add(lMesh);
             }
-            if (localShowChannelSticker && stickerMat) {
+            if (isZShort && localShowChannelSticker && stickerMat) {
               const sMesh = new THREE.Mesh(new THREE.PlaneGeometry(stkW, stkH), stickerMat);
-              sMesh.position.set(bx + bw * 0.26, layerY + obh * 0.68, bz - 0.003);
+              sMesh.position.set(bx + bw * 0.26, layerY + obh * 0.68, bz - 0.0035);
               sMesh.rotation.set(0, Math.PI, 0);
               s.scene.add(sMesh);
             }

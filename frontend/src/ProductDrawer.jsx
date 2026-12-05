@@ -7232,7 +7232,8 @@ const ProductDrawer = ({ product, onClose, user }) => {
                                             const inboxQty = parseInt(currentSpec.inboxQty || 10, 10) || 10;
                                             const outboxInboxesQty = hasInbox ? Math.max(1, Math.round(totalProductQty / inboxQty)) : totalProductQty;
                                             const palletStacks = parseInt(currentSpec.palletTierCount || 8, 10) || 8;
-                                            const isCornerPostActive = currentSpec.cornerPostUseYn === 'O' || Boolean(formData?.channels?.[0]?.padAndFrameRequired);
+                                            const normalizeYnFlag = (v) => v === 'O' || v === 'Y' || v === true || String(v).toUpperCase() === 'TRUE';
+                                            const isCornerPostActive = normalizeYnFlag(currentSpec.cornerPostUseYn) || Boolean(formData?.channels?.[0]?.padAndFrameRequired);
 
                                             // 아웃박스 입수 배열 옵션 (인박스 사용 시 인박스 수량 기준, 미사용 시 단상자 수량 기준)
                                             const outboxContainerBox = oBox;
@@ -7744,26 +7745,28 @@ const ProductDrawer = ({ product, onClose, user }) => {
 
                                                                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#f8fafc', padding: '8px 12px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
                                                                             <span style={{ fontSize: '12px', fontWeight: 'bold', color: '#d97706' }}>📐 코너 각대</span>
-                                                                            <div
-                                                                                title="유통채널 마스터(SalesChannel)의 '패드/각대' 규정에 따라 자동 결정되며, 임의 수정이 제한됩니다."
+                                                                            <button
+                                                                                type="button"
+                                                                                disabled={!canEdit}
+                                                                                onClick={() => {
+                                                                                    const nextVal = isCornerPostActive ? 'X' : 'O';
+                                                                                    setCurrentSpec(prev => ({ ...prev, cornerPostUseYn: nextVal }));
+                                                                                }}
+                                                                                title="클릭하여 팔레트 코너 각대 적용 여부를 전환합니다. (유통채널 규정 기본 연동)"
                                                                                 style={{
-                                                                                    padding: '4px 8px',
-                                                                                    fontSize: '10px',
+                                                                                    padding: '4px 10px',
+                                                                                    fontSize: '11px',
                                                                                     fontWeight: 'bold',
                                                                                     borderRadius: '6px',
-                                                                                    background: isCornerPostActive ? '#fef3c7' : '#f1f5f9',
-                                                                                    color: isCornerPostActive ? '#b45309' : '#64748b',
-                                                                                    border: isCornerPostActive ? '1px solid #fde68a' : '1px solid #cbd5e1',
-                                                                                    display: 'flex',
-                                                                                    alignItems: 'center',
-                                                                                    gap: '3px',
-                                                                                    cursor: 'not-allowed',
+                                                                                    background: isCornerPostActive ? '#d97706' : '#f1f5f9',
+                                                                                    color: isCornerPostActive ? '#ffffff' : '#64748b',
+                                                                                    border: isCornerPostActive ? '1px solid #b45309' : '1px solid #cbd5e1',
+                                                                                    cursor: canEdit ? 'pointer' : 'not-allowed',
                                                                                     whiteSpace: 'nowrap'
                                                                                 }}
                                                                             >
-                                                                                <span>🔒</span>
-                                                                                <span>{isCornerPostActive ? 'ON (채널 연동)' : 'OFF (채널 연동)'}</span>
-                                                                            </div>
+                                                                                {isCornerPostActive ? 'ON' : 'OFF'}
+                                                                            </button>
                                                                         </div>
                                                                     </div>
 

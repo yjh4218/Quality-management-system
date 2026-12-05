@@ -495,6 +495,8 @@ export default function DocumentRequestManagementPage({ user, onNavigateToConfig
                         onClick={() => {
                             if (typeof onNavigateToConfig === 'function') {
                                 onNavigateToConfig();
+                            } else if (typeof window !== 'undefined' && typeof window.__QMS_NAVIGATE__ === 'function') {
+                                window.__QMS_NAVIGATE__('documentCycleConfig');
                             } else {
                                 window.location.href = '/document-cycle-config';
                             }

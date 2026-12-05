@@ -12,24 +12,35 @@ import LogManagementPage from './LogManagementPage';
 import { swrCache } from './utils/swrCache';
 
 // [청크 로드 실패 자동 재시도 및 배포 캐시 무효화 유틸리티]
+const CHUNK_RETRY_DELAYS_MS = [500, 1000];
+const CHUNK_RELOAD_COOLDOWN_MS = 15000;
+
 function lazyRetry(componentImport) {
     return lazy(async () => {
-        const hasRefreshed = JSON.parse(
-            window.sessionStorage.getItem('qms_chunk_reload_done') || 'false'
-        );
-
-        try {
-            const component = await componentImport();
-            window.sessionStorage.removeItem('qms_chunk_reload_done');
-            return component;
-        } catch (error) {
-            console.error('Dynamic chunk import error:', error);
-            if (!hasRefreshed) {
-                window.sessionStorage.setItem('qms_chunk_reload_done', 'true');
-                window.location.reload();
-                return new Promise(() => {}); // 대기
+        for (let attempt = 0; attempt <= CHUNK_RETRY_DELAYS_MS.length; attempt++) {
+            try {
+                const component = await componentImport();
+                window.sessionStorage.removeItem('qms_chunk_reload_done');
+                return component;
+            } catch (error) {
+                console.warn(`Dynamic chunk import attempt ${attempt + 1} failed:`, error?.message || error);
+                if (attempt < CHUNK_RETRY_DELAYS_MS.length) {
+                    await new Promise(resolve => setTimeout(resolve, CHUNK_RETRY_DELAYS_MS[attempt]));
+                    continue;
+                }
+                const lastReloadAt = Number(window.sessionStorage.getItem('qms_chunk_reload_at') || '0');
+                const now = Date.now();
+                if (now - lastReloadAt > CHUNK_RELOAD_COOLDOWN_MS) {
+                    window.sessionStorage.setItem('qms_chunk_reload_at', String(now));
+                    window.sessionStorage.setItem('qms_chunk_reload_done', 'true');
+                    if (window.__QMS_ACTIVE_PAGE__) {
+                        window.sessionStorage.setItem('qms_restore_page_after_reload', window.__QMS_ACTIVE_PAGE__);
+                    }
+                    window.location.reload();
+                    return new Promise(() => {}); // 대기
+                }
+                throw error;
             }
-            throw error;
         }
     });
 }
@@ -1041,6 +1052,13 @@ const App = () => {
             } else if (auditId || itemCode) {
                 handleNavigate('qualityPhotoAudit', { auditId, itemCode });
                 console.log(">>>> [DEEPLINK] Navigated to qualityPhotoAudit with:", { auditId, itemCode });
+            }
+        }
+        const pendingRestorePage = window.sessionStorage.getItem('qms_restore_page_after_reload');
+        if (pendingRestorePage) {
+            window.sessionStorage.removeItem('qms_restore_page_after_reload');
+            if (canAccess(pendingRestorePage)) {
+                handleNavigate(pendingRestorePage);
             }
         }
     }, [isLoggedIn, user]);

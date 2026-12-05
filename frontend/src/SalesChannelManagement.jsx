@@ -401,7 +401,13 @@ const SalesChannelManagement = ({ user }) => {
                     <div style={{ display: 'flex', gap: '8px' }}>
                         <button 
                             className="outline" 
-                            onClick={() => window.location.href = '/channel-note-config'} 
+                            onClick={() => {
+                                if (typeof window !== 'undefined' && typeof window.__QMS_NAVIGATE__ === 'function') {
+                                    window.__QMS_NAVIGATE__('channelNoteConfig');
+                                } else {
+                                    window.location.href = '/channel-note-config';
+                                }
+                            }} 
                             style={{ padding: '10px 16px', borderRadius: '8px', border: '1px solid #cbd5e1', backgroundColor: '#ffffff', color: '#1e293b', fontWeight: 'bold', fontSize: '13px', cursor: 'pointer' }}
                         >
                             ⚙️ 특이사항 항목 설정
