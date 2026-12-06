@@ -1,6 +1,6 @@
 # 1단계: 빌드 스테이지 (Maven 환경)
 # 이 단계에서는 소스 코드를 컴파일하고 실행 가능한 JAR 파일을 생성합니다.
-FROM maven:3.8.5-openjdk-17 AS build
+FROM maven:3.9-eclipse-temurin-17 AS build
 WORKDIR /app
 
 # 백엔드 프로젝트 pom.xml 복사 및 의존성 캐싱
@@ -16,7 +16,7 @@ RUN mvn clean package -DskipTests
 
 # 2단계: 실행 스테이지 (JRE 경량 환경)
 # 실제 운영 환경에서 실행될 최적화된 이미지입니다.
-FROM openjdk:17-jdk-slim
+FROM eclipse-temurin:17-jre
 WORKDIR /app
 
 # [AWT/폰트 지원] 엑셀/PDF 그래픽 렌더링을 위한 폰트 라이브러리 설치
