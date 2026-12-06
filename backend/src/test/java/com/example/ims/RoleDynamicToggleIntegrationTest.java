@@ -62,6 +62,24 @@ class RoleDynamicToggleIntegrationTest {
                 .role("ROLE_RESPONSIBLE_SALES")
                 .enabled(true)
                 .build());
+
+        userRepository.save(User.builder()
+                .username("quality_rbac")
+                .password("encoded")
+                .name("Quality")
+                .companyName("더파운더즈")
+                .role("ROLE_QUALITY")
+                .enabled(true)
+                .build());
+
+        userRepository.save(User.builder()
+                .username("user_rbac")
+                .password("encoded")
+                .name("User")
+                .companyName("더파운더즈")
+                .role("ROLE_USER")
+                .enabled(true)
+                .build());
     }
 
     @Test
@@ -69,12 +87,25 @@ class RoleDynamicToggleIntegrationTest {
     void responsibleSalesDynamicApprovalAndPackagingToggle() throws Exception {
         var adminUser = user("admin_rbac").roles("ADMIN");
         var salesUser = user("sales_rbac").roles("RESPONSIBLE_SALES");
+        var qualityUser = user("quality_rbac").roles("QUALITY");
+        var normalUser = user("user_rbac").roles("USER");
 
-        // 1. 기본 상태: 일반 결재 조회 및 공간비율 법규 조회 200 OK, 관리자 결재 설정은 403
+        // 0. ROLE_QUALITY 결재 회귀 없음(200 OK), ROLE_USER 비인가 차단(403)
+        mockMvc.perform(get("/api/approvals?tab=PENDING").with(qualityUser))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/approvals?tab=PENDING").with(normalUser))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/admin/master-data/templates").with(normalUser))
+                .andExpect(status().isForbidden());
+
+        // 1. 기본 상태: 일반 결재·공간비율·포장템플릿 조회 200 OK, 관리자 결재 설정은 403
         mockMvc.perform(get("/api/approvals?tab=PENDING").with(salesUser))
                 .andExpect(status().isOk());
 
         mockMvc.perform(get("/api/space-ratio/rules").with(salesUser))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/admin/master-data/templates").with(salesUser))
                 .andExpect(status().isOk());
 
         mockMvc.perform(post("/api/admin/approval-doc-types")
@@ -84,13 +115,13 @@ class RoleDynamicToggleIntegrationTest {
                         .content("{\"code\":\"TEST\",\"name\":\"Test\"}"))
                 .andExpect(status().isForbidden());
 
-        // 2. 관리자가 RoleManagement API로 전자결재·포장재 권한 회수(OFF)
+        // 2. 관리자가 RoleManagement API로 전자결재·포장재(및 품목) 권한 회수(OFF)
         Role revokePayload = Role.builder()
                 .roleKey("ROLE_RESPONSIBLE_SALES")
                 .displayName(respSalesRole.getDisplayName())
                 .description(respSalesRole.getDescription())
                 .isSystemRole(true)
-                .allowedMenus("{\"dashboard\":[\"VIEW\"],\"products\":[\"VIEW\"]}")
+                .allowedMenus("{\"dashboard\":[\"VIEW\"]}")
                 .allowedPermissions(respSalesRole.getAllowedPermissions())
                 .build();
 
@@ -106,6 +137,16 @@ class RoleDynamicToggleIntegrationTest {
                 .andExpect(status().isForbidden());
 
         mockMvc.perform(get("/api/space-ratio/rules").with(salesUser))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/admin/master-data/templates").with(salesUser))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/api/admin/master-data/templates")
+                        .with(salesUser)
+                        .with(SecurityMockMvcRequestPostProcessors.csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
                 .andExpect(status().isForbidden());
 
         mockMvc.perform(put("/api/space-ratio/rules/1")

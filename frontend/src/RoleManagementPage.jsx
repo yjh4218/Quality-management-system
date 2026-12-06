@@ -137,7 +137,7 @@ const RoleManagementPage = ({ user }) => {
         try {
             if (isEditMode) {
                 await updateRole(selectedRole.id, selectedRole);
-                toast.success("권한 정보가 성공적으로 수정되었습니다.");
+                toast.success("권한 정보가 수정되었습니다. (이미 로그인된 사용자는 재로그인 시 메뉴가 반영됩니다.)");
             } else {
                 await createRole(selectedRole);
                 toast.success("새로운 시스템 권한이 생성되었습니다.");

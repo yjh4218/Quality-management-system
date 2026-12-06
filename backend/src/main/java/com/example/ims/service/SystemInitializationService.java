@@ -344,11 +344,12 @@ public class SystemInitializationService {
                 + ",\"qualityPhotoAudit\":" + allActions + ",\"announcements\":" + allActions
                 + ",\"announcementCategories\":" + allActions
                 + ",\"notifications\":" + allActions + eqmsAll + "}";
+        String generalApprovalMenus = ",\"approvalPending\":[\"VIEW\",\"EDIT\"],\"approvalSubmitted\":[\"VIEW\",\"EDIT\"],\"approvalInProgress\":[\"VIEW\",\"EDIT\"],\"approvalCompleted\":[\"VIEW\",\"EDIT\"],\"approvalRejected\":[\"VIEW\",\"EDIT\"],\"approvalReference\":[\"VIEW\",\"EDIT\"],\"approvalHistory\":[\"VIEW\",\"EDIT\"]";
         String qualityJson = "{\"dashboard\":" + viewOnly + ",\"products\":" + viewOnly + ",\"quality\":" + allActions
                 + ",\"releaseRecord\":" + allActions + ",\"claims\":" + allActions + ",\"claimDashboard\":" + viewOnly
                 + ",\"ingredientCompliance\":" + allActions + ",\"qualityPhotoAudit\":" + allActions
                 + ",\"announcements\":" + viewOnly + ",\"announcementCategories\":" + viewOnly
-                + ",\"notifications\":" + allActions + eqmsAll + "}";
+                + ",\"notifications\":" + allActions + generalApprovalMenus + eqmsAll + "}";
         String salesJson = "{\"dashboard\":" + viewOnly + ",\"products\":" + viewOnly + ",\"quality\":" + viewOnly
                 + ",\"claims\":" + viewOnly + ",\"claimDashboard\":" + viewOnly + ",\"announcements\":" + viewOnly
                 + ",\"notifications\":" + viewOnly + "}";

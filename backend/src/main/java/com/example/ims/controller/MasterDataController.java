@@ -39,12 +39,13 @@ public class MasterDataController {
 
     // --- Templates (Feature 2) ---
     @GetMapping("/templates")
+    @PreAuthorize("hasRole('ADMIN') or @perm.canAny('VIEW', 'packagingTemplates', 'products') or hasAuthority('MENU_PACKAGING_VIEW')")
     public ResponseEntity<List<PackagingMethodTemplate>> getTemplates() {
         return ResponseEntity.ok(masterDataService.getAllTemplates());
     }
 
     @PostMapping("/templates")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY_TEAM')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY_TEAM') or @perm.can('packagingTemplates', 'EDIT') or hasAuthority('MENU_PACKAGING_EDIT')")
     public ResponseEntity<PackagingMethodTemplate> saveTemplate(
             @jakarta.validation.Valid @RequestBody PackagingMethodTemplate template,
             @AuthenticationPrincipal UserDetails userDetails) {
