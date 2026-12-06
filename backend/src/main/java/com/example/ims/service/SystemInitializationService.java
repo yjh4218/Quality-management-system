@@ -36,6 +36,9 @@ public class SystemInitializationService {
     @org.springframework.beans.factory.annotation.Value("${app.init.seed-dummy-data:false}")
     private boolean seedDummyData;
 
+    @org.springframework.beans.factory.annotation.Value("${app.init.repair-schema-on-startup:true}")
+    private boolean repairSchemaOnStartup;
+
     private void runIsolated(String taskName, Runnable task) {
         try {
             transactionTemplate.executeWithoutResult(status -> task.run());
@@ -56,9 +59,13 @@ public class SystemInitializationService {
 
         log.info(">>>> [SYSTEM INIT] Starting Data Seeding & Repair...");
 
-        runIsolated("repairProductTableSchema", this::repairProductTableSchema);
-        runIsolated("repairUserTableSchema", this::repairUserTableSchema);
-        runIsolated("repairRolesTableSchema", this::repairRolesTableSchema);
+        if (repairSchemaOnStartup) {
+            runIsolated("repairProductTableSchema", this::repairProductTableSchema);
+            runIsolated("repairUserTableSchema", this::repairUserTableSchema);
+            runIsolated("repairRolesTableSchema", this::repairRolesTableSchema);
+        } else {
+            log.info(">>>> [SYSTEM INIT] Skipping legacy table schema repairs (app.init.repair-schema-on-startup=false).");
+        }
         runIsolated("repairAdminAccount", () -> repairAdminAccount(adminInitialPassword));
 
         if (seedDummyData) {
@@ -78,11 +85,13 @@ public class SystemInitializationService {
             log.info(">>>> [SYSTEM INIT] Mail categories and templates seeded successfully.");
         });
 
-        runIsolated("repairOtherTablesSchema", this::repairOtherTablesSchema);
-        runIsolated("repairDocumentRequirementsSchema", this::repairDocumentRequirementsSchema);
-        runIsolated("repairChannelNoteTablesSchema", this::repairChannelNoteTablesSchema);
-        runIsolated("repairPackagingSpecTableSchema", this::repairPackagingSpecTableSchema);
-        runIsolated("repairRegulatoryIngredientsTableSchema", this::repairRegulatoryIngredientsTableSchema);
+        if (repairSchemaOnStartup) {
+            runIsolated("repairOtherTablesSchema", this::repairOtherTablesSchema);
+            runIsolated("repairDocumentRequirementsSchema", this::repairDocumentRequirementsSchema);
+            runIsolated("repairChannelNoteTablesSchema", this::repairChannelNoteTablesSchema);
+            runIsolated("repairPackagingSpecTableSchema", this::repairPackagingSpecTableSchema);
+            runIsolated("repairRegulatoryIngredientsTableSchema", this::repairRegulatoryIngredientsTableSchema);
+        }
 
         if (seedDummyData) {
             runIsolated("seedDummyProducts", this::seedDummyProducts);
@@ -100,7 +109,11 @@ public class SystemInitializationService {
             log.info(">>>> [SYSTEM INIT] Sales channels seeded successfully.");
         });
 
-        runIsolated("repairAllSequences", this::repairAllSequences);
+        if (repairSchemaOnStartup) {
+            runIsolated("repairAllSequences", this::repairAllSequences);
+        } else {
+            log.info(">>>> [SYSTEM INIT] Skipping 'repairAllSequences' (app.init.repair-schema-on-startup=false).");
+        }
 
         if (seedDummyData) {
             runIsolated("alignProductsAndClaimsData", this::alignProductsAndClaimsData);

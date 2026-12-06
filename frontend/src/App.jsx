@@ -4,11 +4,6 @@ import { TabErrorBoundary } from './components/common/GlobalErrorBoundary.jsx';
 import FeedbackCaptureModal from './components/common/FeedbackCaptureModal.jsx';
 import { useNavigationGuard } from './context/NavigationGuardContext.jsx';
 import LoginPage from './LoginPage';
-import ProductListPage from './ProductListPage';
-import UserManagementPage from './UserManagementPage';
-import ManufacturerManagementPage from './ManufacturerManagementPage';
-import BrandManagementPage from './BrandManagementPage';
-import LogManagementPage from './LogManagementPage';
 import { swrCache } from './utils/swrCache';
 
 // [청크 로드 실패 자동 재시도 및 배포 캐시 무효화 유틸리티]
@@ -88,33 +83,38 @@ const InternalAuditManagementPage = lazyRetry(() => import('./InternalAuditManag
 const OfficialRecordPolicyPage = lazyRetry(() => import('./OfficialRecordPolicyPage.jsx'));
 const CsvValidationPage = lazyRetry(() => import('./CsvValidationPage.jsx'));
 
-import BomCategoryManagementPage from './BomCategoryManagementPage.jsx';
-import PackagingTemplatePage from './PackagingTemplatePage.jsx';
-import SalesChannelManagement from './SalesChannelManagement.jsx';
-import RoleManagementPage from './RoleManagementPage.jsx';
-import GuideManagementPage from './GuideManagementPage.jsx';
-import DashboardManagementPage from './DashboardManagementPage.jsx';
-import TrashBinPage from './TrashBinPage.jsx';
-import MailTemplatePage from './MailTemplatePage.jsx';
-import NotificationSettingsPage from './NotificationSettingsPage.jsx';
-import HelpCenterModal from './components/HelpCenterModal';
-import CommandPaletteModal from './components/common/CommandPaletteModal';
-import ProfileModal from './ProfileModal';
+const ProductListPage = lazyRetry(() => import('./ProductListPage'));
+const UserManagementPage = lazyRetry(() => import('./UserManagementPage'));
+const ManufacturerManagementPage = lazyRetry(() => import('./ManufacturerManagementPage'));
+const BrandManagementPage = lazyRetry(() => import('./BrandManagementPage'));
+const LogManagementPage = lazyRetry(() => import('./LogManagementPage'));
+const BomCategoryManagementPage = lazyRetry(() => import('./BomCategoryManagementPage.jsx'));
+const PackagingTemplatePage = lazyRetry(() => import('./PackagingTemplatePage.jsx'));
+const SalesChannelManagement = lazyRetry(() => import('./SalesChannelManagement.jsx'));
+const RoleManagementPage = lazyRetry(() => import('./RoleManagementPage.jsx'));
+const GuideManagementPage = lazyRetry(() => import('./GuideManagementPage.jsx'));
+const DashboardManagementPage = lazyRetry(() => import('./DashboardManagementPage.jsx'));
+const TrashBinPage = lazyRetry(() => import('./TrashBinPage.jsx'));
+const MailTemplatePage = lazyRetry(() => import('./MailTemplatePage.jsx'));
+const NotificationSettingsPage = lazyRetry(() => import('./NotificationSettingsPage.jsx'));
+const HelpCenterModal = lazyRetry(() => import('./components/HelpCenterModal'));
+const CommandPaletteModal = lazyRetry(() => import('./components/common/CommandPaletteModal'));
+const ProfileModal = lazyRetry(() => import('./ProfileModal'));
 import api, { getCurrentUser, logout, getMyNotifications, getUnreadNotificationCount, getOpenBugReportCount, readNotification, readAllNotifications, deleteNotification, submitBugReport, getBaseURL, getFormattedReporterInfo, fetchApprovalUnreadCounts, fetchDynamicMenusTree, fetchDynamicScreens } from './api';
-import ManufacturerAuditItemPage from './ManufacturerAuditItemPage';
-import ManufacturerCategoryPage from './ManufacturerCategoryPage';
-import AccessLogPage from './AccessLogPage.jsx';
-import BugReportPage from './BugReportPage.jsx';
-import AnnouncementManagementPage from './AnnouncementManagementPage.jsx';
-import NotificationListPage from './NotificationListPage.jsx';
-import ManufacturerGuidePage from './ManufacturerGuidePage.jsx';
-import VendorUploadPage from './VendorUploadPage.jsx';
-import DocumentCycleConfigPage from './DocumentCycleConfigPage.jsx';
-import ChannelNoteCategoryConfigPage from './ChannelNoteCategoryConfigPage.jsx';
-import ApprovalInboxPage from './ApprovalInboxPage.jsx';
-import ApprovalDocTypeManagementPage from './ApprovalDocTypeManagementPage.jsx';
-import ApprovalTemplateBuilderPage from './ApprovalTemplateBuilderPage.jsx';
-import ApprovalNotificationRulesPage from './ApprovalNotificationRulesPage.jsx';
+const ManufacturerAuditItemPage = lazyRetry(() => import('./ManufacturerAuditItemPage'));
+const ManufacturerCategoryPage = lazyRetry(() => import('./ManufacturerCategoryPage'));
+const AccessLogPage = lazyRetry(() => import('./AccessLogPage.jsx'));
+const BugReportPage = lazyRetry(() => import('./BugReportPage.jsx'));
+const AnnouncementManagementPage = lazyRetry(() => import('./AnnouncementManagementPage.jsx'));
+const NotificationListPage = lazyRetry(() => import('./NotificationListPage.jsx'));
+const ManufacturerGuidePage = lazyRetry(() => import('./ManufacturerGuidePage.jsx'));
+const VendorUploadPage = lazyRetry(() => import('./VendorUploadPage.jsx'));
+const DocumentCycleConfigPage = lazyRetry(() => import('./DocumentCycleConfigPage.jsx'));
+const ChannelNoteCategoryConfigPage = lazyRetry(() => import('./ChannelNoteCategoryConfigPage.jsx'));
+const ApprovalInboxPage = lazyRetry(() => import('./ApprovalInboxPage.jsx'));
+const ApprovalDocTypeManagementPage = lazyRetry(() => import('./ApprovalDocTypeManagementPage.jsx'));
+const ApprovalTemplateBuilderPage = lazyRetry(() => import('./ApprovalTemplateBuilderPage.jsx'));
+const ApprovalNotificationRulesPage = lazyRetry(() => import('./ApprovalNotificationRulesPage.jsx'));
 
 const PAGE_INFO = {
     dashboard: { title: '📊 시스템 대시보드' },
@@ -1831,7 +1831,9 @@ const App = () => {
                 </div>
             )}
             {isProfileOpen && (
-                <ProfileModal user={user} onClose={() => setIsProfileOpen(false)} onUpdate={fetchUser} />
+                <Suspense fallback={null}>
+                    <ProfileModal user={user} onClose={() => setIsProfileOpen(false)} onUpdate={fetchUser} />
+                </Suspense>
             )}
 
             {/* Mobile Menu Toggle Button */}
@@ -2936,23 +2938,29 @@ const App = () => {
             )}
 
             {/* Command Palette Modal (Ctrl + K) */}
-            <CommandPaletteModal
-                isOpen={isCommandPaletteOpen}
-                onClose={() => setIsCommandPaletteOpen(false)}
-                onNavigate={handleNavigate}
-                pageInfo={PAGE_INFO}
-                favorites={favorites}
-                onToggleFavorite={handleToggleFavorite}
-                canAccess={canAccess}
-            />
+            {isCommandPaletteOpen && (
+                <Suspense fallback={null}>
+                    <CommandPaletteModal
+                        isOpen={isCommandPaletteOpen}
+                        onClose={() => setIsCommandPaletteOpen(false)}
+                        onNavigate={handleNavigate}
+                        pageInfo={PAGE_INFO}
+                        favorites={favorites}
+                        onToggleFavorite={handleToggleFavorite}
+                        canAccess={canAccess}
+                    />
+                </Suspense>
+            )}
 
             {/* Contextual Screen Help Modal (Popup) */}
             {isHelpOpen && (
-                <HelpCenterModal 
-                    currentPage={tabs.find(t => t.id === activeTabId)?.page} 
-                    onClose={() => setIsHelpOpen(false)} 
-                    user={user}
-                />
+                <Suspense fallback={null}>
+                    <HelpCenterModal 
+                        currentPage={tabs.find(t => t.id === activeTabId)?.page} 
+                        onClose={() => setIsHelpOpen(false)} 
+                        user={user}
+                    />
+                </Suspense>
             )}
 
         </div>

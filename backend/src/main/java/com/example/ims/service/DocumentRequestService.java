@@ -99,14 +99,56 @@ public class DocumentRequestService {
         if (masterProducts == null || masterProducts.isEmpty()) {
             masterProducts = productRepository.findByActiveTrue();
         }
-
-        int count = 0;
-        for (Product master : masterProducts) {
-            initializeMasterProductRequirements(master);
-            count++;
+        if (masterProducts == null || masterProducts.isEmpty()) {
+            return 0;
         }
-        log.info("[DOCUMENT] Successfully synced requirements for {} master products.", count);
-        return count;
+
+        List<CustomDocumentType> productCustomTypes = customDocumentTypeRepository.findByIsActiveTrue().stream()
+                .filter(ct -> ct.getScope() == DocumentScope.PRODUCT)
+                .toList();
+
+        List<DocumentRequirement> existingAll = requirementRepository.findAll();
+        java.util.Set<String> existingKeys = new java.util.HashSet<>(existingAll.size() * 2);
+        for (DocumentRequirement r : existingAll) {
+            if (r.getProductId() == null) continue;
+            if (r.getDocumentEnumType() != null) {
+                existingKeys.add("P:" + r.getProductId() + ":E:" + r.getDocumentEnumType().name());
+            }
+            if (r.getCustomDocumentTypeId() != null) {
+                existingKeys.add("P:" + r.getProductId() + ":C:" + r.getCustomDocumentTypeId());
+            }
+        }
+
+        List<DocumentRequirement> toCreate = new java.util.ArrayList<>();
+        for (Product master : masterProducts) {
+            if (master == null || !master.isMaster() || master.getId() == null) continue;
+            Long pid = master.getId();
+            for (DocumentEnumType type : DocumentEnumType.values()) {
+                if (!existingKeys.contains("P:" + pid + ":E:" + type.name())) {
+                    toCreate.add(DocumentRequirement.builder()
+                            .productId(pid)
+                            .documentEnumType(type)
+                            .status(DocumentStatus.PENDING)
+                            .build());
+                }
+            }
+            for (CustomDocumentType customType : productCustomTypes) {
+                if (!existingKeys.contains("P:" + pid + ":C:" + customType.getId())) {
+                    toCreate.add(DocumentRequirement.builder()
+                            .productId(pid)
+                            .customDocumentTypeId(customType.getId())
+                            .status(DocumentStatus.PENDING)
+                            .build());
+                }
+            }
+        }
+
+        if (!toCreate.isEmpty()) {
+            requirementRepository.saveAll(toCreate);
+        }
+        log.info("[DOCUMENT] Successfully synced requirements for {} master products (created {} new rows).",
+                masterProducts.size(), toCreate.size());
+        return masterProducts.size();
     }
 
     /**

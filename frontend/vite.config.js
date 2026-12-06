@@ -16,8 +16,8 @@ export default defineConfig({
             if (id.includes('recharts')) {
               return 'vendor-recharts';
             }
-            if (id.includes('xlsx')) {
-              return 'vendor-xlsx';
+            if (id.includes('html2canvas')) {
+              return 'vendor-html2canvas';
             }
             if (id.includes('three')) {
               return 'vendor-three';
