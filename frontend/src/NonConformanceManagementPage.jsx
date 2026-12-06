@@ -850,7 +850,7 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
     // =========================================================================
 
     return (
-        <div style={{ padding: '24px 28px', backgroundColor: '#f8fafc', minHeight: '100vh', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif' }}>
+        <div style={{ padding: '10px 14px', backgroundColor: '#f8fafc', minHeight: '100vh', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif' }}>
             
             {/* 3단계 표준 헤더 */}
             <div style={{ marginBottom: '20px' }}>
@@ -1321,7 +1321,7 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
                         </span>
                     </div>
 
-                    <div className="ag-theme-alpine" style={{ width: '100%', height: '560px' }}>
+                    <div className="ag-theme-alpine" style={{ width: '100%', height: 'calc(100vh - 240px)', minHeight: '540px' }}>
                         <AgGridReact
                             rowData={ncrs}
                             columnDefs={columnDefs}

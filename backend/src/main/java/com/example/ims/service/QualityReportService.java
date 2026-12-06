@@ -689,12 +689,12 @@ public class QualityReportService {
         }
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public java.util.Map<String, Object> sendCoaRequestEmails(java.time.LocalDate startDate, java.time.LocalDate endDate) {
         return sendCoaRequestEmails(startDate, endDate, null);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public java.util.Map<String, Object> sendCoaRequestEmails(java.time.LocalDate startDate, java.time.LocalDate endDate, java.util.Map<String, String> customEmails) {
         java.time.LocalDateTime start = startDate.atStartOfDay();
         java.time.LocalDateTime end = endDate.atTime(23, 59, 59);
@@ -716,34 +716,39 @@ public class QualityReportService {
         int success = 0;
         int failure = 0;
         List<String> noEmailManufacturers = new java.util.ArrayList<>();
+        List<com.example.ims.entity.CoaRequestLog> logsToSave = new java.util.ArrayList<>();
 
         for (java.util.Map.Entry<String, List<WmsInbound>> entry : grouped.entrySet()) {
             String mfrName = entry.getKey();
             List<WmsInbound> items = entry.getValue();
 
             // 0순위: 수동 입력된 이메일 (프론트엔드 모달에서 편집한 메일 주소)
+            // customEmails에 키가 존재하는데 값이 비어 있으면 발송 제외(스킵) 처리
             String targetEmail = null;
             if (customEmails != null && customEmails.containsKey(mfrName)) {
-                targetEmail = customEmails.get(mfrName);
-            }
-
-            // 1순위: Manufacturer.email (수동 이메일이 없는 경우에만)
-            if (targetEmail == null || targetEmail.trim().isEmpty()) {
+                String customVal = customEmails.get(mfrName);
+                if (customVal == null || customVal.trim().isEmpty()) {
+                    noEmailManufacturers.add(mfrName);
+                    continue;
+                }
+                targetEmail = customVal.trim();
+            } else {
+                // 1순위: Manufacturer.email
                 java.util.Optional<com.example.ims.entity.Manufacturer> mfrOpt = manufacturerRepository.findByName(mfrName);
                 if (mfrOpt.isPresent()) {
                     targetEmail = mfrOpt.get().getEmail();
                 }
-            }
 
-            // 2순위 (폴백): User.companyName + role
-            if (targetEmail == null || targetEmail.trim().isEmpty()) {
-                List<User> users = userRepository.findByCompanyName(mfrName);
-                targetEmail = users.stream()
-                        .filter(u -> u.getRole() != null && u.getRole().contains("MANUFACTURER"))
-                        .map(User::getEmail)
-                        .filter(e -> e != null && !e.trim().isEmpty())
-                        .findFirst()
-                        .orElse(null);
+                // 2순위 (폴백): User.companyName + role
+                if (targetEmail == null || targetEmail.trim().isEmpty()) {
+                    List<User> users = userRepository.findByCompanyName(mfrName);
+                    targetEmail = users.stream()
+                            .filter(u -> u.getRole() != null && u.getRole().contains("MANUFACTURER"))
+                            .map(User::getEmail)
+                            .filter(e -> e != null && !e.trim().isEmpty())
+                            .findFirst()
+                            .orElse(null);
+                }
             }
 
             if (targetEmail == null || targetEmail.trim().isEmpty()) {
@@ -791,36 +796,40 @@ public class QualityReportService {
                 emailService.sendCustomEmail(targetEmail, "[QMS] 시험성적서(COA) 등록 요청의 건 (" + startDate.toString() + " ~ " + endDate.toString() + ")", html.toString());
                 success++;
 
-                // [이력 추적] 발송 성공 시 건별 요청 로그 적재
+                // [이력 추적] 발송 성공 시 배치 저장 목록에 적재
                 java.time.LocalDateTime reqTime = java.time.LocalDateTime.now();
                 for (WmsInbound item : items) {
-                    try {
-                        com.example.ims.entity.CoaRequestLog reqLog = com.example.ims.entity.CoaRequestLog.builder()
-                                .inboundId(item.getId())
-                                .grnNumber(item.getGrnNumber())
-                                .itemCode(item.getItemCode())
-                                .productName(item.getProductName())
-                                .lotNumber(item.getLotNumber())
-                                .manufacturer(mfrName)
-                                .recipientEmail(targetEmail)
-                                .requestedAt(reqTime)
-                                .requestedBy("품질관리팀")
-                                .status("REQUESTED")
-                                .reminderCount(0)
-                                .build();
-                        coaRequestLogRepository.save(reqLog);
-                    } catch (Exception ex) {
-                        log.warn("Failed to save CoaRequestLog for item {}: {}", item.getItemCode(), ex.getMessage());
-                    }
+                    logsToSave.add(com.example.ims.entity.CoaRequestLog.builder()
+                            .inboundId(item.getId())
+                            .grnNumber(item.getGrnNumber())
+                            .itemCode(item.getItemCode())
+                            .productName(item.getProductName())
+                            .lotNumber(item.getLotNumber())
+                            .manufacturer(mfrName)
+                            .recipientEmail(targetEmail)
+                            .requestedAt(reqTime)
+                            .requestedBy("품질관리팀")
+                            .status("REQUESTED")
+                            .reminderCount(0)
+                            .build());
                 }
             } catch (Exception e) {
+                log.error("[COA REQUEST] Failed to send COA email to {} ({}): {}", mfrName, targetEmail, e.getMessage());
                 failure++;
             }
         }
 
+        if (!logsToSave.isEmpty()) {
+            coaRequestLogRepository.saveAll(logsToSave);
+        }
+
         result.put("successCount", success);
         result.put("failureCount", failure);
+        result.put("skippedCount", noEmailManufacturers.size());
+        result.put("savedLogCount", logsToSave.size());
         result.put("noEmailManufacturers", noEmailManufacturers);
+        result.put("message", String.format("성적서 요청 처리 완료: 발송 성공 %d개사, 실패 %d개사, 이메일 미입력 스킵 %d개사",
+                success, failure, noEmailManufacturers.size()));
         return result;
     }
 

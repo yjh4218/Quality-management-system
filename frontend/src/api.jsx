@@ -508,6 +508,14 @@ api.interceptors.response.use(
             };
 
             if (!skipBugReport && !isCoolingDown) {
+                const isClientError = error.response && error.response.status >= 400 && error.response.status < 500;
+                // 4xx(로그인 401, 권한 403, 검증 400 등)는 정상적인 사용자/권한 오류이므로 CRITICAL 버그리포트 자동 접수에서 제외
+                if (isClientError) {
+                    if (!skipToast && !isLoginRequest && error.response.status !== 401) {
+                        toast.error(errorMsg, { autoClose: 4000 });
+                    }
+                    return Promise.reject(error);
+                }
                 // 네트워크 에러는 서버에 전송이 원천 불가능하므로, 바로 큐로만 적재하고 불필요한 전송 시도는 건너뜁니다.
                 if (isNetworkError) {
                     console.warn("[QMS] Network Error detected. Skipping API auto-report and queueing offline.");
@@ -1651,7 +1659,7 @@ export const markAllApprovalDocumentsAsRead = (boxType) =>
     api.post('/api/approvals/read-all', null, { params: { boxType }, skipToast: true });
 
 export const fetchApprovalUnreadCounts = () =>
-    api.get('/api/approvals/unread-counts', { skipToast: true });
+    api.get('/api/approvals/unread-counts', { skipToast: true, skipBugReport: true });
 
 // [동적 화면 빌더 API]
 export const fetchDynamicScreens = (config = {}) =>

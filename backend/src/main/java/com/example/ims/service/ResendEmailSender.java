@@ -219,10 +219,11 @@ public class ResendEmailSender implements EmailSender {
                 throw new MailSendException("Resend 발신 권한/도메인 제한 (403 Forbidden): Resend 무료 기본 발신자(onboarding@resend.dev)는 Resend 계정 가입 시 등록한 본인 이메일로만 발송이 허용됩니다. 다른 주소로 발송하시려면 Resend 대시보드에서 도메인 인증을 완료해 주십시오. (세부: " + responseBody + ")", e);
             }
 
-            log.error("[MAIL ERROR] Resend REST API failed. Status: {}, Body: {}", statusCode, responseBody);
             if (statusCode.value() == 401) {
+                log.error("[MAIL ERROR] Resend API 인증 실패(401) — RESEND_API_KEY(re_...) 환경변수 확인 필요. Status: {}, Body: {}", statusCode, responseBody);
                 throw new MailSendException("Resend API Key 인증 실패 (401 Unauthorized): 등록된 API Key가 유효하지 않거나 만료되었습니다. [시스템 설정]에서 Resend 대시보드(resend.com/api-keys)에서 발급받은 're_'로 시작하는 유효한 API Key를 다시 입력하고 저장해 주세요.", e);
             }
+            log.error("[MAIL ERROR] Resend REST API failed. Status: {}, Body: {}", statusCode, responseBody);
             throw new MailSendException("Resend API error status=" + statusCode + ", body=" + responseBody, e);
         } catch (Exception e) {
             log.error("[MAIL ERROR] Error calling Resend API: {}", e.getMessage());

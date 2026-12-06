@@ -865,7 +865,8 @@ public class ProductService {
     }
 
     private boolean isManufacturerAllowedForProduct(Product product, String username) {
-        if (product == null || username == null || username.trim().isEmpty() || username.equalsIgnoreCase("anonymousUser")) {
+        if (product == null || username == null || username.trim().isEmpty()
+                || username.equalsIgnoreCase("anonymousUser")) {
             return true;
         }
         org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder
@@ -887,9 +888,10 @@ public class ProductService {
         String userCompany = (user.getManufacturer() != null && user.getManufacturer().getName() != null)
                 ? user.getManufacturer().getName().trim()
                 : (user.getCompanyName() != null ? user.getCompanyName().trim() : "");
-        String productCompany = (product.getManufacturerInfo() != null && product.getManufacturerInfo().getName() != null)
-                ? product.getManufacturerInfo().getName().trim()
-                : (product.getManufacturer() != null ? product.getManufacturer().trim() : "");
+        String productCompany = (product.getManufacturerInfo() != null
+                && product.getManufacturerInfo().getName() != null)
+                        ? product.getManufacturerInfo().getName().trim()
+                        : (product.getManufacturer() != null ? product.getManufacturer().trim() : "");
         if (userCompany.isEmpty() || productCompany.isEmpty()
                 || (!userCompany.equalsIgnoreCase(productCompany)
                         && !userCompany.contains(productCompany)
@@ -922,8 +924,10 @@ public class ProductService {
 
     @Transactional(readOnly = true)
     public Product loadMasterProduct(String itemCode, String username) {
-        Product master = productRepository.findByItemCode(itemCode)
-                .orElseThrow(() -> new RuntimeException("Master product not found"));
+        Product master = productRepository.findByItemCode(itemCode).orElse(null);
+        if (master == null) {
+            return null;
+        }
         if (username != null && !isManufacturerAllowedForProduct(master, username)) {
             throw new org.springframework.security.access.AccessDeniedException("타 제조사 마스터 품목에 접근할 수 없습니다.");
         }

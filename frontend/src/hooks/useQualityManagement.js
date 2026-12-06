@@ -348,13 +348,18 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
         const toastId = toast.loading("이메일을 순차 발송 중입니다...");
         try {
             const res = await requestCoaEmails(searchParams.startDate, searchParams.endDate, customEmails);
-            const { successCount, failureCount, noEmailManufacturers } = res.data;
+            const { successCount, failureCount, noEmailManufacturers, message } = res.data;
 
-            let msg = `메일 발송 완료: 성공 ${successCount}건`;
-            if (failureCount > 0) {
+            let msg = message || `메일 발송 완료: 성공 ${successCount}건`;
+            if (!message && failureCount > 0) {
                 msg += `, 실패 ${failureCount}건`;
             }
-            toast.update(toastId, { render: msg, type: "success", isLoading: false, autoClose: 4000 });
+            toast.update(toastId, {
+                render: msg,
+                type: failureCount > 0 && successCount === 0 ? "error" : "success",
+                isLoading: false,
+                autoClose: 5000
+            });
 
             if (noEmailManufacturers && noEmailManufacturers.length > 0) {
                 toast.warning(`이메일 주소 미등록 제조사: ${noEmailManufacturers.join(", ")}`, { autoClose: 8000 });

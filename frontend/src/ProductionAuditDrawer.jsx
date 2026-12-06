@@ -608,8 +608,14 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
                         <img
                             src={getFileUrl(g.outbox.channelStickerImageUrl)}
                             alt="채널 스티커 예시"
-                            style={{ maxHeight: '56px', borderRadius: '4px', border: '1px solid #93c5fd', background: '#fff' }}
+                            title="클릭하여 크게 보기"
+                            onClick={() => setPreviewModalFile({
+                                url: getFileUrl(g.outbox.channelStickerImageUrl),
+                                title: `[${chTitle}] 채널 스티커 예시 이미지`
+                            })}
+                            style={{ maxHeight: '56px', borderRadius: '4px', border: '1px solid #93c5fd', background: '#fff', cursor: 'pointer' }}
                         />
+                        <span style={{ fontSize: '11px', color: '#3b82f6' }}>(클릭 시 확대)</span>
                     </div>
                 )}
                 {field === 'outboxImages' && g.specialNotes && (

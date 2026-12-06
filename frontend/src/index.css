@@ -3962,19 +3962,55 @@ body:has(.modal-overlay) .floating-feedback-trigger {
   display: none !important;
 }
 
+.qms-page-root {
+  padding: 8px 12px !important;
+  gap: 6px !important;
+}
+
+.page-header-standard {
+  padding: 8px 14px !important;
+  margin-bottom: 6px !important;
+  gap: 6px !important;
+  border-radius: 10px !important;
+}
+
+.page-header-standard > div {
+  padding: 3px 0 !important;
+}
+
+.page-header-standard h2 {
+  font-size: 17px !important;
+}
+
+.header-desc-desktop {
+  display: none !important;
+}
+
+.qms-filter-card {
+  padding: 8px 12px !important;
+  margin-bottom: 6px !important;
+}
+
+@media (min-width: 769px) {
+  .qms-page-root .ag-theme-alpine {
+    flex: 1 1 auto !important;
+    min-height: 480px !important;
+  }
+}
+
 @media (max-width: 1440px) {
   .qms-page-root {
-    padding: 10px 12px !important;
+    padding: 8px 12px !important;
   }
 
   .page-header-standard {
-    padding: 10px 14px !important;
-    margin-bottom: 8px !important;
-    gap: 8px !important;
+    padding: 8px 12px !important;
+    margin-bottom: 6px !important;
+    gap: 6px !important;
   }
 
   .page-header-standard > div {
-    padding: 6px 0 !important;
+    padding: 3px 0 !important;
   }
 
   .header-desc-desktop {
@@ -3982,8 +4018,8 @@ body:has(.modal-overlay) .floating-feedback-trigger {
   }
 
   .qms-filter-card {
-    padding: 10px 14px !important;
-    margin-bottom: 8px !important;
+    padding: 8px 12px !important;
+    margin-bottom: 6px !important;
   }
 }
 

@@ -387,7 +387,7 @@ const CoaRequestHistoryPage = ({ currentUser }) => {
                 overflow: 'hidden',
                 boxShadow: '0 1px 4px rgba(0,0,0,0.04)'
             }}>
-                <div style={{ overflowX: 'auto', maxHeight: '600px' }}>
+                <div style={{ overflowX: 'auto', flex: 1, minHeight: '520px', overflowY: 'auto' }}>
                     {loading ? (
                         <div style={{ padding: '64px 20px', textAlign: 'center', color: '#64748b', fontSize: '13px' }}>
                             ⏳ 성적서 요청 이력을 불러오는 중입니다...

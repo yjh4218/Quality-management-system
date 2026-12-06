@@ -162,7 +162,11 @@ public class ProductController {
     public ResponseEntity<Product> loadMaster(@PathVariable String itemCode,
             @AuthenticationPrincipal UserDetails userDetails) {
         String username = userDetails != null ? userDetails.getUsername() : "anonymousUser";
-        return ResponseEntity.ok(productService.loadMasterProduct(itemCode, username));
+        Product master = productService.loadMasterProduct(itemCode, username);
+        if (master == null) {
+            return ResponseEntity.ok().build();
+        }
+        return ResponseEntity.ok(master);
     }
 
     @GetMapping("/search")

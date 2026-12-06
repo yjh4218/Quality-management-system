@@ -744,7 +744,27 @@ const App = () => {
     };
 
     const loadApprovalUnreadCounts = useCallback(async () => {
-        if (!isLoggedIn) return;
+        if (!isLoggedIn || !user) return;
+        const roleStr = String(user.role || '').toUpperCase();
+        if (roleStr.includes('MANUFACTURER')) return;
+        const isAdminUser = roleStr.includes('ADMIN');
+        if (!isAdminUser) {
+            try {
+                const parsedMenus = typeof user.allowedMenus === 'string'
+                    ? JSON.parse(user.allowedMenus || '{}')
+                    : (user.allowedMenus || {});
+                const approvalKeys = [
+                    'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress',
+                    'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'
+                ];
+                const hasApprovalMenu = approvalKeys.some(
+                    k => Array.isArray(parsedMenus[k]) && parsedMenus[k].includes('VIEW')
+                );
+                if (!hasApprovalMenu) return;
+            } catch {
+                return;
+            }
+        }
         try {
             const res = await fetchApprovalUnreadCounts();
             if (res && res.data) {
@@ -753,7 +773,7 @@ const App = () => {
         } catch (err) {
             console.debug("Failed to fetch approval unread counts", err);
         }
-    }, [isLoggedIn]);
+    }, [isLoggedIn, user]);
 
     const fetchOpenBugCount = useCallback(async () => {
         const isAdminUser = isLoggedIn && user && String(user.role || '').toUpperCase().includes('ADMIN');

@@ -28,6 +28,7 @@ public class ApprovalController {
 
     private final ApprovalService approvalService;
     private final ApprovalDocumentRepository documentRepository;
+    private final com.example.ims.service.PermissionService permissionService;
 
     /**
      * 결재 상신
@@ -56,7 +57,29 @@ public class ApprovalController {
      * 결재함별 미열람 문서 건수 조회 (정적 경로이므로 /{id}보다 위에 위치)
      */
     @GetMapping("/unread-counts")
-    public ResponseEntity<Map<String, Long>> getUnreadCounts(Principal principal) {
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Map<String, Long>> getUnreadCounts(
+            Principal principal,
+            org.springframework.security.core.Authentication authentication) {
+        boolean isManufacturer = authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(a -> ("ROLE_" + com.example.ims.config.RoleConstants.MANUFACTURER_NAME).equals(a.getAuthority()));
+        boolean isAdmin = authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+        boolean hasApprovalPerm = !isManufacturer && (isAdmin || permissionService.canAny(
+                "VIEW", "approvals", "approvalPending", "approvalSubmitted", "approvalInProgress",
+                "approvalCompleted", "approvalRejected", "approvalReference", "approvalHistory"));
+        if (!hasApprovalPerm) {
+            Map<String, Long> empty = new java.util.HashMap<>();
+            empty.put("PENDING", 0L);
+            empty.put("SUBMITTED", 0L);
+            empty.put("IN_PROGRESS", 0L);
+            empty.put("COMPLETED", 0L);
+            empty.put("REJECTED", 0L);
+            empty.put("REFERENCE", 0L);
+            empty.put("PROCESSED", 0L);
+            empty.put("TOTAL", 0L);
+            return ResponseEntity.ok(empty);
+        }
         return ResponseEntity.ok(approvalService.getUnreadCounts(principal.getName()));
     }
 

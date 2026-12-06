@@ -43,6 +43,7 @@ public class ProductionAuditService {
     private final FileStorageService fileStorageService;
     private final ExcelExportService excelExportService;
     private final EmailService emailService;
+    private final com.example.ims.repository.ChannelStickerImageRepository channelStickerImageRepository;
     private final com.example.ims.repository.ManufacturerRepository manufacturerRepository;
     private final MailTemplateService mailTemplateService;
     private final NotificationService notificationService;
@@ -923,7 +924,15 @@ public class ProductionAuditService {
             stickerStd = "채널 스티커 단측면 부착 필수 (" + channel.getName() + ")";
         }
         putIfPresent(outbox, "channelStickerStandard", stickerStd);
-        putIfPresent(outbox, "channelStickerImageUrl", spec != null ? spec.getChannelStickerImageUrl() : null);
+        String stickerImageUrl = (spec != null && spec.getChannelStickerImageUrl() != null && !spec.getChannelStickerImageUrl().isBlank())
+                ? spec.getChannelStickerImageUrl()
+                : (channel != null
+                        ? channelStickerImageRepository.findByChannel(channel)
+                                .map(com.example.ims.entity.ChannelStickerImage::getImagePath)
+                                .filter(p -> !p.isBlank())
+                                .orElse(null)
+                        : null);
+        putIfPresent(outbox, "channelStickerImageUrl", stickerImageUrl);
         putIfPresent(outbox, "barcodeStickerStandard", spec != null ? spec.getOutboxBarcodeStickerStandard() : null);
         if (channel != null) {
             putIfPresent(outbox, "outboxLabelMarkingRule", isSet ? channel.getSetOutboxLabelMarkingRule() : channel.getOutboxLabelMarkingRule());

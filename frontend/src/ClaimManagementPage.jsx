@@ -471,7 +471,7 @@ const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, is
 
             {/* 검색 필터 그리드 */}
             {(!isCompactViewport || mobileFilterOpen) && (
-            <div className="card" style={{ marginBottom: '20px', padding: '20px', background: 'white', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+            <div className="card qms-filter-card" style={{ marginBottom: '8px', padding: '10px 14px', background: 'white', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '20px', alignItems: 'flex-end' }}>
                     
                     {/* 1. 기간 (날짜 + ⚡빠른선택 버튼) */}
