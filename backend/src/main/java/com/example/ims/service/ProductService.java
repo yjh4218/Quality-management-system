@@ -864,14 +864,69 @@ public class ProductService {
         }
     }
 
+    private boolean isManufacturerAllowedForProduct(Product product, String username) {
+        if (product == null || username == null || username.trim().isEmpty() || username.equalsIgnoreCase("anonymousUser")) {
+            return true;
+        }
+        org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder
+                .getContext().getAuthentication();
+        boolean isManufacturerRole = auth != null && auth.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_MANUFACTURER"));
+        if (!isManufacturerRole) {
+            return true;
+        }
+        User user = userRepository.findByUsername(username).orElse(null);
+        if (user == null) {
+            return true;
+        }
+        boolean isMfr = (user.getRole() != null && user.getRole().contains("ROLE_MANUFACTURER"))
+                || "제조사".equalsIgnoreCase(user.getDepartment());
+        if (!isMfr) {
+            return true;
+        }
+        String userCompany = (user.getManufacturer() != null && user.getManufacturer().getName() != null)
+                ? user.getManufacturer().getName().trim()
+                : (user.getCompanyName() != null ? user.getCompanyName().trim() : "");
+        String productCompany = (product.getManufacturerInfo() != null && product.getManufacturerInfo().getName() != null)
+                ? product.getManufacturerInfo().getName().trim()
+                : (product.getManufacturer() != null ? product.getManufacturer().trim() : "");
+        if (userCompany.isEmpty() || productCompany.isEmpty()
+                || (!userCompany.equalsIgnoreCase(productCompany)
+                        && !userCompany.contains(productCompany)
+                        && !productCompany.contains(userCompany))) {
+            log.warn(">>>> [SECURITY] Manufacturer {} attempted to access product {} owned by {}",
+                    userCompany, product.getItemCode(), productCompany);
+            return false;
+        }
+        return true;
+    }
+
     public List<ProductHistory> getHistory(Long productId) {
+        return getHistory(productId, null);
+    }
+
+    public List<ProductHistory> getHistory(Long productId, String username) {
+        if (username != null) {
+            Product product = productRepository.findById(productId).orElse(null);
+            if (product != null && !isManufacturerAllowedForProduct(product, username)) {
+                throw new org.springframework.security.access.AccessDeniedException("타 제조사 품목 이력에 접근할 수 없습니다.");
+            }
+        }
         return historyRepository.findByProductIdOrderByModifiedAtDesc(productId);
     }
 
     @Transactional(readOnly = true)
     public Product loadMasterProduct(String itemCode) {
+        return loadMasterProduct(itemCode, null);
+    }
+
+    @Transactional(readOnly = true)
+    public Product loadMasterProduct(String itemCode, String username) {
         Product master = productRepository.findByItemCode(itemCode)
                 .orElseThrow(() -> new RuntimeException("Master product not found"));
+        if (username != null && !isManufacturerAllowedForProduct(master, username)) {
+            throw new org.springframework.security.access.AccessDeniedException("타 제조사 마스터 품목에 접근할 수 없습니다.");
+        }
 
         // Return a copy without ID to be used as template
         return Product.builder()
@@ -1449,9 +1504,11 @@ public class ProductService {
             }
             if (req.isSyncBoxSpec() && master.getDimensions() != null) {
                 String oldBox = target.getDimensions() != null
-                        ? formatBoxSpec(target.getDimensions().getWidth(), target.getDimensions().getLength(), target.getDimensions().getHeight())
+                        ? formatBoxSpec(target.getDimensions().getWidth(), target.getDimensions().getLength(),
+                                target.getDimensions().getHeight())
                         : "-";
-                String newBox = formatBoxSpec(master.getDimensions().getWidth(), master.getDimensions().getLength(), master.getDimensions().getHeight());
+                String newBox = formatBoxSpec(master.getDimensions().getWidth(), master.getDimensions().getLength(),
+                        master.getDimensions().getHeight());
                 if (target.getDimensions() == null) {
                     target.setDimensions(new com.example.ims.entity.Dimensions());
                 }
@@ -1476,7 +1533,8 @@ public class ProductService {
             }
             if (changed || req.isSyncIngredients() || req.isSyncBoxSpec()) {
                 updated++;
-                if (target.getItemCode() != null) syncedCodes.add(target.getItemCode());
+                if (target.getItemCode() != null)
+                    syncedCodes.add(target.getItemCode());
             }
         }
 

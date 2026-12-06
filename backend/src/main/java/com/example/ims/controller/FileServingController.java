@@ -80,22 +80,21 @@ public class FileServingController {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
 
-        // [D-2 해결] 기밀 품질 서류/성적서/사양서/클레임 보고서 익명 열람 원천 차단 및 제조사 B2B 격리
-        if (isSensitiveDocument(relativePath)) {
-            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-            boolean isAuthenticated = auth != null && auth.isAuthenticated() && !(auth instanceof AnonymousAuthenticationToken);
-            if (!isAuthenticated) {
-                log.warn("[SECURITY] Unauthenticated attempt to access sensitive quality document: {}", relativePath);
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-            }
+        // [Phase 1 보안 강화] 모든 /uploads/** 요청은 최소 인증 필수 (비로그인 직접 열람 401 차단)
+        // 제조사 계정은 본인 배정 데이터/허용 경로만 접근 가능 (타사·내부·피드백 경로 403 차단)
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        boolean isAuthenticated = auth != null && auth.isAuthenticated() && !(auth instanceof AnonymousAuthenticationToken);
+        if (!isAuthenticated) {
+            log.warn("[SECURITY] Unauthenticated attempt to access upload resource: {}", relativePath);
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
 
-            boolean isManufacturer = auth.getAuthorities().stream()
-                    .anyMatch(a -> a.getAuthority().equals("ROLE_MANUFACTURER"));
-            if (isManufacturer) {
-                if (!canManufacturerAccessFile(auth.getName(), relativePath)) {
-                    log.warn("[SECURITY] Manufacturer {} attempted to access unauthorized sensitive file: {}", auth.getName(), relativePath);
-                    return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
-                }
+        boolean isManufacturer = auth.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_MANUFACTURER"));
+        if (isManufacturer) {
+            if (!canManufacturerAccessFile(auth.getName(), relativePath)) {
+                log.warn("[SECURITY] Manufacturer {} attempted to access unauthorized file: {}", auth.getName(), relativePath);
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
             }
         }
 
@@ -221,8 +220,9 @@ public class FileServingController {
         String lowerPath = relativePath.toLowerCase();
         String normPath = "/" + lowerPath.replace('\\', '/').replaceAll("^/+", "");
 
-        // 1. 사내 전용 관리/감사/DMS 문서는 제조사 열람 불가
-        if (normPath.contains("/dms/") || normPath.contains("/audits/internal/") || normPath.contains("/internal/") || normPath.contains("/users/")) {
+        // 1. 사내 전용 관리/감사/DMS/피드백 문서는 제조사 열람 불가
+        if (normPath.contains("/dms/") || normPath.contains("/audits/internal/") || normPath.contains("/internal/")
+                || normPath.contains("/users/") || normPath.contains("/feedback/") || normPath.contains("/bug-reports/")) {
             return false;
         }
 

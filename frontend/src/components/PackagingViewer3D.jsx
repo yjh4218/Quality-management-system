@@ -566,7 +566,14 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
         loader.load(
           fullUrl,
           (loadedTex) => {
+            if (stateRef.current?.isDisposed) {
+              loadedTex.dispose();
+              return;
+            }
             loadedTex.colorSpace = THREE.SRGBColorSpace;
+            if (mat.map && mat.map !== loadedTex) {
+              mat.map.dispose();
+            }
             mat.map = loadedTex;
             mat.needsUpdate = true;
           },
@@ -920,6 +927,7 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
           const mats = Array.isArray(child.material) ? child.material : [child.material];
           mats.forEach((m) => {
             if (m && m.map) m.map.dispose();
+            if (m && m.bumpMap) m.bumpMap.dispose();
             if (m) m.dispose();
           });
         }
@@ -2094,6 +2102,7 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
     document.addEventListener('fullscreenchange', onFullscreenChange);
 
     return () => {
+      if (stateRef.current) stateRef.current.isDisposed = true;
       document.removeEventListener('fullscreenchange', onFullscreenChange);
       ro.disconnect();
       cancelAnimationFrame(stateRef.current.animFrame);

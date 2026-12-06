@@ -67,9 +67,30 @@ public class RegulatoryIngredient {
 
     private LocalDateTime lastUpdated;
 
+    public static final int MAX_INCI_LEN = 1000;
+    public static final int MAX_KOR_LEN = 2000;
+    public static final int MAX_CAS_LEN = 255;
+    public static final int MAX_SYNONYM_LEN = 500;
+    public static final int MAX_STATUS_LEN = 50;
+
     @PrePersist
     @PreUpdate
     public void onUpdate() {
+        this.inciName = truncate(this.inciName, MAX_INCI_LEN);
+        this.koreanName = truncate(this.koreanName, MAX_KOR_LEN);
+        this.casNumber = truncate(this.casNumber, MAX_CAS_LEN);
+        this.sourceApi = truncate(this.sourceApi, MAX_STATUS_LEN);
+        this.synonym = truncate(this.synonym, MAX_SYNONYM_LEN);
+        this.krStatus = truncate(this.krStatus, MAX_STATUS_LEN);
+        this.euStatus = truncate(this.euStatus, MAX_STATUS_LEN);
+        this.cnStatus = truncate(this.cnStatus, MAX_STATUS_LEN);
+        this.usStatus = truncate(this.usStatus, MAX_STATUS_LEN);
+        this.jpStatus = truncate(this.jpStatus, MAX_STATUS_LEN);
         this.lastUpdated = LocalDateTime.now();
+    }
+
+    private static String truncate(String val, int maxLen) {
+        if (val == null || val.length() <= maxLen) return val;
+        return val.substring(0, maxLen);
     }
 }

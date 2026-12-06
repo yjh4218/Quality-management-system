@@ -111,36 +111,13 @@ class SecurityAndFileAccessTest {
     }
 
     @Test
-    @DisplayName("[해결검증 DEC-09] 일반 제품 이미지 등 비기밀 미디어는 익명 조회 허용 (HF 배포 무영향 보장)")
-    void testPublicImageMedia_AllowedForAnonymous() {
-        Resource imageResource = new ByteArrayResource(new byte[]{1, 2, 3}) {
-            @Override
-            public String getFilename() {
-                return "product_bottle.png";
-            }
-
-            @Override
-            public long contentLength() {
-                return 3L;
-            }
-
-            @Override
-            public long lastModified() {
-                return 1000L;
-            }
-
-            @Override
-            public boolean exists() {
-                return true;
-            }
-        };
-        when(fileStorageService.loadResourceOrRestore(anyString())).thenReturn(imageResource);
-
+    @DisplayName("[Phase 1 보안강화] 모든 /uploads/** 요청은 비로그인 익명 접근 시 401 UNAUTHORIZED 차단")
+    void testPublicImageMedia_BlockedForAnonymous() {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setRequestURI("/uploads/products/product_bottle.png");
 
         ResponseEntity<Resource> response = fileServingController.serveUploadFile(request);
 
-        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
     }
 }
