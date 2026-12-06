@@ -205,6 +205,8 @@ class SecurityIdorIntegrationTest {
                 .andExpect(status().isForbidden());
         mockMvc.perform(get("/uploads/글로벌 코스메틱_spec.png").with(mfgA))
                 .andExpect(status().isForbidden());
+        mockMvc.perform(get("/uploads/글로벌_코스메틱_spec.png").with(mfgA))
+                .andExpect(status().isForbidden());
 
         // 본인 생산감리 조회 및 채널 스티커 이미지 200 OK
         mockMvc.perform(get("/api/production-audits/" + mfgAAudit.getId()).with(mfgA))

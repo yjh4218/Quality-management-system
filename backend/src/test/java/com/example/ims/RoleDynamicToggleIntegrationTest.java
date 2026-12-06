@@ -108,6 +108,9 @@ class RoleDynamicToggleIntegrationTest {
         mockMvc.perform(get("/api/admin/master-data/templates").with(salesUser))
                 .andExpect(status().isOk());
 
+        mockMvc.perform(get("/api/packaging-specs/product-bom-summary").with(salesUser))
+                .andExpect(status().isOk());
+
         mockMvc.perform(post("/api/admin/approval-doc-types")
                         .with(salesUser)
                         .with(SecurityMockMvcRequestPostProcessors.csrf())
@@ -140,6 +143,9 @@ class RoleDynamicToggleIntegrationTest {
                 .andExpect(status().isForbidden());
 
         mockMvc.perform(get("/api/admin/master-data/templates").with(salesUser))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/packaging-specs/product-bom-summary").with(salesUser))
                 .andExpect(status().isForbidden());
 
         mockMvc.perform(post("/api/admin/master-data/templates")

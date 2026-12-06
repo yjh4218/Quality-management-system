@@ -38,41 +38,54 @@ public class PackagingSpecificationController {
     private final com.example.ims.repository.UserRepository userRepository;
 
     private boolean canAccessProduct(Long productId, UserDetails userDetails) {
-        if (productId == null) return false;
-        if (userDetails == null) return true;
-        org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (productId == null)
+            return false;
+        if (userDetails == null)
+            return true;
+        org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder
+                .getContext().getAuthentication();
         boolean isManufacturer = auth != null && auth.getAuthorities().stream()
                 .anyMatch(a -> a.getAuthority().equals("ROLE_MANUFACTURER"));
-        if (!isManufacturer) return true;
+        if (!isManufacturer)
+            return true;
 
         com.example.ims.entity.User user = userRepository.findByUsername(userDetails.getUsername()).orElse(null);
-        if (user == null) return false;
+        if (user == null)
+            return false;
 
         Product product = productRepository.findById(productId).orElse(null);
-        if (product == null) return true;
+        if (product == null)
+            return true;
 
         String userCompany = (user.getCompanyName() != null && !user.getCompanyName().trim().isEmpty())
                 ? user.getCompanyName().trim()
                 : ((user.getManufacturer() != null && user.getManufacturer().getName() != null)
-                        ? user.getManufacturer().getName().trim() : "");
+                        ? user.getManufacturer().getName().trim()
+                        : "");
         String productCompany = (product.getManufacturer() != null && !product.getManufacturer().trim().isEmpty())
                 ? product.getManufacturer().trim()
                 : ((product.getManufacturerInfo() != null && product.getManufacturerInfo().getName() != null)
-                        ? product.getManufacturerInfo().getName().trim() : "");
+                        ? product.getManufacturerInfo().getName().trim()
+                        : "");
 
-        if (userCompany.isEmpty() || productCompany.isEmpty()) return false;
-        return userCompany.equalsIgnoreCase(productCompany) || userCompany.contains(productCompany) || productCompany.contains(userCompany);
+        if (userCompany.isEmpty() || productCompany.isEmpty())
+            return false;
+        return userCompany.equalsIgnoreCase(productCompany) || userCompany.contains(productCompany)
+                || productCompany.contains(userCompany);
     }
 
     private void evictSpecCaches(PackagingSpecification spec) {
-        if (spec == null || cacheManager == null) return;
+        if (spec == null || cacheManager == null)
+            return;
         try {
             if (spec.getProduct() != null && spec.getProduct().getId() != null) {
                 Long productId = spec.getProduct().getId();
                 org.springframework.cache.Cache excelCache = cacheManager.getCache("spec_excel");
-                if (excelCache != null) excelCache.evict(productId);
+                if (excelCache != null)
+                    excelCache.evict(productId);
                 org.springframework.cache.Cache pdfCache = cacheManager.getCache("spec_pdf");
-                if (pdfCache != null) pdfCache.evict(productId);
+                if (pdfCache != null)
+                    pdfCache.evict(productId);
                 log.debug("[CACHE-EVICT] Successfully evicted spec_excel and spec_pdf for productId: {}", productId);
             }
         } catch (Exception e) {
@@ -81,7 +94,8 @@ public class PackagingSpecificationController {
     }
 
     private void evictSpecCachesBySpecId(Long specId) {
-        if (specId == null) return;
+        if (specId == null)
+            return;
         try {
             specRepository.findById(specId).ifPresent(this::evictSpecCaches);
         } catch (Exception e) {
@@ -103,7 +117,7 @@ public class PackagingSpecificationController {
      * 제품코드별 포장재 BOM 리스트 통합 조회 API (EU PPWR / 규제 대응용)
      */
     @GetMapping("/product-bom-summary")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('MENU_PRODUCTS_VIEW') or hasAuthority('MENU_PACKAGING_VIEW')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or @perm.canAny('VIEW', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PRODUCTS_VIEW') or hasAuthority('MENU_PACKAGING_VIEW')")
     public ResponseEntity<List<ProductBomSummaryDto>> getProductBomSummaries(
             @RequestParam(required = false) String productId,
             @RequestParam(required = false) String itemCode,
@@ -111,10 +125,12 @@ public class PackagingSpecificationController {
             @RequestParam(required = false) String bomType,
             @RequestParam(required = false, defaultValue = "true") Boolean latestOnly) {
         Long pId = null;
-        if (productId != null && !productId.trim().isEmpty() && !"null".equalsIgnoreCase(productId.trim()) && !"undefined".equalsIgnoreCase(productId.trim())) {
+        if (productId != null && !productId.trim().isEmpty() && !"null".equalsIgnoreCase(productId.trim())
+                && !"undefined".equalsIgnoreCase(productId.trim())) {
             try {
                 pId = Long.parseLong(productId.trim());
-            } catch (NumberFormatException ignored) {}
+            } catch (NumberFormatException ignored) {
+            }
         }
         try {
             return ResponseEntity.ok(specService.getProductBomSummaries(pId, itemCode, keyword, bomType, latestOnly));
@@ -126,13 +142,14 @@ public class PackagingSpecificationController {
 
     @PostMapping
     @org.springframework.transaction.annotation.Transactional
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('MENU_PRODUCTS_EDIT') or hasAuthority('MENU_PACKAGING_EDIT')")
-    public ResponseEntity<PackagingSpecification> saveSpec(@jakarta.validation.Valid @RequestBody PackagingSpecification spec,
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or @perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PRODUCTS_EDIT') or hasAuthority('MENU_PACKAGING_EDIT')")
+    public ResponseEntity<PackagingSpecification> saveSpec(
+            @jakarta.validation.Valid @RequestBody PackagingSpecification spec,
             @AuthenticationPrincipal UserDetails userDetails) {
         spec.setLastModifiedBy(userDetails.getUsername());
-        
+
         List<PackagingSpecification> existingSpecs = specRepository.findByProductId(spec.getProduct().getId());
-        
+
         PackagingSpecification latestSpec = null;
         int maxVersion = 0;
         for (PackagingSpecification existing : existingSpecs) {
@@ -141,25 +158,26 @@ public class PackagingSpecificationController {
                 latestSpec = existing;
             }
         }
-        
+
         spec.setVersion(maxVersion + 1);
-        
+
         if (latestSpec == null) {
             spec.setRevisionNotes("최초 등록");
         } else {
             StringBuilder notes = new StringBuilder();
-            
+
             String oldText = latestSpec.getPackagingMethodText() == null ? "" : latestSpec.getPackagingMethodText();
             String newText = spec.getPackagingMethodText() == null ? "" : spec.getPackagingMethodText();
             if (!oldText.equals(newText)) {
                 notes.append("포장방법 기재내용 변경");
             }
-            
+
             String oldImg = latestSpec.getPackagingMethodImage() == null ? "" : latestSpec.getPackagingMethodImage();
             String newImg = spec.getPackagingMethodImage() == null ? "" : spec.getPackagingMethodImage();
-            
+
             if (!oldImg.equals(newImg)) {
-                if (notes.length() > 0) notes.append(", ");
+                if (notes.length() > 0)
+                    notes.append(", ");
                 if (oldImg.isEmpty()) {
                     notes.append("포장방법 사진 추가");
                 } else if (newImg.isEmpty()) {
@@ -168,18 +186,18 @@ public class PackagingSpecificationController {
                     notes.append("포장방법 사진 변경");
                 }
             }
-            
+
             if (notes.length() == 0) {
                 notes.append("내용 변경 없음 (단순 재저장)");
             }
-            
+
             spec.setRevisionNotes(notes.toString());
         }
-        
+
         PackagingSpecification savedSpec = specRepository.save(spec);
-        
+
         if (existingSpecs.size() >= 5) {
-            existingSpecs.sort((a,b) -> {
+            existingSpecs.sort((a, b) -> {
                 int vA = a.getVersion() == null ? 0 : a.getVersion();
                 int vB = b.getVersion() == null ? 0 : b.getVersion();
                 return Integer.compare(vA, vB);
@@ -189,7 +207,7 @@ public class PackagingSpecificationController {
                 specRepository.delete(existingSpecs.get(i));
             }
         }
-        
+
         return ResponseEntity.ok(savedSpec);
     }
 
@@ -224,12 +242,14 @@ public class PackagingSpecificationController {
         }
         try {
             Product product = productRepository.findById(productId).orElse(null);
-            String itemCode = product != null && product.getItemCode() != null ? product.getItemCode() : String.valueOf(productId);
+            String itemCode = product != null && product.getItemCode() != null ? product.getItemCode()
+                    : String.valueOf(productId);
             byte[] excelBytes = exportService.generateExcel(productId);
             ByteArrayResource resource = new ByteArrayResource(excelBytes);
 
             String rawFilename = "포장사양서_" + itemCode + ".xlsx";
-            org.springframework.http.ContentDisposition contentDisposition = org.springframework.http.ContentDisposition.attachment()
+            org.springframework.http.ContentDisposition contentDisposition = org.springframework.http.ContentDisposition
+                    .attachment()
                     .filename(rawFilename, java.nio.charset.StandardCharsets.UTF_8)
                     .build();
 
@@ -238,7 +258,8 @@ public class PackagingSpecificationController {
                     .header(HttpHeaders.CACHE_CONTROL, "no-cache, no-store, must-revalidate")
                     .header(HttpHeaders.PRAGMA, "no-cache")
                     .header(HttpHeaders.EXPIRES, "0")
-                    .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                    .contentType(MediaType
+                            .parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
                     .body(resource);
         } catch (Exception e) {
             log.error("Failed to export packaging spec to excel: {}", e.getMessage(), e);
@@ -259,12 +280,14 @@ public class PackagingSpecificationController {
         }
         try {
             Product product = productRepository.findById(productId).orElse(null);
-            String itemCode = product != null && product.getItemCode() != null ? product.getItemCode() : String.valueOf(productId);
+            String itemCode = product != null && product.getItemCode() != null ? product.getItemCode()
+                    : String.valueOf(productId);
             byte[] pdfBytes = exportService.generatePdf(productId);
             ByteArrayResource resource = new ByteArrayResource(pdfBytes);
 
             String rawFilename = "포장사양서_" + itemCode + ".pdf";
-            org.springframework.http.ContentDisposition contentDisposition = org.springframework.http.ContentDisposition.attachment()
+            org.springframework.http.ContentDisposition contentDisposition = org.springframework.http.ContentDisposition
+                    .attachment()
                     .filename(rawFilename, java.nio.charset.StandardCharsets.UTF_8)
                     .build();
 
@@ -295,28 +318,28 @@ public class PackagingSpecificationController {
     }
 
     @PostMapping("/save-full")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('MENU_PRODUCTS_EDIT') or hasAuthority('MENU_PACKAGING_EDIT')")
-    public ResponseEntity<PackagingSpecFullDto> saveFullSpec(@jakarta.validation.Valid @RequestBody PackagingSpecFullDto dto,
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or @perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PRODUCTS_EDIT') or hasAuthority('MENU_PACKAGING_EDIT')")
+    public ResponseEntity<PackagingSpecFullDto> saveFullSpec(
+            @jakarta.validation.Valid @RequestBody PackagingSpecFullDto dto,
             @AuthenticationPrincipal UserDetails userDetails) {
         try {
             String username = userDetails != null ? userDetails.getUsername() : "system";
             PackagingSpecFullDto saved = specService.saveFullSpec(dto, username);
             return ResponseEntity.ok(saved);
-        } catch (org.springframework.orm.ObjectOptimisticLockingFailureException | jakarta.persistence.OptimisticLockException e) {
+        } catch (org.springframework.orm.ObjectOptimisticLockingFailureException
+                | jakarta.persistence.OptimisticLockException e) {
             log.warn("Optimistic locking failure saving packaging spec: {}", e.getMessage());
             throw e;
         } catch (RuntimeException e) {
             log.warn("Business validation error saving packaging spec: {}", e.getMessage());
             throw new org.springframework.web.server.ResponseStatusException(
-                org.springframework.http.HttpStatus.BAD_REQUEST, 
-                e.getMessage(), e
-            );
+                    org.springframework.http.HttpStatus.BAD_REQUEST,
+                    e.getMessage(), e);
         } catch (Exception e) {
             log.error("Internal error saving packaging spec: {}", e.getMessage(), e);
             throw new org.springframework.web.server.ResponseStatusException(
-                org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR, 
-                "포장사양서 저장 중 오류 발생: " + e.getMessage(), e
-            );
+                    org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR,
+                    "포장사양서 저장 중 오류 발생: " + e.getMessage(), e);
         }
     }
 
@@ -330,7 +353,8 @@ public class PackagingSpecificationController {
     // --- PackagingMethodImage REST APIs ---
 
     @GetMapping("/{specId}/method-images")
-    public ResponseEntity<List<com.example.ims.entity.PackagingMethodImage>> getMethodImages(@PathVariable Long specId) {
+    public ResponseEntity<List<com.example.ims.entity.PackagingMethodImage>> getMethodImages(
+            @PathVariable Long specId) {
         List<com.example.ims.entity.PackagingMethodImage> activeList = methodImageRepository.findActiveBySpecId(specId);
         log.info(">>>> [METHOD-IMAGES] GET specId={}, activeCount={}", specId, activeList.size());
         return ResponseEntity.ok(activeList);
@@ -338,13 +362,14 @@ public class PackagingSpecificationController {
 
     @PostMapping("/{specId}/method-images/batch-upload")
     @org.springframework.transaction.annotation.Transactional
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('MENU_PRODUCTS_EDIT') or hasAuthority('MENU_PACKAGING_EDIT')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or @perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PRODUCTS_EDIT') or hasAuthority('MENU_PACKAGING_EDIT')")
     public ResponseEntity<List<com.example.ims.entity.PackagingMethodImage>> batchUploadMethodImages(
             @PathVariable Long specId,
             @RequestParam("files") org.springframework.web.multipart.MultipartFile[] files,
             @RequestParam(value = "insertAfterId", required = false) Long insertAfterId) {
-        
-        log.info(">>>> [METHOD-IMAGES] BATCH-UPLOAD START specId={}, filesCount={}", specId, files != null ? files.length : 0);
+
+        log.info(">>>> [METHOD-IMAGES] BATCH-UPLOAD START specId={}, filesCount={}", specId,
+                files != null ? files.length : 0);
         if (files == null || files.length == 0) {
             return ResponseEntity.badRequest().build();
         }
@@ -356,9 +381,11 @@ public class PackagingSpecificationController {
 
         for (org.springframework.web.multipart.MultipartFile file : files) {
             String orig = file.getOriginalFilename();
-            if (orig == null) continue;
+            if (orig == null)
+                continue;
             String lower = orig.toLowerCase();
-            if (!lower.endsWith(".jpg") && !lower.endsWith(".jpeg") && !lower.endsWith(".png") && !lower.endsWith(".webp")) {
+            if (!lower.endsWith(".jpg") && !lower.endsWith(".jpeg") && !lower.endsWith(".png")
+                    && !lower.endsWith(".webp")) {
                 throw new RuntimeException("지원하지 않는 이미지 포맷입니다. (jpg, png, webp만 허용)");
             }
             if (file.getSize() > 10 * 1024 * 1024) {
@@ -366,8 +393,9 @@ public class PackagingSpecificationController {
             }
         }
 
-        List<com.example.ims.entity.PackagingMethodImage> activeImages = methodImageRepository.findActiveBySpecId(specId);
-        
+        List<com.example.ims.entity.PackagingMethodImage> activeImages = methodImageRepository
+                .findActiveBySpecId(specId);
+
         double insertOrder = 1000.0;
         if (insertAfterId != null) {
             int targetIdx = -1;
@@ -401,11 +429,13 @@ public class PackagingSpecificationController {
         double currentOrder = insertOrder;
         for (org.springframework.web.multipart.MultipartFile file : files) {
             try {
-                String storedFileName = fileStorageService.storeFile(file, com.example.ims.util.UploadType.GENERAL, "pkg_method");
+                String storedFileName = fileStorageService.storeFile(file, com.example.ims.util.UploadType.GENERAL,
+                        "pkg_method");
                 String fileUrl = "/uploads/" + storedFileName;
 
                 String currentUsername = "system";
-                org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+                org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder
+                        .getContext().getAuthentication();
                 if (auth != null && auth.isAuthenticated() && !"anonymousUser".equals(auth.getPrincipal())) {
                     currentUsername = auth.getName();
                 }
@@ -428,8 +458,8 @@ public class PackagingSpecificationController {
             }
         }
 
-        List<com.example.ims.entity.PackagingMethodImage> savedList = uploadedList.isEmpty() 
-                ? uploadedList 
+        List<com.example.ims.entity.PackagingMethodImage> savedList = uploadedList.isEmpty()
+                ? uploadedList
                 : methodImageRepository.saveAll(uploadedList);
 
         evictSpecCachesBySpecId(specId);
@@ -437,11 +467,11 @@ public class PackagingSpecificationController {
     }
 
     @PutMapping("/method-images/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('MENU_PRODUCTS_EDIT') or hasAuthority('MENU_PACKAGING_EDIT')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or @perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PRODUCTS_EDIT') or hasAuthority('MENU_PACKAGING_EDIT')")
     public ResponseEntity<com.example.ims.entity.PackagingMethodImage> updateMethodImage(
             @PathVariable Long id,
             @RequestBody com.example.ims.entity.PackagingMethodImage updateDto) {
-        
+
         com.example.ims.entity.PackagingMethodImage existing = methodImageRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Image not found"));
 
@@ -470,7 +500,7 @@ public class PackagingSpecificationController {
     }
 
     @DeleteMapping("/method-images/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('MENU_PRODUCTS_EDIT') or hasAuthority('MENU_PACKAGING_EDIT')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or @perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PRODUCTS_EDIT') or hasAuthority('MENU_PACKAGING_EDIT')")
     public ResponseEntity<Void> deleteMethodImage(@PathVariable Long id) {
         com.example.ims.entity.PackagingMethodImage existing = methodImageRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Image not found"));
@@ -482,7 +512,7 @@ public class PackagingSpecificationController {
 
     @PostMapping("/{targetSpecId}/method-images/copy-from/{sourceSpecId}")
     @org.springframework.transaction.annotation.Transactional
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('MENU_PRODUCTS_EDIT') or hasAuthority('MENU_PACKAGING_EDIT')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or @perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PRODUCTS_EDIT') or hasAuthority('MENU_PACKAGING_EDIT')")
     public ResponseEntity<List<com.example.ims.entity.PackagingMethodImage>> copyFromMasterSpec(
             @PathVariable Long targetSpecId,
             @PathVariable Long sourceSpecId) {
@@ -490,13 +520,15 @@ public class PackagingSpecificationController {
         if (targetSpecId.equals(sourceSpecId)) {
             throw new IllegalArgumentException("동일한 포장사양서로는 복사할 수 없습니다.");
         }
-        List<com.example.ims.entity.PackagingMethodImage> sourceImages = methodImageRepository.findActiveBySpecId(sourceSpecId);
+        List<com.example.ims.entity.PackagingMethodImage> sourceImages = methodImageRepository
+                .findActiveBySpecId(sourceSpecId);
         if (sourceImages.isEmpty()) {
             return ResponseEntity.ok(java.util.Collections.emptyList());
         }
 
         String currentUsername = "system";
-        org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder
+                .getContext().getAuthentication();
         if (auth != null && auth.isAuthenticated() && !"anonymousUser".equals(auth.getPrincipal())) {
             currentUsername = auth.getName();
         }
@@ -523,16 +555,18 @@ public class PackagingSpecificationController {
     }
 
     @PostMapping("/{targetSpecId}/method-images/copy-from-product/{sourceItemCode}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('MENU_PRODUCTS_EDIT') or hasAuthority('MENU_PACKAGING_EDIT')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or @perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PRODUCTS_EDIT') or hasAuthority('MENU_PACKAGING_EDIT')")
     public ResponseEntity<List<com.example.ims.entity.PackagingMethodImage>> copyFromProductItemCode(
             @PathVariable Long targetSpecId,
             @PathVariable String sourceItemCode) {
         String currentUsername = "admin";
-        org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder
+                .getContext().getAuthentication();
         if (auth != null && auth.isAuthenticated() && !"anonymousUser".equals(auth.getPrincipal())) {
             currentUsername = auth.getName();
         }
-        List<com.example.ims.entity.PackagingMethodImage> copiedList = specService.copyMethodImagesByItemCode(targetSpecId, sourceItemCode, currentUsername);
+        List<com.example.ims.entity.PackagingMethodImage> copiedList = specService
+                .copyMethodImagesByItemCode(targetSpecId, sourceItemCode, currentUsername);
         evictSpecCachesBySpecId(targetSpecId);
         return ResponseEntity.ok(copiedList);
     }
@@ -545,7 +579,7 @@ public class PackagingSpecificationController {
     }
 
     @PostMapping("/method-images/{id}/restore")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('MENU_PRODUCTS_EDIT') or hasAuthority('MENU_PACKAGING_EDIT')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or @perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PRODUCTS_EDIT') or hasAuthority('MENU_PACKAGING_EDIT')")
     public ResponseEntity<com.example.ims.entity.PackagingMethodImage> restoreMethodImage(@PathVariable Long id) {
         com.example.ims.entity.PackagingMethodImage existing = methodImageRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Image not found"));
@@ -556,10 +590,11 @@ public class PackagingSpecificationController {
     }
 
     /**
-     * Upload Base64 3D snapshot for packaging specification (inbox / outbox / pallet).
+     * Upload Base64 3D snapshot for packaging specification (inbox / outbox /
+     * pallet).
      */
     @PostMapping("/{specId}/3d-snapshot")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('MENU_PRODUCTS_EDIT') or hasAuthority('MENU_PACKAGING_EDIT')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or @perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PRODUCTS_EDIT') or hasAuthority('MENU_PACKAGING_EDIT')")
     public ResponseEntity<java.util.Map<String, String>> upload3DSnapshot(
             @PathVariable Long specId,
             @RequestBody java.util.Map<String, String> payload) {
@@ -634,11 +669,12 @@ public class PackagingSpecificationController {
     }
 
     /**
-     * Upload label attachment image or channel sticker image for packaging specification.
+     * Upload label attachment image or channel sticker image for packaging
+     * specification.
      * labelType: "inbox" | "zipperBag" | "outbox" | "pallet" | "channelSticker"
      */
     @PostMapping("/{specId}/label-image")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('MENU_PRODUCTS_EDIT') or hasAuthority('MENU_PACKAGING_EDIT')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or @perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PRODUCTS_EDIT') or hasAuthority('MENU_PACKAGING_EDIT')")
     public ResponseEntity<java.util.Map<String, String>> uploadLabelImage(
             @PathVariable Long specId,
             @RequestParam("labelType") String labelType,
@@ -682,4 +718,3 @@ public class PackagingSpecificationController {
         }
     }
 }
-

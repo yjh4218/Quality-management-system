@@ -39,7 +39,7 @@ public class MasterDataController {
 
     // --- Templates (Feature 2) ---
     @GetMapping("/templates")
-    @PreAuthorize("hasRole('ADMIN') or @perm.canAny('VIEW', 'packagingTemplates', 'products') or hasAuthority('MENU_PACKAGING_VIEW')")
+    @PreAuthorize("hasRole('ADMIN') or @perm.canAny('VIEW', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_VIEW')")
     public ResponseEntity<List<PackagingMethodTemplate>> getTemplates() {
         return ResponseEntity.ok(masterDataService.getAllTemplates());
     }

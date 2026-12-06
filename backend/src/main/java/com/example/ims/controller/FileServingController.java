@@ -234,7 +234,11 @@ public class FileServingController {
             if (!otherName.isEmpty() && otherName.length() >= 2) {
                 String cleanOther = otherName.replace("(주)", "").replace("주식회사", "").trim();
                 if (!cleanOther.isEmpty()) {
-                    if (lowerPath.contains(cleanOther)) {
+                    String cleanOtherUnderscore = cleanOther.replaceAll("\\s+", "_");
+                    String cleanOtherNoSpace = cleanOther.replaceAll("\\s+", "");
+                    if (lowerPath.contains(cleanOther)
+                            || lowerPath.contains(cleanOtherUnderscore)
+                            || lowerPath.contains(cleanOtherNoSpace)) {
                         return false;
                     }
                     if (cleanOther.contains("코스맥스") && lowerPath.contains("cosmax")) return false;
