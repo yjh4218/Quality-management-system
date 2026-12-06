@@ -31,6 +31,16 @@ public class PermissionService {
             .maximumSize(5000)
             .build();
 
+    public boolean canAny(String action, String... menuKeys) {
+        if (menuKeys == null) return false;
+        for (String menuKey : menuKeys) {
+            if (can(menuKey, action)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public boolean can(String menuKey, String action) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !auth.isAuthenticated()) return false;

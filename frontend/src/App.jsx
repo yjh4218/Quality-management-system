@@ -116,6 +116,16 @@ const ApprovalDocTypeManagementPage = lazyRetry(() => import('./ApprovalDocTypeM
 const ApprovalTemplateBuilderPage = lazyRetry(() => import('./ApprovalTemplateBuilderPage.jsx'));
 const ApprovalNotificationRulesPage = lazyRetry(() => import('./ApprovalNotificationRulesPage.jsx'));
 
+const AccessDeniedView = ({ pageName }) => (
+    <div style={{ padding: '48px 24px', textAlign: 'center', color: '#475569' }}>
+        <div style={{ fontSize: '40px', marginBottom: '12px' }}>🔒</div>
+        <h3 style={{ margin: '0 0 8px', color: '#0f172a' }}>접근 권한이 없습니다</h3>
+        <p style={{ margin: 0, fontSize: '14px' }}>
+            [{pageName || '해당 화면'}]에 대한 조회 권한이 없습니다. 관리자에게 권한을 요청하세요.
+        </p>
+    </div>
+);
+
 const PAGE_INFO = {
     dashboard: { title: '📊 시스템 대시보드' },
     notifications: { title: '🔔 수신 알림 확인' },

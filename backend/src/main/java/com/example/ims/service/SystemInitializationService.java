@@ -355,12 +355,13 @@ public class SystemInitializationService {
         String mfrJson = "{\"dashboard\":" + viewOnly + ",\"quality\":[\"VIEW\",\"EDIT\"],\"claims\":" + viewOnly
                 + ",\"qualityPhotoAudit\":[\"VIEW\",\"EDIT\"],\"announcements\":" + viewOnly
                 + ",\"notifications\":" + allActions + "}";
+        String respSalesApprovalAndPackaging = ",\"approvalPending\":[\"VIEW\",\"EDIT\"],\"approvalSubmitted\":[\"VIEW\",\"EDIT\"],\"approvalInProgress\":[\"VIEW\",\"EDIT\"],\"approvalCompleted\":[\"VIEW\",\"EDIT\"],\"approvalRejected\":[\"VIEW\",\"EDIT\"],\"approvalReference\":[\"VIEW\",\"EDIT\"],\"approvalHistory\":[\"VIEW\",\"EDIT\"],\"packagingTemplates\":[\"VIEW\",\"EDIT\"],\"spaceRatioCalculator\":[\"VIEW\",\"EDIT\"],\"outboxCalculator\":[\"VIEW\",\"EDIT\"]";
         String respSalesJson = "{\"dashboard\":" + viewOnly + ",\"users\":" + allActions + ",\"brands\":" + allActions
                 + ",\"manufacturers\":" + allActions + ",\"salesChannels\":" + allActions + ",\"products\":"
                 + allActions + ",\"quality\":" + allActions + ",\"releaseRecord\":" + allActions + ",\"claims\":"
                 + allActions + ",\"claimDashboard\":" + viewOnly + ",\"qualityPhotoAudit\":" + allActions
                 + ",\"announcements\":" + allActions + ",\"announcementCategories\":" + allActions
-                + ",\"notifications\":" + allActions + eqmsAll + "}";
+                + ",\"notifications\":" + allActions + respSalesApprovalAndPackaging + eqmsAll + "}";
 
         String adminPerms = "[\"AUDIT_DISCLOSE_MANAGE\",\"PRODUCT_DISCLOSE_MANAGE\",\"PRODUCT_MASTER_MANAGE\",\"DASHBOARD_QUALITY_VIEW\",\"DASHBOARD_SALES_VIEW\",\"SENSITIVE_DATA_VIEW\",\"PRODUCT_PACKAGING_VIEW\",\"INGREDIENT_SAFETY_VIEW\",\"ANNOUNCEMENT_ALL_VIEW\"]";
         String qualityPerms = "[\"AUDIT_DISCLOSE_MANAGE\",\"PRODUCT_DISCLOSE_MANAGE\",\"PRODUCT_MASTER_MANAGE\",\"DASHBOARD_QUALITY_VIEW\",\"SENSITIVE_DATA_VIEW\",\"PRODUCT_PACKAGING_VIEW\",\"INGREDIENT_SAFETY_VIEW\",\"ANNOUNCEMENT_ALL_VIEW\"]";

@@ -31,7 +31,7 @@ public class SpaceRatioController {
      * 특정 상품 기준 6개국 포장공간비율 자동 검증 실행 API
      */
     @PostMapping("/products/{productId}/space-ratio-check")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
+    @PreAuthorize("hasRole('ADMIN') or @perm.canAny('VIEW', 'spaceRatioCalculator', 'outboxCalculator', 'packagingTemplates') or hasAuthority('MENU_PACKAGING_VIEW')")
     public ResponseEntity<List<SpaceRatioResult>> checkProductSpaceRatio(
             @PathVariable Long productId,
             Principal principal) {
@@ -44,7 +44,7 @@ public class SpaceRatioController {
      * 독립 계산기 전용 6개국 공간비율 산출 API
      */
     @PostMapping("/space-ratio/calculator")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
+    @PreAuthorize("hasRole('ADMIN') or @perm.canAny('VIEW', 'spaceRatioCalculator', 'outboxCalculator', 'packagingTemplates') or hasAuthority('MENU_PACKAGING_VIEW')")
     public ResponseEntity<List<SpaceRatioResult>> calculateSpaceRatio(
             @RequestBody SpaceRatioRequest request,
             Principal principal) {
@@ -57,7 +57,7 @@ public class SpaceRatioController {
      * 포장공간비율 검증 이력 최신순 조회 API (페이징 필수 정책 준수)
      */
     @GetMapping("/space-ratio/logs")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
+    @PreAuthorize("hasRole('ADMIN') or @perm.canAny('VIEW', 'spaceRatioCalculator', 'quality') or hasAuthority('MENU_PACKAGING_VIEW')")
     public ResponseEntity<Page<SpaceRatioCheckLog>> getLogs(
             @PageableDefault(size = 20, sort = "checkedAt") Pageable pageable) {
         Page<SpaceRatioCheckLog> logs = spaceRatioService.getCheckLogs(com.example.ims.util.PageableUtils.clamp(pageable));
@@ -68,7 +68,7 @@ public class SpaceRatioController {
      * 국가별 포장공간비율 법규 기준 목록 조회 API (DB 동적 관리)
      */
     @GetMapping("/space-ratio/rules")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
+    @PreAuthorize("hasRole('ADMIN') or @perm.canAny('VIEW', 'spaceRatioCalculator', 'outboxCalculator', 'packagingTemplates') or hasAuthority('MENU_PACKAGING_VIEW')")
     public ResponseEntity<List<PackagingSpaceRule>> getSpaceRatioRules() {
         return ResponseEntity.ok(spaceRatioRuleService.getAllRules());
     }
@@ -77,7 +77,7 @@ public class SpaceRatioController {
      * 국가별 포장공간비율 법규 기준 개정/수정 API (AuditLog 자동 기록)
      */
     @PutMapping("/space-ratio/rules/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
+    @PreAuthorize("hasRole('ADMIN') or @perm.canAny('EDIT', 'spaceRatioCalculator', 'quality') or hasAuthority('MENU_PACKAGING_EDIT') or hasAuthority('MENU_QUALITY_EDIT')")
     public ResponseEntity<PackagingSpaceRule> updateSpaceRatioRule(
             @PathVariable Long id,
             @RequestBody PackagingSpaceRule request,

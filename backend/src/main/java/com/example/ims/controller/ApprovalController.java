@@ -23,7 +23,7 @@ import java.util.stream.Collectors;
 @RequestMapping("/api/approvals")
 @RequiredArgsConstructor
 @Slf4j
-@PreAuthorize("!hasRole(T(com.example.ims.config.RoleConstants).MANUFACTURER_NAME)")
+@PreAuthorize("!hasRole(T(com.example.ims.config.RoleConstants).MANUFACTURER_NAME) and (hasRole('ADMIN') or @perm.canAny('VIEW', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))")
 public class ApprovalController {
 
     private final ApprovalService approvalService;
@@ -33,6 +33,7 @@ public class ApprovalController {
      * 결재 상신
      */
     @PostMapping
+    @PreAuthorize("!hasRole(T(com.example.ims.config.RoleConstants).MANUFACTURER_NAME) and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))")
     public ResponseEntity<ApprovalDocumentDetailDto> submitApproval(
             @RequestBody ApprovalSubmitRequestDto dto,
             Principal principal) {
@@ -96,6 +97,7 @@ public class ApprovalController {
      * 결재 승인
      */
     @PostMapping("/{id}/approve")
+    @PreAuthorize("!hasRole(T(com.example.ims.config.RoleConstants).MANUFACTURER_NAME) and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))")
     public ResponseEntity<ApprovalDocumentDetailDto> approve(
             @PathVariable Long id,
             @RequestBody(required = false) ApprovalActionRequestDto dto,
@@ -107,6 +109,7 @@ public class ApprovalController {
      * 결재 반려
      */
     @PostMapping("/{id}/reject")
+    @PreAuthorize("!hasRole(T(com.example.ims.config.RoleConstants).MANUFACTURER_NAME) and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))")
     public ResponseEntity<ApprovalDocumentDetailDto> reject(
             @PathVariable Long id,
             @RequestBody ApprovalActionRequestDto dto,
@@ -118,6 +121,7 @@ public class ApprovalController {
      * 결재 회수
      */
     @PostMapping("/{id}/recall")
+    @PreAuthorize("!hasRole(T(com.example.ims.config.RoleConstants).MANUFACTURER_NAME) and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))")
     public ResponseEntity<ApprovalDocumentDetailDto> recall(
             @PathVariable Long id,
             Principal principal) {
@@ -128,6 +132,7 @@ public class ApprovalController {
      * 결재 수정 후 재상신
      */
     @PostMapping("/{id}/resubmit")
+    @PreAuthorize("!hasRole(T(com.example.ims.config.RoleConstants).MANUFACTURER_NAME) and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))")
     public ResponseEntity<ApprovalDocumentDetailDto> resubmit(
             @PathVariable Long id,
             @RequestBody ApprovalSubmitRequestDto dto,
@@ -139,6 +144,7 @@ public class ApprovalController {
      * Ad-hoc 결재자/참조자 추가
      */
     @PostMapping("/{id}/adhoc-approver")
+    @PreAuthorize("!hasRole(T(com.example.ims.config.RoleConstants).MANUFACTURER_NAME) and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))")
     public ResponseEntity<ApprovalDocumentDetailDto> addAdhocApprover(
             @PathVariable Long id,
             @RequestBody Map<String, Object> body,
