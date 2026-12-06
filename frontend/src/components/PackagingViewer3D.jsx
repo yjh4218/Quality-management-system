@@ -151,71 +151,112 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
     }
   };
 
-  // ── Procedural Translucent Sky-Blue Air Cap Bubble Sheet Texture Generator ──
+  const AIR_CAP_STYLE = {
+    color: 0xBAE6FD,
+    opacity: 0.50,
+    roughness: 0.22,
+    metalness: 0.05,
+    bumpScale: 0.018,
+    sheetThickness: 0.012,
+    topOffset: 0.004
+  };
+
+  const CORNER_POST_STYLE = {
+    color: 0x5C3A21,
+    edgeColor: 0x3B2313,
+    capColor: 0x3B2313
+  };
+
+  const LABEL_STYLE = {
+    outboxWidth: 640,
+    outboxHeight: 400,
+    stickerWidth: 512,
+    stickerHeight: 384,
+    palletWidth: 512,
+    palletHeight: 400,
+    borderColor: '#1E293B',
+    headerBg: '#0F172A',
+    stickerBorder: '#EA580C',
+    stickerHeaderBg: '#EA580C'
+  };
+
+  // ── Procedural Translucent Sky-Blue Bubble-Wrap Sheet (Color/Alpha + Bump Map) ──
   const airPillowTextureRef = useRef(null);
-  const getEcoAirPillowTexture = () => {
-    if (airPillowTextureRef.current) return airPillowTextureRef.current;
+  const airCapBumpTextureRef = useRef(null);
+  const getSkyBlueAirCapTextures = () => {
+    if (airPillowTextureRef.current && airCapBumpTextureRef.current) {
+      return { map: airPillowTextureRef.current, bumpMap: airCapBumpTextureRef.current };
+    }
     try {
-      const canvas = document.createElement('canvas');
-      canvas.width = 512;
-      canvas.height = 512;
-      const ctx = canvas.getContext('2d');
+      const size = 512;
+      const colorCanvas = document.createElement('canvas');
+      colorCanvas.width = size;
+      colorCanvas.height = size;
+      const cCtx = colorCanvas.getContext('2d');
 
-      // 1. Translucent sky-blue polyethylene film base (#7dd3fc / #38bdf8)
-      const bgGrad = ctx.createLinearGradient(0, 0, 512, 512);
-      bgGrad.addColorStop(0, 'rgba(186, 230, 253, 0.55)');
-      bgGrad.addColorStop(0.5, 'rgba(125, 211, 252, 0.48)');
-      bgGrad.addColorStop(1, 'rgba(56, 189, 248, 0.52)');
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(0, 0, 512, 512);
+      const bumpCanvas = document.createElement('canvas');
+      bumpCanvas.width = size;
+      bumpCanvas.height = size;
+      const bCtx = bumpCanvas.getContext('2d');
 
-      // 2. Regular circular air-bubble cells (staggered honeycomb grid)
-      const stepX = 48;
-      const stepY = 42;
-      const radius = 17;
-      for (let row = 0; row * stepY < 540; row++) {
-        const offsetX = (row % 2 === 1) ? stepX / 2 : 0;
-        for (let col = -1; col * stepX < 540; col++) {
+      // Base translucent film
+      cCtx.fillStyle = 'rgba(186, 230, 253, 0.36)';
+      cCtx.fillRect(0, 0, size, size);
+      bCtx.fillStyle = '#1E293B';
+      bCtx.fillRect(0, 0, size, size);
+
+      // Staggered honeycomb circular air-bubble grid
+      const stepX = 44;
+      const stepY = 38;
+      const radius = 16;
+      for (let row = -1; row * stepY < size + stepY; row++) {
+        const offsetX = (Math.abs(row) % 2 === 1) ? stepX / 2 : 0;
+        for (let col = -1; col * stepX < size + stepX; col++) {
           const cx = col * stepX + offsetX;
           const cy = row * stepY;
 
-          // Subtle bubble shadow rim
-          ctx.beginPath();
-          ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-          ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
-          ctx.fill();
-          ctx.lineWidth = 1.5;
-          ctx.strokeStyle = 'rgba(14, 165, 233, 0.45)';
-          ctx.stroke();
+          // Color/Alpha bubble cell
+          const cGrad = cCtx.createRadialGradient(cx - 4, cy - 4, 2, cx, cy, radius);
+          cGrad.addColorStop(0, 'rgba(255, 255, 255, 0.85)');
+          cGrad.addColorStop(0.55, 'rgba(186, 230, 253, 0.55)');
+          cGrad.addColorStop(0.88, 'rgba(147, 197, 253, 0.42)');
+          cGrad.addColorStop(1, 'rgba(147, 197, 253, 0.18)');
+          cCtx.beginPath();
+          cCtx.arc(cx, cy, radius, 0, Math.PI * 2);
+          cCtx.fillStyle = cGrad;
+          cCtx.fill();
+          cCtx.lineWidth = 1.2;
+          cCtx.strokeStyle = 'rgba(147, 197, 253, 0.60)';
+          cCtx.stroke();
 
-          // Soft dome gradient + crisp vinyl highlight
-          const domeGrad = ctx.createRadialGradient(cx - 5, cy - 5, 2, cx, cy, radius);
-          domeGrad.addColorStop(0, 'rgba(255, 255, 255, 0.78)');
-          domeGrad.addColorStop(0.45, 'rgba(224, 242, 254, 0.36)');
-          domeGrad.addColorStop(1, 'rgba(56, 189, 248, 0.12)');
-          ctx.beginPath();
-          ctx.arc(cx, cy, radius - 1.5, 0, Math.PI * 2);
-          ctx.fillStyle = domeGrad;
-          ctx.fill();
+          // Bump map: bright center -> dark rim
+          const bGrad = bCtx.createRadialGradient(cx, cy, 1, cx, cy, radius);
+          bGrad.addColorStop(0, '#FFFFFF');
+          bGrad.addColorStop(0.65, '#CBD5E1');
+          bGrad.addColorStop(1, '#1E293B');
+          bCtx.beginPath();
+          bCtx.arc(cx, cy, radius, 0, Math.PI * 2);
+          bCtx.fillStyle = bGrad;
+          bCtx.fill();
         }
       }
 
-      // 3. Subtle diagonal vinyl sheen
-      const sheenGrad = ctx.createLinearGradient(0, 0, 512, 512);
-      sheenGrad.addColorStop(0.25, 'rgba(255, 255, 255, 0)');
-      sheenGrad.addColorStop(0.42, 'rgba(255, 255, 255, 0.25)');
-      sheenGrad.addColorStop(0.50, 'rgba(255, 255, 255, 0)');
-      ctx.fillStyle = sheenGrad;
-      ctx.fillRect(0, 0, 512, 512);
+      const colorTex = new THREE.CanvasTexture(colorCanvas);
+      colorTex.wrapS = THREE.RepeatWrapping;
+      colorTex.wrapT = THREE.RepeatWrapping;
+      colorTex.repeat.set(3, 3);
+      colorTex.colorSpace = THREE.SRGBColorSpace;
 
-      const tex = new THREE.CanvasTexture(canvas);
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(2, 2);
-      airPillowTextureRef.current = tex;
-      return tex;
+      const bumpTex = new THREE.CanvasTexture(bumpCanvas);
+      bumpTex.wrapS = THREE.RepeatWrapping;
+      bumpTex.wrapT = THREE.RepeatWrapping;
+      bumpTex.repeat.set(3, 3);
+
+      airPillowTextureRef.current = colorTex;
+      airCapBumpTextureRef.current = bumpTex;
+      return { map: colorTex, bumpMap: bumpTex };
     } catch (e) {
-      return null;
+      return { map: null, bumpMap: null };
     }
   };
 
@@ -229,80 +270,46 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
     return `${origin}${url.startsWith('/') ? '' : '/'}${url}`;
   };
 
-  const createOutboxLabelTexture = (info) => {
+  const createOutboxLabelTexture = () => {
     try {
+      const { outboxWidth: W, outboxHeight: H, borderColor, headerBg } = LABEL_STYLE;
       const canvas = document.createElement('canvas');
-      canvas.width = 1024;
-      canvas.height = 720;
+      canvas.width = W;
+      canvas.height = H;
       const ctx = canvas.getContext('2d');
 
       ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(0, 0, 1024, 720);
+      ctx.fillRect(0, 0, W, H);
 
-      ctx.strokeStyle = '#0F172A';
+      ctx.strokeStyle = borderColor;
       ctx.lineWidth = 12;
-      ctx.strokeRect(12, 12, 1000, 696);
+      ctx.strokeRect(10, 10, W - 20, H - 20);
 
-      ctx.fillStyle = '#0F172A';
-      ctx.fillRect(12, 12, 1000, 108);
+      // 상단 진한 남색 헤더 바
+      ctx.fillStyle = headerBg;
+      ctx.fillRect(10, 10, W - 20, 96);
       ctx.fillStyle = '#FFFFFF';
-      ctx.font = 'bold 44px sans-serif';
+      ctx.font = 'bold 48px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('[ OUTBOX LABEL / 아웃박스 현품표 ]', 512, 66);
+      ctx.fillText('OUTBOX 현품표', W / 2, 58);
 
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      const rows = [
-        { k: '품목코드', v: info?.itemCode || 'PRD-STANDARD' },
-        { k: '제품명', v: info?.productName || '화장품 완제품' },
-        { k: '입수량', v: info?.outboxQty ? `${info.outboxQty} EA` : '30 EA' },
-        { k: '제조원', v: info?.manufacturerName || '(주)한국콜마' },
-        { k: 'LOT / EXP', v: info?.lotFormat || 'LOT20261108 / EXP 2029.11.07' }
-      ];
+      // 중앙 2줄 굵은 모식 바
+      ctx.fillStyle = '#E2E8F0';
+      ctx.fillRect(48, 134, W - 96, 36);
+      ctx.fillStyle = '#94A3B8';
+      ctx.fillRect(48, 188, (W - 96) * 0.72, 28);
 
-      ctx.strokeStyle = '#CBD5E1';
-      ctx.lineWidth = 3;
-      let curY = 120;
-      const rowH = 80;
-      rows.forEach((r) => {
-        ctx.beginPath();
-        ctx.moveTo(12, curY + rowH);
-        ctx.lineTo(1012, curY + rowH);
-        ctx.stroke();
-
-        ctx.fillStyle = '#F8FAFC';
-        ctx.fillRect(16, curY + 4, 240, rowH - 8);
-        ctx.fillStyle = '#334155';
-        ctx.font = 'bold 32px sans-serif';
-        ctx.fillText(r.k, 32, curY + rowH / 2);
-
-        ctx.fillStyle = '#0F172A';
-        ctx.font = 'bold 32px sans-serif';
-        const textVal = String(r.v).length > 28 ? String(r.v).substring(0, 26) + '...' : String(r.v);
-        ctx.fillText(textVal, 280, curY + rowH / 2);
-
-        curY += rowH;
-      });
-
-      // Barcode pattern at bottom
-      ctx.fillStyle = '#000000';
-      const bcStartX = 120;
-      const bcWidth = 784;
-      const bcY = 540;
-      const bcH = 88;
-      const barPattern = [3,2,1,4,2,3,1,2,4,1,3,2,1,4,3,2,1,2,3,4,1,2,3,1,4,2,3,1,2,4,2,1,3,4,1,2];
-      let px = bcStartX;
+      // 하단 선명한 바코드 그래픽
+      ctx.fillStyle = '#0F172A';
+      const barPattern = [4,2,1,5,2,3,1,3,4,1,3,2,1,5,3,2,1,3,3,4,1,3,3,1,5,2,3,1,2,5,2,1,4,5,1,3];
+      let px = 56;
       barPattern.forEach((w, i) => {
-        if (i % 2 === 0 && px + w * 5.0 <= bcStartX + bcWidth) {
-          ctx.fillRect(px, bcY, w * 5.0, bcH);
+        if (i % 2 === 0 && px + w * 4.2 <= W - 56) {
+          ctx.fillRect(px, 248, w * 4.2, 104);
         }
-        px += w * 5.6;
+        px += w * 4.6;
       });
-
-      ctx.font = 'bold 30px monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText(info?.barcode || '8809123456789', 512, 672);
 
       const tex = new THREE.CanvasTexture(canvas);
       tex.colorSpace = THREE.SRGBColorSpace;
@@ -314,66 +321,38 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
 
   const createChannelStickerTexture = (info) => {
     try {
+      const { stickerWidth: W, stickerHeight: H, stickerBorder, stickerHeaderBg } = LABEL_STYLE;
       const canvas = document.createElement('canvas');
-      canvas.width = 760;
-      canvas.height = 760;
+      canvas.width = W;
+      canvas.height = H;
       const ctx = canvas.getContext('2d');
 
-      ctx.fillStyle = '#FEF3C7';
-      ctx.fillRect(0, 0, 760, 760);
+      ctx.fillStyle = '#FFF7ED';
+      ctx.fillRect(0, 0, W, H);
 
-      ctx.strokeStyle = '#D97706';
-      ctx.lineWidth = 16;
-      ctx.strokeRect(16, 16, 728, 728);
+      ctx.strokeStyle = stickerBorder;
+      ctx.lineWidth = 14;
+      ctx.strokeRect(10, 10, W - 20, H - 20);
 
-      ctx.fillStyle = '#D97706';
-      ctx.fillRect(16, 16, 728, 120);
+      ctx.fillStyle = stickerHeaderBg;
+      ctx.fillRect(10, 10, W - 20, 104);
       ctx.fillStyle = '#FFFFFF';
-      ctx.font = 'bold 44px sans-serif';
+      ctx.font = 'bold 46px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('🏷️ 유통 채널 출하 스티커', 380, 76);
+      ctx.fillText('채널 스티커', W / 2, 62);
 
-      ctx.fillStyle = '#92400E';
-      ctx.font = 'bold 52px sans-serif';
-      const chanName = info?.channelName || '유통채널 물류센터';
-      ctx.fillText(chanName, 380, 210);
+      ctx.fillStyle = '#9A3412';
+      ctx.font = 'bold 42px sans-serif';
+      const chText = info?.channelName ? String(info.channelName).slice(0, 12) : 'CHANNEL';
+      ctx.fillText(chText, W / 2, 200);
 
-      ctx.fillStyle = '#B45309';
-      ctx.font = 'bold 32px sans-serif';
-      ctx.fillText('[ 물류 검수 합격 / STICKER ]', 380, 276);
-
-      const qrX = 220, qrY = 330, qrS = 320;
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(qrX, qrY, qrS, qrS);
-      ctx.strokeStyle = '#D97706';
-      ctx.lineWidth = 6;
-      ctx.strokeRect(qrX, qrY, qrS, qrS);
-
-      ctx.fillStyle = '#1E293B';
-      ctx.fillRect(qrX + 20, qrY + 20, 70, 70);
-      ctx.clearRect(qrX + 34, qrY + 34, 42, 42);
-      ctx.fillRect(qrX + 44, qrY + 44, 22, 22);
-
-      ctx.fillRect(qrX + qrS - 90, qrY + 20, 70, 70);
-      ctx.clearRect(qrX + qrS - 76, qrY + 34, 42, 42);
-      ctx.fillRect(qrX + qrS - 66, qrY + 44, 22, 22);
-
-      ctx.fillRect(qrX + 20, qrY + qrS - 90, 70, 70);
-      ctx.clearRect(qrX + 34, qrY + qrS - 76, 42, 42);
-      ctx.fillRect(qrX + 44, qrY + qrS - 66, 22, 22);
-
-      for (let r = 0; r < 6; r++) {
-        for (let c = 0; c < 6; c++) {
-          if ((r + c * 3) % 2 === 0) {
-            ctx.fillRect(qrX + 110 + c * 20, qrY + 110 + r * 20, 14, 14);
-          }
-        }
-      }
-
-      ctx.fillStyle = '#78350F';
-      ctx.font = 'bold 30px sans-serif';
-      ctx.fillText('* 채널 물류센터 규정 준수 라벨 *', 380, 700);
+      // 고대비 배지 라인
+      ctx.fillStyle = '#FDBA74';
+      ctx.fillRect(64, 266, W - 128, 54);
+      ctx.fillStyle = '#7C2D12';
+      ctx.font = 'bold 28px sans-serif';
+      ctx.fillText('SHORT SIDE', W / 2, 293);
 
       const tex = new THREE.CanvasTexture(canvas);
       tex.colorSpace = THREE.SRGBColorSpace;
@@ -515,82 +494,43 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
     }
   };
 
-  const createPalletLabelTexture = (info) => {
+  const createPalletLabelTexture = () => {
     try {
+      const { palletWidth: W, palletHeight: H, borderColor, headerBg } = LABEL_STYLE;
       const canvas = document.createElement('canvas');
-      canvas.width = 512;
-      canvas.height = 720;
+      canvas.width = W;
+      canvas.height = H;
       const ctx = canvas.getContext('2d');
 
       ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(0, 0, 512, 720);
+      ctx.fillRect(0, 0, W, H);
 
-      ctx.strokeStyle = '#000000';
-      ctx.lineWidth = 8;
-      ctx.strokeRect(8, 8, 496, 704);
+      ctx.strokeStyle = borderColor;
+      ctx.lineWidth = 12;
+      ctx.strokeRect(10, 10, W - 20, H - 20);
 
-      ctx.fillStyle = '#000000';
-      ctx.fillRect(8, 8, 496, 68);
+      ctx.fillStyle = headerBg;
+      ctx.fillRect(10, 10, W - 20, 92);
       ctx.fillStyle = '#FFFFFF';
-      ctx.font = 'bold 24px sans-serif';
+      ctx.font = 'bold 42px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('[ PALLET SHIPPING TAG / 팔레트 현품표 ]', 256, 42);
+      ctx.fillText('팔레트 현품표', W / 2, 56);
 
-      ctx.textAlign = 'left';
-      const rows = [
-        { k: '품목코드', v: info?.itemCode || 'PRD-STANDARD' },
-        { k: '국문 제품명', v: info?.productName || '화장품 완제품' },
-        { k: '박스 적재량', v: info?.palletBoxQty ? `${info.palletBoxQty} Box` : '40 Box' },
-        { k: '총 낱개수량', v: info?.palletTotalQty ? `${info.palletTotalQty} EA` : '1,200 EA' },
-        { k: '제조원', v: info?.manufacturerName || '(주)한국콜마' },
-        { k: 'LOT / EXP', v: info?.lotFormat || 'LOT20261108 / EXP 2029.11.07' }
-      ];
+      ctx.fillStyle = '#E2E8F0';
+      ctx.fillRect(42, 130, W - 84, 34);
+      ctx.fillStyle = '#94A3B8';
+      ctx.fillRect(42, 182, (W - 84) * 0.68, 26);
 
-      ctx.strokeStyle = '#CBD5E1';
-      ctx.lineWidth = 2;
-      let curY = 76;
-      const rowH = 60;
-      rows.forEach((r) => {
-        ctx.beginPath();
-        ctx.moveTo(8, curY + rowH);
-        ctx.lineTo(504, curY + rowH);
-        ctx.stroke();
-
-        ctx.fillStyle = '#F1F5F9';
-        ctx.fillRect(10, curY + 2, 130, rowH - 4);
-        ctx.fillStyle = '#0F172A';
-        ctx.font = 'bold 18px sans-serif';
-        ctx.fillText(r.k, 20, curY + rowH / 2);
-
-        ctx.fillStyle = '#000000';
-        ctx.font = 'bold 18px sans-serif';
-        ctx.fillText(String(r.v).substring(0, 25), 155, curY + rowH / 2);
-
-        curY += rowH;
-      });
-
-      ctx.fillStyle = '#000000';
-      const bcStartX = 56;
-      const bcWidth = 400;
-      const bcY = 480;
-      const bcH = 120;
-      const barPattern = [4,2,1,5,2,3,1,3,4,1,3,2,1,5,3,2,1,3,3,4,1,3,3,1,5,2,3,1,2,5,2,1,4,5,1,3];
-      let px = bcStartX;
+      ctx.fillStyle = '#0F172A';
+      const barPattern = [4,2,1,5,2,3,1,3,4,1,3,2,1,5,3,2,1,3,3,4,1,3,3,1,5,2,3,1,2,5];
+      let px = 48;
       barPattern.forEach((w, i) => {
-        if (i % 2 === 0 && px + w * 2.6 <= bcStartX + bcWidth) {
-          ctx.fillRect(px, bcY, w * 2.6, bcH);
+        if (i % 2 === 0 && px + w * 4.0 <= W - 48) {
+          ctx.fillRect(px, 240, w * 4.0, 104);
         }
-        px += w * 2.9;
+        px += w * 4.4;
       });
-
-      ctx.font = 'bold 24px monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText(info?.barcode || '8809123456789', 256, 645);
-
-      ctx.font = '15px sans-serif';
-      ctx.fillStyle = '#475569';
-      ctx.fillText('PALLET LOGISTICS TAG - DO NOT DAMAGE', 256, 680);
 
       const tex = new THREE.CanvasTexture(canvas);
       tex.colorSpace = THREE.SRGBColorSpace;
@@ -601,6 +541,12 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
   };
 
   const makeLabelMaterial = (defaultTexture, customImageUrl) => {
+    const maxAniso = stateRef.current.renderer?.capabilities?.getMaxAnisotropy?.() || 4;
+    if (defaultTexture) {
+      defaultTexture.anisotropy = Math.min(8, maxAniso);
+      defaultTexture.colorSpace = THREE.SRGBColorSpace;
+      defaultTexture.needsUpdate = true;
+    }
     const mat = new THREE.MeshStandardMaterial({
       map: defaultTexture,
       roughness: 0.25,
@@ -699,91 +645,35 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
     return mesh;
   };
 
-  // ── Helper: 3D Puffed Air Pillow Mesh (실제 현장 사진 2와 동일한 볼록한 베개 형태) ──
-  const makeSingleAirPillow = (scene, pw, pd, ph, px, py, pz, rotY = 0) => {
-    // 16x4x16 서브디비전 박스에 버텍스 변위 적용하여 부풀어오른 입체 에어필로우 형상화
-    const geo = new THREE.BoxGeometry(pw, ph, pd, 16, 4, 16);
-    const pos = geo.attributes.position;
-
-    for (let i = 0; i < pos.count; i++) {
-      const vx = pos.getX(i);
-      const vy = pos.getY(i);
-      const vz = pos.getZ(i);
-
-      // 0 ~ 1 정규화 좌표
-      const nx = (vx / (pw / 2) + 1) / 2;
-      const nz = (vz / (pd / 2) + 1) / 2;
-
-      // 사인 곡선 기반 부풀림(Dome Curvature)
-      const dome = Math.sin(Math.max(0, Math.min(1, nx)) * Math.PI) * Math.sin(Math.max(0, Math.min(1, nz)) * Math.PI);
-      const bulgeFactor = Math.pow(dome, 0.65);
-
-      if (vy > 0) {
-        pos.setY(i, vy + bulgeFactor * (ph * 0.95));
-      } else {
-        pos.setY(i, vy - bulgeFactor * (ph * 0.20));
-      }
-    }
-    geo.computeVertexNormals();
-
-    const tex = getEcoAirPillowTexture();
-    const mat = new THREE.MeshStandardMaterial({
-      color: 0x7DD3FC, // 자연스러운 반투명 하늘색 버블 에어캡
-      map: tex || undefined,
+  // ── Helper: Single Top Sky-Blue Bubble-Wrap Sheet (POP 위를 덮는 연속 1장 상단 완충 시트) ──
+  const makeAirCapBuffer = (scene, padW, padD, padH, px, py, pz, isPopVoid = false) => {
+    const { map, bumpMap } = getSkyBlueAirCapTextures();
+    const sheetH = Math.min(Math.max(AIR_CAP_STYLE.sheetThickness, 0.009), 0.018);
+    const sheetGeo = new THREE.BoxGeometry(padW, sheetH, padD);
+    const sheetMat = new THREE.MeshStandardMaterial({
+      color: AIR_CAP_STYLE.color,
+      map: map || undefined,
+      bumpMap: bumpMap || undefined,
+      bumpScale: AIR_CAP_STYLE.bumpScale,
       transparent: true,
-      opacity: 0.44,
-      roughness: 0.14,
-      metalness: 0.08,
+      opacity: AIR_CAP_STYLE.opacity,
+      roughness: AIR_CAP_STYLE.roughness,
+      metalness: AIR_CAP_STYLE.metalness,
       depthWrite: false,
       side: THREE.DoubleSide
     });
 
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.position.set(px + pw / 2, py + ph / 2, pz + pd / 2);
-    mesh.rotation.y = rotY;
-    mesh.castShadow = false;
-    mesh.receiveShadow = true;
+    const sheetMesh = new THREE.Mesh(sheetGeo, sheetMat);
+    const topY = py + (isPopVoid ? Math.max(padH, 0.012) + AIR_CAP_STYLE.topOffset : 0.002);
+    sheetMesh.position.set(px + padW / 2, topY + sheetH / 2, pz + padD / 2);
+    sheetMesh.castShadow = false;
+    sheetMesh.receiveShadow = true;
 
-    // 얇은 비닐 실링 테두리선
-    const seamEdges = new THREE.EdgesGeometry(geo, 22);
-    mesh.add(new THREE.LineSegments(seamEdges, new THREE.LineBasicMaterial({ color: 0x38BDF8, transparent: true, opacity: 0.55 })));
+    const edgeGeo = new THREE.EdgesGeometry(sheetGeo, 20);
+    sheetMesh.add(new THREE.LineSegments(edgeGeo, new THREE.LineBasicMaterial({ color: 0x38BDF8, transparent: true, opacity: 0.45 })));
 
-    // 상단 은은한 비닐 광택 하이라이트
-    const ridgeGeo = new THREE.BoxGeometry(pw * 0.82, ph * 0.08, pd * 0.82);
-    const ridgeMat = new THREE.MeshBasicMaterial({ color: 0xE0F2FE, transparent: true, opacity: 0.25 });
-    const ridgeMesh = new THREE.Mesh(ridgeGeo, ridgeMat);
-    ridgeMesh.position.set(0, ph * 0.85, 0);
-    mesh.add(ridgeMesh);
-
-    scene.add(mesh);
-    return mesh;
-  };
-
-  // ── Helper: Realistic Air Cushion Array (단상자 cols x rows 격자와 1:1로 완벽히 일치하는 개별 에어필로우) ──
-  const makeAirCapBuffer = (scene, padW, padD, padH, px, py, pz, isPopVoid = false, cols = 1, rows = 1) => {
-    const group = new THREE.Group();
-
-    // 단상자 가로(열) 및 세로(행) 배치 규격에 맞춰 1:1로 정확히 분할
-    const nCols = Math.max(cols || 1, 1);
-    const nRows = Math.max(rows || 1, 1);
-
-    const cellW = padW / nCols;
-    const cellD = padD / nRows;
-    const pillowGap = 0.008; // 에어필로우 간 경계 분리 유격
-    const pillowW = Math.max(cellW - pillowGap, 0.012);
-    const pillowD = Math.max(cellD - pillowGap, 0.012);
-    const pillowH = Math.min(Math.max(padH * 0.48, 0.009), 0.022); // 얇고 자연스러운 버블 시트 두께
-
-    for (let r = 0; r < nRows; r++) {
-      for (let c = 0; c < nCols; c++) {
-        const cx = px + c * cellW + (cellW - pillowW) / 2;
-        const cz = pz + r * cellD + (cellD - pillowD) / 2;
-        const rot = (c + r) % 2 === 1 ? 0.01 : -0.01; // 자연스러운 미세 안착
-        makeSingleAirPillow(scene, pillowW, pillowD, pillowH, cx, py, cz, rot);
-      }
-    }
-
-    return group;
+    scene.add(sheetMesh);
+    return sheetMesh;
   };
 
   // ── Helper: Pallet Corner Posts (실제 적재 박스타워 4모서리 절대좌표 정밀 밀착 피팅 + Z-Fighting 방지) ──
@@ -793,7 +683,7 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
     const angleWidth = Math.min(0.110, Math.max(0.045, Math.min(stackWidth, stackDepth) * 0.24)); // 적재 박스에 비례한 L-flange 너비
     const angleThickness = 0.014; // 명확히 식별되는 크라프트 L-각대 두께
     const postH = totalHeight;
-    const postColor = 0xD97706; // 크라프트/종이각대 앰버 브라운
+    const postColor = CORNER_POST_STYLE.color; // 어두운 갈색 크라프트 종이각대 (#5C3A21)
     const eps = 0.004; // 4mm 외벽 돌출 오프셋 (박스 내부 파묻힘 및 Z-fighting 방지)
 
     const W = angleWidth;
@@ -801,16 +691,16 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
 
     const pMat = new THREE.MeshStandardMaterial({
       color: postColor,
-      roughness: 0.45,
-      metalness: 0.05,
+      roughness: 0.55,
+      metalness: 0.04,
       polygonOffset: true,
       polygonOffsetFactor: -2.0,
       polygonOffsetUnits: -4.0
     });
 
     const capMat = new THREE.MeshStandardMaterial({
-      color: 0xEA580C, // Safety Orange
-      roughness: 0.3,
+      color: CORNER_POST_STYLE.capColor,
+      roughness: 0.45,
       polygonOffset: true,
       polygonOffsetFactor: -3.0,
       polygonOffsetUnits: -5.0
@@ -855,14 +745,14 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
       const geoX = new THREE.BoxGeometry(c.fx.w, c.fx.h, c.fx.d);
       const meshX = new THREE.Mesh(geoX, pMat);
       meshX.position.set(c.fx.x, c.fx.y, c.fx.z);
-      meshX.add(new THREE.LineSegments(new THREE.EdgesGeometry(geoX), new THREE.LineBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.95 })));
+      meshX.add(new THREE.LineSegments(new THREE.EdgesGeometry(geoX), new THREE.LineBasicMaterial({ color: CORNER_POST_STYLE.edgeColor, transparent: true, opacity: 0.95 })));
       scene.add(meshX);
 
       // Flange Z
       const geoZ = new THREE.BoxGeometry(c.fz.w, c.fz.h, c.fz.d);
       const meshZ = new THREE.Mesh(geoZ, pMat);
       meshZ.position.set(c.fz.x, c.fz.y, c.fz.z);
-      meshZ.add(new THREE.LineSegments(new THREE.EdgesGeometry(geoZ), new THREE.LineBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.95 })));
+      meshZ.add(new THREE.LineSegments(new THREE.EdgesGeometry(geoZ), new THREE.LineBasicMaterial({ color: CORNER_POST_STYLE.edgeColor, transparent: true, opacity: 0.95 })));
       scene.add(meshZ);
 
       // Top Safety Cap
@@ -1424,72 +1314,69 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
 
           const isZShort = bw < bd;
           const isXShort = bd <= bw;
+          const bothShort = localShowShippingLabel && outboxMat && localShowChannelSticker && stickerMat;
+          const zLblW = bothShort ? bw * 0.28 : bw * 0.36;
+          const zStkW = bothShort ? bw * 0.26 : bw * 0.34;
+          const xLblW = bothShort ? bd * 0.28 : bd * 0.36;
+          const xStkW = bothShort ? bd * 0.26 : bd * 0.34;
 
-          // 1. Front (+Z face)
+          // 1. Front (+Z face) — 각대 폭 안쪽 단측면 중앙 배치
           if (Math.abs((bz + bd) - boundMaxZ) < 0.02) {
-            // 단측면(짧은 면)인 경우에만 현품표 & 채널스티커 부착
             if (isZShort && localShowShippingLabel && outboxMat) {
-              const lMesh = new THREE.Mesh(new THREE.PlaneGeometry(lblW, lblH), outboxMat);
-              lMesh.position.set(bx + bw * 0.26, layerY + obh * 0.68, bz + bd + 0.003);
+              const lMesh = new THREE.Mesh(new THREE.PlaneGeometry(zLblW, lblH), outboxMat);
+              lMesh.position.set(bx + bw * (bothShort ? 0.35 : 0.50), layerY + obh * 0.62, bz + bd + 0.003);
               s.scene.add(lMesh);
             }
             if (isZShort && localShowChannelSticker && stickerMat) {
-              const sMesh = new THREE.Mesh(new THREE.PlaneGeometry(stkW, stkH), stickerMat);
-              sMesh.position.set(bx + bw * 0.74, layerY + obh * 0.68, bz + bd + 0.0035);
+              const sMesh = new THREE.Mesh(new THREE.PlaneGeometry(zStkW, stkH), stickerMat);
+              sMesh.position.set(bx + bw * (bothShort ? 0.65 : 0.50), layerY + obh * 0.62, bz + bd + 0.0035);
               s.scene.add(sMesh);
             }
           }
 
-          // 2. Right (+X face)
+          // 2. Right (+X face) — 각대 폭 안쪽 단측면 중앙 배치
           if (Math.abs((bx + bw) - boundMaxX) < 0.02) {
-            const sideLblW = bd * 0.38;
-            const sideStkW = bd * 0.32;
-            // 단측면(짧은 면)인 경우에만 현품표 & 채널스티커 부착
             if (isXShort && localShowShippingLabel && outboxMat) {
-              const lMesh = new THREE.Mesh(new THREE.PlaneGeometry(sideLblW, lblH), outboxMat);
-              lMesh.position.set(bx + bw + 0.003, layerY + obh * 0.68, bz + bd * 0.74);
+              const lMesh = new THREE.Mesh(new THREE.PlaneGeometry(xLblW, lblH), outboxMat);
+              lMesh.position.set(bx + bw + 0.003, layerY + obh * 0.62, bz + bd * (bothShort ? 0.65 : 0.50));
               lMesh.rotation.set(0, Math.PI / 2, 0);
               s.scene.add(lMesh);
             }
             if (isXShort && localShowChannelSticker && stickerMat) {
-              const sMesh = new THREE.Mesh(new THREE.PlaneGeometry(sideStkW, stkH), stickerMat);
-              sMesh.position.set(bx + bw + 0.0035, layerY + obh * 0.68, bz + bd * 0.26);
+              const sMesh = new THREE.Mesh(new THREE.PlaneGeometry(xStkW, stkH), stickerMat);
+              sMesh.position.set(bx + bw + 0.0035, layerY + obh * 0.62, bz + bd * (bothShort ? 0.35 : 0.50));
               sMesh.rotation.set(0, Math.PI / 2, 0);
               s.scene.add(sMesh);
             }
           }
 
-          // 3. Left (-X face)
+          // 3. Left (-X face) — 각대 폭 안쪽 단측면 중앙 배치
           if (Math.abs(bx - boundMinX) < 0.02) {
-            const sideLblW = bd * 0.38;
-            const sideStkW = bd * 0.32;
-            // 단측면(짧은 면)인 경우에만 현품표 & 채널스티커 부착
             if (isXShort && localShowShippingLabel && outboxMat) {
-              const lMesh = new THREE.Mesh(new THREE.PlaneGeometry(sideLblW, lblH), outboxMat);
-              lMesh.position.set(bx - 0.003, layerY + obh * 0.68, bz + bd * 0.26);
+              const lMesh = new THREE.Mesh(new THREE.PlaneGeometry(xLblW, lblH), outboxMat);
+              lMesh.position.set(bx - 0.003, layerY + obh * 0.62, bz + bd * (bothShort ? 0.35 : 0.50));
               lMesh.rotation.set(0, -Math.PI / 2, 0);
               s.scene.add(lMesh);
             }
             if (isXShort && localShowChannelSticker && stickerMat) {
-              const sMesh = new THREE.Mesh(new THREE.PlaneGeometry(sideStkW, stkH), stickerMat);
-              sMesh.position.set(bx - 0.0035, layerY + obh * 0.68, bz + bd * 0.74);
+              const sMesh = new THREE.Mesh(new THREE.PlaneGeometry(xStkW, stkH), stickerMat);
+              sMesh.position.set(bx - 0.0035, layerY + obh * 0.62, bz + bd * (bothShort ? 0.65 : 0.50));
               sMesh.rotation.set(0, -Math.PI / 2, 0);
               s.scene.add(sMesh);
             }
           }
 
-          // 4. Back (-Z face)
+          // 4. Back (-Z face) — 각대 폭 안쪽 단측면 중앙 배치
           if (Math.abs(bz - boundMinZ) < 0.02) {
-            // -Z 면 바라볼 때: 단측면(짧은 면)인 경우에만 현품표 & 채널스티커 부착
             if (isZShort && localShowShippingLabel && outboxMat) {
-              const lMesh = new THREE.Mesh(new THREE.PlaneGeometry(lblW, lblH), outboxMat);
-              lMesh.position.set(bx + bw * 0.74, layerY + obh * 0.68, bz - 0.003);
+              const lMesh = new THREE.Mesh(new THREE.PlaneGeometry(zLblW, lblH), outboxMat);
+              lMesh.position.set(bx + bw * (bothShort ? 0.65 : 0.50), layerY + obh * 0.62, bz - 0.003);
               lMesh.rotation.set(0, Math.PI, 0);
               s.scene.add(lMesh);
             }
             if (isZShort && localShowChannelSticker && stickerMat) {
-              const sMesh = new THREE.Mesh(new THREE.PlaneGeometry(stkW, stkH), stickerMat);
-              sMesh.position.set(bx + bw * 0.26, layerY + obh * 0.68, bz - 0.0035);
+              const sMesh = new THREE.Mesh(new THREE.PlaneGeometry(zStkW, stkH), stickerMat);
+              sMesh.position.set(bx + bw * (bothShort ? 0.35 : 0.50), layerY + obh * 0.62, bz - 0.0035);
               sMesh.rotation.set(0, Math.PI, 0);
               s.scene.add(sMesh);
             }
@@ -1515,7 +1402,7 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
         const edgesGeo = new THREE.EdgesGeometry(padGeo);
         const edgesMat = new THREE.LineBasicMaterial({ color: 0x8a6036, linewidth: 1.5 });
 
-        // 1. 하단 보호 패드 (팔레트 목재 상판과 1단 박스 사이)
+        // 1. 하단 보호 패드 (팔레트 목재 상판과 1단 박스 사이 — 최상단 덮개 패드는 박스 경계선 시인성을 위해 제거)
         const bottomPad = new THREE.Mesh(padGeo, padMat);
         bottomPad.position.set(centerX, baseY - padThickness / 2 - 0.001, centerZ);
         bottomPad.castShadow = true;
@@ -1523,15 +1410,6 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
         const bottomLines = new THREE.LineSegments(edgesGeo, edgesMat);
         bottomPad.add(bottomLines);
         scene.add(bottomPad);
-
-        // 2. 상단 보호 탑패드 (최상단 박스 적재면 위)
-        const topPad = new THREE.Mesh(padGeo, padMat);
-        topPad.position.set(centerX, baseY + totalHeight + padThickness / 2 + 0.001, centerZ);
-        topPad.castShadow = true;
-        topPad.receiveShadow = true;
-        const topLines = new THREE.LineSegments(edgesGeo, edgesMat);
-        topPad.add(topLines);
-        scene.add(topPad);
       };
 
       // 팔레트 적재 완성품 스트레치 필름 랩핑 렌더링 함수 (반투명 포장 비닐 + 텐션 밴드 레이어 라인)
@@ -2229,6 +2107,10 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
       if (airPillowTextureRef.current) {
         airPillowTextureRef.current.dispose();
         airPillowTextureRef.current = null;
+      }
+      if (airCapBumpTextureRef.current) {
+        airCapBumpTextureRef.current.dispose();
+        airCapBumpTextureRef.current = null;
       }
       if (stateRef.current.scene) {
         while (stateRef.current.scene.children.length > 0) {

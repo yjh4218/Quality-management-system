@@ -923,6 +923,7 @@ public class ProductionAuditService {
             stickerStd = "채널 스티커 단측면 부착 필수 (" + channel.getName() + ")";
         }
         putIfPresent(outbox, "channelStickerStandard", stickerStd);
+        putIfPresent(outbox, "channelStickerImageUrl", spec != null ? spec.getChannelStickerImageUrl() : null);
         putIfPresent(outbox, "barcodeStickerStandard", spec != null ? spec.getOutboxBarcodeStickerStandard() : null);
         if (channel != null) {
             putIfPresent(outbox, "outboxLabelMarkingRule", isSet ? channel.getSetOutboxLabelMarkingRule() : channel.getOutboxLabelMarkingRule());

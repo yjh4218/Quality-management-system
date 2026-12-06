@@ -602,6 +602,16 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
                         </div>
                     ))}
                 </div>
+                {field === 'outboxImages' && g.outbox?.channelStickerImageUrl && (
+                    <div style={{ marginTop: '8px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <span style={{ fontSize: '11px', fontWeight: '700', color: '#1d4ed8' }}>스티커 예시 이미지:</span>
+                        <img
+                            src={getFileUrl(g.outbox.channelStickerImageUrl)}
+                            alt="채널 스티커 예시"
+                            style={{ maxHeight: '56px', borderRadius: '4px', border: '1px solid #93c5fd', background: '#fff' }}
+                        />
+                    </div>
+                )}
                 {field === 'outboxImages' && g.specialNotes && (
                     <div style={{ marginTop: '6px', paddingTop: '6px', borderTop: '1px dashed #93c5fd', fontSize: '11px', color: '#1e40af' }}>
                         <strong>채널 특이사항:</strong> {g.specialNotes}
