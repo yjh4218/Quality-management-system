@@ -3962,6 +3962,18 @@ body:has(.modal-overlay) .floating-feedback-trigger {
   display: none !important;
 }
 
+.coa-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 768px) {
+  .coa-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .qms-page-root {
   padding: 8px 12px !important;
   gap: 6px !important;

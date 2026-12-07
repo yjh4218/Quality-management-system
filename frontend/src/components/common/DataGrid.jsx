@@ -76,17 +76,39 @@ const DataGrid = React.forwardRef(({
         }
     }, [rowData, pageSize, gridRef]);
 
+    const pageBtnStyle = (disabled) => ({
+        padding: '6px 10px',
+        borderRadius: '8px',
+        border: '1px solid #e2e8f0',
+        color: '#475569',
+        backgroundColor: '#ffffff',
+        cursor: disabled ? 'not-allowed' : 'pointer',
+        opacity: disabled ? 0.4 : 1,
+        fontSize: '12px'
+    });
+
     return (
-        <div className={`flex flex-col w-full space-y-3 ${className}`}>
-            {/* 상단 툴바: 좌측 전체 건수 (엑셀 중복 버튼 제거하고 건수만 표시) */}
-            <div className="flex items-center justify-between px-1">
-                <span className="text-sm font-semibold text-gray-700">
-                    전체 <span className="text-blue-600 font-bold">{rowData.length}</span>건
+        <div className={className} style={{ display: 'flex', flexDirection: 'column', width: '100%', gap: '12px' }}>
+            {/* 상단 툴바: 좌측 전체 건수 */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 4px' }}>
+                <span style={{ fontSize: '13.5px', fontWeight: 600, color: '#374151' }}>
+                    전체 <span style={{ color: '#2563eb', fontWeight: 700 }}>{rowData.length}</span>건
                 </span>
             </div>
 
-            {/* 그리드 컨테이너 (둥근 모서리 및 subtle border) */}
-            <div className="ag-theme-alpine w-full overflow-hidden rounded-xl border border-gray-200 shadow-sm bg-white" style={{ height: '450px' }}>
+            {/* 그리드 컨테이너 */}
+            <div
+                className="ag-theme-alpine"
+                style={{
+                    width: '100%',
+                    overflow: 'hidden',
+                    borderRadius: '12px',
+                    border: '1px solid #e5e7eb',
+                    boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
+                    backgroundColor: '#ffffff',
+                    height: '450px'
+                }}
+            >
                 <AgGridReact
                     ref={gridRef}
                     theme="legacy"
@@ -126,20 +148,27 @@ const DataGrid = React.forwardRef(({
                         floatingFilter: false,
                         flex: 1
                     }}
-                    rowClass="cursor-pointer hover:bg-blue-50/50 transition-colors duration-150"
                     {...props}
                 />
             </div>
 
             {/* 하단 페이지네이션 바 */}
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2 border-t border-gray-100 px-1">
-                {/* 페이지 사이즈 선택기 */}
-                <div className="flex items-center gap-2">
-                    <span className="text-xs text-gray-500">페이지 표시 개수:</span>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px', padding: '8px 4px 0', borderTop: '1px solid #f3f4f6' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span style={{ fontSize: '12px', color: '#6b7280' }}>페이지 표시 개수:</span>
                     <select
                         value={pageSize}
                         onChange={handlePageSizeChange}
-                        className="px-2 py-1.5 rounded-lg border border-gray-300 text-xs bg-white text-gray-700 cursor-pointer outline-none hover:border-gray-400 focus:border-blue-500"
+                        style={{
+                            padding: '5px 8px',
+                            borderRadius: '8px',
+                            border: '1px solid #d1d5db',
+                            fontSize: '12px',
+                            backgroundColor: '#ffffff',
+                            color: '#374151',
+                            cursor: 'pointer',
+                            outline: 'none'
+                        }}
                     >
                         <option value={10}>10개씩 보기</option>
                         <option value={20}>20개씩 보기</option>
@@ -148,48 +177,51 @@ const DataGrid = React.forwardRef(({
                     </select>
                 </div>
 
-                {/* 중앙 페이지 조작 컨트롤 */}
-                <div className="flex items-center gap-1">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                     <button
+                        type="button"
                         disabled={currentPage === 0}
                         onClick={() => gridRef.current?.api?.paginationGoToFirstPage()}
-                        className="p-1.5 rounded-lg border border-gray-200 text-gray-600 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:hover:bg-white cursor-pointer"
+                        style={pageBtnStyle(currentPage === 0)}
                         title="첫 페이지"
                     >
                         ⏮️
                     </button>
                     <button
+                        type="button"
                         disabled={currentPage === 0}
                         onClick={() => gridRef.current?.api?.paginationGoToPreviousPage()}
-                        className="p-1.5 rounded-lg border border-gray-200 text-gray-600 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:hover:bg-white cursor-pointer"
+                        style={pageBtnStyle(currentPage === 0)}
                         title="이전 페이지"
                     >
                         ◀️
                     </button>
 
-                    <span className="px-4 text-xs font-semibold text-gray-700">
+                    <span style={{ padding: '0 14px', fontSize: '12px', fontWeight: 600, color: '#374151' }}>
                         {totalPages > 0 ? currentPage + 1 : 0} / {totalPages} 페이지
                     </span>
 
                     <button
+                        type="button"
                         disabled={currentPage >= totalPages - 1}
                         onClick={() => gridRef.current?.api?.paginationGoToNextPage()}
-                        className="p-1.5 rounded-lg border border-gray-200 text-gray-600 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:hover:bg-white cursor-pointer"
+                        style={pageBtnStyle(currentPage >= totalPages - 1)}
                         title="다음 페이지"
                     >
                         ▶️
                     </button>
                     <button
+                        type="button"
                         disabled={currentPage >= totalPages - 1}
                         onClick={() => gridRef.current?.api?.paginationGoToLastPage()}
-                        className="p-1.5 rounded-lg border border-gray-200 text-gray-600 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:hover:bg-white cursor-pointer"
+                        style={pageBtnStyle(currentPage >= totalPages - 1)}
                         title="마지막 페이지"
                     >
                         ⏭️
                     </button>
                 </div>
 
-                <div className="hidden sm:block text-xs text-gray-500 font-medium">
+                <div style={{ fontSize: '12px', color: '#6b7280', fontWeight: 500 }}>
                     (검색결과: 총 {rowData.length}건)
                 </div>
             </div>

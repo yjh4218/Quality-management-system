@@ -4,6 +4,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsive
 import './DashboardPage.css';
 import { usePermissions } from './usePermissions';
 import EmptyState from './components/EmptyState';
+import CommonLoadingView from './components/common/CommonLoadingView';
 
 const SafeResponsiveContainer = ({ children, height = 220, minHeight = 150 }) => {
     const containerRef = useRef(null);
@@ -52,6 +53,7 @@ const DashboardPage = ({ user, onNavigate }) => {
     const [stats, setStats] = useState(null);
     const [announcements, setAnnouncements] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [isProcessing, setIsProcessing] = useState(false);
     const [error, setError] = useState(null);
 
     const hasFetched = useRef(false);
@@ -60,8 +62,10 @@ const DashboardPage = ({ user, onNavigate }) => {
         hasFetched.current = true;
 
         const fetchDashboardData = async () => {
+            let rafId = null;
             try {
                 setLoading(true);
+                setIsProcessing(true);
                 const [result, annList, statsResult] = await Promise.all([
                     getDashboard(),
                     getActiveAnnouncements(),
@@ -74,13 +78,28 @@ const DashboardPage = ({ user, onNavigate }) => {
                 setError("데이터를 불러오는 중 오류가 발생했습니다.");
             } finally {
                 setLoading(false);
+                rafId = window.requestAnimationFrame(() => {
+                    setIsProcessing(false);
+                });
             }
+            return () => {
+                if (rafId) window.cancelAnimationFrame(rafId);
+            };
         };
 
         fetchDashboardData();
     }, []);
 
-    if (loading) return <div className="dashboard-loading">데이터를 분석 중입니다...</div>;
+    if (loading || isProcessing) {
+        return (
+            <div style={{ position: 'relative', width: '100%', height: '100%', minHeight: '460px' }}>
+                <CommonLoadingView
+                    variant="page"
+                    message={loading ? '서버에서 대시보드 데이터를 불러오는 중입니다...' : '차트 및 KPI 지표를 정리하는 중입니다...'}
+                />
+            </div>
+        );
+    }
     if (error) return <div className="dashboard-error">{error}</div>;
     if (!data) return null;
 

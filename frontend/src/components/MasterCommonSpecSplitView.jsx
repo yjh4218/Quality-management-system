@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import CommonLoadingView from './common/CommonLoadingView';
 import { toast } from 'react-toastify';
 import { getMasterCommonSpecs, syncMasterCommonSpecs } from '../api';
 import { usePermissions } from '../usePermissions';
@@ -168,7 +169,7 @@ const MasterCommonSpecSplitView = ({ user }) => {
 
                 <div style={{ overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px', paddingRight: '2px' }}>
                     {loading && groups.length === 0 ? (
-                        <div style={{ textAlign: 'center', padding: '24px', color: '#94a3b8', fontSize: '13px' }}>불러오는 중...</div>
+                        <CommonLoadingView variant="inline" message="마스터 그룹을 불러오는 중입니다..." minHeight="160px" />
                     ) : filteredGroups.length === 0 ? (
                         <div style={{ textAlign: 'center', padding: '24px', color: '#94a3b8', fontSize: '13px' }}>조회된 마스터 그룹이 없습니다.</div>
                     ) : filteredGroups.map((g) => {

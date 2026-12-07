@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import CommonLoadingView from './components/common/CommonLoadingView';
 import api from './api';
 import AnalyticsDashboardShell from './components/dashboard/AnalyticsDashboardShell';
 import SummaryCardRow from './components/dashboard/SummaryCardRow';
@@ -618,8 +619,8 @@ export default function DocumentRequestManagementPage({ user, onNavigateToConfig
 
             {/* AG Grid 1행 컴팩트 마스터 요약 테이블 뷰 */}
             {loading ? (
-                <div style={{ padding: '60px', textAlign: 'center', color: '#64748b' }}>
-                    ⌛ 서류 요구사항 및 마스터 데이터를 로딩 중입니다...
+                <div style={{ position: 'relative', minHeight: '360px', backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+                    <CommonLoadingView variant="page" message="서류 요구사항 및 마스터 데이터를 불러오는 중입니다..." />
                 </div>
             ) : gridRows.length === 0 ? (
                 <div style={{ backgroundColor: '#fff', borderRadius: '16px', border: '1px solid #e2e8f0', padding: '40px', textAlign: 'center' }}>

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import CommonLoadingView from './components/common/CommonLoadingView';
 import { getCoaRequestHistory, sendCoaReminders } from './api';
 
 const PAGE_SIZE = 20;
@@ -131,39 +132,41 @@ const CoaRequestHistoryPage = ({ currentUser }) => {
     const pagedLogs = logs.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
     return (
-        <div style={{ padding: '20px 24px', maxWidth: '1600px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            {/* 상단 헤더 카드 */}
+        <div style={{ padding: '10px 14px', width: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            {/* 상단 화이트 슬림 헤더 카드 */}
             <div style={{
-                background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #1e1b4b 100%)',
-                borderRadius: '14px',
-                padding: '20px 24px',
-                color: '#ffffff',
+                background: '#ffffff',
+                borderRadius: '10px',
+                border: '1px solid #e2e8f0',
+                padding: '10px 16px',
+                color: '#0f172a',
                 display: 'flex',
                 flexWrap: 'wrap',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                gap: '16px',
-                boxShadow: '0 4px 14px rgba(15, 23, 42, 0.14)'
+                gap: '12px',
+                boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)'
             }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                     <div style={{
-                        width: '44px',
-                        height: '44px',
-                        borderRadius: '12px',
-                        background: 'rgba(99, 102, 241, 0.22)',
-                        border: '1px solid rgba(165, 180, 252, 0.35)',
+                        width: '34px',
+                        height: '34px',
+                        borderRadius: '8px',
+                        background: '#eef2ff',
+                        border: '1px solid #c7d2fe',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        fontSize: '22px'
+                        fontSize: '18px',
+                        flexShrink: 0
                     }}>
                         📜
                     </div>
                     <div>
-                        <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 800, letterSpacing: '-0.02em' }}>
+                        <h2 style={{ margin: 0, fontSize: '17px', fontWeight: 800, color: '#0f172a', letterSpacing: '-0.02em' }}>
                             성적서 요청 이력
                         </h2>
-                        <p style={{ margin: '4px 0 0 0', fontSize: '12.5px', color: '#cbd5e1' }}>
+                        <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: '#64748b' }}>
                             제조사 성적서(COA) 요청 발송 내역, 회신 리드타임 추적 및 미회신 건 독촉 메일 발송
                         </p>
                     </div>
@@ -175,20 +178,21 @@ const CoaRequestHistoryPage = ({ currentUser }) => {
                         onClick={handleSendReminders}
                         disabled={reminding || selectedIds.length === 0}
                         style={{
-                            padding: '9px 16px',
-                            borderRadius: '10px',
-                            border: 'none',
-                            fontSize: '13px',
+                            padding: '8px 14px',
+                            borderRadius: '8px',
+                            border: selectedIds.length > 0 && !reminding ? 'none' : '1px solid #e2e8f0',
+                            fontSize: '12.5px',
                             fontWeight: 700,
                             cursor: selectedIds.length > 0 && !reminding ? 'pointer' : 'not-allowed',
                             background: selectedIds.length > 0 && !reminding
                                 ? 'linear-gradient(135deg, #dc2626 0%, #d97706 100%)'
-                                : 'rgba(255, 255, 255, 0.12)',
+                                : '#f1f5f9',
                             color: selectedIds.length > 0 && !reminding ? '#ffffff' : '#94a3b8',
                             display: 'flex',
                             alignItems: 'center',
                             gap: '6px',
-                            boxShadow: selectedIds.length > 0 ? '0 2px 8px rgba(220, 38, 38, 0.35)' : 'none'
+                            whiteSpace: 'nowrap',
+                            boxShadow: selectedIds.length > 0 ? '0 2px 6px rgba(220, 38, 38, 0.25)' : 'none'
                         }}
                     >
                         <span>📩</span>
@@ -197,8 +201,8 @@ const CoaRequestHistoryPage = ({ currentUser }) => {
                 )}
             </div>
 
-            {/* KPI 요약 카드 4개 */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px' }}>
+            {/* KPI 요약 카드 4개 (데스크톱 1줄 4열, 모바일 2x2) */}
+            <div className="coa-kpi-grid">
                 <div style={{ background: '#ffffff', padding: '16px 18px', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
                     <div>
                         <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748b' }}>총 요청 건수</div>
@@ -280,15 +284,15 @@ const CoaRequestHistoryPage = ({ currentUser }) => {
             {/* 통합 검색 필터 바 */}
             <div style={{
                 background: '#ffffff',
-                borderRadius: '12px',
+                borderRadius: '10px',
                 border: '1px solid #e2e8f0',
-                padding: '14px 18px',
+                padding: '8px 14px',
                 display: 'flex',
                 flexWrap: 'wrap',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                gap: '12px',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.04)'
+                gap: '10px',
+                boxShadow: '0 1px 2px rgba(0,0,0,0.03)'
             }}>
                 <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px' }}>
                     {!isManufacturer && (
@@ -387,15 +391,9 @@ const CoaRequestHistoryPage = ({ currentUser }) => {
                 overflow: 'hidden',
                 boxShadow: '0 1px 4px rgba(0,0,0,0.04)'
             }}>
-                <div style={{ overflowX: 'auto', flex: 1, minHeight: '520px', overflowY: 'auto' }}>
+                <div style={{ overflowX: 'auto', flex: 1, minHeight: '500px', overflowY: 'auto' }}>
                     {loading ? (
-                        <div style={{ padding: '64px 20px', textAlign: 'center', color: '#64748b', fontSize: '13px' }}>
-                            ⏳ 성적서 요청 이력을 불러오는 중입니다...
-                        </div>
-                    ) : logs.length === 0 ? (
-                        <div style={{ padding: '64px 20px', textAlign: 'center', color: '#94a3b8', fontSize: '13.5px' }}>
-                            📭 조회된 성적서 요청 이력이 없습니다.
-                        </div>
+                        <CommonLoadingView variant="inline" message="성적서 요청 이력을 불러오는 중입니다..." minHeight="320px" />
                     ) : (
                         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12.5px', textAlign: 'left' }}>
                             <thead style={{ background: '#f8fafc', position: 'sticky', top: 0, zIndex: 1, borderBottom: '2px solid #e2e8f0' }}>
@@ -423,7 +421,13 @@ const CoaRequestHistoryPage = ({ currentUser }) => {
                                 </tr>
                             </thead>
                             <tbody>
-                                {pagedLogs.map((logItem) => {
+                                {pagedLogs.length === 0 ? (
+                                    <tr>
+                                        <td colSpan={isManufacturer ? 10 : 11} style={{ padding: '72px 20px', textAlign: 'center', color: '#94a3b8', fontSize: '13.5px' }}>
+                                            📭 조회된 성적서 요청 이력이 없습니다.
+                                        </td>
+                                    </tr>
+                                ) : pagedLogs.map((logItem) => {
                                     const isPending = logItem.status !== 'FULFILLED';
                                     const isSelected = selectedIds.includes(logItem.id);
                                     return (

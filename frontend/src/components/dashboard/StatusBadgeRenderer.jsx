@@ -78,9 +78,20 @@ const StatusBadgeRenderer = (props) => {
     };
 
     return (
-        <span 
-            className="inline-flex items-center justify-center px-2.5 py-1 rounded-full text-xs font-bold tracking-wide shadow-sm"
-            style={style}
+        <span
+            style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: '4px 10px',
+                borderRadius: '999px',
+                fontSize: '12px',
+                fontWeight: 700,
+                letterSpacing: '0.025em',
+                boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+                whiteSpace: 'nowrap',
+                ...style
+            }}
         >
             {valueStr}
         </span>

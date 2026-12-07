@@ -176,7 +176,7 @@ export default function DocumentTypeConfigPage({ user, onBack }) {
                                 ) : (
                                     customTypes.map(type => (
                                         <tr key={type.id} className={!type.isActive ? 'disabled-row' : ''}>
-                                            <td className="font-bold">{type.name}</td>
+                                            <td style={{ fontWeight: 700 }}>{type.name}</td>
                                             <td>{type.scope === 'PRODUCT' ? "📦 품목" : "🏭 제조사"}</td>
                                             <td>
                                                 {type.recurrenceType === 'ONE_TIME' 

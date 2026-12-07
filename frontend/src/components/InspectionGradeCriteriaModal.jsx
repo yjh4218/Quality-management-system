@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import CommonLoadingView from './common/CommonLoadingView';
 import { createPortal } from 'react-dom';
 import { toast } from 'react-toastify';
 import { getInspectionGradeCriteria, updateInspectionGradeCriteria } from '../api';
@@ -136,9 +137,7 @@ const InspectionGradeCriteriaModal = ({ isOpen, onClose, onSaved }) => {
                 <form onSubmit={handleSave}>
                     <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: '14px', maxHeight: '70vh', overflowY: 'auto' }}>
                         {loading ? (
-                            <div style={{ padding: '30px', textAlign: 'center', color: '#64748b', fontSize: '13px' }}>
-                                현재 기준을 불러오는 중입니다...
-                            </div>
+                            <CommonLoadingView variant="inline" message="현재 검사 기준을 불러오는 중입니다..." minHeight="180px" />
                         ) : (
                             <>
                                 <div style={{ padding: '12px 14px', borderRadius: '10px', border: '1px solid #e2e8f0', backgroundColor: '#f8fafc' }}>

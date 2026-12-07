@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import CommonLoadingView from './components/common/CommonLoadingView';
 import { getAuditTemplates, saveAuditTemplate } from './api';
 import { toast } from 'react-toastify';
 
@@ -144,7 +145,13 @@ const ManufacturerAuditItemPage = () => {
         setSelectedTemplate(updated);
     };
 
-    if (isLoading && templates.length === 0) return <div className="p-4">로딩 중...</div>;
+    if (isLoading && templates.length === 0) {
+        return (
+            <div style={{ position: 'relative', width: '100%', height: '100%', minHeight: '360px' }}>
+                <CommonLoadingView variant="page" message="생산감리 항목 템플릿을 불러오는 중입니다..." />
+            </div>
+        );
+    }
 
     return (
         <div className="page-container-inner" style={{ padding: '20px', height: '100%', overflowY: 'auto' }}>

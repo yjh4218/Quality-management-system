@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import CommonLoadingView from './components/common/CommonLoadingView';
 import {
     fetchApprovalDocumentDetail,
     approveApprovalDocument,
@@ -179,7 +180,7 @@ const ApprovalDetailDrawer = ({ documentId, onClose, onActionCompleted, showAler
             {/* Body */}
             <div style={{ flex: 1, overflowY: 'auto', padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
                 {loading ? (
-                    <div style={{ textAlign: 'center', padding: '40px 0', color: '#94a3b8' }}>불러오는 중...</div>
+                    <CommonLoadingView variant="inline" message="결재 상세 정보를 불러오는 중입니다..." minHeight="220px" />
                 ) : detail && (
                     <>
                         {/* 결재선 타임라인 */}

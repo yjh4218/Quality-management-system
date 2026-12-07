@@ -102,8 +102,8 @@ const DynamicGrid = ({
             className="ag-theme-alpine" 
             style={{ 
                 width: '100%', 
-                height: 'calc(100vh - 350px)', 
-                minHeight: '480px',
+                height: 'calc(100vh - 170px)', 
+                minHeight: '580px',
                 borderRadius: '12px', 
                 overflow: 'hidden', 
                 boxShadow: '0 2px 8px rgba(15, 23, 42, 0.05)',

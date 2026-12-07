@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
 import { getCoaRequestHistory, sendCoaReminders } from '../api';
+import CommonLoadingView from './common/CommonLoadingView';
 
 export default function CoaRequestHistoryModal({ isOpen, onClose }) {
     const [loading, setLoading] = useState(false);
@@ -16,7 +17,6 @@ export default function CoaRequestHistoryModal({ isOpen, onClose }) {
     const [logs, setLogs] = useState([]);
     const [selectedIds, setSelectedIds] = useState([]);
 
-    // 필터 상태
     const [manufacturerFilter, setManufacturerFilter] = useState('');
     const [statusFilter, setStatusFilter] = useState('');
     const [startDate, setStartDate] = useState('');
@@ -43,7 +43,7 @@ export default function CoaRequestHistoryModal({ isOpen, onClose }) {
                 setLogs(res.data.logs || []);
             }
         } catch (err) {
-            toast.error("성적서 요청 이력을 불러오는 중 오류가 발생했습니다.");
+            toast.error('성적서 요청 이력을 불러오는 중 오류가 발생했습니다.');
             console.error(err);
         } finally {
             setLoading(false);
@@ -52,45 +52,42 @@ export default function CoaRequestHistoryModal({ isOpen, onClose }) {
 
     const handleSelectAllPending = (e) => {
         if (e.target.checked) {
-            const pendingIds = logs.filter(l => l.status !== 'FULFILLED').map(l => l.id);
-            setSelectedIds(pendingIds);
+            setSelectedIds(logs.filter(l => l.status !== 'FULFILLED').map(l => l.id));
         } else {
             setSelectedIds([]);
         }
     };
 
     const handleToggleSelect = (id) => {
-        setSelectedIds(prev => 
-            prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]
-        );
+        setSelectedIds(prev => (prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]));
     };
 
     const handleSendReminders = async () => {
         if (selectedIds.length === 0) {
-            toast.warning("리마인드를 발송할 대상을 먼저 선택해주세요.");
+            toast.warning('리마인드를 발송할 대상을 먼저 선택해주세요.');
+            return;
+        }
+        if (!window.confirm(`선택한 ${selectedIds.length}건에 대해 제조사 담당자에게 시험성적서 제출 리마인드 이메일을 발송하시겠습니까?`)) {
             return;
         }
 
-        const confirm = window.confirm(`선택한 ${selectedIds.length}건에 대해 제조사 담당자에게 시험성적서 제출 리마인드 이메일을 발송하시겠습니까?`);
-        if (!confirm) return;
-
         setReminding(true);
-        const toastId = toast.loading("🔔 리마인드 이메일을 발송 중입니다...");
+        const toastId = toast.loading('🔔 리마인드 이메일을 발송 중입니다...');
         try {
             const res = await sendCoaReminders(selectedIds);
             const { successCount, failureCount } = res.data;
             toast.update(toastId, {
                 render: `성공적으로 ${successCount}건의 리마인드 메일을 발송했습니다.${failureCount > 0 ? ` (실패 ${failureCount}건)` : ''}`,
-                type: "success",
+                type: 'success',
                 isLoading: false,
                 autoClose: 3500
             });
             setSelectedIds([]);
-            fetchHistory(); // 새로고침
+            fetchHistory();
         } catch (err) {
             toast.update(toastId, {
-                render: "리마인드 메일 발송 중 오류가 발생했습니다.",
-                type: "error",
+                render: '리마인드 메일 발송 중 오류가 발생했습니다.',
+                type: 'error',
                 isLoading: false,
                 autoClose: 3500
             });
@@ -102,26 +99,14 @@ export default function CoaRequestHistoryModal({ isOpen, onClose }) {
 
     const formatLeadTime = (log) => {
         if (log.status === 'FULFILLED') {
-            if (log.leadTimeHours == null) return "회신완료";
-            if (log.leadTimeHours < 24) {
-                return `⚡ ${log.leadTimeHours}시간`;
-            } else {
-                const days = (log.leadTimeHours / 24).toFixed(1);
-                return `⏱️ ${days}일 (${log.leadTimeHours}h)`;
-            }
-        } else {
-            // 미회신 경과 시간 계산
-            if (!log.requestedAt) return "미회신";
-            const reqTime = new Date(log.requestedAt);
-            const now = new Date();
-            const elapsedHours = Math.max(0, Math.round((now - reqTime) / (1000 * 60 * 60)));
-            if (elapsedHours < 24) {
-                return `⏳ ${elapsedHours}시간째 미회신`;
-            } else {
-                const days = Math.floor(elapsedHours / 24);
-                return `🚨 ${days}일째 미회신`;
-            }
+            if (log.leadTimeHours == null) return '회신완료';
+            if (log.leadTimeHours < 24) return `⚡ ${log.leadTimeHours}시간`;
+            return `⏱️ ${(log.leadTimeHours / 24).toFixed(1)}일 (${log.leadTimeHours}h)`;
         }
+        if (!log.requestedAt) return '미회신';
+        const elapsedHours = Math.max(0, Math.round((new Date() - new Date(log.requestedAt)) / (1000 * 60 * 60)));
+        if (elapsedHours < 24) return `⏳ ${elapsedHours}시간째 미회신`;
+        return `🚨 ${Math.floor(elapsedHours / 24)}일째 미회신`;
     };
 
     if (!isOpen) return null;
@@ -129,81 +114,198 @@ export default function CoaRequestHistoryModal({ isOpen, onClose }) {
     const pendingLogsCount = logs.filter(l => l.status !== 'FULFILLED').length;
     const isAllPendingSelected = pendingLogsCount > 0 && selectedIds.length === pendingLogsCount;
 
+    const inputStyle = {
+        padding: '6px 10px',
+        fontSize: '12px',
+        border: '1px solid #cbd5e1',
+        borderRadius: '7px',
+        backgroundColor: '#ffffff',
+        color: '#0f172a',
+        outline: 'none'
+    };
+
+    const thStyle = {
+        padding: '10px',
+        fontSize: '12px',
+        fontWeight: 700,
+        color: '#475569',
+        backgroundColor: '#f8fafc',
+        borderBottom: '1px solid #e2e8f0',
+        whiteSpace: 'nowrap'
+    };
+
+    const tdStyle = {
+        padding: '9px 10px',
+        fontSize: '12px',
+        borderBottom: '1px solid #f1f5f9'
+    };
+
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] flex flex-col overflow-hidden border border-slate-200">
+        <div
+            style={{
+                position: 'fixed',
+                inset: 0,
+                zIndex: 1300,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: 'rgba(15, 23, 42, 0.55)',
+                backdropFilter: 'blur(2px)',
+                padding: '16px'
+            }}
+        >
+            <div
+                style={{
+                    backgroundColor: '#ffffff',
+                    borderRadius: '14px',
+                    boxShadow: '0 25px 50px -12px rgba(15, 23, 42, 0.25)',
+                    width: 'min(1152px, 94vw)',
+                    maxHeight: '90vh',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    overflow: 'hidden',
+                    border: '1px solid #e2e8f0'
+                }}
+            >
                 {/* 헤더 */}
-                <div className="px-6 py-4 bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                        <span className="p-2 bg-indigo-500/20 rounded-lg text-xl border border-indigo-400/30">📜</span>
+                <div
+                    style={{
+                        padding: '14px 20px',
+                        backgroundColor: '#ffffff',
+                        borderBottom: '1px solid #e2e8f0',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '12px',
+                        flexShrink: 0
+                    }}
+                >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <span
+                            style={{
+                                width: '34px',
+                                height: '34px',
+                                borderRadius: '8px',
+                                backgroundColor: '#eef2ff',
+                                border: '1px solid #c7d2fe',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                fontSize: '18px'
+                            }}
+                        >
+                            📜
+                        </span>
                         <div>
-                            <h2 className="text-lg font-bold">제조사 성적서(COA) 발송 이력 및 리드타임 추적</h2>
-                            <p className="text-xs text-slate-300">제조사 성적서 요청 발송 내역, 회신 소요시간 모니터링 및 미회신 건 리마인드 발송</p>
+                            <h2 style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: '#0f172a' }}>
+                                제조사 성적서(COA) 발송 이력 및 리드타임 추적
+                            </h2>
+                            <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#64748b' }}>
+                                제조사 성적서 요청 발송 내역, 회신 소요시간 모니터링 및 미회신 건 리마인드 발송
+                            </p>
                         </div>
                     </div>
                     <button
+                        type="button"
                         onClick={onClose}
-                        className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-white/10 transition"
+                        aria-label="닫기"
+                        style={{
+                            width: '32px',
+                            height: '32px',
+                            borderRadius: '50%',
+                            border: '1px solid #e2e8f0',
+                            backgroundColor: '#f8fafc',
+                            color: '#475569',
+                            fontSize: '16px',
+                            fontWeight: 700,
+                            cursor: 'pointer'
+                        }}
                     >
-                        ✕
+                        ×
                     </button>
                 </div>
 
                 {/* 상단 KPI 요약 카드 */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px', padding: '20px', background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
-                    <div style={{ background: '#ffffff', padding: '16px', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+                <div
+                    style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+                        gap: '12px',
+                        padding: '14px 20px',
+                        backgroundColor: '#f8fafc',
+                        borderBottom: '1px solid #e2e8f0',
+                        flexShrink: 0
+                    }}
+                >
+                    <div style={{ backgroundColor: '#ffffff', padding: '12px 14px', borderRadius: '10px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                         <div>
-                            <span style={{ fontSize: '11px', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>총 성적서 요청</span>
-                            <div style={{ fontSize: '24px', fontWeight: 900, color: '#1e293b', marginTop: '4px' }}>{summary.totalRequested || 0}<span style={{ fontSize: '12px', fontWeight: 'normal', color: '#64748b', marginLeft: '4px' }}>건</span></div>
+                            <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b' }}>총 성적서 요청</div>
+                            <div style={{ fontSize: '20px', fontWeight: 900, color: '#0f172a', marginTop: '2px' }}>
+                                {summary.totalRequested || 0}<span style={{ fontSize: '12px', fontWeight: 500, color: '#64748b', marginLeft: '3px' }}>건</span>
+                            </div>
                         </div>
-                        <span style={{ fontSize: '28px' }}>📨</span>
+                        <span style={{ fontSize: '24px' }}>📨</span>
                     </div>
-                    <div style={{ background: '#ffffff', padding: '16px', borderRadius: '12px', border: '1px solid #a7f3d0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+                    <div style={{ backgroundColor: '#ffffff', padding: '12px 14px', borderRadius: '10px', border: '1px solid #a7f3d0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                         <div>
-                            <span style={{ fontSize: '11px', fontWeight: 600, color: '#059669', textTransform: 'uppercase', letterSpacing: '0.05em' }}>회신 완료 (회신율)</span>
-                            <div style={{ fontSize: '24px', fontWeight: 900, color: '#059669', marginTop: '4px' }}>
+                            <div style={{ fontSize: '11px', fontWeight: 700, color: '#059669' }}>회신 완료 (회신율)</div>
+                            <div style={{ fontSize: '20px', fontWeight: 900, color: '#059669', marginTop: '2px' }}>
                                 {summary.fulfilledCount || 0}
-                                <span style={{ fontSize: '12px', fontWeight: 600, color: '#10b981', marginLeft: '8px' }}>({summary.fulfillmentRate || 0}%)</span>
+                                <span style={{ fontSize: '12px', fontWeight: 600, color: '#10b981', marginLeft: '6px' }}>({summary.fulfillmentRate || 0}%)</span>
                             </div>
                         </div>
-                        <span style={{ fontSize: '28px' }}>✅</span>
+                        <span style={{ fontSize: '24px' }}>✅</span>
                     </div>
-                    <div style={{ background: '#ffffff', padding: '16px', borderRadius: '12px', border: '1px solid #fde68a', display: 'flex', alignItems: 'center', justifyContent: 'space-between', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+                    <div style={{ backgroundColor: '#ffffff', padding: '12px 14px', borderRadius: '10px', border: '1px solid #fde68a', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                         <div>
-                            <span style={{ fontSize: '11px', fontWeight: 600, color: '#b45309', textTransform: 'uppercase', letterSpacing: '0.05em' }}>미회신 지연 건수</span>
-                            <div style={{ fontSize: '24px', fontWeight: 900, color: '#b45309', marginTop: '4px' }}>{summary.pendingCount || 0}<span style={{ fontSize: '12px', fontWeight: 'normal', color: '#d97706', marginLeft: '4px' }}>건</span></div>
-                        </div>
-                        <span style={{ fontSize: '28px' }}>⏳</span>
-                    </div>
-                    <div style={{ background: '#ffffff', padding: '16px', borderRadius: '12px', border: '1px solid #c7d2fe', display: 'flex', alignItems: 'center', justifyContent: 'space-between', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-                        <div>
-                            <span style={{ fontSize: '11px', fontWeight: 600, color: '#4f46e5', textTransform: 'uppercase', letterSpacing: '0.05em' }}>평균 회신 리드타임</span>
-                            <div style={{ fontSize: '24px', fontWeight: 900, color: '#4338ca', marginTop: '4px' }}>
-                                {summary.avgLeadTimeHours ? (
-                                    summary.avgLeadTimeHours < 24 
-                                        ? `${summary.avgLeadTimeHours}시간` 
-                                        : `${(summary.avgLeadTimeHours / 24).toFixed(1)}일`
-                                ) : '-'}
+                            <div style={{ fontSize: '11px', fontWeight: 700, color: '#b45309' }}>미회신 지연 건수</div>
+                            <div style={{ fontSize: '20px', fontWeight: 900, color: '#b45309', marginTop: '2px' }}>
+                                {summary.pendingCount || 0}<span style={{ fontSize: '12px', fontWeight: 500, color: '#d97706', marginLeft: '3px' }}>건</span>
                             </div>
                         </div>
-                        <span style={{ fontSize: '28px' }}>⏱️</span>
+                        <span style={{ fontSize: '24px' }}>⏳</span>
+                    </div>
+                    <div style={{ backgroundColor: '#ffffff', padding: '12px 14px', borderRadius: '10px', border: '1px solid #c7d2fe', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <div>
+                            <div style={{ fontSize: '11px', fontWeight: 700, color: '#4f46e5' }}>평균 회신 리드타임</div>
+                            <div style={{ fontSize: '20px', fontWeight: 900, color: '#4338ca', marginTop: '2px' }}>
+                                {summary.avgLeadTimeHours
+                                    ? (summary.avgLeadTimeHours < 24
+                                        ? `${summary.avgLeadTimeHours}시간`
+                                        : `${(summary.avgLeadTimeHours / 24).toFixed(1)}일`)
+                                    : '-'}
+                            </div>
+                        </div>
+                        <span style={{ fontSize: '24px' }}>⏱️</span>
                     </div>
                 </div>
 
                 {/* 필터 툴바 */}
-                <div className="px-6 py-3 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-2 flex-wrap">
+                <div
+                    style={{
+                        padding: '10px 20px',
+                        backgroundColor: '#ffffff',
+                        borderBottom: '1px solid #e2e8f0',
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '10px',
+                        flexShrink: 0
+                    }}
+                >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                         <input
                             type="text"
                             placeholder="제조사명 검색"
                             value={manufacturerFilter}
                             onChange={(e) => setManufacturerFilter(e.target.value)}
-                            className="px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 w-36"
+                            style={{ ...inputStyle, width: '140px' }}
                         />
                         <select
                             value={statusFilter}
                             onChange={(e) => setStatusFilter(e.target.value)}
-                            className="px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                            style={inputStyle}
                         >
                             <option value="">상태 전체</option>
                             <option value="REQUESTED">요청됨 (미회신)</option>
@@ -214,33 +316,53 @@ export default function CoaRequestHistoryModal({ isOpen, onClose }) {
                             type="date"
                             value={startDate}
                             onChange={(e) => setStartDate(e.target.value)}
-                            className="px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                            style={inputStyle}
                         />
-                        <span className="text-slate-400 text-xs">~</span>
+                        <span style={{ color: '#94a3b8', fontSize: '12px' }}>~</span>
                         <input
                             type="date"
                             value={endDate}
                             onChange={(e) => setEndDate(e.target.value)}
-                            className="px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                            style={inputStyle}
                         />
                         <button
+                            type="button"
                             onClick={fetchHistory}
                             disabled={loading}
-                            className="px-3 py-1.5 text-xs bg-slate-800 text-white rounded-lg hover:bg-slate-700 transition font-medium flex items-center gap-1 shadow-sm"
+                            style={{
+                                padding: '6px 14px',
+                                fontSize: '12px',
+                                fontWeight: 700,
+                                backgroundColor: '#0f172a',
+                                color: '#ffffff',
+                                border: 'none',
+                                borderRadius: '7px',
+                                cursor: loading ? 'not-allowed' : 'pointer',
+                                whiteSpace: 'nowrap'
+                            }}
                         >
                             🔍 조회
                         </button>
                     </div>
 
-                    {/* 리마인드 발송 액션 버튼 */}
                     <button
+                        type="button"
                         onClick={handleSendReminders}
                         disabled={reminding || selectedIds.length === 0}
-                        className={`px-4 py-1.5 text-xs font-bold rounded-lg transition shadow flex items-center gap-1.5 ${
-                            selectedIds.length > 0 && !reminding
-                                ? 'bg-gradient-to-r from-red-600 to-amber-600 text-white hover:opacity-90 ring-2 ring-red-300 animate-pulse'
-                                : 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
-                        }`}
+                        style={{
+                            padding: '7px 14px',
+                            fontSize: '12px',
+                            fontWeight: 700,
+                            borderRadius: '8px',
+                            border: (selectedIds.length > 0 && !reminding) ? 'none' : '1px solid #e2e8f0',
+                            backgroundColor: (selectedIds.length > 0 && !reminding) ? '#dc2626' : '#f1f5f9',
+                            color: (selectedIds.length > 0 && !reminding) ? '#ffffff' : '#94a3b8',
+                            cursor: (reminding || selectedIds.length === 0) ? 'not-allowed' : 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            whiteSpace: 'nowrap'
+                        }}
                     >
                         <span>🔔</span>
                         <span>선택 건 리마인드 메일 발송 ({selectedIds.length}건)</span>
@@ -248,105 +370,97 @@ export default function CoaRequestHistoryModal({ isOpen, onClose }) {
                 </div>
 
                 {/* 이력 테이블 */}
-                <div className="flex-1 overflow-auto bg-white p-4">
+                <div style={{ flex: 1, overflow: 'auto', backgroundColor: '#ffffff', padding: '12px 20px', minHeight: '260px' }}>
                     {loading ? (
-                        <div className="h-64 flex flex-col items-center justify-center gap-3 text-slate-400">
-                            <div className="w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
-                            <span className="text-xs font-medium">이력을 불러오는 중입니다...</span>
-                        </div>
+                        <CommonLoadingView
+                            variant="inline"
+                            message="성적서 요청 이력을 불러오는 중입니다..."
+                            minHeight="240px"
+                        />
                     ) : logs.length === 0 ? (
-                        <div className="h-64 flex flex-col items-center justify-center text-slate-400 gap-2">
-                            <span className="text-3xl">📭</span>
-                            <span className="text-sm font-medium">조회된 성적서 발송 이력이 없습니다.</span>
+                        <div style={{ height: '240px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: '#94a3b8', gap: '8px' }}>
+                            <span style={{ fontSize: '30px' }}>📭</span>
+                            <span style={{ fontSize: '13.5px', fontWeight: 600 }}>조회된 성적서 발송 이력이 없습니다.</span>
                         </div>
                     ) : (
-                        <table className="w-full text-xs text-left border-collapse">
-                            <thead className="bg-slate-50 text-slate-600 font-bold sticky top-0 border-b border-slate-200 shadow-sm">
+                        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                            <thead style={{ position: 'sticky', top: 0, zIndex: 1 }}>
                                 <tr>
-                                    <th className="p-2.5 text-center w-10">
+                                    <th style={{ ...thStyle, textAlign: 'center', width: '38px' }}>
                                         <input
                                             type="checkbox"
                                             checked={isAllPendingSelected}
                                             onChange={handleSelectAllPending}
                                             title="미회신 건 전체 선택"
-                                            className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                                         />
                                     </th>
-                                    <th className="p-2.5">요청일시</th>
-                                    <th className="p-2.5">입고번호</th>
-                                    <th className="p-2.5">품목코드</th>
-                                    <th className="p-2.5">제품명</th>
-                                    <th className="p-2.5">LOT 번호</th>
-                                    <th className="p-2.5">제조사</th>
-                                    <th className="p-2.5">수신 이메일</th>
-                                    <th className="p-2.5 text-center">리마인드</th>
-                                    <th className="p-2.5 text-center">회신 소요시간 / 상태</th>
-                                    <th className="p-2.5 text-center">진행 상태</th>
+                                    <th style={thStyle}>요청일시</th>
+                                    <th style={thStyle}>입고번호</th>
+                                    <th style={thStyle}>품목코드</th>
+                                    <th style={thStyle}>제품명</th>
+                                    <th style={thStyle}>LOT 번호</th>
+                                    <th style={thStyle}>제조사</th>
+                                    <th style={thStyle}>수신 이메일</th>
+                                    <th style={{ ...thStyle, textAlign: 'center' }}>리마인드</th>
+                                    <th style={{ ...thStyle, textAlign: 'center' }}>회신 소요시간 / 상태</th>
+                                    <th style={{ ...thStyle, textAlign: 'center' }}>진행 상태</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-100">
+                            <tbody>
                                 {logs.map((log) => {
                                     const isPending = log.status !== 'FULFILLED';
                                     const isSelected = selectedIds.includes(log.id);
+                                    const badge = log.status === 'FULFILLED'
+                                        ? { text: '회신완료', bg: '#ecfdf5', color: '#047857', border: '#a7f3d0' }
+                                        : log.status === 'REMINDED'
+                                            ? { text: '리마인드됨', bg: '#fff1f2', color: '#be123c', border: '#fecdd3' }
+                                            : { text: '요청됨', bg: '#fffbeb', color: '#b45309', border: '#fde68a' };
 
                                     return (
                                         <tr
                                             key={log.id}
-                                            className={`hover:bg-slate-50/80 transition ${isSelected ? 'bg-indigo-50/40' : ''}`}
+                                            style={{ backgroundColor: isSelected ? '#eef2ff' : '#ffffff' }}
                                         >
-                                            <td className="p-2.5 text-center">
+                                            <td style={{ ...tdStyle, textAlign: 'center' }}>
                                                 {isPending ? (
                                                     <input
                                                         type="checkbox"
                                                         checked={isSelected}
                                                         onChange={() => handleToggleSelect(log.id)}
-                                                        className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                                                     />
                                                 ) : (
-                                                    <span className="text-slate-300 text-[10px]">-</span>
+                                                    <span style={{ color: '#cbd5e1', fontSize: '11px' }}>-</span>
                                                 )}
                                             </td>
-                                            <td className="p-2.5 text-slate-600 whitespace-nowrap">
+                                            <td style={{ ...tdStyle, color: '#475569', whiteSpace: 'nowrap' }}>
                                                 {log.requestedAt ? log.requestedAt.replace('T', ' ').substring(0, 16) : '-'}
                                             </td>
-                                            <td className="p-2.5 font-mono text-slate-700">{log.grnNumber || '-'}</td>
-                                            <td className="p-2.5 font-mono font-semibold text-slate-800">{log.itemCode}</td>
-                                            <td className="p-2.5 max-w-[180px] truncate text-slate-800" title={log.productName}>
+                                            <td style={{ ...tdStyle, fontFamily: 'monospace', color: '#334155' }}>{log.grnNumber || '-'}</td>
+                                            <td style={{ ...tdStyle, fontFamily: 'monospace', fontWeight: 700, color: '#0f172a' }}>{log.itemCode}</td>
+                                            <td style={{ ...tdStyle, maxWidth: '180px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#0f172a' }} title={log.productName}>
                                                 {log.productName}
                                             </td>
-                                            <td className="p-2.5 font-mono text-slate-700">{log.lotNumber || '-'}</td>
-                                            <td className="p-2.5 font-medium text-slate-700">{log.manufacturer}</td>
-                                            <td className="p-2.5 text-slate-500 font-mono text-[11px] truncate max-w-[140px]" title={log.recipientEmail}>
+                                            <td style={{ ...tdStyle, fontFamily: 'monospace', color: '#334155' }}>{log.lotNumber || '-'}</td>
+                                            <td style={{ ...tdStyle, fontWeight: 600, color: '#334155' }}>{log.manufacturer}</td>
+                                            <td style={{ ...tdStyle, color: '#64748b', fontFamily: 'monospace', fontSize: '11px', maxWidth: '150px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={log.recipientEmail}>
                                                 {log.recipientEmail || '-'}
                                             </td>
-                                            <td className="p-2.5 text-center">
+                                            <td style={{ ...tdStyle, textAlign: 'center' }}>
                                                 {log.reminderCount > 0 ? (
-                                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700 border border-amber-200">
+                                                    <span style={{ padding: '2px 8px', borderRadius: '999px', fontSize: '11px', fontWeight: 700, backgroundColor: '#fef3c7', color: '#b45309', border: '1px solid #fde68a' }}>
                                                         {log.reminderCount}회
                                                     </span>
                                                 ) : (
-                                                    <span className="text-slate-400">0</span>
+                                                    <span style={{ color: '#94a3b8' }}>0</span>
                                                 )}
                                             </td>
-                                            <td className="p-2.5 text-center whitespace-nowrap font-medium">
-                                                <span className={log.status === 'FULFILLED' ? 'text-emerald-700' : 'text-amber-700'}>
-                                                    {formatLeadTime(log)}
+                                            <td style={{ ...tdStyle, textAlign: 'center', whiteSpace: 'nowrap', fontWeight: 600, color: log.status === 'FULFILLED' ? '#047857' : '#b45309' }}>
+                                                {formatLeadTime(log)}
+                                            </td>
+                                            <td style={{ ...tdStyle, textAlign: 'center', whiteSpace: 'nowrap' }}>
+                                                <span style={{ padding: '3px 8px', borderRadius: '999px', fontSize: '11px', fontWeight: 700, backgroundColor: badge.bg, color: badge.color, border: `1px solid ${badge.border}` }}>
+                                                    {badge.text}
                                                 </span>
-                                            </td>
-                                            <td className="p-2.5 text-center whitespace-nowrap">
-                                                {log.status === 'FULFILLED' ? (
-                                                    <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                                        회신완료
-                                                    </span>
-                                                ) : log.status === 'REMINDED' ? (
-                                                    <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                                                        리마인드됨
-                                                    </span>
-                                                ) : (
-                                                    <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                                                        요청됨
-                                                    </span>
-                                                )}
                                             </td>
                                         </tr>
                                     );
@@ -356,14 +470,36 @@ export default function CoaRequestHistoryModal({ isOpen, onClose }) {
                     )}
                 </div>
 
-                {/* 모달 푸터 */}
-                <div className="px-6 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
-                    <div>
-                        <span>미회신 항목을 체크박스로 선택하여 제조사 담당자에게 즉시 리마인드 이메일을 발송할 수 있습니다.</span>
-                    </div>
+                {/* 푸터 */}
+                <div
+                    style={{
+                        padding: '12px 20px',
+                        backgroundColor: '#f8fafc',
+                        borderTop: '1px solid #e2e8f0',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '12px',
+                        fontSize: '12px',
+                        color: '#64748b',
+                        flexShrink: 0
+                    }}
+                >
+                    <span>미회신 항목을 체크박스로 선택하여 제조사 담당자에게 즉시 리마인드 이메일을 발송할 수 있습니다.</span>
                     <button
+                        type="button"
                         onClick={onClose}
-                        className="px-4 py-2 bg-white border border-slate-300 rounded-lg text-slate-700 font-semibold hover:bg-slate-100 transition shadow-sm"
+                        style={{
+                            padding: '7px 16px',
+                            backgroundColor: '#ffffff',
+                            border: '1px solid #cbd5e1',
+                            borderRadius: '8px',
+                            color: '#334155',
+                            fontSize: '12.5px',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap'
+                        }}
                     >
                         닫기
                     </button>

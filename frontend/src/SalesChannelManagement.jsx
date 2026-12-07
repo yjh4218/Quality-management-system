@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import CommonLoadingView from './components/common/CommonLoadingView';
 import { AgGridReact } from 'ag-grid-react';
 import apiDefault, * as api from './api';
 import { toast } from 'react-toastify';
@@ -1009,12 +1010,12 @@ const SalesChannelManagement = ({ user }) => {
 
                                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                                             {categorizedNotes.length === 0 ? (
-                                                <div style={{ gridColumn: 'span 2', padding: '20px', textOverflow: 'ellipsis', textAlign: 'center', color: '#64748b', fontSize: '13px', fontWeight: '600' }}>
-                                                    특이사항 항목을 로딩 중입니다... 
+                                                <div style={{ gridColumn: 'span 2', padding: '12px', textAlign: 'center' }}>
+                                                    <CommonLoadingView variant="inline" message="특이사항 항목을 불러오는 중입니다..." minHeight="100px" />
                                                     <button 
                                                         type="button" 
                                                         onClick={fetchCategoriesOnly} 
-                                                        style={{ marginLeft: '10px', background: 'none', border: 'none', color: '#1d4ed8', textDecoration: 'underline', cursor: 'pointer', fontWeight: 'bold' }}
+                                                        style={{ marginTop: '4px', background: 'none', border: 'none', color: '#1d4ed8', textDecoration: 'underline', cursor: 'pointer', fontWeight: 'bold', fontSize: '12.5px' }}
                                                     >
                                                         [항목 목록 불러오기]
                                                     </button>

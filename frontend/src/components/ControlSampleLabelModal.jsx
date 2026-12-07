@@ -2,8 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { toast } from 'react-toastify';
 import { getInboundLabelInfo } from '../api';
 import { generateCode128Svg } from '../utils/barcodeGenerator';
+import CommonLoadingView from './common/CommonLoadingView';
 
-// 라벨 규격 프리셋
 const LABEL_PRESETS = [
     { id: 'standard', name: '표준 관리품 라벨 (80 x 50 mm)', width: 80, height: 50 },
     { id: 'small', name: '소형 검체 라벨 (50 x 30 mm)', width: 50, height: 30 },
@@ -13,8 +13,7 @@ const LABEL_PRESETS = [
 
 export default function ControlSampleLabelModal({ isOpen, onClose, inboundId }) {
     const [loading, setLoading] = useState(false);
-    
-    // 라벨 출력 데이터
+
     const [labelData, setLabelData] = useState({
         itemCode: '',
         productName: '',
@@ -26,11 +25,10 @@ export default function ControlSampleLabelModal({ isOpen, onClose, inboundId }) 
         channels: []
     });
 
-    // 인쇄 설정
     const [selectedPreset, setSelectedPreset] = useState('standard');
     const [widthMm, setWidthMm] = useState(80);
     const [heightMm, setHeightMm] = useState(50);
-    const [printCopies, setPrintCopies] = useState(2); // 기본 2매
+    const [printCopies, setPrintCopies] = useState(2);
     const [isCustomPreset, setIsCustomPreset] = useState(false);
 
     const printContainerRef = useRef(null);
@@ -59,7 +57,7 @@ export default function ControlSampleLabelModal({ isOpen, onClose, inboundId }) 
                 });
             }
         } catch (err) {
-            toast.error("라벨 정보를 불러오는 중 오류가 발생했습니다.");
+            toast.error('라벨 정보를 불러오는 중 오류가 발생했습니다.');
             console.error(err);
         } finally {
             setLoading(false);
@@ -81,7 +79,6 @@ export default function ControlSampleLabelModal({ isOpen, onClose, inboundId }) 
     };
 
     const handlePrint = () => {
-        // 인쇄 전용 스타일 태그 동적 삽입
         const printStyleId = 'label-print-dynamic-style';
         let styleEl = document.getElementById(printStyleId);
         if (!styleEl) {
@@ -103,6 +100,7 @@ export default function ControlSampleLabelModal({ isOpen, onClose, inboundId }) 
                     visibility: visible !important;
                 }
                 #control-sample-print-sheet {
+                    display: block !important;
                     position: absolute !important;
                     left: 0 !important;
                     top: 0 !important;
@@ -127,12 +125,39 @@ export default function ControlSampleLabelModal({ isOpen, onClose, inboundId }) 
 
     if (!isOpen) return null;
 
-    // 라벨 프리뷰 단일 요소 생성
+    const fieldLabelStyle = {
+        display: 'block',
+        fontSize: '12px',
+        fontWeight: 600,
+        color: '#475569',
+        marginBottom: '4px'
+    };
+
+    const fieldInputStyle = {
+        width: '100%',
+        boxSizing: 'border-box',
+        fontSize: '12px',
+        padding: '7px 10px',
+        border: '1px solid #cbd5e1',
+        borderRadius: '7px',
+        backgroundColor: '#ffffff',
+        color: '#0f172a',
+        outline: 'none'
+    };
+
     const renderLabelContent = (idx = 0) => (
         <div
             key={idx}
-            className="label-page-break bg-white text-black border border-black p-2 flex flex-col justify-between select-none"
+            className="label-page-break"
             style={{
+                backgroundColor: '#ffffff',
+                color: '#000000',
+                border: '1px solid #000000',
+                padding: '8px',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                userSelect: 'none',
                 width: `${widthMm * 3.78}px`,
                 height: `${heightMm * 3.78}px`,
                 maxWidth: '100%',
@@ -140,57 +165,60 @@ export default function ControlSampleLabelModal({ isOpen, onClose, inboundId }) 
             }}
         >
             {/* 상단 라벨 헤더 */}
-            <div className="border-b-2 border-black pb-1 mb-1 flex items-center justify-between">
-                <div className="flex items-center gap-1.5">
-                    <span className="font-black text-xs tracking-tight bg-black text-white px-1.5 py-0.5 rounded-sm">
+            <div style={{ borderBottom: '2px solid #000000', paddingBottom: '4px', marginBottom: '4px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <span style={{ fontWeight: 900, fontSize: '11px', backgroundColor: '#000000', color: '#ffffff', padding: '2px 6px', borderRadius: '3px' }}>
                         관리품
                     </span>
-                    <span className="font-bold text-[11px] text-slate-800">
+                    <span style={{ fontWeight: 700, fontSize: '11px', color: '#1e293b' }}>
                         보관 검체 보관증
                     </span>
                 </div>
-                <div className="text-[10px] font-mono font-bold bg-slate-100 px-1 border border-slate-300">
+                <div style={{ fontSize: '10px', fontFamily: 'monospace', fontWeight: 700, backgroundColor: '#f1f5f9', padding: '1px 5px', border: '1px solid #cbd5e1' }}>
                     QMS-{labelData.versionInfo || 'V1'}
                 </div>
             </div>
 
             {/* 제품명 */}
-            <div className="mb-1">
-                <div className="text-[11px] font-bold truncate text-slate-950" title={labelData.productName}>
+            <div style={{ marginBottom: '4px' }}>
+                <div
+                    style={{ fontSize: '11px', fontWeight: 700, color: '#020617', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                    title={labelData.productName}
+                >
                     {labelData.productName || '제품명 미지정'}
                 </div>
             </div>
 
-            {/* 6대 필수 정보 그리드 테이블 */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: '8px', rowGap: '2px', fontSize: '10px', border: '1px solid black', padding: '4px', background: '#f8fafc' }}>
-                <div className="flex">
-                    <span className="font-bold text-slate-700 w-14 shrink-0">품목코드:</span>
-                    <span className="font-mono font-bold truncate">{labelData.itemCode || '-'}</span>
+            {/* 6대 필수 정보 그리드 */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: '8px', rowGap: '3px', fontSize: '10px', border: '1px solid #000000', padding: '5px', backgroundColor: '#f8fafc' }}>
+                <div style={{ display: 'flex', minWidth: 0 }}>
+                    <span style={{ fontWeight: 700, color: '#334155', width: '54px', flexShrink: 0 }}>품목코드:</span>
+                    <span style={{ fontFamily: 'monospace', fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{labelData.itemCode || '-'}</span>
                 </div>
-                <div className="flex">
-                    <span className="font-bold text-slate-700 w-14 shrink-0">채널명:</span>
-                    <span className="font-bold text-indigo-900 truncate">{labelData.channelName || '전체'}</span>
+                <div style={{ display: 'flex', minWidth: 0 }}>
+                    <span style={{ fontWeight: 700, color: '#334155', width: '54px', flexShrink: 0 }}>채널명:</span>
+                    <span style={{ fontWeight: 700, color: '#312e81', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{labelData.channelName || '전체'}</span>
                 </div>
-                <div className="flex">
-                    <span className="font-bold text-slate-700 w-14 shrink-0">버전정보:</span>
-                    <span className="font-bold text-rose-700">{labelData.versionInfo || 'V1'}</span>
+                <div style={{ display: 'flex', minWidth: 0 }}>
+                    <span style={{ fontWeight: 700, color: '#334155', width: '54px', flexShrink: 0 }}>버전정보:</span>
+                    <span style={{ fontWeight: 700, color: '#be123c' }}>{labelData.versionInfo || 'V1'}</span>
                 </div>
-                <div className="flex">
-                    <span className="font-bold text-slate-700 w-14 shrink-0">LOT 번호:</span>
-                    <span className="font-mono font-bold truncate">{labelData.lotNumber || '-'}</span>
+                <div style={{ display: 'flex', minWidth: 0 }}>
+                    <span style={{ fontWeight: 700, color: '#334155', width: '54px', flexShrink: 0 }}>LOT 번호:</span>
+                    <span style={{ fontFamily: 'monospace', fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{labelData.lotNumber || '-'}</span>
                 </div>
-                <div className="flex">
-                    <span className="font-bold text-slate-700 w-14 shrink-0">제조일자:</span>
-                    <span className="font-mono">{labelData.mfgDate || '-'}</span>
+                <div style={{ display: 'flex', minWidth: 0 }}>
+                    <span style={{ fontWeight: 700, color: '#334155', width: '54px', flexShrink: 0 }}>제조일자:</span>
+                    <span style={{ fontFamily: 'monospace' }}>{labelData.mfgDate || '-'}</span>
                 </div>
-                <div className="flex">
-                    <span className="font-bold text-slate-700 w-14 shrink-0">사용기한:</span>
-                    <span className="font-mono font-bold">{labelData.expirationDate || '-'}</span>
+                <div style={{ display: 'flex', minWidth: 0 }}>
+                    <span style={{ fontWeight: 700, color: '#334155', width: '54px', flexShrink: 0 }}>사용기한:</span>
+                    <span style={{ fontFamily: 'monospace', fontWeight: 700 }}>{labelData.expirationDate || '-'}</span>
                 </div>
             </div>
 
-            {/* 하단 바코드 & 안내 */}
-            <div className="mt-1 pt-1 border-t border-dashed border-slate-400 flex flex-col items-center">
+            {/* 하단 바코드 */}
+            <div style={{ marginTop: '4px', paddingTop: '4px', borderTop: '1px dashed #94a3b8', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                 {generateCode128Svg(labelData.lotNumber || labelData.itemCode || 'QMS', {
                     height: Math.max(22, heightMm * 0.4),
                     barWidth: widthMm < 60 ? 1.0 : 1.3,
@@ -201,41 +229,114 @@ export default function ControlSampleLabelModal({ isOpen, onClose, inboundId }) 
     );
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden border border-slate-200">
+        <div
+            style={{
+                position: 'fixed',
+                inset: 0,
+                zIndex: 1300,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: 'rgba(15, 23, 42, 0.6)',
+                backdropFilter: 'blur(2px)',
+                padding: '16px'
+            }}
+        >
+            <div
+                style={{
+                    backgroundColor: '#ffffff',
+                    borderRadius: '14px',
+                    boxShadow: '0 25px 50px -12px rgba(15, 23, 42, 0.25)',
+                    width: 'min(920px, 94vw)',
+                    maxHeight: '92vh',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    overflow: 'hidden',
+                    border: '1px solid #e2e8f0'
+                }}
+            >
                 {/* 헤더 */}
-                <div className="px-6 py-4 bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                        <span className="p-2 bg-indigo-500/20 rounded-lg text-xl border border-indigo-400/30">🏷️</span>
+                <div
+                    style={{
+                        padding: '14px 20px',
+                        backgroundColor: '#ffffff',
+                        borderBottom: '1px solid #e2e8f0',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '12px',
+                        flexShrink: 0
+                    }}
+                >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <span
+                            style={{
+                                width: '34px',
+                                height: '34px',
+                                borderRadius: '8px',
+                                backgroundColor: '#eef2ff',
+                                border: '1px solid #c7d2fe',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                fontSize: '18px'
+                            }}
+                        >
+                            🏷️
+                        </span>
                         <div>
-                            <h2 className="text-lg font-bold">관리품(보관 검체) 보관 라벨 프린트</h2>
-                            <p className="text-xs text-slate-300">품목코드, 채널명, 버전, LOT, 제조일자, 사용기한 6대 필수 표기 및 바코드 인쇄</p>
+                            <h2 style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: '#0f172a' }}>
+                                관리품(보관 검체) 보관 라벨 프린트
+                            </h2>
+                            <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#64748b' }}>
+                                품목코드, 채널명, 버전, LOT, 제조일자, 사용기한 6대 필수 표기 및 바코드 인쇄
+                            </p>
                         </div>
                     </div>
                     <button
+                        type="button"
                         onClick={onClose}
-                        className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-white/10 transition"
+                        aria-label="닫기"
+                        style={{
+                            width: '32px',
+                            height: '32px',
+                            borderRadius: '50%',
+                            border: '1px solid #e2e8f0',
+                            backgroundColor: '#f8fafc',
+                            color: '#475569',
+                            fontSize: '16px',
+                            fontWeight: 700,
+                            cursor: 'pointer'
+                        }}
                     >
-                        ✕
+                        ×
                     </button>
                 </div>
 
-                {/* 본문 (설정 패널 + 실시간 프리뷰) */}
-                <div style={{ flex: 1, overflow: 'auto', padding: '24px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '24px', background: '#f8fafc' }}>
-                    {/* 좌측: 라벨 정보 및 인쇄 규격 설정 */}
-                    <div className="space-y-4 bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-                        <h3 className="text-sm font-bold text-slate-800 border-b border-slate-200 pb-2 flex items-center gap-1.5">
-                            <span>⚙️</span>
-                            <span>라벨 규격 및 인쇄 설정</span>
+                {/* 본문 */}
+                <div
+                    style={{
+                        flex: 1,
+                        overflow: 'auto',
+                        padding: '20px',
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))',
+                        gap: '20px',
+                        backgroundColor: '#f8fafc'
+                    }}
+                >
+                    {/* 좌측: 설정 패널 */}
+                    <div style={{ backgroundColor: '#ffffff', padding: '18px', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                        <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 800, color: '#0f172a', borderBottom: '1px solid #e2e8f0', paddingBottom: '8px' }}>
+                            ⚙️ 라벨 규격 및 인쇄 설정
                         </h3>
 
-                        {/* 규격 프리셋 선택 */}
                         <div>
-                            <label className="block text-xs font-semibold text-slate-600 mb-1">라벨 규격 선택</label>
+                            <label style={fieldLabelStyle}>라벨 규격 선택</label>
                             <select
                                 value={selectedPreset}
                                 onChange={(e) => handlePresetChange(e.target.value)}
-                                className="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium"
+                                style={fieldInputStyle}
                             >
                                 {LABEL_PRESETS.map((p) => (
                                     <option key={p.id} value={p.id}>{p.name}</option>
@@ -243,65 +344,61 @@ export default function ControlSampleLabelModal({ isOpen, onClose, inboundId }) 
                             </select>
                         </div>
 
-                        {/* 규격 직접 입력 (Custom일 때 활성화) */}
                         {isCustomPreset && (
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', padding: '12px', background: '#eef2ff', borderRadius: '8px', border: '1px solid #e0e7ff' }}>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', padding: '10px', backgroundColor: '#eef2ff', borderRadius: '8px', border: '1px solid #c7d2fe' }}>
                                 <div>
-                                    <label className="block text-[11px] font-semibold text-indigo-900 mb-1">가로 너비 (mm)</label>
+                                    <label style={{ ...fieldLabelStyle, color: '#312e81', fontSize: '11px' }}>가로 너비 (mm)</label>
                                     <input
                                         type="number"
                                         min="30"
                                         max="150"
                                         value={widthMm}
                                         onChange={(e) => setWidthMm(Number(e.target.value))}
-                                        className="w-full text-xs px-2.5 py-1.5 border border-indigo-200 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                        style={fieldInputStyle}
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-[11px] font-semibold text-indigo-900 mb-1">세로 높이 (mm)</label>
+                                    <label style={{ ...fieldLabelStyle, color: '#312e81', fontSize: '11px' }}>세로 높이 (mm)</label>
                                     <input
                                         type="number"
                                         min="20"
                                         max="150"
                                         value={heightMm}
                                         onChange={(e) => setHeightMm(Number(e.target.value))}
-                                        className="w-full text-xs px-2.5 py-1.5 border border-indigo-200 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                        style={fieldInputStyle}
                                     />
                                 </div>
                             </div>
                         )}
 
-                        {/* 인쇄 매수 */}
                         <div>
-                            <label className="block text-xs font-semibold text-slate-600 mb-1">인쇄 매수 (수량)</label>
-                            <div className="flex items-center gap-2">
+                            <label style={fieldLabelStyle}>인쇄 매수 (수량)</label>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                 <input
                                     type="number"
                                     min="1"
                                     max="50"
                                     value={printCopies}
                                     onChange={(e) => setPrintCopies(Math.max(1, parseInt(e.target.value || 1, 10)))}
-                                    className="w-24 text-xs px-3 py-1.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold"
+                                    style={{ ...fieldInputStyle, width: '96px', fontWeight: 700 }}
                                 />
-                                <span className="text-xs text-slate-500">매 연속 출력</span>
+                                <span style={{ fontSize: '12px', color: '#64748b' }}>매 연속 출력</span>
                             </div>
                         </div>
 
-                        <h3 className="text-sm font-bold text-slate-800 border-b border-slate-200 pb-2 pt-2 flex items-center gap-1.5">
-                            <span>📝</span>
-                            <span>라벨 표기 항목 수정</span>
+                        <h3 style={{ margin: '6px 0 0', fontSize: '14px', fontWeight: 800, color: '#0f172a', borderBottom: '1px solid #e2e8f0', paddingBottom: '8px' }}>
+                            📝 라벨 표기 항목 수정
                         </h3>
 
-                        {/* 채널명 & 버전 정보 */}
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                             <div>
-                                <label className="block text-xs font-semibold text-slate-600 mb-1">채널명</label>
+                                <label style={fieldLabelStyle}>채널명</label>
                                 <input
                                     type="text"
                                     list="channel-options"
                                     value={labelData.channelName}
                                     onChange={(e) => setLabelData({ ...labelData, channelName: e.target.value })}
-                                    className="w-full text-xs px-3 py-1.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                    style={fieldInputStyle}
                                     placeholder="예: 올리브영"
                                 />
                                 <datalist id="channel-options">
@@ -311,106 +408,148 @@ export default function ControlSampleLabelModal({ isOpen, onClose, inboundId }) 
                                 </datalist>
                             </div>
                             <div>
-                                <label className="block text-xs font-semibold text-slate-600 mb-1">버전 정보</label>
+                                <label style={fieldLabelStyle}>버전 정보</label>
                                 <input
                                     type="text"
                                     value={labelData.versionInfo}
                                     onChange={(e) => setLabelData({ ...labelData, versionInfo: e.target.value })}
-                                    className="w-full text-xs px-3 py-1.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-rose-600"
+                                    style={{ ...fieldInputStyle, fontWeight: 700, color: '#e11d48' }}
                                     placeholder="예: V2, V6"
                                 />
                             </div>
                         </div>
 
-                        {/* LOT 번호 & 제조일자 */}
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                             <div>
-                                <label className="block text-xs font-semibold text-slate-600 mb-1">LOT 번호</label>
+                                <label style={fieldLabelStyle}>LOT 번호</label>
                                 <input
                                     type="text"
                                     value={labelData.lotNumber}
                                     onChange={(e) => setLabelData({ ...labelData, lotNumber: e.target.value })}
-                                    className="w-full text-xs px-3 py-1.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono"
+                                    style={{ ...fieldInputStyle, fontFamily: 'monospace' }}
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs font-semibold text-slate-600 mb-1">제조일자</label>
+                                <label style={fieldLabelStyle}>제조일자</label>
                                 <input
                                     type="date"
                                     value={labelData.mfgDate}
                                     onChange={(e) => setLabelData({ ...labelData, mfgDate: e.target.value })}
-                                    className="w-full text-xs px-3 py-1.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono"
+                                    style={{ ...fieldInputStyle, fontFamily: 'monospace' }}
                                 />
                             </div>
                         </div>
 
-                        {/* 사용기한 & 품목코드 */}
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                             <div>
-                                <label className="block text-xs font-semibold text-slate-600 mb-1">사용기한</label>
+                                <label style={fieldLabelStyle}>사용기한</label>
                                 <input
                                     type="date"
                                     value={labelData.expirationDate}
                                     onChange={(e) => setLabelData({ ...labelData, expirationDate: e.target.value })}
-                                    className="w-full text-xs px-3 py-1.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono"
+                                    style={{ ...fieldInputStyle, fontFamily: 'monospace' }}
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs font-semibold text-slate-600 mb-1">품목코드</label>
+                                <label style={fieldLabelStyle}>품목코드</label>
                                 <input
                                     type="text"
                                     value={labelData.itemCode}
                                     onChange={(e) => setLabelData({ ...labelData, itemCode: e.target.value })}
-                                    className="w-full text-xs px-3 py-1.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono"
+                                    style={{ ...fieldInputStyle, fontFamily: 'monospace' }}
                                 />
                             </div>
                         </div>
                     </div>
 
-                    {/* 우측: 실시간 WYSIWYG 프리뷰 */}
-                    <div className="flex flex-col items-center justify-center bg-slate-200/60 p-6 rounded-xl border border-slate-300">
-                        <div className="text-xs font-bold text-slate-600 mb-3 flex items-center gap-2">
-                            <span>👁️</span>
-                            <span>실시간 인쇄 라벨 프리뷰 ({widthMm}mm x {heightMm}mm)</span>
+                    {/* 우측: 실시간 프리뷰 */}
+                    <div
+                        style={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            backgroundColor: '#e2e8f0',
+                            padding: '20px',
+                            borderRadius: '12px',
+                            border: '1px solid #cbd5e1'
+                        }}
+                    >
+                        <div style={{ fontSize: '12px', fontWeight: 700, color: '#475569', marginBottom: '12px' }}>
+                            👁️ 실시간 인쇄 라벨 프리뷰 ({widthMm}mm × {heightMm}mm)
                         </div>
 
                         {loading ? (
-                            <div className="w-64 h-40 bg-white rounded-lg flex items-center justify-center shadow-md">
-                                <span className="text-xs text-slate-400">데이터 로딩 중...</span>
+                            <div style={{ width: '280px', height: '170px', backgroundColor: '#ffffff', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 10px rgba(0,0,0,0.08)' }}>
+                                <CommonLoadingView variant="inline" message="라벨 데이터를 불러오는 중..." minHeight="140px" />
                             </div>
                         ) : (
-                            <div className="shadow-xl rounded-sm overflow-hidden ring-4 ring-slate-400/30">
+                            <div style={{ boxShadow: '0 12px 24px rgba(15, 23, 42, 0.2)', borderRadius: '4px', overflow: 'hidden', border: '3px solid rgba(148, 163, 184, 0.4)' }}>
                                 {renderLabelContent(0)}
                             </div>
                         )}
 
-                        <div className="text-[11px] text-slate-500 mt-4 text-center leading-relaxed">
+                        <div style={{ fontSize: '11.5px', color: '#475569', marginTop: '14px', textAlign: 'center', lineHeight: 1.5 }}>
                             💡 제브라/빅솔론 라벨 프린터(롤지) 및 일반 복합기에서 여백 없이 자동 맞춤 출력됩니다.
                         </div>
                     </div>
                 </div>
 
-                {/* 인쇄 전용 숨겨진 컨테이너 (printCopies 만큼 반복 렌더링) */}
-                <div id="control-sample-print-sheet" className="hidden" ref={printContainerRef}>
+                {/* 인쇄 전용 숨겨진 컨테이너 */}
+                <div id="control-sample-print-sheet" style={{ display: 'none' }} ref={printContainerRef}>
                     {Array.from({ length: printCopies }).map((_, i) => renderLabelContent(i))}
                 </div>
 
-                {/* 모달 푸터 */}
-                <div className="px-6 py-4 bg-white border-t border-slate-200 flex items-center justify-between">
-                    <div className="text-xs text-slate-500">
-                        선택 규격: <b className="text-slate-800">{widthMm}mm × {heightMm}mm</b> | 출력 매수: <b className="text-indigo-600">{printCopies}매</b>
+                {/* 푸터 */}
+                <div
+                    style={{
+                        padding: '12px 20px',
+                        backgroundColor: '#ffffff',
+                        borderTop: '1px solid #e2e8f0',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '12px',
+                        flexShrink: 0
+                    }}
+                >
+                    <div style={{ fontSize: '12px', color: '#64748b' }}>
+                        선택 규격: <b style={{ color: '#0f172a' }}>{widthMm}mm × {heightMm}mm</b> | 출력 매수: <b style={{ color: '#4f46e5' }}>{printCopies}매</b>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <button
+                            type="button"
                             onClick={onClose}
-                            className="px-4 py-2 bg-slate-100 border border-slate-300 rounded-lg text-slate-700 font-medium hover:bg-slate-200 transition text-xs"
+                            style={{
+                                padding: '8px 16px',
+                                backgroundColor: '#f1f5f9',
+                                border: '1px solid #cbd5e1',
+                                borderRadius: '8px',
+                                color: '#334155',
+                                fontSize: '12.5px',
+                                fontWeight: 600,
+                                cursor: 'pointer'
+                            }}
                         >
                             취소
                         </button>
                         <button
+                            type="button"
                             onClick={handlePrint}
                             disabled={loading}
-                            className="px-5 py-2 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-bold rounded-lg shadow transition flex items-center gap-2 text-xs"
+                            style={{
+                                padding: '8px 18px',
+                                backgroundColor: loading ? '#94a3b8' : '#4f46e5',
+                                color: '#ffffff',
+                                border: 'none',
+                                borderRadius: '8px',
+                                fontSize: '12.5px',
+                                fontWeight: 700,
+                                cursor: loading ? 'not-allowed' : 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '6px'
+                            }}
                         >
                             <span>🖨️</span>
                             <span>라벨 인쇄 ({printCopies}매)</span>

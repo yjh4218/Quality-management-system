@@ -228,7 +228,7 @@ const ApprovalDocTypeManagementPage = ({
                         생산감리, 제조사 Audit, CX 클레임 등 결재 대상이 되는 비즈니스 문서 유형과 연동 화면을 등록하고 관리합니다.
                     </p>
                 </div>
-                <div style={{ display: 'flex', gap: '8px' }}>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', flexShrink: 0 }}>
                     {hasEdit && (
                         <button
                             onClick={() => {
@@ -237,14 +237,14 @@ const ApprovalDocTypeManagementPage = ({
                                 setForm({ code: '', name: '', sourceScreen: '', sourceTable: '', isActive: true });
                                 setModalOpen(true);
                             }}
-                            style={{ padding: '8px 16px', backgroundColor: '#0f172a', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 'bold', fontSize: '13px', cursor: 'pointer' }}
+                            style={{ padding: '8px 16px', backgroundColor: '#0f172a', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 'bold', fontSize: '13px', cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0 }}
                         >
                             ➕ 신규 문서유형 등록
                         </button>
                     )}
                     <button
                         onClick={loadDocTypes}
-                        style={{ padding: '8px 12px', backgroundColor: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer', fontSize: '13px' }}
+                        style={{ padding: '8px 12px', backgroundColor: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer', fontSize: '13px', whiteSpace: 'nowrap', flexShrink: 0 }}
                     >
                         🔄 새로고침
                     </button>

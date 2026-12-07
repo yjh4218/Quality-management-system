@@ -145,10 +145,10 @@ const ProductDashboardPage = ({ user, onNavigate }) => {
                 // 최근 7일 내 등록 체크
                 const isNew = createdAt && (new Date() - new Date(createdAt)) < 7 * 24 * 60 * 60 * 1000;
                 return (
-                    <span className="flex items-center gap-1.5 font-medium">
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 500 }}>
                         {params.value}
                         {isNew && (
-                            <span className="px-1.5 py-0.5 rounded-full bg-red-100 text-red-800 text-[10px] font-bold">
+                            <span style={{ padding: '2px 6px', borderRadius: '999px', backgroundColor: '#fee2e2', color: '#991b1b', fontSize: '10px', fontWeight: 700 }}>
                                 N
                             </span>
                         )}

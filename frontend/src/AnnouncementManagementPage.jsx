@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { CircularProgress } from '@mui/material';
+import CommonLoadingView from './components/common/CommonLoadingView';
 import { AgGridReact } from 'ag-grid-react';
 import {
     getAnnouncements,
@@ -1794,15 +1796,16 @@ const AnnouncementManagementPage = ({ user, onNavigate, navigationData }) => {
                                             </button>
                                         )}
                                         {loadingRecipients && (
-                                            <span style={{ fontSize: '12px', color: '#6366f1', fontWeight: '600' }}>⏳ 수신자 목록 조회 중...</span>
+                                            <span style={{ fontSize: '12px', color: '#4f46e5', fontWeight: '600', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                                                <CircularProgress size={13} thickness={5} />
+                                                수신자 목록 조회 중...
+                                            </span>
                                         )}
                                     </div>
                                 </div>
 
                                 {loadingRecipients ? (
-                                    <div style={{ textAlign: 'center', padding: '24px', color: '#64748b', fontSize: '13px' }}>
-                                        수신 대상자 목록을 조회하고 있습니다...
-                                    </div>
+                                    <CommonLoadingView variant="inline" message="수신 대상자 목록을 조회하는 중입니다..." minHeight="120px" />
                                 ) : previewRecipientsList.length === 0 ? (
                                     <div style={{ textAlign: 'center', padding: '20px', color: '#dc2626', fontSize: '13px', background: '#fef2f2', borderRadius: '8px', border: '1px dashed #fca5a5' }}>
                                         ⚠️ 수신 대상자가 0명입니다. 상단 검색창에서 대상자를 추가하거나 [기본 수신자로 초기화]를 클릭하세요.

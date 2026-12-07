@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import CommonLoadingView from './CommonLoadingView';
 import { getPageGuide } from '../../api';
 import { pageGuides } from '../../guides/pageGuides';
 
@@ -216,7 +217,7 @@ const RegulatoryManualBanner = ({
                     gap: '12px'
                 }}>
                     {loading ? (
-                        <div style={{ fontSize: '12px', color: '#64748b' }}>가이드 정보를 불러오는 중입니다...</div>
+                        <CommonLoadingView variant="inline" message="가이드 정보를 불러오는 중입니다..." minHeight="100px" />
                     ) : (
                         sections.map((sec, idx) => (
                             <div key={idx} style={{

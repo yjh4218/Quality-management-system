@@ -294,18 +294,18 @@ const DynamicScreenRenderer = ({ screenCode = 'SCR_NOTION_PRODUCT', user }) => {
     }
 
     return (
-        <div style={{ padding: '24px', backgroundColor: '#f8fafc', minHeight: '100vh' }}>
+        <div style={{ padding: '10px 14px', backgroundColor: '#f8fafc', minHeight: '100vh' }}>
             {/* 상단 헤더 */}
             <div style={{
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
-                marginBottom: '14px',
-                padding: '14px 20px',
+                marginBottom: '8px',
+                padding: '10px 14px',
                 background: '#ffffff',
-                borderRadius: '12px',
+                borderRadius: '10px',
                 border: '1px solid #e2e8f0',
-                boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)'
+                boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)'
             }}>
                 <div>
                     <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '800', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -313,7 +313,7 @@ const DynamicScreenRenderer = ({ screenCode = 'SCR_NOTION_PRODUCT', user }) => {
                         <span>{meta.screen?.screenName}</span>
                     </h2>
                     {meta.screen?.description && (
-                        <p style={{ margin: '3px 0 0 0', fontSize: '12px', color: '#64748b' }}>
+                        <p className="header-desc-desktop" style={{ margin: '3px 0 0 0', fontSize: '12px', color: '#64748b' }}>
                             {meta.screen.description}
                         </p>
                     )}

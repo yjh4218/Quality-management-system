@@ -289,7 +289,7 @@ const ManufacturerSearchModal = ({ onClose, onSelect }) => {
                                             key={m.id}
                                             style={{ transition: 'background 0.15s', cursor: 'pointer' }}
                                             onDoubleClick={() => handleSelectRow(m)}
-                                            className="search-result-row hover:bg-slate-50"
+                                            className="search-result-row"
                                         >
                                             <td style={{ padding: '10px 12px', borderBottom: '1px solid #f1f5f9', color: '#64748b', fontFamily: 'monospace' }}>
                                                 {m.manufacturerCode || m.identificationCode || '-'}

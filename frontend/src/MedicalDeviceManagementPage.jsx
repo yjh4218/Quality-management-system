@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import CommonLoadingView from './components/common/CommonLoadingView';
 import { 
     fetchMedicalDevices, 
     fetchMedicalDeviceMetrics, 
@@ -711,9 +712,8 @@ const MedicalDeviceManagementPage = ({ user, onNavigate }) => {
                                 <tbody>
                                     {loading ? (
                                         <tr>
-                                            <td colSpan={10} style={{ padding: '50px', textAlign: 'center', color: '#64748b' }}>
-                                                <div style={{ fontSize: '18px', marginBottom: '8px' }}>⏳</div>
-                                                의료기기 품목 목록을 불러오는 중입니다...
+                                            <td colSpan={10} style={{ padding: '24px' }}>
+                                                <CommonLoadingView variant="inline" message="의료기기 품목 목록을 불러오는 중입니다..." minHeight="240px" />
                                             </td>
                                         </tr>
                                     ) : devices.length === 0 ? (

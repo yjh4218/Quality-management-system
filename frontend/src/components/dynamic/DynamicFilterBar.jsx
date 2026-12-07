@@ -24,15 +24,15 @@ const DynamicFilterBar = ({ searchFields = [], filterValues = {}, onFilterChange
     return (
         <div style={{
             background: '#ffffff',
-            padding: '14px 20px',
-            borderRadius: '12px',
+            padding: '8px 12px',
+            borderRadius: '10px',
             border: '1px solid #e2e8f0',
-            boxShadow: '0 1px 3px rgba(15, 23, 42, 0.03)',
-            marginBottom: '14px',
+            boxShadow: '0 1px 2px rgba(15, 23, 42, 0.03)',
+            marginBottom: '8px',
             display: 'flex',
             flexWrap: 'wrap',
             alignItems: 'flex-end',
-            gap: '14px'
+            gap: '10px'
         }}>
             {searchFields.map(field => {
                 const value = filterValues[field.catalogKey];

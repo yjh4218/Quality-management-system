@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
+import CommonLoadingView from './components/common/CommonLoadingView';
 import { toast } from 'react-toastify';
 import { AgGridReact } from 'ag-grid-react';
 import api from './api';
@@ -551,7 +552,7 @@ const IngredientCompliancePage = ({ user }) => {
                         </div>
                     )}
 
-                    <div className="stats-grid mb-4" style={{ marginBottom: '5px' }}>
+                    <div className="stats-grid" style={{ marginBottom: '5px' }}>
                         <div className="stat-card">
                             <div className="stat-icon" style={{ background: '#ebf8ff', color: '#3182ce' }}>📊</div>
                             <div className="stat-info">
@@ -582,7 +583,7 @@ const IngredientCompliancePage = ({ user }) => {
                         </div>
                     </div>
 
-                    <div className="tabs-container mb-4" style={{ marginBottom: '5px' }}>
+                    <div className="tabs-container" style={{ marginBottom: '5px' }}>
                         <button
                             className={`tab-item ${activeTab === 'analysis' ? 'active' : ''}`}
                             onClick={() => setActiveTab('analysis')}
@@ -605,7 +606,7 @@ const IngredientCompliancePage = ({ user }) => {
 
                     {activeTab === 'analysis' && (
                         <>
-                            <div className="content-card mb-4">
+                            <div className="content-card" style={{ marginBottom: '12px' }}>
                                 <div className="upload-section">
                                     <div className={`drop-zone ${file ? 'has-file' : ''}`} onClick={() => fileInputRef.current.click()}>
                                         <input
@@ -648,7 +649,7 @@ const IngredientCompliancePage = ({ user }) => {
                                             <tbody>
                                                 {analysisResults.map((item, idx) => (
                                                     <tr key={idx} className={item.status === 'DANGER' ? 'row-danger' : item.status === 'CAUTION' ? 'row-warning' : ''}>
-                                                        <td className="font-bold">{item.inciName}</td>
+                                                        <td style={{ fontWeight: 700 }}>{item.inciName}</td>
                                                         <td>{item.percentage}%</td>
                                                         <td>
                                                             <span className={`status-pill ${item.status === 'DANGER' ? 'pill-danger' : item.status === 'CAUTION' ? 'pill-warning' : 'pill-success'}`}>
@@ -743,7 +744,7 @@ const IngredientCompliancePage = ({ user }) => {
                                         rowData={filteredIngredients}
                                         columnDefs={colDefs}
                                         onRowDoubleClicked={(e) => setEditModal({ isOpen: true, data: { ...e.data } })}
-                                        loadingOverlayComponent={() => <div>데이터를 불러오는 중...</div>}
+                                        loadingOverlayComponent={() => <CommonLoadingView variant="inline" message="규제 성분 데이터를 불러오는 중입니다..." minHeight="160px" />}
                                         noRowsOverlayComponent={() => <div>검색 결과가 없습니다.</div>}
                                         pagination={false}
                                         animateRows={true}

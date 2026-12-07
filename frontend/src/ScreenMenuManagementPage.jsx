@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import CommonLoadingView from './components/common/CommonLoadingView';
 import { toast } from 'react-toastify';
 import { 
     fetchDynamicMenusTree, 
@@ -860,9 +861,7 @@ const ScreenMenuManagementPage = ({ user }) => {
                     </div>
 
                     {loading ? (
-                        <div style={{ padding: '60px', textAlign: 'center', color: '#64748b' }}>
-                            ⏳ 메뉴 및 화면 구조를 불러오는 중입니다...
-                        </div>
+                        <CommonLoadingView variant="inline" message="메뉴 및 화면 구조를 불러오는 중입니다..." minHeight="260px" />
                     ) : menuTree.length === 0 ? (
                         <div style={{ padding: '60px', textAlign: 'center', color: '#94a3b8' }}>
                             등록된 대분류 메뉴가 없습니다. 우측 폼에서 첫 대분류를 생성해보세요!
@@ -980,7 +979,9 @@ const ScreenMenuManagementPage = ({ user }) => {
                                                         fontSize: '11px',
                                                         color: '#0284c7',
                                                         cursor: 'pointer',
-                                                        fontWeight: '700'
+                                                        fontWeight: '700',
+                                                        whiteSpace: 'nowrap',
+                                                        flexShrink: 0
                                                     }}
                                                     title="이 대메뉴 아래에 새 하위 메뉴 추가"
                                                 >
@@ -997,7 +998,9 @@ const ScreenMenuManagementPage = ({ user }) => {
                                                         fontSize: '11px',
                                                         color: '#4338ca',
                                                         cursor: 'pointer',
-                                                        fontWeight: '700'
+                                                        fontWeight: '700',
+                                                        whiteSpace: 'nowrap',
+                                                        flexShrink: 0
                                                     }}
                                                     title="이 대메뉴 아래에 새 메뉴 구분선(소분류 헤더) 추가"
                                                 >
@@ -1013,7 +1016,9 @@ const ScreenMenuManagementPage = ({ user }) => {
                                                         background: '#ffffff',
                                                         fontSize: '11px',
                                                         color: '#475569',
-                                                        cursor: 'pointer'
+                                                        cursor: 'pointer',
+                                                        whiteSpace: 'nowrap',
+                                                        flexShrink: 0
                                                     }}
                                                 >
                                                     수정
@@ -1030,7 +1035,9 @@ const ScreenMenuManagementPage = ({ user }) => {
                                                             background: '#f8fafc',
                                                             fontSize: '11px',
                                                             color: '#94a3b8',
-                                                            cursor: 'not-allowed'
+                                                            cursor: 'not-allowed',
+                                                            whiteSpace: 'nowrap',
+                                                            flexShrink: 0
                                                         }}
                                                     >
                                                         보호됨
@@ -1147,7 +1154,7 @@ const ScreenMenuManagementPage = ({ user }) => {
                                                                 </div>
 
                                                                 {/* 우측: 빠른 대분류 이동 셀렉트 + 수정 + 삭제 */}
-                                                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', flexShrink: 0 }}>
                                                                     <select
                                                                         value={rootMenu.id}
                                                                         onChange={(e) => handleQuickMove(child.id, e.target.value)}
@@ -1179,7 +1186,9 @@ const ScreenMenuManagementPage = ({ user }) => {
                                                                             background: '#ffffff',
                                                                             fontSize: '11px',
                                                                             color: '#475569',
-                                                                            cursor: 'pointer'
+                                                                            cursor: 'pointer',
+                                                                            whiteSpace: 'nowrap',
+                                                                            flexShrink: 0
                                                                         }}
                                                                     >
                                                                         수정
@@ -1196,7 +1205,9 @@ const ScreenMenuManagementPage = ({ user }) => {
                                                                                 background: '#f8fafc',
                                                                                 fontSize: '11px',
                                                                                 color: '#94a3b8',
-                                                                                cursor: 'not-allowed'
+                                                                                cursor: 'not-allowed',
+                                                                                whiteSpace: 'nowrap',
+                                                                                flexShrink: 0
                                                                             }}
                                                                         >
                                                                             보호됨

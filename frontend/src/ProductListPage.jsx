@@ -383,12 +383,24 @@ const ProductListPage = ({ user, navigationData, onNavigated, isActive = true })
             width: 110,
             cellRenderer: (p) => (
                 <button
+                    type="button"
                     onClick={(e) => {
                         e.stopPropagation();
                         setCheckProduct(p.data);
                         setCheckModalOpen(true);
                     }}
-                    className="px-2 py-0.5 bg-blue-600 hover:bg-blue-700 text-white rounded text-[11px] font-semibold transition-colors shadow-sm"
+                    style={{
+                        padding: '3px 8px',
+                        backgroundColor: '#2563eb',
+                        color: '#ffffff',
+                        border: 'none',
+                        borderRadius: '6px',
+                        fontSize: '11px',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                        boxShadow: '0 1px 2px rgba(0,0,0,0.08)'
+                    }}
                 >
                     📐 비율 검증
                 </button>
