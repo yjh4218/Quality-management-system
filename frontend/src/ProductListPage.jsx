@@ -13,6 +13,8 @@ import useGridTabRecovery from './hooks/useGridTabRecovery';
 import useGridStatePersistence from './hooks/useGridStatePersistence';
 import useIsMobile from './hooks/useIsMobile';
 import useResponsiveGridColumns from './hooks/useResponsiveGridColumns';
+import CommonLoadingView from './components/common/CommonLoadingView';
+import { finishLoadingAfterPaint } from './hooks/useDataLoading';
 
 const PRODUCT_LEGENDS = [
     { label: '필수 정보 미기입 품목', color: '#b91c1c', bg: '#fff4f4', icon: '⚠️', scope: '행 전체', desc: '브랜드/제조사/재활용등급 등 필수 품질 규격 미기입 품목 (연빨강 배경 경고)' },
@@ -130,7 +132,7 @@ const ProductListPage = ({ user, navigationData, onNavigated, isActive = true })
                         setPage(0);
                     })
                     .catch(() => alert("제품 검색에 실패했습니다."))
-                    .finally(() => setLoading(false));
+                    .finally(() => finishLoadingAfterPaint(setLoading));
 
                 if (onNavigated) onNavigated();
             }
@@ -173,7 +175,7 @@ const ProductListPage = ({ user, navigationData, onNavigated, isActive = true })
         } catch (error) {
             alert("제품 목록을 불러오지 못했습니다.");
         } finally {
-            setLoading(false);
+            finishLoadingAfterPaint(setLoading);
         }
     };
 
@@ -828,7 +830,10 @@ const ProductListPage = ({ user, navigationData, onNavigated, isActive = true })
             </div>
             )}
 
-            <div className="ag-theme-alpine" style={{ flex: 1, width: '100%', minHeight: 0 }}>
+            <div className="ag-theme-alpine" style={{ position: 'relative', flex: 1, width: '100%', minHeight: 0 }}>
+                {loading && isActive && (
+                    <CommonLoadingView variant="page" message="데이터를 조회하고 정리하는 중입니다..." />
+                )}
                 <AgGridReact theme="legacy"
                     ref={gridRef}
                     rowData={filteredRowData}

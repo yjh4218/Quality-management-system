@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { toast } from 'react-toastify';
 import { usePermissions } from '../usePermissions';
 import { splitSearchTokens, matchesAllTokens } from '../utils/searchUtils';
+import { finishLoadingAfterPaint } from './useDataLoading';
 import api, {
     getInboundData,
     updateInboundData,
@@ -183,7 +184,7 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
         } catch (error) {
             toast.error("입고 데이터를 불러오지 못했습니다.");
         } finally {
-            setIsLoading(false);
+            finishLoadingAfterPaint(setIsLoading);
         }
     };
 

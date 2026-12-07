@@ -1,4 +1,5 @@
 import React, { useState, useEffect, lazy, Suspense, useCallback, useRef } from 'react';
+import { LinearProgress } from '@mui/material';
 import { toast } from 'react-toastify';
 import { TabErrorBoundary } from './components/common/GlobalErrorBoundary.jsx';
 import FeedbackCaptureModal from './components/common/FeedbackCaptureModal.jsx';
@@ -377,7 +378,8 @@ const App = () => {
     const [activeTabId, setActiveTabId] = useState('dashboard');
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const [isHelpOpen, setIsHelpOpen] = useState(false);
-    const [isLoading, setIsLoading] = useState(false); 
+    const [isLoading, setIsLoading] = useState(false);
+    const [isGlobalProgress, setIsGlobalProgress] = useState(false); 
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
     // Productivity & UX Enhancement States
@@ -1002,11 +1004,15 @@ const App = () => {
         const handleLoadingEvent = (e) => setIsLoading(e.detail);
         window.addEventListener('qms-api-loading', handleLoadingEvent);
 
+        const handleProgressEvent = (e) => setIsGlobalProgress(Boolean(e.detail));
+        window.addEventListener('qms-api-progress', handleProgressEvent);
+
         const handleAuthError = () => handleLogout();
         window.addEventListener('auth-unauthorized', handleAuthError);
 
         return () => {
             window.removeEventListener('qms-api-loading', handleLoadingEvent);
+            window.removeEventListener('qms-api-progress', handleProgressEvent);
             window.removeEventListener('auth-unauthorized', handleAuthError);
         };
     }, []);
@@ -1854,6 +1860,29 @@ const App = () => {
     return (
         <ErrorBoundary user={user}>
             <div className={`app-container ${isMobileMenuOpen ? 'mobile-menu-active' : ''}`}>
+            {isGlobalProgress && (
+                <div
+                    data-testid="global-api-progress"
+                    style={{
+                        position: 'fixed',
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        zIndex: 99999,
+                        pointerEvents: 'none'
+                    }}
+                >
+                    <LinearProgress
+                        sx={{
+                            height: '3px',
+                            backgroundColor: 'rgba(2, 132, 199, 0.15)',
+                            '& .MuiLinearProgress-bar': {
+                                backgroundColor: '#0284c7'
+                            }
+                        }}
+                    />
+                </div>
+            )}
             {isLoading && (
                 <div className="global-loading-overlay">
                     <div className="spinner-ring"></div>

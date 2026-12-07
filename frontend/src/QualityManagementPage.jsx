@@ -21,6 +21,7 @@ import useGridTabRecovery from './hooks/useGridTabRecovery';
 import useGridStatePersistence from './hooks/useGridStatePersistence';
 import useResponsiveGridColumns from './hooks/useResponsiveGridColumns';
 import { getInspectionLevelMeta } from './constants/inspectionLevel';
+import CommonLoadingView from './components/common/CommonLoadingView';
 
 const QUALITY_LEGENDS = [
     {
@@ -775,7 +776,10 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, onNavigate, 
                 </div>
             )}
 
-            <div className="ag-theme-alpine" style={{ flex: 1, width: '100%', minHeight: 0, fontSize: '12px' }}>
+            <div className="ag-theme-alpine" style={{ position: 'relative', flex: 1, width: '100%', minHeight: 0, fontSize: '12px' }}>
+                {isLoading && isActive && (
+                    <CommonLoadingView variant="page" message="데이터를 조회하고 정리하는 중입니다..." />
+                )}
                 <AgGridReact theme="legacy"
                     rowHeight={54}
                     ref={gridRef}

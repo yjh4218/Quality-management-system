@@ -13,6 +13,8 @@ import useGridTabRecovery from './hooks/useGridTabRecovery';
 import useGridStatePersistence from './hooks/useGridStatePersistence';
 import useIsMobile from './hooks/useIsMobile';
 import useResponsiveGridColumns from './hooks/useResponsiveGridColumns';
+import CommonLoadingView from './components/common/CommonLoadingView';
+import { finishLoadingAfterPaint } from './hooks/useDataLoading';
 
 const CLAIM_LEGENDS = [
     { label: '치명 클레임 (CRITICAL)', color: '#be123c', bg: '#fff5f5', icon: '🔴', scope: '행 전체', desc: '중대 결함으로 지정된 고위험 클레임 건 (연분홍 배경 & 붉은 글자)' },
@@ -130,7 +132,7 @@ const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, is
             setActualClaims([]);
             toast.error("클레임 내역을 불러오는 중 오류가 발생했습니다.");
         } finally {
-            setLoading(false);
+            finishLoadingAfterPaint(setLoading);
         }
     }, [searchParams]);
 
@@ -678,7 +680,10 @@ const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, is
 
             {/* Dashboard Stats are moved to ClaimDashboardPage */}
 
-            <div className="ag-theme-alpine" style={{ flex: 1, width: '100%' }}>
+            <div className="ag-theme-alpine" style={{ position: 'relative', flex: 1, width: '100%' }}>
+                {loading && isActive && (
+                    <CommonLoadingView variant="page" message="데이터를 조회하고 정리하는 중입니다..." />
+                )}
                 <AgGridReact
                     theme="legacy"
                     ref={gridRef}

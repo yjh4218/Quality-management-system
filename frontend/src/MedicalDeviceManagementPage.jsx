@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import CommonLoadingView from './components/common/CommonLoadingView';
+import { finishLoadingAfterPaint } from './hooks/useDataLoading';
 import { 
     fetchMedicalDevices, 
     fetchMedicalDeviceMetrics, 
@@ -166,7 +167,7 @@ const MedicalDeviceManagementPage = ({ user, onNavigate }) => {
             console.error('[MED_DEVICE] Failed to fetch devices:', err);
             toast.error('의료기기 품목 목록을 불러오는데 실패했습니다.');
         } finally {
-            setLoading(false);
+            finishLoadingAfterPaint(setLoading);
         }
     }, [appliedFilters, currentPage, pageSize]);
 

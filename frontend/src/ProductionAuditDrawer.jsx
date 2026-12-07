@@ -18,6 +18,7 @@ import SaveConfirmModal from './components/SaveConfirmModal';
 import { usePermissions } from './usePermissions';
 import ApprovalSubmitModal from './ApprovalSubmitModal';
 import CommonFilePreviewModal from './components/common/CommonFilePreviewModal';
+import ManufacturerRecipientAutocomplete from './components/common/ManufacturerRecipientAutocomplete';
 import { optimizeImage, runWithConcurrency, MAX_CONCURRENT_UPLOADS } from './utils/imageCompressor';
 import { PRODUCTION_AUDIT_CATEGORIES } from './constants/productionAuditCategories';
 
@@ -63,6 +64,7 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
     const [isSendingEmail, setIsSendingEmail] = useState(false);
     const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
     const [emailForm, setEmailForm] = useState({ toEmail: '', subject: '', body: '' });
+    const [hasCrossVendorEmail, setHasCrossVendorEmail] = useState(false);
     const [initialToEmail, setInitialToEmail] = useState('');
     const [deptEmails, setDeptEmails] = useState({});
     const [selectedDepts, setSelectedDepts] = useState([]);
@@ -471,6 +473,10 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
     const handleSendEmail = async () => {
         if (!emailForm.toEmail.trim()) {
             toast.error("수신자 메일 주소를 입력해주세요.");
+            return;
+        }
+        if (hasCrossVendorEmail) {
+            toast.error("타 제조사 소속 이메일이 포함되어 있어 발송할 수 없습니다.");
             return;
         }
 
@@ -1175,9 +1181,27 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
             {/* Email Preview & Send Modal */}
             {isEmailModalOpen && (
                 <div className="modal-overlay" style={{ zIndex: 10001 }}>
-                    <div className="modal-content" style={{ width: '700px', maxWidth: '90vw', padding: '0', overflow: 'hidden', background: 'rgba(255, 255, 255, 0.95)', backdropFilter: 'blur(10px)', border: '1px solid rgba(255,255,255,0.5)', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)' }} onClick={e => e.stopPropagation()}>
+                    <div
+                        className="modal-content"
+                        style={{
+                            width: isMobile ? '100vw' : 'min(1040px, 92vw)',
+                            height: isMobile ? '100dvh' : '88vh',
+                            maxWidth: 'none',
+                            maxHeight: 'none',
+                            borderRadius: isMobile ? 0 : '14px',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            padding: '0',
+                            overflow: 'hidden',
+                            background: 'rgba(255, 255, 255, 0.98)',
+                            backdropFilter: 'blur(10px)',
+                            border: '1px solid rgba(255,255,255,0.5)',
+                            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)'
+                        }}
+                        onClick={e => e.stopPropagation()}
+                    >
 
-                        <div className="modal-header" style={{ borderBottom: '1px solid #edf2f7', padding: '20px 25px', background: '#f8fafc' }}>
+                        <div className="modal-header" style={{ flexShrink: 0, borderBottom: '1px solid #edf2f7', padding: '18px 25px', background: '#f8fafc' }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
                                 <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '800', color: '#1a202c', display: 'flex', alignItems: 'center', gap: '8px' }}>
                                     📧 생산감리 알림 메일 발송 미리보기
@@ -1188,21 +1212,27 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
                             </div>
                         </div>
 
-                        <div className="modal-body" style={{ padding: '25px', maxHeight: '70vh', overflowY: 'auto' }}>
+                        <div className="modal-body" style={{ flex: 1, minHeight: '280px', overflowY: 'auto', padding: '24px 25px 28px 25px' }}>
 
                             <div className="form-group" style={{ marginBottom: '20px' }}>
-                                <label style={{ fontWeight: '800', color: '#1e293b', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                <label style={{ fontWeight: '800', color: '#1e293b', display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
                                     <span style={{ color: '#3b82f6' }}>👤</span> 수신자 이메일
+                                    {formData.manufacturerName && (
+                                        <span style={{ fontSize: '12px', fontWeight: 600, color: '#0369a1', background: '#e0f2fe', padding: '2px 8px', borderRadius: '999px' }}>
+                                            대상 제조사: {formData.manufacturerName}
+                                        </span>
+                                    )}
                                 </label>
-                                <input
-                                    type="text"
+                                <ManufacturerRecipientAutocomplete
+                                    manufacturerName={formData.manufacturerName || ''}
                                     value={emailForm.toEmail}
-                                    onChange={(e) => setEmailForm({ ...emailForm, toEmail: e.target.value })}
-                                    style={{ padding: '12px', border: '1px solid #cbd5e1', borderRadius: '8px', background: '#f8fafc', fontSize: '14px', width: '100%', boxSizing: 'border-box' }}
-                                    placeholder="수신자 이메일을 입력하세요 (콤마로 구분하여 여러 명 입력 가능)"
+                                    onChange={(val) => setEmailForm(prev => ({ ...prev, toEmail: val }))}
+                                    allowInternal={true}
+                                    placeholder="담당자 이름 또는 이메일 입력 (해당 제조사 및 사내 담당자만 자동완성)"
+                                    onCrossVendorChange={setHasCrossVendorEmail}
                                 />
                                 {!emailForm.toEmail && (
-                                    <div style={{ color: '#e53e3e', fontSize: '12px', marginTop: '5px', fontWeight: '600' }}>⚠️ 수신자 이메일 주소가 없습니다. 직접 입력해주세요.</div>
+                                    <div style={{ color: '#e53e3e', fontSize: '12px', marginTop: '5px', fontWeight: '600' }}>⚠️ 수신자 이메일 주소가 없습니다. 담당자를 선택하거나 직접 입력해주세요.</div>
                                 )}
                             </div>
 
@@ -1261,11 +1291,12 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
                                     <div
                                         className="email-preview-content"
                                         style={{
-                                            padding: '20px',
+                                            padding: '20px 20px 24px 20px',
                                             border: '1px solid #cbd5e1',
                                             borderRadius: '8px',
                                             background: '#fff',
                                             minHeight: '300px',
+                                            overflowX: 'auto',
                                             boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.02)'
                                         }}
                                         dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(emailForm.body) }}
@@ -1293,7 +1324,7 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
 
                         </div>
 
-                        <div className="modal-footer" style={{ padding: '20px 25px', background: '#f8fafc', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
+                        <div className="modal-footer" style={{ flexShrink: 0, padding: '16px 25px', background: '#f8fafc', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
                             <button
                                 onClick={() => setIsEmailModalOpen(false)}
                                 className="secondary"
@@ -1307,14 +1338,15 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
                                 className="primary"
                                 style={{
                                     padding: '10px 25px',
-                                    background: 'linear-gradient(90deg, #3b82f6 0%, #2563eb 100%)',
+                                    background: hasCrossVendorEmail ? '#94a3b8' : 'linear-gradient(90deg, #3b82f6 0%, #2563eb 100%)',
                                     border: 'none',
                                     display: 'flex',
                                     alignItems: 'center',
                                     gap: '8px',
-                                    opacity: isSendingEmail ? 0.7 : 1
+                                    opacity: (isSendingEmail || hasCrossVendorEmail) ? 0.7 : 1,
+                                    cursor: (isSendingEmail || hasCrossVendorEmail) ? 'not-allowed' : 'pointer'
                                 }}
-                                disabled={isSendingEmail}
+                                disabled={isSendingEmail || hasCrossVendorEmail}
                             >
                                 {isSendingEmail ? (
                                     <>

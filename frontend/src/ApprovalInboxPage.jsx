@@ -4,6 +4,8 @@ import { fetchApprovalInbox, markApprovalDocumentAsRead, markApprovalDocumentsAs
 import ApprovalSubmitModal from './ApprovalSubmitModal';
 import useGridTabRecovery from './hooks/useGridTabRecovery';
 import { hasApprovalReference, openApprovalReferenceDocument } from './utils/approvalDeepLink';
+import CommonLoadingView from './components/common/CommonLoadingView';
+import { finishLoadingAfterPaint } from './hooks/useDataLoading';
 
 const TAB_CONFIG = {
     'PENDING': { label: '📥 결재 대기함', desc: '내가 지금 검토 및 승인/반려해야 하는 결재 문서입니다.' },
@@ -115,7 +117,7 @@ const ApprovalInboxPage = ({
         } catch (err) {
             showAlert?.("결재 목록을 불러오지 못했습니다.");
         } finally {
-            setLoading(false);
+            finishLoadingAfterPaint(setLoading);
         }
     }, [fixedTab, activeTab, showAlert]);
 
@@ -416,7 +418,10 @@ const ApprovalInboxPage = ({
             )}
 
             {/* 3. 그리드 */}
-            <div className="ag-theme-alpine approval-inbox-grid" style={{ width: '100%', flex: 1, minHeight: '400px' }}>
+            <div className="ag-theme-alpine approval-inbox-grid" style={{ position: 'relative', width: '100%', flex: 1, minHeight: '400px' }}>
+                {loading && isActive && (
+                    <CommonLoadingView variant="page" message="데이터를 조회하고 정리하는 중입니다..." />
+                )}
                 <AgGridReact
                     ref={gridRef}
                     theme="legacy"

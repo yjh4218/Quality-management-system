@@ -13,6 +13,7 @@ import NumericFormattedInput from './components/common/NumericFormattedInput';
 import useFormDraft from './hooks/useFormDraft';
 import DraftRestoreBanner from './components/common/DraftRestoreBanner';
 import CommonFilePreviewModal from './components/common/CommonFilePreviewModal';
+import ManufacturerRecipientAutocomplete from './components/common/ManufacturerRecipientAutocomplete';
 import ApprovalSubmitModal from './ApprovalSubmitModal';
 
 const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNavigateToEdit }) => {
@@ -206,6 +207,7 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
     const [isRecipientInputFocused, setIsRecipientInputFocused] = useState(false);
     const [activeSearchIndex, setActiveSearchIndex] = useState(0);
     const [recipientList, setRecipientList] = useState([]);
+    const [hasCrossVendorEmail, setHasCrossVendorEmail] = useState(false);
 
     // 메일 발송 및 회신 이력 상태
     const [mailHistories, setMailHistories] = useState([]);
@@ -781,9 +783,35 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
         setEmailForm(prev => ({ ...prev, toEmail: newRecipientList.map(r => r.email).join(', ') }));
     };
 
+    const handleAutocompleteEmailsChange = (emailStr) => {
+        const emails = String(emailStr || '')
+            .split(/[,;]/)
+            .map(e => e.trim())
+            .filter(Boolean);
+        const companyName = claim?.manufacturer || formData?.manufacturer || '';
+        const nextList = emails.map((email) => {
+            const existing = recipientList.find(r => (r.email || '').trim().toLowerCase() === email.toLowerCase());
+            if (existing) return existing;
+            return {
+                id: `ac-${email}`,
+                name: email.split('@')[0],
+                companyName,
+                department: '-',
+                email,
+                isCustom: true
+            };
+        });
+        setRecipientList(nextList);
+        setEmailForm(prev => ({ ...prev, toEmail: emails.join(', ') }));
+    };
+
     const handleSendEmail = async () => {
         if (!emailForm.toEmail.trim()) {
             toast.error("수신자 이메일을 입력해 주세요.");
+            return;
+        }
+        if (hasCrossVendorEmail) {
+            toast.error("타 제조사 소속 이메일이 포함되어 있어 발송할 수 없습니다.");
             return;
         }
         setIsSendingEmail(true);
@@ -1914,8 +1942,25 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
             
             {isEmailModalOpen && (
                 <div className="modal-overlay" style={{ zIndex: 10001 }}>
-                    <div className="modal-content" onClick={e => e.stopPropagation()} style={{ width: '700px', maxWidth: '95vw', borderRadius: '16px', backdropFilter: 'blur(20px)', background: 'rgba(255, 255, 255, 0.95)', border: '1px solid rgba(255, 255, 255, 0.3)', boxShadow: '0 20px 40px rgba(0, 0, 0, 0.15)' }}>
-                        <div className="modal-header" style={{ borderBottom: '1px solid #edf2f7', padding: '20px 25px' }}>
+                    <div
+                        className="modal-content"
+                        onClick={e => e.stopPropagation()}
+                        style={{
+                            width: typeof window !== 'undefined' && window.innerWidth <= 768 ? '100vw' : 'min(1040px, 92vw)',
+                            height: typeof window !== 'undefined' && window.innerWidth <= 768 ? '100dvh' : '88vh',
+                            maxWidth: 'none',
+                            maxHeight: 'none',
+                            borderRadius: typeof window !== 'undefined' && window.innerWidth <= 768 ? 0 : '16px',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            overflow: 'hidden',
+                            backdropFilter: 'blur(20px)',
+                            background: 'rgba(255, 255, 255, 0.98)',
+                            border: '1px solid rgba(255, 255, 255, 0.3)',
+                            boxShadow: '0 20px 40px rgba(0, 0, 0, 0.15)'
+                        }}
+                    >
+                        <div className="modal-header" style={{ flexShrink: 0, borderBottom: '1px solid #edf2f7', padding: '18px 25px', background: '#f8fafc' }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
                                 <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '800', color: '#1a202c', display: 'flex', alignItems: 'center', gap: '8px' }}>
                                     📧 클레임 알림 메일 발송 미리보기
@@ -1926,292 +1971,28 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
                             </div>
                         </div>
                         
-                        <div className="modal-body" style={{ padding: '25px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
-                            {/* Google Mail (Gmail) 스타일 받는사람 수신자 입력바 */}
-                            <div style={{ position: 'relative' }} ref={searchDropdownRef}>
-                                <div
-                                    onClick={() => recipientInputRef.current?.focus()}
-                                    style={{
-                                        display: 'flex',
-                                        flexWrap: 'wrap',
-                                        alignItems: 'center',
-                                        gap: '6px',
-                                        padding: '6px 12px',
-                                        minHeight: '46px',
-                                        backgroundColor: '#ffffff',
-                                        border: isRecipientInputFocused ? '2px solid #1a73e8' : '1px solid #dadce0',
-                                        borderRadius: '8px',
-                                        boxShadow: isRecipientInputFocused ? '0 1px 3px rgba(26,115,232,0.2)' : 'none',
-                                        cursor: 'text',
-                                        boxSizing: 'border-box',
-                                        transition: 'border-color 0.15s, box-shadow 0.15s'
-                                    }}
-                                >
-                                    <span style={{
-                                        fontSize: '14px',
-                                        fontWeight: '500',
-                                        color: '#5f6368',
-                                        marginRight: '6px',
-                                        userSelect: 'none',
-                                        flexShrink: 0
-                                    }}>
-                                        받는사람
-                                    </span>
-
-                                    {/* Google Mail 스타일 선택된 수신자 칩들 */}
-                                    {recipientList.map((rec) => (
-                                        <div
-                                            key={rec.email}
-                                            style={{
-                                                display: 'inline-flex',
-                                                alignItems: 'center',
-                                                gap: '6px',
-                                                background: '#f1f3f4',
-                                                border: '1px solid #dadce0',
-                                                borderRadius: '16px',
-                                                padding: '2px 8px 2px 10px',
-                                                fontSize: '13px',
-                                                color: '#202124',
-                                                fontWeight: '500',
-                                                maxWidth: '320px'
-                                            }}
-                                        >
-                                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                                {rec.companyName && rec.companyName !== '-' && rec.companyName !== '기타' ? `[${rec.companyName}] ` : ''}
-                                                {rec.name || rec.email.split('@')[0]}
-                                                {rec.position ? ` ${rec.position}` : ''}
-                                                {rec.department && rec.department !== '-' ? ` (${rec.department})` : ''}
-                                            </span>
-                                            <button
-                                                type="button"
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    handleRemoveRecipient(rec.email);
-                                                }}
-                                                style={{
-                                                    background: 'none',
-                                                    border: 'none',
-                                                    color: '#5f6368',
-                                                    cursor: 'pointer',
-                                                    padding: 0,
-                                                    width: '16px',
-                                                    height: '16px',
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    justifyContent: 'center',
-                                                    borderRadius: '50%',
-                                                    fontSize: '13px',
-                                                    lineHeight: 1
-                                                }}
-                                                onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#dadce0'; }}
-                                                onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
-                                                title="수신자 제외"
-                                            >
-                                                ✕
-                                            </button>
-                                        </div>
-                                    ))}
-
-                                    {/* Google Mail 인라인 검색/입력창 */}
-                                    <input
-                                        ref={recipientInputRef}
-                                        type="text"
-                                        value={recipientSearchKeyword}
-                                        onFocus={() => {
-                                            setIsRecipientInputFocused(true);
-                                            if (recipientSearchKeyword.trim().length > 0) {
-                                                setIsSearchDropdownOpen(true);
-                                            }
-                                        }}
-                                        onBlur={() => setIsRecipientInputFocused(false)}
-                                        onChange={(e) => {
-                                            setRecipientSearchKeyword(e.target.value);
-                                            if (e.target.value.trim().length > 0) {
-                                                setIsSearchDropdownOpen(true);
-                                            }
-                                        }}
-                                        onKeyDown={(e) => {
-                                            if (e.key === 'Backspace' && !recipientSearchKeyword && recipientList.length > 0) {
-                                                handleRemoveRecipient(recipientList[recipientList.length - 1].email);
-                                            } else if (e.key === 'ArrowDown') {
-                                                e.preventDefault();
-                                                if (recipientSearchResults.length > 0) {
-                                                    setActiveSearchIndex(prev => (prev + 1) % recipientSearchResults.length);
-                                                }
-                                            } else if (e.key === 'ArrowUp') {
-                                                e.preventDefault();
-                                                if (recipientSearchResults.length > 0) {
-                                                    setActiveSearchIndex(prev => (prev - 1 + recipientSearchResults.length) % recipientSearchResults.length);
-                                                }
-                                            } else if (e.key === 'Enter') {
-                                                e.preventDefault();
-                                                if (isSearchDropdownOpen && recipientSearchResults.length > 0) {
-                                                    const target = recipientSearchResults[activeSearchIndex] || recipientSearchResults[0];
-                                                    handleAddRecipientUser(target);
-                                                } else if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientSearchKeyword.trim())) {
-                                                    handleAddDirectEmail();
-                                                }
-                                            } else if (e.key === 'Escape') {
-                                                setIsSearchDropdownOpen(false);
-                                            }
-                                        }}
-                                        placeholder={recipientList.length === 0 ? "이름, 회사명(제조사), 부서 또는 이메일을 입력하세요..." : ""}
-                                        style={{
-                                            flex: 1,
-                                            minWidth: '160px',
-                                            border: 'none',
-                                            outline: 'none',
-                                            fontSize: '13.5px',
-                                            color: '#202124',
-                                            padding: '4px 0',
-                                            backgroundColor: 'transparent'
-                                        }}
-                                    />
-
-                                    {/* 우측 수신자 카운트 배지 */}
-                                    <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                        <span style={{ fontSize: '12px', color: '#1a73e8', fontWeight: '600' }}>
-                                            총 {recipientList.length}명
+                        <div className="modal-body" style={{ flex: 1, minHeight: '280px', overflowY: 'auto', padding: '24px 25px 28px 25px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+                            {/* 제조사 한정 수신자 자동완성 및 타사 오발송 차단 */}
+                            <div className="form-group" style={{ marginBottom: 0 }}>
+                                <label style={{ fontWeight: '700', fontSize: '14px', color: '#1e293b', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                    <span>👤 받는 사람</span>
+                                    {(claim?.manufacturer || formData?.manufacturer) && (
+                                        <span style={{ fontSize: '12px', fontWeight: 600, color: '#0369a1', background: '#e0f2fe', padding: '2px 8px', borderRadius: '999px' }}>
+                                            대상 제조사: {claim?.manufacturer || formData?.manufacturer}
                                         </span>
-                                    </div>
-                                </div>
-
-                                {/* Google Mail 스타일 자동완성 드롭다운 (입력바 바로 아래 플로팅) */}
-                                {isSearchDropdownOpen && recipientSearchKeyword.trim().length > 0 && (
-                                    <div
-                                        onMouseDown={(e) => e.preventDefault()}
-                                        style={{
-                                            position: 'absolute',
-                                        top: 'calc(100% + 4px)',
-                                        left: 0,
-                                        width: '100%',
-                                        maxWidth: '560px',
-                                        backgroundColor: '#ffffff',
-                                        borderRadius: '8px',
-                                        boxShadow: '0 4px 16px rgba(0, 0, 0, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.08)',
-                                        maxHeight: '280px',
-                                        overflowY: 'auto',
-                                        zIndex: 9999
-                                    }}>
-                                        {isSearchingRecipients ? (
-                                            <div style={{ padding: '14px 18px', display: 'flex', alignItems: 'center', gap: '10px', color: '#5f6368', fontSize: '13px' }}>
-                                                <span>검색 중...</span>
-                                            </div>
-                                        ) : recipientSearchResults.length === 0 ? (
-                                            <div style={{ padding: '16px', color: '#5f6368', fontSize: '13px' }}>
-                                                <div>일치하는 사용자가 없습니다.</div>
-                                                {/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientSearchKeyword.trim()) && (
-                                                    <div
-                                                        onClick={handleAddDirectEmail}
-                                                        style={{
-                                                            marginTop: '8px',
-                                                            color: '#1a73e8',
-                                                            fontWeight: '600',
-                                                            cursor: 'pointer',
-                                                            display: 'flex',
-                                                            alignItems: 'center',
-                                                            gap: '6px'
-                                                        }}
-                                                    >
-                                                        <span>➕</span>
-                                                        <span><strong>{recipientSearchKeyword.trim()}</strong> 직접 추가하기 (Enter)</span>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        ) : (
-                                            recipientSearchResults.map((userItem, idx) => {
-                                                const isAlreadyAdded = recipientList.some(
-                                                    r => r.email && r.email.trim().toLowerCase() === userItem.email?.trim().toLowerCase()
-                                                );
-                                                const isSelected = idx === activeSearchIndex;
-
-                                                // 아바타 색상 결정 (해시 기반 동적 팔레트)
-                                                const avatarColors = ['#4f46e5', '#0891b2', '#059669', '#d97706', '#7c3aed', '#db2777'];
-                                                const hash = (userItem.companyName || userItem.name || '').split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
-                                                const avatarBg = avatarColors[hash % avatarColors.length];
-
-                                                return (
-                                                    <div
-                                                        key={userItem.id || userItem.email || idx}
-                                                        onClick={() => {
-                                                            if (!isAlreadyAdded) {
-                                                                handleAddRecipientUser(userItem);
-                                                            }
-                                                        }}
-                                                        onMouseEnter={() => setActiveSearchIndex(idx)}
-                                                        style={{
-                                                            padding: '10px 16px',
-                                                            display: 'flex',
-                                                            alignItems: 'center',
-                                                            gap: '12px',
-                                                            cursor: isAlreadyAdded ? 'default' : 'pointer',
-                                                            backgroundColor: isSelected ? '#f1f3f4' : isAlreadyAdded ? '#f8fafc' : '#ffffff',
-                                                            transition: 'background-color 0.1s',
-                                                            borderBottom: '1px solid #f1f3f4',
-                                                            opacity: isAlreadyAdded ? 0.6 : 1
-                                                        }}
-                                                    >
-                                                        {/* Google Mail 스타일 원형 아바타 */}
-                                                        <div style={{
-                                                            width: '36px',
-                                                            height: '36px',
-                                                            borderRadius: '50%',
-                                                            backgroundColor: avatarBg,
-                                                            display: 'flex',
-                                                            alignItems: 'center',
-                                                            justifyContent: 'center',
-                                                            color: '#ffffff',
-                                                            flexShrink: 0,
-                                                            boxShadow: '0 1px 2px rgba(0,0,0,0.1)'
-                                                        }}>
-                                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="#ffffff">
-                                                                <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
-                                                            </svg>
-                                                        </div>
-
-                                                        {/* 2줄 텍스트 (이름/회사/직급 + 이메일) */}
-                                                        <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
-                                                            <div style={{
-                                                                fontSize: '14px',
-                                                                fontWeight: '600',
-                                                                color: '#202124',
-                                                                overflow: 'hidden',
-                                                                textOverflow: 'ellipsis',
-                                                                whiteSpace: 'nowrap'
-                                                            }}>
-                                                                {userItem.companyName && userItem.companyName !== '-' ? `${userItem.companyName} ` : ''}
-                                                                {userItem.name || userItem.username}
-                                                                {userItem.position ? ` ${userItem.position}` : ''}
-                                                                {userItem.department && userItem.department !== '-' ? ` (${userItem.department})` : ''}
-                                                            </div>
-                                                            <div style={{
-                                                                fontSize: '12px',
-                                                                color: '#5f6368',
-                                                                marginTop: '2px',
-                                                                overflow: 'hidden',
-                                                                textOverflow: 'ellipsis',
-                                                                whiteSpace: 'nowrap'
-                                                            }}>
-                                                                {userItem.email}
-                                                            </div>
-                                                        </div>
-
-                                                        {/* 상태 표시 */}
-                                                        {isAlreadyAdded && (
-                                                            <span style={{ fontSize: '11px', color: '#10b981', fontWeight: 'bold', background: '#ecfdf5', padding: '2px 8px', borderRadius: '10px' }}>
-                                                                추가됨
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                );
-                                            })
-                                        )}
-                                    </div>
-                                )}
-
+                                    )}
+                                </label>
+                                <ManufacturerRecipientAutocomplete
+                                    manufacturerName={claim?.manufacturer || formData?.manufacturer || ''}
+                                    value={emailForm.toEmail}
+                                    onChange={handleAutocompleteEmailsChange}
+                                    allowInternal={true}
+                                    placeholder="담당자 이름 또는 이메일 입력 (해당 제조사 및 사내 담당자만 자동완성)"
+                                    onCrossVendorChange={setHasCrossVendorEmail}
+                                />
                                 {recipientList.length === 0 && (
                                     <p style={{ margin: '6px 0 0 0', color: '#e53e3e', fontSize: '12px', fontWeight: '600' }}>
-                                        ⚠️ 수신자가 지정되지 않았습니다. 사용자/제조사명을 검색하여 선택하거나 이메일을 직접 입력해 주세요.
+                                        ⚠️ 수신자가 지정되지 않았습니다. 담당자를 선택하거나 이메일을 직접 입력해 주세요.
                                     </p>
                                 )}
                             </div>
@@ -2292,10 +2073,10 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
                                     <div style={{
                                         border: '1px solid #cbd5e0',
                                         borderRadius: '8px',
-                                        padding: '20px',
+                                        padding: '20px 20px 24px 20px',
                                         background: '#fff',
-                                        maxHeight: '300px',
-                                        overflowY: 'auto',
+                                        minHeight: '280px',
+                                        overflowX: 'auto',
                                         boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.06)',
                                         fontSize: '14px',
                                         color: '#2d3748',
@@ -2314,7 +2095,7 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
                             </div>
                         </div>
 
-                        <div className="modal-footer" style={{ borderTop: '1px solid #edf2f7', padding: '15px 25px', display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
+                        <div className="modal-footer" style={{ flexShrink: 0, borderTop: '1px solid #edf2f7', padding: '15px 25px', background: '#f8fafc', display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
                             <button 
                                 onClick={() => setIsEmailModalOpen(false)} 
                                 className="secondary" 
@@ -2326,8 +2107,17 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
                             <button 
                                 onClick={handleSendEmail} 
                                 className="primary" 
-                                style={{ padding: '10px 25px', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '8px' }}
-                                disabled={isSendingEmail}
+                                style={{
+                                    padding: '10px 25px',
+                                    borderRadius: '8px',
+                                    cursor: (isSendingEmail || hasCrossVendorEmail) ? 'not-allowed' : 'pointer',
+                                    fontWeight: 'bold',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '8px',
+                                    opacity: (isSendingEmail || hasCrossVendorEmail) ? 0.6 : 1
+                                }}
+                                disabled={isSendingEmail || hasCrossVendorEmail}
                             >
                                 {isSendingEmail ? (
                                     <>

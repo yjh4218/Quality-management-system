@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import CommonLoadingView from './components/common/CommonLoadingView';
+import { finishLoadingAfterPaint } from './hooks/useDataLoading';
 import { getCoaRequestHistory, sendCoaReminders } from './api';
 
 const PAGE_SIZE = 20;
@@ -60,7 +61,7 @@ const CoaRequestHistoryPage = ({ currentUser }) => {
             setErrorMessage(msg);
             setLogs([]);
         } finally {
-            setLoading(false);
+            finishLoadingAfterPaint(setLoading);
         }
     }, [manufacturerFilter, statusFilter, startDate, endDate]);
 

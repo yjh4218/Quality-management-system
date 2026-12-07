@@ -2,6 +2,7 @@ import React, { useRef, useState, useCallback, useEffect } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import useGridStatePersistence from '../../hooks/useGridStatePersistence';
 import useGridTabRecovery from '../../hooks/useGridTabRecovery';
+import CommonLoadingView from './CommonLoadingView';
 
 /**
  * QMS 표준 DataGrid 컴포넌트
@@ -20,6 +21,8 @@ const DataGrid = React.forwardRef(({
     storageKey = null,
     gridKey = null,
     isActive = true,
+    loading = false,
+    loadingMessage = '데이터를 조회하고 정리하는 중입니다...',
     onColumnResized,
     onColumnMoved,
     onSortChanged,
@@ -100,6 +103,7 @@ const DataGrid = React.forwardRef(({
             <div
                 className="ag-theme-alpine"
                 style={{
+                    position: 'relative',
                     width: '100%',
                     overflow: 'hidden',
                     borderRadius: '12px',
@@ -109,6 +113,9 @@ const DataGrid = React.forwardRef(({
                     height: '450px'
                 }}
             >
+                {loading && isActive && (
+                    <CommonLoadingView variant="page" message={loadingMessage} />
+                )}
                 <AgGridReact
                     ref={gridRef}
                     theme="legacy"

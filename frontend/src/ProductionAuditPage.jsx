@@ -10,6 +10,8 @@ import GridColorLegendPopover from './components/common/GridColorLegendPopover';
 import GridConditionalFormattingModal from './components/common/GridConditionalFormattingModal';
 import useIsMobile from './hooks/useIsMobile';
 import useResponsiveGridColumns from './hooks/useResponsiveGridColumns';
+import CommonLoadingView from './components/common/CommonLoadingView';
+import { finishLoadingAfterPaint } from './hooks/useDataLoading';
 
 const PROD_AUDIT_LEGENDS = [
     {
@@ -41,7 +43,7 @@ const PROD_AUDIT_FORMATTABLE_COLUMNS = [
  * @param {Object} props
  * @param {Object} props.user - 현재 로그인한 사용자의 정보
  */
-const ProductionAuditPage = ({ user, navigationData, onNavigated }) => {
+const ProductionAuditPage = ({ user, navigationData, onNavigated, isActive = true }) => {
     const { canView, canEdit } = usePermissions(user);
     const isAdmin = user?.roles?.some(r => r.authority?.includes('ADMIN')) || user?.role === 'ADMIN';
     const isManufacturer = user?.roles?.some(r => r.authority?.includes('MANUFACTURER'));
@@ -291,7 +293,7 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated }) => {
             console.error("Failed to process fetch data", error);
             toast.error("데이터 처리 중 오류가 발생했습니다.");
         } finally {
-            setLoading(false);
+            finishLoadingAfterPaint(setLoading);
         }
     };
 
@@ -738,7 +740,10 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated }) => {
                 <div style={{ marginBottom: '15px', fontWeight: '800', fontSize: '14px', color: '#64748b' }}>
                     조회 결과: <span style={{ color: '#2563eb' }}>{rowData.length}</span> 건
                 </div>
-                <div className="ag-theme-alpine" style={{ flex: 1, width: '100%' }}>
+                <div className="ag-theme-alpine" style={{ position: 'relative', flex: 1, width: '100%' }}>
+                    {loading && isActive && (
+                        <CommonLoadingView variant="page" message="데이터를 조회하고 정리하는 중입니다..." />
+                    )}
                     <AgGridReact
                         theme="legacy"
                         rowHeight={54}

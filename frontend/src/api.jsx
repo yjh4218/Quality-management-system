@@ -138,6 +138,40 @@ const setGlobalLoading = (isLoading) => {
     }
 };
 
+// 전역 상단 3px 프로그레스 바 제어 (모든 일반 API 조회/변경 시 자동 표시, 무음/폴링 제외)
+let activeProgressRequests = 0;
+let progressTimeout = null;
+const SILENT_PROGRESS_PATTERNS = [
+    '/api/notifications/stream',
+    '/unread-count',
+    '/unread-counts',
+    '/open-count',
+    '/api/bug-reports',
+    '/auth/me'
+];
+const shouldSkipGlobalProgress = (config) => {
+    if (!config) return true;
+    if (config.silent === true || config.skipLoading === true || config.silentAuthCheck === true) {
+        return true;
+    }
+    const url = String(config.url || '').toLowerCase();
+    return SILENT_PROGRESS_PATTERNS.some((pattern) => url.includes(pattern));
+};
+const setGlobalProgress = (isLoading) => {
+    if (typeof window === 'undefined') return;
+    if (isLoading) {
+        activeProgressRequests++;
+        clearTimeout(progressTimeout);
+        window.dispatchEvent(new CustomEvent('qms-api-progress', { detail: true }));
+    } else {
+        activeProgressRequests = Math.max(0, activeProgressRequests - 1);
+        clearTimeout(progressTimeout);
+        progressTimeout = setTimeout(() => {
+            window.dispatchEvent(new CustomEvent('qms-api-progress', { detail: activeProgressRequests > 0 }));
+        }, 120);
+    }
+};
+
 /**
  * [공통 유틸] Blob 데이터를 파일로 다운로드합니다.
  */
@@ -327,6 +361,10 @@ api.interceptors.request.use(
             config._triggeredGlobalLoading = true;
             setGlobalLoading(true); // 명시적 블로킹 작업에만 전역 스피너 시작
         }
+        if (!shouldSkipGlobalProgress(config)) {
+            config._triggeredGlobalProgress = true;
+            setGlobalProgress(true);
+        }
 
         // [CSRF SECURITY] XSRF-TOKEN 쿠키를 읽어 X-XSRF-TOKEN 헤더에 주입
         const xsrfToken = getCookie('XSRF-TOKEN');
@@ -415,6 +453,9 @@ api.interceptors.response.use(
         if (response.config?._triggeredGlobalLoading) {
             setGlobalLoading(false); // 스피너 종료
         }
+        if (response.config?._triggeredGlobalProgress) {
+            setGlobalProgress(false);
+        }
 
         // [성능 모니터링] 정상 응답 레이턴시 분해 로깅
         logPerformanceMetrics(response.config, response, false);
@@ -455,6 +496,9 @@ api.interceptors.response.use(
     (error) => {
         if (error.config?._triggeredGlobalLoading) {
             setGlobalLoading(false);
+        }
+        if (error.config?._triggeredGlobalProgress) {
+            setGlobalProgress(false);
         }
 
         // [성능 모니터링] 에러 응답 레이턴시 로깅
@@ -1390,6 +1434,38 @@ export const searchUserRecipients = async (keyword) => {
 };
 
 export const searchAnnouncementRecipients = searchUserRecipients;
+
+let recipientDirectoryCache = { data: null, timestamp: 0, promise: null };
+
+export const fetchRecipientDirectory = async (manufacturerName = '') => {
+    const mfrKey = (manufacturerName || '').trim().toLowerCase();
+    if (!mfrKey && recipientDirectoryCache.data && (Date.now() - recipientDirectoryCache.timestamp < 120000)) {
+        return recipientDirectoryCache.data;
+    }
+    if (!mfrKey && recipientDirectoryCache.promise) {
+        return recipientDirectoryCache.promise;
+    }
+
+    const req = api.get('/api/announcements/search-recipients', {
+        params: mfrKey ? { manufacturerName: manufacturerName.trim() } : { includeAll: true },
+        skipLoading: true,
+        skipToast: true
+    }).then(res => {
+        const list = Array.isArray(res.data) ? res.data : [];
+        if (!mfrKey) {
+            recipientDirectoryCache = { data: list, timestamp: Date.now(), promise: null };
+        }
+        return list;
+    }).catch(() => {
+        if (!mfrKey) recipientDirectoryCache.promise = null;
+        return [];
+    });
+
+    if (!mfrKey) {
+        recipientDirectoryCache.promise = req;
+    }
+    return req;
+};
 
 export const getMailCategories = () => api.get('/api/mail-categories');
 export const createMailCategory = (data) => api.post('/api/mail-categories', data);

@@ -372,13 +372,107 @@ public class AnnouncementService {
      */
     @Transactional(readOnly = true)
     public List<UserRecipientDto> searchRecipients(String keyword) {
-        if (keyword == null || keyword.trim().isEmpty()) {
+        return searchRecipients(keyword, null, false, null);
+    }
+
+    /**
+     * 등록 사용자(users)와 제조사 마스터(manufacturers)를 통합·중복 제거하여 수신자 목록을 조회합니다.
+     * ROLE_MANUFACTURER 계정은 본인 소속 회사 연락처만 조회할 수 있도록 수평 격리합니다.
+     */
+    @Transactional(readOnly = true)
+    public List<UserRecipientDto> searchRecipients(String keyword, String manufacturerName, boolean includeAll, String currentUsername) {
+        String effectiveMfrFilter = manufacturerName != null ? manufacturerName.trim() : "";
+
+        if (currentUsername != null && !currentUsername.isBlank()) {
+            User currentUser = userRepository.findByUsername(currentUsername).orElse(null);
+            if (currentUser != null && currentUser.getRole() != null && currentUser.getRole().contains("ROLE_MANUFACTURER")) {
+                String ownCompany = currentUser.getCompanyName() != null && !currentUser.getCompanyName().isBlank()
+                        ? currentUser.getCompanyName().trim()
+                        : (currentUser.getManufacturer() != null && currentUser.getManufacturer().getName() != null
+                                ? currentUser.getManufacturer().getName().trim()
+                                : "");
+                if (ownCompany.isEmpty()) {
+                    return Collections.emptyList();
+                }
+                // 제조사 계정은 요청 파라미터와 무관하게 본인 소속 회사로만 강제 격리
+                effectiveMfrFilter = ownCompany;
+            }
+        }
+
+        String kw = keyword != null ? keyword.trim().toLowerCase() : "";
+        if (kw.isEmpty() && effectiveMfrFilter.isEmpty() && !includeAll) {
             return Collections.emptyList();
         }
-        org.springframework.data.domain.Pageable limit = org.springframework.data.domain.PageRequest.of(0, 30);
-        return userRepository.searchActiveRecipients(keyword.trim(), limit).stream()
-                .map(UserRecipientDto::fromEntity)
+
+        final String mfrFilterLower = effectiveMfrFilter.toLowerCase();
+        java.util.Map<String, UserRecipientDto> deduped = new java.util.LinkedHashMap<>();
+
+        // 1. 활성 등록 사용자(users)
+        List<User> activeUsers = userRepository.findByEnabledTrueAndEmailIsNotNull();
+        for (User u : activeUsers) {
+            if (u.getEmail() == null || u.getEmail().trim().isEmpty()) {
+                continue;
+            }
+            String emailTrimmed = u.getEmail().trim();
+            String company = u.getCompanyName() != null ? u.getCompanyName().trim() : "";
+
+            if (!mfrFilterLower.isEmpty() && !company.toLowerCase().equals(mfrFilterLower)) {
+                continue;
+            }
+            if (!kw.isEmpty() && !matchesRecipientKeyword(kw, u.getName(), company, u.getDepartment(), u.getPosition(), u.getUsername(), emailTrimmed)) {
+                continue;
+            }
+            deduped.putIfAbsent(emailTrimmed.toLowerCase(), UserRecipientDto.fromEntity(u));
+        }
+
+        // 2. 활성 제조사 마스터(manufacturers)
+        List<Manufacturer> activeManufacturers = manufacturerRepository.findByActiveTrueAndDeletedFalse();
+        for (Manufacturer m : activeManufacturers) {
+            if (m.getEmail() == null || m.getEmail().trim().isEmpty()) {
+                continue;
+            }
+            String mfrCompany = m.getName() != null ? m.getName().trim() : "";
+            if (!mfrFilterLower.isEmpty() && !mfrCompany.toLowerCase().equals(mfrFilterLower)) {
+                continue;
+            }
+            String contactName = (m.getContactPerson() != null && !m.getContactPerson().trim().isEmpty())
+                    ? m.getContactPerson().trim()
+                    : mfrCompany;
+
+            for (String rawEmail : m.getEmail().split("[,;]")) {
+                String emailTrimmed = rawEmail.trim();
+                if (emailTrimmed.isEmpty() || !emailTrimmed.contains("@")) {
+                    continue;
+                }
+                if (!kw.isEmpty() && !matchesRecipientKeyword(kw, contactName, mfrCompany, m.getDepartment(), m.getPosition(), null, emailTrimmed)) {
+                    continue;
+                }
+                deduped.putIfAbsent(emailTrimmed.toLowerCase(), UserRecipientDto.builder()
+                        .id(m.getId() != null ? -m.getId() : null)
+                        .username(null)
+                        .name(contactName)
+                        .email(emailTrimmed)
+                        .companyName(mfrCompany)
+                        .department(m.getDepartment())
+                        .position(m.getPosition())
+                        .role("ROLE_MANUFACTURER")
+                        .build());
+            }
+        }
+
+        int maxResults = (includeAll || !mfrFilterLower.isEmpty()) ? 300 : 50;
+        return deduped.values().stream()
+                .limit(maxResults)
                 .collect(Collectors.toList());
+    }
+
+    private boolean matchesRecipientKeyword(String kw, String name, String company, String dept, String position, String username, String email) {
+        return (name != null && name.toLowerCase().contains(kw))
+                || (company != null && company.toLowerCase().contains(kw))
+                || (dept != null && dept.toLowerCase().contains(kw))
+                || (position != null && position.toLowerCase().contains(kw))
+                || (username != null && username.toLowerCase().contains(kw))
+                || (email != null && email.toLowerCase().contains(kw));
     }
 
     /**

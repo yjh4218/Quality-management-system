@@ -114,12 +114,17 @@ public class AnnouncementController {
     }
 
     /**
-     * 공지 수신자 추가를 위한 사용자 검색 (이름/회사/부서/계정/이메일)
+     * 공지/품질/감리/클레임 수신자 추가를 위한 사용자 및 제조사 담당자 통합 검색
      */
     @GetMapping("/search-recipients")
-    @PreAuthorize("@perm.can('announcements', 'VIEW') or @perm.can('claims', 'VIEW')")
-    public ResponseEntity<List<UserRecipientDto>> searchRecipients(@RequestParam(required = false, defaultValue = "") String keyword) {
-        return ResponseEntity.ok(announcementService.searchRecipients(keyword));
+    @PreAuthorize("@perm.can('announcements', 'VIEW') or @perm.can('claims', 'VIEW') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'SALES', 'RESPONSIBLE_SALES', 'MANUFACTURER')")
+    public ResponseEntity<List<UserRecipientDto>> searchRecipients(
+            @RequestParam(required = false, defaultValue = "") String keyword,
+            @RequestParam(required = false) String manufacturerName,
+            @RequestParam(required = false, defaultValue = "false") boolean includeAll,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        String username = userDetails != null ? userDetails.getUsername() : null;
+        return ResponseEntity.ok(announcementService.searchRecipients(keyword, manufacturerName, includeAll, username));
     }
 
     // --- Announcement Category APIs ---

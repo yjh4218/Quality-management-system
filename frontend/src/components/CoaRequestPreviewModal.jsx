@@ -1,11 +1,15 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Dialog, CircularProgress, useMediaQuery } from '@mui/material';
+import ManufacturerRecipientAutocomplete from './common/ManufacturerRecipientAutocomplete';
+import { fetchRecipientDirectory } from '../api';
 
 const CoaRequestPreviewModal = ({ isOpen, onClose, previewData, onSend, startDate, endDate }) => {
     const isMobile = useMediaQuery('(max-width:768px)');
     const [selectedIdx, setSelectedIdx] = useState(0);
     const [editedEmails, setEditedEmails] = useState({});
     const [checkedMap, setCheckedMap] = useState({});
+    const [crossVendorMap, setCrossVendorMap] = useState({});
+    const [directoryRecipients, setDirectoryRecipients] = useState(null);
     const [isSending, setIsSending] = useState(false);
     const [mobileTab, setMobileTab] = useState('list'); // 'list' | 'preview'
 
@@ -20,9 +24,13 @@ const CoaRequestPreviewModal = ({ isOpen, onClose, previewData, onSend, startDat
             });
             setEditedEmails(initialEmails);
             setCheckedMap(initialChecked);
+            setCrossVendorMap({});
             setSelectedIdx(0);
             setIsSending(false);
             setMobileTab('list');
+            fetchRecipientDirectory().then((list) => {
+                setDirectoryRecipients(Array.isArray(list) ? list : []);
+            });
         }
     }, [previewData, isOpen]);
 
@@ -35,9 +43,16 @@ const CoaRequestPreviewModal = ({ isOpen, onClose, previewData, onSend, startDat
         if (!Array.isArray(previewData)) return [];
         return previewData.filter(m => {
             const email = (editedEmails[m.manufacturerName] || '').trim();
-            return !!checkedMap[m.manufacturerName] && email.length > 0;
+            return !!checkedMap[m.manufacturerName] && email.length > 0 && !crossVendorMap[m.manufacturerName];
         });
-    }, [previewData, editedEmails, checkedMap]);
+    }, [previewData, editedEmails, checkedMap, crossVendorMap]);
+
+    const handleCrossVendorChange = useCallback((mfrName, hasCross) => {
+        setCrossVendorMap(prev => {
+            if (Boolean(prev[mfrName]) === Boolean(hasCross)) return prev;
+            return { ...prev, [mfrName]: Boolean(hasCross) };
+        });
+    }, []);
 
     if (!isOpen || !previewData) return null;
 
@@ -82,7 +97,8 @@ const CoaRequestPreviewModal = ({ isOpen, onClose, previewData, onSend, startDat
             const payload = {};
             previewData.forEach(m => {
                 const email = (editedEmails[m.manufacturerName] || '').trim();
-                payload[m.manufacturerName] = (checkedMap[m.manufacturerName] && email) ? email : '';
+                const blocked = !!crossVendorMap[m.manufacturerName];
+                payload[m.manufacturerName] = (checkedMap[m.manufacturerName] && email && !blocked) ? email : '';
             });
             await onSend(payload);
         } finally {
@@ -100,8 +116,8 @@ const CoaRequestPreviewModal = ({ isOpen, onClose, previewData, onSend, startDat
             maxWidth={false}
             PaperProps={{
                 sx: {
-                    width: isMobile ? '100vw' : 'min(1160px, 94vw)',
-                    height: isMobile ? '100dvh' : '86vh',
+                    width: isMobile ? '100vw' : 'min(1440px, 96vw)',
+                    height: isMobile ? '100dvh' : '92vh',
                     maxWidth: 'none',
                     maxHeight: 'none',
                     borderRadius: isMobile ? 0 : '14px',
@@ -280,11 +296,13 @@ const CoaRequestPreviewModal = ({ isOpen, onClose, previewData, onSend, startDat
                     </div>
                 ) : (
                     <>
-                        {/* 좌측 패널: 제조사 선택 및 이메일 관리 (38%) */}
+                        {/* 좌측 패널: 제조사 선택 및 이메일 관리 (32%) */}
                         {(!isMobile || mobileTab === 'list') && (
                             <div
                                 style={{
-                                    width: isMobile ? '100%' : '38%',
+                                    width: isMobile ? '100%' : '32%',
+                                    minWidth: isMobile ? 'auto' : '340px',
+                                    maxWidth: isMobile ? 'none' : '440px',
                                     flex: isMobile ? 1 : 'none',
                                     minHeight: 0,
                                     display: 'flex',
@@ -322,7 +340,8 @@ const CoaRequestPreviewModal = ({ isOpen, onClose, previewData, onSend, startDat
                                         const mfrName = mfr.manufacturerName;
                                         const emailVal = editedEmails[mfrName] ?? '';
                                         const hasEmail = emailVal.trim().length > 0;
-                                        const isChecked = !!checkedMap[mfrName] && hasEmail;
+                                        const isCrossBlocked = !!crossVendorMap[mfrName];
+                                        const isChecked = !!checkedMap[mfrName] && hasEmail && !isCrossBlocked;
                                         const isSelected = idx === selectedIdx;
 
                                         return (
@@ -352,9 +371,9 @@ const CoaRequestPreviewModal = ({ isOpen, onClose, previewData, onSend, startDat
                                                         <input
                                                             type="checkbox"
                                                             checked={isChecked}
-                                                            disabled={!hasEmail}
+                                                            disabled={!hasEmail || isCrossBlocked}
                                                             onChange={() => handleToggleCheck(mfrName)}
-                                                            style={{ width: '16px', height: '16px', flexShrink: 0, cursor: hasEmail ? 'pointer' : 'not-allowed' }}
+                                                            style={{ width: '16px', height: '16px', flexShrink: 0, cursor: (hasEmail && !isCrossBlocked) ? 'pointer' : 'not-allowed' }}
                                                         />
                                                         <span style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                                             {mfrName}
@@ -364,6 +383,11 @@ const CoaRequestPreviewModal = ({ isOpen, onClose, previewData, onSend, startDat
                                                         <span style={{ padding: '2px 7px', borderRadius: '999px', backgroundColor: '#f1f5f9', color: '#334155', fontSize: '11px', fontWeight: 700 }}>
                                                             {mfr.items?.length || 0}건
                                                         </span>
+                                                        {isCrossBlocked && (
+                                                            <span style={{ padding: '2px 7px', borderRadius: '999px', backgroundColor: '#fef2f2', color: '#b91c1c', border: '1px solid #fecaca', fontSize: '11px', fontWeight: 700 }}>
+                                                                타사 차단
+                                                            </span>
+                                                        )}
                                                         {!hasEmail && (
                                                             <span style={{ padding: '2px 7px', borderRadius: '999px', backgroundColor: '#fef3c7', color: '#b45309', border: '1px solid #fcd34d', fontSize: '11px', fontWeight: 700 }}>
                                                                 이메일 미입력
@@ -371,23 +395,14 @@ const CoaRequestPreviewModal = ({ isOpen, onClose, previewData, onSend, startDat
                                                         )}
                                                     </div>
                                                 </div>
-                                                <input
-                                                    type="text"
+                                                <ManufacturerRecipientAutocomplete
+                                                    manufacturerName={mfrName}
                                                     value={emailVal}
-                                                    onClick={e => e.stopPropagation()}
-                                                    onChange={e => handleEmailChange(mfrName, e.target.value)}
-                                                    placeholder="수신 이메일 입력 (콤마로 다중 지정 가능)"
-                                                    style={{
-                                                        width: '100%',
-                                                        boxSizing: 'border-box',
-                                                        padding: '7px 10px',
-                                                        fontSize: '12px',
-                                                        borderRadius: '7px',
-                                                        border: hasEmail ? '1px solid #cbd5e1' : '1px solid #f59e0b',
-                                                        backgroundColor: hasEmail ? '#ffffff' : '#fffbeb',
-                                                        color: '#0f172a',
-                                                        outline: 'none'
-                                                    }}
+                                                    onChange={(val) => handleEmailChange(mfrName, val)}
+                                                    recipients={directoryRecipients}
+                                                    allowInternal={true}
+                                                    placeholder="담당자 이름 또는 이메일 입력 (콤마로 다중 지정)"
+                                                    onCrossVendorChange={(hasCross) => handleCrossVendorChange(mfrName, hasCross)}
                                                 />
                                             </div>
                                         );
@@ -396,15 +411,15 @@ const CoaRequestPreviewModal = ({ isOpen, onClose, previewData, onSend, startDat
                             </div>
                         )}
 
-                        {/* 우측 패널: 선택 제조사 메일 본문 미리보기 (62%) */}
+                        {/* 우측 패널: 선택 제조사 메일 본문 미리보기 (68%) */}
                         {(!isMobile || mobileTab === 'preview') && (
                             <div
                                 style={{
-                                    width: isMobile ? '100%' : '62%',
                                     flex: 1,
+                                    minWidth: 0,
                                     minHeight: 0,
                                     overflowY: 'auto',
-                                    padding: isMobile ? '12px' : '16px 20px',
+                                    padding: isMobile ? '12px' : '18px 24px',
                                     display: 'flex',
                                     flexDirection: 'column',
                                     gap: '12px'
@@ -471,16 +486,16 @@ const CoaRequestPreviewModal = ({ isOpen, onClose, previewData, onSend, startDat
                                             </p>
 
                                             <div style={{ border: '1px solid #cbd5e1', borderRadius: '8px', overflow: 'hidden' }}>
-                                                <div style={{ maxHeight: '260px', overflowY: 'auto' }}>
-                                                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
+                                                <div style={{ overflowX: 'auto' }}>
+                                                    <table style={{ width: '100%', tableLayout: 'auto', borderCollapse: 'collapse', fontSize: '12.5px' }}>
                                                         <thead>
-                                                            <tr style={{ backgroundColor: '#f1f5f9', borderBottom: '2px solid #cbd5e1', color: '#1e293b', position: 'sticky', top: 0 }}>
-                                                                <th style={{ padding: '9px 10px', textAlign: 'left', fontWeight: 700, whiteSpace: 'nowrap' }}>입고일자</th>
-                                                                <th style={{ padding: '9px 10px', textAlign: 'left', fontWeight: 700, whiteSpace: 'nowrap' }}>입고번호</th>
-                                                                <th style={{ padding: '9px 10px', textAlign: 'left', fontWeight: 700, whiteSpace: 'nowrap' }}>품목코드</th>
-                                                                <th style={{ padding: '9px 10px', textAlign: 'left', fontWeight: 700 }}>제품명</th>
-                                                                <th style={{ padding: '9px 10px', textAlign: 'left', fontWeight: 700, whiteSpace: 'nowrap' }}>LOT 번호</th>
-                                                                <th style={{ padding: '9px 10px', textAlign: 'right', fontWeight: 700, whiteSpace: 'nowrap' }}>입고수량</th>
+                                                            <tr style={{ backgroundColor: '#f1f5f9', borderBottom: '2px solid #cbd5e1', color: '#1e293b' }}>
+                                                                <th style={{ padding: '10px 12px', textAlign: 'left', fontWeight: 700, whiteSpace: 'nowrap' }}>입고일자</th>
+                                                                <th style={{ padding: '10px 12px', textAlign: 'left', fontWeight: 700, whiteSpace: 'nowrap' }}>입고번호</th>
+                                                                <th style={{ padding: '10px 12px', textAlign: 'left', fontWeight: 700, whiteSpace: 'nowrap' }}>품목코드</th>
+                                                                <th style={{ padding: '10px 12px', textAlign: 'left', fontWeight: 700, minWidth: '180px' }}>제품명</th>
+                                                                <th style={{ padding: '10px 12px', textAlign: 'left', fontWeight: 700, whiteSpace: 'nowrap' }}>LOT 번호</th>
+                                                                <th style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 700, whiteSpace: 'nowrap' }}>입고수량</th>
                                                             </tr>
                                                         </thead>
                                                         <tbody>
@@ -492,12 +507,12 @@ const CoaRequestPreviewModal = ({ isOpen, onClose, previewData, onSend, startDat
                                                                         borderBottom: '1px solid #e2e8f0'
                                                                     }}
                                                                 >
-                                                                    <td style={{ padding: '8px 10px', whiteSpace: 'nowrap' }}>{item.inboundDate || '-'}</td>
-                                                                    <td style={{ padding: '8px 10px', whiteSpace: 'nowrap', fontFamily: 'monospace' }}>{item.grnNumber || '-'}</td>
-                                                                    <td style={{ padding: '8px 10px', whiteSpace: 'nowrap', fontFamily: 'monospace', fontWeight: 600 }}>{item.itemCode}</td>
-                                                                    <td style={{ padding: '8px 10px' }}>{item.productName}</td>
-                                                                    <td style={{ padding: '8px 10px', whiteSpace: 'nowrap' }}>{item.lotNumber || '-'}</td>
-                                                                    <td style={{ padding: '8px 10px', textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 700 }}>
+                                                                    <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>{item.inboundDate || '-'}</td>
+                                                                    <td style={{ padding: '10px 12px', whiteSpace: 'nowrap', fontFamily: 'monospace' }}>{item.grnNumber || '-'}</td>
+                                                                    <td style={{ padding: '10px 12px', whiteSpace: 'nowrap', fontFamily: 'monospace', fontWeight: 600 }}>{item.itemCode}</td>
+                                                                    <td style={{ padding: '10px 12px', wordBreak: 'keep-all' }}>{item.productName}</td>
+                                                                    <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>{item.lotNumber || '-'}</td>
+                                                                    <td style={{ padding: '10px 12px', textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 700 }}>
                                                                         {Number(item.quantity || 0).toLocaleString()}
                                                                     </td>
                                                                 </tr>

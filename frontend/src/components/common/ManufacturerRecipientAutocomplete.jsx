@@ -1,0 +1,322 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import { Autocomplete, TextField, Chip } from '@mui/material';
+import { fetchRecipientDirectory } from '../../api';
+
+const normalizeCompany = (name) => (name || '').trim().toLowerCase();
+
+const isInternalCompany = (item) => {
+    if (!item) return false;
+    const role = (item.role || '').toUpperCase();
+    const company = normalizeCompany(item.companyName);
+    if (role.includes('ROLE_MANUFACTURER')) return false;
+    if (!company || company.includes('hq') || company.includes('본사') || company === '-') return true;
+    return !role.includes('MANUFACTURER');
+};
+
+const parseEmailList = (val) => {
+    if (Array.isArray(val)) {
+        return val.map(v => String(v || '').trim()).filter(Boolean);
+    }
+    if (typeof val === 'string') {
+        return val.split(/[,;]/).map(v => v.trim()).filter(Boolean);
+    }
+    return [];
+};
+
+const ManufacturerRecipientAutocomplete = ({
+    manufacturerName = '',
+    value = '',
+    onChange,
+    recipients = null,
+    allowInternal = true,
+    placeholder = '담당자 이름 또는 이메일 입력 (콤마·Enter로 다중 선택)',
+    onCrossVendorChange,
+    disabled = false,
+    size = 'small'
+}) => {
+    const [directory, setDirectory] = useState(Array.isArray(recipients) ? recipients : []);
+    const [inputValue, setInputValue] = useState('');
+
+    useEffect(() => {
+        if (Array.isArray(recipients)) {
+            setDirectory(recipients);
+            return;
+        }
+        let mounted = true;
+        fetchRecipientDirectory().then((list) => {
+            if (mounted && Array.isArray(list)) {
+                setDirectory(list);
+            }
+        });
+        return () => { mounted = false; };
+    }, [recipients]);
+
+    const targetMfrNorm = normalizeCompany(manufacturerName);
+
+    const emailDirectoryMap = useMemo(() => {
+        const map = new Map();
+        directory.forEach((item) => {
+            const em = (item?.email || '').trim().toLowerCase();
+            if (em && !map.has(em)) {
+                map.set(em, item);
+            }
+        });
+        return map;
+    }, [directory]);
+
+    // 해당 제조사 소속 담당자(+ 선택적으로 사내 담당자)만 후보로 노출 (타 제조사 원천 제외)
+    const filteredOptions = useMemo(() => {
+        return directory.filter((item) => {
+            if (!item || !item.email) return false;
+            const itemCompanyNorm = normalizeCompany(item.companyName);
+            const matchesMfr = targetMfrNorm && itemCompanyNorm === targetMfrNorm;
+            if (matchesMfr) return true;
+            if (allowInternal && isInternalCompany(item)) return true;
+            return false;
+        });
+    }, [directory, targetMfrNorm, allowInternal]);
+
+    const selectedEmails = useMemo(() => parseEmailList(value), [value]);
+
+    // 타 제조사 소속 이메일 감지
+    const crossVendorConflicts = useMemo(() => {
+        if (!targetMfrNorm) return [];
+        const conflicts = [];
+        selectedEmails.forEach((email) => {
+            const entry = emailDirectoryMap.get(email.toLowerCase());
+            if (!entry) return;
+            const entryCompanyNorm = normalizeCompany(entry.companyName);
+            if (
+                entryCompanyNorm &&
+                entryCompanyNorm !== targetMfrNorm &&
+                !isInternalCompany(entry)
+            ) {
+                conflicts.push({
+                    email,
+                    companyName: entry.companyName
+                });
+            }
+        });
+        return conflicts;
+    }, [selectedEmails, emailDirectoryMap, targetMfrNorm]);
+
+    useEffect(() => {
+        if (typeof onCrossVendorChange === 'function') {
+            onCrossVendorChange(crossVendorConflicts.length > 0, crossVendorConflicts);
+        }
+    }, [crossVendorConflicts, onCrossVendorChange]);
+
+    const emitChange = (nextEmails) => {
+        const deduped = [];
+        const seen = new Set();
+        nextEmails.forEach((raw) => {
+            const trimmed = String(raw || '').trim();
+            if (!trimmed) return;
+            const key = trimmed.toLowerCase();
+            if (!seen.has(key)) {
+                seen.add(key);
+                deduped.push(trimmed);
+            }
+        });
+        if (typeof onChange === 'function') {
+            onChange(Array.isArray(value) ? deduped : deduped.join(', '));
+        }
+    };
+
+    const commitTokens = (rawText) => {
+        const tokens = String(rawText || '')
+            .split(/[,;\s]+/)
+            .map(t => t.trim())
+            .filter(Boolean);
+        if (tokens.length === 0) return;
+        emitChange([...selectedEmails, ...tokens]);
+        setInputValue('');
+    };
+
+    return (
+        <div
+            onClick={(e) => e.stopPropagation()}
+            style={{ display: 'flex', flexDirection: 'column', gap: '6px', width: '100%' }}
+        >
+            <Autocomplete
+                multiple
+                freeSolo
+                openOnFocus={filteredOptions.length > 0}
+                size={size}
+                disabled={disabled}
+                options={filteredOptions}
+                value={selectedEmails}
+                inputValue={inputValue}
+                filterOptions={(options, state) => {
+                    const kw = (state.inputValue || '').trim().toLowerCase();
+                    if (!kw) return options;
+                    return options.filter((opt) => {
+                        const haystack = [
+                            opt.companyName,
+                            opt.name,
+                            opt.department,
+                            opt.position,
+                            opt.email
+                        ].filter(Boolean).join(' ').toLowerCase();
+                        return haystack.includes(kw);
+                    });
+                }}
+                getOptionLabel={(option) => {
+                    if (typeof option === 'string') return option;
+                    return option.email || '';
+                }}
+                isOptionEqualToValue={(option, val) => {
+                    const optEmail = (typeof option === 'string' ? option : option?.email || '').trim().toLowerCase();
+                    const valEmail = (typeof val === 'string' ? val : val?.email || '').trim().toLowerCase();
+                    return optEmail === valEmail;
+                }}
+                onChange={(event, newValue) => {
+                    const nextEmails = newValue.map((item) =>
+                        typeof item === 'string' ? item.trim() : (item?.email || '').trim()
+                    ).filter(Boolean);
+                    emitChange(nextEmails);
+                    setInputValue('');
+                }}
+                onInputChange={(event, newInput, reason) => {
+                    if (reason === 'input' && /[,;]/.test(newInput)) {
+                        commitTokens(newInput);
+                        return;
+                    }
+                    setInputValue(newInput);
+                }}
+                renderTags={(tagValue, getTagProps) =>
+                    tagValue.map((email, index) => {
+                        const { key, ...tagProps } = getTagProps({ index });
+                        const entry = emailDirectoryMap.get(email.toLowerCase());
+                        const entryCompanyNorm = normalizeCompany(entry?.companyName);
+                        const isCrossVendor = Boolean(
+                            targetMfrNorm &&
+                            entry &&
+                            entryCompanyNorm &&
+                            entryCompanyNorm !== targetMfrNorm &&
+                            !isInternalCompany(entry)
+                        );
+                        const labelText = entry
+                            ? `${entry.name || email} (${email})`
+                            : email;
+
+                        return (
+                            <Chip
+                                key={key}
+                                {...tagProps}
+                                size="small"
+                                label={isCrossVendor ? `⚠️ ${labelText}` : labelText}
+                                sx={{
+                                    maxWidth: '100%',
+                                    height: '24px',
+                                    fontSize: '11.5px',
+                                    fontWeight: 600,
+                                    backgroundColor: isCrossVendor ? '#fef2f2' : '#eff6ff',
+                                    color: isCrossVendor ? '#b91c1c' : '#1e40af',
+                                    border: isCrossVendor ? '1px solid #ef4444' : '1px solid #bfdbfe',
+                                    '& .MuiChip-deleteIcon': {
+                                        color: isCrossVendor ? '#dc2626' : '#3b82f6',
+                                        fontSize: '15px'
+                                    }
+                                }}
+                            />
+                        );
+                    })
+                }
+                renderOption={(props, option) => {
+                    const { key, ...optionProps } = props;
+                    const companyLabel = option.companyName || '사내';
+                    const nameLabel = option.name || option.username || '-';
+                    const deptPos = [option.department, option.position].filter(Boolean).join('/');
+                    const alreadySelected = selectedEmails.some(
+                        e => e.toLowerCase() === (option.email || '').toLowerCase()
+                    );
+
+                    return (
+                        <li
+                            key={key || option.email}
+                            {...optionProps}
+                            style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                gap: '8px',
+                                padding: '8px 12px',
+                                fontSize: '12.5px',
+                                borderBottom: '1px solid #f1f5f9',
+                                opacity: alreadySelected ? 0.55 : 1
+                            }}
+                        >
+                            <div style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                <span style={{ fontWeight: 700, color: '#0f172a' }}>[{companyLabel}]</span>{' '}
+                                <span style={{ fontWeight: 600, color: '#1e293b' }}>{nameLabel}</span>
+                                {deptPos && <span style={{ color: '#64748b' }}> ({deptPos})</span>}
+                                <span style={{ color: '#94a3b8' }}> · </span>
+                                <span style={{ color: '#0284c7', fontFamily: 'monospace' }}>{option.email}</span>
+                            </div>
+                            {alreadySelected && (
+                                <span style={{ fontSize: '11px', color: '#059669', fontWeight: 700, flexShrink: 0 }}>
+                                    선택됨
+                                </span>
+                            )}
+                        </li>
+                    );
+                }}
+                renderInput={(params) => (
+                    <TextField
+                        {...params}
+                        placeholder={selectedEmails.length === 0 ? placeholder : ''}
+                        onBlur={() => {
+                            if (inputValue.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(inputValue.trim())) {
+                                commitTokens(inputValue);
+                            }
+                        }}
+                        sx={{
+                            '& .MuiOutlinedInput-root': {
+                                backgroundColor: selectedEmails.length === 0 ? '#fffbeb' : '#ffffff',
+                                borderRadius: '8px',
+                                fontSize: '12.5px',
+                                padding: '3px 8px',
+                                '& fieldset': {
+                                    borderColor: crossVendorConflicts.length > 0
+                                        ? '#ef4444'
+                                        : (selectedEmails.length === 0 ? '#f59e0b' : '#cbd5e1')
+                                },
+                                '&:hover fieldset': {
+                                    borderColor: crossVendorConflicts.length > 0 ? '#dc2626' : '#0284c7'
+                                }
+                            }
+                        }}
+                    />
+                )}
+            />
+
+            {crossVendorConflicts.length > 0 && (
+                <div
+                    role="alert"
+                    style={{
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        alignItems: 'center',
+                        gap: '6px',
+                        padding: '6px 10px',
+                        borderRadius: '6px',
+                        backgroundColor: '#fef2f2',
+                        border: '1px solid #fecaca',
+                        color: '#b91c1c',
+                        fontSize: '12px',
+                        fontWeight: 700
+                    }}
+                >
+                    {crossVendorConflicts.map((c) => (
+                        <span key={c.email}>
+                            ⚠️ 타 제조사({c.companyName}) 소속 이메일입니다 — 오발송 주의 ({c.email})
+                        </span>
+                    ))}
+                </div>
+            )}
+        </div>
+    );
+};
+
+export default ManufacturerRecipientAutocomplete;

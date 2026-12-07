@@ -6,6 +6,8 @@ import { usePermissions } from './usePermissions';
 import { toast } from 'react-toastify';
 import { matchesMultiFieldTokens } from './utils/searchUtils';
 import useGridTabRecovery from './hooks/useGridTabRecovery';
+import CommonLoadingView from './components/common/CommonLoadingView';
+import { finishLoadingAfterPaint } from './hooks/useDataLoading';
 
 /**
  * 제조사 정보 관리 페이지
@@ -44,7 +46,7 @@ const ManufacturerManagementPage = ({ user, isActive = true }) => {
         } catch (error) {
             toast.error("제조사 정보를 불러오지 못했습니다.");
         } finally {
-            setLoading(false);
+            finishLoadingAfterPaint(setLoading);
         }
     }, []);
 
@@ -242,7 +244,10 @@ const ManufacturerManagementPage = ({ user, isActive = true }) => {
                 <div style={{ marginBottom: '15px', fontWeight: '800', fontSize: '14px', color: '#64748b' }}>
                     등록된 제조사 수: <span style={{ color: '#2563eb' }}>{filteredRowData.length}</span> / 전체 {rowData.length}건
                 </div>
-                <div className="ag-theme-alpine" style={{ flex: 1, width: '100%' }}>
+                <div className="ag-theme-alpine" style={{ position: 'relative', flex: 1, width: '100%' }}>
+                    {loading && isActive && (
+                        <CommonLoadingView variant="page" message="데이터를 조회하고 정리하는 중입니다..." />
+                    )}
                     <AgGridReact
                         theme="legacy"
                         ref={gridRef}

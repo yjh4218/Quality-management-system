@@ -6,6 +6,7 @@ import SummaryCardRow from './components/dashboard/SummaryCardRow';
 import ChartCard from './components/dashboard/ChartCard';
 import DashboardDataTable from './components/dashboard/DashboardDataTable';
 import MasterCommonSpecSplitView from './components/MasterCommonSpecSplitView';
+import { finishLoadingAfterPaint } from './hooks/useDataLoading';
 
 const ProductDashboardPage = ({ user, onNavigate }) => {
     const [activeSubView, setActiveSubView] = useState('overview');
@@ -113,7 +114,7 @@ const ProductDashboardPage = ({ user, onNavigate }) => {
         } catch (error) {
             console.error("Failed to load products dashboard", error);
         } finally {
-            setLoading(false);
+            finishLoadingAfterPaint(setLoading);
         }
     }, [itemCode, productName, selectedBrand, selectedManufacturer, isManufacturer, user]);
 
