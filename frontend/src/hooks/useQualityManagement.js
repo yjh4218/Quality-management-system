@@ -25,6 +25,7 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
     const [selectedInbound, setSelectedInbound] = useState(null);
     const [history, setHistory] = useState([]);
     const [isUploading, setIsUploading] = useState(false);
+    const [uploadingCoaKey, setUploadingCoaKey] = useState(null);
     const [isLoading, setIsLoading] = useState(false);
     const [isMailLoading, setIsMailLoading] = useState(false);
     const [activeTab, setActiveTab] = useState('info');
@@ -240,14 +241,22 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
         }
     };
 
-    const handleFileUpload = async (e, record, field = 'coaFileUrl') => {
-        const file = e.target.files[0];
+    const handleFileUpload = async (e, record, field = 'coaFileUrl', options = {}) => {
+        const file = e?.target?.files?.[0] || e?.dataTransfer?.files?.[0] || (e instanceof File ? e : null);
         if (!file) return;
 
-        // Validation: PDF Extension
-        if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
-            toast.error("PDF 파일만 업로드 가능합니다.");
-            e.target.value = '';
+        const resetInput = () => {
+            if (e?.target && 'value' in e.target) {
+                e.target.value = '';
+            }
+        };
+
+        const lowerName = file.name.toLowerCase();
+        const isAllowedType = file.type === 'application/pdf' || file.type.startsWith('image/') ||
+            /\.(pdf|png|jpe?g|webp|gif)$/i.test(lowerName);
+        if (!isAllowedType) {
+            toast.error("PDF 또는 이미지 파일만 업로드 가능합니다.");
+            resetInput();
             return;
         }
 
@@ -255,18 +264,28 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
         const MAX_SIZE = 10 * 1024 * 1024;
         if (file.size > MAX_SIZE) {
             toast.error("파일 크기는 10MB를 초과할 수 없습니다.");
-            e.target.value = '';
+            resetInput();
             return;
         }
 
+        const cellKey = `${record.id}:${field}`;
+        setUploadingCoaKey(cellKey);
         setIsUploading(true);
         const toastId = toast.loading("파일을 업로드 중입니다...");
         try {
             const res = await uploadCoaFile(file, record.productName);
             const fileUrl = res.data;
 
-            const existingUrls = record[field];
-            const newCoaFileUrl = existingUrls ? `${existingUrls},${fileUrl}` : fileUrl;
+            const existingUrls = record[field] && typeof record[field] === 'string'
+                ? record[field].split(',').map(u => u.trim()).filter(Boolean)
+                : [];
+            let nextUrls;
+            if (typeof options.replaceIndex === 'number' && options.replaceIndex >= 0 && options.replaceIndex < existingUrls.length) {
+                nextUrls = existingUrls.map((u, i) => (i === options.replaceIndex ? fileUrl : u));
+            } else {
+                nextUrls = [...existingUrls, fileUrl];
+            }
+            const newCoaFileUrl = nextUrls.join(',');
             const updated = { ...record, [field]: newCoaFileUrl };
             await updateInboundData(record.id, updated);
 
@@ -283,8 +302,9 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
         } catch (error) {
             toast.update(toastId, { render: "업로드 실패: " + (error.response?.data?.message || error.response?.data || error.message), type: "error", isLoading: false, autoClose: 5000 });
         } finally {
+            setUploadingCoaKey(null);
             setIsUploading(false);
-            e.target.value = '';
+            resetInput();
         }
     };
 
@@ -383,6 +403,7 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
         history,
         setHistory,
         isUploading,
+        uploadingCoaKey,
         isLoading,
         isMailLoading,
         activeTab,

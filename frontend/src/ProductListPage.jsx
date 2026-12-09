@@ -43,9 +43,9 @@ const ProductListPage = ({ user, navigationData, onNavigated, isActive = true })
     const isCompactViewport = useIsMobile(1366);
     const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
     const gridRef = useRef(null);
-    useGridTabRecovery(gridRef, isActive);
     const { saveColumnState } = useGridStatePersistence(gridRef, 'qms_grid_col_state_products');
     const [rowData, setRowData] = useState([]);
+    useGridTabRecovery(gridRef, isActive, { rowData });
     const [selectedProduct, setSelectedProduct] = useState(null);
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
     const [searchFields, setSearchFields] = useState({

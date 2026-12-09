@@ -113,6 +113,7 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, onNavigate, 
         handleBatchSave,
         handleRowAction,
         handleFileUpload,
+        uploadingCoaKey,
         handleExcelImport,
         handleDownloadTemplate,
         handleRequestCoa,
@@ -147,7 +148,7 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, onNavigate, 
         return rowData.filter(r => r.inspectionLevel === 'TIGHTENED');
     }, [rowData, tightenedOnlyFilter]);
 
-    useGridTabRecovery(gridRef, isActive);
+    useGridTabRecovery(gridRef, isActive, { rowData: displayedRowData });
     const { saveColumnState } = useGridStatePersistence(gridRef, 'qms_grid_col_state_quality');
 
     // Register global refresh function for child components (like Drawer) to use
@@ -156,6 +157,163 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, onNavigate, 
         return () => { delete window.__QMS_REFRESH_QUALITY__; };
     }, [fetchInboundData]);
 
+
+    const renderCoaCell = (p, field, labelKr) => {
+        const urls = p.data[field] && typeof p.data[field] === 'string'
+            ? p.data[field].split(',').map(u => u.trim()).filter(Boolean)
+            : [];
+        const canEditCell = (isManufacturer || isInternalQuality || isAdmin) && p.data.overallStatus !== 'STEP5_FINAL_COMPLETE';
+        const isCellUploading = uploadingCoaKey === `${p.data.id}:${field}`;
+
+        const handleDrop = (e) => {
+            if (!canEditCell || isCellUploading) return;
+            e.preventDefault();
+            e.stopPropagation();
+            if (e.dataTransfer?.files?.length > 0) {
+                handleFileUpload(e, p.data, field);
+            }
+        };
+
+        return (
+            <div
+                style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px',
+                    height: '100%',
+                    width: '100%',
+                    overflow: 'hidden'
+                }}
+                onClick={e => e.stopPropagation()}
+                onDragOver={e => { if (canEditCell && !isCellUploading) { e.preventDefault(); e.stopPropagation(); } }}
+                onDrop={handleDrop}
+            >
+                {isCellUploading ? (
+                    <span
+                        style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '5px',
+                            padding: '0 10px',
+                            height: '26px',
+                            borderRadius: '999px',
+                            backgroundColor: '#eff6ff',
+                            border: '1px solid #bfdbfe',
+                            color: '#1d4ed8',
+                            fontSize: '11.5px',
+                            fontWeight: 700,
+                            whiteSpace: 'nowrap'
+                        }}
+                    >
+                        <CircularProgress size={14} thickness={5} />
+                        <span>업로드 중...</span>
+                    </span>
+                ) : urls.length > 0 ? (
+                    <>
+                        <button
+                            type="button"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                window.open(getFullUrl(urls[0]), '_blank');
+                            }}
+                            title={urls.map(getCleanFileName).join(', ')}
+                            style={{
+                                height: '26px',
+                                padding: '0 10px',
+                                borderRadius: '999px',
+                                backgroundColor: '#f0fdf4',
+                                border: '1px solid #bbf7d0',
+                                color: '#15803d',
+                                fontSize: '11.5px',
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                                whiteSpace: 'nowrap',
+                                flexShrink: 0
+                            }}
+                        >
+                            <span>📄 보기{urls.length > 1 ? ` (${urls.length})` : ''}</span>
+                        </button>
+                        {canEditCell && (
+                            <>
+                                <label
+                                    className="coa-icon-btn"
+                                    title={`${labelKr} 교체 (PDF/이미지, 최대 10MB)`}
+                                    onClick={e => e.stopPropagation()}
+                                >
+                                    ↻
+                                    <input
+                                        type="file"
+                                        hidden
+                                        accept=".pdf,image/*"
+                                        disabled={isCellUploading}
+                                        onChange={e => {
+                                            e.stopPropagation();
+                                            handleFileUpload(e, p.data, field, { replaceIndex: 0 });
+                                        }}
+                                    />
+                                </label>
+                                <button
+                                    type="button"
+                                    className="coa-icon-btn danger"
+                                    title={`${labelKr} 삭제`}
+                                    onClick={async (e) => {
+                                        e.stopPropagation();
+                                        if (window.confirm(`이 ${labelKr} 파일을 삭제하시겠습니까?`)) {
+                                            const remainingUrls = urls.slice(1).join(',');
+                                            const updated = { ...p.data, [field]: remainingUrls || null };
+                                            await updateInboundData(p.data.id, updated);
+                                            setRowData(prev => prev.map(row => row.id === p.data.id ? updated : row));
+                                        }
+                                    }}
+                                >
+                                    ×
+                                </button>
+                            </>
+                        )}
+                    </>
+                ) : canEditCell ? (
+                    <label
+                        className="coa-upload-pill"
+                        title="PDF/이미지 클릭 또는 드래그 업로드 (최대 10MB)"
+                        onClick={e => e.stopPropagation()}
+                    >
+                        <span>↑ 업로드</span>
+                        <input
+                            type="file"
+                            hidden
+                            accept=".pdf,image/*"
+                            disabled={isCellUploading}
+                            onChange={e => {
+                                e.stopPropagation();
+                                handleFileUpload(e, p.data, field);
+                            }}
+                        />
+                    </label>
+                ) : (
+                    <span
+                        style={{
+                            padding: '0 10px',
+                            height: '24px',
+                            borderRadius: '999px',
+                            backgroundColor: '#f1f5f9',
+                            color: '#64748b',
+                            fontSize: '11px',
+                            fontWeight: 600,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            whiteSpace: 'nowrap'
+                        }}
+                    >
+                        미등록
+                    </span>
+                )}
+            </div>
+        );
+    };
 
     const getRowClass = (params) => {
         const inboundDateStr = params.data.inboundDate ? params.data.inboundDate.split('T')[0] : null;
@@ -320,91 +478,19 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, onNavigate, 
                 },
                 {
                     headerName: "COA (국문)",
-                    width: 200,
+                    headerTooltip: "PDF/이미지 업로드 (최대 10MB)",
+                    width: 205,
                     headerClass: 'manufacturer-header',
-                    onCellClicked: (params) => { params.event.stopPropagation(); }, // Prevent drawer from opening
-                    cellRenderer: p => {
-                        const urls = p.data.coaFileUrl && typeof p.data.coaFileUrl === 'string' ? p.data.coaFileUrl.split(',').filter(u => u.trim() !== '') : [];
-                        return (
-                            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', height: '100%', overflowX: 'auto' }} onClick={e => e.stopPropagation()}>
-                                {urls.length > 0 ? (
-                                    urls.map((url, idx) => {
-                                        const displayName = getCleanFileName(url);
-
-                                        return (
-                                            <div key={idx} style={{ display: 'flex', gap: '4px', alignItems: 'center', border: '1px solid #ddd', padding: '2px', borderRadius: '4px', backgroundColor: '#f9f9f9', maxWidth: '150px' }}>
-                                                <span title={displayName} style={{ fontSize: '10px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '80px' }}>{displayName}</span>
-                                                <button onClick={(e) => { e.stopPropagation(); window.open(getFullUrl(url), '_blank'); }}
-                                                    className="small-btn primary"
-                                                    style={{ padding: '2px 6px', fontSize: '10px' }}>열기</button>
-                                                {(isManufacturer || isInternalQuality || isAdmin) && p.data.overallStatus !== 'STEP5_FINAL_COMPLETE' && (
-                                                    <button onClick={async (e) => {
-                                                        e.stopPropagation();
-                                                        if (window.confirm("이 국문 COA 파일을 삭제하시겠습니까?")) {
-                                                            const remainingUrls = urls.filter((_, i) => i !== idx).join(',');
-                                                            const updated = { ...p.data, coaFileUrl: remainingUrls || null };
-                                                            await updateInboundData(p.data.id, updated);
-                                                            setRowData(prev => prev.map(row => row.id === p.data.id ? updated : row));
-                                                        }
-                                                    }} className="small-btn outline" style={{ color: '#e74c3c', borderColor: '#e74c3c', fontWeight: 'bold', padding: '2px 6px', fontSize: '10px' }}>X</button>
-                                                )}
-                                            </div>
-                                        );
-                                    })
-                                ) : <span style={{ color: '#999', fontSize: '11px', marginRight: '5px' }}>미등록</span>}
-                                {(isManufacturer || isInternalQuality || isAdmin) && p.data.overallStatus !== 'STEP5_FINAL_COMPLETE' && (
-                                    <label style={{ cursor: 'pointer', fontSize: '12px', backgroundColor: '#f0f0f0', padding: '2px 6px', borderRadius: '4px', border: '1px solid #ccc', whiteSpace: 'nowrap' }} onClick={e => e.stopPropagation()}>
-                                        추가 (10MB)
-                                        <input type="file" hidden accept=".pdf" onChange={e => { e.stopPropagation(); handleFileUpload(e, p.data, 'coaFileUrl'); }} />
-                                    </label>
-                                )}
-                            </div>
-                        );
-                    }
+                    onCellClicked: (params) => { params.event.stopPropagation(); },
+                    cellRenderer: p => renderCoaCell(p, 'coaFileUrl', '국문 COA')
                 },
                 {
                     headerName: "COA (영문)",
-                    width: 200,
+                    headerTooltip: "PDF/이미지 업로드 (최대 10MB)",
+                    width: 205,
                     headerClass: 'manufacturer-header',
-                    onCellClicked: (params) => { params.event.stopPropagation(); }, // Prevent drawer from opening
-                    cellRenderer: p => {
-                        const urls = p.data.coaFileUrlEng && typeof p.data.coaFileUrlEng === 'string' ? p.data.coaFileUrlEng.split(',').filter(u => u.trim() !== '') : [];
-                        return (
-                            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', height: '100%', overflowX: 'auto' }} onClick={e => e.stopPropagation()}>
-                                {urls.length > 0 ? (
-                                    urls.map((url, idx) => {
-                                        const displayName = getCleanFileName(url);
-
-                                        return (
-                                            <div key={idx} style={{ display: 'flex', gap: '4px', alignItems: 'center', border: '1px solid #ddd', padding: '2px', borderRadius: '4px', backgroundColor: '#f9f9f9', maxWidth: '150px' }}>
-                                                <span title={displayName} style={{ fontSize: '10px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '80px' }}>{displayName}</span>
-                                                <button onClick={(e) => { e.stopPropagation(); window.open(getFullUrl(url), '_blank'); }}
-                                                    className="small-btn primary"
-                                                    style={{ padding: '2px 6px', fontSize: '10px' }}>열기</button>
-                                                {(isManufacturer || isInternalQuality || isAdmin) && p.data.overallStatus !== 'STEP5_FINAL_COMPLETE' && (
-                                                    <button onClick={async (e) => {
-                                                        e.stopPropagation();
-                                                        if (window.confirm("이 영문 COA 파일을 삭제하시겠습니까?")) {
-                                                            const remainingUrls = urls.filter((_, i) => i !== idx).join(',');
-                                                            const updated = { ...p.data, coaFileUrlEng: remainingUrls || null };
-                                                            await updateInboundData(p.data.id, updated);
-                                                            setRowData(prev => prev.map(row => row.id === p.data.id ? updated : row));
-                                                        }
-                                                    }} className="small-btn outline" style={{ color: '#e74c3c', borderColor: '#e74c3c', fontWeight: 'bold', padding: '2px 6px', fontSize: '10px' }}>X</button>
-                                                )}
-                                            </div>
-                                        );
-                                    })
-                                ) : <span style={{ color: '#999', fontSize: '11px', marginRight: '5px' }}>미등록</span>}
-                                {(isManufacturer || isInternalQuality || isAdmin) && p.data.overallStatus !== 'STEP5_FINAL_COMPLETE' && (
-                                    <label style={{ cursor: 'pointer', fontSize: '12px', backgroundColor: '#f0f0f0', padding: '2px 6px', borderRadius: '4px', border: '1px solid #ccc', whiteSpace: 'nowrap' }} onClick={e => e.stopPropagation()}>
-                                        추가 (10MB)
-                                        <input type="file" hidden accept=".pdf" onChange={e => { e.stopPropagation(); handleFileUpload(e, p.data, 'coaFileUrlEng'); }} />
-                                    </label>
-                                )}
-                            </div>
-                        );
-                    }
+                    onCellClicked: (params) => { params.event.stopPropagation(); },
+                    cellRenderer: p => renderCoaCell(p, 'coaFileUrlEng', '영문 COA')
                 },
                 {
                     field: "coaDecisionDate",

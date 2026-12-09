@@ -34,7 +34,7 @@ const DataGrid = React.forwardRef(({
     const gridRef = ref || internalRef;
     const effectiveKey = storageKey || gridKey;
 
-    useGridTabRecovery(gridRef, isActive);
+    useGridTabRecovery(gridRef, isActive, { rowData });
     const { saveColumnState } = useGridStatePersistence(gridRef, effectiveKey);
 
     const [currentPage, setCurrentPage] = useState(0);

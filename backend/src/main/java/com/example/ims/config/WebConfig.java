@@ -42,6 +42,19 @@ public class WebConfig implements WebMvcConfigurer {
                 return true;
             }
         }).addPathPatterns("/uploads/**");
+
+        // PerformanceLoggingFilter가 SecurityContextHolderFilter 종료 후에도 실제 인증 사용자명을 기록할 수 있도록 보존
+        registry.addInterceptor(new org.springframework.web.servlet.HandlerInterceptor() {
+            @Override
+            public boolean preHandle(jakarta.servlet.http.HttpServletRequest request, jakarta.servlet.http.HttpServletResponse response, Object handler) {
+                org.springframework.security.core.Authentication auth =
+                        org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+                if (auth != null && auth.isAuthenticated() && !"anonymousUser".equals(auth.getName())) {
+                    request.setAttribute("PERF_AUTH_USERNAME", auth.getName());
+                }
+                return true;
+            }
+        }).addPathPatterns("/api/**", "/login", "/logout");
     }
 
     @Override

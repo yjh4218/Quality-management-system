@@ -11,8 +11,10 @@ import { useEffect, useRef } from 'react';
  * @param {object} options - 추가 옵션 (sizeColumnsToFit, onRecover)
  */
 export default function useGridTabRecovery(gridRef, isActive, options = {}) {
-    const { sizeColumnsToFit = false, onRecover = null } = options;
+    const { sizeColumnsToFit = false, onRecover = null, rowData = null } = options;
     const isFirstMount = useRef(true);
+    const rowDataRef = useRef(rowData);
+    rowDataRef.current = rowData;
 
     const refreshGrid = () => {
         if (!gridRef?.current?.api) return;
@@ -33,7 +35,20 @@ export default function useGridTabRecovery(gridRef, isActive, options = {}) {
                 if (typeof api.checkGridSize === 'function') {
                     api.checkGridSize();
                 }
-                // 2) 행 노드 재렌더링 및 셀 내용 강제 리프레시
+                // 2) 행 데이터가 존재할 경우 No Rows To Show 오버레이 제거 및 행 노드 재동기화
+                const latestRows = rowDataRef.current ?? (typeof api.getGridOption === 'function' ? api.getGridOption('rowData') : null);
+                const hasRows = Array.isArray(latestRows)
+                    ? latestRows.length > 0
+                    : (typeof api.getDisplayedRowCount === 'function' && api.getDisplayedRowCount() > 0);
+                if (hasRows) {
+                    if (Array.isArray(rowDataRef.current) && typeof api.getDisplayedRowCount === 'function' && api.getDisplayedRowCount() === 0 && typeof api.setGridOption === 'function') {
+                        api.setGridOption('rowData', rowDataRef.current);
+                    }
+                    if (typeof api.hideOverlay === 'function') {
+                        api.hideOverlay();
+                    }
+                }
+                // 3) 행 노드 재렌더링 및 셀 내용 강제 리프레시
                 if (typeof api.redrawRows === 'function') {
                     api.redrawRows();
                 }

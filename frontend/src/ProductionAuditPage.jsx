@@ -10,6 +10,7 @@ import GridColorLegendPopover from './components/common/GridColorLegendPopover';
 import GridConditionalFormattingModal from './components/common/GridConditionalFormattingModal';
 import useIsMobile from './hooks/useIsMobile';
 import useResponsiveGridColumns from './hooks/useResponsiveGridColumns';
+import useGridTabRecovery from './hooks/useGridTabRecovery';
 import CommonLoadingView from './components/common/CommonLoadingView';
 import { finishLoadingAfterPaint } from './hooks/useDataLoading';
 
@@ -88,6 +89,7 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated, isActive = tru
     };
     const gridRef = useRef(null);
     const [rowData, setRowData] = useState([]);
+    useGridTabRecovery(gridRef, isActive, { rowData });
     const [selectedAudit, setSelectedAudit] = useState(null);
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
     const [isProductSearchOpen, setIsProductSearchOpen] = useState(false);

@@ -140,6 +140,10 @@ public class PerformanceLoggingFilter implements Filter {
 
     String getAuthenticatedUsername(HttpServletRequest request) {
         try {
+            Object perfAttr = request.getAttribute("PERF_AUTH_USERNAME");
+            if (perfAttr instanceof String attrName && !attrName.isBlank() && !"anonymousUser".equals(attrName)) {
+                return attrName;
+            }
             Authentication auth = SecurityContextHolder.getContext().getAuthentication();
             if (auth != null && auth.isAuthenticated() && !"anonymousUser".equals(auth.getName())) {
                 return auth.getName();

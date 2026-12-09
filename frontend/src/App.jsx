@@ -2694,6 +2694,7 @@ const App = () => {
                                             <MedicalDeviceManagementPage 
                                                 user={user} 
                                                 onNavigate={handleNavigate} 
+                                                isActive={tab.id === activeTabId}
                                             />
                                         )}
                                         {canAccess('sopManual') && tab.page === 'sopManual' && (
@@ -2811,13 +2812,14 @@ const App = () => {
                                             <MarketReleaseRecordPage user={user} />
                                         )}
                                         {canAccess('coaHistory') && tab.page === 'coaHistory' && (
-                                            <CoaRequestHistoryPage currentUser={user} />
+                                            <CoaRequestHistoryPage currentUser={user} isActive={tab.id === activeTabId} />
                                         )}
                                         {canAccess('qualityPhotoAudit') && tab.page === 'qualityPhotoAudit' && (
                                             <ProductionAuditPage 
                                                 user={user} 
                                                 navigationData={tab.data}
                                                 onNavigated={() => {}}
+                                                isActive={tab.id === activeTabId}
                                             />
                                         )}
                                         {canAccess('ingredientCompliance') && tab.page === 'ingredientCompliance' && <IngredientCompliancePage user={user} />}
@@ -2871,7 +2873,7 @@ const App = () => {
                                             <OutboxSpecCalculatorPage user={user} onNavigate={handleNavigate} />
                                         )}
                                         {canAccess('manufacturerAuditItems') && tab.page === 'manufacturerAuditItems' && <ManufacturerAuditItemPage user={user} />}
-                                        {canAccess('manufacturerAudits') && tab.page === 'manufacturerAudits' && <ManufacturerAuditPage user={user} />}
+                                        {canAccess('manufacturerAudits') && tab.page === 'manufacturerAudits' && <ManufacturerAuditPage user={user} isActive={tab.id === activeTabId} />}
                                         {canAccess('manufacturerAuditDashboard') && tab.page === 'manufacturerAuditDashboard' && <ManufacturerAuditDashboard user={user} onNavigate={handleNavigate} />}
                                         {canAccess('manufacturerGuide') && tab.page === 'manufacturerGuide' && (
                                             <ManufacturerGuidePage user={user} />

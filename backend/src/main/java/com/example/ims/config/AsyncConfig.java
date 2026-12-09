@@ -45,6 +45,7 @@ public class AsyncConfig implements org.springframework.scheduling.annotation.As
     }
 
     @Bean(name = "mailExecutor")
+    @org.springframework.context.annotation.Primary
     public Executor mailExecutor() {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
         // 기본 활성 스레드 수
@@ -60,6 +61,20 @@ public class AsyncConfig implements org.springframework.scheduling.annotation.As
         // 대기 시간 최대 10초 설정
         executor.setAwaitTerminationSeconds(10);
         // [안정성] 큐 포화 시 요청 스레드에서 직접 실행하여 작업 유실 방지
+        executor.setRejectedExecutionHandler(new java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy());
+        executor.initialize();
+        return executor;
+    }
+
+    @Bean(name = "mailTaskExecutor")
+    public Executor mailTaskExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(2);
+        executor.setMaxPoolSize(4);
+        executor.setQueueCapacity(200);
+        executor.setThreadNamePrefix("QMS-Mail-Task-");
+        executor.setWaitForTasksToCompleteOnShutdown(true);
+        executor.setAwaitTerminationSeconds(10);
         executor.setRejectedExecutionHandler(new java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy());
         executor.initialize();
         return executor;

@@ -34,6 +34,9 @@ public class QualityReportService {
     private final com.example.ims.repository.CoaRequestLogRepository coaRequestLogRepository;
     private final com.example.ims.repository.SystemSettingRepository systemSettingRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+
     @org.springframework.beans.factory.annotation.Value("${app.quality.export.default-months:6}")
     private int exportDefaultMonths = 6;
 
@@ -717,6 +720,28 @@ public class QualityReportService {
         int failure = 0;
         List<String> noEmailManufacturers = new java.util.ArrayList<>();
         List<com.example.ims.entity.CoaRequestLog> logsToSave = new java.util.ArrayList<>();
+        List<EmailSender.EmailBatchItem> emailsToSend = new java.util.ArrayList<>();
+
+        // 루프 내 N+1 조회 제거: customEmails에 없는 제조사가 있을 경우에만 단일 배치 조회로 Map 캐싱
+        boolean needsLookup = customEmails == null || grouped.keySet().stream().anyMatch(k -> !customEmails.containsKey(k));
+        java.util.Map<String, String> mfrMasterEmailMap = new java.util.HashMap<>();
+        java.util.Map<String, String> mfrUserEmailMap = new java.util.HashMap<>();
+        if (needsLookup) {
+            for (com.example.ims.entity.Manufacturer m : manufacturerRepository.findByActiveTrueAndDeletedFalse()) {
+                if (m.getName() != null && m.getEmail() != null && !m.getEmail().trim().isEmpty()) {
+                    mfrMasterEmailMap.putIfAbsent(m.getName().trim(), m.getEmail().trim());
+                }
+            }
+            for (User u : userRepository.findByEnabledTrueAndEmailIsNotNull()) {
+                if (u.getCompanyName() != null && u.getRole() != null && u.getRole().contains("ROLE_MANUFACTURER")
+                        && !u.getEmail().trim().isEmpty()) {
+                    mfrUserEmailMap.putIfAbsent(u.getCompanyName().trim(), u.getEmail().trim());
+                }
+            }
+        }
+
+        String mailSubject = "[QMS] 시험성적서(COA) 등록 요청의 건 (" + startDate.toString() + " ~ " + endDate.toString() + ")";
+        java.time.LocalDateTime reqTime = java.time.LocalDateTime.now();
 
         for (java.util.Map.Entry<String, List<WmsInbound>> entry : grouped.entrySet()) {
             String mfrName = entry.getKey();
@@ -733,21 +758,11 @@ public class QualityReportService {
                 }
                 targetEmail = customVal.trim();
             } else {
-                // 1순위: Manufacturer.email
-                java.util.Optional<com.example.ims.entity.Manufacturer> mfrOpt = manufacturerRepository.findByName(mfrName);
-                if (mfrOpt.isPresent()) {
-                    targetEmail = mfrOpt.get().getEmail();
-                }
-
-                // 2순위 (폴백): User.companyName + role
-                if (targetEmail == null || targetEmail.trim().isEmpty()) {
-                    List<User> users = userRepository.findByCompanyName(mfrName);
-                    targetEmail = users.stream()
-                            .filter(u -> u.getRole() != null && u.getRole().contains("MANUFACTURER"))
-                            .map(User::getEmail)
-                            .filter(e -> e != null && !e.trim().isEmpty())
-                            .findFirst()
-                            .orElse(null);
+                // 1순위: Manufacturer.email (사전 캐시 Map 조회)
+                targetEmail = mfrMasterEmailMap.get(mfrName.trim());
+                // 2순위 (폴백): User.companyName + ROLE_MANUFACTURER
+                if (targetEmail == null || targetEmail.isEmpty()) {
+                    targetEmail = mfrUserEmailMap.get(mfrName.trim());
                 }
             }
 
@@ -792,35 +807,38 @@ public class QualityReportService {
             html.append("<p>※ 본 안내는 QMS 시스템에서 자동 추출되어 발송되었습니다.</p>");
             html.append("</div></body></html>");
 
-            try {
-                emailService.sendCustomEmail(targetEmail, "[QMS] 시험성적서(COA) 등록 요청의 건 (" + startDate.toString() + " ~ " + endDate.toString() + ")", html.toString());
-                success++;
+            emailsToSend.add(new EmailSender.EmailBatchItem(targetEmail, mailSubject, html.toString()));
+            success++;
 
-                // [이력 추적] 발송 성공 시 배치 저장 목록에 적재
-                java.time.LocalDateTime reqTime = java.time.LocalDateTime.now();
-                for (WmsInbound item : items) {
-                    logsToSave.add(com.example.ims.entity.CoaRequestLog.builder()
-                            .inboundId(item.getId())
-                            .grnNumber(item.getGrnNumber())
-                            .itemCode(item.getItemCode())
-                            .productName(item.getProductName())
-                            .lotNumber(item.getLotNumber())
-                            .manufacturer(mfrName)
-                            .recipientEmail(targetEmail)
-                            .requestedAt(reqTime)
-                            .requestedBy("품질관리팀")
-                            .status("REQUESTED")
-                            .reminderCount(0)
-                            .build());
-                }
+            for (WmsInbound item : items) {
+                logsToSave.add(com.example.ims.entity.CoaRequestLog.builder()
+                        .inboundId(item.getId())
+                        .grnNumber(item.getGrnNumber())
+                        .itemCode(item.getItemCode())
+                        .productName(item.getProductName())
+                        .lotNumber(item.getLotNumber())
+                        .manufacturer(mfrName)
+                        .recipientEmail(targetEmail)
+                        .requestedAt(reqTime)
+                        .requestedBy("품질관리팀")
+                        .status("REQUESTED")
+                        .reminderCount(0)
+                        .build());
+            }
+        }
+
+        if (!emailsToSend.isEmpty()) {
+            try {
+                emailService.sendCustomEmailBatchAsync(emailsToSend);
             } catch (Exception e) {
-                log.error("[COA REQUEST] Failed to send COA email to {} ({}): {}", mfrName, targetEmail, e.getMessage());
-                failure++;
+                log.error("[COA REQUEST] Failed to dispatch COA batch email ({} recipients): {}", emailsToSend.size(), e.getMessage());
+                failure = emailsToSend.size();
+                success = 0;
             }
         }
 
         if (!logsToSave.isEmpty()) {
-            coaRequestLogRepository.saveAll(logsToSave);
+            batchInsertCoaRequestLogs(logsToSave);
         }
 
         result.put("successCount", success);
@@ -831,6 +849,45 @@ public class QualityReportService {
         result.put("message", String.format("성적서 요청 처리 완료: 발송 성공 %d개사, 실패 %d개사, 이메일 미입력 스킵 %d개사",
                 success, failure, noEmailManufacturers.size()));
         return result;
+    }
+
+    /**
+     * GenerationType.IDENTITY 제약으로 JPA saveAll 배치가 작동하지 않는 병목을 해소하기 위해
+     * JdbcTemplate.batchUpdate(청크 150건)로 PostgreSQL 및 H2 호환 일괄 INSERT를 수행합니다.
+     */
+    private void batchInsertCoaRequestLogs(List<com.example.ims.entity.CoaRequestLog> logs) {
+        if (logs == null || logs.isEmpty()) return;
+        if (jdbcTemplate == null) {
+            coaRequestLogRepository.saveAll(logs);
+            return;
+        }
+        final String sql = "INSERT INTO coa_request_logs " +
+                "(inbound_id, grn_number, item_code, product_name, lot_number, manufacturer, " +
+                "recipient_email, requested_at, requested_by, status, reminder_count, is_deleted) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        final int chunkSize = 150;
+        for (int i = 0; i < logs.size(); i += chunkSize) {
+            List<com.example.ims.entity.CoaRequestLog> chunk = logs.subList(i, Math.min(i + chunkSize, logs.size()));
+            jdbcTemplate.batchUpdate(sql, chunk, chunk.size(), (ps, item) -> {
+                if (item.getInboundId() != null) {
+                    ps.setLong(1, item.getInboundId());
+                } else {
+                    ps.setNull(1, java.sql.Types.BIGINT);
+                }
+                ps.setString(2, item.getGrnNumber());
+                ps.setString(3, item.getItemCode());
+                ps.setString(4, item.getProductName());
+                ps.setString(5, item.getLotNumber());
+                ps.setString(6, item.getManufacturer());
+                ps.setString(7, item.getRecipientEmail());
+                ps.setTimestamp(8, java.sql.Timestamp.valueOf(
+                        item.getRequestedAt() != null ? item.getRequestedAt() : java.time.LocalDateTime.now()));
+                ps.setString(9, item.getRequestedBy());
+                ps.setString(10, item.getStatus() != null ? item.getStatus() : "REQUESTED");
+                ps.setInt(11, item.getReminderCount() != null ? item.getReminderCount() : 0);
+                ps.setBoolean(12, Boolean.TRUE.equals(item.getIsDeleted()));
+            });
+        }
     }
 
     @Transactional(readOnly = true)

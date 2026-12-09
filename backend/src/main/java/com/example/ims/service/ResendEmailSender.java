@@ -6,7 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.*;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.mail.MailSendException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
@@ -37,9 +37,11 @@ public class ResendEmailSender implements EmailSender {
     private SystemSettingService systemSettingService;
 
     public ResendEmailSender() {
-        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(5000);
-        factory.setReadTimeout(10000);
+        java.net.http.HttpClient httpClient = java.net.http.HttpClient.newBuilder()
+                .connectTimeout(java.time.Duration.ofSeconds(5))
+                .build();
+        JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(httpClient);
+        factory.setReadTimeout(java.time.Duration.ofSeconds(10));
         this.restTemplate = new RestTemplate(factory);
     }
 
@@ -149,6 +151,103 @@ public class ResendEmailSender implements EmailSender {
 
         if (!response.getStatusCode().is2xxSuccessful()) {
             throw new MailSendException("Resend API returned non-2xx status code: " + response.getStatusCode());
+        }
+    }
+
+    private String resolveBatchApiUrl() {
+        if (resendApiUrl != null && resendApiUrl.endsWith("/emails")) {
+            return resendApiUrl + "/batch";
+        }
+        return "https://api.resend.com/emails/batch";
+    }
+
+    @Override
+    public void sendBatch(List<EmailBatchItem> items) throws Exception {
+        if (items == null || items.isEmpty()) return;
+
+        String apiKey = resolveApiKey();
+        if (apiKey == null || apiKey.isEmpty()) {
+            throw new MailSendException("Resend API Key가 설정되어 있지 않습니다. [사용자 승인 관리 > 시스템 설정]에서 're_'로 시작하는 Resend API Key를 입력하고 저장해 주세요.");
+        }
+
+        String fromAddr = resolveFromAddress();
+        String formattedFrom = fromAddr.contains("<") ? fromAddr : (fromName + " <" + fromAddr + ">");
+
+        List<Map<String, Object>> payloads = new ArrayList<>();
+        for (EmailBatchItem item : items) {
+            if (item == null || item.to() == null || item.to().trim().isEmpty()) continue;
+            String recipient = item.to().trim();
+            if (recipient.endsWith("@example.com") || recipient.endsWith("@test.com") || recipient.contains("example.com")) {
+                log.info("[MAIL SKIP] 더미 도메인 수신자({}) 대상 배치 메일 스킵", recipient);
+                continue;
+            }
+            List<String> toList = Arrays.stream(recipient.split("[,;]"))
+                    .map(String::trim)
+                    .filter(s -> !s.isEmpty())
+                    .toList();
+            if (toList.isEmpty()) continue;
+
+            String targetSubject = item.subject();
+            List<String> targetToList = toList;
+            if (cachedSandboxEmail != null && fromAddr.contains("resend.dev")
+                    && toList.stream().anyMatch(e -> !e.equalsIgnoreCase(cachedSandboxEmail))) {
+                targetToList = List.of(cachedSandboxEmail);
+                targetSubject = "[전달 -> " + recipient + "] " + item.subject();
+            }
+
+            Map<String, Object> payload = new HashMap<>();
+            payload.put("from", formattedFrom);
+            payload.put("to", targetToList);
+            payload.put("subject", targetSubject);
+            payload.put("html", item.body());
+            payloads.add(payload);
+        }
+
+        if (payloads.isEmpty()) return;
+
+        String batchUrl = resolveBatchApiUrl();
+        HttpHeaders headers = new HttpHeaders();
+        headers.set("Authorization", "Bearer " + apiKey);
+        headers.setContentType(MediaType.APPLICATION_JSON);
+
+        int chunkSize = 100;
+        for (int i = 0; i < payloads.size(); i += chunkSize) {
+            List<Map<String, Object>> chunk = payloads.subList(i, Math.min(i + chunkSize, payloads.size()));
+            try {
+                HttpEntity<List<Map<String, Object>>> request = new HttpEntity<>(chunk, headers);
+                ResponseEntity<String> response = restTemplate.postForEntity(batchUrl, request, String.class);
+                if (!response.getStatusCode().is2xxSuccessful()) {
+                    throw new MailSendException("Resend Batch API returned non-2xx status code: " + response.getStatusCode());
+                }
+                log.info("[MAIL BATCH] Resend batch sent {} emails in 1 HTTP call.", chunk.size());
+            } catch (HttpClientErrorException | HttpServerErrorException e) {
+                String responseBody = e.getResponseBodyAsString();
+                HttpStatusCode statusCode = e.getStatusCode();
+                if (statusCode.value() == 401) {
+                    log.error("[MAIL ERROR] Resend API 인증 실패(401) — RESEND_API_KEY(re_...) 환경변수 확인 필요. Status: {}, Body: {}", statusCode, responseBody);
+                    throw new MailSendException("Resend API Key 인증 실패 (401 Unauthorized): " + responseBody, e);
+                }
+                if (statusCode.value() == 403 || responseBody.contains("own email address")) {
+                    java.util.regex.Matcher matcher = RESEND_SANDBOX_EMAIL_PATTERN.matcher(responseBody);
+                    if (matcher.find()) {
+                        String detectedSandboxEmail = matcher.group(1).trim();
+                        if (!detectedSandboxEmail.isEmpty()) {
+                            this.cachedSandboxEmail = detectedSandboxEmail;
+                            List<Map<String, Object>> redirected = new ArrayList<>();
+                            for (Map<String, Object> p : chunk) {
+                                Map<String, Object> copy = new HashMap<>(p);
+                                copy.put("to", List.of(detectedSandboxEmail));
+                                copy.put("subject", "[전달 -> " + p.get("to") + "] " + p.get("subject"));
+                                redirected.add(copy);
+                            }
+                            restTemplate.postForEntity(batchUrl, new HttpEntity<>(redirected, headers), String.class);
+                            log.info("[MAIL BATCH] Resend sandbox redirect batch sent {} emails to={}", redirected.size(), detectedSandboxEmail);
+                            continue;
+                        }
+                    }
+                }
+                throw new MailSendException("Resend Batch API error status=" + statusCode + ", body=" + responseBody, e);
+            }
         }
     }
 

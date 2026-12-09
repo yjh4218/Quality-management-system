@@ -18,6 +18,10 @@ public class EmailService {
     private final EmailSender emailSender;
     private final org.springframework.core.task.AsyncTaskExecutor mailExecutor;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.beans.factory.annotation.Qualifier("mailTaskExecutor")
+    private java.util.concurrent.Executor mailTaskExecutor;
+
     @Value("${app.frontend.url:http://localhost:5173}")
     private String frontendUrl;
 
@@ -212,7 +216,7 @@ public class EmailService {
         sendCustomEmail(toEmail, subject, body);
     }
 
-    public boolean sendCustomEmail(String toEmail, String subject, String body) {
+    private String normalizeHtmlBody(String body) {
         String htmlBody = body;
         if (htmlBody != null) {
             String lowerBody = htmlBody.trim().toLowerCase();
@@ -232,10 +236,49 @@ public class EmailService {
                         "</html>";
             }
         }
+        return htmlBody;
+    }
 
-        if (!subject.startsWith("[QMS 시스템]")) {
-            subject = "[QMS SYSTEM] " + subject;
+    private String normalizeSubject(String subject) {
+        if (subject != null && !subject.startsWith("[QMS 시스템]")) {
+            return "[QMS SYSTEM] " + subject;
         }
+        return subject;
+    }
+
+    public void sendCustomEmailBatchAsync(java.util.List<EmailSender.EmailBatchItem> items) {
+        if (items == null || items.isEmpty()) return;
+        java.util.List<EmailSender.EmailBatchItem> prepared = new java.util.ArrayList<>(items.size());
+        for (EmailSender.EmailBatchItem item : items) {
+            if (item == null || item.to() == null || item.to().trim().isEmpty()) continue;
+            prepared.add(new EmailSender.EmailBatchItem(
+                    item.to().trim(),
+                    normalizeSubject(item.subject()),
+                    normalizeHtmlBody(item.body())
+            ));
+        }
+        if (prepared.isEmpty()) return;
+
+        if (!emailSender.isConfigured()) {
+            for (EmailSender.EmailBatchItem item : prepared) {
+                log.info("[MOCK BATCH EMAIL] To: {}, Subject: {}", item.to(), item.subject());
+            }
+            return;
+        }
+
+        java.util.concurrent.Executor executor = mailTaskExecutor != null ? mailTaskExecutor : mailExecutor;
+        executor.execute(() -> {
+            try {
+                emailSender.sendBatch(prepared);
+            } catch (Exception e) {
+                handleMailFailure("BATCH(" + prepared.size() + "건)", prepared.get(0).subject(), e);
+            }
+        });
+    }
+
+    public boolean sendCustomEmail(String toEmail, String subject, String body) {
+        String htmlBody = normalizeHtmlBody(body);
+        subject = normalizeSubject(subject);
 
         if (!emailSender.isConfigured()) {
             log.info("==== [MOCK CUSTOM EMAIL SEND (EmailSender not configured)] ====");
@@ -258,7 +301,8 @@ public class EmailService {
 
         final String finalSubject = subject;
         final String finalHtmlBody = htmlBody;
-        mailExecutor.execute(() -> {
+        java.util.concurrent.Executor executor = mailTaskExecutor != null ? mailTaskExecutor : mailExecutor;
+        executor.execute(() -> {
             try {
                 emailSender.send(toEmail, finalSubject, finalHtmlBody);
             } catch (Exception e) {

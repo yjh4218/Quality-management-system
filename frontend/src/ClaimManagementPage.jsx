@@ -41,9 +41,9 @@ const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, is
     const isCompactViewport = useIsMobile(1366);
     const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
     const gridRef = useRef(null);
-    useGridTabRecovery(gridRef, isActive);
     const { saveColumnState } = useGridStatePersistence(gridRef, 'qms_grid_col_state_claims');
     const [actualClaims, setActualClaims] = useState([]);
+    useGridTabRecovery(gridRef, isActive, { rowData: actualClaims });
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
     const [selectedClaim, setSelectedClaim] = useState(null);
     const initializedRef = useRef(false);
