@@ -6,6 +6,9 @@ import useGridTabRecovery from './hooks/useGridTabRecovery';
 import { hasApprovalReference, openApprovalReferenceDocument } from './utils/approvalDeepLink';
 import CommonLoadingView from './components/common/CommonLoadingView';
 import { finishLoadingAfterPaint } from './hooks/useDataLoading';
+import useDateRangePreset, { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
+
+const OPEN_APPROVAL_TABS = new Set(['PENDING', 'INBOX', 'IN_PROGRESS']);
 
 const TAB_CONFIG = {
     'PENDING': { label: '📥 결재 대기함', desc: '내가 지금 검토 및 승인/반려해야 하는 결재 문서입니다.' },
@@ -17,17 +20,24 @@ const TAB_CONFIG = {
     'PROCESSED': { label: '📑 내 결재 내역', desc: '내가 과거에 승인 또는 반려했던 문서 이력입니다.' }
 };
 
-const ApprovalInboxPage = ({ 
-    currentUser, 
-    navigationData, 
-    onNavigated, 
+const ApprovalInboxPage = ({
+    currentUser,
+    navigationData,
+    onNavigated,
     fixedTab = null,
     onUnreadChanged,
-    showAlert = (msg) => console.info(msg), 
+    showAlert = (msg) => console.info(msg),
     showConfirm = (msg, fn) => { if (window.confirm(msg)) fn?.(); },
     isActive = true
 }) => {
     const [activeTab, setActiveTab] = useState(fixedTab || 'PENDING');
+    const [dateRange, setDateRange] = useState(() => getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS));
+    const { renderPresetButtons } = useDateRangePreset(
+        (start) => setDateRange(prev => ({ ...prev, startDate: start })),
+        (end) => setDateRange(prev => ({ ...prev, endDate: end }))
+    );
+    const currentEffectiveTab = fixedTab || activeTab;
+    const showDateFilterBar = !OPEN_APPROVAL_TABS.has(String(currentEffectiveTab || '').toUpperCase());
     const [rowData, setRowData] = useState([]);
     const [loading, setLoading] = useState(false);
     const [selectedDocId, setSelectedDocId] = useState(null);
@@ -112,14 +122,18 @@ const ApprovalInboxPage = ({
         try {
             setLoading(true);
             const currentTargetTab = fixedTab || activeTab;
-            const res = await fetchApprovalInbox(currentTargetTab, 0, 100);
+            const isOpenTab = OPEN_APPROVAL_TABS.has(String(currentTargetTab || '').toUpperCase());
+            const dateParams = isOpenTab
+                ? {}
+                : { startDate: dateRange.startDate, endDate: dateRange.endDate };
+            const res = await fetchApprovalInbox(currentTargetTab, 0, 100, dateParams);
             setRowData(res.data?.content || []);
         } catch (err) {
             showAlert?.("결재 목록을 불러오지 못했습니다.");
         } finally {
             finishLoadingAfterPaint(setLoading);
         }
-    }, [fixedTab, activeTab, showAlert]);
+    }, [fixedTab, activeTab, showAlert, dateRange.startDate, dateRange.endDate]);
 
     useEffect(() => {
         loadInbox();
@@ -138,7 +152,7 @@ const ApprovalInboxPage = ({
         setSelectedDocId(doc.id);
 
         if (!doc.isRead) {
-            markApprovalDocumentAsRead(doc.id).catch(() => {});
+            markApprovalDocumentAsRead(doc.id).catch(() => { });
             setRowData(prev => prev.map(item => item.id === doc.id ? { ...item, isRead: true } : item));
             if (onUnreadChanged) {
                 onUnreadChanged();
@@ -168,15 +182,15 @@ const ApprovalInboxPage = ({
             checkboxSelection: true,
             cellStyle: { display: 'flex', alignItems: 'center', justifyContent: 'center' }
         },
-        { 
-            headerName: '결재 ID', 
-            field: 'id', 
-            width: 85, 
-            cellStyle: { textAlign: 'center', fontWeight: 'bold' } 
+        {
+            headerName: '결재 ID',
+            field: 'id',
+            width: 85,
+            cellStyle: { textAlign: 'center', fontWeight: 'bold' }
         },
         {
-            headerName: '문서 유형', 
-            field: 'docTypeName', 
+            headerName: '문서 유형',
+            field: 'docTypeName',
             width: 140,
             cellRenderer: (p) => (
                 <span style={{ backgroundColor: '#f1f5f9', color: '#1e293b', padding: '3px 8px', borderRadius: '4px', fontSize: '11px', fontWeight: 'bold' }}>
@@ -185,8 +199,8 @@ const ApprovalInboxPage = ({
             )
         },
         {
-            headerName: '결재 문서 제목', 
-            field: 'title', 
+            headerName: '결재 문서 제목',
+            field: 'title',
             flex: 1,
             minWidth: 320,
             cellClass: 'approval-title-cell',
@@ -197,7 +211,7 @@ const ApprovalInboxPage = ({
                 return (
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', width: '100%', justifyContent: 'flex-start' }}>
                         {!isRead ? (
-                            <span 
+                            <span
                                 style={{
                                     display: 'inline-flex',
                                     alignItems: 'center',
@@ -216,8 +230,8 @@ const ApprovalInboxPage = ({
                                 NEW
                             </span>
                         ) : null}
-                        <span style={{ 
-                            fontWeight: isRead ? '400' : '700', 
+                        <span style={{
+                            fontWeight: isRead ? '400' : '700',
                             color: isRead ? '#475569' : '#0f172a',
                             fontSize: '13px',
                             overflow: 'hidden',
@@ -231,9 +245,9 @@ const ApprovalInboxPage = ({
             }
         },
         {
-            headerName: '진행 상태', 
-            field: 'status', 
-            width: 110, 
+            headerName: '진행 상태',
+            field: 'status',
+            width: 110,
             cellStyle: { textAlign: 'center' },
             cellRenderer: (p) => {
                 const config = {
@@ -251,15 +265,15 @@ const ApprovalInboxPage = ({
             }
         },
         {
-            headerName: '상신자', 
-            field: 'submittedByName', 
+            headerName: '상신자',
+            field: 'submittedByName',
             width: 120,
             cellStyle: { textAlign: 'center' },
             cellRenderer: (p) => p.value || '-'
         },
         {
-            headerName: '현재 결재 대기자', 
-            field: 'currentAssigneeNames', 
+            headerName: '현재 결재 대기자',
+            field: 'currentAssigneeNames',
             width: 170,
             cellRenderer: (p) => {
                 const names = p.value || [];
@@ -337,12 +351,12 @@ const ApprovalInboxPage = ({
 
                 {/* 우측 제어: [읽지 않은 항목만 보기] 체크박스 + 신규 상신 + 새로고침 */}
                 <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-                    <label style={{ 
-                        display: 'flex', 
-                        alignItems: 'center', 
-                        gap: '6px', 
-                        fontSize: '13px', 
-                        fontWeight: 'bold', 
+                    <label style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        fontSize: '13px',
+                        fontWeight: 'bold',
                         color: unreadOnly ? '#2563eb' : '#475569',
                         background: unreadOnly ? '#eff6ff' : '#f8fafc',
                         padding: '7px 12px',
@@ -414,6 +428,50 @@ const ApprovalInboxPage = ({
                             {tab.label}
                         </button>
                     ))}
+                </div>
+            )}
+
+            {/* 완료/반려/참조/내 결재 내역 기간 필터 (결재 대기함/진행 중 문서는 누락 방지를 위해 기간 제한 미적용) */}
+            {showDateFilterBar && (
+                <div
+                    data-testid="approval-date-filter-bar"
+                    style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '10px',
+                        flexWrap: 'wrap',
+                        padding: '8px 12px',
+                        backgroundColor: '#f8fafc',
+                        borderRadius: '8px',
+                        border: '1px solid #e2e8f0',
+                        marginBottom: '10px'
+                    }}
+                >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <span style={{ fontSize: '12px', fontWeight: 700, color: '#475569' }}>🗓️ 기안 기간</span>
+                        <input
+                            type="date"
+                            value={dateRange.startDate}
+                            onChange={(e) => setDateRange(prev => ({ ...prev, startDate: e.target.value }))}
+                            style={{ padding: '5px 8px', fontSize: '12.5px', border: '1px solid #cbd5e1', borderRadius: '6px' }}
+                        />
+                        <span style={{ color: '#94a3b8' }}>~</span>
+                        <input
+                            type="date"
+                            value={dateRange.endDate}
+                            onChange={(e) => setDateRange(prev => ({ ...prev, endDate: e.target.value }))}
+                            style={{ padding: '5px 8px', fontSize: '12.5px', border: '1px solid #cbd5e1', borderRadius: '6px' }}
+                        />
+                        {renderPresetButtons()}
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => setDateRange(getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS))}
+                        style={{ padding: '5px 10px', fontSize: '12px', border: '1px solid #cbd5e1', backgroundColor: '#ffffff', borderRadius: '6px', cursor: 'pointer', color: '#475569', fontWeight: 600 }}
+                    >
+                        ♻️ 기본(3개월)
+                    </button>
                 </div>
             )}
 

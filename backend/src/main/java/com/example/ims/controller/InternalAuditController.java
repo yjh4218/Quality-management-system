@@ -59,8 +59,13 @@ public class InternalAuditController {
     @Operation(summary = "내부심사·경영검토 목록/상세 조회 (getAllAudits)", description = "내부심사·경영검토 GET 엔드포인트(/) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('AUDIT_VIEW')")
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('AUDIT_VIEW')")
-    public ResponseEntity<List<InternalAuditResponse>> getAllAudits() {
-        return ResponseEntity.ok(auditService.getAllAudits());
+    public ResponseEntity<List<InternalAuditResponse>> getAllAudits(
+            @RequestParam(required = false) String startDate,
+            @RequestParam(required = false) String endDate) {
+        if ((startDate == null || startDate.isBlank()) && (endDate == null || endDate.isBlank())) {
+            return ResponseEntity.ok(auditService.getAllAudits());
+        }
+        return ResponseEntity.ok(auditService.getAllAudits(startDate, endDate));
     }
 
     /**
@@ -283,8 +288,13 @@ public class InternalAuditController {
     @Operation(summary = "내부심사·경영검토 목록/상세 조회 (getAllReviews)", description = "내부심사·경영검토 GET 엔드포인트(/management-reviews) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('AUDIT_VIEW')")
     @GetMapping("/management-reviews")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('AUDIT_VIEW')")
-    public ResponseEntity<List<ManagementReviewResponse>> getAllReviews() {
-        return ResponseEntity.ok(auditService.getAllReviews());
+    public ResponseEntity<List<ManagementReviewResponse>> getAllReviews(
+            @RequestParam(required = false) String startDate,
+            @RequestParam(required = false) String endDate) {
+        if ((startDate == null || startDate.isBlank()) && (endDate == null || endDate.isBlank())) {
+            return ResponseEntity.ok(auditService.getAllReviews());
+        }
+        return ResponseEntity.ok(auditService.getAllReviews(startDate, endDate));
     }
 
     /**

@@ -10,6 +10,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -35,6 +37,28 @@ public interface TraceabilityBatchRepository extends JpaRepository<TraceabilityB
             @Param("keyword") String keyword,
             @Param("batchStage") BatchStage batchStage,
             @Param("qualityStatus") TraceabilityQualityStatus qualityStatus,
+            Pageable pageable
+    );
+
+    @Query("SELECT b FROM TraceabilityBatch b WHERE " +
+           "(:keyword IS NULL OR :keyword = '' OR " +
+           " LOWER(b.batchNumber) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+           " LOWER(b.itemName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+           " LOWER(b.itemCode) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+           " LOWER(b.supplierOrManufacturer) LIKE LOWER(CONCAT('%', :keyword, '%'))) AND " +
+           "(:batchStage IS NULL OR b.batchStage = :batchStage) AND " +
+           "(:qualityStatus IS NULL OR b.qualityStatus = :qualityStatus) AND " +
+           "((b.manufacturingDate IS NOT NULL AND b.manufacturingDate BETWEEN :startDate AND :endDate) OR " +
+           " (b.manufacturingDate IS NULL AND b.createdAt BETWEEN :startDt AND :endDt)) " +
+           "ORDER BY b.id DESC")
+    Page<TraceabilityBatch> searchBatchesInRange(
+            @Param("keyword") String keyword,
+            @Param("batchStage") BatchStage batchStage,
+            @Param("qualityStatus") TraceabilityQualityStatus qualityStatus,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate,
+            @Param("startDt") LocalDateTime startDt,
+            @Param("endDt") LocalDateTime endDt,
             Pageable pageable
     );
 

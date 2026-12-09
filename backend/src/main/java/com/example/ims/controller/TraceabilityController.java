@@ -71,10 +71,15 @@ public class TraceabilityController {
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) BatchStage batchStage,
             @RequestParam(required = false) TraceabilityQualityStatus qualityStatus,
+            @RequestParam(required = false) String startDate,
+            @RequestParam(required = false) String endDate,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "15") int size) {
         Pageable pageable = PageRequest.of(page, size);
-        return ResponseEntity.ok(service.searchBatches(keyword, batchStage, qualityStatus, pageable));
+        if ((startDate == null || startDate.isBlank()) && (endDate == null || endDate.isBlank())) {
+            return ResponseEntity.ok(service.searchBatches(keyword, batchStage, qualityStatus, pageable));
+        }
+        return ResponseEntity.ok(service.searchBatches(keyword, batchStage, qualityStatus, startDate, endDate, pageable));
     }
 
     /**

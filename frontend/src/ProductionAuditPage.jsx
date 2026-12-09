@@ -5,7 +5,7 @@ import ProductionAuditDrawer from './ProductionAuditDrawer';
 import ProductSearchPopup from './ProductSearchPopup';
 import * as api from './api';
 import { usePermissions } from './usePermissions';
-import useDateRangePreset from './hooks/useDateRangePreset';
+import useDateRangePreset, { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
 import GridColorLegendPopover from './components/common/GridColorLegendPopover';
 import GridConditionalFormattingModal from './components/common/GridConditionalFormattingModal';
 import useIsMobile from './hooks/useIsMobile';
@@ -95,9 +95,10 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated, isActive = tru
     const [isProductSearchOpen, setIsProductSearchOpen] = useState(false);
     const [viewMode, setViewMode] = useState('pending'); // 진입 시 '미진행 품목' 우선 조회
     const [statusCounts, setStatusCounts] = useState({ all: 0, pending: 0, review: 0, completed: 0 });
+    const initialDateRange = useMemo(() => getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS), []);
     const [searchFields, setSearchFields] = useState({
-        startDate: '',
-        endDate: '',
+        startDate: initialDateRange.startDate,
+        endDate: initialDateRange.endDate,
         itemCode: '',
         productName: '',
         manufacturerName: '',
@@ -119,7 +120,7 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated, isActive = tru
 
         if (navigationData) {
             const { auditId, itemCode } = navigationData;
-            
+
             // 만약 itemCode가 있으면 즉시 상세조회 시도 (제품 정보 상세 매핑 및 pending 뷰 모드 자동 활성화)
             if (itemCode) {
                 const mfrFilter = isManufacturer ? user.companyName : '';
@@ -129,11 +130,11 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated, isActive = tru
                 ]).then(([pendingRes, productsRes]) => {
                     const pendingList = pendingRes.data || [];
                     const productsList = productsRes.data?.content || productsRes.data || [];
-                    
+
                     const foundPending = pendingList.find(p => p.itemCode === itemCode);
                     const foundProduct = productsList.find(p => p.itemCode === itemCode);
                     const found = foundPending || foundProduct;
-                    
+
                     setSelectedAudit({
                         itemCode: itemCode,
                         productName: found ? found.productName : '',
@@ -213,7 +214,12 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated, isActive = tru
         setLoading(true);
         try {
             const mfrFilter = isManufacturer ? user.companyName : searchFields.manufacturerName;
-            
+            const dateQuery = {
+                startDate: searchFields.startDate || '',
+                endDate: searchFields.endDate || '',
+                all: !searchFields.startDate && !searchFields.endDate
+            };
+
             let audits = [];
             let pending = [];
 
@@ -228,7 +234,7 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated, isActive = tru
                 }
             } else if (viewMode === 'review' || viewMode === 'completed') {
                 try {
-                    const res = await api.getProductionAudits(mfrFilter);
+                    const res = await api.getProductionAudits(mfrFilter, dateQuery);
                     audits = res.data || [];
                 } catch (err) {
                     console.error("Failed to load production audits", err);
@@ -237,7 +243,7 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated, isActive = tru
             } else {
                 // viewMode === 'all'인 경우 두 API를 병렬로 동시 호출 (대기시간 50% 단축)
                 const [auditsRes, pendingRes] = await Promise.allSettled([
-                    api.getProductionAudits(mfrFilter),
+                    api.getProductionAudits(mfrFilter, dateQuery),
                     api.getPendingProductionAudits(mfrFilter)
                 ]);
                 if (auditsRes.status === 'fulfilled') {
@@ -251,7 +257,7 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated, isActive = tru
                     console.error("Failed to load pending audits", pendingRes.reason);
                 }
             }
-            
+
             const reviewItems = !isManufacturer
                 ? audits.filter(a => a.status === 'SUBMITTED')
                 : audits.filter(a => a.status === 'REJECTED');
@@ -274,20 +280,29 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated, isActive = tru
             } else if (viewMode === 'completed') {
                 finalData = completedItems;
             }
-            
+
             let filteredResults = finalData;
 
             filteredResults = filteredResults.filter(item => {
                 const matchesItemCode = !searchFields.itemCode || item.itemCode?.toLowerCase().includes(searchFields.itemCode.toLowerCase());
                 const matchesProductName = !searchFields.productName || item.productName?.toLowerCase().includes(searchFields.productName.toLowerCase());
-                
+
+                // 미진행 또는 등록일(uploadDate)이 없는 품목은 기간 조건에서 제외되지 않도록 항상 포함
+                const isPendingOrNoUploadDate = item.status === 'PENDING' || !item.uploadDate;
+                let matchesUploadDate = true;
+                if (!isPendingOrNoUploadDate && (searchFields.startDate || searchFields.endDate)) {
+                    const uploadDay = String(item.uploadDate).substring(0, 10);
+                    if (searchFields.startDate && uploadDay < searchFields.startDate) matchesUploadDate = false;
+                    if (searchFields.endDate && uploadDay > searchFields.endDate) matchesUploadDate = false;
+                }
+
                 let matchesDisclosure = true;
                 if (!isManufacturer) { // 관리자(품질팀)인 경우 모든 탭에서 공개 여부 필터 적용
                     if (searchFields.disclosureFilter === 'DISCLOSED') matchesDisclosure = item.isDisclosed === true;
                     if (searchFields.disclosureFilter === 'HIDDEN') matchesDisclosure = item.isDisclosed === false;
                 }
 
-                return matchesItemCode && matchesProductName && matchesDisclosure;
+                return matchesItemCode && matchesProductName && matchesUploadDate && matchesDisclosure;
             });
 
             setRowData(filteredResults);
@@ -334,7 +349,11 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated, isActive = tru
         setExporting(true);
         try {
             const mfrFilter = isManufacturer ? user.companyName : searchFields.manufacturerName;
-            const response = await api.exportAuditsExcel({ ...searchFields, manufacturerName: mfrFilter });
+            const response = await api.exportAuditsExcel({
+                ...searchFields,
+                manufacturerName: mfrFilter,
+                all: !searchFields.startDate && !searchFields.endDate
+            });
             api.downloadBlob(response, "ProductionAudit_Export.xlsx");
             toast.success("생산감리 엑셀 다운로드가 완료되었습니다.");
         } catch (error) {
@@ -355,9 +374,9 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated, isActive = tru
     };
 
     const colDefs = useMemo(() => [
-        { 
-            field: "status", 
-            headerName: "진행상태", 
+        {
+            field: "status",
+            headerName: "진행상태",
             width: 120,
             pinned: 'left',
             cellStyle: p => getCellStyle('status', p.value),
@@ -375,16 +394,16 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated, isActive = tru
         { field: "itemCode", headerName: "품목코드", filter: true, width: 140, pinned: 'left', cellStyle: p => getCellStyle('itemCode', p.value) },
         { field: "productName", headerName: "제품명", filter: true, width: 250, pinned: 'left', cellStyle: p => getCellStyle('productName', p.value) },
         { field: "manufacturerName", headerName: "제조사", filter: true, width: 150, cellStyle: p => getCellStyle('manufacturerName', p.value) },
-        { 
-            field: "isDisclosed", 
-            headerName: "제조사 공개", 
+        {
+            field: "isDisclosed",
+            headerName: "제조사 공개",
             width: 110,
             hide: isManufacturer,
             cellStyle: p => getCellStyle('isDisclosed', p.value ? '공개' : '비공개'),
             cellRenderer: p => (
-                <span style={{ 
-                    color: p.value ? '#38a169' : '#e53e3e', 
-                    fontWeight: '800', 
+                <span style={{
+                    color: p.value ? '#38a169' : '#e53e3e',
+                    fontWeight: '800',
                     fontSize: '12px',
                     display: 'flex',
                     alignItems: 'center',
@@ -394,18 +413,18 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated, isActive = tru
                 </span>
             )
         },
-        { 
-            field: "productionDate", 
-            headerName: "생산일자", 
-            width: 130, 
+        {
+            field: "productionDate",
+            headerName: "생산일자",
+            width: 130,
             filter: 'agDateColumnFilter',
             valueFormatter: p => p.value || '-',
             cellStyle: p => getCellStyle('productionDate', p.value)
         },
-        { 
-            field: "uploadDate", 
-            headerName: "사진 업로드일", 
-            width: 160, 
+        {
+            field: "uploadDate",
+            headerName: "사진 업로드일",
+            width: 160,
             filter: 'agDateColumnFilter',
             valueFormatter: p => p.value ? new Date(p.value).toLocaleString() : '-',
             cellStyle: p => getCellStyle('uploadDate', p.value)
@@ -419,12 +438,12 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated, isActive = tru
 
     return (
         <div className="qms-page-root" style={{ padding: '20px', height: '100%', display: 'flex', flexDirection: 'column', backgroundColor: '#f1f5f9' }}>
-            
+
             {/* 3단계 표준 헤더 레이아웃 */}
-            <div className="page-header-standard" style={{ 
-                marginBottom: '20px', 
-                flexDirection: 'column', 
-                alignItems: 'flex-start', 
+            <div className="page-header-standard" style={{
+                marginBottom: '20px',
+                flexDirection: 'column',
+                alignItems: 'flex-start',
                 gap: '12px',
                 padding: '24px',
                 backgroundColor: '#fff',
@@ -442,19 +461,19 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated, isActive = tru
 
                     <div style={{ display: 'flex', gap: '8px' }}>
                         {(isManufacturer || isAdmin) && (
-                            <button 
-                                className="primary" 
-                                onClick={handleCreateNew} 
-                                style={{ 
-                                    padding: '10px 24px', 
-                                    borderRadius: '10px', 
-                                    fontWeight: '800', 
+                            <button
+                                className="primary"
+                                onClick={handleCreateNew}
+                                style={{
+                                    padding: '10px 24px',
+                                    borderRadius: '10px',
+                                    fontWeight: '800',
                                     backgroundColor: '#2563eb',
                                     color: '#fff',
                                     border: 'none',
                                     cursor: canRegister ? 'pointer' : 'not-allowed',
                                     opacity: canRegister ? 1 : 0.5
-                                }} 
+                                }}
                                 disabled={!canRegister}
                             >
                                 ➕ 신규 감리 등록
@@ -464,23 +483,23 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated, isActive = tru
                 </div>
 
                 {/* 2단계: 핵심 제어 (중단) */}
-                <div style={{ 
-                    display: 'flex', 
-                    justifyContent: 'space-between', 
-                    width: '100%', 
-                    alignItems: 'center', 
-                    padding: '12px 0', 
+                <div style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    width: '100%',
+                    alignItems: 'center',
+                    padding: '12px 0',
                     borderTop: '1px solid #f1f5f9',
                     borderBottom: '1px solid #f1f5f9'
                 }}>
                     <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                         <div style={{ display: 'inline-flex', background: '#f8fafc', padding: '4px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
-                            <button 
+                            <button
                                 onClick={() => setViewMode('all')}
-                                style={{ 
-                                    padding: '8px 16px', 
-                                    fontSize: '13px', 
-                                    border: 'none', 
+                                style={{
+                                    padding: '8px 16px',
+                                    fontSize: '13px',
+                                    border: 'none',
                                     borderRadius: '8px',
                                     fontWeight: '800',
                                     backgroundColor: viewMode === 'all' ? '#2563eb' : 'transparent',
@@ -491,12 +510,12 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated, isActive = tru
                             >
                                 전체 내역 ({statusCounts.all})
                             </button>
-                            <button 
+                            <button
                                 onClick={() => setViewMode('pending')}
-                                style={{ 
-                                    padding: '8px 16px', 
-                                    fontSize: '13px', 
-                                    border: 'none', 
+                                style={{
+                                    padding: '8px 16px',
+                                    fontSize: '13px',
+                                    border: 'none',
                                     borderRadius: '8px',
                                     fontWeight: '800',
                                     backgroundColor: viewMode === 'pending' ? '#2563eb' : 'transparent',
@@ -507,12 +526,12 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated, isActive = tru
                             >
                                 미진행 품목 ({statusCounts.pending})
                             </button>
-                            <button 
+                            <button
                                 onClick={() => setViewMode('review')}
-                                style={{ 
-                                    padding: '8px 16px', 
-                                    fontSize: '13px', 
-                                    border: 'none', 
+                                style={{
+                                    padding: '8px 16px',
+                                    fontSize: '13px',
+                                    border: 'none',
                                     borderRadius: '8px',
                                     fontWeight: '800',
                                     backgroundColor: viewMode === 'review' ? '#2563eb' : 'transparent',
@@ -523,12 +542,12 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated, isActive = tru
                             >
                                 {isManufacturer ? `반려됨 (${statusCounts.review})` : `검토 필요 (${statusCounts.review})`}
                             </button>
-                            <button 
+                            <button
                                 onClick={() => setViewMode('completed')}
-                                style={{ 
-                                    padding: '8px 16px', 
-                                    fontSize: '13px', 
-                                    border: 'none', 
+                                style={{
+                                    padding: '8px 16px',
+                                    fontSize: '13px',
+                                    border: 'none',
                                     borderRadius: '8px',
                                     fontWeight: '800',
                                     backgroundColor: viewMode === 'completed' ? '#2563eb' : 'transparent',
@@ -561,7 +580,7 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated, isActive = tru
                             </button>
                         )}
                         {/* 🎨 색상 범례 팝오버 */}
-                        <GridColorLegendPopover 
+                        <GridColorLegendPopover
                             legends={PROD_AUDIT_LEGENDS}
                             customRules={customRules}
                             onDeleteCustomRule={(idx) => {
@@ -594,25 +613,35 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated, isActive = tru
                             </button>
                         )}
 
-                        <button 
-                            className="outline" 
+                        <button
+                            className="outline"
                             onClick={handleExportExcel}
                             disabled={exporting}
                             style={{ fontSize: '14px', padding: '10px 20px', backgroundColor: '#fff', color: '#107c41', borderColor: '#107c41', opacity: exporting ? 0.7 : 1 }}
                         >
                             {exporting ? '⏳ 다운로드 중...' : '📊 결과 다운로드'}
                         </button>
-                        <button 
-                            className="primary" 
-                            onClick={handleSearchClick} 
+                        <button
+                            className="primary"
+                            onClick={handleSearchClick}
                             disabled={loading}
                             style={{ backgroundColor: '#2563eb', padding: '10px 24px', fontWeight: 'bold', fontSize: '14px', opacity: loading ? 0.7 : 1 }}
                         >
                             {loading ? '⏳ 조회 중...' : '🔍 조회'}
                         </button>
-                        <button 
-                            className="outline" 
-                            onClick={() => setSearchFields({ itemCode: '', productName: '', manufacturerName: '', disclosureFilter: 'ALL' })} 
+                        <button
+                            className="outline"
+                            onClick={() => {
+                                const resetRange = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
+                                setSearchFields({
+                                    startDate: resetRange.startDate,
+                                    endDate: resetRange.endDate,
+                                    itemCode: '',
+                                    productName: '',
+                                    manufacturerName: '',
+                                    disclosureFilter: 'ALL'
+                                });
+                            }}
                             style={{ padding: '10px 16px', fontSize: '14px' }}
                         >
                             ♻️ 초기화
@@ -653,88 +682,93 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated, isActive = tru
 
             {/* 검색 필터 그리드 */}
             {(!isCompactViewport || mobileFilterOpen) && (
-            <div className="card qms-filter-card" style={{ marginBottom: '8px', padding: '10px 14px', background: 'white', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+                <div className="card qms-filter-card" style={{ marginBottom: '8px', padding: '10px 14px', background: 'white', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '20px', alignItems: 'flex-end' }}>
-                    {/* 1. 감리 기간 (날짜 + ⚡빠른선택) */}
-                    <div style={{ gridColumn: isCompactViewport ? 'span 1' : 'span 2', minWidth: 'min(420px, 100%)' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                            <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'flex', alignItems: 'center', gap: '4px', margin: 0 }}>🗓️ 감리 기간</label>
-                            {renderPresetButtons()}
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '20px', alignItems: 'flex-end' }}>
+                        {/* 1. 제조사 등록일 기간 (날짜 + ⚡빠른선택, 미진행/미등록 예외) */}
+                        <div style={{ gridColumn: isCompactViewport ? 'span 1' : 'span 2', minWidth: 'min(420px, 100%)' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px', gap: '8px', flexWrap: 'wrap' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                    <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'flex', alignItems: 'center', gap: '4px', margin: 0 }}>🗓️ 제조사 등록일</label>
+                                    <span style={{ fontSize: '11px', fontWeight: '700', color: '#0369a1', background: '#e0f2fe', padding: '1px 7px', borderRadius: '999px', whiteSpace: 'nowrap' }}>
+                                        {viewMode === 'pending' ? '미진행 품목 기간 제한 없음' : '미등록 품목 항상 포함'}
+                                    </span>
+                                </div>
+                                {viewMode !== 'pending' && renderPresetButtons()}
+                            </div>
+                            <div style={{ display: 'flex', gap: '5px', alignItems: 'center', opacity: viewMode === 'pending' ? 0.6 : 1 }}>
+                                <input type="date" disabled={viewMode === 'pending'} value={searchFields.startDate || ''} onChange={e => setSearchFields({ ...searchFields, startDate: e.target.value })} style={{ flex: 1, padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', background: viewMode === 'pending' ? '#f8fafc' : '#fff' }} />
+                                <span style={{ color: '#94a3b8' }}>~</span>
+                                <input type="date" disabled={viewMode === 'pending'} value={searchFields.endDate || ''} onChange={e => setSearchFields({ ...searchFields, endDate: e.target.value })} style={{ flex: 1, padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', background: viewMode === 'pending' ? '#f8fafc' : '#fff' }} />
+                            </div>
                         </div>
-                        <div style={{ display: 'flex', gap: '5px', alignItems: 'center' }}>
-                            <input type="date" value={searchFields.startDate || ''} onChange={e => setSearchFields({ ...searchFields, startDate: e.target.value })} style={{ flex: 1, padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }} />
-                            <span style={{ color: '#94a3b8' }}>~</span>
-                            <input type="date" value={searchFields.endDate || ''} onChange={e => setSearchFields({ ...searchFields, endDate: e.target.value })} style={{ flex: 1, padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }} />
-                        </div>
-                    </div>
 
-                    {/* 2. 품목코드 + 🔍 돋보기 */}
-                    <div>
-                        <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>🏷️ 품목코드</label>
-                        <div style={{ display: 'flex', gap: '6px' }}>
-                            <input
-                                type="text"
-                                value={searchFields.itemCode}
-                                onChange={(e) => setSearchFields({ ...searchFields, itemCode: e.target.value })}
-                                onKeyDown={(e) => e.key === 'Enter' && handleSearchClick()}
-                                placeholder="코드 입력"
-                                style={{ flex: 1, padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }}
-                            />
-                            <button 
-                                type="button" 
-                                onClick={() => setIsProductSearchOpen(true)}
-                                title="품목 상세 검색"
-                                style={{ padding: '0 10px', backgroundColor: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer' }}
-                            >
-                                🔍
-                            </button>
-                        </div>
-                    </div>
-
-                    {/* 3. 품목명 */}
-                    <div>
-                        <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>📦 품목명</label>
-                        <input
-                            type="text"
-                            value={searchFields.productName}
-                            onChange={(e) => setSearchFields({ ...searchFields, productName: e.target.value })}
-                            onKeyDown={(e) => e.key === 'Enter' && handleSearchClick()}
-                            placeholder="품목명 입력"
-                            style={{ width: '100%', padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }}
-                        />
-                    </div>
-
-                    {/* 4. 제조사명 및 공개여부 (관리자 전용) */}
-                    {!isManufacturer && (
-                        <>
-                            <div>
-                                <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>🏭 제조사명</label>
+                        {/* 2. 품목코드 + 🔍 돋보기 */}
+                        <div>
+                            <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>🏷️ 품목코드</label>
+                            <div style={{ display: 'flex', gap: '6px' }}>
                                 <input
                                     type="text"
-                                    value={searchFields.manufacturerName}
-                                    onChange={(e) => setSearchFields({ ...searchFields, manufacturerName: e.target.value })}
+                                    value={searchFields.itemCode}
+                                    onChange={(e) => setSearchFields({ ...searchFields, itemCode: e.target.value })}
                                     onKeyDown={(e) => e.key === 'Enter' && handleSearchClick()}
-                                    placeholder="제조사 입력"
-                                    style={{ width: '100%', padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }}
+                                    placeholder="코드 입력"
+                                    style={{ flex: 1, padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }}
                                 />
-                            </div>
-                            <div>
-                                <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>👁️ 제조사 공개 여부</label>
-                                <select
-                                    value={searchFields.disclosureFilter}
-                                    onChange={(e) => setSearchFields({ ...searchFields, disclosureFilter: e.target.value })}
-                                    style={{ width: '100%', padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', backgroundColor: '#fff', height: '37px' }}
+                                <button
+                                    type="button"
+                                    onClick={() => setIsProductSearchOpen(true)}
+                                    title="품목 상세 검색"
+                                    style={{ padding: '0 10px', backgroundColor: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer' }}
                                 >
-                                    <option value="ALL">전체 보기 (공개/비공개)</option>
-                                    <option value="DISCLOSED">공개만 보기</option>
-                                    <option value="HIDDEN">비공개만 보기</option>
-                                </select>
+                                    🔍
+                                </button>
                             </div>
-                        </>
-                    )}
+                        </div>
+
+                        {/* 3. 품목명 */}
+                        <div>
+                            <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>📦 품목명</label>
+                            <input
+                                type="text"
+                                value={searchFields.productName}
+                                onChange={(e) => setSearchFields({ ...searchFields, productName: e.target.value })}
+                                onKeyDown={(e) => e.key === 'Enter' && handleSearchClick()}
+                                placeholder="품목명 입력"
+                                style={{ width: '100%', padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }}
+                            />
+                        </div>
+
+                        {/* 4. 제조사명 및 공개여부 (관리자 전용) */}
+                        {!isManufacturer && (
+                            <>
+                                <div>
+                                    <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>🏭 제조사명</label>
+                                    <input
+                                        type="text"
+                                        value={searchFields.manufacturerName}
+                                        onChange={(e) => setSearchFields({ ...searchFields, manufacturerName: e.target.value })}
+                                        onKeyDown={(e) => e.key === 'Enter' && handleSearchClick()}
+                                        placeholder="제조사 입력"
+                                        style={{ width: '100%', padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }}
+                                    />
+                                </div>
+                                <div>
+                                    <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>👁️ 제조사 공개 여부</label>
+                                    <select
+                                        value={searchFields.disclosureFilter}
+                                        onChange={(e) => setSearchFields({ ...searchFields, disclosureFilter: e.target.value })}
+                                        style={{ width: '100%', padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', backgroundColor: '#fff', height: '37px' }}
+                                    >
+                                        <option value="ALL">전체 보기 (공개/비공개)</option>
+                                        <option value="DISCLOSED">공개만 보기</option>
+                                        <option value="HIDDEN">비공개만 보기</option>
+                                    </select>
+                                </div>
+                            </>
+                        )}
+                    </div>
                 </div>
-            </div>
             )}
 
             {/* 데이터 카드 */}
@@ -755,10 +789,10 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated, isActive = tru
                         onRowDoubleClicked={handleRowClick}
                         animateRows={true}
                         overlayNoRowsTemplate={
-                            viewMode === 'pending' ? '생산감리 미진행 품목이 없습니다.' : 
-                            viewMode === 'review' ? 
-                                (isManufacturer ? '반려된 내역이 없습니다.' : '검토가 필요한 감리 내역이 없습니다.') : 
-                            '조회된 감리 내역이 없습니다.'
+                            viewMode === 'pending' ? '생산감리 미진행 품목이 없습니다.' :
+                                viewMode === 'review' ?
+                                    (isManufacturer ? '반려된 내역이 없습니다.' : '검토가 필요한 감리 내역이 없습니다.') :
+                                    '조회된 감리 내역이 없습니다.'
                         }
                     />
                 </div>
@@ -778,7 +812,7 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated, isActive = tru
             )}
 
             {isProductSearchOpen && (
-                <ProductSearchPopup 
+                <ProductSearchPopup
                     isOpen={isProductSearchOpen}
                     onClose={() => setIsProductSearchOpen(false)}
                     onSelect={(p) => {

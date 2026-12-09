@@ -1082,8 +1082,15 @@ export const getProductBomSummaries = (params = {}) => {
 
 
 // Production Audit (Photo Audit) APIs
-export const getProductionAudits = (manufacturerName) =>
-    api.get(`/api/production-audits${manufacturerName ? `?manufacturerName=${encodeURIComponent(manufacturerName)}` : ''}`);
+export const getProductionAudits = (manufacturerName, params = {}) => {
+    const query = new URLSearchParams();
+    if (manufacturerName) query.append('manufacturerName', manufacturerName);
+    if (params?.startDate) query.append('startDate', params.startDate);
+    if (params?.endDate) query.append('endDate', params.endDate);
+    if (params?.all) query.append('all', 'true');
+    const qs = query.toString();
+    return api.get(`/api/production-audits${qs ? `?${qs}` : ''}`);
+};
 export const getProductionAuditById = (id) =>
     api.get(`/api/production-audits/${id}`);
 export const getPendingProductionAudits = (manufacturerName) =>
@@ -1103,6 +1110,9 @@ export const exportAuditsExcel = (params) => {
     if (params.manufacturerName) queryParams.append('manufacturerName', params.manufacturerName);
     if (params.itemCode) queryParams.append('itemCode', params.itemCode);
     if (params.productName) queryParams.append('productName', params.productName);
+    if (params.startDate) queryParams.append('startDate', params.startDate);
+    if (params.endDate) queryParams.append('endDate', params.endDate);
+    if (params.all) queryParams.append('all', 'true');
     return api.get(`/api/production-audits/export?${queryParams.toString()}`, { responseType: 'blob' });
 };
 
@@ -1173,7 +1183,25 @@ export const updateProfile = (profileData) => api.put('/api/auth/profile', profi
 export const logPageView = (data) => bugReportAxios.post('/api/logs/access/page-move', data).catch(() => { });
 
 // User Access Logs
-export const getAccessLogs = () => api.get('/api/logs/access').then(res => res.data);
+export const getAccessLogs = (params = {}) => {
+    const query = {};
+    if (params?.keyword) query.keyword = params.keyword;
+    if (params?.startDate) {
+        query.startDate = params.startDate.includes('T') ? params.startDate : `${params.startDate}T00:00:00`;
+    }
+    if (params?.endDate) {
+        query.endDate = params.endDate.includes('T') ? params.endDate : `${params.endDate}T23:59:59`;
+    }
+    if (Object.keys(query).length > 0) {
+        query.page = params?.page ?? 0;
+        query.size = params?.size ?? 500;
+    }
+    return api.get('/api/logs/access', { params: query }).then(res => {
+        const d = res.data;
+        if (d && Array.isArray(d.content)) return d.content;
+        return Array.isArray(d) ? d : [];
+    });
+};
 
 // Bug Reports
 export const submitBugReport = (report = {}) => {
@@ -1214,9 +1242,14 @@ export const submitFeedback = (formData) => api.post('/api/bug-reports/feedback'
     headers: { 'Content-Type': undefined },
     skipBugReport: true
 }).then(res => res.data);
-export const getBugReports = (reportType = '') => {
-    const qs = reportType && reportType !== 'ALL' ? `?reportType=${encodeURIComponent(reportType)}` : '';
-    return api.get(`/api/bug-reports${qs}`).then(res => res.data);
+export const getBugReports = (reportType = '', params = {}) => {
+    const query = new URLSearchParams();
+    if (reportType && reportType !== 'ALL') query.append('reportType', reportType);
+    if (params?.startDate) query.append('startDate', params.startDate);
+    if (params?.endDate) query.append('endDate', params.endDate);
+    if (params?.all) query.append('all', 'true');
+    const qs = query.toString();
+    return api.get(`/api/bug-reports${qs ? `?${qs}` : ''}`).then(res => res.data);
 };
 export const deleteBugReport = (id) => api.delete(`/api/bug-reports/${id}`).then(res => res.data);
 export const getOpenBugReportCount = () => api.get('/api/bug-reports/open-count', { skipLoading: true, skipToast: true }).then(res => res.data?.openCount ?? 0).catch(() => 0);
@@ -1381,7 +1414,16 @@ export const deleteMailTemplate = (id) => api.delete(`/api/mail-templates/${id}`
 
 // --- Mail Dispatch History & Lead Time Analytics APIs ---
 export const getMailHistoriesByDomain = (domain, sourceId, forceRefresh = false) => api.get(`/api/mail-histories/domain/${domain}/${sourceId}`, { skipCache: forceRefresh });
-export const getAllMailHistories = (forceRefresh = false) => api.get('/api/mail-histories/all', { skipCache: forceRefresh });
+export const getAllMailHistories = (forceRefresh = false, params = {}) => {
+    const isObj = typeof forceRefresh === 'object' && forceRefresh !== null;
+    const effectiveParams = isObj ? forceRefresh : params;
+    const skipCache = isObj ? Boolean(effectiveParams.forceRefresh) : Boolean(forceRefresh);
+    const query = {};
+    if (effectiveParams?.startDate) query.startDate = effectiveParams.startDate;
+    if (effectiveParams?.endDate) query.endDate = effectiveParams.endDate;
+    if (effectiveParams?.all) query.all = true;
+    return api.get('/api/mail-histories/all', { params: query, skipCache });
+};
 export const getManufacturerLeadTimeStats = (forceRefresh = false) => api.get('/api/mail-histories/analytics/manufacturer-lead-time', { skipCache: forceRefresh });
 export const markMailHistoryReplied = (id, remarks) => api.post(`/api/mail-histories/${id}/mark-replied`, { remarks });
 export const sendMailHistoryReminder = (id) => api.post(`/api/mail-histories/${id}/send-reminder`);
@@ -1496,7 +1538,13 @@ export const saveSystemSetting = (key, value) => {
 export const deleteSystemSetting = (key) => api.delete(`/api/system-settings/${encodeURIComponent(key)}`);
 
 // --- Notification APIs ---
-export const getMyNotifications = () => api.get('/api/notifications', { skipLoading: true, skipToast: true }).catch(() => ({ data: [] }));
+export const getMyNotifications = (params = {}) => {
+    const query = {};
+    if (params?.startDate) query.startDate = params.startDate;
+    if (params?.endDate) query.endDate = params.endDate;
+    if (params?.all) query.all = true;
+    return api.get('/api/notifications', { params: query, skipLoading: true, skipToast: true }).catch(() => ({ data: [] }));
+};
 export const getUnreadNotificationCount = () => api.get('/api/notifications/unread-count', { skipLoading: true, skipToast: true }).catch(() => ({ data: 0 }));
 export const readNotification = (id) => api.post(`/api/notifications/${id}/read`);
 export const readAllNotifications = () => api.post('/api/notifications/read-all');
@@ -1701,8 +1749,12 @@ export const updateNotificationRule = (id, isActive) =>
 export const submitApproval = (data) =>
     api.post('/api/approvals', data);
 
-export const fetchApprovalInbox = (tab = 'PENDING', page = 0, size = 20) =>
-    api.get('/api/approvals', { params: { tab, page, size } });
+export const fetchApprovalInbox = (tab = 'PENDING', page = 0, size = 20, extraParams = {}) => {
+    const params = { tab, page, size };
+    if (extraParams?.startDate) params.startDate = extraParams.startDate;
+    if (extraParams?.endDate) params.endDate = extraParams.endDate;
+    return api.get('/api/approvals', { params });
+};
 
 export const fetchApprovalDocumentDetail = (id) =>
     api.get(`/api/approvals/${id}`);
@@ -2288,8 +2340,8 @@ export const voidCapa = (id, reason) =>
 export const fetchVigilanceRecallKpis = () =>
     api.get('/api/vigilance-recall/kpi').then(res => res.data);
 
-export const fetchVigilanceReports = () =>
-    api.get('/api/vigilance').then(res => res.data);
+export const fetchVigilanceReports = (params = {}) =>
+    api.get('/api/vigilance', { params }).then(res => res.data);
 
 export const fetchVigilanceReportById = (id) =>
     api.get(`/api/vigilance/${id}`).then(res => res.data);
@@ -2309,8 +2361,8 @@ export const transitionVigilanceStatus = (id, status) =>
 export const deleteVigilanceReport = (id) =>
     api.delete(`/api/vigilance/${id}`);
 
-export const fetchProductRecalls = () =>
-    api.get('/api/recalls').then(res => res.data);
+export const fetchProductRecalls = (params = {}) =>
+    api.get('/api/recalls', { params }).then(res => res.data);
 
 export const fetchProductRecallById = (id) =>
     api.get(`/api/recalls/${id}`).then(res => res.data);
@@ -2413,8 +2465,8 @@ export const fetchInternalAuditKpi = () =>
     api.get('/api/internal-audits/kpi').then(res => res.data);
 
 // 1. 내부심사 계획 및 관리
-export const fetchInternalAudits = () =>
-    api.get('/api/internal-audits').then(res => res.data);
+export const fetchInternalAudits = (params = {}) =>
+    api.get('/api/internal-audits', { params }).then(res => res.data);
 
 export const fetchInternalAuditById = (id) =>
     api.get(`/api/internal-audits/${id}`).then(res => res.data);
@@ -2458,8 +2510,8 @@ export const deleteAuditFinding = (id) =>
     api.delete(`/api/internal-audits/findings/${id}`).then(res => res.data);
 
 // 4. 경영검토 (Management Review)
-export const fetchAllManagementReviews = () =>
-    api.get('/api/internal-audits/management-reviews').then(res => res.data);
+export const fetchAllManagementReviews = (params = {}) =>
+    api.get('/api/internal-audits/management-reviews', { params }).then(res => res.data);
 
 export const fetchManagementReviewById = (id) =>
     api.get(`/api/internal-audits/management-reviews/${id}`).then(res => res.data);

@@ -154,8 +154,12 @@ public class BugReportController {
     @Operation(summary = "버그리포트·장애 추적 목록/상세 조회 (getAllReports)", description = "버그리포트·장애 추적 GET 엔드포인트(/) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @GetMapping
     @PreAuthorize("hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
-    public ResponseEntity<List<BugReport>> getAllReports(@RequestParam(required = false) String reportType) {
-        return ResponseEntity.ok(bugReportService.getReports(reportType));
+    public ResponseEntity<List<BugReport>> getAllReports(
+            @RequestParam(required = false) String reportType,
+            @RequestParam(required = false) String startDate,
+            @RequestParam(required = false) String endDate,
+            @RequestParam(required = false, defaultValue = "false") boolean all) {
+        return ResponseEntity.ok(bugReportService.getReports(reportType, startDate, endDate, all));
     }
 
     /**

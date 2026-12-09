@@ -21,6 +21,7 @@ import GridColorLegendPopover from './components/common/GridColorLegendPopover';
 import GridConditionalFormattingModal from './components/common/GridConditionalFormattingModal';
 import CommonFilePreviewModal from './components/common/CommonFilePreviewModal';
 import ApprovalSubmitModal from './ApprovalSubmitModal';
+import { AUDIT_RANGE_YEARS, formatLocalDate, getDefaultDateRangeYears } from './hooks/useDateRangePreset';
 
 const MFR_AUDIT_LEGENDS = [
     {
@@ -86,16 +87,8 @@ const ManufacturerAuditPage = ({ user }) => {
     };
     const gridRef = useRef(null);
     const [rowData, setRowData] = useState([]);
-    // [수정] 초기 검색 기간 설정 (종료일: 오늘, 시작일: 6개월 전)
-    const getInitialSearchDates = () => {
-        const now = new Date();
-        const sixMonthsAgo = new Date();
-        sixMonthsAgo.setFullYear(now.getFullYear() - 1); // 1년 전으로 확장 (데이터 노출 증대)
-        return {
-            startDate: sixMonthsAgo.toISOString().split('T')[0],
-            endDate: now.toISOString().split('T')[0]
-        };
-    };
+    // 초기 검색 기간 설정 (기본 1년: 오늘 - 1년 ~ 오늘)
+    const getInitialSearchDates = () => getDefaultDateRangeYears(AUDIT_RANGE_YEARS);
 
     const initialDates = getInitialSearchDates();
 
@@ -141,7 +134,7 @@ const ManufacturerAuditPage = ({ user }) => {
     };
 
     const [formData, setFormData] = useState({
-        auditDate: new Date().toISOString().split('T')[0],
+        auditDate: formatLocalDate(),
         manufacturer: null,
         template: null,
         auditType: '정기',
@@ -427,35 +420,35 @@ const ManufacturerAuditPage = ({ user }) => {
             valueGetter: params => params.data.manufacturer?.manufacturerCode || params.data.manufacturer?.identificationCode || '-',
             cellStyle: params => getCellStyle('manufacturerCode', params.value)
         },
-        { 
-            headerName: '제조사명', 
-            field: 'manufacturer.name', 
-            filter: true, 
-            width: 180, 
+        {
+            headerName: '제조사명',
+            field: 'manufacturer.name',
+            filter: true,
+            width: 180,
             sortable: true,
             cellStyle: params => getCellStyle('manufacturerName', params.value)
         },
-        { 
-            field: 'template.classificationName', 
-            headerName: '분류', 
+        {
+            field: 'template.classificationName',
+            headerName: '분류',
             width: 150,
             cellStyle: params => getCellStyle('classificationName', params.value)
         },
-        { 
-            field: 'auditDate', 
-            headerName: '점검일자', 
+        {
+            field: 'auditDate',
+            headerName: '점검일자',
             width: 110,
             cellStyle: params => getCellStyle('auditDate', params.value)
         },
-        { 
-            field: 'modifierInfo', 
-            headerName: '작성자', 
+        {
+            field: 'modifierInfo',
+            headerName: '작성자',
             width: 100,
             cellStyle: params => getCellStyle('modifierInfo', params.value)
         },
-        { 
-            field: 'totalScore', 
-            headerName: '총점(%)', 
+        {
+            field: 'totalScore',
+            headerName: '총점(%)',
             width: 90,
             cellStyle: params => getCellStyle('totalScore', params.value)
         },
@@ -533,7 +526,7 @@ const ManufacturerAuditPage = ({ user }) => {
                     </div>
                     <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                         {/* 🎨 색상 범례 팝오버 */}
-                        <GridColorLegendPopover 
+                        <GridColorLegendPopover
                             legends={MFR_AUDIT_LEGENDS}
                             customRules={customRules}
                             onDeleteCustomRule={(idx) => {
@@ -847,10 +840,10 @@ const ManufacturerAuditPage = ({ user }) => {
                                                 <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                                                     {formData.positivePhotos.map((url, idx) => (
                                                         <div key={idx} style={{ position: 'relative', width: '120px', height: '120px' }}>
-                                                            <img 
-                                                                src={getFileUrl(url)} 
-                                                                alt="pos" 
-                                                                onClick={() => setPreviewImage(getFileUrl(url))} 
+                                                            <img
+                                                                src={getFileUrl(url)}
+                                                                alt="pos"
+                                                                onClick={() => setPreviewImage(getFileUrl(url))}
                                                                 style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '4px', border: '1px solid #eee', cursor: 'pointer' }}
                                                                 onError={(e) => {
                                                                     e.target.onerror = null;
@@ -874,10 +867,10 @@ const ManufacturerAuditPage = ({ user }) => {
                                                 <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                                                     {formData.negativePhotos.map((url, idx) => (
                                                         <div key={idx} style={{ position: 'relative', width: '120px', height: '120px' }}>
-                                                            <img 
-                                                                src={getFileUrl(url)} 
-                                                                alt="neg" 
-                                                                onClick={() => setPreviewImage(getFileUrl(url))} 
+                                                            <img
+                                                                src={getFileUrl(url)}
+                                                                alt="neg"
+                                                                onClick={() => setPreviewImage(getFileUrl(url))}
                                                                 style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '4px', border: '1px solid #eee', cursor: 'pointer' }}
                                                                 onError={(e) => {
                                                                     e.target.onerror = null;

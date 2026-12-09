@@ -127,7 +127,7 @@ const DashboardPage = ({ user, onNavigate }) => {
                     onMouseLeave={e => e.currentTarget.style.boxShadow = ''}>
                     <div className="section-header">
                         <span className="icon">🚚</span>
-                        <h2>입고 품질 합격률 (최근 1개월)</h2>
+                        <h2>입고 품질 합격률 (최근 3개월)</h2>
                         <span className="count">{total}건</span>
                     </div>
                     <div style={{ height: '240px', width: '100%', minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
@@ -165,7 +165,7 @@ const DashboardPage = ({ user, onNavigate }) => {
                     onMouseLeave={e => e.currentTarget.style.boxShadow = ''}>
                     <div className="section-header">
                         <span className="icon">🚨</span>
-                        <h2>당월 CX 클레임 유형 분포</h2>
+                        <h2>최근 3개월 CX 클레임 유형 분포</h2>
                         <span className="count">{total}건</span>
                     </div>
                     <div style={{ height: '240px', width: '100%', minWidth: 0, padding: '10px 0' }}>
@@ -269,7 +269,7 @@ const DashboardPage = ({ user, onNavigate }) => {
             <section className="dashboard-section card" key="new_products">
                 <div className="section-header">
                     <span className="icon">📦</span>
-                    <h2>최근 {isAdmin ? '1개월' : '2주'} 동안 등록된 품목</h2>
+                    <h2>최근 {isAdmin ? '3개월' : '2주'} 동안 등록된 품목</h2>
                     <span className="count">{data.newProducts?.length || 0}</span>
                 </div>
                 {data.newProducts?.length > 0 ? (
@@ -333,7 +333,7 @@ const DashboardPage = ({ user, onNavigate }) => {
             <section className="dashboard-section card" key="quality_inbounds">
                 <div className="section-header">
                     <span className="icon">⚖️</span>
-                    <h2>최근 1개월 간 {isManufacturer ? '자사 ' : ''}입고된 품목 내역</h2>
+                    <h2>최근 3개월 간 {isManufacturer ? '자사 ' : ''}입고된 품목 내역</h2>
                     <span className="count">{data.qualityInbounds?.length || 0}</span>
                 </div>
                 {data.qualityInbounds?.length > 0 ? (
@@ -384,7 +384,7 @@ const DashboardPage = ({ user, onNavigate }) => {
             <section className="dashboard-section card success" key="confirmed_dimensions">
                 <div className="section-header">
                     <span className="icon">✅</span>
-                    <h2>최근 {(isSales || isAdmin) ? '1개월' : '2주'} 간 체적이 확정된 품목</h2>
+                    <h2>최근 {(isSales || isAdmin) ? '3개월' : '2주'} 간 체적이 확정된 품목</h2>
                     <span className="count">{data.confirmedDimensions?.length || 0}</span>
                 </div>
                 {data.confirmedDimensions?.length > 0 ? (
@@ -408,7 +408,7 @@ const DashboardPage = ({ user, onNavigate }) => {
             <section className="dashboard-section card error" key="recent_claims">
                 <div className="section-header">
                     <span className="icon">⚠️</span>
-                    <h2>최근 1개월 간 {isManufacturer ? '자사 제품 ' : ''}클레임 인입 내역</h2>
+                    <h2>최근 3개월 간 {isManufacturer ? '자사 제품 ' : ''}클레임 인입 내역</h2>
                     <span className="count">{data.recentClaims?.length || 0}</span>
                 </div>
                 {data.recentClaims?.length > 0 ? (
@@ -432,14 +432,14 @@ const DashboardPage = ({ user, onNavigate }) => {
                             </li>
                         ))}
                     </ul>
-                ) : <EmptyState message="최근 1개월 간 인입된 클레임 내역이 없습니다." icon="⚠️" />}
+                ) : <EmptyState message="최근 3개월 간 인입된 클레임 내역이 없습니다." icon="⚠️" />}
             </section>
         ),
         WIDGET_MFR_COMPLETED_CLAIMS: () => (
             <section className="dashboard-section card success highlight" key="mfr_completed_claims">
                 <div className="section-header">
                     <span className="icon">✅</span>
-                    <h2 style={{ color: '#2b8a3e' }}>최근 1개월 간 제조사 답변 완료 클레임 항목</h2>
+                    <h2 style={{ color: '#2b8a3e' }}>최근 3개월 간 제조사 답변 완료 클레임 항목</h2>
                     <span className="count" style={{ backgroundColor: '#2b8a3e' }}>{data.completedMfrClaims?.length || 0}</span>
                 </div>
                 {data.completedMfrClaims?.length > 0 ? (
@@ -458,7 +458,7 @@ const DashboardPage = ({ user, onNavigate }) => {
                             </li>
                         ))}
                     </ul>
-                ) : <EmptyState message="최근 1개월 간 제조사 답변 완료 건이 없습니다." icon="✅" />}
+                ) : <EmptyState message="최근 3개월 간 제조사 답변 완료 건이 없습니다." icon="✅" />}
             </section>
         ),
         WIDGET_AUDIT_REVIEW: () => (

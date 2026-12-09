@@ -18,6 +18,8 @@ public interface MailDispatchHistoryRepository extends JpaRepository<MailDispatc
 
     List<MailDispatchHistory> findByStatus(String status);
 
+    List<MailDispatchHistory> findBySentAtBetweenOrderBySentAtDesc(LocalDateTime startDt, LocalDateTime endDt);
+
     List<MailDispatchHistory> findByStatusAndSentAtBefore(String status, LocalDateTime threshold);
 
     @Query("SELECT m.manufacturer AS manufacturer, " +

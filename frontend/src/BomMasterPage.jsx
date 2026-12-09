@@ -5,7 +5,6 @@ import { toast } from 'react-toastify';
 import BomRegistrationDrawer from './BomRegistrationDrawer';
 import ProductSearchPopup from './ProductSearchPopup';
 import { usePermissions } from './usePermissions';
-import useDateRangePreset from './hooks/useDateRangePreset';
 import useGridTabRecovery from './hooks/useGridTabRecovery';
 import useGridStatePersistence from './hooks/useGridStatePersistence';
 import { matchesAllTokens } from './utils/searchUtils';
@@ -97,8 +96,6 @@ const BomMasterPage = ({ user, isActive = true }) => {
     const [isProductSearchOpen, setIsProductSearchOpen] = useState(false);
     const [previewPhoto, setPreviewPhoto] = useState(null);
     const [filters, setFilters] = useState({
-        startDate: '',
-        endDate: '',
         bomCode: '',
         componentName: '',
         type: '',
@@ -106,11 +103,6 @@ const BomMasterPage = ({ user, isActive = true }) => {
         detailedMaterial: '',
         manufacturer: ''
     });
-
-    const { renderPresetButtons } = useDateRangePreset(
-        (start) => setFilters(prev => ({ ...prev, startDate: start })),
-        (end) => setFilters(prev => ({ ...prev, endDate: end }))
-    );
 
     const [loading, setLoading] = useState(false);
 
@@ -185,8 +177,6 @@ const BomMasterPage = ({ user, isActive = true }) => {
 
     const handleReset = () => {
         setFilters({
-            startDate: '',
-            endDate: '',
             bomCode: '',
             componentName: '',
             type: '',
@@ -226,19 +216,19 @@ const BomMasterPage = ({ user, isActive = true }) => {
                 }
                 return (
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
-                        <img 
-                            src={img} 
-                            alt="패키지" 
-                            style={{ 
-                                width: '38px', 
-                                height: '38px', 
-                                objectFit: 'contain', 
-                                borderRadius: '6px', 
+                        <img
+                            src={img}
+                            alt="패키지"
+                            style={{
+                                width: '38px',
+                                height: '38px',
+                                objectFit: 'contain',
+                                borderRadius: '6px',
                                 border: '1px solid #e2e8f0',
                                 background: '#fff',
                                 cursor: 'pointer',
                                 transition: 'transform 0.15s ease'
-                            }} 
+                            }}
                             title="클릭 시 확대 미리보기"
                             onClick={() => setPreviewPhoto({ url: img, title: `${p.data.bomCode} - ${p.data.componentName}` })}
                             onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.15)'}
@@ -251,53 +241,53 @@ const BomMasterPage = ({ user, isActive = true }) => {
         { field: "bomCode", headerName: "BOM 코드", filter: true, width: 150, pinned: 'left', cellStyle: p => getCellStyle('bomCode', p.value) },
         { field: "componentName", headerName: "구성품명", filter: true, flex: 1, minWidth: 180, cellStyle: p => getCellStyle('componentName', p.value) },
         { field: "specification", headerName: "규격", filter: true, width: 140, cellStyle: p => getCellStyle('specification', p.value) },
-        { 
-            headerName: "유형 / 세부유형", 
-            width: 180, 
+        {
+            headerName: "유형 / 세부유형",
+            width: 180,
             valueGetter: p => `${p.data.type || ''} / ${p.data.detailedType || ''}`,
             filter: true,
             cellStyle: p => getCellStyle('type', p.data?.type)
         },
-        { 
-            headerName: "재질 상세", 
-            width: 220, 
+        {
+            headerName: "재질 상세",
+            width: 220,
             valueGetter: p => p.data.isMultiLayer ? p.data.layers?.map(l => l.materialName).join(' + ') : (p.data.detailedMaterial || '-'),
             cellStyle: p => getCellStyle('detailedMaterial', p.data?.detailedMaterial)
         },
-        { 
-            headerName: "중량(g) / 두께(um)", 
+        {
+            headerName: "중량(g) / 두께(um)",
             width: 160,
             valueGetter: p => `${p.data.weight || 0}g / ${p.data.thickness || 0}um`
         },
-        { 
-            field: "coatingSpec", 
-            headerName: "코팅 사양", 
-            filter: true, 
-            width: 140, 
+        {
+            field: "coatingSpec",
+            headerName: "코팅 사양",
+            filter: true,
+            width: 140,
             cellRenderer: p => p.value ? <span style={{ color: '#0369a1', fontWeight: '600' }}>{p.value}</span> : <span style={{ color: '#94a3b8' }}>-</span>,
             cellStyle: p => getCellStyle('coatingSpec', p.value)
         },
-        { 
-            field: "printingSpec", 
-            headerName: "인쇄 사양", 
-            filter: true, 
-            width: 140, 
+        {
+            field: "printingSpec",
+            headerName: "인쇄 사양",
+            filter: true,
+            width: 140,
             cellRenderer: p => p.value ? <span style={{ color: '#7c3aed', fontWeight: '600' }}>{p.value}</span> : <span style={{ color: '#94a3b8' }}>-</span>,
             cellStyle: p => getCellStyle('printingSpec', p.value)
         },
-        { 
-            field: "adhesiveSpec", 
-            headerName: "접착제 사양", 
-            filter: true, 
-            width: 130, 
+        {
+            field: "adhesiveSpec",
+            headerName: "접착제 사양",
+            filter: true,
+            width: 130,
             cellRenderer: p => p.value ? <span style={{ color: '#059669', fontWeight: '600' }}>{p.value}</span> : <span style={{ color: '#94a3b8' }}>-</span>,
             cellStyle: p => getCellStyle('adhesiveSpec', p.value)
         },
-        { 
-            field: "postProcessingSpec", 
-            headerName: "후가공 사양", 
-            filter: true, 
-            width: 130, 
+        {
+            field: "postProcessingSpec",
+            headerName: "후가공 사양",
+            filter: true,
+            width: 130,
             cellRenderer: p => p.value ? <span style={{ color: '#d97706', fontWeight: '600' }}>{p.value}</span> : <span style={{ color: '#94a3b8' }}>-</span>,
             cellStyle: p => getCellStyle('postProcessingSpec', p.value)
         },
@@ -307,9 +297,9 @@ const BomMasterPage = ({ user, isActive = true }) => {
             width: 100,
             pinned: 'right',
             cellRenderer: p => (
-                <button 
-                    className="outline" 
-                    style={{ padding: '4px 12px', fontSize: '12px', opacity: canEdit ? 1 : 0.5 }} 
+                <button
+                    className="outline"
+                    style={{ padding: '4px 12px', fontSize: '12px', opacity: canEdit ? 1 : 0.5 }}
                     onClick={() => canEdit && handleEdit(p.data)}
                     disabled={!canEdit}
                 >수정</button>
@@ -319,12 +309,12 @@ const BomMasterPage = ({ user, isActive = true }) => {
 
     return (
         <div style={{ padding: '20px', height: '100%', display: 'flex', flexDirection: 'column', backgroundColor: '#f1f5f9' }}>
-            
+
             {/* 3단계 표준 헤더 레이아웃 */}
-            <div className="page-header-standard" style={{ 
-                marginBottom: '20px', 
-                flexDirection: 'column', 
-                alignItems: 'flex-start', 
+            <div className="page-header-standard" style={{
+                marginBottom: '20px',
+                flexDirection: 'column',
+                alignItems: 'flex-start',
                 gap: '12px',
                 padding: '24px',
                 backgroundColor: '#fff',
@@ -341,19 +331,19 @@ const BomMasterPage = ({ user, isActive = true }) => {
                     </div>
 
                     <div style={{ display: 'flex', gap: '8px' }}>
-                        <button 
-                            className="primary" 
-                            onClick={handleCreateNew} 
-                            style={{ 
-                                padding: '10px 24px', 
-                                borderRadius: '10px', 
-                                fontWeight: '800', 
+                        <button
+                            className="primary"
+                            onClick={handleCreateNew}
+                            style={{
+                                padding: '10px 24px',
+                                borderRadius: '10px',
+                                fontWeight: '800',
                                 backgroundColor: '#2563eb',
                                 color: '#fff',
                                 border: 'none',
                                 cursor: canEdit ? 'pointer' : 'not-allowed',
                                 opacity: canEdit ? 1 : 0.5
-                            }} 
+                            }}
                             disabled={!canEdit}
                         >
                             ➕ 신규 구성품 등록
@@ -362,12 +352,12 @@ const BomMasterPage = ({ user, isActive = true }) => {
                 </div>
 
                 {/* 2단계: 핵심 제어 (중단) */}
-                <div style={{ 
-                    display: 'flex', 
-                    justifyContent: 'space-between', 
-                    width: '100%', 
-                    alignItems: 'center', 
-                    padding: '12px 0', 
+                <div style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    width: '100%',
+                    alignItems: 'center',
+                    padding: '12px 0',
                     borderTop: '1px solid #f1f5f9',
                     borderBottom: '1px solid #f1f5f9'
                 }}>
@@ -376,7 +366,7 @@ const BomMasterPage = ({ user, isActive = true }) => {
                     </div>
                     <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                         {/* 🎨 색상 범례 팝오버 */}
-                        <GridColorLegendPopover 
+                        <GridColorLegendPopover
                             legends={BOM_LEGENDS}
                             customRules={customRules}
                             onDeleteCustomRule={(idx) => {
@@ -409,24 +399,24 @@ const BomMasterPage = ({ user, isActive = true }) => {
                             </button>
                         )}
 
-                        <button 
-                            className="outline" 
+                        <button
+                            className="outline"
                             onClick={() => alert("BOM 마스터 엑셀 다운로드 기능 준비 중입니다.")}
                             style={{ fontSize: '14px', padding: '10px 20px', backgroundColor: '#fff', color: '#107c41', borderColor: '#107c41' }}
                         >
                             📊 결과 다운로드
                         </button>
-                        <button 
-                            className="primary" 
-                            onClick={fetchMaterials} 
+                        <button
+                            className="primary"
+                            onClick={fetchMaterials}
                             disabled={loading}
                             style={{ backgroundColor: '#2563eb', padding: '10px 24px', fontWeight: 'bold', fontSize: '14px', opacity: loading ? 0.7 : 1 }}
                         >
                             {loading ? '⏳ 조회 중...' : '🔍 조회'}
                         </button>
-                        <button 
-                            className="outline" 
-                            onClick={handleReset} 
+                        <button
+                            className="outline"
+                            onClick={handleReset}
                             style={{ padding: '10px 16px', fontSize: '14px' }}
                         >
                             ♻️ 초기화
@@ -438,19 +428,6 @@ const BomMasterPage = ({ user, isActive = true }) => {
             {/* 검색 필터 그리드 */}
             <div className="card" style={{ marginBottom: '20px', padding: '20px', background: 'white', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '20px', alignItems: 'flex-end' }}>
-                    {/* 1. 등록/생성 기간 (날짜 + ⚡빠른선택) */}
-                    <div style={{ gridColumn: 'span 2', minWidth: 'min(420px, 100%)' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                            <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'flex', alignItems: 'center', gap: '4px', margin: 0 }}>🗓️ 등록 기간</label>
-                            {renderPresetButtons()}
-                        </div>
-                        <div style={{ display: 'flex', gap: '5px', alignItems: 'center' }}>
-                            <input type="date" value={filters.startDate || ''} onChange={e => setFilters({ ...filters, startDate: e.target.value })} style={{ flex: 1, padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }} />
-                            <span style={{ color: '#94a3b8' }}>~</span>
-                            <input type="date" value={filters.endDate || ''} onChange={e => setFilters({ ...filters, endDate: e.target.value })} style={{ flex: 1, padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }} />
-                        </div>
-                    </div>
-
                     {/* 2. BOM 코드 + 🔍 돋보기 */}
                     <div>
                         <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>🔢 BOM 코드 / 품목코드</label>
@@ -458,7 +435,7 @@ const BomMasterPage = ({ user, isActive = true }) => {
                             <input
                                 type="text"
                                 value={filters.bomCode}
-                                onChange={e => setFilters({...filters, bomCode: e.target.value})}
+                                onChange={e => setFilters({ ...filters, bomCode: e.target.value })}
                                 onKeyDown={e => e.key === 'Enter' && fetchMaterials()}
                                 placeholder="코드 검색"
                                 style={{ flex: 1, padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }}
@@ -480,7 +457,7 @@ const BomMasterPage = ({ user, isActive = true }) => {
                         <input
                             type="text"
                             value={filters.componentName}
-                            onChange={e => setFilters({...filters, componentName: e.target.value})}
+                            onChange={e => setFilters({ ...filters, componentName: e.target.value })}
                             onKeyDown={e => e.key === 'Enter' && fetchMaterials()}
                             placeholder="구성품명 검색"
                             style={{ width: '100%', padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }}
@@ -493,7 +470,7 @@ const BomMasterPage = ({ user, isActive = true }) => {
                         <input
                             type="text"
                             value={filters.manufacturer}
-                            onChange={e => setFilters({...filters, manufacturer: e.target.value})}
+                            onChange={e => setFilters({ ...filters, manufacturer: e.target.value })}
                             onKeyDown={e => e.key === 'Enter' && fetchMaterials()}
                             placeholder="제조사 검색"
                             style={{ width: '100%', padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }}
@@ -505,7 +482,7 @@ const BomMasterPage = ({ user, isActive = true }) => {
                         <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>📂 유형</label>
                         <select
                             value={filters.type}
-                            onChange={e => setFilters({...filters, type: e.target.value, detailedType: ''})}
+                            onChange={e => setFilters({ ...filters, type: e.target.value, detailedType: '' })}
                             style={{ width: '100%', padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', height: '37px', backgroundColor: '#fff' }}
                         >
                             <option value="">전체 유형</option>
@@ -520,7 +497,7 @@ const BomMasterPage = ({ user, isActive = true }) => {
                         <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>📂 세부 유형</label>
                         <select
                             value={filters.detailedType}
-                            onChange={e => setFilters({...filters, detailedType: e.target.value})}
+                            onChange={e => setFilters({ ...filters, detailedType: e.target.value })}
                             style={{ width: '100%', padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', height: '37px', backgroundColor: '#fff' }}
                             disabled={!filters.type}
                         >
@@ -561,8 +538,8 @@ const BomMasterPage = ({ user, isActive = true }) => {
             </div>
 
             {isDrawerOpen && (
-                <BomRegistrationDrawer 
-                    material={selectedMaterial} 
+                <BomRegistrationDrawer
+                    material={selectedMaterial}
                     onClose={(saved) => {
                         setIsDrawerOpen(false);
                         if (saved) fetchMaterials();
@@ -572,7 +549,7 @@ const BomMasterPage = ({ user, isActive = true }) => {
             )}
 
             {isProductSearchOpen && (
-                <ProductSearchPopup 
+                <ProductSearchPopup
                     isOpen={isProductSearchOpen}
                     onClose={() => setIsProductSearchOpen(false)}
                     onSelect={(p) => {

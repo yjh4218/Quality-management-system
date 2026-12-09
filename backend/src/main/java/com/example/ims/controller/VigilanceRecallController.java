@@ -63,8 +63,13 @@ public class VigilanceRecallController {
     @Operation(summary = "규제보고(Vigilance) & 제품 회수 목록/상세 조회 (getAllVigilanceReports)", description = "규제보고(Vigilance) & 제품 회수 GET 엔드포인트(/vigilance) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE', 'USER') or hasAuthority('VIEW_VIGILANCE')")
     @GetMapping("/vigilance")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE', 'USER') or hasAuthority('VIEW_VIGILANCE')")
-    public ResponseEntity<List<VigilanceReportResponse>> getAllVigilanceReports() {
-        return ResponseEntity.ok(service.getAllVigilanceReports());
+    public ResponseEntity<List<VigilanceReportResponse>> getAllVigilanceReports(
+            @RequestParam(required = false) String startDate,
+            @RequestParam(required = false) String endDate) {
+        if ((startDate == null || startDate.isBlank()) && (endDate == null || endDate.isBlank())) {
+            return ResponseEntity.ok(service.getAllVigilanceReports());
+        }
+        return ResponseEntity.ok(service.getAllVigilanceReports(startDate, endDate));
     }
 
     /**
@@ -182,8 +187,13 @@ public class VigilanceRecallController {
     @Operation(summary = "규제보고(Vigilance) & 제품 회수 목록/상세 조회 (getAllRecalls)", description = "규제보고(Vigilance) & 제품 회수 GET 엔드포인트(/recalls) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE', 'USER') or hasAuthority('VIEW_VIGILANCE')")
     @GetMapping("/recalls")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE', 'USER') or hasAuthority('VIEW_VIGILANCE')")
-    public ResponseEntity<List<ProductRecallResponse>> getAllRecalls() {
-        return ResponseEntity.ok(service.getAllRecalls());
+    public ResponseEntity<List<ProductRecallResponse>> getAllRecalls(
+            @RequestParam(required = false) String startDate,
+            @RequestParam(required = false) String endDate) {
+        if ((startDate == null || startDate.isBlank()) && (endDate == null || endDate.isBlank())) {
+            return ResponseEntity.ok(service.getAllRecalls());
+        }
+        return ResponseEntity.ok(service.getAllRecalls(startDate, endDate));
     }
 
     /**

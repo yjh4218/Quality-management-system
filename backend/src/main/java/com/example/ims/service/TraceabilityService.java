@@ -98,6 +98,30 @@ public class TraceabilityService {
                 .map(TraceabilityBatchResponse::fromEntity);
     }
 
+    public Page<TraceabilityBatchResponse> searchBatches(
+            String keyword,
+            BatchStage batchStage,
+            TraceabilityQualityStatus qualityStatus,
+            String startDate,
+            String endDate,
+            Pageable pageable) {
+        if ((startDate == null || startDate.isBlank()) && (endDate == null || endDate.isBlank())) {
+            return searchBatches(keyword, batchStage, qualityStatus, pageable);
+        }
+        LocalDate start = LocalDate.of(1900, 1, 1);
+        LocalDate end = LocalDate.of(2999, 12, 31);
+        try {
+            if (startDate != null && !startDate.isBlank()) start = LocalDate.parse(startDate.trim());
+            if (endDate != null && !endDate.isBlank()) end = LocalDate.parse(endDate.trim());
+        } catch (Exception ignored) {
+        }
+        return batchRepository.searchBatchesInRange(
+                keyword, batchStage, qualityStatus,
+                start, end, start.atStartOfDay(), end.atTime(23, 59, 59, 999999999),
+                pageable
+        ).map(TraceabilityBatchResponse::fromEntity);
+    }
+
     @Transactional(readOnly = true)
     public TraceabilityBatchResponse getBatchById(Long id) {
         TraceabilityBatch batch = batchRepository.findById(id)

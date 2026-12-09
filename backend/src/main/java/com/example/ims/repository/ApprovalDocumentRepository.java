@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -65,4 +66,38 @@ public interface ApprovalDocumentRepository extends JpaRepository<ApprovalDocume
 
     Optional<ApprovalDocument> findFirstByDocTypeCodeAndSourceRecordIdAndStatusInOrderByCreatedAtDesc(
             String docTypeCode, Long sourceRecordId, List<String> statuses);
+
+    @EntityGraph(attributePaths = {"docType", "submittedBy"})
+    Page<ApprovalDocument> findBySubmittedByIdAndCreatedAtBetweenOrderByCreatedAtDesc(
+            Long submittedById, LocalDateTime startDt, LocalDateTime endDt, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"docType", "submittedBy"})
+    Page<ApprovalDocument> findByStatusAndCreatedAtBetweenOrderByCreatedAtDesc(
+            String status, LocalDateTime startDt, LocalDateTime endDt, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"docType", "submittedBy"})
+    @Query("SELECT DISTINCT d FROM ApprovalDocument d " +
+           "JOIN d.stepInstances s " +
+           "WHERE s.assigneeUser.id = :userId " +
+           "AND s.stepType = 'REFERENCE' " +
+           "AND d.createdAt BETWEEN :startDt AND :endDt " +
+           "ORDER BY d.createdAt DESC")
+    Page<ApprovalDocument> findReferencedForUserBetween(
+            @Param("userId") Long userId,
+            @Param("startDt") LocalDateTime startDt,
+            @Param("endDt") LocalDateTime endDt,
+            Pageable pageable);
+
+    @EntityGraph(attributePaths = {"docType", "submittedBy"})
+    @Query("SELECT DISTINCT d FROM ApprovalDocument d " +
+           "JOIN d.stepInstances s " +
+           "WHERE s.assigneeUser.id = :userId " +
+           "AND s.status IN ('APPROVED', 'REJECTED') " +
+           "AND d.createdAt BETWEEN :startDt AND :endDt " +
+           "ORDER BY d.createdAt DESC")
+    Page<ApprovalDocument> findProcessedByAssigneeBetween(
+            @Param("userId") Long userId,
+            @Param("startDt") LocalDateTime startDt,
+            @Param("endDt") LocalDateTime endDt,
+            Pageable pageable);
 }

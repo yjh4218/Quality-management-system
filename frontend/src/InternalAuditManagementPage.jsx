@@ -5,6 +5,7 @@ import 'ag-grid-community/styles/ag-grid.css';
 import 'ag-grid-community/styles/ag-theme-alpine.css';
 import { toast } from 'react-toastify';
 import RegulatoryManualBanner from './components/common/RegulatoryManualBanner';
+import useDateRangePreset, { AUDIT_RANGE_YEARS, getDefaultDateRangeYears } from './hooks/useDateRangePreset';
 import {
     fetchInternalAuditKpi,
     fetchInternalAudits,
@@ -94,6 +95,11 @@ export default function InternalAuditManagementPage({ user, onNavigate }) {
     // 탭 상태: AUDIT_PLAN, AUDIT_EXECUTION, AUDIT_FINDINGS, MANAGEMENT_REVIEW
     const [activeTab, setActiveTab] = useState('AUDIT_PLAN');
     const [searchTerm, setSearchTerm] = useState('');
+    const [dateRange, setDateRange] = useState(() => getDefaultDateRangeYears(AUDIT_RANGE_YEARS));
+    const { renderPresetButtons } = useDateRangePreset(
+        (start) => setDateRange(prev => ({ ...prev, startDate: start })),
+        (end) => setDateRange(prev => ({ ...prev, endDate: end }))
+    );
     const [loading, setLoading] = useState(false);
 
     // Grid API
@@ -139,11 +145,14 @@ export default function InternalAuditManagementPage({ user, onNavigate }) {
     const loadAllData = useCallback(async () => {
         setLoading(true);
         try {
+            const rangeParams = {};
+            if (dateRange.startDate) rangeParams.startDate = dateRange.startDate;
+            if (dateRange.endDate) rangeParams.endDate = dateRange.endDate;
             const [kpiData, auditList, findingList, reviewList] = await Promise.all([
                 fetchInternalAuditKpi().catch(() => null),
-                fetchInternalAudits().catch(() => []),
+                fetchInternalAudits(rangeParams).catch(() => []),
                 fetchAllAuditFindings().catch(() => []),
-                fetchAllManagementReviews().catch(() => [])
+                fetchAllManagementReviews(rangeParams).catch(() => [])
             ]);
 
             if (kpiData) setKpi(kpiData);
@@ -164,7 +173,7 @@ export default function InternalAuditManagementPage({ user, onNavigate }) {
         } finally {
             setLoading(false);
         }
-    }, [selectedAuditId]);
+    }, [selectedAuditId, dateRange.startDate, dateRange.endDate]);
 
     useEffect(() => {
         loadAllData();
@@ -896,9 +905,26 @@ export default function InternalAuditManagementPage({ user, onNavigate }) {
                 </div>
             )}
 
-            {/* 4. 검색 & 필터 카드 */}
-            <div style={{ backgroundColor: '#ffffff', padding: '12px 16px', borderRadius: '8px', border: '1px solid #e2e8f0', marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flex: 1 }}>
+            {/* 4. 검색 & 필터 카드 (기본 1년) */}
+            <div style={{ backgroundColor: '#ffffff', padding: '12px 16px', borderRadius: '8px', border: '1px solid #e2e8f0', marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+                <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flex: 1, flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                        <span style={{ fontSize: '12px', fontWeight: 700, color: '#475569' }}>🗓️ 기간</span>
+                        <input
+                            type="date"
+                            value={dateRange.startDate}
+                            onChange={(e) => setDateRange(prev => ({ ...prev, startDate: e.target.value }))}
+                            style={{ padding: '6px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px' }}
+                        />
+                        <span style={{ color: '#94a3b8' }}>~</span>
+                        <input
+                            type="date"
+                            value={dateRange.endDate}
+                            onChange={(e) => setDateRange(prev => ({ ...prev, endDate: e.target.value }))}
+                            style={{ padding: '6px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px' }}
+                        />
+                        {renderPresetButtons()}
+                    </div>
                     <input
                         type="text"
                         placeholder="심사번호, 제목, 부서, 규격조항, 지적내용 등 통합 검색..."
@@ -909,12 +935,15 @@ export default function InternalAuditManagementPage({ user, onNavigate }) {
                             borderRadius: '6px',
                             border: '1px solid #cbd5e1',
                             fontSize: '13px',
-                            width: '380px'
+                            width: '300px'
                         }}
                     />
                     <button
                         type="button"
-                        onClick={() => setSearchTerm('')}
+                        onClick={() => {
+                            setSearchTerm('');
+                            setDateRange(getDefaultDateRangeYears(AUDIT_RANGE_YEARS));
+                        }}
                         style={{
                             padding: '8px 12px',
                             borderRadius: '6px',

@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -31,6 +32,20 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
             @Param("username") String username, 
             @Param("roleList") List<String> roleList, 
             @Param("companyName") String companyName,
+            Pageable pageable
+    );
+
+    @Query("SELECT n FROM Notification n WHERE n.isDeleted = false AND n.createdAt BETWEEN :startDt AND :endDt AND (" +
+            "n.targetUsername = :username OR " +
+            "(n.targetRole IS NOT NULL AND :roleList IS NOT NULL AND n.targetRole IN :roleList) OR " +
+            "(n.targetCompanyName IS NOT NULL AND n.targetCompanyName = :companyName)" +
+            ") ORDER BY n.createdAt DESC, n.notificationNumber DESC")
+    List<Notification> findActiveNotificationsForUserInRange(
+            @Param("username") String username,
+            @Param("roleList") List<String> roleList,
+            @Param("companyName") String companyName,
+            @Param("startDt") LocalDateTime startDt,
+            @Param("endDt") LocalDateTime endDt,
             Pageable pageable
     );
 

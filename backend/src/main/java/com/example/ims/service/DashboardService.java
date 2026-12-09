@@ -52,6 +52,9 @@ public class DashboardService {
 
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd");
 
+    @org.springframework.beans.factory.annotation.Value("${app.dashboard.default-months:3}")
+    private int defaultMonths = 3;
+
     /**
      * 현재 로그인한 사용자의 정보를 바탕으로 대시보드 데이터를 조회합니다.
      * 
@@ -68,7 +71,7 @@ public class DashboardService {
                         ? user.getManufacturer().getName().trim() : null);
 
         LocalDateTime now = LocalDateTime.now();
-        LocalDateTime oneMonthAgo = now.minusMonths(1);
+        LocalDateTime periodStart = now.minusMonths(defaultMonths);
         LocalDateTime twoWeeksAgo = now.minusWeeks(2);
 
         DashboardDTO.DashboardDTOBuilder builder = DashboardDTO.builder();
@@ -78,40 +81,40 @@ public class DashboardService {
             String mfrName = (user.getManufacturer() != null) ? user.getManufacturer().getName() : user.getCompanyName();
             builder.recentClaims(claimRepository
                     .findTop50ByManufacturerAndReceiptDateAfterOrderByReceiptDateDesc(mfrName,
-                            oneMonthAgo.toLocalDate())
+                            periodStart.toLocalDate())
                     .stream().map(this::mapClaimToItem).collect(Collectors.toList()));
         } else {
             builder.recentClaims(
-                    claimRepository.findTop50ByReceiptDateAfterOrderByReceiptDateDesc(oneMonthAgo.toLocalDate())
+                    claimRepository.findTop50ByReceiptDateAfterOrderByReceiptDateDesc(periodStart.toLocalDate())
                             .stream().map(this::mapClaimToItem).collect(Collectors.toList()));
         }
 
         // 2. Role-specific Logic
         if (RoleConstants.ADMIN.equals(role)) {
-            builder.newProducts(productRepository.findTop50ByCreatedAtAfterOrderByCreatedAtDesc(oneMonthAgo)
+            builder.newProducts(productRepository.findTop50ByCreatedAtAfterOrderByCreatedAtDesc(periodStart)
                     .stream().map(this::mapProductToItem).collect(Collectors.toList()));
 
             builder.pendingUsers(userRepository.findByEnabledFalse()
                     .stream().map(this::mapUserToItem).collect(Collectors.toList()));
 
-            builder.auditLogs(auditLogRepository.findTop50ByModifiedAtAfterOrderByModifiedAtDesc(oneMonthAgo)
+            builder.auditLogs(auditLogRepository.findTop50ByModifiedAtAfterOrderByModifiedAtDesc(periodStart)
                     .stream().map(this::mapAuditLogToItem).collect(Collectors.toList()));
 
-            builder.qualityInbounds(wmsInboundRepository.findTop50ByInboundDateAfterOrderByInboundDateDesc(oneMonthAgo)
+            builder.qualityInbounds(wmsInboundRepository.findTop50ByInboundDateAfterOrderByInboundDateDesc(periodStart)
                     .stream().map(this::mapWmsInboundToItem).collect(Collectors.toList()));
 
             builder.pendingDimensions(productRepository.findTop50ByDimensionsStatus("가안")
                     .stream().map(this::mapProductToItem).collect(Collectors.toList()));
 
             builder.confirmedDimensions(
-                    productRepository.findTop50ByCreatedAtAfterAndDimensionsStatus(oneMonthAgo, "확정")
+                    productRepository.findTop50ByCreatedAtAfterAndDimensionsStatus(periodStart, "확정")
                             .stream().map(this::mapProductToItem).collect(Collectors.toList()));
 
         } else if (isQualityDept(role)) {
             builder.newProducts(productRepository.findTop50ByCreatedAtAfterOrderByCreatedAtDesc(twoWeeksAgo)
                     .stream().map(this::mapProductToItem).collect(Collectors.toList()));
 
-            builder.qualityInbounds(wmsInboundRepository.findTop50ByInboundDateAfterOrderByInboundDateDesc(oneMonthAgo)
+            builder.qualityInbounds(wmsInboundRepository.findTop50ByInboundDateAfterOrderByInboundDateDesc(periodStart)
                     .stream().map(this::mapWmsInboundToItem).collect(Collectors.toList()));
 
             builder.pendingDimensions(productRepository.findTop50ByDimensionsStatus("가안")
@@ -126,12 +129,12 @@ public class DashboardService {
                     .stream().map(this::mapProductToItem).collect(Collectors.toList()));
 
             builder.confirmedDimensions(
-                    productRepository.findTop50ByCreatedAtAfterAndDimensionsStatus(oneMonthAgo, "확정")
+                    productRepository.findTop50ByCreatedAtAfterAndDimensionsStatus(periodStart, "확정")
                             .stream().map(this::mapProductToItem).collect(Collectors.toList()));
 
         } else if (RoleConstants.MANUFACTURER.equals(role)) {
             builder.qualityInbounds(wmsInboundRepository
-                    .findTop50ByManufacturerAndInboundDateAfterOrderByInboundDateDesc(company, oneMonthAgo)
+                    .findTop50ByManufacturerAndInboundDateAfterOrderByInboundDateDesc(company, periodStart)
                     .stream().map(this::mapWmsInboundToItem).collect(Collectors.toList()));
         }
 
@@ -165,7 +168,7 @@ public class DashboardService {
         try {
             if (isQualityDept(role) || isSalesDept(role)) {
                 builder.completedMfrClaims(claimRepository
-                        .findTop50ByMfrTerminationDateAfterOrderByMfrTerminationDateDesc(oneMonthAgo.toLocalDate())
+                        .findTop50ByMfrTerminationDateAfterOrderByMfrTerminationDateDesc(periodStart.toLocalDate())
                         .stream().map(this::mapClaimToItem).collect(Collectors.toList()));
             }
         } catch (Exception ignored) {
@@ -365,14 +368,14 @@ public class DashboardService {
                         ? user.getManufacturer().getName().trim() : null);
         String role = user.getRole();
         LocalDateTime now = LocalDateTime.now();
-        LocalDateTime oneMonthAgo = now.minusMonths(1);
+        LocalDateTime periodStart = now.minusMonths(defaultMonths);
 
         // 1. WMS 입고 통계 (합격율)
         List<WmsInbound> inbounds;
         if ("ROLE_MANUFACTURER".equals(role)) {
-            inbounds = wmsInboundRepository.findTop50ByManufacturerAndInboundDateAfterOrderByInboundDateDesc(company, oneMonthAgo);
+            inbounds = wmsInboundRepository.findTop50ByManufacturerAndInboundDateAfterOrderByInboundDateDesc(company, periodStart);
         } else {
-            inbounds = wmsInboundRepository.findTop50ByInboundDateAfterOrderByInboundDateDesc(oneMonthAgo);
+            inbounds = wmsInboundRepository.findTop50ByInboundDateAfterOrderByInboundDateDesc(periodStart);
         }
         
         long totalInbounds = inbounds.size();
@@ -384,9 +387,9 @@ public class DashboardService {
         // 2. CX 클레임 건수 (당월)
         List<Claim> claims;
         if ("ROLE_MANUFACTURER".equals(role)) {
-            claims = claimRepository.findTop50ByManufacturerAndReceiptDateAfterOrderByReceiptDateDesc(company, oneMonthAgo.toLocalDate());
+            claims = claimRepository.findTop50ByManufacturerAndReceiptDateAfterOrderByReceiptDateDesc(company, periodStart.toLocalDate());
         } else {
-            claims = claimRepository.findTop50ByReceiptDateAfterOrderByReceiptDateDesc(oneMonthAgo.toLocalDate());
+            claims = claimRepository.findTop50ByReceiptDateAfterOrderByReceiptDateDesc(periodStart.toLocalDate());
         }
 
         long claimCountThisMonth = claims.size();

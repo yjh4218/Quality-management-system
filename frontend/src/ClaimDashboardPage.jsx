@@ -9,7 +9,7 @@ import DashboardDataTable from './components/dashboard/DashboardDataTable';
 import StatusBadgeRenderer from './components/dashboard/StatusBadgeRenderer';
 import ProductSearchPopup from './ProductSearchPopup';
 import ClaimListModal from './components/dashboard/ClaimListModal';
-import useDateRangePreset from './hooks/useDateRangePreset';
+import useDateRangePreset, { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
 
 const COLORS = ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899'];
 
@@ -25,10 +25,9 @@ function ClaimDashboardPage({ user, onNavigate }) {
     const [channelOptions, setChannelOptions] = useState([]);
     const [loading, setLoading] = useState(false);
     
-    const [startDate, setStartDate] = useState(() => {
-        const d = new Date(); d.setMonth(d.getMonth() - 3); return d.toISOString().split('T')[0];
-    });
-    const [endDate, setEndDate] = useState(() => new Date().toISOString().split('T')[0]);
+    const initialRange = useMemo(() => getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS), []);
+    const [startDate, setStartDate] = useState(initialRange.startDate);
+    const [endDate, setEndDate] = useState(initialRange.endDate);
     
     const { renderPresetButtons } = useDateRangePreset(setStartDate, setEndDate);
 
@@ -109,9 +108,9 @@ function ClaimDashboardPage({ user, onNavigate }) {
 
     const handleSearch = () => load(true);
     const handleReset = () => {
-        const d = new Date(); d.setMonth(d.getMonth() - 3);
-        setStartDate(d.toISOString().split('T')[0]);
-        setEndDate(new Date().toISOString().split('T')[0]);
+        const range = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
+        setStartDate(range.startDate);
+        setEndDate(range.endDate);
         setItemCode('');
         setProductName('');
         setChannel('');

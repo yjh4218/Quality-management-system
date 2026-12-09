@@ -53,8 +53,16 @@ public class ProductionAuditService {
     @org.springframework.beans.factory.annotation.Value("${app.frontend.url:http://localhost:5173}")
     private String frontendUrl;
 
+    @org.springframework.beans.factory.annotation.Value("${app.production-audit.default-months:3}")
+    private int defaultMonths = 3;
+
     @Transactional(readOnly = true)
     public List<ProductionAuditDTO> getAllAudits(String username, String manufacturerName) {
+        return getAllAudits(username, manufacturerName, null, null, false);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ProductionAuditDTO> getAllAudits(String username, String manufacturerName, String startDate, String endDate, boolean includeAll) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
@@ -81,9 +89,47 @@ public class ProductionAuditService {
             log.info(">>>> [AUDIT DEBUG] Found Manufacturer Audits count: {}", audits.size());
         }
 
+        java.time.LocalDate effectiveStart = null;
+        java.time.LocalDate effectiveEnd = null;
+        if (!includeAll) {
+            java.time.LocalDate today = java.time.LocalDate.now();
+            boolean hasStart = startDate != null && !startDate.trim().isEmpty();
+            boolean hasEnd = endDate != null && !endDate.trim().isEmpty();
+            if (!hasStart && !hasEnd) {
+                // 기본 3개월(오늘 - 3개월 ~ 오늘) 정책 적용
+                effectiveStart = today.minusMonths(defaultMonths);
+                effectiveEnd = today;
+            } else {
+                try {
+                    if (hasStart) effectiveStart = java.time.LocalDate.parse(startDate.trim());
+                    if (hasEnd) effectiveEnd = java.time.LocalDate.parse(endDate.trim());
+                } catch (Exception ignored) {
+                }
+            }
+        }
+
+        final java.time.LocalDate filterStart = effectiveStart;
+        final java.time.LocalDate filterEnd = effectiveEnd;
         java.util.Map<String, PackagingAuditContext> contextMap = resolvePackagingContextMap(
                 audits.stream().map(ProductionAudit::getItemCode).filter(Objects::nonNull).collect(Collectors.toSet()));
         return audits.stream()
+                .filter(audit -> {
+                    // 미등록/미진행 품목 및 등록일(uploadDate)이 없는 건은 기간 조건과 무관하게 항상 포함
+                    if (audit.getUploadDate() == null || "PENDING".equalsIgnoreCase(audit.getStatus())) {
+                        return true;
+                    }
+                    if (filterStart == null && filterEnd == null) {
+                        return true;
+                    }
+                    java.time.LocalDate uploadedDate = audit.getUploadDate().toLocalDate();
+                    if (filterStart != null && uploadedDate.isBefore(filterStart)) {
+                        return false;
+                    }
+                    if (filterEnd != null && uploadedDate.isAfter(filterEnd)) {
+                        return false;
+                    }
+                    return true;
+                })
                 .map(a -> convertToDTO(a, contextMap.get(a.getItemCode())))
                 .collect(Collectors.toList());
     }
@@ -1035,7 +1081,12 @@ public class ProductionAuditService {
      */
     public byte[] exportAudits(String username, String manufacturerName, String itemCode, String productName)
             throws java.io.IOException {
-        List<ProductionAuditDTO> audits = getAllAudits(username, manufacturerName);
+        return exportAudits(username, manufacturerName, itemCode, productName, null, null, false);
+    }
+
+    public byte[] exportAudits(String username, String manufacturerName, String itemCode, String productName,
+            String startDate, String endDate, boolean includeAll) throws java.io.IOException {
+        List<ProductionAuditDTO> audits = getAllAudits(username, manufacturerName, startDate, endDate, includeAll);
 
         // 추가 필터링 (품목코드, 제품명)
         if ((itemCode != null && !itemCode.isEmpty()) || (productName != null && !productName.isEmpty())) {

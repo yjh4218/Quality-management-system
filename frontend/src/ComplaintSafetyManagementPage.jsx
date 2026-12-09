@@ -5,6 +5,7 @@ import 'ag-grid-community/styles/ag-theme-alpine.css';
 import { toast } from 'react-toastify';
 import RegulatoryManualBanner from './components/common/RegulatoryManualBanner';
 import StandardWorkspaceDrawer from './components/common/StandardWorkspaceDrawer';
+import { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
 import {
     fetchComplaintSafetyKpis,
     fetchComplaintSafetyEvaluations,
@@ -96,17 +97,20 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
     const [loading, setLoading] = useState(false);
     const [totalElements, setTotalElements] = useState(0);
 
-    // 검색 필터 상태
-    const [searchFilters, setSearchFilters] = useState({
-        keyword: '',
-        productType: '',
-        isSerious: '',
-        causalityGrade: '',
-        reportabilityStatus: '',
-        isLotUnknown: '',
-        evaluationStatus: '',
-        startDate: '',
-        endDate: ''
+    // 검색 필터 상태 (기본 3개월)
+    const [searchFilters, setSearchFilters] = useState(() => {
+        const range = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
+        return {
+            keyword: '',
+            productType: '',
+            isSerious: '',
+            causalityGrade: '',
+            reportabilityStatus: '',
+            isLotUnknown: '',
+            evaluationStatus: '',
+            startDate: range.startDate,
+            endDate: range.endDate
+        };
     });
 
     // 모달 상태
@@ -259,6 +263,7 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
     };
 
     const handleResetFilters = () => {
+        const range = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
         setSearchFilters({
             keyword: '',
             productType: '',
@@ -267,8 +272,8 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
             reportabilityStatus: '',
             isLotUnknown: '',
             evaluationStatus: '',
-            startDate: '',
-            endDate: ''
+            startDate: range.startDate,
+            endDate: range.endDate
         });
         setTimeout(() => {
             loadEvaluations();
@@ -1006,6 +1011,26 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
                             <option value="false">정상 LOT 번호 보유 건</option>
                         </select>
                     </div>
+                    <div>
+                        <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                            🗓️ 평가·접수 기간
+                        </label>
+                        <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
+                            <input
+                                type="date"
+                                value={searchFilters.startDate}
+                                onChange={e => setSearchFilters(prev => ({ ...prev, startDate: e.target.value }))}
+                                style={{ flex: 1, minWidth: 0, padding: '7px 8px', fontSize: '12.5px', border: '1px solid #cbd5e1', borderRadius: '6px' }}
+                            />
+                            <span style={{ color: '#94a3b8' }}>~</span>
+                            <input
+                                type="date"
+                                value={searchFilters.endDate}
+                                onChange={e => setSearchFilters(prev => ({ ...prev, endDate: e.target.value }))}
+                                style={{ flex: 1, minWidth: 0, padding: '7px 8px', fontSize: '12.5px', border: '1px solid #cbd5e1', borderRadius: '6px' }}
+                            />
+                        </div>
+                    </div>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '10px', borderTop: '1px solid #f1f5f9' }}>
                     <div style={{ fontSize: '12px', color: '#64748b' }}>
@@ -1138,358 +1163,358 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
                         </div>
                     }
                 >
-                        <form id="create-eval-form" onSubmit={handleCreateSubmit} style={{ flex: 1, overflowY: 'auto', padding: '24px' }}>
-                            {/* 기존 클레임 선택 배너 */}
-                            <div style={{
-                                padding: '12px 16px', background: '#eff6ff', borderRadius: '8px', border: '1px solid #bfdbfe',
-                                marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '12px'
-                            }}>
-                                <span style={{ fontSize: '20px' }}>🔗</span>
-                                <div style={{ flex: 1 }}>
-                                    <div style={{ fontSize: '13px', fontWeight: 700, color: '#1e40af' }}>
-                                        기존 클레임(Claim) 연계 접수 (선택 사항)
-                                    </div>
-                                    <div style={{ fontSize: '12px', color: '#3b82f6' }}>
-                                        CS/영업팀에서 기접수된 클레임을 선택하면 제품명, 품목코드, LOT, 클레임 내용이 자동 연동됩니다.
-                                    </div>
+                    <form id="create-eval-form" onSubmit={handleCreateSubmit} style={{ flex: 1, overflowY: 'auto', padding: '24px' }}>
+                        {/* 기존 클레임 선택 배너 */}
+                        <div style={{
+                            padding: '12px 16px', background: '#eff6ff', borderRadius: '8px', border: '1px solid #bfdbfe',
+                            marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '12px'
+                        }}>
+                            <span style={{ fontSize: '20px' }}>🔗</span>
+                            <div style={{ flex: 1 }}>
+                                <div style={{ fontSize: '13px', fontWeight: 700, color: '#1e40af' }}>
+                                    기존 클레임(Claim) 연계 접수 (선택 사항)
                                 </div>
+                                <div style={{ fontSize: '12px', color: '#3b82f6' }}>
+                                    CS/영업팀에서 기접수된 클레임을 선택하면 제품명, 품목코드, LOT, 클레임 내용이 자동 연동됩니다.
+                                </div>
+                            </div>
+                            <select
+                                value={selectedClaimId}
+                                onChange={e => handleSelectClaim(e.target.value)}
+                                style={{ padding: '8px 12px', borderRadius: '6px', border: '1px solid #93c5fd', fontSize: '13px', background: '#ffffff', minWidth: '260px' }}
+                            >
+                                <option value="">-- 직접 신규 입력 --</option>
+                                {existingClaims.map(c => (
+                                    <option key={c.id} value={c.id}>
+                                        [{c.claimNumber}] {c.productName} ({c.lotNumber || 'LOT 미상'})
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px', marginBottom: '16px' }}>
+                            <div style={{ gridColumn: 'span 2' }}>
+                                <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                                    보고서 제목 <span style={{ color: '#ef4444' }}>*</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    required
+                                    placeholder="예: 인텐시브 하이드레이팅 크림 사용 후 안면부 급성 접촉피부염 및 부종"
+                                    value={formData.title}
+                                    onChange={e => setFormData(prev => ({ ...prev, title: e.target.value }))}
+                                    style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
+                                />
+                            </div>
+                            <div>
+                                <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                                    제품 규제 분류 <span style={{ color: '#ef4444' }}>*</span>
+                                </label>
                                 <select
-                                    value={selectedClaimId}
-                                    onChange={e => handleSelectClaim(e.target.value)}
-                                    style={{ padding: '8px 12px', borderRadius: '6px', border: '1px solid #93c5fd', fontSize: '13px', background: '#ffffff', minWidth: '260px' }}
+                                    value={formData.productType}
+                                    onChange={e => setFormData(prev => ({ ...prev, productType: e.target.value }))}
+                                    style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
                                 >
-                                    <option value="">-- 직접 신규 입력 --</option>
-                                    {existingClaims.map(c => (
-                                        <option key={c.id} value={c.id}>
-                                            [{c.claimNumber}] {c.productName} ({c.lotNumber || 'LOT 미상'})
-                                        </option>
+                                    {PRODUCT_TYPES.map(t => (
+                                        <option key={t.value} value={t.value}>{t.label}</option>
                                     ))}
                                 </select>
                             </div>
+                        </div>
 
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px', marginBottom: '16px' }}>
-                                <div style={{ gridColumn: 'span 2' }}>
-                                    <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-                                        보고서 제목 <span style={{ color: '#ef4444' }}>*</span>
-                                    </label>
-                                    <input
-                                        type="text"
-                                        required
-                                        placeholder="예: 인텐시브 하이드레이팅 크림 사용 후 안면부 급성 접촉피부염 및 부종"
-                                        value={formData.title}
-                                        onChange={e => setFormData(prev => ({ ...prev, title: e.target.value }))}
-                                        style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
-                                    />
-                                </div>
-                                <div>
-                                    <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-                                        제품 규제 분류 <span style={{ color: '#ef4444' }}>*</span>
-                                    </label>
-                                    <select
-                                        value={formData.productType}
-                                        onChange={e => setFormData(prev => ({ ...prev, productType: e.target.value }))}
-                                        style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
-                                    >
-                                        {PRODUCT_TYPES.map(t => (
-                                            <option key={t.value} value={t.value}>{t.label}</option>
-                                        ))}
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '16px' }}>
-                                <div>
-                                    <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-                                        품목코드 <span style={{ color: '#ef4444' }}>*</span>
-                                    </label>
-                                    <input
-                                        type="text"
-                                        required
-                                        placeholder="COS-CREAM-001"
-                                        value={formData.itemCode}
-                                        onChange={e => setFormData(prev => ({ ...prev, itemCode: e.target.value }))}
-                                        style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
-                                    />
-                                </div>
-                                <div>
-                                    <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-                                        제품명 <span style={{ color: '#ef4444' }}>*</span>
-                                    </label>
-                                    <input
-                                        type="text"
-                                        required
-                                        placeholder="인텐시브 하이드레이팅 크림"
-                                        value={formData.productName}
-                                        onChange={e => setFormData(prev => ({ ...prev, productName: e.target.value }))}
-                                        style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
-                                    />
-                                </div>
-                                <div>
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                                        <label style={{ fontSize: '13px', fontWeight: 700, color: '#334155' }}>
-                                            제조번호 (LOT)
-                                        </label>
-                                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: '#b91c1c', cursor: 'pointer' }}>
-                                            <input
-                                                type="checkbox"
-                                                checked={formData.isLotUnknown}
-                                                onChange={e => {
-                                                    const checked = e.target.checked;
-                                                    setFormData(prev => ({
-                                                        ...prev,
-                                                        isLotUnknown: checked,
-                                                        lotNumber: checked ? '' : prev.lotNumber
-                                                    }));
-                                                }}
-                                            />
-                                            [D-9] LOT 미상
-                                        </label>
-                                    </div>
-                                    <input
-                                        type="text"
-                                        placeholder={formData.isLotUnknown ? '용기 분실로 LOT 미상 접수' : '예: 24K05'}
-                                        disabled={formData.isLotUnknown}
-                                        value={formData.lotNumber}
-                                        onChange={e => setFormData(prev => ({ ...prev, lotNumber: e.target.value }))}
-                                        style={{
-                                            width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box',
-                                            background: formData.isLotUnknown ? '#fef2f2' : '#ffffff', color: formData.isLotUnknown ? '#b91c1c' : '#0f172a'
-                                        }}
-                                    />
-                                </div>
-                                <div>
-                                    <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-                                        제조사
-                                    </label>
-                                    <input
-                                        type="text"
-                                        placeholder="(주)코스메틱코리아"
-                                        value={formData.manufacturer}
-                                        onChange={e => setFormData(prev => ({ ...prev, manufacturer: e.target.value }))}
-                                        style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
-                                    />
-                                </div>
-                            </div>
-
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '16px' }}>
-                                <div>
-                                    <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-                                        인입 접수일자 <span style={{ color: '#ef4444' }}>*</span>
-                                    </label>
-                                    <input
-                                        type="date"
-                                        required
-                                        value={formData.receiptDate}
-                                        onChange={e => setFormData(prev => ({ ...prev, receiptDate: e.target.value }))}
-                                        style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
-                                    />
-                                </div>
-                                <div>
-                                    <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-                                        평가일자 <span style={{ color: '#ef4444' }}>*</span>
-                                    </label>
-                                    <input
-                                        type="date"
-                                        required
-                                        value={formData.evaluationDate}
-                                        onChange={e => setFormData(prev => ({ ...prev, evaluationDate: e.target.value }))}
-                                        style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
-                                    />
-                                </div>
-                                <div>
-                                    <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-                                        평가 담당자 성명 <span style={{ color: '#ef4444' }}>*</span>
-                                    </label>
-                                    <input
-                                        type="text"
-                                        required
-                                        value={formData.evaluatorName}
-                                        onChange={e => setFormData(prev => ({ ...prev, evaluatorName: e.target.value }))}
-                                        style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
-                                    />
-                                </div>
-                                <div>
-                                    <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-                                        이상사례 증상 범주 <span style={{ color: '#ef4444' }}>*</span>
-                                    </label>
-                                    <select
-                                        value={formData.adverseEventCategory}
-                                        onChange={e => setFormData(prev => ({ ...prev, adverseEventCategory: e.target.value }))}
-                                        style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
-                                    >
-                                        {ADVERSE_EVENT_CATEGORIES.map(c => (
-                                            <option key={c.value} value={c.value}>{c.label}</option>
-                                        ))}
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '16px' }}>
-                                <div>
-                                    <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-                                        환자/고객 성명
-                                    </label>
-                                    <input
-                                        type="text"
-                                        placeholder="홍길동"
-                                        value={formData.customerName}
-                                        onChange={e => setFormData(prev => ({ ...prev, customerName: e.target.value }))}
-                                        style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
-                                    />
-                                </div>
-                                <div>
-                                    <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-                                        고객 연락처
-                                    </label>
-                                    <input
-                                        type="text"
-                                        placeholder="010-0000-0000"
-                                        value={formData.customerContact}
-                                        onChange={e => setFormData(prev => ({ ...prev, customerContact: e.target.value }))}
-                                        style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
-                                    />
-                                </div>
-                                <div>
-                                    <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-                                        연령 (세)
-                                    </label>
-                                    <input
-                                        type="number"
-                                        placeholder="28"
-                                        value={formData.patientAge}
-                                        onChange={e => setFormData(prev => ({ ...prev, patientAge: e.target.value }))}
-                                        style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
-                                    />
-                                </div>
-                                <div>
-                                    <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-                                        성별
-                                    </label>
-                                    <select
-                                        value={formData.patientGender}
-                                        onChange={e => setFormData(prev => ({ ...prev, patientGender: e.target.value }))}
-                                        style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
-                                    >
-                                        <option value="FEMALE">여성</option>
-                                        <option value="MALE">남성</option>
-                                        <option value="UNKNOWN">미상 / 비공개</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div style={{ marginBottom: '16px' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '16px' }}>
+                            <div>
                                 <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-                                    이상 증상 및 발생 경과 상세 <span style={{ color: '#ef4444' }}>*</span>
+                                    품목코드 <span style={{ color: '#ef4444' }}>*</span>
                                 </label>
-                                <textarea
+                                <input
+                                    type="text"
                                     required
-                                    rows={3}
-                                    placeholder="제품 도포/사용 후 증상 발현 시점, 구체적 증상(가려움, 수포, 팽진 등), 제품 중단 후 호전 여부 등을 구체적으로 서술하십시오."
-                                    value={formData.symptomDescription}
-                                    onChange={e => setFormData(prev => ({ ...prev, symptomDescription: e.target.value }))}
-                                    style={{ width: '100%', padding: '10px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box', resize: 'vertical' }}
+                                    placeholder="COS-CREAM-001"
+                                    value={formData.itemCode}
+                                    onChange={e => setFormData(prev => ({ ...prev, itemCode: e.target.value }))}
+                                    style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
                                 />
                             </div>
-
-                            {/* 중대성 및 진료 내역 판정 */}
-                            <div style={{
-                                padding: '16px', borderRadius: '8px', border: '1px solid #e2e8f0', background: '#f8fafc',
-                                marginBottom: '16px'
-                            }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '24px', marginBottom: '12px' }}>
-                                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: 700, color: '#b91c1c', cursor: 'pointer' }}>
-                                        <input
-                                            type="checkbox"
-                                            checked={formData.isSerious}
-                                            onChange={e => setFormData(prev => ({ ...prev, isSerious: e.target.checked }))}
-                                            style={{ width: '16px', height: '16px' }}
-                                        />
-                                        🚨 중대한 유해사례 (Serious AE) 해당 여부
-                                    </label>
-                                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: 600, color: '#334155', cursor: 'pointer' }}>
-                                        <input
-                                            type="checkbox"
-                                            checked={formData.medicalTreatmentGiven}
-                                            onChange={e => setFormData(prev => ({ ...prev, medicalTreatmentGiven: e.target.checked }))}
-                                            style={{ width: '16px', height: '16px' }}
-                                        />
-                                        🏥 병원 진료 및 처치 여부
-                                    </label>
-                                </div>
-                                {formData.isSerious && (
-                                    <div style={{ marginBottom: '12px' }}>
-                                        <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#991b1b', marginBottom: '4px' }}>
-                                            중대 사유 (사망, 입원, 영구장애, 전문의 진단서 발급 등)
-                                        </label>
-                                        <input
-                                            type="text"
-                                            placeholder="예: 대학병원 응급실 내원 및 전문의 급성 접촉피부염 진단서 발급"
-                                            value={formData.seriousReason}
-                                            onChange={e => setFormData(prev => ({ ...prev, seriousReason: e.target.value }))}
-                                            style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #fca5a5', borderRadius: '6px', boxSizing: 'border-box', background: '#fff5f5' }}
-                                        />
-                                    </div>
-                                )}
-                                {formData.medicalTreatmentGiven && (
-                                    <div>
-                                        <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-                                            진료 내용 및 처방 세부사항
-                                        </label>
-                                        <input
-                                            type="text"
-                                            placeholder="병원명, 진단명, 처방 약물(항히스타민제, 스테로이드 등)"
-                                            value={formData.treatmentDetails}
-                                            onChange={e => setFormData(prev => ({ ...prev, treatmentDetails: e.target.value }))}
-                                            style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
-                                        />
-                                    </div>
-                                )}
+                            <div>
+                                <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                                    제품명 <span style={{ color: '#ef4444' }}>*</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    required
+                                    placeholder="인텐시브 하이드레이팅 크림"
+                                    value={formData.productName}
+                                    onChange={e => setFormData(prev => ({ ...prev, productName: e.target.value }))}
+                                    style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
+                                />
                             </div>
-
-                            {/* 21 CFR 820.198(b) 원인조사 여부 */}
-                            <div style={{ padding: '14px 16px', borderRadius: '8px', border: '1px solid #e2e8f0', background: '#ffffff' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '8px' }}>
+                            <div>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
                                     <label style={{ fontSize: '13px', fontWeight: 700, color: '#334155' }}>
-                                        원인조사 실시 여부 (21 CFR 820.198(b))
+                                        제조번호 (LOT)
                                     </label>
-                                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', cursor: 'pointer' }}>
+                                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: '#b91c1c', cursor: 'pointer' }}>
                                         <input
-                                            type="radio"
-                                            name="invReq"
-                                            checked={formData.investigationRequired}
-                                            onChange={() => setFormData(prev => ({ ...prev, investigationRequired: true }))}
+                                            type="checkbox"
+                                            checked={formData.isLotUnknown}
+                                            onChange={e => {
+                                                const checked = e.target.checked;
+                                                setFormData(prev => ({
+                                                    ...prev,
+                                                    isLotUnknown: checked,
+                                                    lotNumber: checked ? '' : prev.lotNumber
+                                                }));
+                                            }}
                                         />
-                                        조사 실시 (보존검체 시험, 공정 확인)
-                                    </label>
-                                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', cursor: 'pointer' }}>
-                                        <input
-                                            type="radio"
-                                            name="invReq"
-                                            checked={!formData.investigationRequired}
-                                            onChange={() => setFormData(prev => ({ ...prev, investigationRequired: false }))}
-                                        />
-                                        조사 미실시 (사유 필수)
+                                        [D-9] LOT 미상
                                     </label>
                                 </div>
-                                {!formData.investigationRequired && (
-                                    <div>
-                                        <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#b91c1c', marginBottom: '4px' }}>
-                                            조사 미실시 정당화 사유 (21 CFR 820.198(b) 법적 의무) <span style={{ color: '#ef4444' }}>*</span>
-                                        </label>
-                                        <input
-                                            type="text"
-                                            required
-                                            placeholder="예: 제품 결함이 아닌 사용자 단순 취향 불만으로 확인되어 추가 기술조사 불필요"
-                                            value={formData.noInvestigationReason}
-                                            onChange={e => setFormData(prev => ({ ...prev, noInvestigationReason: e.target.value }))}
-                                            style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #fca5a5', borderRadius: '6px', boxSizing: 'border-box' }}
-                                        />
-                                    </div>
-                                )}
+                                <input
+                                    type="text"
+                                    placeholder={formData.isLotUnknown ? '용기 분실로 LOT 미상 접수' : '예: 24K05'}
+                                    disabled={formData.isLotUnknown}
+                                    value={formData.lotNumber}
+                                    onChange={e => setFormData(prev => ({ ...prev, lotNumber: e.target.value }))}
+                                    style={{
+                                        width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box',
+                                        background: formData.isLotUnknown ? '#fef2f2' : '#ffffff', color: formData.isLotUnknown ? '#b91c1c' : '#0f172a'
+                                    }}
+                                />
                             </div>
-                        </form>
+                            <div>
+                                <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                                    제조사
+                                </label>
+                                <input
+                                    type="text"
+                                    placeholder="(주)코스메틱코리아"
+                                    value={formData.manufacturer}
+                                    onChange={e => setFormData(prev => ({ ...prev, manufacturer: e.target.value }))}
+                                    style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
+                                />
+                            </div>
+                        </div>
 
-                        {/* 모달 푸터 */}
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '16px' }}>
+                            <div>
+                                <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                                    인입 접수일자 <span style={{ color: '#ef4444' }}>*</span>
+                                </label>
+                                <input
+                                    type="date"
+                                    required
+                                    value={formData.receiptDate}
+                                    onChange={e => setFormData(prev => ({ ...prev, receiptDate: e.target.value }))}
+                                    style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
+                                />
+                            </div>
+                            <div>
+                                <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                                    평가일자 <span style={{ color: '#ef4444' }}>*</span>
+                                </label>
+                                <input
+                                    type="date"
+                                    required
+                                    value={formData.evaluationDate}
+                                    onChange={e => setFormData(prev => ({ ...prev, evaluationDate: e.target.value }))}
+                                    style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
+                                />
+                            </div>
+                            <div>
+                                <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                                    평가 담당자 성명 <span style={{ color: '#ef4444' }}>*</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    required
+                                    value={formData.evaluatorName}
+                                    onChange={e => setFormData(prev => ({ ...prev, evaluatorName: e.target.value }))}
+                                    style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
+                                />
+                            </div>
+                            <div>
+                                <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                                    이상사례 증상 범주 <span style={{ color: '#ef4444' }}>*</span>
+                                </label>
+                                <select
+                                    value={formData.adverseEventCategory}
+                                    onChange={e => setFormData(prev => ({ ...prev, adverseEventCategory: e.target.value }))}
+                                    style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
+                                >
+                                    {ADVERSE_EVENT_CATEGORIES.map(c => (
+                                        <option key={c.value} value={c.value}>{c.label}</option>
+                                    ))}
+                                </select>
+                            </div>
+                        </div>
+
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '16px' }}>
+                            <div>
+                                <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                                    환자/고객 성명
+                                </label>
+                                <input
+                                    type="text"
+                                    placeholder="홍길동"
+                                    value={formData.customerName}
+                                    onChange={e => setFormData(prev => ({ ...prev, customerName: e.target.value }))}
+                                    style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
+                                />
+                            </div>
+                            <div>
+                                <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                                    고객 연락처
+                                </label>
+                                <input
+                                    type="text"
+                                    placeholder="010-0000-0000"
+                                    value={formData.customerContact}
+                                    onChange={e => setFormData(prev => ({ ...prev, customerContact: e.target.value }))}
+                                    style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
+                                />
+                            </div>
+                            <div>
+                                <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                                    연령 (세)
+                                </label>
+                                <input
+                                    type="number"
+                                    placeholder="28"
+                                    value={formData.patientAge}
+                                    onChange={e => setFormData(prev => ({ ...prev, patientAge: e.target.value }))}
+                                    style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
+                                />
+                            </div>
+                            <div>
+                                <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                                    성별
+                                </label>
+                                <select
+                                    value={formData.patientGender}
+                                    onChange={e => setFormData(prev => ({ ...prev, patientGender: e.target.value }))}
+                                    style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
+                                >
+                                    <option value="FEMALE">여성</option>
+                                    <option value="MALE">남성</option>
+                                    <option value="UNKNOWN">미상 / 비공개</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div style={{ marginBottom: '16px' }}>
+                            <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                                이상 증상 및 발생 경과 상세 <span style={{ color: '#ef4444' }}>*</span>
+                            </label>
+                            <textarea
+                                required
+                                rows={3}
+                                placeholder="제품 도포/사용 후 증상 발현 시점, 구체적 증상(가려움, 수포, 팽진 등), 제품 중단 후 호전 여부 등을 구체적으로 서술하십시오."
+                                value={formData.symptomDescription}
+                                onChange={e => setFormData(prev => ({ ...prev, symptomDescription: e.target.value }))}
+                                style={{ width: '100%', padding: '10px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box', resize: 'vertical' }}
+                            />
+                        </div>
+
+                        {/* 중대성 및 진료 내역 판정 */}
+                        <div style={{
+                            padding: '16px', borderRadius: '8px', border: '1px solid #e2e8f0', background: '#f8fafc',
+                            marginBottom: '16px'
+                        }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '24px', marginBottom: '12px' }}>
+                                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: 700, color: '#b91c1c', cursor: 'pointer' }}>
+                                    <input
+                                        type="checkbox"
+                                        checked={formData.isSerious}
+                                        onChange={e => setFormData(prev => ({ ...prev, isSerious: e.target.checked }))}
+                                        style={{ width: '16px', height: '16px' }}
+                                    />
+                                    🚨 중대한 유해사례 (Serious AE) 해당 여부
+                                </label>
+                                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: 600, color: '#334155', cursor: 'pointer' }}>
+                                    <input
+                                        type="checkbox"
+                                        checked={formData.medicalTreatmentGiven}
+                                        onChange={e => setFormData(prev => ({ ...prev, medicalTreatmentGiven: e.target.checked }))}
+                                        style={{ width: '16px', height: '16px' }}
+                                    />
+                                    🏥 병원 진료 및 처치 여부
+                                </label>
+                            </div>
+                            {formData.isSerious && (
+                                <div style={{ marginBottom: '12px' }}>
+                                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#991b1b', marginBottom: '4px' }}>
+                                        중대 사유 (사망, 입원, 영구장애, 전문의 진단서 발급 등)
+                                    </label>
+                                    <input
+                                        type="text"
+                                        placeholder="예: 대학병원 응급실 내원 및 전문의 급성 접촉피부염 진단서 발급"
+                                        value={formData.seriousReason}
+                                        onChange={e => setFormData(prev => ({ ...prev, seriousReason: e.target.value }))}
+                                        style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #fca5a5', borderRadius: '6px', boxSizing: 'border-box', background: '#fff5f5' }}
+                                    />
+                                </div>
+                            )}
+                            {formData.medicalTreatmentGiven && (
+                                <div>
+                                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                                        진료 내용 및 처방 세부사항
+                                    </label>
+                                    <input
+                                        type="text"
+                                        placeholder="병원명, 진단명, 처방 약물(항히스타민제, 스테로이드 등)"
+                                        value={formData.treatmentDetails}
+                                        onChange={e => setFormData(prev => ({ ...prev, treatmentDetails: e.target.value }))}
+                                        style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
+                                    />
+                                </div>
+                            )}
+                        </div>
+
+                        {/* 21 CFR 820.198(b) 원인조사 여부 */}
+                        <div style={{ padding: '14px 16px', borderRadius: '8px', border: '1px solid #e2e8f0', background: '#ffffff' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '8px' }}>
+                                <label style={{ fontSize: '13px', fontWeight: 700, color: '#334155' }}>
+                                    원인조사 실시 여부 (21 CFR 820.198(b))
+                                </label>
+                                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', cursor: 'pointer' }}>
+                                    <input
+                                        type="radio"
+                                        name="invReq"
+                                        checked={formData.investigationRequired}
+                                        onChange={() => setFormData(prev => ({ ...prev, investigationRequired: true }))}
+                                    />
+                                    조사 실시 (보존검체 시험, 공정 확인)
+                                </label>
+                                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', cursor: 'pointer' }}>
+                                    <input
+                                        type="radio"
+                                        name="invReq"
+                                        checked={!formData.investigationRequired}
+                                        onChange={() => setFormData(prev => ({ ...prev, investigationRequired: false }))}
+                                    />
+                                    조사 미실시 (사유 필수)
+                                </label>
+                            </div>
+                            {!formData.investigationRequired && (
+                                <div>
+                                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#b91c1c', marginBottom: '4px' }}>
+                                        조사 미실시 정당화 사유 (21 CFR 820.198(b) 법적 의무) <span style={{ color: '#ef4444' }}>*</span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        required
+                                        placeholder="예: 제품 결함이 아닌 사용자 단순 취향 불만으로 확인되어 추가 기술조사 불필요"
+                                        value={formData.noInvestigationReason}
+                                        onChange={e => setFormData(prev => ({ ...prev, noInvestigationReason: e.target.value }))}
+                                        style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #fca5a5', borderRadius: '6px', boxSizing: 'border-box' }}
+                                    />
+                                </div>
+                            )}
+                        </div>
+                    </form>
+
+                    {/* 모달 푸터 */}
                 </StandardWorkspaceDrawer>
             )}
 
@@ -1512,98 +1537,98 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
                     }
                 >
                     <form id="causality-form" onSubmit={handleCausalitySubmit} style={{ padding: '8px 0' }}>
-                            {/* 환자 증상 요약 카드 */}
-                            <div style={{ padding: '16px', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0', marginBottom: '20px' }}>
-                                <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a', marginBottom: '6px' }}>
-                                    📌 인입된 이상 증상 및 경과
-                                </div>
-                                <div style={{ fontSize: '13px', color: '#334155', lineHeight: 1.6 }}>
-                                    {selectedItem.symptomDescription}
-                                </div>
-                                {selectedItem.treatmentDetails && (
-                                    <div style={{ fontSize: '12px', color: '#b91c1c', marginTop: '6px' }}>
-                                        🏥 진료 내역: {selectedItem.treatmentDetails}
-                                    </div>
-                                )}
+                        {/* 환자 증상 요약 카드 */}
+                        <div style={{ padding: '16px', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0', marginBottom: '20px' }}>
+                            <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a', marginBottom: '6px' }}>
+                                📌 인입된 이상 증상 및 경과
                             </div>
-
-                            <div style={{ marginBottom: '20px' }}>
-                                <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '8px' }}>
-                                    WHO-UMC / 식약처 인과관계 판정 등급 <span style={{ color: '#ef4444' }}>*</span>
-                                </label>
-                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
-                                    {CAUSALITY_GRADES.slice(0, 6).map(g => (
-                                        <div
-                                            key={g.value}
-                                            onClick={() => setCausalityForm(prev => ({
-                                                ...prev,
-                                                causalityGrade: g.value,
-                                                capaRequired: (g.value === 'CERTAIN' || g.value === 'PROBABLE') && prev.isSerious
-                                            }))}
-                                            style={{
-                                                padding: '12px', borderRadius: '8px', border: `2px solid ${causalityForm.causalityGrade === g.value ? g.badgeColor : '#e2e8f0'}`,
-                                                background: causalityForm.causalityGrade === g.value ? g.badgeBg : '#ffffff',
-                                                cursor: 'pointer', transition: 'all 0.15s'
-                                            }}
-                                        >
-                                            <div style={{ fontSize: '13px', fontWeight: 700, color: g.badgeColor, marginBottom: '4px' }}>
-                                                {g.label}
-                                            </div>
-                                            <div style={{ fontSize: '11px', color: '#64748b', lineHeight: 1.4 }}>
-                                                {g.criteria}
-                                            </div>
-                                        </div>
-                                    ))}
+                            <div style={{ fontSize: '13px', color: '#334155', lineHeight: 1.6 }}>
+                                {selectedItem.symptomDescription}
+                            </div>
+                            {selectedItem.treatmentDetails && (
+                                <div style={{ fontSize: '12px', color: '#b91c1c', marginTop: '6px' }}>
+                                    🏥 진료 내역: {selectedItem.treatmentDetails}
                                 </div>
-                            </div>
+                            )}
+                        </div>
 
-                            <div style={{ marginBottom: '20px' }}>
-                                <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-                                    인과관계 판단 근거 및 의학적 소견 <span style={{ color: '#ef4444' }}>*</span>
-                                </label>
-                                <textarea
-                                    required
-                                    rows={4}
-                                    placeholder="사용 시점과 발현 간격, 제품 중단 후 호전 경과, 보존 검체 재시험 결과, 과거 알레르기 병력 등을 종합하여 인과관계를 입증하는 근거를 작성하십시오."
-                                    value={causalityForm.causalityRationale}
-                                    onChange={e => setCausalityForm(prev => ({ ...prev, causalityRationale: e.target.value }))}
-                                    style={{ width: '100%', padding: '10px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
-                                />
-                            </div>
-
-                            <div style={{
-                                padding: '16px', borderRadius: '8px', border: '1px solid #e2e8f0', background: '#f8fafc',
-                                display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px'
-                            }}>
-                                <div>
-                                    <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-                                        규제기관 보고 대상 여부
-                                    </label>
-                                    <select
-                                        value={causalityForm.reportabilityStatus}
-                                        onChange={e => setCausalityForm(prev => ({ ...prev, reportabilityStatus: e.target.value }))}
-                                        style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px' }}
+                        <div style={{ marginBottom: '20px' }}>
+                            <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '8px' }}>
+                                WHO-UMC / 식약처 인과관계 판정 등급 <span style={{ color: '#ef4444' }}>*</span>
+                            </label>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
+                                {CAUSALITY_GRADES.slice(0, 6).map(g => (
+                                    <div
+                                        key={g.value}
+                                        onClick={() => setCausalityForm(prev => ({
+                                            ...prev,
+                                            causalityGrade: g.value,
+                                            capaRequired: (g.value === 'CERTAIN' || g.value === 'PROBABLE') && prev.isSerious
+                                        }))}
+                                        style={{
+                                            padding: '12px', borderRadius: '8px', border: `2px solid ${causalityForm.causalityGrade === g.value ? g.badgeColor : '#e2e8f0'}`,
+                                            background: causalityForm.causalityGrade === g.value ? g.badgeBg : '#ffffff',
+                                            cursor: 'pointer', transition: 'all 0.15s'
+                                        }}
                                     >
-                                        {REPORTABILITY_STATUSES.map(s => (
-                                            <option key={s.value} value={s.value}>{s.label}</option>
-                                        ))}
-                                    </select>
-                                </div>
-                                <div>
-                                    <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-                                        16단계 CAPA 연계 여부
-                                    </label>
-                                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', marginTop: '8px' }}>
-                                        <input
-                                            type="checkbox"
-                                            checked={causalityForm.capaRequired}
-                                            onChange={e => setCausalityForm(prev => ({ ...prev, capaRequired: e.target.checked }))}
-                                        />
-                                        시정 및 예방조치(CAPA) 발의 필수 연계
-                                    </label>
-                                </div>
+                                        <div style={{ fontSize: '13px', fontWeight: 700, color: g.badgeColor, marginBottom: '4px' }}>
+                                            {g.label}
+                                        </div>
+                                        <div style={{ fontSize: '11px', color: '#64748b', lineHeight: 1.4 }}>
+                                            {g.criteria}
+                                        </div>
+                                    </div>
+                                ))}
                             </div>
-                        </form>
+                        </div>
+
+                        <div style={{ marginBottom: '20px' }}>
+                            <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                                인과관계 판단 근거 및 의학적 소견 <span style={{ color: '#ef4444' }}>*</span>
+                            </label>
+                            <textarea
+                                required
+                                rows={4}
+                                placeholder="사용 시점과 발현 간격, 제품 중단 후 호전 경과, 보존 검체 재시험 결과, 과거 알레르기 병력 등을 종합하여 인과관계를 입증하는 근거를 작성하십시오."
+                                value={causalityForm.causalityRationale}
+                                onChange={e => setCausalityForm(prev => ({ ...prev, causalityRationale: e.target.value }))}
+                                style={{ width: '100%', padding: '10px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
+                            />
+                        </div>
+
+                        <div style={{
+                            padding: '16px', borderRadius: '8px', border: '1px solid #e2e8f0', background: '#f8fafc',
+                            display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px'
+                        }}>
+                            <div>
+                                <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                                    규제기관 보고 대상 여부
+                                </label>
+                                <select
+                                    value={causalityForm.reportabilityStatus}
+                                    onChange={e => setCausalityForm(prev => ({ ...prev, reportabilityStatus: e.target.value }))}
+                                    style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px' }}
+                                >
+                                    {REPORTABILITY_STATUSES.map(s => (
+                                        <option key={s.value} value={s.value}>{s.label}</option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div>
+                                <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                                    16단계 CAPA 연계 여부
+                                </label>
+                                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', marginTop: '8px' }}>
+                                    <input
+                                        type="checkbox"
+                                        checked={causalityForm.capaRequired}
+                                        onChange={e => setCausalityForm(prev => ({ ...prev, capaRequired: e.target.checked }))}
+                                    />
+                                    시정 및 예방조치(CAPA) 발의 필수 연계
+                                </label>
+                            </div>
+                        </div>
+                    </form>
 
                 </StandardWorkspaceDrawer>
             )}
@@ -1627,77 +1652,77 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
                     }
                 >
                     <form id="report-form" onSubmit={handleReportSubmit} style={{ padding: '8px 0' }}>
-                            <div style={{
-                                padding: '14px 18px', background: '#fdf2f8', borderRadius: '8px', border: '1px solid #fbcfe8',
-                                marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '14px'
-                            }}>
-                                <span style={{ fontSize: '24px' }}>⏳</span>
-                                <div>
-                                    <div style={{ fontSize: '13px', fontWeight: 700, color: '#9d174d' }}>
-                                        법정 보고 기한: {selectedItem.reportDeadline || '기한 미설정'}
-                                    </div>
-                                    <div style={{ fontSize: '12px', color: '#be185d' }}>
-                                        중대한 유해사례 발생 시 인지한 날로부터 15일 이내 식약처 의약품안전나라 시스템을 통해 정식 보고해야 합니다.
-                                    </div>
+                        <div style={{
+                            padding: '14px 18px', background: '#fdf2f8', borderRadius: '8px', border: '1px solid #fbcfe8',
+                            marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '14px'
+                        }}>
+                            <span style={{ fontSize: '24px' }}>⏳</span>
+                            <div>
+                                <div style={{ fontSize: '13px', fontWeight: 700, color: '#9d174d' }}>
+                                    법정 보고 기한: {selectedItem.reportDeadline || '기한 미설정'}
+                                </div>
+                                <div style={{ fontSize: '12px', color: '#be185d' }}>
+                                    중대한 유해사례 발생 시 인지한 날로부터 15일 이내 식약처 의약품안전나라 시스템을 통해 정식 보고해야 합니다.
                                 </div>
                             </div>
+                        </div>
 
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px', marginBottom: '20px' }}>
-                                <div>
-                                    <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-                                        보고 진행 상태 <span style={{ color: '#ef4444' }}>*</span>
-                                    </label>
-                                    <select
-                                        value={reportForm.reportabilityStatus}
-                                        onChange={e => setReportForm(prev => ({ ...prev, reportabilityStatus: e.target.value }))}
-                                        style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px' }}
-                                    >
-                                        <option value="REPORTED">규제기관 보고 완료</option>
-                                        <option value="REPORTABLE">보고 준비 중</option>
-                                        <option value="EXEMPT">법적 면제 승인</option>
-                                        <option value="NOT_REPORTABLE">보고 비대상 판정</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-                                        실제 보고 일자 <span style={{ color: '#ef4444' }}>*</span>
-                                    </label>
-                                    <input
-                                        type="date"
-                                        required
-                                        value={reportForm.authorityReportDate}
-                                        onChange={e => setReportForm(prev => ({ ...prev, authorityReportDate: e.target.value }))}
-                                        style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px' }}
-                                    />
-                                </div>
-                                <div>
-                                    <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-                                        규제기관 접수 번호 <span style={{ color: '#ef4444' }}>*</span>
-                                    </label>
-                                    <input
-                                        type="text"
-                                        required
-                                        placeholder="예: KFDA-AE-2026-10492"
-                                        value={reportForm.authorityReportNumber}
-                                        onChange={e => setReportForm(prev => ({ ...prev, authorityReportNumber: e.target.value }))}
-                                        style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px' }}
-                                    />
-                                </div>
-                            </div>
-
-                            <div style={{ marginBottom: '20px' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px', marginBottom: '20px' }}>
+                            <div>
                                 <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-                                    규제당국 회신 및 보완 지시 사항 (Authority Feedback)
+                                    보고 진행 상태 <span style={{ color: '#ef4444' }}>*</span>
                                 </label>
-                                <textarea
-                                    rows={4}
-                                    placeholder="식약처 또는 FDA 담당관의 유선 확인 사항, 보존검체 제출 요구, 추가 시험 요청 등을 기록하십시오."
-                                    value={reportForm.authorityFeedback}
-                                    onChange={e => setReportForm(prev => ({ ...prev, authorityFeedback: e.target.value }))}
-                                    style={{ width: '100%', padding: '10px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px' }}
+                                <select
+                                    value={reportForm.reportabilityStatus}
+                                    onChange={e => setReportForm(prev => ({ ...prev, reportabilityStatus: e.target.value }))}
+                                    style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px' }}
+                                >
+                                    <option value="REPORTED">규제기관 보고 완료</option>
+                                    <option value="REPORTABLE">보고 준비 중</option>
+                                    <option value="EXEMPT">법적 면제 승인</option>
+                                    <option value="NOT_REPORTABLE">보고 비대상 판정</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                                    실제 보고 일자 <span style={{ color: '#ef4444' }}>*</span>
+                                </label>
+                                <input
+                                    type="date"
+                                    required
+                                    value={reportForm.authorityReportDate}
+                                    onChange={e => setReportForm(prev => ({ ...prev, authorityReportDate: e.target.value }))}
+                                    style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px' }}
                                 />
                             </div>
-                        </form>
+                            <div>
+                                <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                                    규제기관 접수 번호 <span style={{ color: '#ef4444' }}>*</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    required
+                                    placeholder="예: KFDA-AE-2026-10492"
+                                    value={reportForm.authorityReportNumber}
+                                    onChange={e => setReportForm(prev => ({ ...prev, authorityReportNumber: e.target.value }))}
+                                    style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px' }}
+                                />
+                            </div>
+                        </div>
+
+                        <div style={{ marginBottom: '20px' }}>
+                            <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                                규제당국 회신 및 보완 지시 사항 (Authority Feedback)
+                            </label>
+                            <textarea
+                                rows={4}
+                                placeholder="식약처 또는 FDA 담당관의 유선 확인 사항, 보존검체 제출 요구, 추가 시험 요청 등을 기록하십시오."
+                                value={reportForm.authorityFeedback}
+                                onChange={e => setReportForm(prev => ({ ...prev, authorityFeedback: e.target.value }))}
+                                style={{ width: '100%', padding: '10px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px' }}
+                            />
+                        </div>
+                    </form>
 
                 </StandardWorkspaceDrawer>
             )}
@@ -1718,202 +1743,202 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
                     }
                 >
                     <div style={{ padding: '8px 0' }}>
-                            {/* 조치과제 목록 테이블 */}
-                            <div style={{ marginBottom: '24px' }}>
-                                <div style={{ fontSize: '14px', fontWeight: 800, color: '#0f172a', marginBottom: '8px' }}>
-                                    과제 목록 (등록된 조치: {selectedItem.actionItems?.length || 0}건)
-                                </div>
-                                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
-                                    <thead>
-                                        <tr style={{ background: '#f8fafc', borderBottom: '2px solid #e2e8f0', color: '#475569', textAlign: 'left' }}>
-                                            <th style={{ padding: '8px 12px' }}>과제번호</th>
-                                            <th style={{ padding: '8px 12px' }}>유형</th>
-                                            <th style={{ padding: '8px 12px' }}>제목 및 내용</th>
-                                            <th style={{ padding: '8px 12px' }}>담당자</th>
-                                            <th style={{ padding: '8px 12px' }}>기한</th>
-                                            <th style={{ padding: '8px 12px' }}>상태</th>
-                                            <th style={{ padding: '8px 12px' }}>효과성 검증</th>
-                                            <th style={{ padding: '8px 12px', textAlign: 'center' }}>동작</th>
+                        {/* 조치과제 목록 테이블 */}
+                        <div style={{ marginBottom: '24px' }}>
+                            <div style={{ fontSize: '14px', fontWeight: 800, color: '#0f172a', marginBottom: '8px' }}>
+                                과제 목록 (등록된 조치: {selectedItem.actionItems?.length || 0}건)
+                            </div>
+                            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+                                <thead>
+                                    <tr style={{ background: '#f8fafc', borderBottom: '2px solid #e2e8f0', color: '#475569', textAlign: 'left' }}>
+                                        <th style={{ padding: '8px 12px' }}>과제번호</th>
+                                        <th style={{ padding: '8px 12px' }}>유형</th>
+                                        <th style={{ padding: '8px 12px' }}>제목 및 내용</th>
+                                        <th style={{ padding: '8px 12px' }}>담당자</th>
+                                        <th style={{ padding: '8px 12px' }}>기한</th>
+                                        <th style={{ padding: '8px 12px' }}>상태</th>
+                                        <th style={{ padding: '8px 12px' }}>효과성 검증</th>
+                                        <th style={{ padding: '8px 12px', textAlign: 'center' }}>동작</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {(!selectedItem.actionItems || selectedItem.actionItems.length === 0) ? (
+                                        <tr>
+                                            <td colSpan="8" style={{ padding: '24px', textAlign: 'center', color: '#94a3b8' }}>
+                                                등록된 후속 조치과제가 없습니다. 하단에서 과제를 추가하십시오.
+                                            </td>
                                         </tr>
-                                    </thead>
-                                    <tbody>
-                                        {(!selectedItem.actionItems || selectedItem.actionItems.length === 0) ? (
-                                            <tr>
-                                                <td colSpan="8" style={{ padding: '24px', textAlign: 'center', color: '#94a3b8' }}>
-                                                    등록된 후속 조치과제가 없습니다. 하단에서 과제를 추가하십시오.
+                                    ) : (
+                                        selectedItem.actionItems.map(item => (
+                                            <tr key={item.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                                                <td style={{ padding: '8px 12px', fontFamily: 'monospace', fontWeight: 700, color: '#1e3a8a' }}>
+                                                    {item.actionItemNumber}
+                                                </td>
+                                                <td style={{ padding: '8px 12px' }}>
+                                                    <span style={{ padding: '2px 6px', background: '#e0f2fe', color: '#0369a1', borderRadius: '4px', fontSize: '11px', fontWeight: 600 }}>
+                                                        {item.actionTypeDescription}
+                                                    </span>
+                                                </td>
+                                                <td style={{ padding: '8px 12px' }}>
+                                                    <div style={{ fontWeight: 600, color: '#0f172a' }}>{item.title}</div>
+                                                    <div style={{ fontSize: '11px', color: '#64748b' }}>{item.description}</div>
+                                                </td>
+                                                <td style={{ padding: '8px 12px' }}>{item.assigneeName} ({item.assigneeDept || '-'})</td>
+                                                <td style={{ padding: '8px 12px' }}>{item.dueDate}</td>
+                                                <td style={{ padding: '8px 12px' }}>
+                                                    <span style={{
+                                                        padding: '2px 6px', borderRadius: '4px', fontSize: '11px', fontWeight: 600,
+                                                        background: item.status === 'COMPLETED' ? '#dcfce7' : '#fef3c7',
+                                                        color: item.status === 'COMPLETED' ? '#15803d' : '#b45309'
+                                                    }}>
+                                                        {item.status === 'COMPLETED' ? '완료' : '진행중'}
+                                                    </span>
+                                                </td>
+                                                <td style={{ padding: '8px 12px' }}>
+                                                    <span style={{
+                                                        padding: '2px 6px', borderRadius: '4px', fontSize: '11px', fontWeight: 600,
+                                                        background: item.verificationResult === 'PASS' ? '#dcfce7' : '#f1f5f9',
+                                                        color: item.verificationResult === 'PASS' ? '#15803d' : '#64748b'
+                                                    }}>
+                                                        {item.verificationResult === 'PASS' ? '적합(PASS)' : '검증대기'}
+                                                    </span>
+                                                </td>
+                                                <td style={{ padding: '8px 12px', textAlign: 'center' }}>
+                                                    {item.status !== 'COMPLETED' && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleCompleteActionItem(item.id)}
+                                                            style={{ padding: '2px 8px', fontSize: '11px', background: '#2563eb', color: '#ffffff', border: 'none', borderRadius: '4px', cursor: 'pointer', marginRight: '4px' }}
+                                                        >
+                                                            완료
+                                                        </button>
+                                                    )}
+                                                    {item.status === 'COMPLETED' && item.verificationResult !== 'PASS' && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleVerifyActionItem(item.id, true)}
+                                                            style={{ padding: '2px 8px', fontSize: '11px', background: '#16a34a', color: '#ffffff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+                                                        >
+                                                            검증 승인
+                                                        </button>
+                                                    )}
                                                 </td>
                                             </tr>
-                                        ) : (
-                                            selectedItem.actionItems.map(item => (
-                                                <tr key={item.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                                                    <td style={{ padding: '8px 12px', fontFamily: 'monospace', fontWeight: 700, color: '#1e3a8a' }}>
-                                                        {item.actionItemNumber}
-                                                    </td>
-                                                    <td style={{ padding: '8px 12px' }}>
-                                                        <span style={{ padding: '2px 6px', background: '#e0f2fe', color: '#0369a1', borderRadius: '4px', fontSize: '11px', fontWeight: 600 }}>
-                                                            {item.actionTypeDescription}
-                                                        </span>
-                                                    </td>
-                                                    <td style={{ padding: '8px 12px' }}>
-                                                        <div style={{ fontWeight: 600, color: '#0f172a' }}>{item.title}</div>
-                                                        <div style={{ fontSize: '11px', color: '#64748b' }}>{item.description}</div>
-                                                    </td>
-                                                    <td style={{ padding: '8px 12px' }}>{item.assigneeName} ({item.assigneeDept || '-'})</td>
-                                                    <td style={{ padding: '8px 12px' }}>{item.dueDate}</td>
-                                                    <td style={{ padding: '8px 12px' }}>
-                                                        <span style={{
-                                                            padding: '2px 6px', borderRadius: '4px', fontSize: '11px', fontWeight: 600,
-                                                            background: item.status === 'COMPLETED' ? '#dcfce7' : '#fef3c7',
-                                                            color: item.status === 'COMPLETED' ? '#15803d' : '#b45309'
-                                                        }}>
-                                                            {item.status === 'COMPLETED' ? '완료' : '진행중'}
-                                                        </span>
-                                                    </td>
-                                                    <td style={{ padding: '8px 12px' }}>
-                                                        <span style={{
-                                                            padding: '2px 6px', borderRadius: '4px', fontSize: '11px', fontWeight: 600,
-                                                            background: item.verificationResult === 'PASS' ? '#dcfce7' : '#f1f5f9',
-                                                            color: item.verificationResult === 'PASS' ? '#15803d' : '#64748b'
-                                                        }}>
-                                                            {item.verificationResult === 'PASS' ? '적합(PASS)' : '검증대기'}
-                                                        </span>
-                                                    </td>
-                                                    <td style={{ padding: '8px 12px', textAlign: 'center' }}>
-                                                        {item.status !== 'COMPLETED' && (
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => handleCompleteActionItem(item.id)}
-                                                                style={{ padding: '2px 8px', fontSize: '11px', background: '#2563eb', color: '#ffffff', border: 'none', borderRadius: '4px', cursor: 'pointer', marginRight: '4px' }}
-                                                            >
-                                                                완료
-                                                            </button>
-                                                        )}
-                                                        {item.status === 'COMPLETED' && item.verificationResult !== 'PASS' && (
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => handleVerifyActionItem(item.id, true)}
-                                                                style={{ padding: '2px 8px', fontSize: '11px', background: '#16a34a', color: '#ffffff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
-                                                            >
-                                                                검증 승인
-                                                            </button>
-                                                        )}
-                                                    </td>
-                                                </tr>
-                                            ))
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
+                                        ))
+                                    )}
+                                </tbody>
+                            </table>
+                        </div>
 
-                            {/* 신규 과제 추가 폼 */}
-                            <form onSubmit={handleAddActionItem} style={{ padding: '16px', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0', marginBottom: '24px' }}>
-                                <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a', marginBottom: '10px' }}>
-                                    + 후속 조치과제 추가
+                        {/* 신규 과제 추가 폼 */}
+                        <form onSubmit={handleAddActionItem} style={{ padding: '16px', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0', marginBottom: '24px' }}>
+                            <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a', marginBottom: '10px' }}>
+                                + 후속 조치과제 추가
+                            </div>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '10px', marginBottom: '10px' }}>
+                                <div>
+                                    <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#475569', marginBottom: '2px' }}>과제 유형</label>
+                                    <select
+                                        value={newActionForm.actionType}
+                                        onChange={e => setNewActionForm(prev => ({ ...prev, actionType: e.target.value }))}
+                                        style={{ width: '100%', padding: '6px 8px', fontSize: '12px', border: '1px solid #cbd5e1', borderRadius: '4px' }}
+                                    >
+                                        {ACTION_TYPES.map(a => (
+                                            <option key={a.value} value={a.value}>{a.label}</option>
+                                        ))}
+                                    </select>
                                 </div>
-                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '10px', marginBottom: '10px' }}>
-                                    <div>
-                                        <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#475569', marginBottom: '2px' }}>과제 유형</label>
-                                        <select
-                                            value={newActionForm.actionType}
-                                            onChange={e => setNewActionForm(prev => ({ ...prev, actionType: e.target.value }))}
-                                            style={{ width: '100%', padding: '6px 8px', fontSize: '12px', border: '1px solid #cbd5e1', borderRadius: '4px' }}
-                                        >
-                                            {ACTION_TYPES.map(a => (
-                                                <option key={a.value} value={a.value}>{a.label}</option>
-                                            ))}
-                                        </select>
-                                    </div>
-                                    <div style={{ gridColumn: 'span 2' }}>
-                                        <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#475569', marginBottom: '2px' }}>과제명</label>
-                                        <input
-                                            type="text"
-                                            required
-                                            placeholder="예: 보존검체 미생물 한도시험 의뢰"
-                                            value={newActionForm.title}
-                                            onChange={e => setNewActionForm(prev => ({ ...prev, title: e.target.value }))}
-                                            style={{ width: '100%', padding: '6px 8px', fontSize: '12px', border: '1px solid #cbd5e1', borderRadius: '4px', boxSizing: 'border-box' }}
-                                        />
-                                    </div>
-                                    <div>
-                                        <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#475569', marginBottom: '2px' }}>담당자 성명</label>
-                                        <input
-                                            type="text"
-                                            required
-                                            placeholder="이품질"
-                                            value={newActionForm.assigneeName}
-                                            onChange={e => setNewActionForm(prev => ({ ...prev, assigneeName: e.target.value }))}
-                                            style={{ width: '100%', padding: '6px 8px', fontSize: '12px', border: '1px solid #cbd5e1', borderRadius: '4px', boxSizing: 'border-box' }}
-                                        />
-                                    </div>
-                                    <div>
-                                        <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#475569', marginBottom: '2px' }}>완료 예정일</label>
-                                        <input
-                                            type="date"
-                                            required
-                                            value={newActionForm.dueDate}
-                                            onChange={e => setNewActionForm(prev => ({ ...prev, dueDate: e.target.value }))}
-                                            style={{ width: '100%', padding: '6px 8px', fontSize: '12px', border: '1px solid #cbd5e1', borderRadius: '4px', boxSizing: 'border-box' }}
-                                        />
-                                    </div>
-                                </div>
-                                <div style={{ display: 'flex', gap: '10px' }}>
+                                <div style={{ gridColumn: 'span 2' }}>
+                                    <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#475569', marginBottom: '2px' }}>과제명</label>
                                     <input
                                         type="text"
-                                        placeholder="과제 상세 내용 및 목표를 작성하십시오."
-                                        value={newActionForm.description}
-                                        onChange={e => setNewActionForm(prev => ({ ...prev, description: e.target.value }))}
-                                        style={{ flex: 1, padding: '6px 8px', fontSize: '12px', border: '1px solid #cbd5e1', borderRadius: '4px' }}
+                                        required
+                                        placeholder="예: 보존검체 미생물 한도시험 의뢰"
+                                        value={newActionForm.title}
+                                        onChange={e => setNewActionForm(prev => ({ ...prev, title: e.target.value }))}
+                                        style={{ width: '100%', padding: '6px 8px', fontSize: '12px', border: '1px solid #cbd5e1', borderRadius: '4px', boxSizing: 'border-box' }}
                                     />
+                                </div>
+                                <div>
+                                    <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#475569', marginBottom: '2px' }}>담당자 성명</label>
+                                    <input
+                                        type="text"
+                                        required
+                                        placeholder="이품질"
+                                        value={newActionForm.assigneeName}
+                                        onChange={e => setNewActionForm(prev => ({ ...prev, assigneeName: e.target.value }))}
+                                        style={{ width: '100%', padding: '6px 8px', fontSize: '12px', border: '1px solid #cbd5e1', borderRadius: '4px', boxSizing: 'border-box' }}
+                                    />
+                                </div>
+                                <div>
+                                    <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#475569', marginBottom: '2px' }}>완료 예정일</label>
+                                    <input
+                                        type="date"
+                                        required
+                                        value={newActionForm.dueDate}
+                                        onChange={e => setNewActionForm(prev => ({ ...prev, dueDate: e.target.value }))}
+                                        style={{ width: '100%', padding: '6px 8px', fontSize: '12px', border: '1px solid #cbd5e1', borderRadius: '4px', boxSizing: 'border-box' }}
+                                    />
+                                </div>
+                            </div>
+                            <div style={{ display: 'flex', gap: '10px' }}>
+                                <input
+                                    type="text"
+                                    placeholder="과제 상세 내용 및 목표를 작성하십시오."
+                                    value={newActionForm.description}
+                                    onChange={e => setNewActionForm(prev => ({ ...prev, description: e.target.value }))}
+                                    style={{ flex: 1, padding: '6px 8px', fontSize: '12px', border: '1px solid #cbd5e1', borderRadius: '4px' }}
+                                />
+                                <button
+                                    type="submit"
+                                    style={{ padding: '6px 16px', background: '#1e40af', color: '#ffffff', border: 'none', borderRadius: '4px', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}
+                                >
+                                    과제 등록
+                                </button>
+                            </div>
+                        </form>
+
+                        {/* 최종 종결 처리 섹션 */}
+                        {selectedItem.evaluationStatus !== 'CLOSED' && (
+                            <form onSubmit={handleCloseSubmit} style={{ padding: '16px', background: '#f0fdf4', borderRadius: '8px', border: '1px solid #bbf7d0' }}>
+                                <div style={{ fontSize: '14px', fontWeight: 800, color: '#166534', marginBottom: '8px' }}>
+                                    🏁 최종 완료 종결 승인
+                                </div>
+                                <div style={{ display: 'grid', gridTemplateColumns: '200px 1fr auto', gap: '12px', alignItems: 'flex-end' }}>
+                                    <div>
+                                        <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#166534', marginBottom: '2px' }}>종결 승인자</label>
+                                        <input
+                                            type="text"
+                                            required
+                                            value={closeForm.closedBy}
+                                            onChange={e => setCloseForm(prev => ({ ...prev, closedBy: e.target.value }))}
+                                            style={{ width: '100%', padding: '8px', fontSize: '13px', border: '1px solid #86efac', borderRadius: '4px' }}
+                                        />
+                                    </div>
+                                    <div>
+                                        <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#166534', marginBottom: '2px' }}>종결 종합 소견</label>
+                                        <input
+                                            type="text"
+                                            required
+                                            placeholder="모든 고객 안내, 시험검사 및 CAPA 연계 조치가 완료되어 종결 승인함"
+                                            value={closeForm.closureRemarks}
+                                            onChange={e => setCloseForm(prev => ({ ...prev, closureRemarks: e.target.value }))}
+                                            style={{ width: '100%', padding: '8px', fontSize: '13px', border: '1px solid #86efac', borderRadius: '4px' }}
+                                        />
+                                    </div>
                                     <button
                                         type="submit"
-                                        style={{ padding: '6px 16px', background: '#1e40af', color: '#ffffff', border: 'none', borderRadius: '4px', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}
+                                        style={{
+                                            padding: '8px 24px', background: '#15803d', color: '#ffffff', border: 'none',
+                                            borderRadius: '6px', fontSize: '13px', fontWeight: 700, cursor: 'pointer'
+                                        }}
                                     >
-                                        과제 등록
+                                        최종 종결 승인
                                     </button>
                                 </div>
                             </form>
-
-                            {/* 최종 종결 처리 섹션 */}
-                            {selectedItem.evaluationStatus !== 'CLOSED' && (
-                                <form onSubmit={handleCloseSubmit} style={{ padding: '16px', background: '#f0fdf4', borderRadius: '8px', border: '1px solid #bbf7d0' }}>
-                                    <div style={{ fontSize: '14px', fontWeight: 800, color: '#166534', marginBottom: '8px' }}>
-                                        🏁 최종 완료 종결 승인
-                                    </div>
-                                    <div style={{ display: 'grid', gridTemplateColumns: '200px 1fr auto', gap: '12px', alignItems: 'flex-end' }}>
-                                        <div>
-                                            <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#166534', marginBottom: '2px' }}>종결 승인자</label>
-                                            <input
-                                                type="text"
-                                                required
-                                                value={closeForm.closedBy}
-                                                onChange={e => setCloseForm(prev => ({ ...prev, closedBy: e.target.value }))}
-                                                style={{ width: '100%', padding: '8px', fontSize: '13px', border: '1px solid #86efac', borderRadius: '4px' }}
-                                            />
-                                        </div>
-                                        <div>
-                                            <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#166534', marginBottom: '2px' }}>종결 종합 소견</label>
-                                            <input
-                                                type="text"
-                                                required
-                                                placeholder="모든 고객 안내, 시험검사 및 CAPA 연계 조치가 완료되어 종결 승인함"
-                                                value={closeForm.closureRemarks}
-                                                onChange={e => setCloseForm(prev => ({ ...prev, closureRemarks: e.target.value }))}
-                                                style={{ width: '100%', padding: '8px', fontSize: '13px', border: '1px solid #86efac', borderRadius: '4px' }}
-                                            />
-                                        </div>
-                                        <button
-                                            type="submit"
-                                            style={{
-                                                padding: '8px 24px', background: '#15803d', color: '#ffffff', border: 'none',
-                                                borderRadius: '6px', fontSize: '13px', fontWeight: 700, cursor: 'pointer'
-                                            }}
-                                        >
-                                            최종 종결 승인
-                                        </button>
-                                    </div>
-                                </form>
-                            )}
-                        </div>
+                        )}
+                    </div>
 
                 </StandardWorkspaceDrawer>
             )}

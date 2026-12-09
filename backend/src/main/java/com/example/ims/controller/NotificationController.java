@@ -57,11 +57,16 @@ public class NotificationController {
      */
     @Operation(summary = "실시간 알림 관리 목록/상세 조회 (getMyNotifications)", description = "실시간 알림 관리 GET 엔드포인트(/) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping
-    public ResponseEntity<ApiResponse<List<Notification>>> getMyNotifications(@AuthenticationPrincipal UserDetails userDetails) {
+    public ResponseEntity<ApiResponse<List<Notification>>> getMyNotifications(
+            @AuthenticationPrincipal UserDetails userDetails,
+            @RequestParam(required = false) String startDate,
+            @RequestParam(required = false) String endDate,
+            @RequestParam(required = false, defaultValue = "false") boolean all) {
         if (userDetails == null) {
             return ResponseEntity.ok(ApiResponse.success(List.of()));
         }
-        List<Notification> list = notificationService.getNotificationsForUser(userDetails.getUsername(), 30);
+        int limit = (all || (startDate != null && !startDate.isBlank()) || (endDate != null && !endDate.isBlank())) ? 200 : 100;
+        List<Notification> list = notificationService.getNotificationsForUser(userDetails.getUsername(), limit, startDate, endDate, all);
         return ResponseEntity.ok(ApiResponse.success(list));
     }
 

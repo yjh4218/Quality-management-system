@@ -192,6 +192,11 @@ public class NotificationService {
      */
     @Transactional(readOnly = true)
     public List<Notification> getNotificationsForUser(String username, int limit) {
+        return getNotificationsForUser(username, limit, null, null, false);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Notification> getNotificationsForUser(String username, int limit, String startDate, String endDate, boolean includeAll) {
         User user = userRepository.findByUsername(username).orElse(null);
         if (user == null) {
             return List.of();
@@ -199,9 +204,29 @@ public class NotificationService {
 
         List<String> roleList = getUserRoles(user);
         Pageable pageable = PageRequest.of(0, limit);
+        if (includeAll) {
+            return notificationRepository.findActiveNotificationsForUser(
+                    username, roleList, getEffectiveCompanyName(user), pageable
+            );
+        }
 
-        return notificationRepository.findActiveNotificationsForUser(
-                username, roleList, getEffectiveCompanyName(user), pageable
+        LocalDate today = LocalDate.now();
+        LocalDateTime startDt = today.minusMonths(3).atStartOfDay();
+        LocalDateTime endDt = today.atTime(23, 59, 59, 999999999);
+        boolean hasStart = startDate != null && !startDate.trim().isEmpty();
+        boolean hasEnd = endDate != null && !endDate.trim().isEmpty();
+        if (hasStart || hasEnd) {
+            startDt = LocalDateTime.of(1900, 1, 1, 0, 0, 0);
+            endDt = LocalDateTime.of(2999, 12, 31, 23, 59, 59);
+            try {
+                if (hasStart) startDt = LocalDate.parse(startDate.trim()).atStartOfDay();
+                if (hasEnd) endDt = LocalDate.parse(endDate.trim()).atTime(23, 59, 59, 999999999);
+            } catch (Exception ignored) {
+            }
+        }
+
+        return notificationRepository.findActiveNotificationsForUserInRange(
+                username, roleList, getEffectiveCompanyName(user), startDt, endDt, pageable
         );
     }
 

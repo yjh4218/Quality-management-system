@@ -5,7 +5,7 @@ import { getClaims, getClaimsPaged, getClaimDashboard, getClaimById } from './ap
 import ClaimDrawer from './ClaimDrawer';
 import ProductSearchPopup from './ProductSearchPopup';
 import { usePermissions } from './usePermissions';
-import useDateRangePreset from './hooks/useDateRangePreset';
+import useDateRangePreset, { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
 import { splitSearchTokens, matchesAllTokens } from './utils/searchUtils';
 import GridColorLegendPopover from './components/common/GridColorLegendPopover';
 import GridConditionalFormattingModal from './components/common/GridConditionalFormattingModal';
@@ -66,12 +66,10 @@ const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, is
     const lastSearchRef = useRef('');
 
     const getInitialDates = () => {
-        const today = new Date();
-        const lastWeek = new Date();
-        lastWeek.setFullYear(today.getFullYear() - 1); // 1년으로 확장
+        const range = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
         return {
-            start: lastWeek.toISOString().split('T')[0],
-            end: today.toISOString().split('T')[0]
+            start: range.startDate,
+            end: range.endDate
         };
     };
 
@@ -103,7 +101,7 @@ const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, is
     const loadData = React.useCallback(async (force = false, pageNum = 0) => {
         const currentSearchKey = `${searchParams.startDate}-${searchParams.endDate}-${searchParams.sharedWithManufacturer}-${searchParams.qualityStatus}-${searchParams.consumerReplyNeeded}-${searchParams.isCriticalClaim}-${pageNum}`;
         if (!force && lastSearchRef.current === currentSearchKey) return;
-        
+
         lastSearchRef.current = currentSearchKey; // Set early to prevent race conditions
         setLoading(true);
         try {
@@ -231,11 +229,11 @@ const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, is
             cellRenderer: params => {
                 const isNeeded = params.value === '필요';
                 return isNeeded ? (
-                    <span style={{ 
-                        color: '#be123c', 
-                        background: '#fee2e2', 
-                        padding: '2px 8px', 
-                        borderRadius: '4px', 
+                    <span style={{
+                        color: '#be123c',
+                        background: '#fee2e2',
+                        padding: '2px 8px',
+                        borderRadius: '4px',
                         fontWeight: 'bold',
                         fontSize: '12px'
                     }}>
@@ -249,7 +247,7 @@ const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, is
         {
             field: 'mfrStatus', headerName: '제조사 처리 상태', sortable: true, filter: true, width: 230, cellStyle: getCellStyle('mfrStatus'),
             cellRenderer: params => {
-                if (!params.data.sharedWithManufacturer) return <span style={{color: '#adb5bd', fontSize: '12px'}}>-비공개-</span>;
+                if (!params.data.sharedWithManufacturer) return <span style={{ color: '#adb5bd', fontSize: '12px' }}>-비공개-</span>;
                 const status = params.value;
                 let color = '#6c757d';
                 if (status?.includes('1. 접수')) color = '#339af0';
@@ -318,12 +316,12 @@ const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, is
 
     return (
         <div className="qms-page-root" style={{ padding: '20px', height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: '#f1f5f9' }}>
-            
+
             {/* 3단계 표준 헤더 레이아웃 */}
-            <div className="page-header-standard" style={{ 
-                marginBottom: '20px', 
-                flexDirection: 'column', 
-                alignItems: 'flex-start', 
+            <div className="page-header-standard" style={{
+                marginBottom: '20px',
+                flexDirection: 'column',
+                alignItems: 'flex-start',
                 gap: '12px',
                 padding: '24px',
                 backgroundColor: '#fff',
@@ -340,10 +338,10 @@ const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, is
                     </div>
 
                     <div style={{ display: 'flex', gap: '8px' }}>
-                        <button 
-                            className="primary" 
-                            onClick={handleCreateNew} 
-                            disabled={!canCreate} 
+                        <button
+                            className="primary"
+                            onClick={handleCreateNew}
+                            disabled={!canCreate}
                             style={{ padding: '10px 24px', fontWeight: 'bold', backgroundColor: '#4f46e5', opacity: canCreate ? 1 : 0.5 }}
                         >
                             + 신규 클레임 접수
@@ -352,12 +350,12 @@ const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, is
                 </div>
 
                 {/* 2단계: 핵심 제어 (중단) */}
-                <div style={{ 
-                    display: 'flex', 
-                    justifyContent: 'space-between', 
-                    width: '100%', 
-                    alignItems: 'center', 
-                    padding: '12px 0', 
+                <div style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    width: '100%',
+                    alignItems: 'center',
+                    padding: '12px 0',
                     borderTop: '1px solid #f1f5f9',
                     borderBottom: '1px solid #f1f5f9'
                 }}>
@@ -384,8 +382,8 @@ const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, is
                             </button>
                         )}
                         {canViewDashboard && (
-                            <button 
-                                className="outline" 
+                            <button
+                                className="outline"
                                 onClick={() => onNavigate('claimDashboard')}
                                 style={{ fontWeight: 'bold', color: '#4f46e5', borderColor: '#c7d2fe' }}
                             >
@@ -393,18 +391,18 @@ const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, is
                             </button>
                         )}
                         {canView('claims') && (
-                            <button 
-                                className="outline" 
-                                onClick={handleExportExcel} 
+                            <button
+                                className="outline"
+                                onClick={handleExportExcel}
                                 disabled={exporting}
                                 style={{ fontSize: '14px', padding: '10px 20px', backgroundColor: '#fff', color: '#107c41', borderColor: '#107c41', opacity: exporting ? 0.7 : 1 }}
                             >
                                 {exporting ? '⏳ 다운로드 중...' : '📊 결과 다운로드'}
                             </button>
                         )}
-                        <GridColorLegendPopover 
-                            title="CX 클레임 관리" 
-                            legends={CLAIM_LEGENDS} 
+                        <GridColorLegendPopover
+                            title="CX 클레임 관리"
+                            legends={CLAIM_LEGENDS}
                             customRules={customRules}
                             formattableColumns={CLAIM_FORMATTABLE_COLUMNS}
                         />
@@ -419,20 +417,20 @@ const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, is
                                 ⚙️ 서식 설정
                             </button>
                         )}
-                        <button 
-                            className="primary" 
-                            onClick={() => loadData(true, 0)} 
+                        <button
+                            className="primary"
+                            onClick={() => loadData(true, 0)}
                             disabled={loading}
                             style={{ backgroundColor: '#2563eb', padding: '10px 24px', fontWeight: 'bold', fontSize: '14px', opacity: loading ? 0.7 : 1 }}
                         >
                             {loading ? '⏳ 조회 중...' : '🔍 조회'}
                         </button>
-                        <button 
-                            className="outline" 
+                        <button
+                            className="outline"
                             onClick={() => {
                                 const initD = getInitialDates();
                                 setSearchParams({ startDate: initD.start, endDate: initD.end, itemCode: '', productName: '', lotNumber: '', country: '', qualityStatus: '', claimNumber: '', sharedWithManufacturer: '', manufacturer: '', isCriticalClaim: '', consumerReplyNeeded: '' });
-                            }} 
+                            }}
                             style={{ padding: '10px 16px', fontSize: '14px' }}
                         >
                             ♻️ 초기화
@@ -473,209 +471,209 @@ const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, is
 
             {/* 검색 필터 그리드 */}
             {(!isCompactViewport || mobileFilterOpen) && (
-            <div className="card qms-filter-card" style={{ marginBottom: '8px', padding: '10px 14px', background: 'white', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '20px', alignItems: 'flex-end' }}>
-                    
-                    {/* 1. 기간 (날짜 + ⚡빠른선택 버튼) */}
-                    <div style={{ gridColumn: isMobile ? 'span 1' : 'span 2', minWidth: 'min(420px, 100%)' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                            <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'flex', alignItems: 'center', gap: '4px', margin: 0 }}>🗓️ 발생 기간</label>
-                            {renderPresetButtons()}
-                        </div>
-                        <div style={{ display: 'flex', gap: '5px', alignItems: 'center' }}>
-                            <input type="date" value={searchParams.startDate || ''} onChange={e => setSearchParams({ ...searchParams, startDate: e.target.value })} style={{ flex: 1, padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }} />
-                            <span style={{ color: '#94a3b8' }}>~</span>
-                            <input type="date" value={searchParams.endDate || ''} onChange={e => setSearchParams({ ...searchParams, endDate: e.target.value })} style={{ flex: 1, padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }} />
-                        </div>
-                    </div>
+                <div className="card qms-filter-card" style={{ marginBottom: '8px', padding: '10px 14px', background: 'white', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '20px', alignItems: 'flex-end' }}>
 
-                    {/* 2. 품목코드 + 🔍 돋보기 */}
-                    <div>
-                        <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>🏷️ 품목코드</label>
-                        <div style={{ display: 'flex', gap: '5px' }}>
-                            <input 
-                                type="text" 
-                                placeholder="코드 검색" 
-                                value={searchParams.itemCode || ''} 
-                                onChange={e => setSearchParams({ ...searchParams, itemCode: e.target.value })} 
-                                onKeyDown={e => e.key === 'Enter' && fetchClaims()}
-                                style={{ flex: 1, padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }} 
-                            />
-                            <button 
-                                type="button" 
-                                onClick={() => setShowSearchPopup(true)} 
-                                title="품목 상세 검색" 
-                                style={{ padding: '0 10px', backgroundColor: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer' }}
-                            >
-                                🔍
-                            </button>
+                        {/* 1. 기간 (날짜 + ⚡빠른선택 버튼) */}
+                        <div style={{ gridColumn: isMobile ? 'span 1' : 'span 2', minWidth: 'min(420px, 100%)' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                                <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'flex', alignItems: 'center', gap: '4px', margin: 0 }}>🗓️ 발생 기간</label>
+                                {renderPresetButtons()}
+                            </div>
+                            <div style={{ display: 'flex', gap: '5px', alignItems: 'center' }}>
+                                <input type="date" value={searchParams.startDate || ''} onChange={e => setSearchParams({ ...searchParams, startDate: e.target.value })} style={{ flex: 1, padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }} />
+                                <span style={{ color: '#94a3b8' }}>~</span>
+                                <input type="date" value={searchParams.endDate || ''} onChange={e => setSearchParams({ ...searchParams, endDate: e.target.value })} style={{ flex: 1, padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }} />
+                            </div>
                         </div>
-                    </div>
 
-                    {/* 3. 제품명 */}
-                    <div>
-                        <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>📦 제품명</label>
-                        <input 
-                            type="text" 
-                            placeholder="제품명 검색" 
-                            value={searchParams.productName || ''} 
-                            onChange={e => setSearchParams({ ...searchParams, productName: e.target.value })} 
-                            onKeyDown={e => e.key === 'Enter' && fetchClaims()}
-                            style={{ width: '100%', padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }} 
-                        />
-                    </div>
-
-                    {/* 4. 제조사 */}
-                    {!isManufacturer && (
+                        {/* 2. 품목코드 + 🔍 돋보기 */}
                         <div>
-                            <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>🏭 제조사</label>
-                            <input 
-                                type="text" 
-                                placeholder="제조사명" 
-                                value={searchParams.manufacturer || ''} 
-                                onChange={e => setSearchParams({ ...searchParams, manufacturer: e.target.value })} 
+                            <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>🏷️ 품목코드</label>
+                            <div style={{ display: 'flex', gap: '5px' }}>
+                                <input
+                                    type="text"
+                                    placeholder="코드 검색"
+                                    value={searchParams.itemCode || ''}
+                                    onChange={e => setSearchParams({ ...searchParams, itemCode: e.target.value })}
+                                    onKeyDown={e => e.key === 'Enter' && fetchClaims()}
+                                    style={{ flex: 1, padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }}
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setShowSearchPopup(true)}
+                                    title="품목 상세 검색"
+                                    style={{ padding: '0 10px', backgroundColor: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer' }}
+                                >
+                                    🔍
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* 3. 제품명 */}
+                        <div>
+                            <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>📦 제품명</label>
+                            <input
+                                type="text"
+                                placeholder="제품명 검색"
+                                value={searchParams.productName || ''}
+                                onChange={e => setSearchParams({ ...searchParams, productName: e.target.value })}
                                 onKeyDown={e => e.key === 'Enter' && fetchClaims()}
-                                style={{ width: '100%', padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }} 
+                                style={{ width: '100%', padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }}
                             />
                         </div>
-                    )}
 
-                    {/* 5. LOT 번호 */}
-                    <div>
-                        <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>🔢 LOT 번호</label>
-                        <input 
-                            type="text" 
-                            placeholder="LOT 번호" 
-                            value={searchParams.lotNumber || ''} 
-                            onChange={e => setSearchParams({ ...searchParams, lotNumber: e.target.value })} 
-                            onKeyDown={e => e.key === 'Enter' && fetchClaims()}
-                            style={{ width: '100%', padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }} 
-                        />
-                    </div>
+                        {/* 4. 제조사 */}
+                        {!isManufacturer && (
+                            <div>
+                                <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>🏭 제조사</label>
+                                <input
+                                    type="text"
+                                    placeholder="제조사명"
+                                    value={searchParams.manufacturer || ''}
+                                    onChange={e => setSearchParams({ ...searchParams, manufacturer: e.target.value })}
+                                    onKeyDown={e => e.key === 'Enter' && fetchClaims()}
+                                    style={{ width: '100%', padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }}
+                                />
+                            </div>
+                        )}
 
-                    {/* 6. 문서번호 */}
-                    <div>
-                        <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>📑 문서번호</label>
-                        <input 
-                            type="text" 
-                            placeholder="문서번호" 
-                            value={searchParams.claimNumber || ''} 
-                            onChange={e => setSearchParams({ ...searchParams, claimNumber: e.target.value })} 
-                            onKeyDown={e => e.key === 'Enter' && fetchClaims()}
-                            style={{ width: '100%', padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }} 
-                        />
-                    </div>
+                        {/* 5. LOT 번호 */}
+                        <div>
+                            <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>🔢 LOT 번호</label>
+                            <input
+                                type="text"
+                                placeholder="LOT 번호"
+                                value={searchParams.lotNumber || ''}
+                                onChange={e => setSearchParams({ ...searchParams, lotNumber: e.target.value })}
+                                onKeyDown={e => e.key === 'Enter' && fetchClaims()}
+                                style={{ width: '100%', padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }}
+                            />
+                        </div>
 
-                    {/* 7. 국가 */}
-                    <div>
-                        <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>🌍 국가</label>
-                        <input 
-                            type="text" 
-                            placeholder="국가명" 
-                            value={searchParams.country || ''} 
-                            onChange={e => setSearchParams({ ...searchParams, country: e.target.value })} 
-                            onKeyDown={e => e.key === 'Enter' && fetchClaims()}
-                            style={{ width: '100%', padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }} 
-                        />
-                    </div>
+                        {/* 6. 문서번호 */}
+                        <div>
+                            <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>📑 문서번호</label>
+                            <input
+                                type="text"
+                                placeholder="문서번호"
+                                value={searchParams.claimNumber || ''}
+                                onChange={e => setSearchParams({ ...searchParams, claimNumber: e.target.value })}
+                                onKeyDown={e => e.key === 'Enter' && fetchClaims()}
+                                style={{ width: '100%', padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }}
+                            />
+                        </div>
 
-                    {/* 8. 처리 상태 */}
-                    <div>
-                        <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>🔄 처리 상태</label>
-                        <select value={searchParams.qualityStatus || ''} onChange={e => setSearchParams({ ...searchParams, qualityStatus: e.target.value })} style={{ width: '100%', padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', backgroundColor: '#fff', height: '38px' }}>
-                            <option value="">전체 상태</option>
-                            <option value="0. 접수 대기">0. 접수 대기</option>
-                            <option value="1. 클레임 접수">1. 클레임 접수</option>
-                            <option value="2. 제품 회수">2. 제품 회수</option>
-                            <option value="3. 원인 분석">3. 원인 분석</option>
-                            <option value="4. 클레임 종결">4. 클레임 종결</option>
-                        </select>
-                    </div>
+                        {/* 7. 국가 */}
+                        <div>
+                            <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>🌍 국가</label>
+                            <input
+                                type="text"
+                                placeholder="국가명"
+                                value={searchParams.country || ''}
+                                onChange={e => setSearchParams({ ...searchParams, country: e.target.value })}
+                                onKeyDown={e => e.key === 'Enter' && fetchClaims()}
+                                style={{ width: '100%', padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }}
+                            />
+                        </div>
 
-                    {/* 제조사 공유 필터 (토글 스타일) */}
-                    {isInternal && (
+                        {/* 8. 처리 상태 */}
+                        <div>
+                            <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>🔄 처리 상태</label>
+                            <select value={searchParams.qualityStatus || ''} onChange={e => setSearchParams({ ...searchParams, qualityStatus: e.target.value })} style={{ width: '100%', padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', backgroundColor: '#fff', height: '38px' }}>
+                                <option value="">전체 상태</option>
+                                <option value="0. 접수 대기">0. 접수 대기</option>
+                                <option value="1. 클레임 접수">1. 클레임 접수</option>
+                                <option value="2. 제품 회수">2. 제품 회수</option>
+                                <option value="3. 원인 분석">3. 원인 분석</option>
+                                <option value="4. 클레임 종결">4. 클레임 종결</option>
+                            </select>
+                        </div>
+
+                        {/* 제조사 공유 필터 (토글 스타일) */}
+                        {isInternal && (
+                            <div style={{ gridColumn: 'span 1' }}>
+                                <div
+                                    onClick={() => {
+                                        const newVal = searchParams.sharedWithManufacturer === 'true' ? '' : 'true';
+                                        setSearchParams(prev => ({ ...prev, sharedWithManufacturer: newVal }));
+                                    }}
+                                    style={{
+                                        display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer',
+                                        padding: '7px 16px', borderRadius: '8px',
+                                        backgroundColor: searchParams.sharedWithManufacturer === 'true' ? '#fef2f2' : '#f8fafc',
+                                        border: `1px solid ${searchParams.sharedWithManufacturer === 'true' ? '#fecaca' : '#e2e8f0'}`,
+                                        transition: 'all 0.2s',
+                                        height: '38px'
+                                    }}
+                                >
+                                    <div style={{
+                                        width: '14px', height: '14px', borderRadius: '4px',
+                                        backgroundColor: searchParams.sharedWithManufacturer === 'true' ? '#ef4444' : '#cbd5e1',
+                                        display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: '10px'
+                                    }}>
+                                        {searchParams.sharedWithManufacturer === 'true' && '✓'}
+                                    </div>
+                                    <span style={{ fontSize: '13px', fontWeight: 'bold', color: searchParams.sharedWithManufacturer === 'true' ? '#b91c1c' : '#64748b' }}>제조사 공유 항목만</span>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* 크리티컬 클레임 필터 (토글 스타일) */}
                         <div style={{ gridColumn: 'span 1' }}>
-                            <div 
+                            <div
                                 onClick={() => {
-                                    const newVal = searchParams.sharedWithManufacturer === 'true' ? '' : 'true';
-                                    setSearchParams(prev => ({ ...prev, sharedWithManufacturer: newVal }));
+                                    const newVal = searchParams.isCriticalClaim === 'true' ? '' : 'true';
+                                    setSearchParams(prev => ({ ...prev, isCriticalClaim: newVal }));
                                 }}
-                                style={{ 
+                                style={{
                                     display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer',
-                                    padding: '7px 16px', borderRadius: '8px', 
-                                    backgroundColor: searchParams.sharedWithManufacturer === 'true' ? '#fef2f2' : '#f8fafc',
-                                    border: `1px solid ${searchParams.sharedWithManufacturer === 'true' ? '#fecaca' : '#e2e8f0'}`,
+                                    padding: '7px 16px', borderRadius: '8px',
+                                    backgroundColor: searchParams.isCriticalClaim === 'true' ? '#fff5f5' : '#f8fafc',
+                                    border: `1px solid ${searchParams.isCriticalClaim === 'true' ? '#feb2b2' : '#e2e8f0'}`,
                                     transition: 'all 0.2s',
                                     height: '38px'
                                 }}
                             >
                                 <div style={{
                                     width: '14px', height: '14px', borderRadius: '4px',
-                                    backgroundColor: searchParams.sharedWithManufacturer === 'true' ? '#ef4444' : '#cbd5e1',
+                                    backgroundColor: searchParams.isCriticalClaim === 'true' ? '#e53e3e' : '#cbd5e1',
                                     display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: '10px'
                                 }}>
-                                    {searchParams.sharedWithManufacturer === 'true' && '✓'}
+                                    {searchParams.isCriticalClaim === 'true' && '✓'}
                                 </div>
-                                <span style={{ fontSize: '13px', fontWeight: 'bold', color: searchParams.sharedWithManufacturer === 'true' ? '#b91c1c' : '#64748b' }}>제조사 공유 항목만</span>
+                                <span style={{ fontSize: '13px', fontWeight: 'bold', color: searchParams.isCriticalClaim === 'true' ? '#c53030' : '#64748b' }}>🔥 크리티컬 클레임만</span>
                             </div>
                         </div>
-                    )}
 
-                    {/* 크리티컬 클레임 필터 (토글 스타일) */}
-                    <div style={{ gridColumn: 'span 1' }}>
-                        <div 
-                            onClick={() => {
-                                const newVal = searchParams.isCriticalClaim === 'true' ? '' : 'true';
-                                setSearchParams(prev => ({ ...prev, isCriticalClaim: newVal }));
-                            }}
-                            style={{ 
-                                display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer',
-                                padding: '7px 16px', borderRadius: '8px', 
-                                backgroundColor: searchParams.isCriticalClaim === 'true' ? '#fff5f5' : '#f8fafc',
-                                border: `1px solid ${searchParams.isCriticalClaim === 'true' ? '#feb2b2' : '#e2e8f0'}`,
-                                transition: 'all 0.2s',
-                                height: '38px'
-                            }}
-                        >
-                            <div style={{
-                                width: '14px', height: '14px', borderRadius: '4px',
-                                backgroundColor: searchParams.isCriticalClaim === 'true' ? '#e53e3e' : '#cbd5e1',
-                                display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: '10px'
-                            }}>
-                                {searchParams.isCriticalClaim === 'true' && '✓'}
+                        {/* 고객 회신 필요 필터 (토글 스타일) */}
+                        <div style={{ gridColumn: 'span 1' }}>
+                            <div
+                                onClick={() => {
+                                    const newVal = searchParams.consumerReplyNeeded === '필요' ? '' : '필요';
+                                    setSearchParams(prev => ({ ...prev, consumerReplyNeeded: newVal }));
+                                }}
+                                style={{
+                                    display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer',
+                                    padding: '7px 16px', borderRadius: '8px',
+                                    backgroundColor: searchParams.consumerReplyNeeded === '필요' ? '#fff1f2' : '#f8fafc',
+                                    border: `1px solid ${searchParams.consumerReplyNeeded === '필요' ? '#fecdd3' : '#e2e8f0'}`,
+                                    transition: 'all 0.2s',
+                                    height: '38px'
+                                }}
+                            >
+                                <div style={{
+                                    width: '14px', height: '14px', borderRadius: '4px',
+                                    backgroundColor: searchParams.consumerReplyNeeded === '필요' ? '#e11d48' : '#cbd5e1',
+                                    display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: '10px'
+                                }}>
+                                    {searchParams.consumerReplyNeeded === '필요' && '✓'}
+                                </div>
+                                <span style={{ fontSize: '13px', fontWeight: 'bold', color: searchParams.consumerReplyNeeded === '필요' ? '#be123c' : '#64748b' }}>⚠️ 고객 회신 필요만</span>
                             </div>
-                            <span style={{ fontSize: '13px', fontWeight: 'bold', color: searchParams.isCriticalClaim === 'true' ? '#c53030' : '#64748b' }}>🔥 크리티컬 클레임만</span>
-                        </div>
-                    </div>
-
-                    {/* 고객 회신 필요 필터 (토글 스타일) */}
-                    <div style={{ gridColumn: 'span 1' }}>
-                        <div 
-                            onClick={() => {
-                                const newVal = searchParams.consumerReplyNeeded === '필요' ? '' : '필요';
-                                setSearchParams(prev => ({ ...prev, consumerReplyNeeded: newVal }));
-                            }}
-                            style={{ 
-                                display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer',
-                                padding: '7px 16px', borderRadius: '8px', 
-                                backgroundColor: searchParams.consumerReplyNeeded === '필요' ? '#fff1f2' : '#f8fafc',
-                                border: `1px solid ${searchParams.consumerReplyNeeded === '필요' ? '#fecdd3' : '#e2e8f0'}`,
-                                transition: 'all 0.2s',
-                                height: '38px'
-                            }}
-                        >
-                            <div style={{
-                                width: '14px', height: '14px', borderRadius: '4px',
-                                backgroundColor: searchParams.consumerReplyNeeded === '필요' ? '#e11d48' : '#cbd5e1',
-                                display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: '10px'
-                            }}>
-                                {searchParams.consumerReplyNeeded === '필요' && '✓'}
-                            </div>
-                            <span style={{ fontSize: '13px', fontWeight: 'bold', color: searchParams.consumerReplyNeeded === '필요' ? '#be123c' : '#64748b' }}>⚠️ 고객 회신 필요만</span>
                         </div>
                     </div>
                 </div>
-            </div>
             )}
 
             {/* Dashboard Stats are moved to ClaimDashboardPage */}

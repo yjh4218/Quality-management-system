@@ -5,6 +5,7 @@ import 'ag-grid-community/styles/ag-grid.css';
 import 'ag-grid-community/styles/ag-theme-alpine.css';
 import { toast } from 'react-toastify';
 import RegulatoryManualBanner from './components/common/RegulatoryManualBanner';
+import { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
 import {
     fetchNcrKpis,
     fetchNcrs,
@@ -89,12 +90,17 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
     // 목록 데이터 및 필터
     const [ncrs, setNcrs] = useState([]);
     const [loading, setLoading] = useState(false);
-    const [filters, setFilters] = useState({
-        keyword: '',
-        stage: '',
-        severity: '',
-        status: '',
-        quarantineStatus: ''
+    const [filters, setFilters] = useState(() => {
+        const range = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
+        return {
+            keyword: '',
+            stage: '',
+            severity: '',
+            status: '',
+            quarantineStatus: '',
+            startDate: range.startDate,
+            endDate: range.endDate
+        };
     });
 
     // 선택된 NCR 상세 및 모달 제어
@@ -191,7 +197,9 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
                 stage: filters.stage || undefined,
                 severity: filters.severity || undefined,
                 status: filters.status || undefined,
-                quarantineStatus: filters.quarantineStatus || undefined
+                quarantineStatus: filters.quarantineStatus || undefined,
+                startDate: filters.startDate || undefined,
+                endDate: filters.endDate || undefined
             };
             const res = await fetchNcrs(params);
             if (res && res.content) {
@@ -223,12 +231,15 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
     };
 
     const handleResetFilters = () => {
+        const range = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
         setFilters({
             keyword: '',
             stage: '',
             severity: '',
             status: '',
-            quarantineStatus: ''
+            quarantineStatus: '',
+            startDate: range.startDate,
+            endDate: range.endDate
         });
     };
 
@@ -851,7 +862,7 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
 
     return (
         <div style={{ padding: '10px 14px', backgroundColor: '#f8fafc', minHeight: '100vh', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif' }}>
-            
+
             {/* 3단계 표준 헤더 */}
             <div style={{ marginBottom: '20px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
@@ -1177,6 +1188,25 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
                                 <option key={s.value} value={s.value}>{s.label}</option>
                             ))}
                         </select>
+                    </div>
+
+                    <div>
+                        <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#475569', marginBottom: '4px' }}>🗓️ 발생 기간</label>
+                        <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
+                            <input
+                                type="date"
+                                value={filters.startDate}
+                                onChange={e => handleFilterChange('startDate', e.target.value)}
+                                style={{ flex: 1, minWidth: 0, padding: '7px 8px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '12.5px' }}
+                            />
+                            <span style={{ color: '#94a3b8' }}>~</span>
+                            <input
+                                type="date"
+                                value={filters.endDate}
+                                onChange={e => handleFilterChange('endDate', e.target.value)}
+                                style={{ flex: 1, minWidth: 0, padding: '7px 8px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '12.5px' }}
+                            />
+                        </div>
                     </div>
 
                     <div style={{ display: 'flex', gap: '8px', marginTop: '18px' }}>

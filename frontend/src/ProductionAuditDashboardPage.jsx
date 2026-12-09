@@ -7,7 +7,7 @@ import ChartCard from './components/dashboard/ChartCard';
 import DashboardDataTable from './components/dashboard/DashboardDataTable';
 import StatusBadgeRenderer from './components/dashboard/StatusBadgeRenderer';
 import ProductSearchPopup from './ProductSearchPopup';
-import useDateRangePreset from './hooks/useDateRangePreset';
+import useDateRangePreset, { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
 
 const ProductionAuditDashboardPage = ({ user, onNavigate }) => {
     const gridRef = useRef();
@@ -16,10 +16,9 @@ const ProductionAuditDashboardPage = ({ user, onNavigate }) => {
     const [isProductSearchOpen, setIsProductSearchOpen] = useState(false);
 
     // Filter States
-    const [startDate, setStartDate] = useState(() => {
-        const d = new Date(); d.setMonth(d.getMonth() - 6); return d.toISOString().split('T')[0];
-    });
-    const [endDate, setEndDate] = useState(() => new Date().toISOString().split('T')[0]);
+    const initialRange = useMemo(() => getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS), []);
+    const [startDate, setStartDate] = useState(initialRange.startDate);
+    const [endDate, setEndDate] = useState(initialRange.endDate);
     const [manufacturerFilter, setManufacturerFilter] = useState('');
     const [itemCodeFilter, setItemCodeFilter] = useState('');
     const [productNameFilter, setProductNameFilter] = useState('');
@@ -136,9 +135,9 @@ const ProductionAuditDashboardPage = ({ user, onNavigate }) => {
 
     const handleSearch = () => loadData();
     const handleReset = () => {
-        const d = new Date(); d.setMonth(d.getMonth() - 6);
-        setStartDate(d.toISOString().split('T')[0]);
-        setEndDate(new Date().toISOString().split('T')[0]);
+        const range = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
+        setStartDate(range.startDate);
+        setEndDate(range.endDate);
         setManufacturerFilter('');
         setItemCodeFilter('');
         setProductNameFilter('');

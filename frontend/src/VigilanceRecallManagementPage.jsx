@@ -5,6 +5,7 @@ import 'ag-grid-community/styles/ag-grid.css';
 import 'ag-grid-community/styles/ag-theme-alpine.css';
 import { toast } from 'react-toastify';
 import RegulatoryManualBanner from './components/common/RegulatoryManualBanner.jsx';
+import useDateRangePreset, { DEFAULT_RANGE_MONTHS, formatLocalDate, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
 import {
     fetchVigilanceRecallKpis,
     fetchVigilanceReports,
@@ -115,6 +116,11 @@ export default function VigilanceRecallManagementPage({ user, onNavigate }) {
         recallClass: '',
         status: ''
     });
+    const [dateRange, setDateRange] = useState(() => getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS));
+    const { renderPresetButtons } = useDateRangePreset(
+        (start) => setDateRange(prev => ({ ...prev, startDate: start })),
+        (end) => setDateRange(prev => ({ ...prev, endDate: end }))
+    );
 
     // 모달 상태
     const [vigilanceModalOpen, setVigilanceModalOpen] = useState(false);
@@ -123,7 +129,7 @@ export default function VigilanceRecallManagementPage({ user, onNavigate }) {
     const [submitModalOpen, setSubmitModalOpen] = useState(false);
     const [submittingVig, setSubmittingVig] = useState(null);
     const [authoritySubmissionNumber, setAuthoritySubmissionNumber] = useState('');
-    const [submissionDate, setSubmissionDate] = useState(new Date().toISOString().split('T')[0]);
+    const [submissionDate, setSubmissionDate] = useState(formatLocalDate());
 
     const [recallModalOpen, setRecallModalOpen] = useState(false);
     const [editingRecall, setEditingRecall] = useState(null);
@@ -144,10 +150,13 @@ export default function VigilanceRecallManagementPage({ user, onNavigate }) {
     const loadAllData = useCallback(async () => {
         setLoading(true);
         try {
+            const rangeParams = {};
+            if (dateRange.startDate) rangeParams.startDate = dateRange.startDate;
+            if (dateRange.endDate) rangeParams.endDate = dateRange.endDate;
             const [kpiRes, vigRes, recRes] = await Promise.all([
                 fetchVigilanceRecallKpis(),
-                fetchVigilanceReports(),
-                fetchProductRecalls()
+                fetchVigilanceReports(rangeParams),
+                fetchProductRecalls(rangeParams)
             ]);
             setKpis(kpiRes || {});
             setVigilanceList(Array.isArray(vigRes) ? vigRes : []);
@@ -158,7 +167,7 @@ export default function VigilanceRecallManagementPage({ user, onNavigate }) {
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [dateRange.startDate, dateRange.endDate]);
 
     useEffect(() => {
         loadAllData();
@@ -897,19 +906,41 @@ export default function VigilanceRecallManagementPage({ user, onNavigate }) {
                             </div>
                         </div>
 
-                        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-                            <button
-                                onClick={() => setVigFilter({ keyword: '', authorityType: '', severity: '', status: '' })}
-                                style={{ padding: '6px 14px', border: '1px solid #cbd5e1', background: '#fff', borderRadius: '4px', fontSize: '13px', cursor: 'pointer' }}
-                            >
-                                ♻️ 초기화
-                            </button>
-                            <button
-                                onClick={loadAllData}
-                                style={{ padding: '6px 18px', border: 'none', background: '#dc2626', color: '#fff', fontWeight: '700', borderRadius: '4px', fontSize: '13px', cursor: 'pointer' }}
-                            >
-                                🔍 조회
-                            </button>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                                <span style={{ fontSize: '12px', fontWeight: '700', color: '#334155' }}>🗓️ 인지 기간</span>
+                                <input
+                                    type="date"
+                                    value={dateRange.startDate}
+                                    onChange={(e) => setDateRange(prev => ({ ...prev, startDate: e.target.value }))}
+                                    style={{ padding: '5px 8px', borderRadius: '4px', border: '1px solid #cbd5e1', fontSize: '12.5px' }}
+                                />
+                                <span style={{ color: '#94a3b8' }}>~</span>
+                                <input
+                                    type="date"
+                                    value={dateRange.endDate}
+                                    onChange={(e) => setDateRange(prev => ({ ...prev, endDate: e.target.value }))}
+                                    style={{ padding: '5px 8px', borderRadius: '4px', border: '1px solid #cbd5e1', fontSize: '12.5px' }}
+                                />
+                                {renderPresetButtons()}
+                            </div>
+                            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+                                <button
+                                    onClick={() => {
+                                        setVigFilter({ keyword: '', authorityType: '', severity: '', status: '' });
+                                        setDateRange(getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS));
+                                    }}
+                                    style={{ padding: '6px 14px', border: '1px solid #cbd5e1', background: '#fff', borderRadius: '4px', fontSize: '13px', cursor: 'pointer' }}
+                                >
+                                    ♻️ 초기화
+                                </button>
+                                <button
+                                    onClick={loadAllData}
+                                    style={{ padding: '6px 18px', border: 'none', background: '#dc2626', color: '#fff', fontWeight: '700', borderRadius: '4px', fontSize: '13px', cursor: 'pointer' }}
+                                >
+                                    🔍 조회
+                                </button>
+                            </div>
                         </div>
                     </div>
 
@@ -975,19 +1006,41 @@ export default function VigilanceRecallManagementPage({ user, onNavigate }) {
                             </div>
                         </div>
 
-                        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-                            <button
-                                onClick={() => setRecFilter({ keyword: '', recallClass: '', status: '' })}
-                                style={{ padding: '6px 14px', border: '1px solid #cbd5e1', background: '#fff', borderRadius: '4px', fontSize: '13px', cursor: 'pointer' }}
-                            >
-                                ♻️ 초기화
-                            </button>
-                            <button
-                                onClick={loadAllData}
-                                style={{ padding: '6px 18px', border: 'none', background: '#d97706', color: '#fff', fontWeight: '700', borderRadius: '4px', fontSize: '13px', cursor: 'pointer' }}
-                            >
-                                🔍 조회
-                            </button>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                                <span style={{ fontSize: '12px', fontWeight: '700', color: '#334155' }}>🗓️ 개시 기간</span>
+                                <input
+                                    type="date"
+                                    value={dateRange.startDate}
+                                    onChange={(e) => setDateRange(prev => ({ ...prev, startDate: e.target.value }))}
+                                    style={{ padding: '5px 8px', borderRadius: '4px', border: '1px solid #cbd5e1', fontSize: '12.5px' }}
+                                />
+                                <span style={{ color: '#94a3b8' }}>~</span>
+                                <input
+                                    type="date"
+                                    value={dateRange.endDate}
+                                    onChange={(e) => setDateRange(prev => ({ ...prev, endDate: e.target.value }))}
+                                    style={{ padding: '5px 8px', borderRadius: '4px', border: '1px solid #cbd5e1', fontSize: '12.5px' }}
+                                />
+                                {renderPresetButtons()}
+                            </div>
+                            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+                                <button
+                                    onClick={() => {
+                                        setRecFilter({ keyword: '', recallClass: '', status: '' });
+                                        setDateRange(getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS));
+                                    }}
+                                    style={{ padding: '6px 14px', border: '1px solid #cbd5e1', background: '#fff', borderRadius: '4px', fontSize: '13px', cursor: 'pointer' }}
+                                >
+                                    ♻️ 초기화
+                                </button>
+                                <button
+                                    onClick={loadAllData}
+                                    style={{ padding: '6px 18px', border: 'none', background: '#d97706', color: '#fff', fontWeight: '700', borderRadius: '4px', fontSize: '13px', cursor: 'pointer' }}
+                                >
+                                    🔍 조회
+                                </button>
+                            </div>
                         </div>
                     </div>
 
@@ -1843,8 +1896,8 @@ function ReconciliationModal({ recall, onClose, onSaveSuccess }) {
     // 실시간 대사 합계 및 오차 계산
     const totalAccounted = recon.recalledQuantity + recon.quarantinedQuantity + recon.disposedQuantity + recon.unretrievedQuantity;
     const discrepancy = recon.shippedQuantity - totalAccounted;
-    const recoveryRate = recon.shippedQuantity > 0 
-        ? Math.round(((recon.recalledQuantity + recon.quarantinedQuantity + recon.disposedQuantity) / recon.shippedQuantity) * 1000.0) / 10.0 
+    const recoveryRate = recon.shippedQuantity > 0
+        ? Math.round(((recon.recalledQuantity + recon.quarantinedQuantity + recon.disposedQuantity) / recon.shippedQuantity) * 1000.0) / 10.0
         : 0.0;
     const isBalanced = recon.shippedQuantity > 0 && discrepancy === 0;
 

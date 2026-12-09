@@ -41,8 +41,11 @@ public class ProductionAuditController {
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'SALES', 'MANUFACTURER', 'RESPONSIBLE_SALES')")
     public ResponseEntity<List<ProductionAuditDTO>> getAllAudits(
             @AuthenticationPrincipal UserDetails userDetails,
-            @RequestParam(required = false) String manufacturerName) {
-        return ResponseEntity.ok(service.getAllAudits(userDetails.getUsername(), manufacturerName));
+            @RequestParam(required = false) String manufacturerName,
+            @RequestParam(required = false) String startDate,
+            @RequestParam(required = false) String endDate,
+            @RequestParam(required = false, defaultValue = "false") boolean all) {
+        return ResponseEntity.ok(service.getAllAudits(userDetails.getUsername(), manufacturerName, startDate, endDate, all));
     }
 
     /**
@@ -187,13 +190,16 @@ public class ProductionAuditController {
             @AuthenticationPrincipal UserDetails userDetails,
             @RequestParam(required = false) String manufacturerName,
             @RequestParam(required = false) String itemCode,
-            @RequestParam(required = false) String productName) throws java.io.IOException {
+            @RequestParam(required = false) String productName,
+            @RequestParam(required = false) String startDate,
+            @RequestParam(required = false) String endDate,
+            @RequestParam(required = false, defaultValue = "false") boolean all) throws java.io.IOException {
         
         String username = userDetails.getUsername();
         log.info(">>>> [EXPORT] Production Audit Excel - User: {}, FilterMfr: {}", username, manufacturerName);
         
         try {
-            byte[] excelFile = service.exportAudits(username, manufacturerName, itemCode, productName);
+            byte[] excelFile = service.exportAudits(username, manufacturerName, itemCode, productName, startDate, endDate, all);
             
             return ResponseEntity.ok()
                     .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=Production_Audit_Export.xlsx")

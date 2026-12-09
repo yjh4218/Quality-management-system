@@ -44,7 +44,8 @@ public class EtagConfig {
                 "/api/packaging-templates/*",
                 "/api/products/*",
                 "/api/claims/*",
-                "/api/manufacturers/*"
+                "/api/manufacturers/*",
+                "/v3/api-docs/*"
         );
         filterRegistrationBean.setName("etagFilter");
         filterRegistrationBean.setOrder(20);

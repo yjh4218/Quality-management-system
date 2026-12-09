@@ -43,6 +43,28 @@ public class ChangeControlService {
                 .map(ChangeRequestResponse::fromEntity);
     }
 
+    public Page<ChangeRequestResponse> getChangeRequests(
+            String keyword, ChangeCategory category, ChangeUrgency urgency, ChangeStatus status,
+            String startDate, String endDate, int page, int size) {
+        if ((startDate == null || startDate.isBlank()) && (endDate == null || endDate.isBlank())) {
+            return getChangeRequests(keyword, category, urgency, status, page, size);
+        }
+        Pageable pageable = PageRequest.of(Math.max(0, page), Math.max(1, size));
+        String cleanedKeyword = (keyword != null && !keyword.trim().isEmpty()) ? keyword.trim() : null;
+        LocalDate start = LocalDate.of(1900, 1, 1);
+        LocalDate end = LocalDate.of(2999, 12, 31);
+        try {
+            if (startDate != null && !startDate.isBlank()) start = LocalDate.parse(startDate.trim());
+            if (endDate != null && !endDate.isBlank()) end = LocalDate.parse(endDate.trim());
+        } catch (Exception ignored) {
+        }
+        return changeRequestRepository.searchChangeRequestsInRange(
+                cleanedKeyword, category, urgency, status,
+                start, end, start.atStartOfDay(), end.atTime(23, 59, 59, 999999999),
+                pageable
+        ).map(ChangeRequestResponse::fromEntity);
+    }
+
     public ChangeRequestResponse getChangeRequestById(Long id) {
         ChangeRequest cr = findChangeRequestOrThrow(id);
         return ChangeRequestResponse.fromEntity(cr);

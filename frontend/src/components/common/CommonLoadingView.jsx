@@ -47,7 +47,12 @@ const CommonLoadingView = ({
                         textAlign: 'center'
                     }}
                 >
-                    <CircularProgress size={32} thickness={4} sx={{ color: '#0284c7' }} />
+                    <CircularProgress
+                        size={32}
+                        thickness={4}
+                        style={{ width: 32, height: 32, minWidth: 32, minHeight: 32, flexShrink: 0 }}
+                        sx={{ color: '#0284c7', width: '32px !important', height: '32px !important' }}
+                    />
                     <div style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a' }}>{message}</div>
                     {subMessage && (
                         <div style={{ fontSize: '12px', color: '#64748b', lineHeight: 1.5 }}>{subMessage}</div>

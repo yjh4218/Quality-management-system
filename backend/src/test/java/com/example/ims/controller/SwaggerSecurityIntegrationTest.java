@@ -7,10 +7,14 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.notNullValue;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -75,5 +79,31 @@ class SwaggerSecurityIntegrationTest {
 
         mockMvc.perform(get("/swagger-ui/index.html").with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("ROLE_ADMIN OpenAPI 문서 응답에 ETag 및 private max-age=300 캐시 헤더와 경량 스키마 유지")
+    void openApiCacheAndPayloadMetrics() throws Exception {
+        MvcResult groupRes = mockMvc.perform(get("/v3/api-docs/01-인증·관리자").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", containsString("private")))
+                .andExpect(header().string("Cache-Control", containsString("max-age=300")))
+                .andExpect(header().exists("ETag"))
+                .andReturn();
+
+        String etag = groupRes.getResponse().getHeader("ETag");
+        mockMvc.perform(get("/v3/api-docs/01-인증·관리자")
+                        .header("If-None-Match", etag)
+                        .with(user("admin").roles("ADMIN")))
+                .andExpect(status().isNotModified());
+
+        MvcResult allRes = mockMvc.perform(get("/v3/api-docs/00-전체-API").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        String allJson = allRes.getResponse().getContentAsString();
+        String grpJson = groupRes.getResponse().getContentAsString();
+        assertTrue(!grpJson.isEmpty() && grpJson.length() < allJson.length(),
+                "도메인 그룹 OpenAPI JSON은 전체 스펙보다 경량이어야 합니다.");
     }
 }

@@ -10,6 +10,7 @@ import {
 } from './api';
 import { toast } from 'react-toastify';
 import { matchesMultiFieldTokens } from './utils/searchUtils';
+import useDateRangePreset, { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
 
 /**
  * 🔔 알림 확인 페이지
@@ -22,11 +23,20 @@ const NotificationListPage = ({ user, onNavigate }) => {
     const [searchQuery, setSearchQuery] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [selectedIds, setSelectedIds] = useState(new Set());
+    const [dateRange, setDateRange] = useState(() => getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS));
+    const { renderPresetButtons } = useDateRangePreset(
+        (start) => setDateRange(prev => ({ ...prev, startDate: start })),
+        (end) => setDateRange(prev => ({ ...prev, endDate: end }))
+    );
 
     const fetchNotifications = async () => {
         setIsLoading(true);
         try {
-            const res = await getMyNotifications();
+            const res = await getMyNotifications({
+                startDate: dateRange.startDate,
+                endDate: dateRange.endDate,
+                all: !dateRange.startDate && !dateRange.endDate
+            });
             if (res && res.data) {
                 setNotifications(res.data);
             }
@@ -40,7 +50,7 @@ const NotificationListPage = ({ user, onNavigate }) => {
 
     useEffect(() => {
         fetchNotifications();
-    }, []);
+    }, [dateRange.startDate, dateRange.endDate]);
 
     // 필터링된 알림 목록 (탭 필터 + 다중 키워드 AND 검색)
     const filteredNotifications = useMemo(() => {
@@ -249,7 +259,7 @@ const NotificationListPage = ({ user, onNavigate }) => {
                 </div>
             </div>
 
-            {/* 필터 탭 바 및 다중 키워드 검색창 */}
+            {/* 필터 탭 바 및 기간·다중 키워드 검색창 (기본 3개월) */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', borderBottom: '1px solid #e2e8f0', paddingBottom: '12px', flexWrap: 'wrap', gap: '10px' }}>
                 <div style={{ display: 'flex', gap: '8px' }}>
                     {[
@@ -280,14 +290,31 @@ const NotificationListPage = ({ user, onNavigate }) => {
                     ))}
                 </div>
 
-                <div style={{ minWidth: '280px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: '12px', fontWeight: 700, color: '#475569' }}>🗓️ 기간</span>
                     <input
-                        type="text"
-                        value={searchQuery}
-                        onChange={e => setSearchQuery(e.target.value)}
-                        placeholder="🔍 알림 내용/제목 다중 검색 (예: 클레임, 토너)"
-                        style={{ width: '100%', padding: '8px 12px', fontSize: '13px', borderRadius: '8px', border: '1px solid #cbd5e1', backgroundColor: '#fff' }}
+                        type="date"
+                        value={dateRange.startDate}
+                        onChange={(e) => setDateRange(prev => ({ ...prev, startDate: e.target.value }))}
+                        style={{ padding: '6px 8px', fontSize: '12.5px', borderRadius: '6px', border: '1px solid #cbd5e1', backgroundColor: '#fff' }}
                     />
+                    <span style={{ color: '#94a3b8' }}>~</span>
+                    <input
+                        type="date"
+                        value={dateRange.endDate}
+                        onChange={(e) => setDateRange(prev => ({ ...prev, endDate: e.target.value }))}
+                        style={{ padding: '6px 8px', fontSize: '12.5px', borderRadius: '6px', border: '1px solid #cbd5e1', backgroundColor: '#fff' }}
+                    />
+                    {renderPresetButtons()}
+                    <div style={{ minWidth: '240px' }}>
+                        <input
+                            type="text"
+                            value={searchQuery}
+                            onChange={e => setSearchQuery(e.target.value)}
+                            placeholder="🔍 알림 내용/제목 다중 검색 (예: 클레임, 토너)"
+                            style={{ width: '100%', padding: '8px 12px', fontSize: '13px', borderRadius: '8px', border: '1px solid #cbd5e1', backgroundColor: '#fff' }}
+                        />
+                    </div>
                 </div>
             </div>
 

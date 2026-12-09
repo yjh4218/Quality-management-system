@@ -3,6 +3,7 @@ import api, { fetchApprovalDocTypes } from './api';
 import ApprovalSubmitModal from './ApprovalSubmitModal';
 import { usePermissions } from './usePermissions';
 import { toast } from 'react-toastify';
+import useDateRangePreset, { DEFAULT_RANGE_MONTHS, formatLocalDate, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
 
 const MarketReleaseRecordPage = ({ user }) => {
     const { canApproveMarketRelease, canEdit } = usePermissions(user);
@@ -17,16 +18,25 @@ const MarketReleaseRecordPage = ({ user }) => {
             })
             .catch(() => setIsMarketReleaseDocTypeActive(false));
     }, []);
-    // A single date picker
-    const [releaseDate, setReleaseDate] = useState(() => {
-        const today = new Date();
-        return today.toISOString().split('T')[0];
-    });
+    // 적부판정 서식 기준일 및 기본 3개월 조회 기간
+    const [releaseDate, setReleaseDate] = useState(() => formatLocalDate());
+    const [dateRange, setDateRange] = useState(() => getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS));
+    const { renderPresetButtons } = useDateRangePreset(
+        (start) => setDateRange(prev => ({ ...prev, startDate: start })),
+        (end) => setDateRange(prev => ({ ...prev, endDate: end }))
+    );
     const [records, setRecords] = useState([]);
 
-    const fetchRecords = async () => {
+    const fetchRecords = async (overrideRange = null) => {
+        const range = overrideRange || dateRange;
         try {
-            const response = await api.get(`/api/quality/inbound/release-record?date=${releaseDate}`);
+            const params = new URLSearchParams();
+            if (range?.startDate) params.append('startDate', range.startDate);
+            if (range?.endDate) params.append('endDate', range.endDate);
+            if (!range?.startDate && !range?.endDate && releaseDate) {
+                params.append('date', releaseDate);
+            }
+            const response = await api.get(`/api/quality/inbound/release-record?${params.toString()}`);
             let list = response.data || [];
             
             // 만약 선택 일자에 입고 데이터가 없는 경우, 입고검사 전체 데이터를 폴백으로 가져옵니다.
@@ -50,10 +60,11 @@ const MarketReleaseRecordPage = ({ user }) => {
 
     const lastFetchedDate = useRef(null);
     useEffect(() => {
-        if (lastFetchedDate.current === releaseDate) return;
-        lastFetchedDate.current = releaseDate;
+        const rangeKey = `${dateRange.startDate}-${dateRange.endDate}-${releaseDate}`;
+        if (lastFetchedDate.current === rangeKey) return;
+        lastFetchedDate.current = rangeKey;
         fetchRecords();
-    }, [releaseDate]);
+    }, [dateRange.startDate, dateRange.endDate, releaseDate]);
 
     // formatting date for print: YYYY 년 MM 월 DD 일
     const dateParts = releaseDate.split('-');
@@ -211,14 +222,19 @@ const MarketReleaseRecordPage = ({ user }) => {
                         </button>
                         <button 
                             className="primary" 
-                            onClick={fetchRecords} 
+                            onClick={() => fetchRecords()} 
                             style={{ backgroundColor: '#2563eb', padding: '10px 24px', fontWeight: 'bold', fontSize: '14px' }}
                         >
                             🔍 조회
                         </button>
                         <button 
                             className="outline" 
-                            onClick={() => setReleaseDate(new Date().toISOString().split('T')[0])} 
+                            onClick={() => {
+                                const nextRange = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
+                                setReleaseDate(formatLocalDate());
+                                setDateRange(nextRange);
+                                fetchRecords(nextRange);
+                            }} 
                             style={{ padding: '10px 16px', fontSize: '14px' }}
                         >
                             ♻️ 초기화
@@ -231,7 +247,28 @@ const MarketReleaseRecordPage = ({ user }) => {
             <div className="no-print card" style={{ marginBottom: '20px', padding: '20px', background: 'white', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '20px', alignItems: 'flex-end' }}>
                     <div>
-                        <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>📅 적부판정일 기준</label>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                            <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', margin: 0 }}>🗓️ 입고·판정 조회 기간</label>
+                            {renderPresetButtons()}
+                        </div>
+                        <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                            <input
+                                type="date"
+                                value={dateRange.startDate}
+                                onChange={e => setDateRange(prev => ({ ...prev, startDate: e.target.value }))}
+                                style={{ flex: 1, padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', fontWeight: '600' }}
+                            />
+                            <span style={{ color: '#94a3b8' }}>~</span>
+                            <input
+                                type="date"
+                                value={dateRange.endDate}
+                                onChange={e => setDateRange(prev => ({ ...prev, endDate: e.target.value }))}
+                                style={{ flex: 1, padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', fontWeight: '600' }}
+                            />
+                        </div>
+                    </div>
+                    <div>
+                        <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>📅 [서식13] 적부판정서 기준일</label>
                         <input
                             type="date"
                             value={releaseDate}

@@ -54,9 +54,14 @@ public class ChangeControlController {
             @RequestParam(required = false) ChangeCategory category,
             @RequestParam(required = false) ChangeUrgency urgency,
             @RequestParam(required = false) ChangeStatus status,
+            @RequestParam(required = false) String startDate,
+            @RequestParam(required = false) String endDate,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "50") int size) {
-        return ResponseEntity.ok(service.getChangeRequests(keyword, category, urgency, status, page, size));
+        if ((startDate == null || startDate.isBlank()) && (endDate == null || endDate.isBlank())) {
+            return ResponseEntity.ok(service.getChangeRequests(keyword, category, urgency, status, page, size));
+        }
+        return ResponseEntity.ok(service.getChangeRequests(keyword, category, urgency, status, startDate, endDate, page, size));
     }
 
     /**

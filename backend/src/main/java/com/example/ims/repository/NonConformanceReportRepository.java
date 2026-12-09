@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
@@ -47,6 +48,34 @@ public interface NonConformanceReportRepository extends JpaRepository<NonConform
             @Param("severity") NcrSeverity severity,
             @Param("status") NcrStatus status,
             @Param("quarantineStatus") QuarantineStatus quarantineStatus,
+            Pageable pageable
+    );
+
+    @Query("SELECT n FROM NonConformanceReport n WHERE " +
+           "(:keyword IS NULL OR :keyword = '' OR " +
+           " LOWER(n.ncrNumber) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+           " LOWER(n.title) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+           " LOWER(n.productName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+           " LOWER(n.itemCode) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+           " LOWER(n.lotNumber) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+           " LOWER(n.supplierName) LIKE LOWER(CONCAT('%', :keyword, '%'))) AND " +
+           "(:stage IS NULL OR n.stage = :stage) AND " +
+           "(:severity IS NULL OR n.severity = :severity) AND " +
+           "(:status IS NULL OR n.status = :status) AND " +
+           "(:quarantineStatus IS NULL OR n.quarantineStatus = :quarantineStatus) AND " +
+           "((n.occurredDate IS NOT NULL AND n.occurredDate BETWEEN :startDate AND :endDate) OR " +
+           " (n.occurredDate IS NULL AND n.createdAt BETWEEN :startDt AND :endDt)) " +
+           "ORDER BY n.id DESC")
+    Page<NonConformanceReport> searchNcrsInRange(
+            @Param("keyword") String keyword,
+            @Param("stage") NcrOccurrenceStage stage,
+            @Param("severity") NcrSeverity severity,
+            @Param("status") NcrStatus status,
+            @Param("quarantineStatus") QuarantineStatus quarantineStatus,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate,
+            @Param("startDt") LocalDateTime startDt,
+            @Param("endDt") LocalDateTime endDt,
             Pageable pageable
     );
 

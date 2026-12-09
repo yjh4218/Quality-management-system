@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
 import { getCoaRequestHistory, sendCoaReminders } from '../api';
 import CommonLoadingView from './common/CommonLoadingView';
+import { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from '../hooks/useDateRangePreset';
 
 export default function CoaRequestHistoryModal({ isOpen, onClose }) {
     const [loading, setLoading] = useState(false);
@@ -17,10 +18,11 @@ export default function CoaRequestHistoryModal({ isOpen, onClose }) {
     const [logs, setLogs] = useState([]);
     const [selectedIds, setSelectedIds] = useState([]);
 
+    const initialRange = React.useMemo(() => getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS), []);
     const [manufacturerFilter, setManufacturerFilter] = useState('');
     const [statusFilter, setStatusFilter] = useState('');
-    const [startDate, setStartDate] = useState('');
-    const [endDate, setEndDate] = useState('');
+    const [startDate, setStartDate] = useState(initialRange.startDate);
+    const [endDate, setEndDate] = useState(initialRange.endDate);
 
     useEffect(() => {
         if (isOpen) {

@@ -70,11 +70,16 @@ public class NonConformanceController {
             @RequestParam(required = false) NcrSeverity severity,
             @RequestParam(required = false) NcrStatus status,
             @RequestParam(required = false) QuarantineStatus quarantineStatus,
+            @RequestParam(required = false) String startDate,
+            @RequestParam(required = false) String endDate,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "15") int size
     ) {
         Pageable pageable = PageRequest.of(page, size);
-        return ResponseEntity.ok(service.searchNcrs(keyword, stage, severity, status, quarantineStatus, pageable));
+        if ((startDate == null || startDate.isBlank()) && (endDate == null || endDate.isBlank())) {
+            return ResponseEntity.ok(service.searchNcrs(keyword, stage, severity, status, quarantineStatus, pageable));
+        }
+        return ResponseEntity.ok(service.searchNcrs(keyword, stage, severity, status, quarantineStatus, startDate, endDate, pageable));
     }
 
     /**

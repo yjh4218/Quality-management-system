@@ -3,6 +3,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { AgGridReact } from 'ag-grid-react';
 import { toast } from 'react-toastify';
 import RegulatoryManualBanner from './components/common/RegulatoryManualBanner';
+import { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
 import {
     fetchChangeRequests,
     fetchChangeRequestById,
@@ -77,11 +78,12 @@ export default function ChangeControlManagementPage({ user, onNavigate }) {
     const [actionItems, setActionItems] = useState([]);
     const [loading, setLoading] = useState(false);
 
-    // 검색 필터
+    // 검색 필터 (기본 3개월)
     const [filterCategory, setFilterCategory] = useState('');
     const [filterUrgency, setFilterUrgency] = useState('');
     const [filterStatus, setFilterStatus] = useState('');
     const [searchKeyword, setSearchKeyword] = useState('');
+    const [dateRange, setDateRange] = useState(() => getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS));
 
     // 모달 관리 (96vw x 92vh 규격)
     const [isCrModalOpen, setIsCrModalOpen] = useState(false);
@@ -115,7 +117,9 @@ export default function ChangeControlManagementPage({ user, onNavigate }) {
                 keyword: searchKeyword.trim() || undefined,
                 category: filterCategory || undefined,
                 urgency: filterUrgency || undefined,
-                status: filterStatus || undefined
+                status: filterStatus || undefined,
+                startDate: dateRange.startDate || undefined,
+                endDate: dateRange.endDate || undefined
             };
             const res = await fetchChangeRequests(params);
             const content = res.data?.content || [];
@@ -140,7 +144,7 @@ export default function ChangeControlManagementPage({ user, onNavigate }) {
         } finally {
             setLoading(false);
         }
-    }, [searchKeyword, filterCategory, filterUrgency, filterStatus]);
+    }, [searchKeyword, filterCategory, filterUrgency, filterStatus, dateRange.startDate, dateRange.endDate]);
 
     const loadActionItems = useCallback(async (crId) => {
         if (!crId) return;
@@ -173,6 +177,7 @@ export default function ChangeControlManagementPage({ user, onNavigate }) {
         setFilterUrgency('');
         setFilterStatus('');
         setSearchKeyword('');
+        setDateRange(getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS));
     };
 
     // -------------------------------------------------------------------------
@@ -715,6 +720,27 @@ export default function ChangeControlManagementPage({ user, onNavigate }) {
                             onChange={(e) => setSearchKeyword(e.target.value)}
                             style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
                         />
+                    </div>
+
+                    <div>
+                        <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#475569', marginBottom: '6px' }}>
+                            🗓️ 요청 기간
+                        </label>
+                        <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
+                            <input
+                                type="date"
+                                value={dateRange.startDate}
+                                onChange={(e) => setDateRange(prev => ({ ...prev, startDate: e.target.value }))}
+                                style={{ flex: 1, minWidth: 0, padding: '7px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px' }}
+                            />
+                            <span style={{ color: '#94a3b8' }}>~</span>
+                            <input
+                                type="date"
+                                value={dateRange.endDate}
+                                onChange={(e) => setDateRange(prev => ({ ...prev, endDate: e.target.value }))}
+                                style={{ flex: 1, minWidth: 0, padding: '7px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px' }}
+                            />
+                        </div>
                     </div>
 
                     <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>

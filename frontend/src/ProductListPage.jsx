@@ -5,7 +5,6 @@ import * as api from './api';
 import ProductSearchPopup from './ProductSearchPopup';
 import { usePermissions } from './usePermissions';
 import ProductSpaceRatioCheckModal from './components/ProductSpaceRatioCheckModal';
-import useDateRangePreset from './hooks/useDateRangePreset';
 import { splitSearchTokens, matchesAllTokens } from './utils/searchUtils';
 import GridColorLegendPopover from './components/common/GridColorLegendPopover';
 import GridConditionalFormattingModal from './components/common/GridConditionalFormattingModal';
@@ -49,8 +48,6 @@ const ProductListPage = ({ user, navigationData, onNavigated, isActive = true })
     const [selectedProduct, setSelectedProduct] = useState(null);
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
     const [searchFields, setSearchFields] = useState({
-        startDate: '',
-        endDate: '',
         itemCode: '',
         productName: '',
         brand: '',
@@ -58,10 +55,6 @@ const ProductListPage = ({ user, navigationData, onNavigated, isActive = true })
         ingredients: ''
     });
 
-    const { renderPresetButtons } = useDateRangePreset(
-        (start) => setSearchFields(prev => ({ ...prev, startDate: start })),
-        (end) => setSearchFields(prev => ({ ...prev, endDate: end }))
-    );
     const [showOnlyMaster, setShowOnlyMaster] = useState(false);
     const [showOnlyPlanningSet, setShowOnlyPlanningSet] = useState(false);
     const [showSearchPopup, setShowSearchPopup] = useState(false);
@@ -98,7 +91,7 @@ const ProductListPage = ({ user, navigationData, onNavigated, isActive = true })
         // 활성 채널 목록 로드
         api.getActiveSalesChannels()
             .then(res => setAvailableChannels(res.data || []))
-            .catch(() => {}); // 채널 로드 실패해도 무시
+            .catch(() => { }); // 채널 로드 실패해도 무시
     }, []);
 
     // 채널 드롭다운 외부 클릭 닫기
@@ -560,9 +553,9 @@ const ProductListPage = ({ user, navigationData, onNavigated, isActive = true })
                                 {exporting ? '⏳ 다운로드 중...' : '📊 결과 다운로드'}
                             </button>
                         )}
-                        <GridColorLegendPopover 
-                            title="제품코드 마스터" 
-                            legends={PRODUCT_LEGENDS} 
+                        <GridColorLegendPopover
+                            title="제품코드 마스터"
+                            legends={PRODUCT_LEGENDS}
                             customRules={customRules}
                             formattableColumns={PRODUCT_FORMATTABLE_COLUMNS}
                         />
@@ -633,170 +626,129 @@ const ProductListPage = ({ user, navigationData, onNavigated, isActive = true })
 
             {/* 검색 필터 그리드 */}
             {(!isCompactViewport || mobileFilterOpen) && (
-            <div className="card qms-filter-card">
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '15px', alignItems: 'flex-end' }}>
-                    {/* 1. 등록 기간 (날짜 + ⚡빠른선택) */}
-                    <div style={{ gridColumn: isMobile ? 'span 1' : 'span 2', minWidth: 'min(420px, 100%)' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                            <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'flex', alignItems: 'center', gap: '4px', margin: 0 }}>🗓️ 등록 기간</label>
-                            {renderPresetButtons()}
+                <div className="card qms-filter-card">
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '15px', alignItems: 'flex-end' }}>
+                        {/* 2. 품목코드 + 🔍 돋보기 */}
+                        <div>
+                            <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>🏷️ 품목코드</label>
+                            <div style={{ display: 'flex', gap: '5px' }}>
+                                <input
+                                    type="text"
+                                    placeholder="코드 검색"
+                                    value={searchFields.itemCode}
+                                    onChange={(e) => setSearchFields({ ...searchFields, itemCode: e.target.value })}
+                                    onKeyDown={(e) => e.key === 'Enter' && handleSearchClick()}
+                                    style={{ flex: 1, padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }}
+                                />
+                                <button type="button" onClick={() => setShowSearchPopup(true)} style={{ padding: '0 10px', backgroundColor: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer' }} title="품목 상세 검색">🔍</button>
+                            </div>
                         </div>
-                        <div style={{ display: 'flex', gap: '5px', alignItems: 'center' }}>
-                            <input type="date" value={searchFields.startDate || ''} onChange={e => setSearchFields({ ...searchFields, startDate: e.target.value })} style={{ flex: 1, padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }} />
-                            <span style={{ color: '#94a3b8' }}>~</span>
-                            <input type="date" value={searchFields.endDate || ''} onChange={e => setSearchFields({ ...searchFields, endDate: e.target.value })} style={{ flex: 1, padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }} />
-                        </div>
-                    </div>
 
-                    {/* 2. 품목코드 + 🔍 돋보기 */}
-                    <div>
-                        <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>🏷️ 품목코드</label>
-                        <div style={{ display: 'flex', gap: '5px' }}>
+                        {/* 3. 제품명 */}
+                        <div>
+                            <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>📦 제품명</label>
                             <input
                                 type="text"
-                                placeholder="코드 검색"
-                                value={searchFields.itemCode}
-                                onChange={(e) => setSearchFields({ ...searchFields, itemCode: e.target.value })}
+                                placeholder="제품명 검색"
+                                value={searchFields.productName}
+                                onChange={(e) => setSearchFields({ ...searchFields, productName: e.target.value })}
                                 onKeyDown={(e) => e.key === 'Enter' && handleSearchClick()}
-                                style={{ flex: 1, padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }}
+                                style={{ width: '100%', padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }}
                             />
-                            <button type="button" onClick={() => setShowSearchPopup(true)} style={{ padding: '0 10px', backgroundColor: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer' }} title="품목 상세 검색">🔍</button>
                         </div>
-                    </div>
 
-                    {/* 3. 제품명 */}
-                    <div>
-                        <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>📦 제품명</label>
-                        <input
-                            type="text"
-                            placeholder="제품명 검색"
-                            value={searchFields.productName}
-                            onChange={(e) => setSearchFields({ ...searchFields, productName: e.target.value })}
-                            onKeyDown={(e) => e.key === 'Enter' && handleSearchClick()}
-                            style={{ width: '100%', padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }}
-                        />
-                    </div>
+                        {/* 4. 제조사 */}
+                        <div>
+                            <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>🏭 제조사</label>
+                            <input
+                                type="text"
+                                placeholder="제조사 검색"
+                                value={searchFields.manufacturer}
+                                onChange={(e) => setSearchFields({ ...searchFields, manufacturer: e.target.value })}
+                                onKeyDown={(e) => e.key === 'Enter' && handleSearchClick()}
+                                style={{ width: '100%', padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }}
+                            />
+                        </div>
 
-                    {/* 4. 제조사 */}
-                    <div>
-                        <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>🏭 제조사</label>
-                        <input
-                            type="text"
-                            placeholder="제조사 검색"
-                            value={searchFields.manufacturer}
-                            onChange={(e) => setSearchFields({ ...searchFields, manufacturer: e.target.value })}
-                            onKeyDown={(e) => e.key === 'Enter' && handleSearchClick()}
-                            style={{ width: '100%', padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }}
-                        />
-                    </div>
+                        {/* 5. 브랜드 */}
+                        <div>
+                            <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>🏢 브랜드</label>
+                            <input
+                                type="text"
+                                placeholder="브랜드 검색"
+                                value={searchFields.brand}
+                                onChange={(e) => setSearchFields({ ...searchFields, brand: e.target.value })}
+                                onKeyDown={(e) => e.key === 'Enter' && handleSearchClick()}
+                                style={{ width: '100%', padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }}
+                            />
+                        </div>
 
-                    {/* 5. 브랜드 */}
-                    <div>
-                        <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>🏢 브랜드</label>
-                        <input
-                            type="text"
-                            placeholder="브랜드 검색"
-                            value={searchFields.brand}
-                            onChange={(e) => setSearchFields({ ...searchFields, brand: e.target.value })}
-                            onKeyDown={(e) => e.key === 'Enter' && handleSearchClick()}
-                            style={{ width: '100%', padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }}
-                        />
-                    </div>
+                        {/* 6. 전성분 (기타) */}
+                        <div>
+                            <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>🧪 전성분</label>
+                            <input
+                                type="text"
+                                placeholder="전성분 검색"
+                                value={searchFields.ingredients}
+                                onChange={(e) => setSearchFields({ ...searchFields, ingredients: e.target.value })}
+                                onKeyDown={(e) => e.key === 'Enter' && handleSearchClick()}
+                                style={{ width: '100%', padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }}
+                            />
+                        </div>
 
-                    {/* 6. 전성분 (기타) */}
-                    <div>
-                        <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>🧪 전성분</label>
-                        <input
-                            type="text"
-                            placeholder="전성분 검색"
-                            value={searchFields.ingredients}
-                            onChange={(e) => setSearchFields({ ...searchFields, ingredients: e.target.value })}
-                            onKeyDown={(e) => e.key === 'Enter' && handleSearchClick()}
-                            style={{ width: '100%', padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }}
-                        />
-                    </div>
-
-                    {/* 6. 채널 선택 (체크박스 드롭다운) */}
-                    {availableChannels.length > 0 && (
-                        <div ref={channelDropdownRef} style={{ position: 'relative' }}>
-                            <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>📡 채널 선택</label>
-                            <button
-                                type="button"
-                                onClick={() => setShowChannelDropdown(prev => !prev)}
-                                style={{
-                                    width: '100%',
-                                    padding: '8px 12px',
-                                    border: `1px solid ${selectedChannels.length > 0 ? '#4f46e5' : '#d1d5db'}`,
-                                    borderRadius: '6px',
-                                    fontSize: '13px',
-                                    backgroundColor: selectedChannels.length > 0 ? '#ede9fe' : '#fff',
-                                    color: selectedChannels.length > 0 ? '#4f46e5' : '#6b7280',
-                                    cursor: 'pointer',
-                                    textAlign: 'left',
-                                    fontWeight: selectedChannels.length > 0 ? '700' : '400',
-                                    display: 'flex',
-                                    justifyContent: 'space-between',
-                                    alignItems: 'center'
-                                }}
-                            >
-                                <span>
-                                    {selectedChannels.length === 0
-                                        ? '전체 채널'
-                                        : selectedChannels.length === availableChannels.length
-                                        ? '전체 채널 선택됨'
-                                        : `${selectedChannels.length}개 채널 선택`}
-                                </span>
-                                <span style={{ fontSize: '10px' }}>{showChannelDropdown ? '▲' : '▼'}</span>
-                            </button>
-                            {showChannelDropdown && (
-                                <div style={{
-                                    position: 'absolute',
-                                    top: 'calc(100% + 4px)',
-                                    left: 0,
-                                    right: 0,
-                                    zIndex: 100,
-                                    backgroundColor: '#fff',
-                                    border: '1px solid #e2e8f0',
-                                    borderRadius: '8px',
-                                    boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
-                                    padding: '8px 0',
-                                    maxHeight: '220px',
-                                    overflowY: 'auto'
-                                }}>
-                                    {/* 전체 선택 / 해제 */}
-                                    <div
-                                        onClick={() => setSelectedChannels(
-                                            selectedChannels.length === availableChannels.length
-                                                ? []
-                                                : availableChannels.map(ch => ch.name)
-                                        )}
-                                        style={{
-                                            padding: '7px 14px',
-                                            cursor: 'pointer',
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            gap: '8px',
-                                            borderBottom: '1px solid #f1f5f9',
-                                            fontWeight: '700',
-                                            fontSize: '12px',
-                                            color: '#475569'
-                                        }}
-                                    >
-                                        <input
-                                            type="checkbox"
-                                            readOnly
-                                            checked={selectedChannels.length === availableChannels.length}
-                                            style={{ accentColor: '#4f46e5', cursor: 'pointer' }}
-                                        />
-                                        전체 선택 / 해제
-                                    </div>
-                                    {availableChannels.map(ch => (
+                        {/* 6. 채널 선택 (체크박스 드롭다운) */}
+                        {availableChannels.length > 0 && (
+                            <div ref={channelDropdownRef} style={{ position: 'relative' }}>
+                                <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>📡 채널 선택</label>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowChannelDropdown(prev => !prev)}
+                                    style={{
+                                        width: '100%',
+                                        padding: '8px 12px',
+                                        border: `1px solid ${selectedChannels.length > 0 ? '#4f46e5' : '#d1d5db'}`,
+                                        borderRadius: '6px',
+                                        fontSize: '13px',
+                                        backgroundColor: selectedChannels.length > 0 ? '#ede9fe' : '#fff',
+                                        color: selectedChannels.length > 0 ? '#4f46e5' : '#6b7280',
+                                        cursor: 'pointer',
+                                        textAlign: 'left',
+                                        fontWeight: selectedChannels.length > 0 ? '700' : '400',
+                                        display: 'flex',
+                                        justifyContent: 'space-between',
+                                        alignItems: 'center'
+                                    }}
+                                >
+                                    <span>
+                                        {selectedChannels.length === 0
+                                            ? '전체 채널'
+                                            : selectedChannels.length === availableChannels.length
+                                                ? '전체 채널 선택됨'
+                                                : `${selectedChannels.length}개 채널 선택`}
+                                    </span>
+                                    <span style={{ fontSize: '10px' }}>{showChannelDropdown ? '▲' : '▼'}</span>
+                                </button>
+                                {showChannelDropdown && (
+                                    <div style={{
+                                        position: 'absolute',
+                                        top: 'calc(100% + 4px)',
+                                        left: 0,
+                                        right: 0,
+                                        zIndex: 100,
+                                        backgroundColor: '#fff',
+                                        border: '1px solid #e2e8f0',
+                                        borderRadius: '8px',
+                                        boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
+                                        padding: '8px 0',
+                                        maxHeight: '220px',
+                                        overflowY: 'auto'
+                                    }}>
+                                        {/* 전체 선택 / 해제 */}
                                         <div
-                                            key={ch.id}
-                                            onClick={() => setSelectedChannels(prev =>
-                                                prev.includes(ch.name)
-                                                    ? prev.filter(c => c !== ch.name)
-                                                    : [...prev, ch.name]
+                                            onClick={() => setSelectedChannels(
+                                                selectedChannels.length === availableChannels.length
+                                                    ? []
+                                                    : availableChannels.map(ch => ch.name)
                                             )}
                                             style={{
                                                 padding: '7px 14px',
@@ -804,30 +756,58 @@ const ProductListPage = ({ user, navigationData, onNavigated, isActive = true })
                                                 display: 'flex',
                                                 alignItems: 'center',
                                                 gap: '8px',
-                                                fontSize: '13px',
-                                                color: selectedChannels.includes(ch.name) ? '#4f46e5' : '#374151',
-                                                backgroundColor: selectedChannels.includes(ch.name) ? '#f5f3ff' : 'transparent',
-                                                transition: 'background 0.15s'
+                                                borderBottom: '1px solid #f1f5f9',
+                                                fontWeight: '700',
+                                                fontSize: '12px',
+                                                color: '#475569'
                                             }}
                                         >
                                             <input
                                                 type="checkbox"
                                                 readOnly
-                                                checked={selectedChannels.includes(ch.name)}
+                                                checked={selectedChannels.length === availableChannels.length}
                                                 style={{ accentColor: '#4f46e5', cursor: 'pointer' }}
                                             />
-                                            <span style={{ fontWeight: '600' }}>{ch.name}</span>
-                                            {ch.channelCode && (
-                                                <span style={{ fontSize: '11px', color: '#94a3b8', marginLeft: 'auto' }}>{ch.channelCode}</span>
-                                            )}
+                                            전체 선택 / 해제
                                         </div>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-                    )}
+                                        {availableChannels.map(ch => (
+                                            <div
+                                                key={ch.id}
+                                                onClick={() => setSelectedChannels(prev =>
+                                                    prev.includes(ch.name)
+                                                        ? prev.filter(c => c !== ch.name)
+                                                        : [...prev, ch.name]
+                                                )}
+                                                style={{
+                                                    padding: '7px 14px',
+                                                    cursor: 'pointer',
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    gap: '8px',
+                                                    fontSize: '13px',
+                                                    color: selectedChannels.includes(ch.name) ? '#4f46e5' : '#374151',
+                                                    backgroundColor: selectedChannels.includes(ch.name) ? '#f5f3ff' : 'transparent',
+                                                    transition: 'background 0.15s'
+                                                }}
+                                            >
+                                                <input
+                                                    type="checkbox"
+                                                    readOnly
+                                                    checked={selectedChannels.includes(ch.name)}
+                                                    style={{ accentColor: '#4f46e5', cursor: 'pointer' }}
+                                                />
+                                                <span style={{ fontWeight: '600' }}>{ch.name}</span>
+                                                {ch.channelCode && (
+                                                    <span style={{ fontSize: '11px', color: '#94a3b8', marginLeft: 'auto' }}>{ch.channelCode}</span>
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </div>
                 </div>
-            </div>
             )}
 
             <div className="ag-theme-alpine" style={{ position: 'relative', flex: 1, width: '100%', minHeight: 0 }}>

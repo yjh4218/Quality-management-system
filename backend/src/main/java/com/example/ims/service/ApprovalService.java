@@ -715,20 +715,56 @@ public class ApprovalService {
 
     @Transactional(readOnly = true)
     public Page<ApprovalDocumentSummaryDto> getInbox(String tab, String username, Pageable pageable) {
+        return getInbox(tab, username, pageable, null, null);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<ApprovalDocumentSummaryDto> getInbox(String tab, String username, Pageable pageable, String startDate, String endDate) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다: " + username));
         validateNotManufacturer(user);
 
-        Page<ApprovalDocument> pageResult = switch (tab.toUpperCase()) {
-            case "PENDING", "INBOX" -> documentRepository.findPendingForAssignee(user.getId(), pageable);
-            case "SUBMITTED" -> documentRepository.findBySubmittedByIdOrderByCreatedAtDesc(user.getId(), pageable);
-            case "IN_PROGRESS" -> documentRepository.findByStatusOrderByCreatedAtDesc("PENDING", pageable);
-            case "COMPLETED", "APPROVED" -> documentRepository.findByStatusOrderByCreatedAtDesc("APPROVED", pageable);
-            case "REJECTED" -> documentRepository.findByStatusOrderByCreatedAtDesc("REJECTED", pageable);
-            case "REFERENCE" -> documentRepository.findReferencedForUser(user.getId(), pageable);
-            case "PROCESSED" -> documentRepository.findProcessedByAssignee(user.getId(), pageable);
-            default -> documentRepository.findBySubmittedByIdOrderByCreatedAtDesc(user.getId(), pageable);
-        };
+        String normalizedTab = tab != null ? tab.toUpperCase() : "PENDING";
+        boolean hasDateFilter = (startDate != null && !startDate.isBlank()) || (endDate != null && !endDate.isBlank());
+        boolean isOpenApprovalTab = "PENDING".equals(normalizedTab)
+                || "INBOX".equals(normalizedTab)
+                || "IN_PROGRESS".equals(normalizedTab);
+
+        Page<ApprovalDocument> pageResult;
+        if (hasDateFilter && !isOpenApprovalTab) {
+            LocalDateTime startDt = LocalDateTime.of(1900, 1, 1, 0, 0, 0);
+            LocalDateTime endDt = LocalDateTime.of(2999, 12, 31, 23, 59, 59);
+            try {
+                if (startDate != null && !startDate.isBlank()) {
+                    startDt = java.time.LocalDate.parse(startDate.trim()).atStartOfDay();
+                }
+                if (endDate != null && !endDate.isBlank()) {
+                    endDt = java.time.LocalDate.parse(endDate.trim()).atTime(23, 59, 59, 999999999);
+                }
+            } catch (Exception ignored) {
+            }
+            final LocalDateTime effectiveStart = startDt;
+            final LocalDateTime effectiveEnd = endDt;
+            pageResult = switch (normalizedTab) {
+                case "SUBMITTED" -> documentRepository.findBySubmittedByIdAndCreatedAtBetweenOrderByCreatedAtDesc(user.getId(), effectiveStart, effectiveEnd, pageable);
+                case "COMPLETED", "APPROVED" -> documentRepository.findByStatusAndCreatedAtBetweenOrderByCreatedAtDesc("APPROVED", effectiveStart, effectiveEnd, pageable);
+                case "REJECTED" -> documentRepository.findByStatusAndCreatedAtBetweenOrderByCreatedAtDesc("REJECTED", effectiveStart, effectiveEnd, pageable);
+                case "REFERENCE" -> documentRepository.findReferencedForUserBetween(user.getId(), effectiveStart, effectiveEnd, pageable);
+                case "PROCESSED" -> documentRepository.findProcessedByAssigneeBetween(user.getId(), effectiveStart, effectiveEnd, pageable);
+                default -> documentRepository.findBySubmittedByIdAndCreatedAtBetweenOrderByCreatedAtDesc(user.getId(), effectiveStart, effectiveEnd, pageable);
+            };
+        } else {
+            pageResult = switch (normalizedTab) {
+                case "PENDING", "INBOX" -> documentRepository.findPendingForAssignee(user.getId(), pageable);
+                case "SUBMITTED" -> documentRepository.findBySubmittedByIdOrderByCreatedAtDesc(user.getId(), pageable);
+                case "IN_PROGRESS" -> documentRepository.findByStatusOrderByCreatedAtDesc("PENDING", pageable);
+                case "COMPLETED", "APPROVED" -> documentRepository.findByStatusOrderByCreatedAtDesc("APPROVED", pageable);
+                case "REJECTED" -> documentRepository.findByStatusOrderByCreatedAtDesc("REJECTED", pageable);
+                case "REFERENCE" -> documentRepository.findReferencedForUser(user.getId(), pageable);
+                case "PROCESSED" -> documentRepository.findProcessedByAssignee(user.getId(), pageable);
+                default -> documentRepository.findBySubmittedByIdOrderByCreatedAtDesc(user.getId(), pageable);
+            };
+        }
 
         List<Long> docIds = pageResult.getContent().stream().map(ApprovalDocument::getId).collect(Collectors.toList());
         Set<Long> readDocIds = docIds.isEmpty() ? Collections.emptySet()

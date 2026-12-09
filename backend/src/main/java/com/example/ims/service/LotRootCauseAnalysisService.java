@@ -25,6 +25,9 @@ public class LotRootCauseAnalysisService {
     private final ClaimRepository claimRepository;
     private final WmsInboundRepository wmsInboundRepository;
 
+    @org.springframework.beans.factory.annotation.Value("${app.quality.lot-ppm.default-months:3}")
+    private int defaultMonths = 3;
+
     /**
      * 입고-클레임 연동 PPM 분석 및 LOT 근본원인 (통계적 이상) 판정
      *
@@ -40,7 +43,7 @@ public class LotRootCauseAnalysisService {
     @org.springframework.cache.annotation.Cacheable(value = "lot_ppm_analysis", key = "{#itemCode, #productName, #lotNumber, #startDate, #endDate, #groupByMaster}")
     public List<LotPpmAnalysisDto> analyzeLotPpm(String itemCode, String productName, String lotNumber, LocalDate startDate, LocalDate endDate, boolean groupByMaster) {
         try {
-            LocalDateTime startDateTime = startDate != null ? startDate.atStartOfDay() : LocalDateTime.now().minusMonths(6);
+            LocalDateTime startDateTime = startDate != null ? startDate.atStartOfDay() : LocalDateTime.now().minusMonths(defaultMonths);
             LocalDateTime endDateTime = endDate != null ? endDate.atTime(23, 59, 59) : LocalDateTime.now();
 
         // 1. 기간 내 WmsInbound (입고 정보) 조회 - 품목코드가 지정된 경우 DB 조건 쿼리로 대역폭 최적화
@@ -57,7 +60,7 @@ public class LotRootCauseAnalysisService {
                 .collect(Collectors.toList());
 
         // 2. 기간 내 Claim (클레임 정보) 조회 - 품목코드가 지정된 경우 DB 조건 쿼리로 대역폭 최적화
-        LocalDate claimStartDate = startDate != null ? startDate : LocalDate.now().minusMonths(6);
+        LocalDate claimStartDate = startDate != null ? startDate : LocalDate.now().minusMonths(defaultMonths);
         LocalDate claimEndDate = endDate != null ? endDate : LocalDate.now();
         List<Claim> rawClaims = (cleanItemCode != null)
                 ? claimRepository.findByReceiptDateBetweenAndItemCode(claimStartDate, claimEndDate, cleanItemCode)
@@ -222,7 +225,7 @@ public class LotRootCauseAnalysisService {
      */
     public com.example.ims.dto.QualityAnalyticsSummaryDto getQualityAnalyticsSummary(LocalDate startDate, LocalDate endDate) {
         try {
-            LocalDateTime startDateTime = startDate != null ? startDate.atStartOfDay() : LocalDateTime.now().minusMonths(6);
+            LocalDateTime startDateTime = startDate != null ? startDate.atStartOfDay() : LocalDateTime.now().minusMonths(defaultMonths);
             LocalDateTime endDateTime = endDate != null ? endDate.atTime(23, 59, 59) : LocalDateTime.now();
 
         // 1. Inbounds & Claims 조회 - DB 조건 쿼리 활용
@@ -230,7 +233,7 @@ public class LotRootCauseAnalysisService {
                 .filter(i -> !i.isDeleted())
                 .collect(Collectors.toList());
 
-        LocalDate claimStartDate = startDate != null ? startDate : LocalDate.now().minusMonths(6);
+        LocalDate claimStartDate = startDate != null ? startDate : LocalDate.now().minusMonths(defaultMonths);
         LocalDate claimEndDate = endDate != null ? endDate : LocalDate.now();
         List<Claim> claims = claimRepository.findByReceiptDateBetween(claimStartDate, claimEndDate).stream()
                 .filter(c -> !c.isDeleted())

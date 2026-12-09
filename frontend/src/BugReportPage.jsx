@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import * as api from './api';
 import { toast } from 'react-toastify';
+import useDateRangePreset, { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
 import useIsMobile from './hooks/useIsMobile';
 
 const BugReportPage = ({ user }) => {
@@ -10,6 +11,11 @@ const BugReportPage = ({ user }) => {
     const [selectedReport, setSelectedReport] = useState(null);
     const [quickFilterText, setQuickFilterText] = useState('');
     const [reportTypeFilter, setReportTypeFilter] = useState('ALL');
+    const [dateRange, setDateRange] = useState(() => getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS));
+    const { renderPresetButtons } = useDateRangePreset(
+        (start) => setDateRange(prev => ({ ...prev, startDate: start })),
+        (end) => setDateRange(prev => ({ ...prev, endDate: end }))
+    );
     const [lightboxUrl, setLightboxUrl] = useState('');
     const [selectedCount, setSelectedCount] = useState(0);
     const gridRef = React.useRef(null);
@@ -91,11 +97,15 @@ const BugReportPage = ({ user }) => {
 
     useEffect(() => {
         fetchReports(reportTypeFilter);
-    }, [reportTypeFilter]);
+    }, [reportTypeFilter, dateRange.startDate, dateRange.endDate]);
 
     const fetchReports = async (typeFilter = reportTypeFilter) => {
         try {
-            const data = await api.getBugReports(typeFilter);
+            const data = await api.getBugReports(typeFilter, {
+                startDate: dateRange.startDate,
+                endDate: dateRange.endDate,
+                all: !dateRange.startDate && !dateRange.endDate
+            });
             setRowData(data);
         } catch (error) {
             toast.error("버그 리포트를 불러오는데 실패했습니다.");
@@ -426,7 +436,10 @@ ${selectedReport.serverError || '없음'}
                         </button>
                         <button
                             className="outline"
-                            onClick={() => setQuickFilterText('')}
+                            onClick={() => {
+                                setQuickFilterText('');
+                                setDateRange(getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS));
+                            }}
                             style={{ padding: '10px 16px', fontSize: '14px' }}
                         >
                             ♻️ 초기화
@@ -438,6 +451,27 @@ ${selectedReport.serverError || '없음'}
             {/* 검색 필터 그리드 */}
             <div className="card" style={{ marginBottom: '20px', padding: '20px', background: 'white', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '20px', alignItems: 'flex-end' }}>
+                    <div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                            <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', margin: 0 }}>🗓️ 접수 기간</label>
+                            {renderPresetButtons()}
+                        </div>
+                        <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                            <input
+                                type="date"
+                                value={dateRange.startDate}
+                                onChange={(e) => setDateRange(prev => ({ ...prev, startDate: e.target.value }))}
+                                style={{ flex: 1, padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }}
+                            />
+                            <span style={{ color: '#94a3b8' }}>~</span>
+                            <input
+                                type="date"
+                                value={dateRange.endDate}
+                                onChange={(e) => setDateRange(prev => ({ ...prev, endDate: e.target.value }))}
+                                style={{ flex: 1, padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }}
+                            />
+                        </div>
+                    </div>
                     <div>
                         <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>🔍 리포트 검색</label>
                         <div style={{ position: 'relative' }}>

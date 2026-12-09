@@ -59,9 +59,14 @@ public class ApprovalController {
     @GetMapping
     public ResponseEntity<Page<ApprovalDocumentSummaryDto>> getInbox(
             @RequestParam(defaultValue = "PENDING") String tab,
+            @RequestParam(required = false) String startDate,
+            @RequestParam(required = false) String endDate,
             @PageableDefault(size = 20) Pageable pageable,
             Principal principal) {
-        return ResponseEntity.ok(approvalService.getInbox(tab, principal.getName(), pageable));
+        if ((startDate == null || startDate.isBlank()) && (endDate == null || endDate.isBlank())) {
+            return ResponseEntity.ok(approvalService.getInbox(tab, principal.getName(), pageable));
+        }
+        return ResponseEntity.ok(approvalService.getInbox(tab, principal.getName(), pageable, startDate, endDate));
     }
 
     /**

@@ -3,6 +3,7 @@ import { toast } from 'react-toastify';
 import { usePermissions } from '../usePermissions';
 import { splitSearchTokens, matchesAllTokens } from '../utils/searchUtils';
 import { finishLoadingAfterPaint } from './useDataLoading';
+import { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from './useDateRangePreset';
 import api, {
     getInboundData,
     updateInboundData,
@@ -48,16 +49,8 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
     const isManufacturer = user?.roles?.some(r => r.authority === 'ROLE_MANUFACTURER');
 
     const getInitialDates = () => {
-        const today = new Date();
-        const lastWeek = new Date();
-        lastWeek.setFullYear(today.getFullYear() - 1); // 1년으로 확장
-        const format = d => {
-            const y = d.getFullYear();
-            const m = String(d.getMonth() + 1).padStart(2, '0');
-            const day = String(d.getDate()).padStart(2, '0');
-            return `${y}-${m}-${day}`;
-        };
-        return { start: format(lastWeek), end: format(today) };
+        const range = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
+        return { start: range.startDate, end: range.endDate };
     };
 
     // 검색 필터 상태

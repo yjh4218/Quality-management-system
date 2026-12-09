@@ -8,6 +8,7 @@ import SummaryCardRow from './components/dashboard/SummaryCardRow';
 import ChartCard from './components/dashboard/ChartCard';
 import DashboardDataTable from './components/dashboard/DashboardDataTable';
 import StatusBadgeRenderer from './components/dashboard/StatusBadgeRenderer';
+import { AUDIT_RANGE_YEARS, getDefaultDateRangeYears } from './hooks/useDateRangePreset';
 
 const COLORS = ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899'];
 
@@ -18,11 +19,10 @@ const ManufacturerAuditDashboard = ({ user, onNavigate }) => {
     const [showSearchModal, setShowSearchModal] = useState(false);
     const [manufacturerCode, setManufacturerCode] = useState('');
     
-    // Filter State
-    const [startDate, setStartDate] = useState(() => {
-        const d = new Date(); d.setMonth(d.getMonth() - 6); return d.toISOString().split('T')[0];
-    });
-    const [endDate, setEndDate] = useState(() => new Date().toISOString().split('T')[0]);
+    // Filter State (기본 1년)
+    const initialRange = useMemo(() => getDefaultDateRangeYears(AUDIT_RANGE_YEARS), []);
+    const [startDate, setStartDate] = useState(initialRange.startDate);
+    const [endDate, setEndDate] = useState(initialRange.endDate);
     const [manufacturerName, setManufacturerName] = useState('');
     const [grade, setGrade] = useState('');
 
@@ -172,9 +172,9 @@ const ManufacturerAuditDashboard = ({ user, onNavigate }) => {
         setShowSearchModal(false);
     };
     const handleReset = () => {
-        const d = new Date(); d.setMonth(d.getMonth() - 6);
-        setStartDate(d.toISOString().split('T')[0]);
-        setEndDate(new Date().toISOString().split('T')[0]);
+        const range = getDefaultDateRangeYears(AUDIT_RANGE_YEARS);
+        setStartDate(range.startDate);
+        setEndDate(range.endDate);
         setManufacturerName('');
         setManufacturerCode('');
         setGrade('');

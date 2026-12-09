@@ -7,6 +7,7 @@ import ChartCard from './components/dashboard/ChartCard';
 import DashboardDataTable from './components/dashboard/DashboardDataTable';
 import MasterCommonSpecSplitView from './components/MasterCommonSpecSplitView';
 import { finishLoadingAfterPaint } from './hooks/useDataLoading';
+import { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
 
 const ProductDashboardPage = ({ user, onNavigate }) => {
     const [activeSubView, setActiveSubView] = useState('overview');
@@ -16,7 +17,10 @@ const ProductDashboardPage = ({ user, onNavigate }) => {
     const [manufacturers, setManufacturers] = useState([]);
     const [loading, setLoading] = useState(false);
 
-    // Filter States
+    // Filter States (기본 3개월)
+    const initialRange = useMemo(() => getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS), []);
+    const [startDate, setStartDate] = useState(initialRange.startDate);
+    const [endDate, setEndDate] = useState(initialRange.endDate);
     const [itemCode, setItemCode] = useState('');
     const [productName, setProductName] = useState('');
     const [selectedBrand, setSelectedBrand] = useState('');
@@ -110,7 +114,6 @@ const ProductDashboardPage = ({ user, onNavigate }) => {
             const res = await searchProducts(params);
             const list = res.data?.content || [];
             setProducts(list);
-            calculateStats(list);
         } catch (error) {
             console.error("Failed to load products dashboard", error);
         } finally {
@@ -122,8 +125,26 @@ const ProductDashboardPage = ({ user, onNavigate }) => {
         loadData();
     }, [loadData]);
 
+    const periodProducts = useMemo(() => {
+        if (!startDate && !endDate) return products;
+        return products.filter(p => {
+            if (!p.createdAt) return true;
+            const d = String(p.createdAt).substring(0, 10);
+            if (startDate && d < startDate) return false;
+            if (endDate && d > endDate) return false;
+            return true;
+        });
+    }, [products, startDate, endDate]);
+
+    useEffect(() => {
+        calculateStats(periodProducts);
+    }, [periodProducts]);
+
     const handleSearch = () => loadData();
     const handleReset = () => {
+        const range = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
+        setStartDate(range.startDate);
+        setEndDate(range.endDate);
         setItemCode('');
         setProductName('');
         setSelectedBrand('');
@@ -177,6 +198,8 @@ const ProductDashboardPage = ({ user, onNavigate }) => {
     ], []);
 
     const filterFields = [
+        { label: '조회 시작일', type: 'date', value: startDate, onChange: e => setStartDate(e.target.value), icon: '🗓️' },
+        { label: '조회 종료일', type: 'date', value: endDate, onChange: e => setEndDate(e.target.value), icon: '🗓️' },
         { label: '품목코드', type: 'text', value: itemCode, onChange: e => setItemCode(e.target.value), icon: '🏷️', placeholder: '코드 검색' },
         { label: '품목명', type: 'text', value: productName, onChange: e => setProductName(e.target.value), icon: '📦', placeholder: '품목명 검색' },
         { 
@@ -205,22 +228,20 @@ const ProductDashboardPage = ({ user, onNavigate }) => {
 
     // 미분류 브랜드 개수 및 필터 연동 함수
     const unclassifiedBrandCount = useMemo(() => {
-        return products.filter(p => !p.brand || !p.brand.name || p.brand.name === '기타').length;
-    }, [products]);
+        return periodProducts.filter(p => !p.brand || !p.brand.name || p.brand.name === '기타').length;
+    }, [periodProducts]);
 
     const unclassifiedChannelCount = useMemo(() => {
-        return products.filter(p => !p.channelNames || p.channelNames.length === 0 || p.channelNames.includes('미정')).length;
-    }, [products]);
+        return periodProducts.filter(p => !p.channelNames || p.channelNames.length === 0 || p.channelNames.includes('미정')).length;
+    }, [periodProducts]);
 
-    // 최근 7일 이내 등록 품목
+    // 조회 기간 내 최근 등록 품목
     const recentProducts = useMemo(() => {
-        const sevenDaysAgo = new Date();
-        sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-        return products.filter(p => {
-            if (!p.createdAt) return false;
-            return new Date(p.createdAt) >= sevenDaysAgo;
-        }).sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 5);
-    }, [products]);
+        return periodProducts
+            .filter(p => Boolean(p.createdAt))
+            .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+            .slice(0, 5);
+    }, [periodProducts]);
 
     const handleFilterClick = (type) => {
         const gridApi = document.querySelector('.ag-theme-quartz');
@@ -329,11 +350,11 @@ const ProductDashboardPage = ({ user, onNavigate }) => {
                 marginBottom: '20px'
             }}>
                 <h3 style={{ margin: '0 0 16px 0', fontSize: '15px', fontWeight: '700', color: '#1e293b' }}>
-                    🆕 최근 7일 내 등록된 품목 마스터 (최대 5건)
+                    🆕 조회 기간 내 신규 등록 품목 마스터 (최대 5건)
                 </h3>
                 {recentProducts.length === 0 ? (
                     <div style={{ color: '#94a3b8', fontSize: '13px', textAlign: 'center', padding: '20px' }}>
-                        최근 7일 내 등록된 신규 품목이 없습니다.
+                        선택한 기간(기본 3개월) 내 등록된 신규 품목이 없습니다.
                     </div>
                 ) : (
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
@@ -350,7 +371,7 @@ const ProductDashboardPage = ({ user, onNavigate }) => {
             {/* 품목 리스트 그리드 */}
             <DashboardDataTable
                 title="📋 품목 마스터 상세 내역"
-                rowData={products}
+                rowData={periodProducts}
                 columnDefs={columnDefs}
                 defaultPageSize={20}
             />

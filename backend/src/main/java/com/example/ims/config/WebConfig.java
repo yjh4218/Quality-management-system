@@ -55,6 +55,17 @@ public class WebConfig implements WebMvcConfigurer {
                 return true;
             }
         }).addPathPatterns("/api/**", "/login", "/logout");
+
+        // ROLE_ADMIN 인증 완료 후 /v3/api-docs/** 응답에 안전한 비공개 브라우저 캐시 헤더 적용
+        registry.addInterceptor(new org.springframework.web.servlet.HandlerInterceptor() {
+            @Override
+            public boolean preHandle(jakarta.servlet.http.HttpServletRequest request, jakarta.servlet.http.HttpServletResponse response, Object handler) {
+                if ("GET".equalsIgnoreCase(request.getMethod())) {
+                    response.setHeader("Cache-Control", "private, max-age=300");
+                }
+                return true;
+            }
+        }).addPathPatterns("/v3/api-docs/**");
     }
 
     @Override

@@ -3,11 +3,12 @@ import { AgGridReact } from 'ag-grid-react';
 import * as api from './api';
 import { toast } from 'react-toastify';
 import { usePermissions } from './usePermissions';
+import useDateRangePreset, { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
 
 const MailTemplatePage = ({ user }) => {
     const { isAdmin } = usePermissions(user);
     const [activeTab, setActiveTab] = useState('templates'); // 'templates' | 'categories'
-    
+
     // --- Templates State ---
     const [templates, setTemplates] = useState([]);
     const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false);
@@ -44,6 +45,11 @@ const MailTemplatePage = ({ user }) => {
     const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
     const [historySearchFilter, setHistorySearchFilter] = useState('');
     const [historyStatusFilter, setHistoryStatusFilter] = useState('ALL');
+    const [historyDateRange, setHistoryDateRange] = useState(() => getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS));
+    const { renderPresetButtons: renderHistoryDatePresets } = useDateRangePreset(
+        (start) => setHistoryDateRange(prev => ({ ...prev, startDate: start })),
+        (end) => setHistoryDateRange(prev => ({ ...prev, endDate: end }))
+    );
 
     const [loading, setLoading] = useState(false);
 
@@ -56,7 +62,11 @@ const MailTemplatePage = ({ user }) => {
         setLoading(true);
         try {
             const [histRes, statsRes] = await Promise.all([
-                api.getAllMailHistories(forceRefresh),
+                api.getAllMailHistories(forceRefresh, {
+                    startDate: historyDateRange.startDate,
+                    endDate: historyDateRange.endDate,
+                    all: !historyDateRange.startDate && !historyDateRange.endDate
+                }),
                 api.getManufacturerLeadTimeStats(forceRefresh)
             ]);
             setMailHistories(histRes.data || []);
@@ -108,9 +118,9 @@ const MailTemplatePage = ({ user }) => {
     // 필터링된 템플릿
     const filteredTemplates = useMemo(() => {
         return templates.filter(t => {
-            const matchName = !searchFields.templateName || 
+            const matchName = !searchFields.templateName ||
                 (t.templateName && t.templateName.toLowerCase().includes(searchFields.templateName.toLowerCase()));
-            const matchBody = !searchFields.body || 
+            const matchBody = !searchFields.body ||
                 (t.body && t.body.toLowerCase().includes(searchFields.body.toLowerCase()));
             return matchName && matchBody;
         });
@@ -200,7 +210,7 @@ const MailTemplatePage = ({ user }) => {
 
     const handleEditCategory = (category) => {
         setEditingCategory(category);
-        
+
         // Format variables from "code:desc, code:desc" to multiline format for textarea
         let formattedVars = '';
         if (category.availableVariables) {
@@ -233,7 +243,7 @@ const MailTemplatePage = ({ user }) => {
 
     const handleCategorySave = async (e) => {
         e.preventDefault();
-        
+
         // Convert multiline availableVariables to comma-separated format
         const cleanVars = categoryFormData.availableVariables
             .split('\n')
@@ -280,9 +290,9 @@ const MailTemplatePage = ({ user }) => {
 
     // Columns definition
     const templateColumns = [
-        { 
-            field: 'category', 
-            headerName: '카테고리', 
+        {
+            field: 'category',
+            headerName: '카테고리',
             width: 160,
             cellRenderer: p => (
                 <span style={{
@@ -300,9 +310,9 @@ const MailTemplatePage = ({ user }) => {
         { field: 'templateCode', headerName: '양식 코드', width: 180, cellStyle: { fontWeight: '600', color: '#475569' } },
         { field: 'templateName', headerName: '양식명', flex: 1, cellStyle: { color: '#0f172a', fontWeight: '500' } },
         { field: 'subject', headerName: '메일 제목', flex: 2 },
-        { 
-            field: 'maxHistoryCount', 
-            headerName: '이력 보관 수량', 
+        {
+            field: 'maxHistoryCount',
+            headerName: '이력 보관 수량',
             width: 130,
             cellRenderer: p => (
                 <span style={{ fontWeight: '600', color: '#0284c7' }}>
@@ -310,9 +320,9 @@ const MailTemplatePage = ({ user }) => {
                 </span>
             )
         },
-        { 
-            field: 'autoReminderEnabled', 
-            headerName: '자동 리마인드', 
+        {
+            field: 'autoReminderEnabled',
+            headerName: '자동 리마인드',
             width: 170,
             cellRenderer: p => (
                 <span style={{
@@ -327,10 +337,10 @@ const MailTemplatePage = ({ user }) => {
                 </span>
             )
         },
-        { 
-            field: 'active', 
-            headerName: '상태', 
-            width: 100, 
+        {
+            field: 'active',
+            headerName: '상태',
+            width: 100,
             cellRenderer: p => (
                 <span style={{ color: p.value ? '#10b981' : '#ef4444', fontWeight: 'bold' }}>
                     {p.value ? '● 활성' : '○ 비활성'}
@@ -343,16 +353,16 @@ const MailTemplatePage = ({ user }) => {
             pinned: 'right',
             cellRenderer: (params) => (
                 <div style={{ display: 'flex', gap: '8px', alignItems: 'center', height: '100%' }}>
-                    <button 
-                        onClick={() => handleEditTemplate(params.data)} 
-                        className="outline" 
+                    <button
+                        onClick={() => handleEditTemplate(params.data)}
+                        className="outline"
                         style={{ padding: '6px 12px', fontSize: '12px', borderColor: '#cbd5e1', color: '#475569', backgroundColor: '#fff' }}
                     >
                         수정
                     </button>
-                    <button 
-                        onClick={() => handleDeleteTemplate(params.data.id)} 
-                        className="outline" 
+                    <button
+                        onClick={() => handleDeleteTemplate(params.data.id)}
+                        className="outline"
                         style={{ padding: '6px 12px', fontSize: '12px', borderColor: '#fca5a5', color: '#dc2626', backgroundColor: '#fef2f2' }}
                     >
                         삭제
@@ -365,9 +375,9 @@ const MailTemplatePage = ({ user }) => {
     const categoryColumns = [
         { field: 'categoryCode', headerName: '카테고리 코드', width: 180, cellStyle: { fontWeight: 'bold', color: '#0f172a' } },
         { field: 'categoryName', headerName: '카테고리명', width: 180, cellStyle: { color: '#4338ca', fontWeight: 'bold' } },
-        { 
-            field: 'availableVariables', 
-            headerName: '지원하는 발송 치환변수 목록', 
+        {
+            field: 'availableVariables',
+            headerName: '지원하는 발송 치환변수 목록',
             flex: 2,
             cellRenderer: p => {
                 if (!p.value) return <span style={{ color: '#94a3b8', fontStyle: 'italic' }}>지원 변수 없음</span>;
@@ -391,16 +401,16 @@ const MailTemplatePage = ({ user }) => {
             pinned: 'right',
             cellRenderer: (params) => (
                 <div style={{ display: 'flex', gap: '8px', alignItems: 'center', height: '100%' }}>
-                    <button 
-                        onClick={() => handleEditCategory(params.data)} 
-                        className="outline" 
+                    <button
+                        onClick={() => handleEditCategory(params.data)}
+                        className="outline"
                         style={{ padding: '6px 12px', fontSize: '12px', borderColor: '#cbd5e1', color: '#475569', backgroundColor: '#fff' }}
                     >
                         수정
                     </button>
-                    <button 
-                        onClick={() => handleDeleteCategory(params.data.id)} 
-                        className="outline" 
+                    <button
+                        onClick={() => handleDeleteCategory(params.data.id)}
+                        className="outline"
                         style={{ padding: '6px 12px', fontSize: '12px', borderColor: '#fca5a5', color: '#dc2626', backgroundColor: '#fef2f2' }}
                     >
                         삭제
@@ -461,9 +471,9 @@ const MailTemplatePage = ({ user }) => {
         { field: 'manufacturer', headerName: '수신 제조사', width: 140, cellStyle: { fontWeight: 'bold', color: '#0284c7' } },
         { field: 'recipientEmail', headerName: '수신 이메일', width: 180 },
         { field: 'subject', headerName: '메일 제목', flex: 1.5 },
-        { 
-            field: 'sentAt', 
-            headerName: '발송일시', 
+        {
+            field: 'sentAt',
+            headerName: '발송일시',
             width: 150,
             cellRenderer: p => p.value ? p.value.replace('T', ' ').substring(0, 16) : '-'
         },
@@ -593,7 +603,7 @@ const MailTemplatePage = ({ user }) => {
         const pending = mailHistories.filter(h => h.status === 'PENDING').length;
         const overdue = mailHistories.filter(h => h.status === 'OVERDUE').length;
         const repliedWithLeadTime = mailHistories.filter(h => h.leadTimeHours != null);
-        const avgLeadTime = repliedWithLeadTime.length > 0 
+        const avgLeadTime = repliedWithLeadTime.length > 0
             ? (repliedWithLeadTime.reduce((acc, cur) => acc + cur.leadTimeHours, 0) / repliedWithLeadTime.length).toFixed(1)
             : '-';
         return { total, replied, pending, overdue, avgLeadTime };
@@ -601,7 +611,7 @@ const MailTemplatePage = ({ user }) => {
 
     return (
         <div style={{ padding: '20px', height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: '#f8fafc' }}>
-            
+
             {/* 3단계 표준 헤더 레이아웃 */}
             <div className="page-header-standard" style={{
                 marginBottom: '20px',
@@ -646,7 +656,7 @@ const MailTemplatePage = ({ user }) => {
 
                 {/* 탭 인터페이스 신설 */}
                 <div style={{ display: 'flex', borderBottom: '1px solid #e2e8f0', width: '100%', gap: '8px', marginTop: '10px' }}>
-                    <button 
+                    <button
                         onClick={() => setActiveTab('templates')}
                         style={{
                             padding: '12px 20px',
@@ -665,7 +675,7 @@ const MailTemplatePage = ({ user }) => {
                         📧 메일 발송 양식 마스터
                     </button>
                     {isAdmin && (
-                        <button 
+                        <button
                             onClick={() => setActiveTab('categories')}
                             style={{
                                 padding: '12px 20px',
@@ -684,7 +694,7 @@ const MailTemplatePage = ({ user }) => {
                             🗂️ 발송 카테고리 & 치환 변수 관리
                         </button>
                     )}
-                    <button 
+                    <button
                         onClick={() => {
                             setActiveTab('history');
                             loadMailHistories();
@@ -716,11 +726,11 @@ const MailTemplatePage = ({ user }) => {
                     borderTop: activeTab === 'templates' ? '1px solid #f1f5f9' : 'none'
                 }}>
                     <div style={{ color: '#64748b', fontSize: '13px' }}>
-                        {activeTab === 'templates' 
+                        {activeTab === 'templates'
                             ? '제조사로 전송될 메일 양식을 관리하고, 연동된 카테고리의 사용가능한 변수들을 동적으로 치환해 활용합니다.'
                             : activeTab === 'categories'
-                            ? '메일 발송 화면별로 새로운 카테고리를 추가하고, 해당 카테고리에서 동적 변환에 사용 가능한 지원변수(치환 토큰)를 직접 설정합니다.'
-                            : '제조사별 메일 발송 현황, 회신 소요시간(Lead Time), 미회신 지연 건수 및 리마인드 이력을 통합 분석합니다.'}
+                                ? '메일 발송 화면별로 새로운 카테고리를 추가하고, 해당 카테고리에서 동적 변환에 사용 가능한 지원변수(치환 토큰)를 직접 설정합니다.'
+                                : '제조사별 메일 발송 현황, 회신 소요시간(Lead Time), 미회신 지연 건수 및 리마인드 이력을 통합 분석합니다.'}
                     </div>
                     {activeTab === 'templates' && (
                         <div style={{ display: 'flex', gap: '8px' }}>
@@ -783,7 +793,7 @@ const MailTemplatePage = ({ user }) => {
                             </div>
                         </div>
                     </div>
-                    
+
                     {/* ag-Grid 테이블 */}
                     <div className="ag-theme-alpine" style={{ flex: 1, width: '100%', minHeight: 0, borderRadius: '12px', overflow: 'hidden', border: '1px solid #cbd5e1' }}>
                         <AgGridReact theme="legacy"
@@ -921,7 +931,32 @@ const MailTemplatePage = ({ user }) => {
                     )}
 
                     {/* 3. 이력 목록 필터 및 ag-Grid */}
-                    <div style={{ backgroundColor: '#fff', padding: '14px 20px', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px' }}>
+                    <div style={{ backgroundColor: '#fff', padding: '14px 20px', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                        <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                            <span style={{ fontSize: '13px', fontWeight: 'bold', color: '#475569' }}>발송 기간:</span>
+                            <input
+                                type="date"
+                                value={historyDateRange.startDate}
+                                onChange={(e) => setHistoryDateRange(prev => ({ ...prev, startDate: e.target.value }))}
+                                style={{ padding: '5px 8px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '12.5px' }}
+                            />
+                            <span style={{ color: '#94a3b8' }}>~</span>
+                            <input
+                                type="date"
+                                value={historyDateRange.endDate}
+                                onChange={(e) => setHistoryDateRange(prev => ({ ...prev, endDate: e.target.value }))}
+                                style={{ padding: '5px 8px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '12.5px' }}
+                            />
+                            {renderHistoryDatePresets()}
+                            <button
+                                type="button"
+                                onClick={() => loadMailHistories(true)}
+                                style={{ padding: '5px 12px', fontSize: '12px', borderRadius: '6px', border: 'none', backgroundColor: '#0d9488', color: '#fff', fontWeight: 700, cursor: 'pointer' }}
+                            >
+                                🔍 조회
+                            </button>
+                        </div>
+
                         <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                             <span style={{ fontSize: '13px', fontWeight: 'bold', color: '#475569' }}>상태 필터:</span>
                             {['ALL', 'PENDING', 'REPLIED', 'OVERDUE'].map(st => (
@@ -1008,7 +1043,7 @@ const MailTemplatePage = ({ user }) => {
                             </div>
                             <div>
                                 <label style={{ display: 'block', fontWeight: 'bold', fontSize: '13px', color: '#334155', marginBottom: '6px' }}>메일 본문</label>
-                                <div 
+                                <div
                                     style={{ padding: '16px', backgroundColor: '#fff', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '13px', minHeight: '180px', maxHeight: '350px', overflowY: 'auto' }}
                                     dangerouslySetInnerHTML={{ __html: selectedHistory.body || '<p style="color:#94a3b8">내용 없음</p>' }}
                                 />
@@ -1050,12 +1085,12 @@ const MailTemplatePage = ({ user }) => {
                                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
                                     <div>
                                         <label style={{ display: 'block', fontWeight: '700', marginBottom: '8px', fontSize: '13px', color: '#334155' }}>양식 코드 (영문/숫자/_)</label>
-                                        <input 
-                                            type="text" 
-                                            value={templateFormData.templateCode} 
-                                            onChange={(e) => setTemplateFormData({ ...templateFormData, templateCode: e.target.value })} 
-                                            required 
-                                            disabled={!!editingTemplate} 
+                                        <input
+                                            type="text"
+                                            value={templateFormData.templateCode}
+                                            onChange={(e) => setTemplateFormData({ ...templateFormData, templateCode: e.target.value })}
+                                            required
+                                            disabled={!!editingTemplate}
                                             placeholder="예: CLAIM_DEFAULT"
                                             style={{ width: '100%', padding: '10px', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '14px', backgroundColor: editingTemplate ? '#f1f5f9' : '#fff' }}
                                         />
@@ -1063,12 +1098,12 @@ const MailTemplatePage = ({ user }) => {
                                     </div>
                                     <div>
                                         <label style={{ display: 'block', fontWeight: '700', marginBottom: '8px', fontSize: '13px', color: '#334155' }}>양식명</label>
-                                        <input 
-                                            type="text" 
-                                            value={templateFormData.templateName} 
-                                            onChange={(e) => setTemplateFormData({ ...templateFormData, templateName: e.target.value })} 
-                                            required 
-                                            placeholder="예: 기본 제조사 클레임 통보 양식" 
+                                        <input
+                                            type="text"
+                                            value={templateFormData.templateName}
+                                            onChange={(e) => setTemplateFormData({ ...templateFormData, templateName: e.target.value })}
+                                            required
+                                            placeholder="예: 기본 제조사 클레임 통보 양식"
                                             style={{ width: '100%', padding: '10px', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '14px' }}
                                         />
                                     </div>
@@ -1077,8 +1112,8 @@ const MailTemplatePage = ({ user }) => {
                                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
                                     <div>
                                         <label style={{ display: 'block', fontWeight: '700', marginBottom: '8px', fontSize: '13px', color: '#334155' }}>발송 카테고리</label>
-                                        <select 
-                                            value={templateFormData.category} 
+                                        <select
+                                            value={templateFormData.category}
                                             onChange={(e) => setTemplateFormData({ ...templateFormData, category: e.target.value })}
                                             style={{ width: '100%', padding: '10px', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '14px', backgroundColor: '#fff' }}
                                         >
@@ -1089,11 +1124,11 @@ const MailTemplatePage = ({ user }) => {
                                     </div>
                                     <div>
                                         <label style={{ display: 'block', fontWeight: '700', marginBottom: '8px', fontSize: '13px', color: '#334155' }}>메일 제목</label>
-                                        <input 
-                                            type="text" 
-                                            value={templateFormData.subject} 
-                                            onChange={(e) => setTemplateFormData({ ...templateFormData, subject: e.target.value })} 
-                                            required 
+                                        <input
+                                            type="text"
+                                            value={templateFormData.subject}
+                                            onChange={(e) => setTemplateFormData({ ...templateFormData, subject: e.target.value })}
+                                            required
                                             placeholder="이메일 발송 제목 입력"
                                             style={{ width: '100%', padding: '10px', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '14px' }}
                                         />
@@ -1102,15 +1137,15 @@ const MailTemplatePage = ({ user }) => {
 
                                 <div>
                                     <label style={{ display: 'block', fontWeight: '700', marginBottom: '8px', fontSize: '13px', color: '#334155' }}>메일 본문 (HTML 지원)</label>
-                                    <textarea 
-                                        value={templateFormData.body} 
-                                        onChange={(e) => setTemplateFormData({ ...templateFormData, body: e.target.value })} 
-                                        required 
-                                        rows="12" 
+                                    <textarea
+                                        value={templateFormData.body}
+                                        onChange={(e) => setTemplateFormData({ ...templateFormData, body: e.target.value })}
+                                        required
+                                        rows="12"
                                         style={{ width: '100%', padding: '12px', fontFamily: 'monospace', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '8px', lineHeight: '1.6', resize: 'vertical' }}
                                         placeholder="본문 내용을 입력하세요. HTML 태그가 지원됩니다."
                                     />
-                                    
+
                                     {/* 템플릿 치환 변수 목록 동적 가이드 신설 */}
                                     <div style={{ marginTop: '15px', padding: '15px', backgroundColor: '#f8fafc', border: '1px dashed #cbd5e1', borderRadius: '10px', fontSize: '13px' }}>
                                         <strong style={{ color: '#4f46e5', display: 'block', marginBottom: '8px' }}>💡 선택한 카테고리 지원 변수 목록 (더블 클릭 또는 복사하여 본문에 붙여넣어 사용)</strong>
@@ -1118,7 +1153,7 @@ const MailTemplatePage = ({ user }) => {
                                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px 15px', color: '#475569' }}>
                                                 {activeCategoryVariables.map((v, idx) => (
                                                     <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                                        <code 
+                                                        <code
                                                             style={{ backgroundColor: '#e2e8f0', padding: '2px 6px', borderRadius: '4px', fontWeight: '600', color: '#4f46e5', cursor: 'pointer' }}
                                                             title="클릭하여 복사"
                                                             onClick={() => {
@@ -1154,11 +1189,11 @@ const MailTemplatePage = ({ user }) => {
                                             <label style={{ display: 'block', fontWeight: '700', marginBottom: '6px', fontSize: '12px', color: '#334155' }}>
                                                 최대 이력 보관 수량 (건당)
                                             </label>
-                                            <input 
-                                                type="number" 
-                                                min="1" 
-                                                max="100" 
-                                                value={templateFormData.maxHistoryCount || 20} 
+                                            <input
+                                                type="number"
+                                                min="1"
+                                                max="100"
+                                                value={templateFormData.maxHistoryCount || 20}
                                                 onChange={(e) => setTemplateFormData({ ...templateFormData, maxHistoryCount: parseInt(e.target.value) || 20 })}
                                                 style={{ width: '100%', padding: '8px 10px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '13px', backgroundColor: '#fff' }}
                                             />
@@ -1172,9 +1207,9 @@ const MailTemplatePage = ({ user }) => {
                                                 자동 리마인드 발송 활성화
                                             </label>
                                             <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', marginTop: '10px', fontSize: '13px', fontWeight: '600', color: templateFormData.autoReminderEnabled ? '#15803d' : '#64748b' }}>
-                                                <input 
-                                                    type="checkbox" 
-                                                    checked={templateFormData.autoReminderEnabled || false} 
+                                                <input
+                                                    type="checkbox"
+                                                    checked={templateFormData.autoReminderEnabled || false}
                                                     onChange={(e) => setTemplateFormData({ ...templateFormData, autoReminderEnabled: e.target.checked })}
                                                     style={{ width: '18px', height: '18px', accentColor: '#16a34a' }}
                                                 />
@@ -1190,11 +1225,11 @@ const MailTemplatePage = ({ user }) => {
                                                     미회신 리마인드 주기
                                                 </label>
                                                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                                    <input 
-                                                        type="number" 
-                                                        min="1" 
-                                                        max="30" 
-                                                        value={templateFormData.reminderIntervalDays || 3} 
+                                                    <input
+                                                        type="number"
+                                                        min="1"
+                                                        max="30"
+                                                        value={templateFormData.reminderIntervalDays || 3}
                                                         onChange={(e) => setTemplateFormData({ ...templateFormData, reminderIntervalDays: parseInt(e.target.value) || 3 })}
                                                         style={{ width: '65px', padding: '6px 8px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '13px', backgroundColor: '#fff' }}
                                                     />
@@ -1207,11 +1242,11 @@ const MailTemplatePage = ({ user }) => {
                                                     최대 리마인드 횟수
                                                 </label>
                                                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                                    <input 
-                                                        type="number" 
-                                                        min="1" 
-                                                        max="5" 
-                                                        value={templateFormData.maxReminderCount || 2} 
+                                                    <input
+                                                        type="number"
+                                                        min="1"
+                                                        max="5"
+                                                        value={templateFormData.maxReminderCount || 2}
                                                         onChange={(e) => setTemplateFormData({ ...templateFormData, maxReminderCount: parseInt(e.target.value) || 2 })}
                                                         style={{ width: '65px', padding: '6px 8px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '13px', backgroundColor: '#fff' }}
                                                     />
@@ -1223,8 +1258,8 @@ const MailTemplatePage = ({ user }) => {
                                                 <label style={{ display: 'block', fontWeight: '600', fontSize: '12px', color: '#334155', marginBottom: '4px' }}>
                                                     리마인드 전용 양식
                                                 </label>
-                                                <select 
-                                                    value={templateFormData.reminderTemplateCode || ''} 
+                                                <select
+                                                    value={templateFormData.reminderTemplateCode || ''}
                                                     onChange={(e) => setTemplateFormData({ ...templateFormData, reminderTemplateCode: e.target.value })}
                                                     style={{ width: '100%', padding: '6px 8px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '12px', backgroundColor: '#fff' }}
                                                 >
@@ -1240,9 +1275,9 @@ const MailTemplatePage = ({ user }) => {
 
                                 <div style={{ display: 'flex', alignItems: 'center', marginTop: '10px' }}>
                                     <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontWeight: '600', color: '#334155', fontSize: '13px' }}>
-                                        <input 
-                                            type="checkbox" 
-                                            checked={templateFormData.active} 
+                                        <input
+                                            type="checkbox"
+                                            checked={templateFormData.active}
                                             onChange={(e) => setTemplateFormData({ ...templateFormData, active: e.target.checked })}
                                             style={{ width: '17px', height: '17px', accentColor: '#4f46e5' }}
                                         />
@@ -1283,25 +1318,25 @@ const MailTemplatePage = ({ user }) => {
                             <div style={{ padding: '30px', overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: '20px' }}>
                                 <div>
                                     <label style={{ display: 'block', fontWeight: '700', marginBottom: '8px', fontSize: '13px', color: '#334155' }}>카테고리 코드 (영문대문자/_)</label>
-                                    <input 
-                                        type="text" 
-                                        value={categoryFormData.categoryCode} 
-                                        onChange={(e) => setCategoryFormData({ ...categoryFormData, categoryCode: e.target.value.toUpperCase() })} 
-                                        required 
-                                        disabled={!!editingCategory} 
+                                    <input
+                                        type="text"
+                                        value={categoryFormData.categoryCode}
+                                        onChange={(e) => setCategoryFormData({ ...categoryFormData, categoryCode: e.target.value.toUpperCase() })}
+                                        required
+                                        disabled={!!editingCategory}
                                         placeholder="예: CLAIM, PRODUCTION_AUDIT"
                                         style={{ width: '100%', padding: '10px', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '14px', backgroundColor: editingCategory ? '#f1f5f9' : '#fff' }}
                                     />
                                     {!editingCategory && <small style={{ color: '#64748b', fontSize: '11px', marginTop: '4px', display: 'block' }}>* 카테고리 코드는 한 번 등록하면 수정 불가</small>}
                                 </div>
-                                
+
                                 <div>
                                     <label style={{ display: 'block', fontWeight: '700', marginBottom: '8px', fontSize: '13px', color: '#334155' }}>카테고리 이름</label>
-                                    <input 
-                                        type="text" 
-                                        value={categoryFormData.categoryName} 
-                                        onChange={(e) => setCategoryFormData({ ...categoryFormData, categoryName: e.target.value })} 
-                                        required 
+                                    <input
+                                        type="text"
+                                        value={categoryFormData.categoryName}
+                                        onChange={(e) => setCategoryFormData({ ...categoryFormData, categoryName: e.target.value })}
+                                        required
                                         placeholder="예: 클레임 관리, 생산감리"
                                         style={{ width: '100%', padding: '10px', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '14px' }}
                                     />
@@ -1311,10 +1346,10 @@ const MailTemplatePage = ({ user }) => {
                                     <label style={{ display: 'block', fontWeight: '700', marginBottom: '8px', fontSize: '13px', color: '#334155' }}>
                                         지원 변수 설정 (변수명:한글설명, 한 줄에 하나씩)
                                     </label>
-                                    <textarea 
-                                        value={categoryFormData.availableVariables} 
-                                        onChange={(e) => setCategoryFormData({ ...categoryFormData, availableVariables: e.target.value })} 
-                                        rows="8" 
+                                    <textarea
+                                        value={categoryFormData.availableVariables}
+                                        onChange={(e) => setCategoryFormData({ ...categoryFormData, availableVariables: e.target.value })}
+                                        rows="8"
                                         style={{ width: '100%', padding: '12px', fontFamily: 'monospace', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '8px', lineHeight: '1.6', resize: 'vertical' }}
                                         placeholder={"예시:\nclaimNumber:클레임 문서번호\nproductName:제품명\nitemCode:품목코드"}
                                     />

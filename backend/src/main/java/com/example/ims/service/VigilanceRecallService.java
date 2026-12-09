@@ -184,6 +184,23 @@ public class VigilanceRecallService {
                 .collect(Collectors.toList());
     }
 
+    public List<VigilanceReportResponse> getAllVigilanceReports(String startDate, String endDate) {
+        if ((startDate == null || startDate.isBlank()) && (endDate == null || endDate.isBlank())) {
+            return getAllVigilanceReports();
+        }
+        LocalDate start = parseDateOrFallback(startDate, LocalDate.of(1900, 1, 1));
+        LocalDate end = parseDateOrFallback(endDate, LocalDate.of(2999, 12, 31));
+        return vigilanceRepository.findAllByIsDeletedFalseOrderByCreatedAtDesc().stream()
+                .filter(v -> {
+                    LocalDate refDate = v.getAwarenessDate() != null ? v.getAwarenessDate()
+                            : (v.getCreatedAt() != null ? v.getCreatedAt().toLocalDate() : null);
+                    if (refDate == null) return true;
+                    return !refDate.isBefore(start) && !refDate.isAfter(end);
+                })
+                .map(VigilanceReportResponse::fromEntity)
+                .collect(Collectors.toList());
+    }
+
     // =========================================================================
     // 2. 제품 회수 (Product Recall) & 수량 대사 (Reconciliation) 비즈니스 로직
     // =========================================================================
@@ -378,6 +395,32 @@ public class VigilanceRecallService {
         return recallRepository.findAllByIsDeletedFalseOrderByCreatedAtDesc().stream()
                 .map(ProductRecallResponse::fromEntity)
                 .collect(Collectors.toList());
+    }
+
+    public List<ProductRecallResponse> getAllRecalls(String startDate, String endDate) {
+        if ((startDate == null || startDate.isBlank()) && (endDate == null || endDate.isBlank())) {
+            return getAllRecalls();
+        }
+        LocalDate start = parseDateOrFallback(startDate, LocalDate.of(1900, 1, 1));
+        LocalDate end = parseDateOrFallback(endDate, LocalDate.of(2999, 12, 31));
+        return recallRepository.findAllByIsDeletedFalseOrderByCreatedAtDesc().stream()
+                .filter(r -> {
+                    LocalDate refDate = r.getInitiationDate() != null ? r.getInitiationDate()
+                            : (r.getCreatedAt() != null ? r.getCreatedAt().toLocalDate() : null);
+                    if (refDate == null) return true;
+                    return !refDate.isBefore(start) && !refDate.isAfter(end);
+                })
+                .map(ProductRecallResponse::fromEntity)
+                .collect(Collectors.toList());
+    }
+
+    private LocalDate parseDateOrFallback(String raw, LocalDate fallback) {
+        if (raw == null || raw.isBlank()) return fallback;
+        try {
+            return LocalDate.parse(raw.trim());
+        } catch (Exception e) {
+            return fallback;
+        }
     }
 
     // =========================================================================

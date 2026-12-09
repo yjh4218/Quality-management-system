@@ -86,6 +86,33 @@ public class NonConformanceService {
                 .map(NonConformanceReportResponse::from);
     }
 
+    public Page<NonConformanceReportResponse> searchNcrs(
+            String keyword,
+            NcrOccurrenceStage stage,
+            NcrSeverity severity,
+            NcrStatus status,
+            QuarantineStatus quarantineStatus,
+            String startDate,
+            String endDate,
+            Pageable pageable
+    ) {
+        if ((startDate == null || startDate.isBlank()) && (endDate == null || endDate.isBlank())) {
+            return searchNcrs(keyword, stage, severity, status, quarantineStatus, pageable);
+        }
+        LocalDate start = LocalDate.of(1900, 1, 1);
+        LocalDate end = LocalDate.of(2999, 12, 31);
+        try {
+            if (startDate != null && !startDate.isBlank()) start = LocalDate.parse(startDate.trim());
+            if (endDate != null && !endDate.isBlank()) end = LocalDate.parse(endDate.trim());
+        } catch (Exception ignored) {
+        }
+        return ncrRepository.searchNcrsInRange(
+                keyword, stage, severity, status, quarantineStatus,
+                start, end, start.atStartOfDay(), end.atTime(23, 59, 59, 999999999),
+                pageable
+        ).map(NonConformanceReportResponse::from);
+    }
+
     /**
      * 단건 조회 (ID)
      */

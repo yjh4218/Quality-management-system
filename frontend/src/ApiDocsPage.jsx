@@ -1,8 +1,12 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { toast } from 'react-toastify';
 import api, { getBaseURL } from './api';
 import CommonLoadingView from './components/common/CommonLoadingView';
 import useDataLoading from './hooks/useDataLoading';
+
+const INITIAL_GROUP_NAME = '01-인증·관리자';
+const ENDPOINT_RENDER_THRESHOLD = 60;
+const ENDPOINT_PAGE_SIZE = 50;
 
 const FALLBACK_GROUPS = [
     {
@@ -51,6 +55,195 @@ const METHOD_COLORS = {
     DELETE: { bg: '#fee2e2', color: '#b91c1c', border: '#fecaca' }
 };
 
+function resolveSchemaPreview(schema, schemas, depth = 0, seen = new Set()) {
+    if (!schema || typeof schema !== 'object') return null;
+    if (schema.$ref) {
+        const refName = String(schema.$ref).replace('#/components/schemas/', '');
+        if (seen.has(refName) || depth >= 2) {
+            return refName;
+        }
+        const target = schemas?.[refName];
+        if (!target) return refName;
+        const nextSeen = new Set(seen);
+        nextSeen.add(refName);
+        return resolveSchemaPreview(target, schemas, depth + 1, nextSeen);
+    }
+    if (schema.type === 'array' && schema.items) {
+        return [resolveSchemaPreview(schema.items, schemas, depth + 1, seen)];
+    }
+    if (schema.properties && typeof schema.properties === 'object') {
+        const summary = {};
+        Object.entries(schema.properties).slice(0, 12).forEach(([propName, propSchema]) => {
+            summary[propName] = resolveSchemaPreview(propSchema, schemas, depth + 1, seen);
+        });
+        return summary;
+    }
+    return schema.format ? `${schema.type || 'string'}(${schema.format})` : (schema.type || 'object');
+}
+
+const EndpointRow = React.memo(function EndpointRow({ op, isExpanded, onToggle, schemas }) {
+    const badgeStyle = METHOD_COLORS[op.method] || METHOD_COLORS.GET;
+
+    const expandedDetail = useMemo(() => {
+        if (!isExpanded) return null;
+
+        let requestBodyText = '';
+        if (op.requestBody?.content) {
+            const jsonContent = op.requestBody.content['application/json']
+                || Object.values(op.requestBody.content)[0];
+            if (jsonContent?.schema) {
+                try {
+                    const resolved = resolveSchemaPreview(jsonContent.schema, schemas);
+                    requestBodyText = resolved ? JSON.stringify(resolved, null, 2) : '';
+                } catch {
+                    requestBodyText = '';
+                }
+            }
+        }
+
+        const responseEntries = Object.entries(op.responses || {}).map(([code, resObj]) => {
+            const jsonMedia = resObj?.content?.['application/json'] || resObj?.content?.['*/*'];
+            let schemaPreview = '';
+            if (jsonMedia?.schema) {
+                try {
+                    const resolved = resolveSchemaPreview(jsonMedia.schema, schemas);
+                    schemaPreview = typeof resolved === 'string' ? resolved : JSON.stringify(resolved);
+                } catch {
+                    schemaPreview = '';
+                }
+            }
+            return {
+                code,
+                description: resObj?.description || '',
+                schemaPreview
+            };
+        });
+
+        return { requestBodyText, responseEntries };
+    }, [isExpanded, op, schemas]);
+
+    return (
+        <div
+            data-testid="api-endpoint-row"
+            data-expanded={isExpanded ? 'true' : 'false'}
+            style={{
+                border: isExpanded ? '1px solid #93c5fd' : '1px solid #e2e8f0',
+                borderRadius: '8px',
+                backgroundColor: '#ffffff',
+                overflow: 'hidden'
+            }}
+        >
+            <div
+                onClick={() => onToggle(op.key)}
+                style={{
+                    padding: '8px 12px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    cursor: 'pointer',
+                    backgroundColor: isExpanded ? '#f8fafc' : '#ffffff',
+                    flexWrap: 'wrap'
+                }}
+            >
+                <span
+                    style={{
+                        minWidth: '58px',
+                        textAlign: 'center',
+                        padding: '2px 6px',
+                        borderRadius: '5px',
+                        fontSize: '11px',
+                        fontWeight: 800,
+                        backgroundColor: badgeStyle.bg,
+                        color: badgeStyle.color,
+                        border: `1px solid ${badgeStyle.border}`
+                    }}
+                >
+                    {op.method}
+                </span>
+                <code style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a', wordBreak: 'break-all' }}>
+                    {op.path}
+                </code>
+                <span style={{ fontSize: '12px', color: '#475569', flex: 1, minWidth: '180px' }}>
+                    {op.summary}
+                </span>
+                <span
+                    style={{
+                        fontSize: '11px',
+                        color: '#64748b',
+                        backgroundColor: '#f1f5f9',
+                        padding: '2px 8px',
+                        borderRadius: '999px',
+                        whiteSpace: 'nowrap'
+                    }}
+                >
+                    {op.tags.join(', ')}
+                </span>
+            </div>
+
+            {isExpanded && expandedDetail && (
+                <div
+                    data-testid="api-endpoint-detail"
+                    style={{
+                        padding: '10px 14px',
+                        borderTop: '1px solid #e2e8f0',
+                        backgroundColor: '#f8fafc',
+                        fontSize: '12px',
+                        color: '#334155',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '6px'
+                    }}
+                >
+                    {op.description && (
+                        <div><strong>설명:</strong> {op.description}</div>
+                    )}
+                    <div>
+                        <strong>Operation ID:</strong> <code>{op.operationId || '-'}</code>
+                    </div>
+                    {op.parameters.length > 0 && (
+                        <div>
+                            <strong>파라미터 ({op.parameters.length}):</strong>{' '}
+                            {op.parameters.map((p) => `${p.name} (${p.in}${p.required ? ', 필수' : ''})`).join(', ')}
+                        </div>
+                    )}
+                    {op.requestBody && (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                            <div>
+                                <strong>Request Body:</strong>{' '}
+                                <code>{Object.keys(op.requestBody.content || {}).join(', ') || 'defined'}</code>
+                            </div>
+                            {expandedDetail.requestBodyText && (
+                                <pre
+                                    style={{
+                                        margin: 0,
+                                        padding: '8px 10px',
+                                        borderRadius: '6px',
+                                        backgroundColor: '#0f172a',
+                                        color: '#e2e8f0',
+                                        fontSize: '11px',
+                                        maxHeight: '180px',
+                                        overflow: 'auto'
+                                    }}
+                                >
+                                    {expandedDetail.requestBodyText}
+                                </pre>
+                            )}
+                        </div>
+                    )}
+                    <div>
+                        <strong>응답 코드:</strong>{' '}
+                        {expandedDetail.responseEntries.length > 0
+                            ? expandedDetail.responseEntries
+                                .map((r) => `${r.code}${r.description ? `(${r.description})` : ''}`)
+                                .join(', ')
+                            : '200'}
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+});
+
 const ApiDocsPage = ({ user }) => {
     const isAdmin = Boolean(
         user?.roles?.some((r) => String(r?.authority || r || '').includes('ROLE_ADMIN'))
@@ -70,9 +263,10 @@ const ApiDocsPage = ({ user }) => {
     }, [baseUrl]);
 
     const { loading: isSpecLoading, startLoading, finishLoading } = useDataLoading(false);
+    const specCacheRef = useRef(new Map());
 
     const [groups, setGroups] = useState(FALLBACK_GROUPS);
-    const [selectedGroupName, setSelectedGroupName] = useState('00-전체-API');
+    const [selectedGroupName, setSelectedGroupName] = useState(INITIAL_GROUP_NAME);
     const [swaggerConfigOk, setSwaggerConfigOk] = useState(null);
     const [configError, setConfigError] = useState('');
     const [specData, setSpecData] = useState(null);
@@ -82,6 +276,7 @@ const ApiDocsPage = ({ user }) => {
     const [methodFilter, setMethodFilter] = useState('ALL');
     const [tagFilter, setTagFilter] = useState('ALL');
     const [expandedKey, setExpandedKey] = useState(null);
+    const [renderLimit, setRenderLimit] = useState(ENDPOINT_PAGE_SIZE);
 
     const buildAbsoluteUrl = useCallback((relativePath) => {
         const normalized = relativePath.startsWith('/') ? relativePath : `/${relativePath}`;
@@ -138,16 +333,27 @@ const ApiDocsPage = ({ user }) => {
         }
     }, [isAdmin]);
 
-    const loadGroupSpec = useCallback(async (groupName) => {
+    const loadGroupSpec = useCallback(async (groupName, forceRefresh = false) => {
         if (!isAdmin || !groupName) return;
-        startLoading();
         setSpecError('');
         setExpandedKey(null);
         setTagFilter('ALL');
+        setRenderLimit(ENDPOINT_PAGE_SIZE);
+
+        if (!forceRefresh && specCacheRef.current.has(groupName)) {
+            setSpecData(specCacheRef.current.get(groupName));
+            return;
+        }
+
+        startLoading();
         try {
             const encodedGroup = encodeURIComponent(groupName);
             const res = await api.get(`/v3/api-docs/${encodedGroup}`, { skipLoading: true });
-            setSpecData(res?.data || null);
+            const loaded = res?.data || null;
+            if (loaded) {
+                specCacheRef.current.set(groupName, loaded);
+            }
+            setSpecData(loaded);
         } catch (err) {
             setSpecData(null);
             const status = err?.response?.status;
@@ -162,14 +368,21 @@ const ApiDocsPage = ({ user }) => {
     }, [isAdmin, startLoading, finishLoading]);
 
     useEffect(() => {
-        if (!isAdmin) return;
+        if (!isAdmin) {
+            specCacheRef.current.clear();
+            return;
+        }
         loadSwaggerConfig();
     }, [isAdmin, loadSwaggerConfig]);
 
     useEffect(() => {
         if (!isAdmin) return;
-        loadGroupSpec(selectedGroupName);
+        loadGroupSpec(selectedGroupName, false);
     }, [isAdmin, selectedGroupName, loadGroupSpec]);
+
+    const handleToggleExpand = useCallback((key) => {
+        setExpandedKey((prev) => (prev === key ? null : key));
+    }, []);
 
     const handleDownloadJson = useCallback(() => {
         if (!specData) {
@@ -239,13 +452,24 @@ const ApiDocsPage = ({ user }) => {
     }, [parsedOperations, methodFilter, tagFilter, searchText]);
 
     const rawJsonString = useMemo(() => {
-        if (!specData) return '';
+        if (viewMode !== 'raw' || !specData) return '';
         try {
             return JSON.stringify(specData, null, 2);
         } catch {
             return '';
         }
-    }, [specData]);
+    }, [viewMode, specData]);
+
+    const schemas = useMemo(() => specData?.components?.schemas || {}, [specData]);
+
+    useEffect(() => {
+        setRenderLimit(ENDPOINT_PAGE_SIZE);
+    }, [selectedGroupName, searchText, methodFilter, tagFilter]);
+
+    const shouldPaginate = filteredOperations.length > ENDPOINT_RENDER_THRESHOLD;
+    const visibleOperations = useMemo(() => (
+        shouldPaginate ? filteredOperations.slice(0, renderLimit) : filteredOperations
+    ), [shouldPaginate, filteredOperations, renderLimit]);
 
     if (!isAdmin) {
         return (
@@ -383,8 +607,9 @@ const ApiDocsPage = ({ user }) => {
                     <button
                         type="button"
                         onClick={() => {
+                            specCacheRef.current.clear();
                             loadSwaggerConfig();
-                            loadGroupSpec(selectedGroupName);
+                            loadGroupSpec(selectedGroupName, true);
                         }}
                         style={{
                             padding: '7px 12px',
@@ -617,6 +842,7 @@ const ApiDocsPage = ({ user }) => {
                     style={{
                         flex: 1,
                         minWidth: '420px',
+                        minHeight: '420px',
                         backgroundColor: '#ffffff',
                         borderRadius: '12px',
                         border: '1px solid #e2e8f0',
@@ -723,7 +949,7 @@ const ApiDocsPage = ({ user }) => {
                             <div style={{ fontWeight: 700, marginBottom: '6px' }}>{specError}</div>
                             <button
                                 type="button"
-                                onClick={() => loadGroupSpec(selectedGroupName)}
+                                onClick={() => loadGroupSpec(selectedGroupName, true)}
                                 style={{
                                     marginTop: '8px',
                                     padding: '6px 14px',
@@ -849,7 +1075,9 @@ const ApiDocsPage = ({ user }) => {
                             {/* 엔드포인트 목록 */}
                             <div style={{ flex: 1, overflowY: 'auto', padding: '8px 14px' }}>
                                 <div style={{ fontSize: '12px', color: '#64748b', marginBottom: '8px' }}>
-                                    표시 중: <strong>{filteredOperations.length}</strong> / {parsedOperations.length}개 엔드포인트 (행을 클릭하면 파라미터·응답 상세 확인)
+                                    표시 중: <strong>{visibleOperations.length}</strong> / {filteredOperations.length}개
+                                    {filteredOperations.length !== parsedOperations.length && ` (전체 ${parsedOperations.length}개)`}
+                                    {' '}엔드포인트 (행을 클릭하면 파라미터·응답 상세 확인)
                                 </div>
 
                                 {filteredOperations.length === 0 ? (
@@ -858,106 +1086,52 @@ const ApiDocsPage = ({ user }) => {
                                     </div>
                                 ) : (
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                                        {filteredOperations.map((op) => {
-                                            const badgeStyle = METHOD_COLORS[op.method] || METHOD_COLORS.GET;
-                                            const isExpanded = expandedKey === op.key;
-                                            return (
-                                                <div
-                                                    key={op.key}
+                                        {visibleOperations.map((op) => (
+                                            <EndpointRow
+                                                key={op.key}
+                                                op={op}
+                                                isExpanded={expandedKey === op.key}
+                                                onToggle={handleToggleExpand}
+                                                schemas={schemas}
+                                            />
+                                        ))}
+
+                                        {shouldPaginate && visibleOperations.length < filteredOperations.length && (
+                                            <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', padding: '12px 0' }}>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setRenderLimit((prev) => prev + ENDPOINT_PAGE_SIZE)}
                                                     style={{
-                                                        border: isExpanded ? '1px solid #93c5fd' : '1px solid #e2e8f0',
+                                                        padding: '7px 16px',
                                                         borderRadius: '8px',
-                                                        backgroundColor: '#ffffff',
-                                                        overflow: 'hidden'
+                                                        border: '1px solid #93c5fd',
+                                                        backgroundColor: '#eff6ff',
+                                                        color: '#1d4ed8',
+                                                        fontSize: '12px',
+                                                        fontWeight: 700,
+                                                        cursor: 'pointer'
                                                     }}
                                                 >
-                                                    <div
-                                                        onClick={() => setExpandedKey(isExpanded ? null : op.key)}
-                                                        style={{
-                                                            padding: '8px 12px',
-                                                            display: 'flex',
-                                                            alignItems: 'center',
-                                                            gap: '10px',
-                                                            cursor: 'pointer',
-                                                            backgroundColor: isExpanded ? '#f8fafc' : '#ffffff',
-                                                            flexWrap: 'wrap'
-                                                        }}
-                                                    >
-                                                        <span
-                                                            style={{
-                                                                minWidth: '58px',
-                                                                textAlign: 'center',
-                                                                padding: '2px 6px',
-                                                                borderRadius: '5px',
-                                                                fontSize: '11px',
-                                                                fontWeight: 800,
-                                                                backgroundColor: badgeStyle.bg,
-                                                                color: badgeStyle.color,
-                                                                border: `1px solid ${badgeStyle.border}`
-                                                            }}
-                                                        >
-                                                            {op.method}
-                                                        </span>
-                                                        <code style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a', wordBreak: 'break-all' }}>
-                                                            {op.path}
-                                                        </code>
-                                                        <span style={{ fontSize: '12px', color: '#475569', flex: 1, minWidth: '180px' }}>
-                                                            {op.summary}
-                                                        </span>
-                                                        <span
-                                                            style={{
-                                                                fontSize: '11px',
-                                                                color: '#64748b',
-                                                                backgroundColor: '#f1f5f9',
-                                                                padding: '2px 8px',
-                                                                borderRadius: '999px',
-                                                                whiteSpace: 'nowrap'
-                                                            }}
-                                                        >
-                                                            {op.tags.join(', ')}
-                                                        </span>
-                                                    </div>
-
-                                                    {isExpanded && (
-                                                        <div
-                                                            style={{
-                                                                padding: '10px 14px',
-                                                                borderTop: '1px solid #e2e8f0',
-                                                                backgroundColor: '#f8fafc',
-                                                                fontSize: '12px',
-                                                                color: '#334155',
-                                                                display: 'flex',
-                                                                flexDirection: 'column',
-                                                                gap: '6px'
-                                                            }}
-                                                        >
-                                                            {op.description && (
-                                                                <div><strong>설명:</strong> {op.description}</div>
-                                                            )}
-                                                            <div>
-                                                                <strong>Operation ID:</strong> <code>{op.operationId || '-'}</code>
-                                                            </div>
-                                                            {op.parameters.length > 0 && (
-                                                                <div>
-                                                                    <strong>파라미터 ({op.parameters.length}):</strong>{' '}
-                                                                    {op.parameters.map((p) => `${p.name} (${p.in}${p.required ? ', 필수' : ''})`).join(', ')}
-                                                                </div>
-                                                            )}
-                                                            {op.requestBody && (
-                                                                <div>
-                                                                    <strong>Request Body:</strong>{' '}
-                                                                    <code>{Object.keys(op.requestBody.content || {}).join(', ') || 'defined'}</code>
-                                                                </div>
-                                                            )}
-                                                            <div>
-                                                                <strong>응답 코드:</strong>{' '}
-                                                                {Object.keys(op.responses).join(', ') || '200'}
-                                                            </div>
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            );
-                                        })}
+                                                    + {Math.min(ENDPOINT_PAGE_SIZE, filteredOperations.length - visibleOperations.length)}건 더 보기 (남은 {filteredOperations.length - visibleOperations.length}건)
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setRenderLimit(filteredOperations.length)}
+                                                    style={{
+                                                        padding: '7px 14px',
+                                                        borderRadius: '8px',
+                                                        border: '1px solid #cbd5e1',
+                                                        backgroundColor: '#ffffff',
+                                                        color: '#475569',
+                                                        fontSize: '12px',
+                                                        fontWeight: 600,
+                                                        cursor: 'pointer'
+                                                    }}
+                                                >
+                                                    전체 보기
+                                                </button>
+                                            </div>
+                                        )}
                                     </div>
                                 )}
                             </div>

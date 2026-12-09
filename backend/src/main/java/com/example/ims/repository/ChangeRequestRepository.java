@@ -11,6 +11,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -41,6 +43,29 @@ public interface ChangeRequestRepository extends JpaRepository<ChangeRequest, Lo
             @Param("category") ChangeCategory category,
             @Param("urgency") ChangeUrgency urgency,
             @Param("status") ChangeStatus status,
+            Pageable pageable);
+
+    @Query("SELECT cr FROM ChangeRequest cr WHERE cr.isDeleted = false " +
+           "AND (:keyword IS NULL OR LOWER(cr.changeNumber) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
+           "     OR LOWER(cr.title) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
+           "     OR LOWER(cr.initiatorName) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
+           "     OR LOWER(cr.department) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
+           "     OR LOWER(cr.targetItemName) LIKE LOWER(CONCAT('%', :keyword, '%'))) " +
+           "AND (:category IS NULL OR cr.category = :category) " +
+           "AND (:urgency IS NULL OR cr.urgency = :urgency) " +
+           "AND (:status IS NULL OR cr.status = :status) " +
+           "AND ((cr.requestDate IS NOT NULL AND cr.requestDate BETWEEN :startDate AND :endDate) OR " +
+           "     (cr.requestDate IS NULL AND cr.createdAt BETWEEN :startDt AND :endDt)) " +
+           "ORDER BY cr.id DESC")
+    Page<ChangeRequest> searchChangeRequestsInRange(
+            @Param("keyword") String keyword,
+            @Param("category") ChangeCategory category,
+            @Param("urgency") ChangeUrgency urgency,
+            @Param("status") ChangeStatus status,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate,
+            @Param("startDt") LocalDateTime startDt,
+            @Param("endDt") LocalDateTime endDt,
             Pageable pageable);
 
     long countByIsDeletedFalse();

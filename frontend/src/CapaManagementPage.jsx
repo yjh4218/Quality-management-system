@@ -5,6 +5,7 @@ import 'ag-grid-community/styles/ag-grid.css';
 import 'ag-grid-community/styles/ag-theme-alpine.css';
 import { toast } from 'react-toastify';
 import RegulatoryManualBanner from './components/common/RegulatoryManualBanner.jsx';
+import { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
 import {
     fetchCapaKpis,
     fetchCapas,
@@ -87,19 +88,22 @@ export default function CapaManagementPage({ user, onNavigate }) {
     const [loading, setLoading] = useState(false);
     const [totalElements, setTotalElements] = useState(0);
 
-    // 검색 필터 상태
-    const [searchFilter, setSearchFilter] = useState({
-        keyword: '',
-        sourceType: '',
-        status: '',
-        category: '',
-        riskLevel: '',
-        assignedTo: '',
-        overdueOnly: false,
-        startDate: '',
-        endDate: '',
-        page: 0,
-        size: 50
+    // 검색 필터 상태 (기본 3개월)
+    const [searchFilter, setSearchFilter] = useState(() => {
+        const range = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
+        return {
+            keyword: '',
+            sourceType: '',
+            status: '',
+            category: '',
+            riskLevel: '',
+            assignedTo: '',
+            overdueOnly: false,
+            startDate: range.startDate,
+            endDate: range.endDate,
+            page: 0,
+            size: 50
+        };
     });
 
     // 모달 상태 (5종)
@@ -214,6 +218,7 @@ export default function CapaManagementPage({ user, onNavigate }) {
 
     // 필터 초기화
     const handleResetFilter = () => {
+        const range = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
         setSearchFilter({
             keyword: '',
             sourceType: '',
@@ -222,8 +227,8 @@ export default function CapaManagementPage({ user, onNavigate }) {
             riskLevel: '',
             assignedTo: '',
             overdueOnly: false,
-            startDate: '',
-            endDate: '',
+            startDate: range.startDate,
+            endDate: range.endDate,
             page: 0,
             size: 50
         });
@@ -873,6 +878,25 @@ export default function CapaManagementPage({ user, onNavigate }) {
                             onChange={e => setSearchFilter(prev => ({ ...prev, assignedTo: e.target.value }))}
                             style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
                         />
+                    </div>
+
+                    <div>
+                        <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#475569', marginBottom: '4px' }}>🗓️ 등록 기간</label>
+                        <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
+                            <input
+                                type="date"
+                                value={searchFilter.startDate}
+                                onChange={e => setSearchFilter(prev => ({ ...prev, startDate: e.target.value }))}
+                                style={{ flex: 1, minWidth: 0, padding: '7px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px' }}
+                            />
+                            <span style={{ color: '#94a3b8' }}>~</span>
+                            <input
+                                type="date"
+                                value={searchFilter.endDate}
+                                onChange={e => setSearchFilter(prev => ({ ...prev, endDate: e.target.value }))}
+                                style={{ flex: 1, minWidth: 0, padding: '7px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px' }}
+                            />
+                        </div>
                     </div>
                 </div>
 

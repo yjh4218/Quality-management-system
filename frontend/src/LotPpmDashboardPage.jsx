@@ -14,7 +14,7 @@ import {
 } from 'recharts';
 
 import { getActiveSalesChannels } from './api';
-import useDateRangePreset from './hooks/useDateRangePreset';
+import useDateRangePreset, { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
 
 const SafeResponsiveContainer = ({ children, height = 220, minHeight = 150 }) => {
     const containerRef = React.useRef(null);
@@ -72,10 +72,9 @@ export default function LotPpmDashboardPage({ user, onNavigate }) {
     const [channel, setChannel] = useState('');
     const [lotNumber, setLotNumber] = useState('');
     const [groupByMaster, setGroupByMaster] = useState(false);
-    const [startDate, setStartDate] = useState(() => {
-        const d = new Date(); d.setMonth(d.getMonth() - 6); return d.toISOString().split('T')[0];
-    });
-    const [endDate, setEndDate] = useState(() => new Date().toISOString().split('T')[0]);
+    const initialRange = useMemo(() => getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS), []);
+    const [startDate, setStartDate] = useState(initialRange.startDate);
+    const [endDate, setEndDate] = useState(initialRange.endDate);
 
     const { renderPresetButtons } = useDateRangePreset(setStartDate, setEndDate);
 

@@ -4,11 +4,15 @@ import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Contact;
 import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
+import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springdoc.core.models.GroupedOpenApi;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
+import java.util.Map;
 
 /**
  * [OpenAPI 3 / Swagger UI 중앙 설정]
@@ -47,6 +51,32 @@ public class OpenApiConfig {
                                 .name("QMS_SESSION_V2")
                                 .description("Spring Session JDBC 인증 세션 쿠키 (관리자 로그인 후 자동 전송)")
                 ));
+    }
+
+    /**
+     * JPA/Hibernate 프록시 내부 메타 필드가 OpenAPI 스키마에 불필요하게 노출되지 않도록 안전 정리한다.
+     * 기존 API 경로·파라미터·DTO $ref 구조는 100% 보존한다.
+     */
+    @Bean
+    public OpenApiCustomizer lightweightSchemaCustomizer() {
+        return openApi -> {
+            if (openApi.getComponents() == null || openApi.getComponents().getSchemas() == null) {
+                return;
+            }
+            openApi.getComponents().getSchemas().values().forEach(this::stripHibernateProxyProperties);
+        };
+    }
+
+    private void stripHibernateProxyProperties(Schema<?> schema) {
+        if (schema == null) {
+            return;
+        }
+        Map<String, Schema> props = schema.getProperties();
+        if (props != null) {
+            props.remove("hibernateLazyInitializer");
+            props.remove("handler");
+            props.remove("fieldHandler");
+        }
     }
 
     @Bean

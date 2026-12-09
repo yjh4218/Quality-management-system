@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import CommonLoadingView from './components/common/CommonLoadingView';
 import { finishLoadingAfterPaint } from './hooks/useDataLoading';
 import { getCoaRequestHistory, sendCoaReminders } from './api';
+import { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
 
 const PAGE_SIZE = 20;
 
@@ -21,11 +22,13 @@ const CoaRequestHistoryPage = ({ currentUser }) => {
     const [errorMessage, setErrorMessage] = useState('');
     const [feedbackMessage, setFeedbackMessage] = useState('');
 
-    // 검색 필터
+    const initialRange = React.useMemo(() => getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS), []);
+
+    // 검색 필터 (기본 3개월)
     const [manufacturerFilter, setManufacturerFilter] = useState('');
     const [statusFilter, setStatusFilter] = useState('');
-    const [startDate, setStartDate] = useState('');
-    const [endDate, setEndDate] = useState('');
+    const [startDate, setStartDate] = useState(initialRange.startDate);
+    const [endDate, setEndDate] = useState(initialRange.endDate);
 
     // 페이지네이션
     const [currentPage, setCurrentPage] = useState(1);
@@ -70,11 +73,12 @@ const CoaRequestHistoryPage = ({ currentUser }) => {
     }, [fetchHistory]);
 
     const handleResetFilters = () => {
+        const nextRange = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
         setManufacturerFilter('');
         setStatusFilter('');
-        setStartDate('');
-        setEndDate('');
-        fetchHistory({ manufacturer: '', status: '', startDate: '', endDate: '' });
+        setStartDate(nextRange.startDate);
+        setEndDate(nextRange.endDate);
+        fetchHistory({ manufacturer: '', status: '', startDate: nextRange.startDate, endDate: nextRange.endDate });
     };
 
     const pendingLogs = logs.filter((l) => l.status !== 'FULFILLED');

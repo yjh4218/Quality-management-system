@@ -5,6 +5,7 @@ import 'ag-grid-community/styles/ag-grid.css';
 import 'ag-grid-community/styles/ag-theme-alpine.css';
 import { toast } from 'react-toastify';
 import RegulatoryManualBanner from './components/common/RegulatoryManualBanner';
+import { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
 import {
     fetchTraceabilityKpis,
     fetchTraceabilityBatches,
@@ -81,10 +82,15 @@ export default function TraceabilityManagementPage({ user, onNavigate }) {
     // 배치/LOT 마스터 데이터
     const [batches, setBatches] = useState([]);
     const [batchesLoading, setBatchesLoading] = useState(false);
-    const [batchFilter, setBatchFilter] = useState({
-        keyword: '',
-        batchStage: '',
-        qualityStatus: ''
+    const [batchFilter, setBatchFilter] = useState(() => {
+        const range = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
+        return {
+            keyword: '',
+            batchStage: '',
+            qualityStatus: '',
+            startDate: range.startDate,
+            endDate: range.endDate
+        };
     });
 
     // 양방향 추적성 매트릭스 상태
@@ -146,7 +152,9 @@ export default function TraceabilityManagementPage({ user, onNavigate }) {
                 size: 200,
                 keyword: batchFilter.keyword || undefined,
                 batchStage: batchFilter.batchStage || undefined,
-                qualityStatus: batchFilter.qualityStatus || undefined
+                qualityStatus: batchFilter.qualityStatus || undefined,
+                startDate: batchFilter.startDate || undefined,
+                endDate: batchFilter.endDate || undefined
             };
             const res = await fetchTraceabilityBatches(params);
             const content = res?.content || res || [];
@@ -244,10 +252,10 @@ export default function TraceabilityManagementPage({ user, onNavigate }) {
             pinned: 'left',
             cellRenderer: p => (
                 <span style={{ fontWeight: 800, color: '#1e40af', cursor: 'pointer' }}
-                      onClick={() => {
-                          setSelectedBatchNumber(p.value);
-                          setActiveTab(0);
-                      }}>
+                    onClick={() => {
+                        setSelectedBatchNumber(p.value);
+                        setActiveTab(0);
+                    }}>
                     🔍 {p.value}
                 </span>
             )
@@ -796,6 +804,26 @@ export default function TraceabilityManagementPage({ user, onNavigate }) {
                                     {QUALITY_STATUSES.map(q => <option key={q.value} value={q.value}>{q.label}</option>)}
                                 </select>
                             </div>
+                            <div>
+                                <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#475569', marginBottom: '4px' }}>
+                                    🗓️ 제조·등록 기간
+                                </label>
+                                <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
+                                    <input
+                                        type="date"
+                                        value={batchFilter.startDate}
+                                        onChange={e => setBatchFilter({ ...batchFilter, startDate: e.target.value })}
+                                        style={{ flex: 1, minWidth: 0, padding: '7px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px' }}
+                                    />
+                                    <span style={{ color: '#94a3b8' }}>~</span>
+                                    <input
+                                        type="date"
+                                        value={batchFilter.endDate}
+                                        onChange={e => setBatchFilter({ ...batchFilter, endDate: e.target.value })}
+                                        style={{ flex: 1, minWidth: 0, padding: '7px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px' }}
+                                    />
+                                </div>
+                            </div>
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                             <div style={{ fontSize: '12px', color: '#64748b' }}>
@@ -804,7 +832,8 @@ export default function TraceabilityManagementPage({ user, onNavigate }) {
                             <div style={{ display: 'flex', gap: '8px' }}>
                                 <button
                                     onClick={() => {
-                                        setBatchFilter({ keyword: '', batchStage: '', qualityStatus: '' });
+                                        const range = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
+                                        setBatchFilter({ keyword: '', batchStage: '', qualityStatus: '', startDate: range.startDate, endDate: range.endDate });
                                     }}
                                     style={{
                                         padding: '7px 14px', borderRadius: '6px', fontSize: '12px', fontWeight: 700,
@@ -1232,7 +1261,7 @@ function BatchRegistrationModal({ batch, batches, onClose, onSuccess }) {
 
     return createPortal(
         <div className="drawer-overlay">
-                    <div className="drawer">
+            <div className="drawer">
                 {/* 상단 고정 헤더 */}
                 <div className="drawer-header" style={{
                     padding: '14px 24px', backgroundColor: '#ffffff', borderBottom: '1px solid #e2e8f0',
@@ -1556,7 +1585,7 @@ function TraceabilityTreeModal({ matrixData, onClose }) {
 
     return (
         <div className="drawer-overlay">
-                    <div className="drawer">
+            <div className="drawer">
                 {/* 상단 고정 헤더 */}
                 <div style={{
                     padding: '20px 28px', backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0',
@@ -1620,7 +1649,7 @@ function TraceabilityTreeModal({ matrixData, onClose }) {
                             1. 전공정 투입/산출 계층 구조도
                         </h3>
                         <div style={{ backgroundColor: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '20px' }}>
-                            <TraceTreeNodeView node={matrixData.rootNode} onSelectBatch={() => {}} isRoot />
+                            <TraceTreeNodeView node={matrixData.rootNode} onSelectBatch={() => { }} isRoot />
                         </div>
                     </div>
 
@@ -1684,7 +1713,7 @@ function ExternalReconciliationModal({ log, onClose, onSuccess }) {
 
     return (
         <div className="drawer-overlay">
-                    <div className="drawer">
+            <div className="drawer">
                 <div className="drawer-header" style={{
                     padding: '14px 24px', backgroundColor: '#ffffff', borderBottom: '1px solid #e2e8f0',
                     display: 'flex', justifyContent: 'space-between', alignItems: 'center'
@@ -1839,7 +1868,7 @@ function BarcodeIssuanceModal({ barcode, batches, onClose, onSuccess }) {
 
     return (
         <div className="drawer-overlay">
-                    <div className="drawer">
+            <div className="drawer">
                 <div className="drawer-header" style={{
                     padding: '14px 24px', backgroundColor: '#ffffff', borderBottom: '1px solid #e2e8f0',
                     display: 'flex', justifyContent: 'space-between', alignItems: 'center'

@@ -41,8 +41,8 @@ public class QualityReportController {
     private final UserRepository userRepository;
     private final FileStorageService fileStorageService;
 
-    @org.springframework.beans.factory.annotation.Value("${app.quality.inbound.default-months:6}")
-    private int inboundDefaultMonths = 6;
+    @org.springframework.beans.factory.annotation.Value("${app.quality.inbound.default-months:3}")
+    private int inboundDefaultMonths = 3;
 
     private String getEffectiveCompanyName(User user) {
         if (user == null) return null;
@@ -152,12 +152,17 @@ public class QualityReportController {
     @GetMapping("/inbound/release-record")
     public ResponseEntity<List<WmsInbound>> getReleaseRecord(
             @AuthenticationPrincipal UserDetails userDetails,
-            @RequestParam(required = false) String date) {
+            @RequestParam(required = false) String date,
+            @RequestParam(required = false) String startDate,
+            @RequestParam(required = false) String endDate) {
         User user = userRepository.findByUsername(userDetails.getUsername())
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
         String companyFilter = null;
         if ((user.getRole() != null && user.getRole().toUpperCase().contains("MANUFACTURER")) || "제조사".equals(user.getDepartment())) {
             companyFilter = getEffectiveCompanyName(user);
+        }
+        if ((startDate != null && !startDate.isBlank()) || (endDate != null && !endDate.isBlank())) {
+            return ResponseEntity.ok(qualityReportService.getReleaseRecords(date, startDate, endDate, companyFilter));
         }
         return ResponseEntity.ok(qualityReportService.getReleaseRecords(date, companyFilter));
     }

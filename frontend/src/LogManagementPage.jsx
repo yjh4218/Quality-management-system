@@ -4,6 +4,7 @@ import { getAdminLogs, restoreProduct, hardDeleteProduct, restoreManufacturer, h
 import { usePermissions } from './usePermissions';
 import GridColorLegendPopover from './components/common/GridColorLegendPopover';
 import GridConditionalFormattingModal from './components/common/GridConditionalFormattingModal';
+import { DEFAULT_RANGE_MONTHS, formatLocalDate, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
 
 const LOG_LEGENDS = [
     {
@@ -92,17 +93,12 @@ const LogManagementPage = ({ user }) => {
         'Manufacturer': '제조사'
     };
     
-    // [추가] 필터 상태 (기본값: 최근 7일)
+    // 필터 상태 (기본 3개월)
     const [filters, setFilters] = useState(() => {
-        const today = new Date();
-        const sevenDaysAgo = new Date();
-        sevenDaysAgo.setFullYear(today.getFullYear() - 1); // 최근 1년으로 확장
-        
-        const formatDate = (date) => date.toISOString().split('T')[0];
-        
+        const range = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
         return {
-            startDate: formatDate(sevenDaysAgo),
-            endDate: formatDate(today),
+            startDate: range.startDate,
+            endDate: range.endDate,
             entityType: '',
             entityId: ''
         };
@@ -475,11 +471,8 @@ const LogManagementPage = ({ user }) => {
                         <button 
                             className="outline" 
                             onClick={() => {
-                                const today = new Date();
-                                const oneYearAgo = new Date();
-                                oneYearAgo.setFullYear(today.getFullYear() - 1);
-                                const formatDate = (date) => date.toISOString().split('T')[0];
-                                setFilters({ startDate: formatDate(oneYearAgo), endDate: formatDate(today), entityType: '', entityId: '' });
+                                const range = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
+                                setFilters({ startDate: range.startDate, endDate: range.endDate, entityType: '', entityId: '' });
                             }} 
                             style={{ padding: '10px 16px', fontSize: '14px' }}
                         >
@@ -514,8 +507,7 @@ const LogManagementPage = ({ user }) => {
                                             if (p.days !== undefined) start.setDate(end.getDate() - p.days);
                                             else if (p.months !== undefined) start.setMonth(end.getMonth() - p.months);
                                             else if (p.years !== undefined) start.setFullYear(end.getFullYear() - p.years);
-                                            const formatDate = d => d.toISOString().split('T')[0];
-                                            setFilters(prev => ({ ...prev, startDate: formatDate(start), endDate: formatDate(end) }));
+                                            setFilters(prev => ({ ...prev, startDate: formatLocalDate(start), endDate: formatLocalDate(end) }));
                                         }}
                                         style={{
                                             padding: '2px 8px',

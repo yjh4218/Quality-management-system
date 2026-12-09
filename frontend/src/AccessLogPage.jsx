@@ -2,23 +2,33 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import * as api from './api';
 import { toast } from 'react-toastify';
+import useDateRangePreset, { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
 
 const AccessLogPage = () => {
     const [rowData, setRowData] = useState([]);
     const [quickFilterText, setQuickFilterText] = useState('');
+    const [dateRange, setDateRange] = useState(() => getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS));
+    const { renderPresetButtons } = useDateRangePreset(
+        (start) => setDateRange(prev => ({ ...prev, startDate: start })),
+        (end) => setDateRange(prev => ({ ...prev, endDate: end }))
+    );
 
-    useEffect(() => {
-        fetchLogs();
-    }, []);
-
-    const fetchLogs = async () => {
+    const fetchLogs = async (overrideRange = null) => {
+        const range = overrideRange || dateRange;
         try {
-            const data = await api.getAccessLogs();
+            const data = await api.getAccessLogs({
+                startDate: range?.startDate,
+                endDate: range?.endDate
+            });
             setRowData(data);
         } catch (error) {
             toast.error("접근 로그를 불러오는데 실패했습니다.");
         }
     };
+
+    useEffect(() => {
+        fetchLogs();
+    }, [dateRange.startDate, dateRange.endDate]);
 
     const columnDefs = useMemo(() => [
         { field: "id", headerName: "ID", width: 80, sort: 'desc' },
@@ -115,14 +125,19 @@ const AccessLogPage = () => {
                         </button>
                         <button 
                             className="primary" 
-                            onClick={fetchLogs} 
+                            onClick={() => fetchLogs()} 
                             style={{ backgroundColor: '#2563eb', padding: '10px 24px', fontWeight: 'bold', fontSize: '14px' }}
                         >
                             🔍 조회
                         </button>
                         <button 
                             className="outline" 
-                            onClick={() => setQuickFilterText('')} 
+                            onClick={() => {
+                                const nextRange = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
+                                setQuickFilterText('');
+                                setDateRange(nextRange);
+                                fetchLogs(nextRange);
+                            }} 
                             style={{ padding: '10px 16px', fontSize: '14px' }}
                         >
                             ♻️ 초기화
@@ -134,6 +149,27 @@ const AccessLogPage = () => {
             {/* 검색 필터 그리드 */}
             <div className="card" style={{ marginBottom: '20px', padding: '20px', background: 'white', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '20px', alignItems: 'flex-end' }}>
+                    <div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                            <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', margin: 0 }}>🗓️ 접속 기간</label>
+                            {renderPresetButtons()}
+                        </div>
+                        <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                            <input
+                                type="date"
+                                value={dateRange.startDate}
+                                onChange={(e) => setDateRange(prev => ({ ...prev, startDate: e.target.value }))}
+                                style={{ flex: 1, padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }}
+                            />
+                            <span style={{ color: '#94a3b8' }}>~</span>
+                            <input
+                                type="date"
+                                value={dateRange.endDate}
+                                onChange={(e) => setDateRange(prev => ({ ...prev, endDate: e.target.value }))}
+                                style={{ flex: 1, padding: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px' }}
+                            />
+                        </div>
+                    </div>
                     <div>
                         <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>📋 로그 액션 유형</label>
                         <select

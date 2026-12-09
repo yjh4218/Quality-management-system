@@ -56,11 +56,14 @@ public class MailDispatchHistoryController {
     public ResponseEntity<?> getAllHistories(
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) String startDate,
+            @RequestParam(required = false) String endDate,
+            @RequestParam(required = false, defaultValue = "false") boolean all,
             @org.springframework.data.web.PageableDefault(size = 50, sort = "sentAt", direction = org.springframework.data.domain.Sort.Direction.DESC) org.springframework.data.domain.Pageable pageable) {
         if (page != null || size != null) {
             return ResponseEntity.ok(mailDispatchHistoryService.getHistoriesPaged(pageable));
         }
-        return ResponseEntity.ok(mailDispatchHistoryService.getAllHistories());
+        return ResponseEntity.ok(mailDispatchHistoryService.getAllHistories(startDate, endDate, all));
     }
 
     /**

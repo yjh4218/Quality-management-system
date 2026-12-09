@@ -83,6 +83,25 @@ public class InternalAuditService {
     }
 
     @Transactional(readOnly = true)
+    public List<InternalAuditResponse> getAllAudits(String startDate, String endDate) {
+        if ((startDate == null || startDate.isBlank()) && (endDate == null || endDate.isBlank())) {
+            return getAllAudits();
+        }
+        LocalDate start = parseLocalDateOrDefault(startDate, LocalDate.of(1900, 1, 1));
+        LocalDate end = parseLocalDateOrDefault(endDate, LocalDate.of(2999, 12, 31));
+        return auditRepository.findByIsDeletedFalseOrderByPlannedStartDateDesc().stream()
+                .filter(a -> {
+                    LocalDate refDate = a.getActualStartDate() != null ? a.getActualStartDate()
+                            : (a.getPlannedStartDate() != null ? a.getPlannedStartDate()
+                            : (a.getCreatedAt() != null ? a.getCreatedAt().toLocalDate() : null));
+                    if (refDate == null) return true;
+                    return !refDate.isBefore(start) && !refDate.isAfter(end);
+                })
+                .map(InternalAuditResponse::fromEntity)
+                .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
     public InternalAuditResponse getAuditById(Long id) {
         InternalAudit audit = auditRepository.findById(id)
                 .filter(a -> !a.isDeleted())
@@ -346,6 +365,33 @@ public class InternalAuditService {
         return reviewRepository.findByIsDeletedFalseOrderByReviewDateDesc().stream()
                 .map(ManagementReviewResponse::fromEntity)
                 .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public List<ManagementReviewResponse> getAllReviews(String startDate, String endDate) {
+        if ((startDate == null || startDate.isBlank()) && (endDate == null || endDate.isBlank())) {
+            return getAllReviews();
+        }
+        LocalDate start = parseLocalDateOrDefault(startDate, LocalDate.of(1900, 1, 1));
+        LocalDate end = parseLocalDateOrDefault(endDate, LocalDate.of(2999, 12, 31));
+        return reviewRepository.findByIsDeletedFalseOrderByReviewDateDesc().stream()
+                .filter(r -> {
+                    LocalDate refDate = r.getReviewDate() != null ? r.getReviewDate()
+                            : (r.getCreatedAt() != null ? r.getCreatedAt().toLocalDate() : null);
+                    if (refDate == null) return true;
+                    return !refDate.isBefore(start) && !refDate.isAfter(end);
+                })
+                .map(ManagementReviewResponse::fromEntity)
+                .collect(Collectors.toList());
+    }
+
+    private LocalDate parseLocalDateOrDefault(String raw, LocalDate fallback) {
+        if (raw == null || raw.isBlank()) return fallback;
+        try {
+            return LocalDate.parse(raw.trim());
+        } catch (Exception e) {
+            return fallback;
+        }
     }
 
     @Transactional(readOnly = true)

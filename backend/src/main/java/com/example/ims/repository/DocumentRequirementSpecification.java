@@ -85,13 +85,22 @@ public class DocumentRequirementSpecification {
                 }
             }
 
-            // 7. 상태 필터 (PENDING, REQUESTED, FULFILLED, OVERDUE)
+            // 7. 상태 필터 (PENDING, REQUESTED, FULFILLED, EXPIRING_SOON, OVERDUE)
             if (status != null && !status.trim().isEmpty()) {
-                try {
-                    DocumentStatus statusEnum = DocumentStatus.valueOf(status.trim().toUpperCase());
-                    predicates.add(cb.equal(root.get("status"), statusEnum));
-                } catch (IllegalArgumentException e) {
-                    // Invalid enum value
+                String normalizedStatus = status.trim().toUpperCase();
+                if ("EXPIRING_SOON".equals(normalizedStatus)) {
+                    LocalDate today = LocalDate.now();
+                    LocalDate soon = today.plusDays(30);
+                    predicates.add(cb.isNotNull(root.get("nextDueDate")));
+                    predicates.add(cb.between(root.get("nextDueDate"), today, soon));
+                    predicates.add(cb.notEqual(root.get("status"), DocumentStatus.OVERDUE));
+                } else {
+                    try {
+                        DocumentStatus statusEnum = DocumentStatus.valueOf(normalizedStatus);
+                        predicates.add(cb.equal(root.get("status"), statusEnum));
+                    } catch (IllegalArgumentException e) {
+                        // Invalid enum value
+                    }
                 }
             }
 

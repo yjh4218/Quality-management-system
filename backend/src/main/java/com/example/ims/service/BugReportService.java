@@ -162,10 +162,36 @@ public class BugReportService {
 
     @Transactional(readOnly = true)
     public List<BugReport> getReports(String reportType) {
-        if (reportType == null || reportType.isBlank() || "ALL".equalsIgnoreCase(reportType.trim())) {
-            return bugReportRepository.findAllCustomOrdered();
+        return getReports(reportType, null, null, false);
+    }
+
+    @Transactional(readOnly = true)
+    public List<BugReport> getReports(String reportType, String startDate, String endDate, boolean includeAll) {
+        boolean isAllTypes = reportType == null || reportType.isBlank() || "ALL".equalsIgnoreCase(reportType.trim());
+        if (includeAll) {
+            return isAllTypes
+                    ? bugReportRepository.findAllCustomOrdered()
+                    : bugReportRepository.findByReportTypeCustomOrdered(reportType.trim().toUpperCase());
         }
-        return bugReportRepository.findByReportTypeCustomOrdered(reportType.trim().toUpperCase());
+
+        java.time.LocalDate today = java.time.LocalDate.now();
+        LocalDateTime startDt = today.minusMonths(3).atStartOfDay();
+        LocalDateTime endDt = today.atTime(23, 59, 59, 999999999);
+        boolean hasStart = startDate != null && !startDate.trim().isEmpty();
+        boolean hasEnd = endDate != null && !endDate.trim().isEmpty();
+        if (hasStart || hasEnd) {
+            startDt = LocalDateTime.of(1900, 1, 1, 0, 0, 0);
+            endDt = LocalDateTime.of(2999, 12, 31, 23, 59, 59);
+            try {
+                if (hasStart) startDt = java.time.LocalDate.parse(startDate.trim()).atStartOfDay();
+                if (hasEnd) endDt = java.time.LocalDate.parse(endDate.trim()).atTime(23, 59, 59, 999999999);
+            } catch (Exception ignored) {
+            }
+        }
+
+        return isAllTypes
+                ? bugReportRepository.findAllInRangeCustomOrdered(startDt, endDt)
+                : bugReportRepository.findByReportTypeInRangeCustomOrdered(reportType.trim().toUpperCase(), startDt, endDt);
     }
 
     @Transactional(readOnly = true)

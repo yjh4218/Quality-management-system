@@ -8,7 +8,6 @@ import StatusBadgeRenderer from './components/dashboard/StatusBadgeRenderer';
 import DashboardDataTable from './components/dashboard/DashboardDataTable';
 import EmptyState from './components/dashboard/EmptyState';
 import ProductSearchPopup from './ProductSearchPopup';
-import useDateRangePreset from './hooks/useDateRangePreset';
 import { toast } from 'react-toastify';
 import { Box, Button, TextField, Modal, Typography, IconButton, Checkbox, FormControlLabel } from '@mui/material';
 
@@ -17,14 +16,7 @@ export default function DocumentRequestManagementPage({ user, onNavigateToConfig
     const [allProducts, setAllProducts] = useState([]);
     const [loading, setLoading] = useState(false);
 
-    // 표준 필터 상태 (기본 오늘 ~ 1년 설정)
-    const todayStr = new Date().toISOString().split('T')[0];
-    const nextYearDate = new Date();
-    nextYearDate.setFullYear(nextYearDate.getFullYear() + 1);
-    const nextYearStr = nextYearDate.toISOString().split('T')[0];
-
-    const [startDate, setStartDate] = useState(todayStr);
-    const [endDate, setEndDate] = useState(nextYearStr);
+    // 만료일·상태 중심 전체 조회 필터 상태 (기간 제한 없음)
     const [itemCode, setItemCode] = useState('');
     const [productName, setProductName] = useState('');
     const [manufacturer, setManufacturer] = useState('');
@@ -46,7 +38,6 @@ export default function DocumentRequestManagementPage({ user, onNavigateToConfig
     const [previewLoading, setPreviewLoading] = useState(false);
     const [showPreviewModal, setShowPreviewModal] = useState(false);
 
-    const { renderPresetButtons } = useDateRangePreset(setStartDate, setEndDate);
     const isManufacturerRole = user?.role === 'ROLE_MANUFACTURER' || user?.role === 'MANUFACTURER';
 
     useEffect(() => {
@@ -71,8 +62,6 @@ export default function DocumentRequestManagementPage({ user, onNavigateToConfig
         setLoading(true);
         try {
             const queryParams = new URLSearchParams();
-            if (startDate) queryParams.append('startDate', startDate);
-            if (endDate) queryParams.append('endDate', endDate);
             if (itemCode) queryParams.append('itemCode', itemCode);
             if (productName) queryParams.append('productName', productName);
             if (manufacturer && !isManufacturerRole) queryParams.append('manufacturer', manufacturer);
@@ -96,15 +85,13 @@ export default function DocumentRequestManagementPage({ user, onNavigateToConfig
         } finally {
             setLoading(false);
         }
-    }, [startDate, endDate, itemCode, productName, manufacturer, status, scope, isManufacturerRole]);
+    }, [itemCode, productName, manufacturer, status, scope, isManufacturerRole]);
 
     const handleSearchSubmit = () => {
         fetchRequirements();
     };
 
     const handleReset = () => {
-        setStartDate('');
-        setEndDate('');
         setItemCode('');
         setProductName('');
         setManufacturer('');
@@ -431,7 +418,7 @@ export default function DocumentRequestManagementPage({ user, onNavigateToConfig
         return groupedMasterRequirements.map(group => {
             const childProds = getChildProducts(group.itemCode);
             const reqList = group.requirements || group.items || [];
-            
+
             // 4개 필수 서류 상태 맵 추출
             const msdsReq = reqList.find(i => (i.documentEnumType || i.docType) === 'MSDS');
             const chartReq = reqList.find(i => (i.documentEnumType || i.docType) === 'MANUFACTURING_PROCESS_CHART');
@@ -515,28 +502,7 @@ export default function DocumentRequestManagementPage({ user, onNavigateToConfig
             {/* 표준 검색 필터 바 */}
             <DashboardFilterBar onSearch={handleSearchSubmit} onReset={handleReset}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '100%' }}>
-                    {/* 상단 1줄: 날짜 및 프리셋 */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#475569' }}>📅 조회 기한</label>
-                            <input
-                                type="date"
-                                value={startDate}
-                                onChange={(e) => setStartDate(e.target.value)}
-                                style={{ padding: '6px 10px', fontSize: '13px', borderRadius: '6px', border: '1px solid #cbd5e1' }}
-                            />
-                            <span style={{ color: '#94a3b8' }}>~</span>
-                            <input
-                                type="date"
-                                value={endDate}
-                                onChange={(e) => setEndDate(e.target.value)}
-                                style={{ padding: '6px 10px', fontSize: '13px', borderRadius: '6px', border: '1px solid #cbd5e1' }}
-                            />
-                        </div>
-                        {renderPresetButtons()}
-                    </div>
-
-                    {/* 하단 2줄: 품목코드(돋보기), 품목명, 보조필터 */}
+                    {/* 핵심 조회 조건: 품목·제조처·만료 상태 중심 */}
                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                             <label style={{ fontSize: '12px', fontWeight: 'bold', color: '#475569' }}>📦 마스터 품목코드</label>
@@ -594,10 +560,11 @@ export default function DocumentRequestManagementPage({ user, onNavigateToConfig
                                 style={{ padding: '7px 10px', fontSize: '13px', borderRadius: '6px', border: '1px solid #cbd5e1', backgroundColor: '#fff' }}
                             >
                                 <option value="">전체 상태</option>
-                                <option value="PENDING">대기 (PENDING)</option>
-                                <option value="REQUESTED">요청완료 (REQUESTED)</option>
-                                <option value="FULFILLED">제출완료 (FULFILLED)</option>
-                                <option value="OVERDUE">기한초과 (OVERDUE)</option>
+                                <option value="PENDING">미제출 / 대기 (PENDING)</option>
+                                <option value="REQUESTED">요청중 (REQUESTED)</option>
+                                <option value="FULFILLED">유효 / 제출완료 (FULFILLED)</option>
+                                <option value="EXPIRING_SOON">만료임박 (30일 이내)</option>
+                                <option value="OVERDUE">만료 / 기한초과 (OVERDUE)</option>
                             </select>
                         </div>
 

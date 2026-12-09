@@ -37,8 +37,8 @@ public class QualityReportService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
 
-    @org.springframework.beans.factory.annotation.Value("${app.quality.export.default-months:6}")
-    private int exportDefaultMonths = 6;
+    @org.springframework.beans.factory.annotation.Value("${app.quality.export.default-months:3}")
+    private int exportDefaultMonths = 3;
 
     @org.springframework.beans.factory.annotation.Value("${app.quality.export.max-limit:5000}")
     private int exportMaxLimit = 5000;
@@ -75,6 +75,35 @@ public class QualityReportService {
     @Transactional(readOnly = true)
     public List<WmsInbound> getReleaseRecords(String date) {
         return getReleaseRecords(date, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<WmsInbound> getReleaseRecords(String date, String startDate, String endDate, String companyFilter) {
+        if ((startDate == null || startDate.isBlank()) && (endDate == null || endDate.isBlank())) {
+            return getReleaseRecords(date, companyFilter);
+        }
+        java.time.LocalDate today = java.time.LocalDate.now();
+        java.time.LocalDate startLocal = today.minusMonths(3);
+        java.time.LocalDate endLocal = today;
+        try {
+            if (startDate != null && !startDate.isBlank()) {
+                startLocal = java.time.LocalDate.parse(startDate.trim());
+            }
+            if (endDate != null && !endDate.isBlank()) {
+                endLocal = java.time.LocalDate.parse(endDate.trim());
+            }
+        } catch (Exception ignored) {
+        }
+        java.time.ZoneId kst = java.time.ZoneId.of("Asia/Seoul");
+        java.time.LocalDateTime start = startLocal.atStartOfDay(kst).toOffsetDateTime().toLocalDateTime();
+        java.time.LocalDateTime end = endLocal.atTime(23, 59, 59, 999999999).atZone(kst).toOffsetDateTime().toLocalDateTime();
+        List<WmsInbound> list = new java.util.ArrayList<>(inboundRepository.findByInboundDateBetween(start, end));
+        if (companyFilter != null && !companyFilter.trim().isEmpty()) {
+            list = list.stream()
+                    .filter(item -> companyFilter.equals(item.getManufacturer()))
+                    .collect(java.util.stream.Collectors.toList());
+        }
+        return list;
     }
 
     @Transactional(readOnly = true)

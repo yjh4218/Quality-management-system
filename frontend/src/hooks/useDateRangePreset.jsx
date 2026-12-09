@@ -1,12 +1,44 @@
 import React from 'react';
 
+export const DEFAULT_RANGE_MONTHS = 3;
+export const AUDIT_RANGE_YEARS = 1;
+
+export function formatLocalDate(date = new Date()) {
+    const d = date instanceof Date ? date : new Date(date);
+    if (Number.isNaN(d.getTime())) return '';
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+}
+
+export function getDefaultDateRangeMonths(months = DEFAULT_RANGE_MONTHS) {
+    const end = new Date();
+    const start = new Date();
+    start.setMonth(start.getMonth() - months);
+    return {
+        startDate: formatLocalDate(start),
+        endDate: formatLocalDate(end)
+    };
+}
+
+export function getDefaultDateRangeYears(years = AUDIT_RANGE_YEARS) {
+    const end = new Date();
+    const start = new Date();
+    start.setFullYear(start.getFullYear() - years);
+    return {
+        startDate: formatLocalDate(start),
+        endDate: formatLocalDate(end)
+    };
+}
+
 /**
  * 대시보드 및 조회 화면에서 월, 분기, 반년, 년 단위의 빠른 날짜 선택을 제공하는 재사용 훅입니다.
  */
 export function useDateRangePreset(setStartDate, setEndDate) {
     const applyPreset = (type) => {
         const today = new Date();
-        const endStr = today.toISOString().split('T')[0];
+        const endStr = formatLocalDate(today);
         let startObj = new Date();
 
         switch (type) {
@@ -35,7 +67,7 @@ export function useDateRangePreset(setStartDate, setEndDate) {
                 break;
         }
 
-        const startStr = startObj ? startObj.toISOString().split('T')[0] : '';
+        const startStr = startObj ? formatLocalDate(startObj) : '';
         const finalEndStr = startObj ? endStr : '';
         if (setStartDate) setStartDate(startStr);
         if (setEndDate) setEndDate(finalEndStr);
