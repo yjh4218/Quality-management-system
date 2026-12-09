@@ -15,11 +15,20 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
 
 /**
  * 🎓 교육훈련 및 자격관리 (Training & Competence) REST 컨트롤러.
  * ISO 13485:2016 §6.2, ISO 22716 §3 및 화장품법 제3조·제7조 준수.
  */
+/**
+ * [기능 정의] 품질·규제 교육과정 마스터, 개인별 교육 이수 및 직무 자격 인증 현황을 관리합니다.
+ * [주요 역할] 과정 개설, 이수 기록·평가 점수 등록, 효과성 검증, 직무-작업자 자격 매트릭스 조회
+ * [접근 권한/격리 정책] @perm.can('trainingManagement', ...) 기반 통제
+ * [연관 서비스/화면] TrainingService / TrainingManagementPage.jsx
+ */
+@Tag(name = "04-교육훈련 및 자격관리", description = "ISO 13485 §6.2 / ISO 22716 §3 기반 교육과정, 이수평가, 효과성 검증 및 직무자격 매트릭스 API")
 @RestController
 @RequestMapping("/api/training")
 @RequiredArgsConstructor
@@ -31,6 +40,13 @@ public class TrainingController {
     // 1. 교육과정 마스터 (Courses)
     // =========================================================================
 
+    /**
+     * 교육훈련 및 자격관리 목록/상세 조회 (getCourses)
+     * - 주요 처리 흐름: 교육훈련 및 자격관리 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "교육훈련 및 자격관리 목록/상세 조회 (getCourses)", description = "교육훈련 및 자격관리 GET 엔드포인트(/courses) - 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
     @GetMapping("/courses")
     @PreAuthorize("@perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
     public ResponseEntity<List<TrainingCourse>> getCourses(
@@ -41,12 +57,26 @@ public class TrainingController {
         return ResponseEntity.ok(service.getCourses(category, targetFamily, status, keyword));
     }
 
+    /**
+     * 교육훈련 및 자격관리 목록/상세 조회 (getCourseById)
+     * - 주요 처리 흐름: 교육훈련 및 자격관리 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "교육훈련 및 자격관리 목록/상세 조회 (getCourseById)", description = "교육훈련 및 자격관리 GET 엔드포인트(/courses/{id}) - 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
     @GetMapping("/courses/{id}")
     @PreAuthorize("@perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
     public ResponseEntity<TrainingCourse> getCourseById(@PathVariable Long id) {
         return ResponseEntity.ok(service.getCourseById(id));
     }
 
+    /**
+     * 교육훈련 및 자격관리 신규 등록/제출 (createCourse)
+     * - 주요 처리 흐름: 교육훈련 및 자격관리 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: @perm.can('trainingManagement', 'CREATE') or hasRole('ADMIN')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "교육훈련 및 자격관리 신규 등록/제출 (createCourse)", description = "교육훈련 및 자격관리 POST 엔드포인트(/courses) - 권한: @perm.can('trainingManagement', 'CREATE') or hasRole('ADMIN')")
     @PostMapping("/courses")
     @PreAuthorize("@perm.can('trainingManagement', 'CREATE') or hasRole('ADMIN')")
     public ResponseEntity<TrainingCourse> createCourse(
@@ -56,6 +86,13 @@ public class TrainingController {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.createCourse(request, username));
     }
 
+    /**
+     * 교육훈련 및 자격관리 수정/상태 전이 (updateCourse)
+     * - 주요 처리 흐름: 교육훈련 및 자격관리 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: @perm.can('trainingManagement', 'EDIT') or hasRole('ADMIN')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "교육훈련 및 자격관리 수정/상태 전이 (updateCourse)", description = "교육훈련 및 자격관리 PUT 엔드포인트(/courses/{id}) - 권한: @perm.can('trainingManagement', 'EDIT') or hasRole('ADMIN')")
     @PutMapping("/courses/{id}")
     @PreAuthorize("@perm.can('trainingManagement', 'EDIT') or hasRole('ADMIN')")
     public ResponseEntity<TrainingCourse> updateCourse(
@@ -66,6 +103,13 @@ public class TrainingController {
         return ResponseEntity.ok(service.updateCourse(id, request, username));
     }
 
+    /**
+     * 교육훈련 및 자격관리 삭제/복구 (deleteCourse)
+     * - 주요 처리 흐름: 교육훈련 및 자격관리 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: @perm.can('trainingManagement', 'DELETE') or hasRole('ADMIN')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "교육훈련 및 자격관리 삭제/복구 (deleteCourse)", description = "교육훈련 및 자격관리 DELETE 엔드포인트(/courses/{id}) - 권한: @perm.can('trainingManagement', 'DELETE') or hasRole('ADMIN')")
     @DeleteMapping("/courses/{id}")
     @PreAuthorize("@perm.can('trainingManagement', 'DELETE') or hasRole('ADMIN')")
     public ResponseEntity<Void> deleteCourse(
@@ -80,6 +124,13 @@ public class TrainingController {
     // 2. 교육이수 및 평가 기록 (Records)
     // =========================================================================
 
+    /**
+     * 교육훈련 및 자격관리 목록/상세 조회 (getRecords)
+     * - 주요 처리 흐름: 교육훈련 및 자격관리 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "교육훈련 및 자격관리 목록/상세 조회 (getRecords)", description = "교육훈련 및 자격관리 GET 엔드포인트(/records) - 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
     @GetMapping("/records")
     @PreAuthorize("@perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
     public ResponseEntity<List<TrainingRecord>> getRecords(
@@ -92,12 +143,26 @@ public class TrainingController {
         return ResponseEntity.ok(service.getRecords(courseId, category, completionStatus, effectiveness, department, keyword));
     }
 
+    /**
+     * 교육훈련 및 자격관리 목록/상세 조회 (getRecordById)
+     * - 주요 처리 흐름: 교육훈련 및 자격관리 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "교육훈련 및 자격관리 목록/상세 조회 (getRecordById)", description = "교육훈련 및 자격관리 GET 엔드포인트(/records/{id}) - 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
     @GetMapping("/records/{id}")
     @PreAuthorize("@perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
     public ResponseEntity<TrainingRecord> getRecordById(@PathVariable Long id) {
         return ResponseEntity.ok(service.getRecordById(id));
     }
 
+    /**
+     * 교육훈련 및 자격관리 신규 등록/제출 (createRecord)
+     * - 주요 처리 흐름: 교육훈련 및 자격관리 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: @perm.can('trainingManagement', 'CREATE') or hasRole('ADMIN')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "교육훈련 및 자격관리 신규 등록/제출 (createRecord)", description = "교육훈련 및 자격관리 POST 엔드포인트(/records) - 권한: @perm.can('trainingManagement', 'CREATE') or hasRole('ADMIN')")
     @PostMapping("/records")
     @PreAuthorize("@perm.can('trainingManagement', 'CREATE') or hasRole('ADMIN')")
     public ResponseEntity<TrainingRecord> createRecord(
@@ -107,6 +172,13 @@ public class TrainingController {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.createRecord(request, username));
     }
 
+    /**
+     * 교육훈련 및 자격관리 수정/상태 전이 (updateRecord)
+     * - 주요 처리 흐름: 교육훈련 및 자격관리 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: @perm.can('trainingManagement', 'EDIT') or hasRole('ADMIN')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "교육훈련 및 자격관리 수정/상태 전이 (updateRecord)", description = "교육훈련 및 자격관리 PUT 엔드포인트(/records/{id}) - 권한: @perm.can('trainingManagement', 'EDIT') or hasRole('ADMIN')")
     @PutMapping("/records/{id}")
     @PreAuthorize("@perm.can('trainingManagement', 'EDIT') or hasRole('ADMIN')")
     public ResponseEntity<TrainingRecord> updateRecord(
@@ -117,6 +189,13 @@ public class TrainingController {
         return ResponseEntity.ok(service.updateRecord(id, request, username));
     }
 
+    /**
+     * 교육훈련 및 자격관리 삭제/복구 (deleteRecord)
+     * - 주요 처리 흐름: 교육훈련 및 자격관리 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: @perm.can('trainingManagement', 'DELETE') or hasRole('ADMIN')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "교육훈련 및 자격관리 삭제/복구 (deleteRecord)", description = "교육훈련 및 자격관리 DELETE 엔드포인트(/records/{id}) - 권한: @perm.can('trainingManagement', 'DELETE') or hasRole('ADMIN')")
     @DeleteMapping("/records/{id}")
     @PreAuthorize("@perm.can('trainingManagement', 'DELETE') or hasRole('ADMIN')")
     public ResponseEntity<Void> deleteRecord(
@@ -131,6 +210,13 @@ public class TrainingController {
     // 3. 직무 자격 관리 (Qualifications)
     // =========================================================================
 
+    /**
+     * 교육훈련 및 자격관리 목록/상세 조회 (getQualifications)
+     * - 주요 처리 흐름: 교육훈련 및 자격관리 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "교육훈련 및 자격관리 목록/상세 조회 (getQualifications)", description = "교육훈련 및 자격관리 GET 엔드포인트(/qualifications) - 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
     @GetMapping("/qualifications")
     @PreAuthorize("@perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
     public ResponseEntity<List<UserQualification>> getQualifications(
@@ -141,12 +227,26 @@ public class TrainingController {
         return ResponseEntity.ok(service.getQualifications(type, status, department, keyword));
     }
 
+    /**
+     * 교육훈련 및 자격관리 목록/상세 조회 (getQualificationById)
+     * - 주요 처리 흐름: 교육훈련 및 자격관리 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "교육훈련 및 자격관리 목록/상세 조회 (getQualificationById)", description = "교육훈련 및 자격관리 GET 엔드포인트(/qualifications/{id}) - 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
     @GetMapping("/qualifications/{id}")
     @PreAuthorize("@perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
     public ResponseEntity<UserQualification> getQualificationById(@PathVariable Long id) {
         return ResponseEntity.ok(service.getQualificationById(id));
     }
 
+    /**
+     * 교육훈련 및 자격관리 신규 등록/제출 (createQualification)
+     * - 주요 처리 흐름: 교육훈련 및 자격관리 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: @perm.can('trainingManagement', 'CREATE') or hasRole('ADMIN')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "교육훈련 및 자격관리 신규 등록/제출 (createQualification)", description = "교육훈련 및 자격관리 POST 엔드포인트(/qualifications) - 권한: @perm.can('trainingManagement', 'CREATE') or hasRole('ADMIN')")
     @PostMapping("/qualifications")
     @PreAuthorize("@perm.can('trainingManagement', 'CREATE') or hasRole('ADMIN')")
     public ResponseEntity<UserQualification> createQualification(
@@ -156,6 +256,13 @@ public class TrainingController {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.createQualification(request, username));
     }
 
+    /**
+     * 교육훈련 및 자격관리 수정/상태 전이 (updateQualification)
+     * - 주요 처리 흐름: 교육훈련 및 자격관리 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: @perm.can('trainingManagement', 'EDIT') or hasRole('ADMIN')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "교육훈련 및 자격관리 수정/상태 전이 (updateQualification)", description = "교육훈련 및 자격관리 PUT 엔드포인트(/qualifications/{id}) - 권한: @perm.can('trainingManagement', 'EDIT') or hasRole('ADMIN')")
     @PutMapping("/qualifications/{id}")
     @PreAuthorize("@perm.can('trainingManagement', 'EDIT') or hasRole('ADMIN')")
     public ResponseEntity<UserQualification> updateQualification(
@@ -166,6 +273,13 @@ public class TrainingController {
         return ResponseEntity.ok(service.updateQualification(id, request, username));
     }
 
+    /**
+     * 교육훈련 및 자격관리 삭제/복구 (deleteQualification)
+     * - 주요 처리 흐름: 교육훈련 및 자격관리 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: @perm.can('trainingManagement', 'DELETE') or hasRole('ADMIN')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "교육훈련 및 자격관리 삭제/복구 (deleteQualification)", description = "교육훈련 및 자격관리 DELETE 엔드포인트(/qualifications/{id}) - 권한: @perm.can('trainingManagement', 'DELETE') or hasRole('ADMIN')")
     @DeleteMapping("/qualifications/{id}")
     @PreAuthorize("@perm.can('trainingManagement', 'DELETE') or hasRole('ADMIN')")
     public ResponseEntity<Void> deleteQualification(
@@ -180,6 +294,13 @@ public class TrainingController {
     // 4. 대시보드 KPI 서머리 지표
     // =========================================================================
 
+    /**
+     * 교육훈련 및 자격관리 목록/상세 조회 (getMetrics)
+     * - 주요 처리 흐름: 교육훈련 및 자격관리 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "교육훈련 및 자격관리 목록/상세 조회 (getMetrics)", description = "교육훈련 및 자격관리 GET 엔드포인트(/metrics) - 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
     @GetMapping("/metrics")
     @PreAuthorize("@perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
     public ResponseEntity<TrainingMetricsResponse> getMetrics() {

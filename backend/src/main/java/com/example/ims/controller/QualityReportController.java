@@ -20,7 +20,16 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
 
+/**
+ * [기능 정의] 입고품질 원장 관리, 부적합 통계, COA 국/영문 업로드, 성적서 일괄 요청 메일 및 회신 이력을 담당합니다.
+ * [주요 역할] 입고 목록/부적합 통계 조회, WMS 동기화, JdbcTemplate 배치 기반 성적서 일괄 요청, 독촉 메일 발송
+ * [접근 권한/격리 정책] ROLE_MANUFACTURER는 자사 입고·COA 이력만 조회/업로드 가능, 성적서 요청·품질 판정은 사내 품질팀 전용
+ * [연관 서비스/화면] WmsService, QualityReportService, UserRepository / QualityManagementPage.jsx, CoaRequestHistoryPage.jsx, CoaRequestPreviewModal.jsx
+ */
+@Tag(name = "03-입고 품질검사 & COA 일괄 요청", description = "WMS 입고품질 조회·검사등급 판정·COA 업로드·성적서 일괄 발송 및 이력 KPI API")
 @Slf4j
 @RestController
 @RequestMapping("/api/quality")
@@ -43,6 +52,13 @@ public class QualityReportController {
         return user.getCompanyName();
     }
 
+    /**
+     * 입고 품질검사 & COA 일괄 요청 목록/상세 조회 (getInboundData)
+     * - 주요 처리 흐름: 입고 품질검사 & COA 일괄 요청 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 목록/상세 조회 (getInboundData)", description = "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/inbound) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/inbound")
     public ResponseEntity<List<WmsInbound>> getInboundData(
             @AuthenticationPrincipal UserDetails userDetails,
@@ -86,6 +102,13 @@ public class QualityReportController {
         return ResponseEntity.ok(inbounds);
     }
 
+    /**
+     * 입고 품질검사 & COA 일괄 요청 통계/KPI 조회 (getNonConformingStats)
+     * - 주요 처리 흐름: 입고 품질검사 & COA 일괄 요청 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'SALES', 'RESPONSIBLE_SALES')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 통계/KPI 조회 (getNonConformingStats)", description = "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/non-conforming-stats) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'SALES', 'RESPONSIBLE_SALES')")
     @GetMapping("/non-conforming-stats")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'SALES', 'RESPONSIBLE_SALES')")
     public ResponseEntity<java.util.Map<String, Object>> getNonConformingStats(
@@ -95,6 +118,13 @@ public class QualityReportController {
         return ResponseEntity.ok(qualityReportService.getNonConformingStats(resolveManufacturerFilter(user)));
     }
 
+    /**
+     * 입고 품질검사 & COA 일괄 요청 목록/상세 조회 (getItemInspectionLevel)
+     * - 주요 처리 흐름: 입고 품질검사 & COA 일괄 요청 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'SALES', 'RESPONSIBLE_SALES')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 목록/상세 조회 (getItemInspectionLevel)", description = "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/inbound/inspection-level/{itemCode}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'SALES', 'RESPONSIBLE_SALES')")
     @GetMapping("/inbound/inspection-level/{itemCode}")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'SALES', 'RESPONSIBLE_SALES')")
     public ResponseEntity<java.util.Map<String, Object>> getItemInspectionLevel(
@@ -112,6 +142,13 @@ public class QualityReportController {
         return null;
     }
 
+    /**
+     * 입고 품질검사 & COA 일괄 요청 목록/상세 조회 (getReleaseRecord)
+     * - 주요 처리 흐름: 입고 품질검사 & COA 일괄 요청 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 목록/상세 조회 (getReleaseRecord)", description = "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/inbound/release-record) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/inbound/release-record")
     public ResponseEntity<List<WmsInbound>> getReleaseRecord(
             @AuthenticationPrincipal UserDetails userDetails,
@@ -125,6 +162,13 @@ public class QualityReportController {
         return ResponseEntity.ok(qualityReportService.getReleaseRecords(date, companyFilter));
     }
 
+    /**
+     * 입고 품질검사 & COA 일괄 요청 파일/문서 내보내기 (exportInbound)
+     * - 주요 처리 흐름: 입고 품질검사 & COA 일괄 요청 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'SALES', 'RESPONSIBLE_SALES')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 파일/문서 내보내기 (exportInbound)", description = "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/export) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'SALES', 'RESPONSIBLE_SALES')")
     @GetMapping("/export")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'SALES', 'RESPONSIBLE_SALES')")
     public ResponseEntity<byte[]> exportInbound(
@@ -162,6 +206,13 @@ public class QualityReportController {
         }
     }
 
+    /**
+     * 입고 품질검사 & COA 일괄 요청 수정/상태 전이 (updateInbound)
+     * - 주요 처리 흐름: 입고 품질검사 & COA 일괄 요청 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'RESPONSIBLE_SALES')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 수정/상태 전이 (updateInbound)", description = "입고 품질검사 & COA 일괄 요청 PUT 엔드포인트(/inbound/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'RESPONSIBLE_SALES')")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'RESPONSIBLE_SALES')")
     @PutMapping("/inbound/{id}")
     public ResponseEntity<WmsInbound> updateInbound(@PathVariable Long id, @RequestBody WmsInbound updatedData,
@@ -180,6 +231,13 @@ public class QualityReportController {
         return ResponseEntity.ok(qualityReportService.updateInbound(id, updatedData, user, isAdmin));
     }
 
+    /**
+     * 입고 품질검사 & COA 일괄 요청 수정/상태 전이 (updateInboundBatch)
+     * - 주요 처리 흐름: 입고 품질검사 & COA 일괄 요청 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'RESPONSIBLE_SALES')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 수정/상태 전이 (updateInboundBatch)", description = "입고 품질검사 & COA 일괄 요청 PUT 엔드포인트(/inbound/batch) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'RESPONSIBLE_SALES')")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'RESPONSIBLE_SALES')")
     @PutMapping("/inbound/batch")
     public ResponseEntity<List<WmsInbound>> updateInboundBatch(@RequestBody List<WmsInbound> updates,
@@ -198,6 +256,13 @@ public class QualityReportController {
         return ResponseEntity.ok(qualityReportService.updateInboundBatch(updates, user, isAdmin));
     }
 
+    /**
+     * 입고 품질검사 & COA 일괄 요청 삭제/복구 (deleteInbound)
+     * - 주요 처리 흐름: 입고 품질검사 & COA 일괄 요청 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 삭제/복구 (deleteInbound)", description = "입고 품질검사 & COA 일괄 요청 DELETE 엔드포인트(/inbound/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
     @DeleteMapping("/inbound/{id}")
     public ResponseEntity<Void> deleteInbound(@PathVariable Long id, @AuthenticationPrincipal UserDetails userDetails) {
@@ -207,6 +272,13 @@ public class QualityReportController {
         return ResponseEntity.ok().build();
     }
 
+    /**
+     * 입고 품질검사 & COA 일괄 요청 등록/처리 (completeInspection)
+     * - 주요 처리 흐름: 입고 품질검사 & COA 일괄 요청 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 등록/처리 (completeInspection)", description = "입고 품질검사 & COA 일괄 요청 POST 엔드포인트(/inbound/{id}/complete) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
     @PostMapping("/inbound/{id}/complete")
     public ResponseEntity<Void> completeInspection(@PathVariable Long id, @AuthenticationPrincipal UserDetails userDetails) {
@@ -215,6 +287,13 @@ public class QualityReportController {
         return ResponseEntity.ok().build();
     }
 
+    /**
+     * 입고 품질검사 & COA 일괄 요청 목록/상세 조회 (getInboundHistory)
+     * - 주요 처리 흐름: 입고 품질검사 & COA 일괄 요청 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 목록/상세 조회 (getInboundHistory)", description = "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/inbound/{id}/history) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/inbound/{id}/history")
     public ResponseEntity<List<WmsInboundHistory>> getInboundHistory(@PathVariable Long id, @AuthenticationPrincipal UserDetails userDetails) {
         User user = userRepository.findByUsername(userDetails.getUsername())
@@ -222,6 +301,13 @@ public class QualityReportController {
         return ResponseEntity.ok(qualityReportService.getInboundHistory(id, user));
     }
 
+    /**
+     * 입고 품질검사 & COA 일괄 요청 파일 업로드/서빙 (uploadCoa)
+     * - 주요 처리 흐름: 입고 품질검사 & COA 일괄 요청 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'RESPONSIBLE_SALES')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 파일 업로드/서빙 (uploadCoa)", description = "입고 품질검사 & COA 일괄 요청 POST 엔드포인트(/inbound/upload-coa) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'RESPONSIBLE_SALES')")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'RESPONSIBLE_SALES')")
     @PostMapping("/inbound/upload-coa")
     public ResponseEntity<String> uploadCoa(@RequestParam("file") MultipartFile file,
@@ -234,6 +320,13 @@ public class QualityReportController {
         return ResponseEntity.ok("/uploads/" + fileName);
     }
 
+    /**
+     * 입고 품질검사 & COA 일괄 요청 신규 등록/제출 (submitReport)
+     * - 주요 처리 흐름: 입고 품질검사 & COA 일괄 요청 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 신규 등록/제출 (submitReport)", description = "입고 품질검사 & COA 일괄 요청 POST 엔드포인트(/report) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @PostMapping("/report")
     public ResponseEntity<QualityReport> submitReport(@RequestBody QualityReport report,
             @AuthenticationPrincipal UserDetails userDetails) {
@@ -242,6 +335,13 @@ public class QualityReportController {
         return ResponseEntity.ok(qualityReportService.submitReport(report));
     }
 
+    /**
+     * 입고 품질검사 & COA 일괄 요청 목록/상세 조회 (triggerWmsFetch)
+     * - 주요 처리 흐름: 입고 품질검사 & COA 일괄 요청 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 목록/상세 조회 (triggerWmsFetch)", description = "입고 품질검사 & COA 일괄 요청 POST 엔드포인트(/fetch-wms) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
     @PostMapping("/fetch-wms")
     public ResponseEntity<String> triggerWmsFetch() {
@@ -249,6 +349,13 @@ public class QualityReportController {
         return ResponseEntity.ok("WMS sync triggered (Simulated)");
     }
 
+    /**
+     * 입고 품질검사 & COA 일괄 요청 파일/문서 내보내기 (importExcel)
+     * - 주요 처리 흐름: 입고 품질검사 & COA 일괄 요청 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 파일/문서 내보내기 (importExcel)", description = "입고 품질검사 & COA 일괄 요청 POST 엔드포인트(/import) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     @PostMapping("/import")
     public ResponseEntity<String> importExcel(@RequestParam("file") MultipartFile file) {
@@ -262,6 +369,13 @@ public class QualityReportController {
         }
     }
 
+    /**
+     * 입고 품질검사 & COA 일괄 요청 파일/문서 내보내기 (downloadImportTemplate)
+     * - 주요 처리 흐름: 입고 품질검사 & COA 일괄 요청 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 파일/문서 내보내기 (downloadImportTemplate)", description = "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/import-template) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/import-template")
     public ResponseEntity<byte[]> downloadImportTemplate() throws java.io.IOException {
         byte[] template = qualityReportService.getImportTemplate();
@@ -284,6 +398,13 @@ public class QualityReportController {
         public void setCustomEmails(java.util.Map<String, String> customEmails) { this.customEmails = customEmails; }
     }
 
+    /**
+     * 입고 품질검사 & COA 일괄 요청 메일/독촉 발송 (requestCoaEmails)
+     * - 주요 처리 흐름: 입고 품질검사 & COA 일괄 요청 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 메일/독촉 발송 (requestCoaEmails)", description = "입고 품질검사 & COA 일괄 요청 POST 엔드포인트(/request-coa) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     @PostMapping("/request-coa")
     public ResponseEntity<java.util.Map<String, Object>> requestCoaEmails(
@@ -296,6 +417,13 @@ public class QualityReportController {
     }
 
 
+    /**
+     * 입고 품질검사 & COA 일괄 요청 미리보기 데이터 조회 (getCoaRequestPreview)
+     * - 주요 처리 흐름: 입고 품질검사 & COA 일괄 요청 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 미리보기 데이터 조회 (getCoaRequestPreview)", description = "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/request-coa/preview) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     @GetMapping("/request-coa/preview")
     public ResponseEntity<List<java.util.Map<String, Object>>> getCoaRequestPreview(
@@ -313,6 +441,13 @@ public class QualityReportController {
         private List<Long> logIds;
     }
 
+    /**
+     * 입고 품질검사 & COA 일괄 요청 목록/상세 조회 (getCoaRequestHistory)
+     * - 주요 처리 흐름: 입고 품질검사 & COA 일괄 요청 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'QA', 'QC', 'RESPONSIBLE_SALES', 'MANUFACTURER')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 목록/상세 조회 (getCoaRequestHistory)", description = "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/coa-requests/history) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'QA', 'QC', 'RESPONSIBLE_SALES', 'MANUFACTURER')")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'QA', 'QC', 'RESPONSIBLE_SALES', 'MANUFACTURER')")
     @GetMapping("/coa-requests/history")
     public ResponseEntity<java.util.Map<String, Object>> getCoaRequestHistory(
@@ -357,6 +492,13 @@ public class QualityReportController {
         return normalized != null ? java.time.LocalDate.parse(normalized) : null;
     }
 
+    /**
+     * 입고 품질검사 & COA 일괄 요청 메일/독촉 발송 (sendCoaReminders)
+     * - 주요 처리 흐름: 입고 품질검사 & COA 일괄 요청 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'QA', 'QC', 'RESPONSIBLE_SALES')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 메일/독촉 발송 (sendCoaReminders)", description = "입고 품질검사 & COA 일괄 요청 POST 엔드포인트(/coa-requests/remind) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'QA', 'QC', 'RESPONSIBLE_SALES')")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'QA', 'QC', 'RESPONSIBLE_SALES')")
     @PostMapping("/coa-requests/remind")
     public ResponseEntity<java.util.Map<String, Object>> sendCoaReminders(
@@ -367,6 +509,13 @@ public class QualityReportController {
         return ResponseEntity.ok(result);
     }
 
+    /**
+     * 입고 품질검사 & COA 일괄 요청 목록/상세 조회 (getInboundLabelInfo)
+     * - 주요 처리 흐름: 입고 품질검사 & COA 일괄 요청 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 목록/상세 조회 (getInboundLabelInfo)", description = "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/inbound/{id}/label-info) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/inbound/{id}/label-info")
     public ResponseEntity<java.util.Map<String, Object>> getInboundLabelInfo(@PathVariable Long id) {
         java.util.Map<String, Object> labelInfo = qualityReportService.getInboundLabelInfo(id);

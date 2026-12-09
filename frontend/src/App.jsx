@@ -62,6 +62,7 @@ const ManufacturerAuditDashboard = lazyRetry(() => import('./ManufacturerAuditDa
 const IngredientCompliancePage = lazyRetry(() => import('./IngredientCompliancePage.jsx'));
 const DocumentRequestManagementPage = lazyRetry(() => import('./DocumentRequestManagementPage.jsx'));
 const SystemBenchmarkPage = lazyRetry(() => import('./SystemBenchmarkPage.jsx'));
+const ApiDocsPage = lazyRetry(() => import('./ApiDocsPage.jsx'));
 const ProductBomInquiryPage = lazyRetry(() => import('./ProductBomInquiryPage.jsx'));
 const DynamicScreenRenderer = lazyRetry(() => import('./DynamicScreenRenderer.jsx'));
 const ScreenMenuManagementPage = lazyRetry(() => import('./ScreenMenuManagementPage.jsx'));
@@ -171,6 +172,7 @@ const PAGE_INFO = {
     documentRequests: { title: '📋 필수 품질서류 관리' },
     documentTypeConfig: { title: '⚙️ 추가서류 설정' },
     systemBenchmark: { title: '⚡ 시스템 속도 측정 센터' },
+    apiDocs: { title: '📘 API 명세 (Swagger UI)' },
     approvals: { title: '📋 통합 전자결재함' },
     approvalPending: { title: '⏳ 결재 대기함' },
     approvalSubmitted: { title: '📤 기안 문서함' },
@@ -1144,7 +1146,7 @@ const App = () => {
         // 1. 사이드바 그룹 자동 열기
         let targetSection = null;
         if (['dashboard', 'announcements', 'notifications'].includes(pageKey)) targetSection = 'monitoring';
-        else if (['users', 'logs', 'roles', 'guideManagement', 'dashboardMgmt', 'trashBin', 'accessLogs', 'bugReports', 'mailTemplates', 'notificationSettings', 'systemBenchmark'].includes(pageKey)) targetSection = 'system';
+        else if (['users', 'logs', 'roles', 'guideManagement', 'dashboardMgmt', 'trashBin', 'accessLogs', 'bugReports', 'mailTemplates', 'notificationSettings', 'systemBenchmark', 'apiDocs'].includes(pageKey)) targetSection = 'system';
         else if (['products', 'brands', 'ingredientCompliance', 'bomMaster', 'bomCategories', 'salesChannels'].includes(pageKey)) targetSection = 'products';
         else if (['manufacturers', 'manufacturerCategories'].includes(pageKey)) targetSection = 'partner';
         else if (['manufacturerAudits', 'manufacturerAuditDashboard', 'manufacturerAuditItems'].includes(pageKey)) targetSection = 'audit';
@@ -1232,6 +1234,7 @@ const App = () => {
     };
 
     const canAccess = (menuKey) => {
+        if (menuKey === 'apiDocs') return isAdmin;
         if (isAdmin) return true;
         const approvalPagesList = [
             'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress',
@@ -1276,6 +1279,12 @@ const App = () => {
         ];
         if (isUserManufacturer && approvalPages.includes(page)) {
             toast.warning("협력업체(제조사) 계정은 사내 전자결재 기능에 접근할 수 없습니다.");
+            return;
+        }
+
+        // [시스템 관리 전용] 최고 관리자(ROLE_ADMIN) 계정 전용
+        if (page === 'apiDocs' && !isAdmin) {
+            toast.warning('시스템 관리자(ROLE_ADMIN) 전용 메뉴입니다.');
             return;
         }
 
@@ -1497,7 +1506,7 @@ const App = () => {
 // (권한 평가 함수는 컴포넌트 상단 handleNavigate 직전에 일원화됨)
 
     const hasMonitoringAccess = canAccess('dashboard') || canAccess('announcements') || canAccess('notifications');
-    const hasSystemAccess = canAccess('users') || canAccess('logs') || canAccess('roles') || canAccess('guideManagement') || canAccess('dashboardMgmt') || canAccess('trashBin') || canAccess('accessLogs') || canAccess('bugReports') || canAccess('mailTemplates') || canAccess('notificationSettings') || canAccess('systemBenchmark');
+    const hasSystemAccess = canAccess('users') || canAccess('logs') || canAccess('roles') || canAccess('guideManagement') || canAccess('dashboardMgmt') || canAccess('trashBin') || canAccess('accessLogs') || canAccess('bugReports') || canAccess('mailTemplates') || canAccess('notificationSettings') || canAccess('systemBenchmark') || canAccess('apiDocs');
     const hasProductsAccess = canAccess('products') || canAccess('medicalDevices') || canAccess('brands') || canAccess('ingredientCompliance') || canAccess('bomMaster') || canAccess('bomCategories') || canAccess('salesChannels') || canAccess('productDashboard');
     const hasPartnerAccess = canAccess('manufacturers') || canAccess('manufacturerCategories') || canAccess('manufacturerGuide');
     const hasManualAccess = canAccess('sopManual') || canAccess('regulatoryGuide') || canAccess('controlledDocuments') || canAccess('trainingManagement') || canAccess('riskManagement') || canAccess('designControls') || canAccess('changeControl') || canAccess('supplierManagement') || canAccess('traceabilityManagement') || canAccess('ncrManagement') || canAccess('complaintSafetyManagement') || canAccess('capaManagement') || canAccess('vigilanceRecallManagement') || canAccess('facilityManagement') || canAccess('internalAuditManagement') || canAccess('officialRecords') || canAccess('csvValidation');
@@ -1556,7 +1565,7 @@ const App = () => {
 
         switch(section) {
             case 'monitoring': return ['dashboard', 'announcements', 'notifications'].includes(activePage);
-            case 'system': return ['users', 'logs', 'roles', 'guideManagement', 'dashboardMgmt', 'trashBin', 'accessLogs', 'bugReports', 'mailTemplates', 'notificationSettings', 'systemBenchmark', 'menuManagement'].includes(activePage);
+            case 'system': return ['users', 'logs', 'roles', 'guideManagement', 'dashboardMgmt', 'trashBin', 'accessLogs', 'bugReports', 'mailTemplates', 'notificationSettings', 'systemBenchmark', 'apiDocs', 'menuManagement'].includes(activePage);
             case 'products': return ['products', 'medicalDevices', 'productBomInquiry', 'brands', 'ingredientCompliance', 'bomMaster', 'bomCategories', 'salesChannels', 'productDashboard'].includes(activePage);
             case 'partner': return ['manufacturers', 'manufacturerCategories', 'manufacturerGuide'].includes(activePage);
             case 'audit': return ['manufacturerAudits', 'manufacturerAuditDashboard', 'manufacturerAuditItems'].includes(activePage);
@@ -1689,6 +1698,7 @@ const App = () => {
         'SYS_LOGS': { routeKey: 'logs', defaultLabel: '시스템 변경 이력', defaultIcon: '📜' },
         'SYS_BUG_REPORTS': { routeKey: 'bugReports', defaultLabel: '버그 리포트 관리', defaultIcon: '🐞', badge: 'bug' },
         'SYS_SYSTEM_BENCHMARK': { routeKey: 'systemBenchmark', defaultLabel: '시스템 속도 측정 센터', defaultIcon: '⚡' },
+        'SYS_API_DOCS': { routeKey: 'apiDocs', defaultLabel: 'API 명세 (Swagger UI)', defaultIcon: '📘' },
         'SYS_GUIDE_MGMT': { routeKey: 'guideManagement', defaultLabel: '가이드 관리', defaultIcon: '📖' },
         'SYS_DASHBOARD_MGMT': { routeKey: 'dashboardMgmt', defaultLabel: '대시보드 제작/관리', defaultIcon: '🎨' },
         'SYS_TRASH_BIN': { routeKey: 'trashBin', defaultLabel: '데이터 복구 (휴지통)', defaultIcon: '🗑️' },
@@ -1778,8 +1788,9 @@ const App = () => {
                 const sysConfig = SYSTEM_MENU_ROUTE_MAP[item.menuCode];
                 if (sysConfig) {
                     const routeKey = sysConfig.routeKey;
-                    const isAccessible = isAdmin || canAccess(routeKey);
+                    const isAccessible = routeKey === 'apiDocs' ? isAdmin : (isAdmin || canAccess(routeKey));
                     if (!isAccessible) return null;
+                    renderedRoutes.add(routeKey);
 
                     let badgeCount = null;
                     if (sysConfig.badge === 'bug') badgeCount = openBugCount;
@@ -1836,10 +1847,15 @@ const App = () => {
             .filter(extra => !renderedRoutes.has(extra.key) && canAccess(extra.key))
             .map(extra => renderSidebarItem(extra.key, extra.label));
 
+        const extraAdminSystemElements = (rootCode === 'SYSTEM_ROOT' && isAdmin && !renderedRoutes.has('apiDocs'))
+            ? [renderSidebarItem('apiDocs', '📘 API 명세 (Swagger UI)')]
+            : [];
+
         return (
             <React.Fragment key={`dyn_section_${rootCode}`}>
                 {renderedElements}
                 {extraElements}
+                {extraAdminSystemElements}
             </React.Fragment>
         );
     };
@@ -1958,6 +1974,7 @@ const App = () => {
                                                         {canAccess('logs') && renderSidebarItem('logs', '📜 시스템 변경 이력')}
                                                         {canAccess('bugReports') && renderSidebarItem('bugReports', '🐞 버그 리포트 관리', openBugCount)}
                                                         {canAccess('systemBenchmark') && renderSidebarItem('systemBenchmark', '⚡ 시스템 속도 측정 센터')}
+                                                        {isAdmin && renderSidebarItem('apiDocs', '📘 API 명세 (Swagger UI)')}
                                                     </>
                                                 )}
 
@@ -2883,6 +2900,7 @@ const App = () => {
                                         {canAccess('bugReports') && tab.page === 'bugReports' && <BugReportPage user={user} />}
                                         {canAccess('notificationSettings') && tab.page === 'notificationSettings' && <NotificationSettingsPage user={user} />}
                                         {canAccess('systemBenchmark') && tab.page === 'systemBenchmark' && <SystemBenchmarkPage user={user} />}
+                                        {isAdmin && tab.page === 'apiDocs' && <ApiDocsPage user={user} />}
                                         {!isManufacturer && (isAdmin || canAccess(tab.page) || canAccess('approvals')) && (
                                             tab.page === 'approvals' || 
                                             tab.page === 'approvalPending' || 

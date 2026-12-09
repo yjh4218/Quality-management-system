@@ -1,3 +1,7 @@
 /api/*  https://yjh332123-qms.hf.space/api/:splat  200
 /uploads/*  https://yjh332123-qms.hf.space/uploads/:splat  200
+/swagger-ui.html  https://yjh332123-qms.hf.space/swagger-ui.html  200
+/swagger-ui/*  https://yjh332123-qms.hf.space/swagger-ui/:splat  200
+/v3/api-docs  https://yjh332123-qms.hf.space/v3/api-docs  200
+/v3/api-docs/*  https://yjh332123-qms.hf.space/v3/api-docs/:splat  200
 /*  /index.html  200

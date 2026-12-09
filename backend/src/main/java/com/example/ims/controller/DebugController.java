@@ -15,11 +15,20 @@ import java.util.HashMap;
 import java.util.Map;
 import java.io.StringWriter;
 import java.io.PrintWriter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
 
 /**
  * Temporary Debug Controller to check Supabase data integrity.
  * This should be removed after verification.
  */
+/**
+ * [기능 정의] 관리자가 운영 DB 상태 및 특정 도메인 데이터 정합성을 진단하기 위한 API입니다.
+ * [주요 역할] 관리자 진단 쿼리 및 포장사양서 직렬화 진단
+ * [접근 권한/격리 정책] ROLE_ADMIN 전용 (/api/debug/**)
+ * [연관 서비스/화면] JdbcTemplate, PackagingSpecService / 관리자 진단용
+ */
+@Tag(name = "01-운영 진단·디버그", description = "운영 데이터베이스 상태·포장사양 스냅샷·진단 조회 API")
 @RestController
 @RequestMapping("/api/debug")
 @RequiredArgsConstructor
@@ -33,6 +42,13 @@ public class DebugController {
     private final DashboardService dashboardService;
     private final UserRepository userRepository;
 
+    /**
+     * 운영 진단·디버그 통계/KPI 조회 (testDashboard)
+     * - 주요 처리 흐름: 운영 진단·디버그 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "운영 진단·디버그 통계/KPI 조회 (testDashboard)", description = "운영 진단·디버그 GET 엔드포인트(/test-dashboard) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/test-dashboard")
     public Object testDashboard() {
         Map<String, Object> result = new HashMap<>();
@@ -50,6 +66,13 @@ public class DebugController {
         return result;
     }
 
+    /**
+     * 운영 진단·디버그 조회 (testSpec)
+     * - 주요 처리 흐름: 운영 진단·디버그 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "운영 진단·디버그 조회 (testSpec)", description = "운영 진단·디버그 GET 엔드포인트(/test-spec) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/test-spec")
     public Object testSpec() {
         Map<String, Object> result = new HashMap<>();
@@ -77,6 +100,13 @@ public class DebugController {
         return result;
     }
 
+    /**
+     * 운영 진단·디버그 조회 (checkData)
+     * - 주요 처리 흐름: 운영 진단·디버그 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "운영 진단·디버그 조회 (checkData)", description = "운영 진단·디버그 GET 엔드포인트(/db-check) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/db-check")
     public Map<String, Object> checkData() {
         Map<String, Object> report = new HashMap<>();
@@ -103,6 +133,13 @@ public class DebugController {
         return report;
     }
 
+    /**
+     * 운영 진단·디버그 목록/상세 조회 (getUsersList)
+     * - 주요 처리 흐름: 운영 진단·디버그 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "운영 진단·디버그 목록/상세 조회 (getUsersList)", description = "운영 진단·디버그 GET 엔드포인트(/users) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/users")
     public Object getUsersList() {
         try {
@@ -112,6 +149,13 @@ public class DebugController {
         }
     }
 
+    /**
+     * 운영 진단·디버그 목록/상세 조회 (getAuditsList)
+     * - 주요 처리 흐름: 운영 진단·디버그 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "운영 진단·디버그 목록/상세 조회 (getAuditsList)", description = "운영 진단·디버그 GET 엔드포인트(/audits) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/audits")
     public Object getAuditsList() {
         try {
@@ -121,6 +165,13 @@ public class DebugController {
         }
     }
 
+    /**
+     * 운영 진단·디버그 목록/상세 조회 (getClaim291)
+     * - 주요 처리 흐름: 운영 진단·디버그 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "운영 진단·디버그 목록/상세 조회 (getClaim291)", description = "운영 진단·디버그 GET 엔드포인트(/claim-291) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/claim-291")
     public Object getClaim291() {
         try {

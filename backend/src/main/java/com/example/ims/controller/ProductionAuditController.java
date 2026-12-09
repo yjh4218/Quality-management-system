@@ -12,11 +12,20 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
 
 /**
  * 생산감리(Production Audit) 컨트롤러.
  * [보안] 모든 엔드포인트에 역할 기반 접근 제어(RBAC)를 적용합니다.
  */
+/**
+ * [기능 정의] 신제품 초도 생산 시 6단계 실사 사진 감리 제출, 품질팀 검토/승인/반려 및 알림 발송을 담당합니다.
+ * [주요 역할] 대기/전체 목록 조회, 감리 저장/승인/반려/공개 토글, 포장/채널 스티커 컨텍스트 조회, 알림 메일 발송
+ * [접근 권한/격리 정책] ROLE_MANUFACTURER는 자사 품목 감리만 등록/조회 가능, 최종 승인/공개 전환은 품질/관리자 전용
+ * [연관 서비스/화면] ProductionAuditService / ProductionAuditPage.jsx, ProductionAuditDrawer.jsx, ProductionAuditDashboardPage.jsx
+ */
+@Tag(name = "03-신제품 생산감리(사진 감리)", description = "6종 공정 사진(용기/단상자/적재/내외박스/팔레트) 등록·승인/반려·채널 스티커 가이드 API")
 @RestController
 @RequestMapping("/api/production-audits")
 @RequiredArgsConstructor
@@ -27,6 +36,7 @@ public class ProductionAuditController {
     /**
      * 감리 목록 조회 (모든 역할 허용)
      */
+    @Operation(summary = "신제품 생산감리(사진 감리) 목록/상세 조회 (getAllAudits)", description = "신제품 생산감리(사진 감리) GET 엔드포인트(/) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'SALES', 'MANUFACTURER', 'RESPONSIBLE_SALES')")
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'SALES', 'MANUFACTURER', 'RESPONSIBLE_SALES')")
     public ResponseEntity<List<ProductionAuditDTO>> getAllAudits(
@@ -35,6 +45,13 @@ public class ProductionAuditController {
         return ResponseEntity.ok(service.getAllAudits(userDetails.getUsername(), manufacturerName));
     }
 
+    /**
+     * 신제품 생산감리(사진 감리) 목록/상세 조회 (getAuditById)
+     * - 주요 처리 흐름: 신제품 생산감리(사진 감리) 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'SALES', 'MANUFACTURER', 'RESPONSIBLE_SALES')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "신제품 생산감리(사진 감리) 목록/상세 조회 (getAuditById)", description = "신제품 생산감리(사진 감리) GET 엔드포인트(/{id:\\d+}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'SALES', 'MANUFACTURER', 'RESPONSIBLE_SALES')")
     @GetMapping("/{id:\\d+}")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'SALES', 'MANUFACTURER', 'RESPONSIBLE_SALES')")
     public ResponseEntity<ProductionAuditDTO> getAuditById(
@@ -46,6 +63,7 @@ public class ProductionAuditController {
     /**
      * 대기 중인 감리 목록 조회 (모든 역할 허용)
      */
+    @Operation(summary = "신제품 생산감리(사진 감리) 목록/상세 조회 (getAllPendingAudits)", description = "신제품 생산감리(사진 감리) GET 엔드포인트(/pending) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'SALES', 'MANUFACTURER', 'RESPONSIBLE_SALES')")
     @GetMapping("/pending")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'SALES', 'MANUFACTURER', 'RESPONSIBLE_SALES')")
     public ResponseEntity<List<ProductionAuditDTO>> getAllPendingAudits(
@@ -57,6 +75,7 @@ public class ProductionAuditController {
     /**
      * 품목코드 기준 포장사양서/BOM 조건부 노출 플래그 단건 조회
      */
+    @Operation(summary = "신제품 생산감리(사진 감리) 목록/상세 조회 (getPackagingContext)", description = "신제품 생산감리(사진 감리) GET 엔드포인트(/packaging-context/{itemCode}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'SALES', 'MANUFACTURER', 'RESPONSIBLE_SALES')")
     @GetMapping("/packaging-context/{itemCode}")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'SALES', 'MANUFACTURER', 'RESPONSIBLE_SALES')")
     public ResponseEntity<ProductionAuditService.PackagingAuditContext> getPackagingContext(
@@ -67,6 +86,7 @@ public class ProductionAuditController {
     /**
      * 신규 감리 생성 (관리자, 품질팀 권한)
      */
+    @Operation(summary = "신제품 생산감리(사진 감리) 신규 등록/제출 (createAudit)", description = "신제품 생산감리(사진 감리) POST 엔드포인트(/) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
     @PostMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
     public ResponseEntity<ProductionAuditDTO> createAudit(@jakarta.validation.Valid @RequestBody ProductionAuditDTO dto,
@@ -77,6 +97,7 @@ public class ProductionAuditController {
     /**
      * 감리 정보 수정 (관리자, 품질팀 권한)
      */
+    @Operation(summary = "신제품 생산감리(사진 감리) 수정/상태 전이 (updateAudit)", description = "신제품 생산감리(사진 감리) PUT 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
     @PutMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
     public ResponseEntity<ProductionAuditDTO> updateAudit(@PathVariable Long id, @jakarta.validation.Valid @RequestBody ProductionAuditDTO dto,
@@ -88,6 +109,7 @@ public class ProductionAuditController {
      * 감리 삭제 (관리자, 품질팀 권한)
      * [무결성] 서비스 레이어에서 소프트 딜리트(is_deleted=true)로 처리됩니다.
      */
+    @Operation(summary = "신제품 생산감리(사진 감리) 삭제/복구 (deleteAudit)", description = "신제품 생산감리(사진 감리) DELETE 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
     public ResponseEntity<Void> deleteAudit(@PathVariable Long id,
@@ -96,12 +118,26 @@ public class ProductionAuditController {
         return ResponseEntity.noContent().build();
     }
 
+    /**
+     * 신제품 생산감리(사진 감리) 메일/독촉 발송 (getAuditEmailPreview)
+     * - 주요 처리 흐름: 신제품 생산감리(사진 감리) 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "신제품 생산감리(사진 감리) 메일/독촉 발송 (getAuditEmailPreview)", description = "신제품 생산감리(사진 감리) GET 엔드포인트(/{id}/email-preview) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
     @GetMapping("/{id}/email-preview")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
     public ResponseEntity<Map<String, String>> getAuditEmailPreview(@PathVariable String id) {
         return ResponseEntity.ok(service.getAuditEmailPreview(id));
     }
 
+    /**
+     * 신제품 생산감리(사진 감리) 메일/독촉 발송 (sendAuditCustomEmail)
+     * - 주요 처리 흐름: 신제품 생산감리(사진 감리) 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "신제품 생산감리(사진 감리) 메일/독촉 발송 (sendAuditCustomEmail)", description = "신제품 생산감리(사진 감리) POST 엔드포인트(/{id}/send-email) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
     @PostMapping("/{id}/send-email")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
     public ResponseEntity<java.util.Map<String, Object>> sendAuditCustomEmail(@PathVariable String id, @jakarta.validation.Valid @RequestBody com.example.ims.dto.AuditCustomEmailRequestDto emailRequest, @AuthenticationPrincipal UserDetails userDetails) {
@@ -116,6 +152,7 @@ public class ProductionAuditController {
     /**
      * 감리 변경 이력 조회 (ADMIN, QUALITY 허용)
      */
+    @Operation(summary = "신제품 생산감리(사진 감리) 목록/상세 조회 (getHistory)", description = "신제품 생산감리(사진 감리) GET 엔드포인트(/{id}/history) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     @GetMapping("/{id}/history")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     public ResponseEntity<List<com.example.ims.entity.ProductionAuditHistory>> getHistory(@PathVariable Long id) {
@@ -125,6 +162,7 @@ public class ProductionAuditController {
     /**
      * 감리 공개/비공개 토글 (관리자, 품질팀 권한)
      */
+    @Operation(summary = "신제품 생산감리(사진 감리) 수정/상태 전이 (toggleProductDisclosure)", description = "신제품 생산감리(사진 감리) PATCH 엔드포인트(/pending/{itemCode}/disclosure) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
     @PatchMapping("/pending/{itemCode}/disclosure")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
     public ResponseEntity<Void> toggleProductDisclosure(
@@ -136,6 +174,13 @@ public class ProductionAuditController {
         return ResponseEntity.ok().build();
     }
 
+    /**
+     * 신제품 생산감리(사진 감리) 파일/문서 내보내기 (exportAudits)
+     * - 주요 처리 흐름: 신제품 생산감리(사진 감리) 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'SALES', 'MANUFACTURER', 'RESPONSIBLE_SALES')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "신제품 생산감리(사진 감리) 파일/문서 내보내기 (exportAudits)", description = "신제품 생산감리(사진 감리) GET 엔드포인트(/export) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'SALES', 'MANUFACTURER', 'RESPONSIBLE_SALES')")
     @GetMapping("/export")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'SALES', 'MANUFACTURER', 'RESPONSIBLE_SALES')")
     public ResponseEntity<byte[]> exportAudits(

@@ -35,6 +35,8 @@ const PAGE_CATEGORIES = {
     trashBin: '시스템 관리',
     mailTemplates: '시스템 관리',
     notificationSettings: '시스템 관리',
+    systemBenchmark: '시스템 관리',
+    apiDocs: '시스템 관리',
     products: '품목코드 관리',
     productDashboard: '품목코드 관리',
     brands: '품목코드 관리',

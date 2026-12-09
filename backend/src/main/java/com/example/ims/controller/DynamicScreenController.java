@@ -22,7 +22,16 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
 
+/**
+ * [기능 정의] 코드 배포 없이 제품 메타 그리드, 클레임 다이나믹 분석 등 동적 화면 스키마와 데이터를 제공합니다.
+ * [주요 역할] 화면 정의(컬럼/검색/폼) 조회/저장, 동적 데이터 쿼리 및 사용자 커스텀 뷰 저장
+ * [접근 권한/격리 정책] 화면 정의 편집은 ROLE_ADMIN 전용, 조회는 메뉴 권한 보유자 허용(제조사 데이터 격리 포함)
+ * [연관 서비스/화면] DynamicScreenService, UserRepository / DynamicScreenRenderer.jsx, ScreenBuilderModal.jsx
+ */
+@Tag(name = "05-노코드 동적 화면 빌더", description = "Notion형 메타 그리드·검색 필드·폼 필드 동적 정의 및 개인 뷰 저장 API")
 @RestController
 @RequestMapping("/api/dynamic/screens")
 @RequiredArgsConstructor
@@ -42,12 +51,26 @@ public class DynamicScreenController {
         return null;
     }
 
+    /**
+     * 노코드 동적 화면 빌더 목록/상세 조회 (getAllActiveScreens)
+     * - 주요 처리 흐름: 노코드 동적 화면 빌더 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: isAuthenticated()
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "노코드 동적 화면 빌더 목록/상세 조회 (getAllActiveScreens)", description = "노코드 동적 화면 빌더 GET 엔드포인트(/) - 권한: isAuthenticated()")
     @GetMapping
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<DynamicScreen>> getAllActiveScreens() {
         return ResponseEntity.ok(screenService.getAllActiveScreens());
     }
 
+    /**
+     * 노코드 동적 화면 빌더 목록/상세 조회 (getScreenMeta)
+     * - 주요 처리 흐름: 노코드 동적 화면 빌더 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: isAuthenticated()
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "노코드 동적 화면 빌더 목록/상세 조회 (getScreenMeta)", description = "노코드 동적 화면 빌더 GET 엔드포인트(/{id}/meta) - 권한: isAuthenticated()")
     @GetMapping("/{id}/meta")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<DynamicScreenMetaResponse> getScreenMeta(@PathVariable Long id) {
@@ -55,6 +78,13 @@ public class DynamicScreenController {
         return ResponseEntity.ok(screenService.getScreenMeta(id, userId));
     }
 
+    /**
+     * 노코드 동적 화면 빌더 목록/상세 조회 (getScreenMetaByCode)
+     * - 주요 처리 흐름: 노코드 동적 화면 빌더 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: isAuthenticated()
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "노코드 동적 화면 빌더 목록/상세 조회 (getScreenMetaByCode)", description = "노코드 동적 화면 빌더 GET 엔드포인트(/by-code/{code}/meta) - 권한: isAuthenticated()")
     @GetMapping("/by-code/{code}/meta")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<DynamicScreenMetaResponse> getScreenMetaByCode(@PathVariable String code) {
@@ -62,6 +92,13 @@ public class DynamicScreenController {
         return ResponseEntity.ok(screenService.getScreenMetaByCode(code, userId));
     }
 
+    /**
+     * 노코드 동적 화면 빌더 신규 등록/제출 (saveUserViews)
+     * - 주요 처리 흐름: 노코드 동적 화면 빌더 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: isAuthenticated()
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "노코드 동적 화면 빌더 신규 등록/제출 (saveUserViews)", description = "노코드 동적 화면 빌더 PUT 엔드포인트(/{id}/user-views) - 권한: isAuthenticated()")
     @PutMapping("/{id}/user-views")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Void> saveUserViews(@PathVariable Long id, @RequestBody UserViewUpdateRequest request) {
@@ -73,6 +110,13 @@ public class DynamicScreenController {
         return ResponseEntity.ok().build();
     }
 
+    /**
+     * 노코드 동적 화면 빌더 신규 등록/제출 (createScreen)
+     * - 주요 처리 흐름: 노코드 동적 화면 빌더 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "노코드 동적 화면 빌더 신규 등록/제출 (createScreen)", description = "노코드 동적 화면 빌더 POST 엔드포인트(/) - 권한: hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @PostMapping
     @PreAuthorize("hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     public ResponseEntity<DynamicScreen> createScreen(@Valid @RequestBody ScreenCreateRequest request) {
@@ -81,6 +125,13 @@ public class DynamicScreenController {
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
+    /**
+     * 노코드 동적 화면 빌더 수정/상태 전이 (updateScreen)
+     * - 주요 처리 흐름: 노코드 동적 화면 빌더 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "노코드 동적 화면 빌더 수정/상태 전이 (updateScreen)", description = "노코드 동적 화면 빌더 PUT 엔드포인트(/{id}) - 권한: hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     public ResponseEntity<DynamicScreen> updateScreen(@PathVariable Long id, @Valid @RequestBody ScreenUpdateRequest request) {
@@ -89,18 +140,39 @@ public class DynamicScreenController {
         return ResponseEntity.ok(updated);
     }
 
+    /**
+     * 노코드 동적 화면 빌더 목록/상세 조회 (getSearchFieldCatalogs)
+     * - 주요 처리 흐름: 노코드 동적 화면 빌더 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: isAuthenticated()
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "노코드 동적 화면 빌더 목록/상세 조회 (getSearchFieldCatalogs)", description = "노코드 동적 화면 빌더 GET 엔드포인트(/catalogs) - 권한: isAuthenticated()")
     @GetMapping("/catalogs")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<SearchFieldCatalog>> getSearchFieldCatalogs() {
         return ResponseEntity.ok(screenService.getAllSearchCatalogs());
     }
 
+    /**
+     * 노코드 동적 화면 빌더 목록/상세 조회 (getMasterDataSources)
+     * - 주요 처리 흐름: 노코드 동적 화면 빌더 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: isAuthenticated()
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "노코드 동적 화면 빌더 목록/상세 조회 (getMasterDataSources)", description = "노코드 동적 화면 빌더 GET 엔드포인트(/data-sources) - 권한: isAuthenticated()")
     @GetMapping("/data-sources")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<MasterDataSource>> getMasterDataSources() {
         return ResponseEntity.ok(screenService.getAllMasterDataSources());
     }
 
+    /**
+     * 노코드 동적 화면 빌더 삭제/복구 (deleteScreen)
+     * - 주요 처리 흐름: 노코드 동적 화면 빌더 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "노코드 동적 화면 빌더 삭제/복구 (deleteScreen)", description = "노코드 동적 화면 빌더 DELETE 엔드포인트(/{id}) - 권한: hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     public ResponseEntity<Void> deleteScreen(@PathVariable Long id) {

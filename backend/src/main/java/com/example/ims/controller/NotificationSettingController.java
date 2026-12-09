@@ -9,7 +9,16 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
 
+/**
+ * [기능 정의] 사용자 또는 관리자 단위의 이벤트별 알림 수신 채널 설정을 조회·변경합니다.
+ * [주요 역할] 알림 수신 옵션 조회 및 업데이트
+ * [접근 권한/격리 정책] 본인 설정 수정 또는 관리자 전역 설정 권한 통제
+ * [연관 서비스/화면] NotificationSettingRepository / NotificationSettingsPage.jsx
+ */
+@Tag(name = "05-알림 수신 설정", description = "사용자별/시스템 알림 채널(인앱·이메일·SMS) 활성화 설정 API")
 @RestController
 @RequestMapping("/api/notifications/settings")
 @RequiredArgsConstructor
@@ -18,12 +27,26 @@ public class NotificationSettingController {
 
     private final NotificationSettingRepository notificationSettingRepository;
 
+    /**
+     * 알림 수신 설정 목록/상세 조회 (getAllSettings)
+     * - 주요 처리 흐름: 알림 수신 설정 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "알림 수신 설정 목록/상세 조회 (getAllSettings)", description = "알림 수신 설정 GET 엔드포인트(/) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping
     public ResponseEntity<ApiResponse<List<NotificationSetting>>> getAllSettings() {
         List<NotificationSetting> settings = notificationSettingRepository.findAll();
         return ResponseEntity.ok(ApiResponse.success(settings));
     }
 
+    /**
+     * 알림 수신 설정 신규 등록/제출 (createSetting)
+     * - 주요 처리 흐름: 알림 수신 설정 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "알림 수신 설정 신규 등록/제출 (createSetting)", description = "알림 수신 설정 POST 엔드포인트(/) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @PostMapping
     public ResponseEntity<ApiResponse<NotificationSetting>> createSetting(@RequestBody NotificationSetting setting) {
         if (notificationSettingRepository.existsByEventType(setting.getEventType())) {
@@ -36,6 +59,13 @@ public class NotificationSettingController {
         return ResponseEntity.ok(ApiResponse.success(saved));
     }
 
+    /**
+     * 알림 수신 설정 수정/상태 전이 (updateSetting)
+     * - 주요 처리 흐름: 알림 수신 설정 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "알림 수신 설정 수정/상태 전이 (updateSetting)", description = "알림 수신 설정 PUT 엔드포인트(/{id}) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<NotificationSetting>> updateSetting(
             @PathVariable Long id,

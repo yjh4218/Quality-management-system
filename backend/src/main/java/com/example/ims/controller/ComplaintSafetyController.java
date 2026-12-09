@@ -17,12 +17,21 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
 
 /**
  * 고객 불만 및 시판 후 이상사례 평가 REST API 컨트롤러
  * ISO 13485:2016 §8.2.2 / ISO 22716:2007 §10 / 21 CFR 820.198
  * Defect Resolution: D-9 해소 (LOT 미상 접수 허용 및 안전성 평가 연계)
  */
+/**
+ * [기능 정의] 고객 불만 및 시판 후 이상사례의 WHO-UMC 인과관계 평가와 식약처 신속보고를 관리합니다.
+ * [주요 역할] 이상사례 평가, 식약처 15일 기한 자동 산출, 21 CFR 820.198(b) 조사미실시 사유 검증
+ * [접근 권한/격리 정책] @perm.can('complaintSafetyManagement', ...) 기반 품질·의료기기·관리자 통제
+ * [연관 서비스/화면] ComplaintSafetyService / ComplaintSafetyManagementPage.jsx
+ */
+@Tag(name = "04-고객불만·이상사례", description = "ISO 13485 §8.2.2 / 화장품법 제5조의2 기반 이상사례 인과관계 평가 및 보고 API")
 @RestController
 @RequestMapping("/api/complaints/safety")
 @RequiredArgsConstructor
@@ -34,6 +43,7 @@ public class ComplaintSafetyController {
     /**
      * 6개 핵심 KPI 요약 조회
      */
+    @Operation(summary = "고객불만·이상사례 통계/KPI 조회 (getKpis)", description = "고객불만·이상사례 GET 엔드포인트(/kpis) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('VIEW_COMPLAINT_SAFETY')")
     @GetMapping("/kpis")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('VIEW_COMPLAINT_SAFETY')")
     public ResponseEntity<ComplaintSafetyKpiResponse> getKpis() {
@@ -43,6 +53,7 @@ public class ComplaintSafetyController {
     /**
      * 다차원 검색 및 페이징 목록 조회
      */
+    @Operation(summary = "고객불만·이상사례 목록/상세 조회 (searchEvaluations)", description = "고객불만·이상사례 GET 엔드포인트(/) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('VIEW_COMPLAINT_SAFETY')")
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('VIEW_COMPLAINT_SAFETY')")
     public ResponseEntity<Page<ComplaintSafetyResponse>> searchEvaluations(
@@ -67,6 +78,7 @@ public class ComplaintSafetyController {
     /**
      * 단건 상세 조회
      */
+    @Operation(summary = "고객불만·이상사례 목록/상세 조회 (getEvaluation)", description = "고객불만·이상사례 GET 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('VIEW_COMPLAINT_SAFETY')")
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('VIEW_COMPLAINT_SAFETY')")
     public ResponseEntity<ComplaintSafetyResponse> getEvaluation(@PathVariable Long id) {
@@ -76,6 +88,7 @@ public class ComplaintSafetyController {
     /**
      * 신규 불만 및 이상사례 등록 (D-9 LOT 미상 지원)
      */
+    @Operation(summary = "고객불만·이상사례 신규 등록/제출 (createEvaluation)", description = "고객불만·이상사례 POST 엔드포인트(/) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_COMPLAINT_SAFETY')")
     @PostMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_COMPLAINT_SAFETY')")
     public ResponseEntity<ComplaintSafetyResponse> createEvaluation(
@@ -89,6 +102,7 @@ public class ComplaintSafetyController {
     /**
      * 기존 클레임으로부터 안전성 평가 원클릭 연동 생성
      */
+    @Operation(summary = "고객불만·이상사례 신규 등록/제출 (createFromClaim)", description = "고객불만·이상사례 POST 엔드포인트(/from-claim/{claimId}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_COMPLAINT_SAFETY')")
     @PostMapping("/from-claim/{claimId}")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_COMPLAINT_SAFETY')")
     public ResponseEntity<ComplaintSafetyResponse> createFromClaim(
@@ -102,6 +116,7 @@ public class ComplaintSafetyController {
     /**
      * WHO-UMC 인과관계 평가 및 심의 의결
      */
+    @Operation(summary = "고객불만·이상사례 전체 수정 (evaluateCausality)", description = "고객불만·이상사례 PUT 엔드포인트(/{id}/causality) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_COMPLAINT_SAFETY')")
     @PutMapping("/{id}/causality")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_COMPLAINT_SAFETY')")
     public ResponseEntity<ComplaintSafetyResponse> evaluateCausality(
@@ -115,6 +130,7 @@ public class ComplaintSafetyController {
     /**
      * 식약처 / FDA MDR 규제기관 보고 결과 등록
      */
+    @Operation(summary = "고객불만·이상사례 신규 등록/제출 (submitRegulatoryReport)", description = "고객불만·이상사례 PUT 엔드포인트(/{id}/regulatory-report) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_COMPLAINT_SAFETY')")
     @PutMapping("/{id}/regulatory-report")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_COMPLAINT_SAFETY')")
     public ResponseEntity<ComplaintSafetyResponse> submitRegulatoryReport(
@@ -128,6 +144,7 @@ public class ComplaintSafetyController {
     /**
      * 원인조사 결과 및 16단계 CAPA 연계 등록
      */
+    @Operation(summary = "고객불만·이상사례 전체 수정 (recordInvestigation)", description = "고객불만·이상사례 PUT 엔드포인트(/{id}/investigation) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_COMPLAINT_SAFETY')")
     @PutMapping("/{id}/investigation")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_COMPLAINT_SAFETY')")
     public ResponseEntity<ComplaintSafetyResponse> recordInvestigation(
@@ -141,6 +158,7 @@ public class ComplaintSafetyController {
     /**
      * 최종 종결 처리
      */
+    @Operation(summary = "고객불만·이상사례 전체 수정 (closeEvaluation)", description = "고객불만·이상사례 PUT 엔드포인트(/{id}/close) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_COMPLAINT_SAFETY')")
     @PutMapping("/{id}/close")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_COMPLAINT_SAFETY')")
     public ResponseEntity<ComplaintSafetyResponse> closeEvaluation(
@@ -154,6 +172,7 @@ public class ComplaintSafetyController {
     /**
      * 후속 조치과제 등록
      */
+    @Operation(summary = "고객불만·이상사례 신규 등록/제출 (addActionItem)", description = "고객불만·이상사례 POST 엔드포인트(/{id}/actions) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_COMPLAINT_SAFETY')")
     @PostMapping("/{id}/actions")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_COMPLAINT_SAFETY')")
     public ResponseEntity<ComplaintActionItemResponse> addActionItem(
@@ -168,6 +187,7 @@ public class ComplaintSafetyController {
     /**
      * 후속 조치과제 수정 및 완료
      */
+    @Operation(summary = "고객불만·이상사례 수정/상태 전이 (updateActionItem)", description = "고객불만·이상사례 PUT 엔드포인트(/actions/{itemId}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_COMPLAINT_SAFETY')")
     @PutMapping("/actions/{itemId}")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_COMPLAINT_SAFETY')")
     public ResponseEntity<ComplaintActionItemResponse> updateActionItem(
@@ -181,6 +201,7 @@ public class ComplaintSafetyController {
     /**
      * 후속 조치과제 검증 판정
      */
+    @Operation(summary = "고객불만·이상사례 전체 수정 (verifyActionItem)", description = "고객불만·이상사례 PUT 엔드포인트(/actions/{itemId}/verify) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_COMPLAINT_SAFETY')")
     @PutMapping("/actions/{itemId}/verify")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_COMPLAINT_SAFETY')")
     public ResponseEntity<ComplaintActionItemResponse> verifyActionItem(
@@ -195,6 +216,7 @@ public class ComplaintSafetyController {
     /**
      * 후속 조치과제 삭제
      */
+    @Operation(summary = "고객불만·이상사례 삭제/복구 (deleteActionItem)", description = "고객불만·이상사례 DELETE 엔드포인트(/actions/{itemId}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_COMPLAINT_SAFETY')")
     @DeleteMapping("/actions/{itemId}")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_COMPLAINT_SAFETY')")
     public ResponseEntity<Void> deleteActionItem(@PathVariable Long itemId) {

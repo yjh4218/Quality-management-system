@@ -4,6 +4,24 @@ import react from '@vitejs/plugin-react'
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react()],
+  server: {
+    proxy: {
+      '/api': { target: 'http://localhost:8080', changeOrigin: true },
+      '/uploads': { target: 'http://localhost:8080', changeOrigin: true },
+      '/swagger-ui': { target: 'http://localhost:8080', changeOrigin: true },
+      '/swagger-ui.html': { target: 'http://localhost:8080', changeOrigin: true },
+      '/v3/api-docs': { target: 'http://localhost:8080', changeOrigin: true }
+    }
+  },
+  preview: {
+    proxy: {
+      '/api': { target: 'http://localhost:8080', changeOrigin: true },
+      '/uploads': { target: 'http://localhost:8080', changeOrigin: true },
+      '/swagger-ui': { target: 'http://localhost:8080', changeOrigin: true },
+      '/swagger-ui.html': { target: 'http://localhost:8080', changeOrigin: true },
+      '/v3/api-docs': { target: 'http://localhost:8080', changeOrigin: true }
+    }
+  },
   build: {
     chunkSizeWarningLimit: 1000,
     rollupOptions: {

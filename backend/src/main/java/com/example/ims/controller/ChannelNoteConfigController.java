@@ -21,7 +21,16 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
 import java.util.stream.Collectors;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
 
+/**
+ * [기능 정의] 유통채널 포장 특이사항 카테고리와 채널별 필수 부착 스티커 이미지를 관리합니다.
+ * [주요 역할] 채널 특이사항 항목 CRUD, 채널별 스티커 파일 업로드 및 특이사항 매핑
+ * [접근 권한/격리 정책] 인증 사용자 조회 및 @perm.can('channelNoteConfig'/'salesChannels', 'EDIT') 통제
+ * [연관 서비스/화면] ChannelNoteCategoryRepository, ChannelSpecialNoteRepository, SalesChannelRepository / ChannelNoteCategoryConfigPage.jsx, SalesChannelManagement.jsx
+ */
+@Tag(name = "02-유통채널 특이사항·스티커", description = "유통채널별 포장 특이사항 항목 설정 및 채널 스티커 이미지 관리 API")
 @RestController
 @RequestMapping("/api")
 @RequiredArgsConstructor
@@ -38,6 +47,7 @@ public class ChannelNoteConfigController {
     /**
      * 카테고리 항목 목록 조회 (활성만 or 전체)
      */
+    @Operation(summary = "유통채널 특이사항·스티커 목록/상세 조회 (getCategories)", description = "유통채널 특이사항·스티커 GET 엔드포인트(/channel-note-categories) - 권한: isAuthenticated()")
     @GetMapping("/channel-note-categories")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<?> getCategories(@RequestParam(required = false, defaultValue = "false") boolean all) {
@@ -50,6 +60,7 @@ public class ChannelNoteConfigController {
     /**
      * 카테고리 항목 생성 (관리자/품질팀)
      */
+    @Operation(summary = "유통채널 특이사항·스티커 신규 등록/제출 (createCategory)", description = "유통채널 특이사항·스티커 POST 엔드포인트(/channel-note-categories) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     @PostMapping("/channel-note-categories")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     public ResponseEntity<?> createCategory(@RequestBody ChannelNoteCategory category) {
@@ -76,6 +87,7 @@ public class ChannelNoteConfigController {
     /**
      * 카테고리 항목 수정 및 순서/비활성화 변경 (관리자/품질팀)
      */
+    @Operation(summary = "유통채널 특이사항·스티커 수정/상태 전이 (updateCategory)", description = "유통채널 특이사항·스티커 PUT 엔드포인트(/channel-note-categories/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     @PutMapping("/channel-note-categories/{id}")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     public ResponseEntity<?> updateCategory(@PathVariable Long id, @RequestBody ChannelNoteCategory updated) {
@@ -95,6 +107,7 @@ public class ChannelNoteConfigController {
     /**
      * 채널 스티커 이미지/PDF 파일 업로드 API
      */
+    @Operation(summary = "유통채널 특이사항·스티커 파일 업로드/서빙 (uploadStickerFile)", description = "유통채널 특이사항·스티커 POST 엔드포인트(/sales-channels/upload-sticker-file) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     @PostMapping("/sales-channels/upload-sticker-file")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     public ResponseEntity<?> uploadStickerFile(@RequestParam("file") MultipartFile file) {
@@ -134,6 +147,7 @@ public class ChannelNoteConfigController {
     /**
      * 특정 유통 채널의 항목별 특이사항 목록 조회
      */
+    @Operation(summary = "유통채널 특이사항·스티커 목록/상세 조회 (getChannelSpecialNotes)", description = "유통채널 특이사항·스티커 GET 엔드포인트(/sales-channels/{channelId}/special-notes) - 권한: isAuthenticated()")
     @GetMapping("/sales-channels/{channelId}/special-notes")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<?> getChannelSpecialNotes(@PathVariable Long channelId) {
@@ -183,6 +197,7 @@ public class ChannelNoteConfigController {
     /**
      * 특정 유통 채널의 항목별 특이사항 저장
      */
+    @Operation(summary = "유통채널 특이사항·스티커 신규 등록/제출 (saveChannelSpecialNotes)", description = "유통채널 특이사항·스티커 POST 엔드포인트(/sales-channels/{channelId}/special-notes) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     @PostMapping("/sales-channels/{channelId}/special-notes")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     public ResponseEntity<?> saveChannelSpecialNotes(

@@ -10,7 +10,16 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
 
+/**
+ * [기능 정의] 운영 중 재배포 없이 Resend 메일 설정 등 시스템 환경 값을 관리하고 테스트 메일을 발송합니다.
+ * [주요 역할] 설정 값 조회/저장, 민감 키 마스킹 반환, Resend 연결 테스트 발송
+ * [접근 권한/격리 정책] ROLE_ADMIN 전용 (/api/system-settings/**)
+ * [연관 서비스/화면] SystemSettingService, EmailSender / UserManagementPage.jsx(시스템 설정 탭)
+ */
+@Tag(name = "01-시스템 환경 설정", description = "메일(Resend API Key/발신자) 및 시스템 전역 설정 키-값 조회/저장·테스트 발송 API")
 @RestController
 @RequestMapping("/api/system-settings")
 @RequiredArgsConstructor
@@ -19,12 +28,26 @@ public class SystemSettingController {
     private final SystemSettingService service;
     private final EmailSender emailSender;
 
+    /**
+     * 시스템 환경 설정 목록/상세 조회 (getAllSettings)
+     * - 주요 처리 흐름: 시스템 환경 설정 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "시스템 환경 설정 목록/상세 조회 (getAllSettings)", description = "시스템 환경 설정 GET 엔드포인트(/) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @GetMapping
     @PreAuthorize("hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     public ResponseEntity<Map<String, String>> getAllSettings() {
         return ResponseEntity.ok(service.getAllSettings());
     }
 
+    /**
+     * 시스템 환경 설정 메일/독촉 발송 (testEmail)
+     * - 주요 처리 흐름: 시스템 환경 설정 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "시스템 환경 설정 메일/독촉 발송 (testEmail)", description = "시스템 환경 설정 POST 엔드포인트(/test-email) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @PostMapping("/test-email")
     @PreAuthorize("hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     public ResponseEntity<Map<String, Object>> testEmail(@RequestBody Map<String, String> body) {
@@ -53,6 +76,13 @@ public class SystemSettingController {
         }
     }
 
+    /**
+     * 시스템 환경 설정 신규 등록/제출 (saveSettings)
+     * - 주요 처리 흐름: 시스템 환경 설정 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "시스템 환경 설정 신규 등록/제출 (saveSettings)", description = "시스템 환경 설정 POST 엔드포인트(/) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @PostMapping
     @PreAuthorize("hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     public ResponseEntity<Void> saveSettings(@RequestBody Map<String, String> settings) {
@@ -60,6 +90,13 @@ public class SystemSettingController {
         return ResponseEntity.ok().build();
     }
 
+    /**
+     * 시스템 환경 설정 목록/상세 조회 (getSetting)
+     * - 주요 처리 흐름: 시스템 환경 설정 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: isAuthenticated()
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "시스템 환경 설정 목록/상세 조회 (getSetting)", description = "시스템 환경 설정 GET 엔드포인트(/{key}) - 권한: isAuthenticated()")
     @GetMapping("/{key}")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<SystemSetting> getSetting(@PathVariable String key) {
@@ -70,6 +107,13 @@ public class SystemSettingController {
         return ResponseEntity.ok(setting);
     }
 
+    /**
+     * 시스템 환경 설정 신규 등록/제출 (saveSettingByKey)
+     * - 주요 처리 흐름: 시스템 환경 설정 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasAuthority('GRID_SYSTEM_LEGEND_MANAGE')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "시스템 환경 설정 신규 등록/제출 (saveSettingByKey)", description = "시스템 환경 설정 POST 엔드포인트(/{key}) - 권한: hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasAuthority('GRID_SYSTEM_LEGEND_MANAGE')")
     @PostMapping("/{key}")
     @PreAuthorize("hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasAuthority('GRID_SYSTEM_LEGEND_MANAGE')")
     public ResponseEntity<Void> saveSettingByKey(@PathVariable String key, @RequestBody Map<String, String> body) {
@@ -78,6 +122,13 @@ public class SystemSettingController {
         return ResponseEntity.ok().build();
     }
 
+    /**
+     * 시스템 환경 설정 삭제/복구 (deleteSettingByKey)
+     * - 주요 처리 흐름: 시스템 환경 설정 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasAuthority('GRID_SYSTEM_LEGEND_MANAGE')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "시스템 환경 설정 삭제/복구 (deleteSettingByKey)", description = "시스템 환경 설정 DELETE 엔드포인트(/{key}) - 권한: hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasAuthority('GRID_SYSTEM_LEGEND_MANAGE')")
     @DeleteMapping("/{key}")
     @PreAuthorize("hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasAuthority('GRID_SYSTEM_LEGEND_MANAGE')")
     public ResponseEntity<Void> deleteSettingByKey(@PathVariable String key) {

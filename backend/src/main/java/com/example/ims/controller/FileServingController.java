@@ -31,12 +31,21 @@ import com.example.ims.repository.UserRepository;
 import com.example.ims.repository.ManufacturerRepository;
 import com.example.ims.repository.DocumentRequirementRepository;
 import com.example.ims.repository.ClaimRepository;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
 
 /**
  * [배포 환경 파일/사진 전용 서빙 컨트롤러]
  * 로컬 디스크 캐시 및 Supabase DB 자가 복구(Self-Healing Cache)를 결합하여
  * 컨테이너 재시작 후에도 파일 유실 없이 0ms 고속 서빙을 보장합니다.
  */
+/**
+ * [기능 정의] 업로드된 품질 문서·성적서·감리 사진(/uploads/**)을 보안 검증 후 고속 서빙하는 컨트롤러입니다.
+ * [주요 역할] 로컬 캐시 및 StoredFile DB/S3 자가복구(Self-Healing), ETag 304 캐싱, 비이미지 attachment 강제
+ * [접근 권한/격리 정책] 비로그인 401 차단, ROLE_MANUFACTURER는 본인 배정/소유 파일 외 접근 시 403 차단
+ * [연관 서비스/화면] FileStorageService, UserRepository, ManufacturerRepository / CommonFilePreviewModal.jsx
+ */
+@Tag(name = "03-보안 파일 서빙(/uploads)", description = "인증 필수, IDOR 검증, Path Traversal 차단 및 DB/S3 자가복구 파일 서빙 API")
 @RestController
 @RequiredArgsConstructor
 @Slf4j
@@ -48,6 +57,13 @@ public class FileServingController {
     private final DocumentRequirementRepository requirementRepository;
     private final ClaimRepository claimRepository;
 
+    /**
+     * 보안 파일 서빙(/uploads) 파일 업로드/서빙 (serveUploadFile)
+     * - 주요 처리 흐름: 보안 파일 서빙(/uploads) 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "보안 파일 서빙(/uploads) 파일 업로드/서빙 (serveUploadFile)", description = "보안 파일 서빙(/uploads) GET 엔드포인트(/uploads/**) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/uploads/**")
     public ResponseEntity<Resource> serveUploadFile(HttpServletRequest request) {
         String requestUri = request.getRequestURI();
@@ -172,6 +188,7 @@ public class FileServingController {
     /**
      * [관리자 전용] 영구 저장소(Supabase DB) 사용 현황 조회
      */
+    @Operation(summary = "보안 파일 서빙(/uploads) 통계/KPI 조회 (getStorageStats)", description = "보안 파일 서빙(/uploads) GET 엔드포인트(/api/admin/system/storage-stats) - 권한: hasRole('ADMIN')")
     @GetMapping("/api/admin/system/storage-stats")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Map<String, Object>> getStorageStats() {

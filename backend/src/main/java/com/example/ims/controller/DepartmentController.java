@@ -13,7 +13,16 @@ import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
 import java.util.List;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
 
+/**
+ * [기능 정의] 사내 부서 조직도, 부서별 사용자 목록 및 기본 역할 매핑을 관리하는 컨트롤러입니다.
+ * [주요 역할] 부서 생성/수정/삭제, 초기 부서 일괄 세팅, 부서별 기본 권한(DepartmentRole) 매핑
+ * [접근 권한/격리 정책] 사내 인증 사용자 조회 허용, 등록·수정·삭제는 ROLE_ADMIN 또는 결재/부서 관리 권한자 전용
+ * [연관 서비스/화면] DepartmentService, UserRepository / DepartmentManagementTab.jsx
+ */
+@Tag(name = "05-부서·조직도 관리", description = "사내 부서 CRUD, 소속 사용자 조회 및 부서-역할 매핑 API")
 @RestController
 @RequiredArgsConstructor
 @Slf4j
@@ -25,6 +34,7 @@ public class DepartmentController {
     /**
      * 일반 사용자용 활성 부서 목록 조회 (결재선 지정 및 사용자 소속 표시용)
      */
+    @Operation(summary = "부서·조직도 관리 목록/상세 조회 (getActiveDepartments)", description = "부서·조직도 관리 GET 엔드포인트(/api/departments) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/api/departments")
     public ResponseEntity<List<DepartmentDto>> getActiveDepartments(
             @RequestParam(required = false) String companyName,
@@ -36,6 +46,7 @@ public class DepartmentController {
     /**
      * 결재선 지정용 같은 회사 소속 사용자 검색 (Ad-hoc 결재자/참조자 및 부서원)
      */
+    @Operation(summary = "부서·조직도 관리 목록/상세 조회 (searchCompanyUsers)", description = "부서·조직도 관리 GET 엔드포인트(/api/departments/users) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/api/departments/users")
     public ResponseEntity<List<java.util.Map<String, Object>>> searchCompanyUsers(
             @RequestParam(required = false, defaultValue = "") String keyword,
@@ -61,6 +72,7 @@ public class DepartmentController {
     /**
      * 관리자용 부서 목록 조회
      */
+    @Operation(summary = "부서·조직도 관리 목록/상세 조회 (getAllDepartments)", description = "부서·조직도 관리 GET 엔드포인트(/api/admin/departments) - 권한: hasRole('ADMIN') or @perm.can('users', 'VIEW')")
     @GetMapping("/api/admin/departments")
     @PreAuthorize("hasRole('ADMIN') or @perm.can('users', 'VIEW')")
     public ResponseEntity<List<DepartmentDto>> getAllDepartments(
@@ -74,6 +86,7 @@ public class DepartmentController {
     /**
      * 부서 단건 조회
      */
+    @Operation(summary = "부서·조직도 관리 목록/상세 조회 (getDepartment)", description = "부서·조직도 관리 GET 엔드포인트(/api/admin/departments/{id}) - 권한: hasRole('ADMIN') or @perm.can('users', 'VIEW')")
     @GetMapping("/api/admin/departments/{id}")
     @PreAuthorize("hasRole('ADMIN') or @perm.can('users', 'VIEW')")
     public ResponseEntity<DepartmentDto> getDepartment(@PathVariable Long id) {
@@ -83,6 +96,7 @@ public class DepartmentController {
     /**
      * 부서 등록
      */
+    @Operation(summary = "부서·조직도 관리 신규 등록/제출 (createDepartment)", description = "부서·조직도 관리 POST 엔드포인트(/api/admin/departments) - 권한: hasRole('ADMIN') or @perm.can('users', 'EDIT')")
     @PostMapping("/api/admin/departments")
     @PreAuthorize("hasRole('ADMIN') or @perm.can('users', 'EDIT')")
     public ResponseEntity<DepartmentDto> createDepartment(
@@ -98,6 +112,7 @@ public class DepartmentController {
     /**
      * 부서 수정
      */
+    @Operation(summary = "부서·조직도 관리 수정/상태 전이 (updateDepartment)", description = "부서·조직도 관리 PUT 엔드포인트(/api/admin/departments/{id}) - 권한: hasRole('ADMIN') or @perm.can('users', 'EDIT')")
     @PutMapping("/api/admin/departments/{id}")
     @PreAuthorize("hasRole('ADMIN') or @perm.can('users', 'EDIT')")
     public ResponseEntity<DepartmentDto> updateDepartment(
@@ -111,6 +126,7 @@ public class DepartmentController {
     /**
      * 부서 비활성화
      */
+    @Operation(summary = "부서·조직도 관리 삭제/복구 (deleteDepartment)", description = "부서·조직도 관리 DELETE 엔드포인트(/api/admin/departments/{id}) - 권한: hasRole('ADMIN') or @perm.can('users', 'EDIT')")
     @DeleteMapping("/api/admin/departments/{id}")
     @PreAuthorize("hasRole('ADMIN') or @perm.can('users', 'EDIT')")
     public ResponseEntity<Void> deleteDepartment(
@@ -123,6 +139,7 @@ public class DepartmentController {
     /**
      * 부서 일괄 초기화/생성 (관리자용: 특정 제조원 또는 전체 제조원 대상 표준 6개 부서 생성)
      */
+    @Operation(summary = "부서·조직도 관리 등록/처리 (initBatchDepartments)", description = "부서·조직도 관리 POST 엔드포인트(/api/admin/departments/batch-init) - 권한: hasRole('ADMIN')")
     @PostMapping("/api/admin/departments/batch-init")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<DepartmentDto>> initBatchDepartments(
@@ -134,6 +151,7 @@ public class DepartmentController {
     /**
      * 부서 역할 지정 (부서장/부부서장/팀장 등)
      */
+    @Operation(summary = "부서·조직도 관리 등록/처리 (assignRole)", description = "부서·조직도 관리 POST 엔드포인트(/api/admin/departments/{id}/roles) - 권한: hasRole('ADMIN') or @perm.can('users', 'EDIT')")
     @PostMapping("/api/admin/departments/{id}/roles")
     @PreAuthorize("hasRole('ADMIN') or @perm.can('users', 'EDIT')")
     public ResponseEntity<DepartmentRoleDto> assignRole(
@@ -150,6 +168,7 @@ public class DepartmentController {
     /**
      * 부서 역할 해제
      */
+    @Operation(summary = "부서·조직도 관리 삭제/복구 (removeRole)", description = "부서·조직도 관리 DELETE 엔드포인트(/api/admin/departments/{id}/roles/{roleCode}) - 권한: hasRole('ADMIN') or @perm.can('users', 'EDIT')")
     @DeleteMapping("/api/admin/departments/{id}/roles/{roleCode}")
     @PreAuthorize("hasRole('ADMIN') or @perm.can('users', 'EDIT')")
     public ResponseEntity<Void> removeRole(
@@ -163,6 +182,7 @@ public class DepartmentController {
     /**
      * 부서 역할 이력 조회
      */
+    @Operation(summary = "부서·조직도 관리 목록/상세 조회 (getRoleHistory)", description = "부서·조직도 관리 GET 엔드포인트(/api/admin/departments/{id}/roles) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/api/admin/departments/{id}/roles")
     public ResponseEntity<List<DepartmentRoleDto>> getRoleHistory(@PathVariable Long id) {
         return ResponseEntity.ok(departmentService.getRoleHistory(id));

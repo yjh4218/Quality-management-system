@@ -21,7 +21,16 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
 
+/**
+ * [기능 정의] 관리자 전용 사용자 계정 승인, 잠금 해제, 비밀번호 재설정 및 회원 목록 관리를 담당하는 REST 컨트롤러입니다.
+ * [주요 역할] 신규 계정 승인/반려, 실패 잠금 해제, 임시 비밀번호 발급 및 메일 통지
+ * [접근 권한/격리 정책] ROLE_ADMIN 전용 (@PreAuthorize hasRole('ADMIN'))
+ * [연관 서비스/화면] UserRepository, MailService, EmailService / UserManagementPage.jsx
+ */
+@Tag(name = "01-관리자 사용자 관리", description = "사용자 가입 승인·잠금 해제·비밀번호 초기화·권한 변경 API")
 @RestController
 @RequestMapping("/api/admin/users")
 @RequiredArgsConstructor
@@ -36,6 +45,13 @@ public class AdminController {
     private final com.example.ims.service.AuthService authService;
     private final com.example.ims.service.PermissionService permissionService;
 
+    /**
+     * 관리자 사용자 관리 목록/상세 조회 (getAllUsers)
+     * - 주요 처리 흐름: 관리자 사용자 관리 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: @perm.can('users', 'VIEW')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "관리자 사용자 관리 목록/상세 조회 (getAllUsers)", description = "관리자 사용자 관리 GET 엔드포인트(/) - 권한: @perm.can('users', 'VIEW')")
     @GetMapping
     @PreAuthorize("@perm.can('users', 'VIEW')")
     public ResponseEntity<List<UserResponseDto>> getAllUsers(
@@ -60,6 +76,13 @@ public class AdminController {
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * 관리자 사용자 관리 수정/상태 전이 (approveUser)
+     * - 주요 처리 흐름: 관리자 사용자 관리 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: @perm.can('users', 'EDIT')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "관리자 사용자 관리 수정/상태 전이 (approveUser)", description = "관리자 사용자 관리 POST 엔드포인트(/{id}/approve) - 권한: @perm.can('users', 'EDIT')")
     @PostMapping("/{id}/approve")
     @PreAuthorize("@perm.can('users', 'EDIT')")
     @org.springframework.cache.annotation.CacheEvict(value = { "dashboard", "dashboard_stats" }, allEntries = true)
@@ -97,6 +120,13 @@ public class AdminController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    /**
+     * 관리자 사용자 관리 수정/상태 전이 (updateUserRole)
+     * - 주요 처리 흐름: 관리자 사용자 관리 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: @perm.can('users', 'EDIT')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "관리자 사용자 관리 수정/상태 전이 (updateUserRole)", description = "관리자 사용자 관리 PUT 엔드포인트(/{id}/role) - 권한: @perm.can('users', 'EDIT')")
     @PutMapping("/{id}/role")
     @PreAuthorize("@perm.can('users', 'EDIT')")
     public ResponseEntity<?> updateUserRole(
@@ -141,6 +171,13 @@ public class AdminController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    /**
+     * 관리자 사용자 관리 통계/KPI 등록/처리 (toggleUserStatus)
+     * - 주요 처리 흐름: 관리자 사용자 관리 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: @perm.can('users', 'EDIT')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "관리자 사용자 관리 통계/KPI 등록/처리 (toggleUserStatus)", description = "관리자 사용자 관리 POST 엔드포인트(/{id}/toggle-status) - 권한: @perm.can('users', 'EDIT')")
     @PostMapping("/{id}/toggle-status")
     @PreAuthorize("@perm.can('users', 'EDIT')")
     @org.springframework.cache.annotation.CacheEvict(value = { "dashboard", "dashboard_stats" }, allEntries = true)
@@ -178,6 +215,7 @@ public class AdminController {
     /**
      * 관리자 화면에서 미인증 사용자의 인증 이메일을 수동 재발송합니다.
      */
+    @Operation(summary = "관리자 사용자 관리 메일/독촉 발송 (resendVerificationEmail)", description = "관리자 사용자 관리 POST 엔드포인트(/{id}/resend-verification) - 권한: @perm.can('users', 'EDIT')")
     @PostMapping("/{id}/resend-verification")
     @PreAuthorize("@perm.can('users', 'EDIT')")
     public ResponseEntity<?> resendVerificationEmail(
@@ -218,6 +256,7 @@ public class AdminController {
     /**
      * 폐쇄망/테스트 환경 등을 위해 관리자가 이메일 인증을 수동 강제 완료 처리합니다.
      */
+    @Operation(summary = "관리자 사용자 관리 메일/독촉 발송 (manuallyVerifyEmail)", description = "관리자 사용자 관리 POST 엔드포인트(/{id}/verify-email-manual) - 권한: @perm.can('users', 'EDIT')")
     @PostMapping("/{id}/verify-email-manual")
     @PreAuthorize("@perm.can('users', 'EDIT')")
     public ResponseEntity<?> manuallyVerifyEmail(
@@ -249,6 +288,7 @@ public class AdminController {
     /**
      * 관리자 화면: 잠긴 사용자 계정 잠금 해제 및 실패 횟수 초기화
      */
+    @Operation(summary = "관리자 사용자 관리 전체 수정 (unlockUser)", description = "관리자 사용자 관리 PUT 엔드포인트(/{id}/unlock) - 권한: @perm.can('users', 'EDIT')")
     @PutMapping("/{id}/unlock")
     @PreAuthorize("@perm.can('users', 'EDIT')")
     public ResponseEntity<?> unlockUser(
@@ -262,6 +302,7 @@ public class AdminController {
     /**
      * 관리자 화면: 사용자 비밀번호 직접 재설정 / 랜덤 메일 발송 초기화
      */
+    @Operation(summary = "관리자 사용자 관리 전체 수정 (resetPassword)", description = "관리자 사용자 관리 PUT 엔드포인트(/{id}/reset-password) - 권한: hasRole('ADMIN')")
     @PutMapping("/{id}/reset-password")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> resetPassword(

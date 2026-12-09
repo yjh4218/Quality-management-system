@@ -13,11 +13,20 @@ import org.springframework.web.bind.annotation.*;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
 
 /**
  * 시스템 관리 및 마이그레이션을 위한 관리자 전용 컨트롤러.
  * [보안] 헬스체크를 제외한 모든 기능은 ADMIN 권한이 필수입니다.
  */
+/**
+ * [기능 정의] 시스템 상태 점검, 마스터 데이터 동기화 및 운영 유틸리티를 제공하는 컨트롤러입니다.
+ * [주요 역할] 백엔드 헬스 체크 및 대용량 데이터 전송/이관(DataTransferService) 제어
+ * [접근 권한/격리 정책] /api/admin/system/health는 공개 허용, 그 외 /api/admin/system/**은 ROLE_ADMIN 전용
+ * [연관 서비스/화면] DataTransferService / SystemBenchmarkPage.jsx
+ */
+@Tag(name = "01-시스템 운영·이관 관리", description = "시스템 헬스 체크·데이터 이관·초기화·성능 진단 API")
 @RestController
 @RequestMapping("/api/admin/system")
 @RequiredArgsConstructor
@@ -29,6 +38,7 @@ public class AdminSystemController {
     /**
      * 시스템 상태 확인 및 배포 버전 확인 (인증 불필요 - 로드밸런서용)
      */
+    @Operation(summary = "시스템 운영·이관 관리 헬스 상태 확인", description = "시스템 운영·이관 관리 GET 엔드포인트(/health) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/health")
     public ResponseEntity<String> health() {
         return ResponseEntity.ok("OK-v26-SECURED-" + java.time.LocalDateTime.now());
@@ -37,6 +47,7 @@ public class AdminSystemController {
     /**
      * 마이그레이션 진행 상태 조회 (ADMIN 권한 필요)
      */
+    @Operation(summary = "시스템 운영·이관 관리 통계/KPI 조회 (getMigrationStatus)", description = "시스템 운영·이관 관리 GET 엔드포인트(/migration-status) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @GetMapping("/migration-status")
     @PreAuthorize("hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     public ResponseEntity<Map<String, String>> getMigrationStatus() {
@@ -49,6 +60,7 @@ public class AdminSystemController {
     /**
      * 전체 데이터 임포트 실행 (ADMIN 권한 필요)
      */
+    @Operation(summary = "시스템 운영·이관 관리 파일 업로드/서빙 (importFromFile)", description = "시스템 운영·이관 관리 POST 엔드포인트(/import-from-file) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @PostMapping("/import-from-file")
     @PreAuthorize("hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     public ResponseEntity<Map<String, String>> importFromFile() {
@@ -86,6 +98,13 @@ public class AdminSystemController {
         }
     }
 
+    /**
+     * 시스템 운영·이관 관리 목록/상세 조회 (getPageGuides)
+     * - 주요 처리 흐름: 시스템 운영·이관 관리 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "시스템 운영·이관 관리 목록/상세 조회 (getPageGuides)", description = "시스템 운영·이관 관리 GET 엔드포인트(/page-guides) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @GetMapping("/page-guides")
     @PreAuthorize("hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     public ResponseEntity<List<SystemPageGuide>> getPageGuides() {
@@ -95,6 +114,7 @@ public class AdminSystemController {
     /**
      * 페이지 가이드 마이그레이션 (ADMIN 권한 필요)
      */
+    @Operation(summary = "시스템 운영·이관 관리 등록/처리 (migratePageGuides)", description = "시스템 운영·이관 관리 POST 엔드포인트(/page-guides/migrate) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @PostMapping("/page-guides/migrate")
     @PreAuthorize("hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     public ResponseEntity<Map<String, Object>> migratePageGuides(@RequestBody List<SystemPageGuide> guides) {
@@ -112,6 +132,13 @@ public class AdminSystemController {
         }
     }
 
+    /**
+     * 시스템 운영·이관 관리 등록/처리 (upsertPageGuides)
+     * - 주요 처리 흐름: 시스템 운영·이관 관리 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "시스템 운영·이관 관리 등록/처리 (upsertPageGuides)", description = "시스템 운영·이관 관리 POST 엔드포인트(/page-guides/upsert) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @PostMapping("/page-guides/upsert")
     @PreAuthorize("hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     public ResponseEntity<Map<String, Object>> upsertPageGuides(@RequestBody List<SystemPageGuide> guides) {
@@ -127,6 +154,13 @@ public class AdminSystemController {
         }
     }
 
+    /**
+     * 시스템 운영·이관 관리 목록/상세 조회 (getDiagnostics)
+     * - 주요 처리 흐름: 시스템 운영·이관 관리 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "시스템 운영·이관 관리 목록/상세 조회 (getDiagnostics)", description = "시스템 운영·이관 관리 GET 엔드포인트(/diag) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @GetMapping("/diag")
     @PreAuthorize("hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     public ResponseEntity<Map<String, Object>> getDiagnostics() {

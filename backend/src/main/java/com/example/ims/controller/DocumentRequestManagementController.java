@@ -20,7 +20,16 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
 
+/**
+ * [기능 정의] 협력 제조사의 사업자등록증·ISO인증서·성적서 등 필수 품질서류 요청 및 제출 현황을 관리합니다.
+ * [주요 역할] 제조사별 서류 매트릭스 조회, 추가서류 유형 설정, 독촉 메일/토큰 발급 및 이력 조회
+ * [접근 권한/격리 정책] 사내 품질/관리자 전체 조회 및 독촉 발송, ROLE_MANUFACTURER는 자사 서류만 조회·제출
+ * [연관 서비스/화면] DocumentRequestService, DocumentRequirementRepository / DocumentRequestManagementPage.jsx, DocumentCycleConfigPage.jsx
+ */
+@Tag(name = "03-협력사 필수 품질서류 관리", description = "제조사별 필수/추가 품질서류 주기 관리, 만료 추적 및 자동 독촉 API")
 @RestController
 @RequestMapping("/api/document-requests")
 @RequiredArgsConstructor
@@ -41,6 +50,7 @@ public class DocumentRequestManagementController {
     /**
      * 필터 조건 및 페이징 처리를 지원하는 품질 서류 요구사항 리스트 조회 API
      */
+    @Operation(summary = "협력사 필수 품질서류 관리 목록/상세 조회 (getDocumentRequirements)", description = "협력사 필수 품질서류 관리 GET 엔드포인트(/) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER')")
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER')")
     public ResponseEntity<?> getDocumentRequirements(
@@ -90,6 +100,7 @@ public class DocumentRequestManagementController {
     /**
      * 특정 수동 요구 서류 건에 대해 이메일 즉시 재발송 (Audit Log 기록)
      */
+    @Operation(summary = "협력사 필수 품질서류 관리 등록/처리 (reRequestDocument)", description = "협력사 필수 품질서류 관리 POST 엔드포인트(/{requirementId}/re-request) - 권한: hasAnyRole('ADMIN', 'QUALITY')")
     @PostMapping("/{requirementId}/re-request")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY')")
     public ResponseEntity<?> reRequestDocument(
@@ -125,6 +136,7 @@ public class DocumentRequestManagementController {
     /**
      * 개별 서류 요구조건의 제출기한(nextDueDate) 수동 지정/수정 API
      */
+    @Operation(summary = "협력사 필수 품질서류 관리 수정/상태 전이 (updateDueDate)", description = "협력사 필수 품질서류 관리 PUT 엔드포인트(/{id}/due-date) - 권한: hasAnyRole('ADMIN', 'QUALITY')")
     @PutMapping("/{id}/due-date")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY')")
     public ResponseEntity<?> updateDueDate(
@@ -152,6 +164,7 @@ public class DocumentRequestManagementController {
     /**
      * 선택된 복수의 필수 서류 항목들에 대해 일괄 이메일 재발송 (Audit Log 기록)
      */
+    @Operation(summary = "협력사 필수 품질서류 관리 등록/처리 (batchReRequestDocuments)", description = "협력사 필수 품질서류 관리 POST 엔드포인트(/batch-re-request) - 권한: hasAnyRole('ADMIN', 'QUALITY')")
     @PostMapping("/batch-re-request")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY')")
     public ResponseEntity<?> batchReRequestDocuments(
@@ -189,6 +202,7 @@ public class DocumentRequestManagementController {
     /**
      * 서류 종류별 자동 발송/갱신 주기 및 D-Day 설정 조회 API
      */
+    @Operation(summary = "협력사 필수 품질서류 관리 목록/상세 조회 (getCycleConfigs)", description = "협력사 필수 품질서류 관리 GET 엔드포인트(/cycle-configs) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/cycle-configs")
     public ResponseEntity<?> getCycleConfigs() {
         com.example.ims.entity.SystemSetting setting = settingRepository.findById("DOCUMENT_CYCLE_CONFIGS").orElse(null);
@@ -208,6 +222,7 @@ public class DocumentRequestManagementController {
     /**
      * 서류 종류별 자동 발송/갱신 주기 및 D-Day 설정 저장 API
      */
+    @Operation(summary = "협력사 필수 품질서류 관리 신규 등록/제출 (saveCycleConfigs)", description = "협력사 필수 품질서류 관리 POST 엔드포인트(/cycle-configs) - 권한: hasAnyRole('ADMIN', 'QUALITY')")
     @PostMapping("/cycle-configs")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY')")
     public ResponseEntity<?> saveCycleConfigs(@RequestBody String configJson) {
@@ -225,6 +240,7 @@ public class DocumentRequestManagementController {
     /**
      * 관리자용 기존 DB 전체 마스터 품목 서류 요구조건 수동 1회 일괄 동기화/생성 API
      */
+    @Operation(summary = "협력사 필수 품질서류 관리 목록/상세 조회 (syncAllMasters)", description = "협력사 필수 품질서류 관리 POST 엔드포인트(/sync-masters) - 권한: hasAnyRole('ADMIN', 'QUALITY')")
     @PostMapping("/sync-masters")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY')")
     public ResponseEntity<?> syncAllMasters() {
@@ -237,6 +253,7 @@ public class DocumentRequestManagementController {
      * 외부 제조사는 QMS 내부 계정이 없으므로 permitAll()로 열려 있으나,
      * 오직 고유 암호화 보안 토큰(UUID securityToken) 검증에 성공한 서류 요구사항에 한해서만 데이터가 엄격히 격리 반환됩니다.
      */
+    @Operation(summary = "협력사 필수 품질서류 관리 목록/상세 조회 (getVendorPortalData)", description = "협력사 필수 품질서류 관리 GET 엔드포인트(/vendor-portal) - 권한: permitAll()")
     @GetMapping("/vendor-portal")
     @PreAuthorize("permitAll()")
     public ResponseEntity<?> getVendorPortalData(@RequestParam String token) {
@@ -278,6 +295,7 @@ public class DocumentRequestManagementController {
      * [보안 감사 & 무결성 검증] 제조사 보안 포털 서류 (PDF / 이미지) 업로드 및 변경 이력 기록 API
      * 외부 제조사의 비인가 접근을 차단하기 위해 유효한 securityToken 일치 여부를 필수 검증합니다.
      */
+    @Operation(summary = "협력사 필수 품질서류 관리 파일 업로드/서빙 (uploadVendorDocument)", description = "협력사 필수 품질서류 관리 POST 엔드포인트(/vendor-upload) - 권한: permitAll()")
     @PostMapping("/vendor-upload")
     @PreAuthorize("permitAll()")
     public ResponseEntity<?> uploadVendorDocument(@RequestBody VendorUploadPayload payload) {
@@ -332,6 +350,7 @@ public class DocumentRequestManagementController {
     /**
      * 개별 요구서류 변경 이력 타임라인 조회 API
      */
+    @Operation(summary = "협력사 필수 품질서류 관리 목록/상세 조회 (getRequirementHistories)", description = "협력사 필수 품질서류 관리 GET 엔드포인트(/{id}/histories) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER')")
     @GetMapping("/{id}/histories")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER')")
     public ResponseEntity<?> getRequirementHistories(
@@ -369,6 +388,13 @@ public class DocumentRequestManagementController {
         private String uploaderName;
         private String changeReason;
     }
+    /**
+     * 협력사 필수 품질서류 관리 목록/상세 조회 (getCustomDocumentTypes)
+     * - 주요 처리 흐름: 협력사 필수 품질서류 관리 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "협력사 필수 품질서류 관리 목록/상세 조회 (getCustomDocumentTypes)", description = "협력사 필수 품질서류 관리 GET 엔드포인트(/custom-types) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER')")
     @GetMapping("/custom-types")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER')")
     public ResponseEntity<?> getCustomDocumentTypes() {
@@ -378,6 +404,7 @@ public class DocumentRequestManagementController {
     /**
      * 관리자용 신규 커스텀 주기 서류 종류 추가
      */
+    @Operation(summary = "협력사 필수 품질서류 관리 신규 등록/제출 (createCustomDocumentType)", description = "협력사 필수 품질서류 관리 POST 엔드포인트(/custom-types) - 권한: hasAnyRole('ADMIN', 'QUALITY')")
     @PostMapping("/custom-types")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY')")
     public ResponseEntity<?> createCustomDocumentType(@RequestBody CustomDocumentType reqType) {
@@ -407,6 +434,7 @@ public class DocumentRequestManagementController {
     /**
      * 커스텀 서류 종류 비활성화 및 수정 처리
      */
+    @Operation(summary = "협력사 필수 품질서류 관리 수정/상태 전이 (updateCustomDocumentType)", description = "협력사 필수 품질서류 관리 PUT 엔드포인트(/custom-types/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY')")
     @PutMapping("/custom-types/{id}")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY')")
     public ResponseEntity<?> updateCustomDocumentType(

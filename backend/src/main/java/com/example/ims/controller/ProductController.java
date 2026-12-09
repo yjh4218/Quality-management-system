@@ -21,12 +21,21 @@ import com.example.ims.util.UploadType;
 
 import java.io.IOException;
 import java.util.List;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
 
 /**
  * 제품 마스터 관리 컨트롤러.
  * [보안 강화] 모든 생성/수정/삭제 요청은 RBAC(Role-Based Access Control)을 통해 권한이 검증됩니다.
  * [데이터 무결성] @Valid 어노테이션을 통해 서버 측에서 2차 데이터 유효성 검사를 수행합니다.
  */
+/**
+ * [기능 정의] 제품코드 마스터 CRUD, 다중 키워드/채널 페이징 검색, 마스터 품목 매핑 및 변경 이력을 제공합니다.
+ * [주요 역할] 제품 페이징 검색, 단건/마스터 조회(미연결 시 200 null 정상 응답), 이력 조회, 이미지/엑셀 연동
+ * [접근 권한/격리 정책] ROLE_MANUFACTURER는 본인 소속 회사 제품만 조회 가능(타사 403 IDOR 차단), 수정은 @perm.can('products', 'EDIT')
+ * [연관 서비스/화면] ProductService, FileStorageService / ProductListPage.jsx, ProductDrawer.jsx, ProductDashboardPage.jsx
+ */
+@Tag(name = "02-제품코드 마스터", description = "제품코드 검색·상세·이력·마스터제품 조회·엑셀 일괄 업로드/다운로드 API")
 @RestController
 @RequestMapping("/api/products")
 @RequiredArgsConstructor
@@ -36,6 +45,13 @@ public class ProductController {
     private final ProductService productService;
     private final FileStorageService fileStorageService;
 
+    /**
+     * 제품코드 마스터 목록/상세 조회 (getProducts)
+     * - 주요 처리 흐름: 제품코드 마스터 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "제품코드 마스터 목록/상세 조회 (getProducts)", description = "제품코드 마스터 GET 엔드포인트(/) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping
     public ResponseEntity<org.springframework.data.domain.Page<ProductSummaryRecord>> getProducts(
             @AuthenticationPrincipal UserDetails userDetails,
@@ -45,6 +61,13 @@ public class ProductController {
         return ResponseEntity.ok(productService.getProductsPaginated(userDetails.getUsername(), page, size));
     }
 
+    /**
+     * 제품코드 마스터 파일/문서 내보내기 (downloadIngredientTemplate)
+     * - 주요 처리 흐름: 제품코드 마스터 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "제품코드 마스터 파일/문서 내보내기 (downloadIngredientTemplate)", description = "제품코드 마스터 GET 엔드포인트(/ingredient-template) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/ingredient-template")
     public ResponseEntity<byte[]> downloadIngredientTemplate() {
         try {
@@ -59,6 +82,13 @@ public class ProductController {
         }
     }
 
+    /**
+     * 제품코드 마스터 목록/상세 조회 (getProduct)
+     * - 주요 처리 흐름: 제품코드 마스터 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "제품코드 마스터 목록/상세 조회 (getProduct)", description = "제품코드 마스터 GET 엔드포인트(/{id}) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/{id}")
     public ResponseEntity<Product> getProduct(@PathVariable Long id, @AuthenticationPrincipal UserDetails userDetails) {
         String username = userDetails != null ? userDetails.getUsername() : "anonymousUser";
@@ -67,6 +97,13 @@ public class ProductController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
+    /**
+     * 제품코드 마스터 신규 등록/제출 (createProduct)
+     * - 주요 처리 흐름: 제품코드 마스터 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "제품코드 마스터 신규 등록/제출 (createProduct)", description = "제품코드 마스터 POST 엔드포인트(/) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')")
     @PostMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')")
     public ResponseEntity<Product> createProduct(@jakarta.validation.Valid @RequestBody Product product,
@@ -74,12 +111,26 @@ public class ProductController {
         return ResponseEntity.ok(productService.createProduct(product, userDetails.getUsername()));
     }
 
+    /**
+     * 제품코드 마스터 조회 (checkDuplicate)
+     * - 주요 처리 흐름: 제품코드 마스터 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "제품코드 마스터 조회 (checkDuplicate)", description = "제품코드 마스터 GET 엔드포인트(/check-duplicate/{itemCode}) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/check-duplicate/{itemCode}")
     public ResponseEntity<Boolean> checkDuplicate(@PathVariable String itemCode) {
         log.debug("Checking duplicate for itemCode: {}", itemCode);
         return ResponseEntity.ok(productService.checkItemCodeDuplicate(itemCode));
     }
 
+    /**
+     * 제품코드 마스터 수정/상태 전이 (updateProduct)
+     * - 주요 처리 흐름: 제품코드 마스터 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "제품코드 마스터 수정/상태 전이 (updateProduct)", description = "제품코드 마스터 REQUEST 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')")
     @RequestMapping(value = "/{id}", method = {RequestMethod.PUT, RequestMethod.POST})
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')")
     public ResponseEntity<Product> updateProduct(@PathVariable Long id, @jakarta.validation.Valid @RequestBody Product product,
@@ -88,6 +139,13 @@ public class ProductController {
         return ResponseEntity.ok(productService.updateProduct(id, product, userDetails.getUsername()));
     }
 
+    /**
+     * 제품코드 마스터 파일 업로드/서빙 (uploadFile)
+     * - 주요 처리 흐름: 제품코드 마스터 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "제품코드 마스터 파일 업로드/서빙 (uploadFile)", description = "제품코드 마스터 POST 엔드포인트(/upload) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')")
     @PostMapping("/upload")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')")
     public ResponseEntity<String> uploadFile(@RequestParam("file") MultipartFile file,
@@ -113,6 +171,13 @@ public class ProductController {
         return ResponseEntity.ok(fileDownloadUri);
     }
 
+    /**
+     * 제품코드 마스터 파일 업로드/서빙 (uploadIngredientsFile)
+     * - 주요 처리 흐름: 제품코드 마스터 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "제품코드 마스터 파일 업로드/서빙 (uploadIngredientsFile)", description = "제품코드 마스터 POST 엔드포인트(/upload-ingredients) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')")
     @PostMapping("/upload-ingredients")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')")
     public ResponseEntity<List<ProductIngredientDto>> uploadIngredientsFile(@RequestParam("file") MultipartFile file) {
@@ -126,6 +191,13 @@ public class ProductController {
         }
     }
 
+    /**
+     * 제품코드 마스터 삭제/복구 (deleteProduct)
+     * - 주요 처리 흐름: 제품코드 마스터 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_DELETE')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "제품코드 마스터 삭제/복구 (deleteProduct)", description = "제품코드 마스터 DELETE 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_DELETE')")
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_DELETE')")
     public ResponseEntity<Void> deleteProduct(@PathVariable Long id, @AuthenticationPrincipal UserDetails userDetails) {
@@ -133,6 +205,13 @@ public class ProductController {
         return ResponseEntity.ok().build();
     }
 
+    /**
+     * 제품코드 마스터 삭제/복구 (restoreProduct)
+     * - 주요 처리 흐름: 제품코드 마스터 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "제품코드 마스터 삭제/복구 (restoreProduct)", description = "제품코드 마스터 POST 엔드포인트(/{id}/restore) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @PostMapping("/{id}/restore")
     @PreAuthorize("hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     public ResponseEntity<Void> restoreProduct(@PathVariable Long id,
@@ -141,6 +220,13 @@ public class ProductController {
         return ResponseEntity.ok().build();
     }
 
+    /**
+     * 제품코드 마스터 삭제/복구 (hardDeleteProduct)
+     * - 주요 처리 흐름: 제품코드 마스터 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "제품코드 마스터 삭제/복구 (hardDeleteProduct)", description = "제품코드 마스터 DELETE 엔드포인트(/{id}/hard) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @DeleteMapping("/{id}/hard")
     @PreAuthorize("hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     public ResponseEntity<Void> hardDeleteProduct(@PathVariable Long id,
@@ -149,6 +235,13 @@ public class ProductController {
         return ResponseEntity.ok().build();
     }
 
+    /**
+     * 제품코드 마스터 목록/상세 조회 (getHistory)
+     * - 주요 처리 흐름: 제품코드 마스터 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'RESPONSIBLE_SALES', 'QUALITY_TEAM', 'MANUFACTURER')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "제품코드 마스터 목록/상세 조회 (getHistory)", description = "제품코드 마스터 GET 엔드포인트(/{id}/history) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'RESPONSIBLE_SALES', 'QUALITY_TEAM', 'MANUFACTURER')")
     @GetMapping("/{id}/history")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'RESPONSIBLE_SALES', 'QUALITY_TEAM', 'MANUFACTURER')")
     public ResponseEntity<List<ProductHistory>> getHistory(@PathVariable Long id,
@@ -157,6 +250,13 @@ public class ProductController {
         return ResponseEntity.ok(productService.getHistory(id, username));
     }
 
+    /**
+     * 제품코드 마스터 조회 (loadMaster)
+     * - 주요 처리 흐름: 제품코드 마스터 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'RESPONSIBLE_SALES', 'QUALITY_TEAM', 'MANUFACTURER')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "제품코드 마스터 조회 (loadMaster)", description = "제품코드 마스터 GET 엔드포인트(/master/{itemCode}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'RESPONSIBLE_SALES', 'QUALITY_TEAM', 'MANUFACTURER')")
     @GetMapping("/master/{itemCode}")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'RESPONSIBLE_SALES', 'QUALITY_TEAM', 'MANUFACTURER')")
     public ResponseEntity<Product> loadMaster(@PathVariable String itemCode,
@@ -169,6 +269,13 @@ public class ProductController {
         return ResponseEntity.ok(master);
     }
 
+    /**
+     * 제품코드 마스터 목록/상세 조회 (search)
+     * - 주요 처리 흐름: 제품코드 마스터 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "제품코드 마스터 목록/상세 조회 (search)", description = "제품코드 마스터 GET 엔드포인트(/search) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/search")
     public ResponseEntity<org.springframework.data.domain.Page<ProductSummaryRecord>> search(
             @AuthenticationPrincipal UserDetails userDetails,
@@ -185,6 +292,13 @@ public class ProductController {
                 .ok(productService.searchProducts(userDetails.getUsername(), itemCode, productName, englishProductName, brand, manufacturer, ingredients, isMaster, channelNames, com.example.ims.util.PageableUtils.clamp(pageable)));
     }
 
+    /**
+     * 제품코드 마스터 파일/문서 내보내기 (exportProducts)
+     * - 주요 처리 흐름: 제품코드 마스터 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasAnyRole('ADMIN','QUALITY','SALES','MANUFACTURER','RESPONSIBLE_SALES')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "제품코드 마스터 파일/문서 내보내기 (exportProducts)", description = "제품코드 마스터 GET 엔드포인트(/export) - 권한: hasAnyRole('ADMIN','QUALITY','SALES','MANUFACTURER','RESPONSIBLE_SALES')")
     @GetMapping("/export")
     @PreAuthorize("hasAnyRole('ADMIN','QUALITY','SALES','MANUFACTURER','RESPONSIBLE_SALES')")
     public ResponseEntity<byte[]> exportProducts(
@@ -212,12 +326,26 @@ public class ProductController {
         }
     }
 
+    /**
+     * 제품코드 마스터 목록/상세 조회 (getMasterCommonSpecs)
+     * - 주요 처리 흐름: 제품코드 마스터 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "제품코드 마스터 목록/상세 조회 (getMasterCommonSpecs)", description = "제품코드 마스터 GET 엔드포인트(/master-common-specs) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/master-common-specs")
     public ResponseEntity<List<com.example.ims.dto.MasterCommonSpecDto.MasterCommonSpecGroupDto>> getMasterCommonSpecs(
             @AuthenticationPrincipal UserDetails userDetails) {
         return ResponseEntity.ok(productService.getMasterCommonSpecs(userDetails.getUsername()));
     }
 
+    /**
+     * 제품코드 마스터 등록/처리 (syncMasterCommonSpecs)
+     * - 주요 처리 흐름: 제품코드 마스터 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: not hasRole('MANUFACTURER') and (hasRole('ADMIN') or hasAuthority('MENU_PRODUCTS_EDIT'))
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "제품코드 마스터 등록/처리 (syncMasterCommonSpecs)", description = "제품코드 마스터 POST 엔드포인트(/master-common-specs/sync) - 권한: not hasRole('MANUFACTURER') and (hasRole('ADMIN') or hasAuthority('MENU_PRODUCTS_EDIT'))")
     @PostMapping("/master-common-specs/sync")
     @PreAuthorize("not hasRole('MANUFACTURER') and (hasRole('ADMIN') or hasAuthority('MENU_PRODUCTS_EDIT'))")
     public ResponseEntity<java.util.Map<String, Object>> syncMasterCommonSpecs(

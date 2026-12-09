@@ -12,7 +12,16 @@ import org.springframework.web.bind.annotation.*;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
 
+/**
+ * [기능 정의] 제품 마스터에 연계된 시험성적서(미생물/중금속/안정성 등)를 조회·등록·삭제합니다.
+ * [주요 역할] 품목별 성적서 목록 조회, 업로드 및 메타데이터 관리
+ * [접근 권한/격리 정책] 제조사 계정은 본인 배정 품목만 접근 허용
+ * [연관 서비스/화면] ProductTestReportRepository, ProductRepository / ProductDrawer.jsx
+ */
+@Tag(name = "03-제품 시험성적서 첨부", description = "품목별 공인/자체 시험성적서 파일 등록 및 조회 API")
 @RestController
 @RequestMapping("/api/products")
 @RequiredArgsConstructor
@@ -52,6 +61,13 @@ public class ProductTestReportController {
         return userCompany.equalsIgnoreCase(productCompany) || userCompany.contains(productCompany) || productCompany.contains(userCompany);
     }
 
+    /**
+     * 제품 시험성적서 첨부 목록/상세 조회 (getTestReports)
+     * - 주요 처리 흐름: 제품 시험성적서 첨부 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "제품 시험성적서 첨부 목록/상세 조회 (getTestReports)", description = "제품 시험성적서 첨부 GET 엔드포인트(/{id}/test-reports) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/{id}/test-reports")
     public ResponseEntity<List<ProductTestReport>> getTestReports(
             @PathVariable Long id,
@@ -63,6 +79,13 @@ public class ProductTestReportController {
         return ResponseEntity.ok(reports);
     }
 
+    /**
+     * 제품 시험성적서 첨부 신규 등록/제출 (addTestReport)
+     * - 주요 처리 흐름: 제품 시험성적서 첨부 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "제품 시험성적서 첨부 신규 등록/제출 (addTestReport)", description = "제품 시험성적서 첨부 POST 엔드포인트(/{id}/test-reports) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER')")
     @PostMapping("/{id}/test-reports")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER')")
     public ResponseEntity<?> addTestReport(
@@ -88,6 +111,13 @@ public class ProductTestReportController {
         return ResponseEntity.ok(Map.of("success", true, "data", report));
     }
 
+    /**
+     * 제품 시험성적서 첨부 삭제/복구 (deleteTestReport)
+     * - 주요 처리 흐름: 제품 시험성적서 첨부 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "제품 시험성적서 첨부 삭제/복구 (deleteTestReport)", description = "제품 시험성적서 첨부 DELETE 엔드포인트(/test-reports/{reportId}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     @DeleteMapping("/test-reports/{reportId}")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     public ResponseEntity<?> deleteTestReport(@PathVariable Long reportId) {

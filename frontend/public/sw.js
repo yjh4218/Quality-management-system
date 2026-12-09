@@ -17,8 +17,13 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-  // API 및 업로드 요청은 실시간 정합성을 위해 Network-Only (캐시 간섭 금지)
-  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/uploads/')) {
+  // API, 업로드, Swagger/OpenAPI 요청은 실시간 정합성 및 보안 유지를 위해 Network-Only (캐시 간섭 금지)
+  if (
+    url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/uploads/') ||
+    url.pathname.startsWith('/swagger-ui') ||
+    url.pathname.startsWith('/v3/api-docs')
+  ) {
     return;
   }
 

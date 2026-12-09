@@ -10,7 +10,16 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
 
+/**
+ * [기능 정의] 논리 삭제(is_deleted=true)된 제품·제조사·클레임 등의 데이터를 조회하고 복구합니다.
+ * [주요 역할] 도메인별 삭제 항목 목록 조회, 단건/다건 복원 처리
+ * [접근 권한/격리 정책] ROLE_ADMIN 전용 (/api/admin/trash/**)
+ * [연관 서비스/화면] DataManagementService / TrashBinPage.jsx
+ */
+@Tag(name = "01-휴지통·데이터 복구", description = "Soft Delete 된 엔티티 통합 조회 및 원상 복구 API")
 @RestController
 @RequestMapping("/api/admin/trash")
 @RequiredArgsConstructor
@@ -19,12 +28,26 @@ public class DataManagementController {
 
     private final DataManagementService dataManagementService;
 
+    /**
+     * 휴지통·데이터 복구 목록/상세 조회 (getTrashItems)
+     * - 주요 처리 흐름: 휴지통·데이터 복구 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: @perm.can('trashBin', 'VIEW') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "휴지통·데이터 복구 목록/상세 조회 (getTrashItems)", description = "휴지통·데이터 복구 GET 엔드포인트(/) - 권한: @perm.can('trashBin', 'VIEW') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @GetMapping
     @PreAuthorize("@perm.can('trashBin', 'VIEW') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     public ResponseEntity<List<TrashItemDto>> getTrashItems() {
         return ResponseEntity.ok(dataManagementService.getTrashItems());
     }
 
+    /**
+     * 휴지통·데이터 복구 삭제/복구 (restoreItem)
+     * - 주요 처리 흐름: 휴지통·데이터 복구 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: @perm.can('trashBin', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "휴지통·데이터 복구 삭제/복구 (restoreItem)", description = "휴지통·데이터 복구 POST 엔드포인트(/{type}/{id}/restore) - 권한: @perm.can('trashBin', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @PostMapping("/{type}/{id}/restore")
     @PreAuthorize("@perm.can('trashBin', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @org.springframework.cache.annotation.CacheEvict(value = {"dashboard", "dashboard_stats"}, allEntries = true)
@@ -46,6 +69,13 @@ public class DataManagementController {
         }
     }
 
+    /**
+     * 휴지통·데이터 복구 삭제/복구 (hardDelete)
+     * - 주요 처리 흐름: 휴지통·데이터 복구 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: @perm.can('trashBin', 'DELETE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "휴지통·데이터 복구 삭제/복구 (hardDelete)", description = "휴지통·데이터 복구 DELETE 엔드포인트(/{type}/{id}) - 권한: @perm.can('trashBin', 'DELETE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @DeleteMapping("/{type}/{id}")
     @PreAuthorize("@perm.can('trashBin', 'DELETE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @org.springframework.cache.annotation.CacheEvict(value = {"dashboard", "dashboard_stats"}, allEntries = true)

@@ -21,12 +21,21 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
 import java.util.Map;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
 
 /**
  * 인증 및 사용자 관리 컨트롤러.
  * [아키텍처] 3계층 구조를 준수하며 실제 비즈니스 로직은 AuthService에서 처리합니다.
  * [표준화] 모든 응답은 ApiResponse DTO를 통해 일관된 규격으로 반환됩니다.
  */
+/**
+ * [기능 정의] 사용자 인증, 회원가입, 이메일 인증, 비밀번호 재설정 및 현재 세션 정보(/me)를 처리합니다.
+ * [주요 역할] Spring Session JDBC 기반 인증 상태 반환, 아이디 중복 확인, 계정 잠금/초기화 지원
+ * [접근 권한/격리 정책] login/register/verify-email 등은 공개 허용(RateLimitFilter 적용), /unlock·/reset-password는 ROLE_ADMIN 전용
+ * [연관 서비스/화면] UserRepository, RoleRepository, AuthService / LoginPage.jsx, FindPasswordModal.jsx, ChangePasswordModal.jsx
+ */
+@Tag(name = "01-인증·세션·계정", description = "로그인/로그아웃/회원가입/이메일인증/비밀번호 찾기 및 세션 상태 API")
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
@@ -41,6 +50,7 @@ public class AuthController {
     /**
      * 사용자 아이디 중복 여부를 확인합니다.
      */
+    @Operation(summary = "인증·세션·계정 등록/처리 (checkUsername)", description = "인증·세션·계정 POST 엔드포인트(/check-username) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @PostMapping("/check-username")
     public ResponseEntity<ApiResponse<Map<String, Boolean>>> checkUsername(@Valid @RequestBody com.example.ims.dto.CheckUsernameRequestDto body) {
         String username = body.username();
@@ -51,6 +61,7 @@ public class AuthController {
     /**
      * 회원가입 신청을 접수합니다.
      */
+    @Operation(summary = "인증·세션·계정 신규 등록/제출 (registerUser)", description = "인증·세션·계정 POST 엔드포인트(/register) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @PostMapping("/register")
     public ResponseEntity<ApiResponse<String>> registerUser(@Valid @RequestBody RegisterRequestDto dto, jakarta.servlet.http.HttpServletRequest request) {
         String baseUrl = org.springframework.web.servlet.support.ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
@@ -64,6 +75,7 @@ public class AuthController {
     /**
      * 이메일 미인증 사용자 대상 인증 메일 재발송을 처리합니다.
      */
+    @Operation(summary = "인증·세션·계정 메일/독촉 발송 (resendVerificationEmail)", description = "인증·세션·계정 POST 엔드포인트(/resend-verification) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @PostMapping("/resend-verification")
     public ResponseEntity<ApiResponse<String>> resendVerificationEmail(@RequestBody Map<String, String> body) {
         String usernameOrEmail = body.get("username");
@@ -75,6 +87,13 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.success("인증 이메일이 재발송되었습니다. 수신함을 확인해 주세요.", null));
     }
 
+    /**
+     * 인증·세션·계정 메일/독촉 발송 (verifyEmail)
+     * - 주요 처리 흐름: 인증·세션·계정 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "인증·세션·계정 메일/독촉 발송 (verifyEmail)", description = "인증·세션·계정 GET 엔드포인트(/verify-email) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping(value = "/verify-email", produces = "text/html;charset=UTF-8")
     public ResponseEntity<String> verifyEmail(@RequestParam String token) {
         try {
@@ -101,6 +120,7 @@ public class AuthController {
     /**
      * 비밀번호 재설정 1단계: 사용자 계정 확인 및 마스킹된 연락처 정보 반환
      */
+    @Operation(summary = "인증·세션·계정 등록/처리 (checkUserForPasswordReset)", description = "인증·세션·계정 POST 엔드포인트(/password-reset/check-user) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @PostMapping("/password-reset/check-user")
     public ResponseEntity<ApiResponse<PasswordResetDto.CheckUserResponse>> checkUserForPasswordReset(
             @Valid @RequestBody PasswordResetDto.CheckUserRequest request) {
@@ -111,6 +131,7 @@ public class AuthController {
     /**
      * 비밀번호 재설정 2단계-1: 6자리 본인확인 인증번호 발송 (이메일 또는 휴대폰)
      */
+    @Operation(summary = "인증·세션·계정 등록/처리 (sendPasswordResetCode)", description = "인증·세션·계정 POST 엔드포인트(/password-reset/send-code) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @PostMapping("/password-reset/send-code")
     public ResponseEntity<ApiResponse<Map<String, String>>> sendPasswordResetCode(
             @Valid @RequestBody PasswordResetDto.SendCodeRequest request) {
@@ -124,6 +145,7 @@ public class AuthController {
     /**
      * 비밀번호 재설정 2단계-2: 6자리 인증번호 일치 확인 및 1회용 resetToken 발급
      */
+    @Operation(summary = "인증·세션·계정 등록/처리 (verifyPasswordResetCode)", description = "인증·세션·계정 POST 엔드포인트(/password-reset/verify-code) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @PostMapping("/password-reset/verify-code")
     public ResponseEntity<ApiResponse<PasswordResetDto.VerifyCodeResponse>> verifyPasswordResetCode(
             @Valid @RequestBody PasswordResetDto.VerifyCodeRequest request) {
@@ -134,6 +156,7 @@ public class AuthController {
     /**
      * 비밀번호 재설정 3단계: 새 비밀번호 설정 및 계정 잠금 해제
      */
+    @Operation(summary = "인증·세션·계정 등록/처리 (confirmPasswordReset)", description = "인증·세션·계정 POST 엔드포인트(/password-reset/confirm) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @PostMapping("/password-reset/confirm")
     public ResponseEntity<ApiResponse<Map<String, String>>> confirmPasswordReset(
             @Valid @RequestBody PasswordResetDto.ConfirmResetRequest request) {
@@ -141,6 +164,13 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.success("비밀번호가 성공적으로 변경되었습니다. 새 비밀번호로 로그인해주세요.", Map.of("status", "SUCCESS")));
     }
 
+    /**
+     * 인증·세션·계정 등록/처리 (findPassword)
+     * - 주요 처리 흐름: 인증·세션·계정 도메인 비즈니스 로직 수행 및 표준 응답 반환
+     * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
+     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     */
+    @Operation(summary = "인증·세션·계정 등록/처리 (findPassword)", description = "인증·세션·계정 POST 엔드포인트(/find-password) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @PostMapping("/find-password")
     public ResponseEntity<ApiResponse<Map<String, String>>> findPassword(@Valid @RequestBody com.example.ims.dto.FindPasswordRequestDto body) {
         String username = body.username();
@@ -156,6 +186,7 @@ public class AuthController {
     /**
      * 현재 로그인한 사용자의 프로필 및 권한 정보를 조회합니다.
      */
+    @Operation(summary = "인증·세션·계정 목록/상세 조회 (getCurrentUser)", description = "인증·세션·계정 GET 엔드포인트(/me) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/me")
     public ResponseEntity<ApiResponse<Map<String, Object>>> getCurrentUser() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -195,6 +226,7 @@ public class AuthController {
     /**
      * 사용자의 프로필(성명, 부서 등)을 업데이트합니다.
      */
+    @Operation(summary = "인증·세션·계정 수정/상태 전이 (updateProfile)", description = "인증·세션·계정 PUT 엔드포인트(/profile) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @PutMapping("/profile")
     public ResponseEntity<ApiResponse<String>> updateProfile(@Valid @RequestBody ProfileUpdateRequestDto dto) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -218,6 +250,7 @@ public class AuthController {
     /**
      * 관리자 전용: 잠긴 사용자 계정 잠금 해제 및 실패 횟수 초기화
      */
+    @Operation(summary = "인증·세션·계정 전체 수정 (unlockUser)", description = "인증·세션·계정 PUT 엔드포인트(/unlock/{id}) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @PutMapping("/unlock/{id}")
     @org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN') or @perm.can('users', 'EDIT')")
     public ResponseEntity<ApiResponse<String>> unlockUser(
@@ -231,6 +264,7 @@ public class AuthController {
     /**
      * 관리자 전용: 사용자 비밀번호 직접 재설정 / 랜덤 메일 발송 초기화
      */
+    @Operation(summary = "인증·세션·계정 전체 수정 (resetUserPassword)", description = "인증·세션·계정 PUT 엔드포인트(/reset-password/{id}) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @PutMapping("/reset-password/{id}")
     @org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<String>> resetUserPassword(
@@ -252,6 +286,7 @@ public class AuthController {
     /**
      * 사용자 본인 비밀번호 변경 (임시 비밀번호 또는 일반 비밀번호 변경)
      */
+    @Operation(summary = "인증·세션·계정 등록/처리 (changePassword)", description = "인증·세션·계정 POST 엔드포인트(/change-password) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @PostMapping("/change-password")
     public ResponseEntity<ApiResponse<String>> changePassword(
             @RequestBody Map<String, String> body,

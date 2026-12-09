@@ -19,7 +19,16 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
 
+/**
+ * [기능 정의] NCR·클레임·심사·변경 등 5대 결함 소스 연계 시정 및 예방조치(CAPA)를 관리합니다.
+ * [주요 역할] 5-Why/Fishbone 6M 원인분석, 조치과제 CRUD, 유효성 검증 및 미검증 종결 차단 가드
+ * [접근 권한/격리 정책] @perm.can('capaManagement', ...) 기반 사내 품질·관리자 권한 통제
+ * [연관 서비스/화면] CapaService / CapaManagementPage.jsx
+ */
+@Tag(name = "04-시정 및 예방조치(CAPA)", description = "ISO 13485 §8.5 / 21 CFR 820.100 기반 CAPA 워크플로 및 효과성 검증 API")
 @RestController
 @RequestMapping("/api/capa")
 @RequiredArgsConstructor
@@ -30,6 +39,7 @@ public class CapaController {
     /**
      * 6대 핵심 KPI 요약 조회
      */
+    @Operation(summary = "시정 및 예방조치(CAPA) 통계/KPI 조회 (getKpiSummary)", description = "시정 및 예방조치(CAPA) GET 엔드포인트(/kpis) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('VIEW_CAPA')")
     @GetMapping("/kpis")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('VIEW_CAPA')")
     public ResponseEntity<CapaKpiResponse> getKpiSummary() {
@@ -39,6 +49,7 @@ public class CapaController {
     /**
      * 다차원 검색 및 페이징 목록 조회
      */
+    @Operation(summary = "시정 및 예방조치(CAPA) 목록/상세 조회 (searchCapas)", description = "시정 및 예방조치(CAPA) GET 엔드포인트(/) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('VIEW_CAPA')")
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('VIEW_CAPA')")
     public ResponseEntity<Page<CapaResponse>> searchCapas(
@@ -64,6 +75,7 @@ public class CapaController {
     /**
      * 상세 조회
      */
+    @Operation(summary = "시정 및 예방조치(CAPA) 목록/상세 조회 (getCapaById)", description = "시정 및 예방조치(CAPA) GET 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('VIEW_CAPA')")
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('VIEW_CAPA')")
     public ResponseEntity<CapaResponse> getCapaById(@PathVariable Long id) {
@@ -73,6 +85,7 @@ public class CapaController {
     /**
      * 신규 CAPA 발의/등록
      */
+    @Operation(summary = "시정 및 예방조치(CAPA) 신규 등록/제출 (createCapa)", description = "시정 및 예방조치(CAPA) POST 엔드포인트(/) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_CAPA')")
     @PostMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_CAPA')")
     public ResponseEntity<CapaResponse> createCapa(
@@ -86,6 +99,7 @@ public class CapaController {
     /**
      * 근본원인 분석 (5-Why & Fishbone) 기록
      */
+    @Operation(summary = "시정 및 예방조치(CAPA) 전체 수정 (recordRootCause)", description = "시정 및 예방조치(CAPA) PUT 엔드포인트(/{id}/root-cause) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_CAPA')")
     @PutMapping("/{id}/root-cause")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_CAPA')")
     public ResponseEntity<CapaResponse> recordRootCause(
@@ -99,6 +113,7 @@ public class CapaController {
     /**
      * 조치과제 추가
      */
+    @Operation(summary = "시정 및 예방조치(CAPA) 신규 등록/제출 (addActionItem)", description = "시정 및 예방조치(CAPA) POST 엔드포인트(/{id}/actions) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_CAPA')")
     @PostMapping("/{id}/actions")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_CAPA')")
     public ResponseEntity<CapaActionItemResponse> addActionItem(
@@ -112,6 +127,7 @@ public class CapaController {
     /**
      * 조치과제 수정
      */
+    @Operation(summary = "시정 및 예방조치(CAPA) 수정/상태 전이 (updateActionItem)", description = "시정 및 예방조치(CAPA) PUT 엔드포인트(/actions/{itemId}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_CAPA')")
     @PutMapping("/actions/{itemId}")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_CAPA')")
     public ResponseEntity<CapaActionItemResponse> updateActionItem(
@@ -125,6 +141,7 @@ public class CapaController {
     /**
      * 조치과제 완료 검증
      */
+    @Operation(summary = "시정 및 예방조치(CAPA) 전체 수정 (verifyActionItem)", description = "시정 및 예방조치(CAPA) PUT 엔드포인트(/actions/{itemId}/verify) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_CAPA')")
     @PutMapping("/actions/{itemId}/verify")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_CAPA')")
     public ResponseEntity<CapaActionItemResponse> verifyActionItem(
@@ -139,6 +156,7 @@ public class CapaController {
     /**
      * 조치과제 삭제
      */
+    @Operation(summary = "시정 및 예방조치(CAPA) 삭제/복구 (deleteActionItem)", description = "시정 및 예방조치(CAPA) DELETE 엔드포인트(/actions/{itemId}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_CAPA')")
     @DeleteMapping("/actions/{itemId}")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_CAPA')")
     public ResponseEntity<Void> deleteActionItem(@PathVariable Long itemId) {
@@ -149,6 +167,7 @@ public class CapaController {
     /**
      * 효과성 검증 (Effectiveness Review) 수행
      */
+    @Operation(summary = "시정 및 예방조치(CAPA) 전체 수정 (evaluateEffectiveness)", description = "시정 및 예방조치(CAPA) PUT 엔드포인트(/{id}/effectiveness) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_CAPA')")
     @PutMapping("/{id}/effectiveness")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_CAPA')")
     public ResponseEntity<CapaResponse> evaluateEffectiveness(
@@ -162,6 +181,7 @@ public class CapaController {
     /**
      * 최종 종결 (Closure)
      */
+    @Operation(summary = "시정 및 예방조치(CAPA) 전체 수정 (closeCapa)", description = "시정 및 예방조치(CAPA) PUT 엔드포인트(/{id}/close) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_CAPA')")
     @PutMapping("/{id}/close")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_CAPA')")
     public ResponseEntity<CapaResponse> closeCapa(
@@ -175,6 +195,7 @@ public class CapaController {
     /**
      * CAPA 무효화 처리
      */
+    @Operation(summary = "시정 및 예방조치(CAPA) 전체 수정 (voidCapa)", description = "시정 및 예방조치(CAPA) PUT 엔드포인트(/{id}/void) - 권한: hasAnyRole('ADMIN', 'QUALITY') or hasAuthority('MANAGE_CAPA')")
     @PutMapping("/{id}/void")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY') or hasAuthority('MANAGE_CAPA')")
     public ResponseEntity<CapaResponse> voidCapa(

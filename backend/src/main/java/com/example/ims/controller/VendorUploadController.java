@@ -12,12 +12,21 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
 
 /**
  * 제조사 공개 서류 제출 및 토큰 정보 조회 컨트롤러.
  * [보안 개선] Rate Limiting은 RateLimitFilter 전역 필터에서 통합 관리하며,
  * 내부 예외 메시지 직접 노출을 방지하고 캡슐화된 메시지를 제공합니다.
  */
+/**
+ * [기능 정의] 유효한 일회성/초대 토큰을 가진 외부 제조사가 로그인 없이 필수 서류를 제출할 수 있는 포털 API입니다.
+ * [주요 역할] 토큰 유효성·제출 항목 정보 조회, 서류 파일 업로드(Tika MIME + 10MB 검증)
+ * [접근 권한/격리 정책] 토큰 기반 공개 허용(SecurityConfig), RateLimitFilter IP 기준 분당 10회 엄격 제한
+ * [연관 서비스/화면] DocumentRequestService, FileStorageService / VendorUploadPage.jsx
+ */
+@Tag(name = "03-비회원 제조사 서류 업로드 포털", description = "초대 토큰 기반 로그인 없는 외부 협력사 서류 정보 조회 및 파일 업로드 API")
 @RestController
 @RequestMapping("/api/vendor-upload")
 public class VendorUploadController {
@@ -43,6 +52,7 @@ public class VendorUploadController {
     /**
      * 제조사 업로드 토큰 유효성 검증 및 서류 제출 기본 메타데이터 반환 API
      */
+    @Operation(summary = "비회원 제조사 서류 업로드 포털 목록/상세 조회 (getVendorTargetInfo)", description = "비회원 제조사 서류 업로드 포털 GET 엔드포인트(/{token}/info) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/{token}/info")
     public ResponseEntity<?> getVendorTargetInfo(@PathVariable String token) {
         try {
@@ -90,6 +100,7 @@ public class VendorUploadController {
     /**
      * 제조사 공개 업로드 전용 파일 서브밋 API
      */
+    @Operation(summary = "비회원 제조사 서류 업로드 포털 파일 업로드/서빙 (uploadVendorFile)", description = "비회원 제조사 서류 업로드 포털 POST 엔드포인트(/{token}/file) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @PostMapping("/{token}/file")
     public ResponseEntity<?> uploadVendorFile(
             @PathVariable String token,
