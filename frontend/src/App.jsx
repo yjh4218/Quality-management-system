@@ -6,6 +6,7 @@ import FeedbackCaptureModal from './components/common/FeedbackCaptureModal.jsx';
 import { useNavigationGuard } from './context/NavigationGuardContext.jsx';
 import LoginPage from './LoginPage';
 import { swrCache } from './utils/swrCache';
+import { clearTabState, clearAllTabStates } from './utils/tabStateStore';
 
 // [청크 로드 실패 자동 재시도 및 배포 캐시 무효화 유틸리티]
 const CHUNK_RETRY_DELAYS_MS = [500, 1000];
@@ -1374,6 +1375,11 @@ const App = () => {
         if (tabs.length === 1) return; // Don't close the last tab
         
         requestNavigation(() => {
+            const closingTab = tabs.find(t => t.id === tabId);
+            if (closingTab) {
+                clearTabState(closingTab.page);
+                clearTabState(closingTab.id);
+            }
             const newTabs = tabs.filter(t => t.id !== tabId);
             setTabs(newTabs);
             
@@ -1395,6 +1401,7 @@ const App = () => {
         } catch (err) {
             console.error("Logout failed", err);
         } finally {
+            clearAllTabStates();
             handleLogoutState();
             setTabs([{ id: 'dashboard', page: 'dashboard', title: '📊 시스템 대시보드', data: null }]);
             setActiveTabId('dashboard');
@@ -2568,6 +2575,37 @@ const App = () => {
                             </kbd>
                         </button>
 
+                        {/* 💬 개선 제안 & 💡 가이드 버튼 (상단 전역 헤더 우측 통합) */}
+                        <FeedbackCaptureModal
+                            currentPageTitle={PAGE_INFO[tabs.find(t => t.id === activeTabId)?.page]?.title || ''}
+                            headerMode={true}
+                        />
+                        <button
+                            type="button"
+                            className="tab-header-tool-btn"
+                            onClick={() => setIsHelpOpen(prev => !prev)}
+                            title="작업 병행형 가이드 보기"
+                            style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                                padding: '4px 8px',
+                                background: isHelpOpen ? '#fef9c3' : '#f8fafc',
+                                border: `1px solid ${isHelpOpen ? '#eab308' : '#e2e8f0'}`,
+                                borderRadius: '6px',
+                                color: '#334155',
+                                fontSize: '12px',
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                                height: '28px',
+                                whiteSpace: 'nowrap',
+                                flexShrink: 0
+                            }}
+                        >
+                            <span>💡</span>
+                            <span className="hide-on-mobile">가이드</span>
+                        </button>
+
                         {/* 알림 시스템 위젯 */}
                         <div className="notifications-widget-container">
                             <button 
@@ -2977,21 +3015,6 @@ const App = () => {
                     </Suspense>
                 </div>
             </main>
-
-            {/* Global floating actions stack (single flex-col container to prevent overlap) */}
-            <div className="floating-actions-stack">
-                <FeedbackCaptureModal
-                    currentPageTitle={PAGE_INFO[tabs.find(t => t.id === activeTabId)?.page]?.title || ''}
-                    embeddedInStack={true}
-                />
-                <button
-                    className="floating-help-btn"
-                    onClick={() => setIsHelpOpen(prev => !prev)}
-                    title="작업 병행형 가이드 보기"
-                >
-                    💡
-                </button>
-            </div>
 
             {/* Smart Tab Context Menu */}
             {tabContextMenu.visible && (

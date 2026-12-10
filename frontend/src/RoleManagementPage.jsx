@@ -4,6 +4,7 @@ import { getRoles, createRole, updateRole, deleteRole, getDashboardLayouts } fro
 import * as api from './api';
 import { toast } from 'react-toastify';
 import SaveConfirmModal from './components/SaveConfirmModal';
+import ModalPortal from './components/common/ModalPortal';
 import { usePermissions } from './usePermissions';
 
 /**
@@ -465,17 +466,30 @@ const RoleManagementPage = ({ user }) => {
             </div>
 
             {isModalOpen && (
-                <div className="drawer-overlay">
-                    <div className="drawer" onClick={e => e.stopPropagation()} style={{ width: '1400px', borderRadius: '28px' }}>
-                        <div className="drawer-header" style={{ padding: '30px 45px' }}>
-                            <h2 style={{ fontSize: '24px', fontWeight: '900' }}>
+                <ModalPortal>
+                <div className="drawer-overlay" style={{ zIndex: 1300 }}>
+                    <div
+                        className="drawer"
+                        onClick={e => e.stopPropagation()}
+                        style={{
+                            width: 'min(1320px, calc(100vw - 32px))',
+                            maxWidth: 'min(1320px, calc(100vw - 32px))',
+                            maxHeight: 'calc(100vh - 32px)',
+                            borderRadius: '20px',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            overflow: 'hidden'
+                        }}
+                    >
+                        <div className="drawer-header" style={{ padding: '18px 24px', flexShrink: 0 }}>
+                            <h2 style={{ fontSize: '20px', fontWeight: '900', margin: 0 }}>
                                 {isEditMode ? `🛠️ [${selectedRole.displayName}] 권한 설정` : '✨ 신규 권한 정의'}
                             </h2>
-                            <button onClick={() => setIsModalOpen(false)} className="secondary close-button" style={{ borderRadius: '50%', width: '45px', height: '45px', padding: 0, fontSize: '20px' }}>✕</button>
+                            <button onClick={() => setIsModalOpen(false)} className="secondary close-button" style={{ borderRadius: '50%', width: '40px', height: '40px', padding: 0, fontSize: '18px' }}>✕</button>
                         </div>
 
-                        <div className="drawer-body" style={{ padding: '45px', background: '#f8fafc' }}>
-                            <div style={{ display: 'grid', gridTemplateColumns: '400px 1fr', gap: '40px', height: '100%' }}>
+                        <div className="drawer-body" style={{ padding: '20px 24px', background: '#f8fafc', flex: 1, overflowY: 'auto' }}>
+                            <div style={{ display: 'grid', gridTemplateColumns: typeof window !== 'undefined' && window.innerWidth < 1024 ? '1fr' : 'minmax(280px, 340px) minmax(0, 1fr)', gap: '20px', alignItems: 'start' }}>
                                 {/* Left Side: Role Identity */}
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '25px' }}>
                                     <div className="card" style={{ padding: '30px', borderRadius: '24px', border: '1px solid #e2e8f0' }}>
@@ -529,12 +543,12 @@ const RoleManagementPage = ({ user }) => {
                                 </div>
 
                                 {/* Right Side: Permissions Matrix */}
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '25px', overflowY: 'auto', maxHeight: 'calc(100vh - 200px)' }}>
-                                    <div className="card" style={{ padding: '35px', borderRadius: '24px', border: '1px solid #e2e8f0' }}>
-                                        <h3 style={{ fontSize: '19px', fontWeight: '900', marginBottom: '30px', color: 'var(--primary-color)', borderBottom: '2px solid #f1f5f9', paddingBottom: '15px' }}>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', minWidth: 0 }}>
+                                    <div className="card" style={{ padding: '20px', borderRadius: '18px', border: '1px solid #e2e8f0', minWidth: 0 }}>
+                                        <h3 style={{ fontSize: '18px', fontWeight: '900', marginBottom: '20px', color: 'var(--primary-color)', borderBottom: '2px solid #f1f5f9', paddingBottom: '12px' }}>
                                             🧩 메뉴 접근 및 액션 권한 매트릭스
                                         </h3>
-                                        <div>
+                                        <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
                                             <table className="qms-table" style={{ fontSize: '14px' }}>
                                                 <thead style={{ position: 'sticky', top: 0, zIndex: 10, background: 'white' }}>
                                                     <tr>
@@ -635,7 +649,7 @@ const RoleManagementPage = ({ user }) => {
                             </div>
                         </div>
 
-                        <div className="drawer-footer" style={{ padding: '16px 30px' }}>
+                        <div className="drawer-footer" style={{ padding: '16px 24px', flexShrink: 0 }}>
                             <div className="footer-left">
                                 <span>* 시스템 계정 보호 설정은 최고 관리자 권한이 필요합니다.</span>
                             </div>
@@ -646,12 +660,14 @@ const RoleManagementPage = ({ user }) => {
                         </div>
                     </div>
                 </div>
+                </ModalPortal>
             )}
 
             {/* History Modal */}
             {isHistoryModalOpen && (
-                <div className="drawer-overlay">
-                    <div className="drawer" style={{ width: '1000px', height: '80vh', borderRadius: '28px' }} onClick={e => e.stopPropagation()}>
+                <ModalPortal>
+                <div className="drawer-overlay" style={{ zIndex: 1300 }}>
+                    <div className="drawer" style={{ width: 'min(1000px, calc(100vw - 32px))', maxWidth: 'min(1000px, calc(100vw - 32px))', maxHeight: 'calc(100vh - 32px)', borderRadius: '20px', display: 'flex', flexDirection: 'column', overflow: 'hidden' }} onClick={e => e.stopPropagation()}>
                         <div className="drawer-header" style={{ padding: '20px 30px' }}>
                             <h3 style={{ margin: 0, fontWeight: '900', fontSize: '20px' }}>⌛ [{targetRoleName}] 변경 히스토리 요약</h3>
                             <button onClick={() => setIsHistoryModalOpen(false)} className="secondary close-button">
@@ -694,6 +710,7 @@ const RoleManagementPage = ({ user }) => {
                         </div>
                     </div>
                 </div>
+                </ModalPortal>
             )}
 
             <SaveConfirmModal

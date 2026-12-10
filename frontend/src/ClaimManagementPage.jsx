@@ -15,6 +15,7 @@ import useIsMobile from './hooks/useIsMobile';
 import useResponsiveGridColumns from './hooks/useResponsiveGridColumns';
 import CommonLoadingView from './components/common/CommonLoadingView';
 import { finishLoadingAfterPaint } from './hooks/useDataLoading';
+import { getTabState, setTabState } from './utils/tabStateStore';
 
 const CLAIM_LEGENDS = [
     { label: '치명 클레임 (CRITICAL)', color: '#be123c', bg: '#fff5f5', icon: '🔴', scope: '행 전체', desc: '중대 결함으로 지정된 고위험 클레임 건 (연분홍 배경 & 붉은 글자)' },
@@ -42,7 +43,8 @@ const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, is
     const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
     const gridRef = useRef(null);
     const { saveColumnState } = useGridStatePersistence(gridRef, 'qms_grid_col_state_claims');
-    const [actualClaims, setActualClaims] = useState([]);
+    const savedClaimState = useMemo(() => getTabState('claims'), []);
+    const [actualClaims, setActualClaims] = useState(() => savedClaimState?.rowData || []);
     useGridTabRecovery(gridRef, isActive, { rowData: actualClaims });
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
     const [selectedClaim, setSelectedClaim] = useState(null);
@@ -58,9 +60,9 @@ const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, is
         }
     });
 
-    const [currentPage, setCurrentPage] = useState(0);
-    const [totalPages, setTotalPages] = useState(0);
-    const [totalElements, setTotalElements] = useState(0);
+    const [currentPage, setCurrentPage] = useState(() => savedClaimState?.page ?? 0);
+    const [totalPages, setTotalPages] = useState(() => savedClaimState?.totalPages ?? 0);
+    const [totalElements, setTotalElements] = useState(() => savedClaimState?.totalCount ?? 0);
     const pageSize = 50;
 
     const lastSearchRef = useRef('');
@@ -74,7 +76,7 @@ const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, is
     };
 
     const initialDates = useMemo(() => getInitialDates(), []);
-    const [searchParams, setSearchParams] = useState({
+    const [searchParams, setSearchParams] = useState(() => savedClaimState?.filters || {
         startDate: initialDates.start,
         endDate: initialDates.end,
         itemCode: '',
@@ -121,10 +123,21 @@ const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, is
             };
 
             const claimsRes = await getClaimsPaged(queryParams, pageNum, pageSize);
-            setActualClaims(claimsRes.data.content || []);
-            setTotalPages(claimsRes.data.totalPages || 0);
-            setTotalElements(claimsRes.data.totalElements || 0);
+            const nextRows = claimsRes.data.content || [];
+            const nextTotalPages = claimsRes.data.totalPages || 0;
+            const nextTotalElements = claimsRes.data.totalElements || 0;
+            setActualClaims(nextRows);
+            setTotalPages(nextTotalPages);
+            setTotalElements(nextTotalElements);
             setCurrentPage(pageNum);
+            setTabState('claims', {
+                filters: searchParams,
+                rowData: nextRows,
+                page: pageNum,
+                totalPages: nextTotalPages,
+                totalCount: nextTotalElements,
+                hasSearched: true
+            });
         } catch (error) {
             console.error("Failed to load claims", error);
             setActualClaims([]);
@@ -156,7 +169,9 @@ const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, is
     useEffect(() => {
         if (hasFetchedOnMount.current) return;
         hasFetchedOnMount.current = true;
-        loadData(false, 0); // Automated trigger uses the guard
+        if (!savedClaimState?.hasSearched) {
+            loadData(false, 0); // Automated trigger uses the guard
+        }
     }, [loadData]);
 
     const isManufacturer = user?.roles?.some(r => r.authority?.includes('MANUFACTURER'));

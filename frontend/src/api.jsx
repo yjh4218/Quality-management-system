@@ -68,7 +68,12 @@ export const getBaseURL = () => {
         return "http://localhost:8080";
     }
 
-    // 3. 배포(HF) 환경 기본값
+    // 3. Cloudflare Pages 등 운영 도메인 동일 출처 보안 프록시 사용
+    if (import.meta.env.VITE_USE_SAME_ORIGIN_PROXY !== 'false') {
+        return '';
+    }
+
+    // 4. 직접 호출 폴백
     return "https://yjh332123-qms.hf.space";
 };
 
@@ -555,6 +560,15 @@ api.interceptors.response.use(
                 const isClientError = error.response && error.response.status >= 400 && error.response.status < 500;
                 // 4xx(로그인 401, 권한 403, 검증 400 등)는 정상적인 사용자/권한 오류이므로 CRITICAL 버그리포트 자동 접수에서 제외
                 if (isClientError) {
+                    const reqMethod = (error.config?.method || 'GET').toUpperCase();
+                    if (error.response.status === 400 && reqMethod === 'GET') {
+                        console.error('[QMS][CONTRACT-400] GET 요청 파라미터/바인딩 오류:', {
+                            url: reqUrl,
+                            params: error.config?.params,
+                            message: errorMsg,
+                            data: error.response?.data
+                        });
+                    }
                     if (!skipToast && !isLoginRequest && error.response.status !== 401) {
                         toast.error(errorMsg, { autoClose: 4000 });
                     }
@@ -818,6 +832,7 @@ export const login = (username, password) => {
 };
 export const getCurrentUser = (config = {}) => api.get('/api/auth/me', config);
 export const checkUsername = (username) => api.post('/api/auth/check-username', { username });
+export const verifySignupCompany = (payload) => api.post('/api/auth/verify-company', payload);
 export const registerUser = (userData) => api.post('/api/auth/register', userData);
 export const verifyEmail = (token) => api.get(`/api/auth/verify-email?token=${encodeURIComponent(token)}`);
 export const findPassword = (data) => api.post('/api/auth/find-password', data);
@@ -887,12 +902,14 @@ export const batchUpdateInboundData = (updates) => api.put('/api/quality/inbound
 export const completeInboundInspection = (id) => api.post(`/api/quality/inbound/${id}/complete`);
 export const getInboundHistory = (id) => api.get(`/api/quality/inbound/${id}/history`, { skipToast: true }).catch(() => ({ data: [] }));
 export const deleteInbound = (id) => api.delete(`/api/quality/inbound/${id}`);
-export const uploadCoaFile = async (file, productName = '') => {
+export const uploadCoaFile = async (file, productName = '', onUploadProgress = null) => {
     const processedFile = await compressImageToWebP(file);
     const formData = new FormData();
     formData.append('file', processedFile);
     return api.post(`/api/quality/inbound/upload-coa?productName=${encodeURIComponent(productName)}`, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
+        headers: { 'Content-Type': 'multipart/form-data' },
+        skipLoading: true,
+        ...(typeof onUploadProgress === 'function' ? { onUploadProgress } : {})
     });
 };
 export const submitQualityReport = (report) => api.post('/api/quality/report', report);

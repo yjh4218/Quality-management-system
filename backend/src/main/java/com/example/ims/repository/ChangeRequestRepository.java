@@ -7,6 +7,7 @@ import com.example.ims.entity.ChangeUrgency;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -20,7 +21,7 @@ import java.util.Optional;
  * 🔄 변경요청서(ChangeRequest) 데이터 접근 레포지토리
  */
 @Repository
-public interface ChangeRequestRepository extends JpaRepository<ChangeRequest, Long> {
+public interface ChangeRequestRepository extends JpaRepository<ChangeRequest, Long>, JpaSpecificationExecutor<ChangeRequest> {
 
     Optional<ChangeRequest> findByIdAndIsDeletedFalse(Long id);
 

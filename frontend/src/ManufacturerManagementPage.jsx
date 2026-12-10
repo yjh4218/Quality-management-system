@@ -86,7 +86,43 @@ const ManufacturerManagementPage = ({ user, isActive = true }) => {
     };
 
     const columnDefs = useMemo(() => [
-        { field: "identificationCode", headerName: "식별 코드", width: 150, filter: true, pinned: 'left' },
+        {
+            field: "identificationCode",
+            headerName: "식별 코드",
+            width: 170,
+            filter: true,
+            pinned: 'left',
+            valueGetter: (params) => params.data?.identificationCode || params.data?.manufacturerCode || '',
+            cellRenderer: (params) => {
+                const code = params.value;
+                if (!code) return <span style={{ color: '#94a3b8' }}>-</span>;
+                return (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', height: '100%' }}>
+                        <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#0f172a' }}>{code}</span>
+                        <button
+                            type="button"
+                            title="식별코드 복사"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                navigator.clipboard?.writeText(code);
+                                toast.success(`식별코드(${code})가 복사되었습니다.`);
+                            }}
+                            style={{
+                                border: '1px solid #cbd5e1',
+                                background: '#f8fafc',
+                                borderRadius: '4px',
+                                padding: '1px 6px',
+                                fontSize: '11px',
+                                cursor: 'pointer',
+                                color: '#334155'
+                            }}
+                        >
+                            복사
+                        </button>
+                    </div>
+                );
+            }
+        },
         { field: "name", headerName: "제조사 명칭", flex: 1, filter: true, cellStyle: { fontWeight: '800', color: '#1a202c' } },
         { field: "category", headerName: "구분", width: 130, filter: true,
           cellRenderer: (params) => <span className="badge primary">{params.value || '미분류'}</span>

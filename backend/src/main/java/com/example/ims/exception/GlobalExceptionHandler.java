@@ -6,11 +6,15 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.dao.DataAccessException;
+import jakarta.persistence.PersistenceException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -79,18 +83,56 @@ public class GlobalExceptionHandler {
      * 필드별 상세 오류 메시지를 400 Bad Request와 함께 반환합니다.
      */
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Map<String, String>> handleValidationExceptions(MethodArgumentNotValidException ex) {
+    public ResponseEntity<Map<String, String>> handleValidationExceptions(MethodArgumentNotValidException ex, HttpServletRequest request) {
         Map<String, String> errors = new HashMap<>();
         StringBuilder summary = new StringBuilder();
         ex.getBindingResult().getAllErrors().forEach((error) -> {
-            String fieldName = ((FieldError) error).getField();
+            String fieldName = (error instanceof FieldError fe) ? fe.getField() : error.getObjectName();
             String errorMessage = error.getDefaultMessage();
             errors.put(fieldName, errorMessage);
             if (summary.length() > 0) summary.append(", ");
             summary.append(errorMessage);
         });
-        errors.put("message", summary.length() > 0 ? summary.toString() : "입력값 검증에 실패하였습니다.");
+        String msg = summary.length() > 0 ? summary.toString() : "입력값 검증에 실패하였습니다.";
+        log.warn("[400 VALIDATION] {} {} - {}",
+                request != null ? request.getMethod() : "",
+                request != null ? request.getRequestURI() : "",
+                msg);
+        errors.put("message", msg);
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errors);
+    }
+
+    /**
+     * 요청 파라미터 타입 불일치 시 예외 처리 (400 Bad Request + WARN 로그).
+     */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<Map<String, String>> handleTypeMismatchException(MethodArgumentTypeMismatchException ex, HttpServletRequest request) {
+        String method = request != null ? request.getMethod() : "";
+        String uri = request != null ? request.getRequestURI() : "";
+        String requiredType = ex.getRequiredType() != null ? ex.getRequiredType().getSimpleName() : "unknown";
+        log.warn("[400 BINDING] TypeMismatch on {} {} - param='{}', value='{}', expectedType='{}', reason={}",
+                method, uri, ex.getName(), ex.getValue(), requiredType, ex.getMessage());
+        Map<String, String> response = new HashMap<>();
+        response.put("error", "TypeMismatch");
+        response.put("parameter", ex.getName());
+        response.put("message", String.format("요청 파라미터 '%s'의 형식이 올바르지 않습니다.", ex.getName()));
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
+
+    /**
+     * 필수 요청 파라미터 누락 시 예외 처리 (400 Bad Request + WARN 로그).
+     */
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<Map<String, String>> handleMissingParamException(MissingServletRequestParameterException ex, HttpServletRequest request) {
+        String method = request != null ? request.getMethod() : "";
+        String uri = request != null ? request.getRequestURI() : "";
+        log.warn("[400 BINDING] MissingParam on {} {} - param='{}', type='{}'",
+                method, uri, ex.getParameterName(), ex.getParameterType());
+        Map<String, String> response = new HashMap<>();
+        response.put("error", "MissingParameter");
+        response.put("parameter", ex.getParameterName());
+        response.put("message", String.format("필수 요청 파라미터 '%s'가 누락되었습니다.", ex.getParameterName()));
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
 
     /**
@@ -108,7 +150,11 @@ public class GlobalExceptionHandler {
      * 잘못된 인자 전달 시 예외 처리 (400 Bad Request).
      */
     @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<Map<String, String>> handleIllegalArgumentException(IllegalArgumentException ex) {
+    public ResponseEntity<Map<String, String>> handleIllegalArgumentException(IllegalArgumentException ex, HttpServletRequest request) {
+        log.warn("[400 ILLEGAL_ARG] {} {} - {}",
+                request != null ? request.getMethod() : "",
+                request != null ? request.getRequestURI() : "",
+                ex.getMessage());
         Map<String, String> response = new HashMap<>();
         response.put("message", ex.getMessage());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
@@ -271,8 +317,10 @@ public class GlobalExceptionHandler {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
         }
 
-        // Jackson, Hibernate 등 프레임워크 내부 순수 예외만 500 마스킹으로 처리
-        if (ex.getClass().getName().contains("jackson") || 
+        // Jackson, Hibernate, Spring Data / JPA 등 프레임워크·DB 내부 예외는 500 마스킹 및 Correlation-ID 추적 처리
+        if (ex instanceof DataAccessException ||
+            ex instanceof PersistenceException ||
+            ex.getClass().getName().contains("jackson") || 
             ex.getClass().getName().contains("hibernate") ||
             (message != null && (message.contains("Interceptor") || message.contains("ByteBuddy")))) {
             return handleGlobalException(ex, request);

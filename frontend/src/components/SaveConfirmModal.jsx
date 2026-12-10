@@ -1,18 +1,17 @@
 import React from 'react';
+import ModalPortal from './common/ModalPortal';
 
 const SaveConfirmModal = ({ isOpen, onClose, onConfirm, title = "저장 확인", message = "저장하시겠습니까?" }) => {
     if (!isOpen) return null;
 
     return (
+        <ModalPortal>
         <div 
             className="save-confirm-modal-overlay"
             onClick={e => e.stopPropagation()}
             style={{
                 position: 'fixed',
-                top: 0,
-                left: 'var(--sidebar-width, 240px)',
-                right: 0,
-                bottom: 0,
+                inset: 0,
                 backgroundColor: 'rgba(15, 23, 42, 0.45)',
                 backdropFilter: 'blur(6px)',
                 WebkitBackdropFilter: 'blur(6px)',
@@ -72,6 +71,7 @@ const SaveConfirmModal = ({ isOpen, onClose, onConfirm, title = "저장 확인",
                 </div>
             </div>
         </div>
+        </ModalPortal>
     );
 };
 

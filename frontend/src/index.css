@@ -345,6 +345,8 @@ body {
 /* Main Content Area */
 .main-content {
   flex-grow: 1;
+  min-width: 0;
+  max-width: 100%;
   margin-left: var(--sidebar-width);
   padding: 30px;
   background-color: #f0f2f5;
@@ -4138,4 +4140,27 @@ body:has(.modal-overlay) .floating-feedback-trigger {
     height: 44px !important;
     font-size: 20px !important;
   }
+}
+
+/* [Phase 5] 전 화면 축소 시 자동 횡스크롤 & Flex 자식 min-width:0 보장 */
+.page-container-inner,
+.page-container,
+.qms-page-root {
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+
+.ag-theme-alpine,
+.ag-theme-alpine .ag-root-wrapper,
+.ag-theme-alpine .ag-root {
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+
+.qms-table-wrapper,
+.table-responsive {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }

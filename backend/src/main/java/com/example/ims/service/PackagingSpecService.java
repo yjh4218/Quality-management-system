@@ -662,25 +662,33 @@ public class PackagingSpecService {
         PackagingSpecification savedSpec = specRepository.save(targetSpec);
         Long specId = savedSpec.getId();
         
-        // 1. 개정 이력 저장
+        // 1. 개정 이력 저장 (delete 후 flush + id 초기화로 orphan/detached 409 낙관적 락 자가 충돌 원천 차단)
         revisionRepository.deleteBySpecId(specId);
+        revisionRepository.flush();
+        List<PackagingSpecRevision> savedRevisions = new java.util.ArrayList<>();
         List<PackagingSpecRevision> revisions = dto.getRevisions();
-        if (revisions != null) {
+        if (revisions != null && !revisions.isEmpty()) {
             revisions.forEach(r -> {
+                r.setId(null);
                 r.setSpecId(specId);
                 if (r.getRevisionDate() == null) {
                     r.setRevisionDate(LocalDate.now());
                 }
             });
-            revisionRepository.saveAll(revisions);
+            savedRevisions = revisionRepository.saveAll(revisions);
         }
         
-        // 2. 구성품 리스트 저장
+        // 2. 구성품 리스트 저장 (delete 후 flush + id 초기화로 PackagingSpecComponent 409 자가 충돌 차단)
         componentRepository.deleteBySpecId(specId);
+        componentRepository.flush();
+        List<PackagingSpecComponent> savedComponents = new java.util.ArrayList<>();
         List<PackagingSpecComponent> components = dto.getComponents();
-        if (components != null) {
-            components.forEach(c -> c.setSpecId(specId));
-            componentRepository.saveAll(components);
+        if (components != null && !components.isEmpty()) {
+            components.forEach(c -> {
+                c.setId(null);
+                c.setSpecId(specId);
+            });
+            savedComponents = componentRepository.saveAll(components);
         }
 
         // 3. 포장 이미지/주석 정보 복원/저장 (dto.getMethodImages()가 명시적으로 전달된 경우에만 처리)
@@ -694,6 +702,7 @@ public class PackagingSpecService {
                 methodImageRepository.saveAll(currentImages);
             }
             methodImages.forEach(img -> {
+                img.setId(null);
                 img.setPackagingSpecId(specId);
                 img.setDeletedAt(null);
             });
@@ -713,7 +722,7 @@ public class PackagingSpecService {
             log.error("Audit log failed for saveFullSpec", e);
         }
         
-        return new PackagingSpecFullDto(savedSpec, revisions, components, activeImages);
+        return new PackagingSpecFullDto(savedSpec, savedRevisions, savedComponents, activeImages);
     }
 
     @Transactional(readOnly = true)

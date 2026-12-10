@@ -9,6 +9,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,12 +37,60 @@ public class ChangeControlService {
     // 1. 변경요청서 (Change Request) CRUD & 검색
     // =========================================================================
 
+    private LocalDate parseFlexibleDate(String raw, LocalDate fallback) {
+        if (raw == null || raw.isBlank()) return fallback;
+        String trimmed = raw.trim();
+        if (trimmed.length() >= 10) {
+            trimmed = trimmed.substring(0, 10);
+        }
+        try {
+            return LocalDate.parse(trimmed);
+        } catch (Exception e) {
+            return fallback;
+        }
+    }
+
+    private Page<ChangeRequestResponse> queryChangeRequestsSpec(
+            String keyword, ChangeCategory category, ChangeUrgency urgency, ChangeStatus status,
+            LocalDate startDate, LocalDate endDate, int page, int size) {
+        Pageable pageable = PageRequest.of(Math.max(0, page), Math.max(1, size), Sort.by(Sort.Direction.DESC, "id"));
+        String cleanedKeyword = (keyword != null && !keyword.trim().isEmpty()) ? keyword.trim().toLowerCase() : null;
+
+        Specification<ChangeRequest> spec = (root, query, cb) -> {
+            List<jakarta.persistence.criteria.Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.isFalse(root.get("isDeleted")));
+
+            if (cleanedKeyword != null) {
+                String pattern = "%" + cleanedKeyword + "%";
+                predicates.add(cb.or(
+                        cb.like(cb.lower(cb.coalesce(root.get("changeNumber"), "")), pattern),
+                        cb.like(cb.lower(cb.coalesce(root.get("title"), "")), pattern),
+                        cb.like(cb.lower(cb.coalesce(root.get("initiatorName"), "")), pattern),
+                        cb.like(cb.lower(cb.coalesce(root.get("department"), "")), pattern),
+                        cb.like(cb.lower(cb.coalesce(root.get("targetItemName"), "")), pattern)
+                ));
+            }
+            if (category != null) predicates.add(cb.equal(root.get("category"), category));
+            if (urgency != null) predicates.add(cb.equal(root.get("urgency"), urgency));
+            if (status != null) predicates.add(cb.equal(root.get("status"), status));
+
+            if (startDate != null && endDate != null) {
+                LocalDateTime startDt = startDate.atStartOfDay();
+                LocalDateTime endDt = endDate.atTime(23, 59, 59, 999999999);
+                predicates.add(cb.or(
+                        cb.and(cb.isNotNull(root.get("requestDate")), cb.between(root.get("requestDate"), startDate, endDate)),
+                        cb.and(cb.isNull(root.get("requestDate")), cb.between(root.get("createdAt"), startDt, endDt))
+                ));
+            }
+            return cb.and(predicates.toArray(new jakarta.persistence.criteria.Predicate[0]));
+        };
+
+        return changeRequestRepository.findAll(spec, pageable).map(ChangeRequestResponse::fromEntity);
+    }
+
     public Page<ChangeRequestResponse> getChangeRequests(
             String keyword, ChangeCategory category, ChangeUrgency urgency, ChangeStatus status, int page, int size) {
-        Pageable pageable = PageRequest.of(Math.max(0, page), Math.max(1, size));
-        String cleanedKeyword = (keyword != null && !keyword.trim().isEmpty()) ? keyword.trim() : null;
-        return changeRequestRepository.searchChangeRequests(cleanedKeyword, category, urgency, status, pageable)
-                .map(ChangeRequestResponse::fromEntity);
+        return queryChangeRequestsSpec(keyword, category, urgency, status, null, null, page, size);
     }
 
     public Page<ChangeRequestResponse> getChangeRequests(
@@ -49,20 +99,9 @@ public class ChangeControlService {
         if ((startDate == null || startDate.isBlank()) && (endDate == null || endDate.isBlank())) {
             return getChangeRequests(keyword, category, urgency, status, page, size);
         }
-        Pageable pageable = PageRequest.of(Math.max(0, page), Math.max(1, size));
-        String cleanedKeyword = (keyword != null && !keyword.trim().isEmpty()) ? keyword.trim() : null;
-        LocalDate start = LocalDate.of(1900, 1, 1);
-        LocalDate end = LocalDate.of(2999, 12, 31);
-        try {
-            if (startDate != null && !startDate.isBlank()) start = LocalDate.parse(startDate.trim());
-            if (endDate != null && !endDate.isBlank()) end = LocalDate.parse(endDate.trim());
-        } catch (Exception ignored) {
-        }
-        return changeRequestRepository.searchChangeRequestsInRange(
-                cleanedKeyword, category, urgency, status,
-                start, end, start.atStartOfDay(), end.atTime(23, 59, 59, 999999999),
-                pageable
-        ).map(ChangeRequestResponse::fromEntity);
+        LocalDate start = parseFlexibleDate(startDate, LocalDate.of(1900, 1, 1));
+        LocalDate end = parseFlexibleDate(endDate, LocalDate.of(2999, 12, 31));
+        return queryChangeRequestsSpec(keyword, category, urgency, status, start, end, page, size);
     }
 
     public ChangeRequestResponse getChangeRequestById(Long id) {

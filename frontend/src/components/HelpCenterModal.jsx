@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { getPageGuide } from '../api';
 import { pageGuides } from '../guides/pageGuides';
+import ModalPortal from './common/ModalPortal';
 
 /**
  * 💡 QMS 각 화면 상세 가이드 팝업 모달 컴포넌트
@@ -74,8 +75,9 @@ const HelpCenterModal = ({ currentPage, onClose, user }) => {
     });
 
     return (
-        <div className="modal-overlay help-popup-overlay" onClick={onClose}>
-            <div className="modal-content help-popup-content" onClick={(e) => e.stopPropagation()}>
+        <ModalPortal>
+        <div className="modal-overlay help-popup-overlay" onClick={onClose} style={{ zIndex: 1350 }}>
+            <div className="modal-content help-popup-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 'min(1320px, calc(100vw - 32px))', maxHeight: 'calc(100vh - 32px)' }}>
                 {/* 팝업 헤더 */}
                 <div className="help-popup-header">
                     <div className="help-popup-header-title-area">
@@ -215,6 +217,7 @@ const HelpCenterModal = ({ currentPage, onClose, user }) => {
                 </div>
             </div>
         </div>
+        </ModalPortal>
     );
 };
 

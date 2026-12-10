@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
 import { getCoaRequestHistory, sendCoaReminders } from '../api';
 import CommonLoadingView from './common/CommonLoadingView';
+import ModalPortal from './common/ModalPortal';
 import { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from '../hooks/useDateRangePreset';
 
 export default function CoaRequestHistoryModal({ isOpen, onClose }) {
@@ -143,6 +144,7 @@ export default function CoaRequestHistoryModal({ isOpen, onClose }) {
     };
 
     return (
+        <ModalPortal>
         <div
             style={{
                 position: 'fixed',
@@ -161,8 +163,9 @@ export default function CoaRequestHistoryModal({ isOpen, onClose }) {
                     backgroundColor: '#ffffff',
                     borderRadius: '14px',
                     boxShadow: '0 25px 50px -12px rgba(15, 23, 42, 0.25)',
-                    width: 'min(1152px, 94vw)',
-                    maxHeight: '90vh',
+                    width: 'min(1152px, calc(100vw - 32px))',
+                    maxWidth: 'min(1320px, calc(100vw - 32px))',
+                    maxHeight: 'calc(100vh - 32px)',
                     display: 'flex',
                     flexDirection: 'column',
                     overflow: 'hidden',
@@ -508,5 +511,6 @@ export default function CoaRequestHistoryModal({ isOpen, onClose }) {
                 </div>
             </div>
         </div>
+        </ModalPortal>
     );
 }

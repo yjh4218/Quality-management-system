@@ -14,6 +14,7 @@ import useIsMobile from './hooks/useIsMobile';
 import useResponsiveGridColumns from './hooks/useResponsiveGridColumns';
 import CommonLoadingView from './components/common/CommonLoadingView';
 import { finishLoadingAfterPaint } from './hooks/useDataLoading';
+import { getTabState, setTabState } from './utils/tabStateStore';
 
 const PRODUCT_LEGENDS = [
     { label: '필수 정보 미기입 품목', color: '#b91c1c', bg: '#fff4f4', icon: '⚠️', scope: '행 전체', desc: '브랜드/제조사/재활용등급 등 필수 품질 규격 미기입 품목 (연빨강 배경 경고)' },
@@ -43,11 +44,12 @@ const ProductListPage = ({ user, navigationData, onNavigated, isActive = true })
     const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
     const gridRef = useRef(null);
     const { saveColumnState } = useGridStatePersistence(gridRef, 'qms_grid_col_state_products');
-    const [rowData, setRowData] = useState([]);
+    const savedProductTabState = useMemo(() => getTabState('products'), []);
+    const [rowData, setRowData] = useState(() => savedProductTabState?.rowData || []);
     useGridTabRecovery(gridRef, isActive, { rowData });
     const [selectedProduct, setSelectedProduct] = useState(null);
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-    const [searchFields, setSearchFields] = useState({
+    const [searchFields, setSearchFields] = useState(() => savedProductTabState?.filters || {
         itemCode: '',
         productName: '',
         brand: '',
@@ -55,8 +57,8 @@ const ProductListPage = ({ user, navigationData, onNavigated, isActive = true })
         ingredients: ''
     });
 
-    const [showOnlyMaster, setShowOnlyMaster] = useState(false);
-    const [showOnlyPlanningSet, setShowOnlyPlanningSet] = useState(false);
+    const [showOnlyMaster, setShowOnlyMaster] = useState(() => Boolean(savedProductTabState?.showOnlyMaster));
+    const [showOnlyPlanningSet, setShowOnlyPlanningSet] = useState(() => Boolean(savedProductTabState?.showOnlyPlanningSet));
     const [showSearchPopup, setShowSearchPopup] = useState(false);
     const [loading, setLoading] = useState(false);
     const [exporting, setExporting] = useState(false);
@@ -73,21 +75,23 @@ const ProductListPage = ({ user, navigationData, onNavigated, isActive = true })
 
     // 채널 선택 필터
     const [availableChannels, setAvailableChannels] = useState([]);
-    const [selectedChannels, setSelectedChannels] = useState([]);
+    const [selectedChannels, setSelectedChannels] = useState(() => savedProductTabState?.selectedChannels || []);
     const [showChannelDropdown, setShowChannelDropdown] = useState(false);
     const channelDropdownRef = useRef(null);
 
     const canEdit = canEditProduct('products');
     const canViewPackaging = hasPerm('PRODUCT_PACKAGING_VIEW');
 
-    const [page, setPage] = useState(0);
-    const [totalPages, setTotalPages] = useState(1);
+    const [page, setPage] = useState(() => savedProductTabState?.page ?? 0);
+    const [totalPages, setTotalPages] = useState(() => savedProductTabState?.totalPages ?? 1);
 
     const hasFetchedOnMount = useRef(false);
     useEffect(() => {
         if (hasFetchedOnMount.current) return;
         hasFetchedOnMount.current = true;
-        fetchProducts(0);
+        if (!savedProductTabState?.hasSearched) {
+            fetchProducts(0);
+        }
         // 활성 채널 목록 로드
         api.getActiveSalesChannels()
             .then(res => setAvailableChannels(res.data || []))
@@ -162,9 +166,22 @@ const ProductListPage = ({ user, navigationData, onNavigated, isActive = true })
                 size: defaultPageSize
             };
             const response = await api.searchProducts(queryParams);
-            setRowData(response.data.content || []);
-            setTotalPages(response.data.totalPages || 1);
+            const nextRows = response.data.content || [];
+            const nextTotalPages = response.data.totalPages || 1;
+            setRowData(nextRows);
+            setTotalPages(nextTotalPages);
             setPage(pageNum);
+            setTabState('products', {
+                filters: searchFields,
+                showOnlyMaster,
+                showOnlyPlanningSet,
+                selectedChannels,
+                rowData: nextRows,
+                page: pageNum,
+                totalPages: nextTotalPages,
+                totalCount: response.data.totalElements ?? nextRows.length,
+                hasSearched: true
+            });
         } catch (error) {
             alert("제품 목록을 불러오지 못했습니다.");
         } finally {

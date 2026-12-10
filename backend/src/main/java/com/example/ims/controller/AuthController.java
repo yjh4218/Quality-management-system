@@ -1,6 +1,7 @@
 package com.example.ims.controller;
 
 import com.example.ims.dto.RegisterRequestDto;
+import com.example.ims.dto.VerifyCompanyRequestDto;
 import com.example.ims.dto.ProfileUpdateRequestDto;
 import com.example.ims.dto.ApiResponse;
 import com.example.ims.entity.User;
@@ -56,6 +57,15 @@ public class AuthController {
         String username = body.username();
         boolean exists = userRepository.findByUsername(username).isPresent();
         return ResponseEntity.ok(ApiResponse.success(Map.of("exists", exists)));
+    }
+
+    /**
+     * 회원가입 전 소속 구분(HQ/MANUFACTURER) 및 회사 식별코드를 검증하고 등록 부서 목록을 반환합니다.
+     */
+    @Operation(summary = "인증·세션·계정 회사 식별코드 인증 및 부서 조회 (verifyCompany)", description = "인증·세션·계정 POST 엔드포인트(/verify-company) - 권한: 공개 허용(RateLimitFilter 분당 10회 제한)")
+    @PostMapping("/verify-company")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> verifyCompany(@Valid @RequestBody VerifyCompanyRequestDto body) {
+        return ResponseEntity.ok(ApiResponse.success(authService.verifyCompany(body)));
     }
 
     /**

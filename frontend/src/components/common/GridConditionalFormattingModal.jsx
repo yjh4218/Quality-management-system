@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { toast } from 'react-toastify';
 import { usePermissions } from '../../usePermissions';
 import { getSystemSetting, saveSystemSetting, deleteSystemSetting } from '../../api';
+import ModalPortal from './ModalPortal';
 
 const PRESET_COLORS = [
     { bg: '#fee2e2', text: '#dc2626', border: '#fca5a5', label: '연빨강 (경고/위험)' },
@@ -429,15 +430,17 @@ const GridConditionalFormattingModal = ({
     const totalLegendItems = (displayedLegends || []).reduce((acc, g) => acc + (g.items?.length || 0), 0);
 
     return (
+        <ModalPortal>
         <div className="modal-overlay" onClick={onClose} style={{ zIndex: 10000 }}>
             <div 
                 className="modal-content" 
                 style={{ 
-                    width: '800px', 
-                    maxWidth: '95vw', 
-                    maxHeight: '92vh',
+                    width: 'min(800px, calc(100vw - 32px))', 
+                    maxWidth: 'min(1320px, calc(100vw - 32px))', 
+                    maxHeight: 'calc(100vh - 32px)',
                     display: 'flex',
                     flexDirection: 'column',
+                    overflow: 'hidden',
                     borderRadius: '14px',
                     boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)',
                     background: '#ffffff'
@@ -1098,6 +1101,7 @@ const GridConditionalFormattingModal = ({
                 </div>
             </div>
         </div>
+        </ModalPortal>
     );
 };
 

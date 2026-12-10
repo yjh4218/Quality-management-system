@@ -3,13 +3,15 @@ import CommonLoadingView from './components/common/CommonLoadingView';
 import { finishLoadingAfterPaint } from './hooks/useDataLoading';
 import { getCoaRequestHistory, sendCoaReminders } from './api';
 import { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
+import { getTabState, setTabState } from './utils/tabStateStore';
 
 const PAGE_SIZE = 20;
 
 const CoaRequestHistoryPage = ({ currentUser }) => {
+    const savedHistoryState = React.useMemo(() => getTabState('coaHistory'), []);
     const [loading, setLoading] = useState(false);
     const [reminding, setReminding] = useState(false);
-    const [summary, setSummary] = useState({
+    const [summary, setSummary] = useState(() => savedHistoryState?.summary || {
         totalRequested: 0,
         fulfilledCount: 0,
         pendingCount: 0,
@@ -17,7 +19,7 @@ const CoaRequestHistoryPage = ({ currentUser }) => {
         fulfillmentRate: 0,
         avgLeadTimeHours: 0
     });
-    const [logs, setLogs] = useState([]);
+    const [logs, setLogs] = useState(() => savedHistoryState?.rowData || []);
     const [selectedIds, setSelectedIds] = useState([]);
     const [errorMessage, setErrorMessage] = useState('');
     const [feedbackMessage, setFeedbackMessage] = useState('');
@@ -25,13 +27,13 @@ const CoaRequestHistoryPage = ({ currentUser }) => {
     const initialRange = React.useMemo(() => getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS), []);
 
     // 검색 필터 (기본 3개월)
-    const [manufacturerFilter, setManufacturerFilter] = useState('');
-    const [statusFilter, setStatusFilter] = useState('');
-    const [startDate, setStartDate] = useState(initialRange.startDate);
-    const [endDate, setEndDate] = useState(initialRange.endDate);
+    const [manufacturerFilter, setManufacturerFilter] = useState(() => savedHistoryState?.filters?.manufacturer ?? '');
+    const [statusFilter, setStatusFilter] = useState(() => savedHistoryState?.filters?.status ?? '');
+    const [startDate, setStartDate] = useState(() => savedHistoryState?.filters?.startDate ?? initialRange.startDate);
+    const [endDate, setEndDate] = useState(() => savedHistoryState?.filters?.endDate ?? initialRange.endDate);
 
     // 페이지네이션
-    const [currentPage, setCurrentPage] = useState(1);
+    const [currentPage, setCurrentPage] = useState(() => savedHistoryState?.page ?? 1);
 
     const isManufacturer = currentUser?.role?.includes('MANUFACTURER');
 
@@ -47,17 +49,27 @@ const CoaRequestHistoryPage = ({ currentUser }) => {
             };
             const res = await getCoaRequestHistory(params);
             const data = res?.data || {};
-            setSummary(data.summary || {
+            const nextSummary = data.summary || {
                 totalRequested: 0,
                 fulfilledCount: 0,
                 pendingCount: 0,
                 remindedCount: 0,
                 fulfillmentRate: 0,
                 avgLeadTimeHours: 0
-            });
-            setLogs(Array.isArray(data.logs) ? data.logs : []);
+            };
+            const nextLogs = Array.isArray(data.logs) ? data.logs : [];
+            setSummary(nextSummary);
+            setLogs(nextLogs);
             setSelectedIds([]);
             setCurrentPage(1);
+            setTabState('coaHistory', {
+                filters: params,
+                summary: nextSummary,
+                rowData: nextLogs,
+                page: 1,
+                totalCount: nextLogs.length,
+                hasSearched: true
+            });
         } catch (err) {
             console.error('Failed to fetch COA request history:', err);
             const msg = err?.response?.data?.message || '성적서 요청 이력을 불러오지 못했습니다.';
@@ -68,9 +80,14 @@ const CoaRequestHistoryPage = ({ currentUser }) => {
         }
     }, [manufacturerFilter, statusFilter, startDate, endDate]);
 
+    const hasFetchedInitialRef = React.useRef(false);
     useEffect(() => {
-        fetchHistory();
-    }, [fetchHistory]);
+        if (hasFetchedInitialRef.current) return;
+        hasFetchedInitialRef.current = true;
+        if (!savedHistoryState?.hasSearched) {
+            fetchHistory();
+        }
+    }, [fetchHistory, savedHistoryState]);
 
     const handleResetFilters = () => {
         const nextRange = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);

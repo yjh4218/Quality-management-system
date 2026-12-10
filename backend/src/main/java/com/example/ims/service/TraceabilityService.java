@@ -9,7 +9,10 @@ import com.example.ims.repository.TraceabilityLinkRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -88,6 +91,51 @@ public class TraceabilityService {
     // 1. 배치/LOT 마스터 관리
     // =========================================================================
 
+    private LocalDate parseFlexibleDate(String raw, LocalDate fallback) {
+        if (raw == null || raw.isBlank()) return fallback;
+        String trimmed = raw.trim();
+        if (trimmed.length() >= 10) trimmed = trimmed.substring(0, 10);
+        try {
+            return LocalDate.parse(trimmed);
+        } catch (Exception e) {
+            return fallback;
+        }
+    }
+
+    private Page<TraceabilityBatchResponse> queryBatchesSpec(
+            String keyword, BatchStage batchStage, TraceabilityQualityStatus qualityStatus,
+            LocalDate startDate, LocalDate endDate, Pageable pageable) {
+        Pageable effectivePageable = pageable.getSort().isSorted()
+                ? pageable
+                : PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by(Sort.Direction.DESC, "id"));
+        String cleanedKeyword = (keyword != null && !keyword.trim().isEmpty()) ? keyword.trim().toLowerCase() : null;
+
+        Specification<TraceabilityBatch> spec = (root, query, cb) -> {
+            List<jakarta.persistence.criteria.Predicate> predicates = new ArrayList<>();
+            if (cleanedKeyword != null) {
+                String pattern = "%" + cleanedKeyword + "%";
+                predicates.add(cb.or(
+                        cb.like(cb.lower(cb.coalesce(root.get("batchNumber"), "")), pattern),
+                        cb.like(cb.lower(cb.coalesce(root.get("itemName"), "")), pattern),
+                        cb.like(cb.lower(cb.coalesce(root.get("itemCode"), "")), pattern),
+                        cb.like(cb.lower(cb.coalesce(root.get("supplierOrManufacturer"), "")), pattern)
+                ));
+            }
+            if (batchStage != null) predicates.add(cb.equal(root.get("batchStage"), batchStage));
+            if (qualityStatus != null) predicates.add(cb.equal(root.get("qualityStatus"), qualityStatus));
+            if (startDate != null && endDate != null) {
+                LocalDateTime startDt = startDate.atStartOfDay();
+                LocalDateTime endDt = endDate.atTime(23, 59, 59, 999999999);
+                predicates.add(cb.or(
+                        cb.and(cb.isNotNull(root.get("manufacturingDate")), cb.between(root.get("manufacturingDate"), startDate, endDate)),
+                        cb.and(cb.isNull(root.get("manufacturingDate")), cb.between(root.get("createdAt"), startDt, endDt))
+                ));
+            }
+            return cb.and(predicates.toArray(new jakarta.persistence.criteria.Predicate[0]));
+        };
+        return batchRepository.findAll(spec, effectivePageable).map(TraceabilityBatchResponse::fromEntity);
+    }
+
     @Transactional(readOnly = true)
     public Page<TraceabilityBatchResponse> searchBatches(
             String keyword,
@@ -98,6 +146,7 @@ public class TraceabilityService {
                 .map(TraceabilityBatchResponse::fromEntity);
     }
 
+    @Transactional(readOnly = true)
     public Page<TraceabilityBatchResponse> searchBatches(
             String keyword,
             BatchStage batchStage,
@@ -108,18 +157,9 @@ public class TraceabilityService {
         if ((startDate == null || startDate.isBlank()) && (endDate == null || endDate.isBlank())) {
             return searchBatches(keyword, batchStage, qualityStatus, pageable);
         }
-        LocalDate start = LocalDate.of(1900, 1, 1);
-        LocalDate end = LocalDate.of(2999, 12, 31);
-        try {
-            if (startDate != null && !startDate.isBlank()) start = LocalDate.parse(startDate.trim());
-            if (endDate != null && !endDate.isBlank()) end = LocalDate.parse(endDate.trim());
-        } catch (Exception ignored) {
-        }
-        return batchRepository.searchBatchesInRange(
-                keyword, batchStage, qualityStatus,
-                start, end, start.atStartOfDay(), end.atTime(23, 59, 59, 999999999),
-                pageable
-        ).map(TraceabilityBatchResponse::fromEntity);
+        LocalDate start = parseFlexibleDate(startDate, LocalDate.of(1900, 1, 1));
+        LocalDate end = parseFlexibleDate(endDate, LocalDate.of(2999, 12, 31));
+        return queryBatchesSpec(keyword, batchStage, qualityStatus, start, end, pageable);
     }
 
     @Transactional(readOnly = true)

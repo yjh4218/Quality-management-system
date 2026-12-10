@@ -4,6 +4,7 @@ import com.example.ims.entity.*;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -15,7 +16,7 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface NonConformanceReportRepository extends JpaRepository<NonConformanceReport, Long> {
+public interface NonConformanceReportRepository extends JpaRepository<NonConformanceReport, Long>, JpaSpecificationExecutor<NonConformanceReport> {
 
     Optional<NonConformanceReport> findByNcrNumber(String ncrNumber);
 

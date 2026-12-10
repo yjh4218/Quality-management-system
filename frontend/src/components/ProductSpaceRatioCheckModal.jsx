@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { checkProductSpaceRatio } from '../api';
 import CommonLoadingView from './common/CommonLoadingView';
+import ModalPortal from './common/ModalPortal';
 
 const STATUS_BADGE_STYLES = {
     PASS: { label: '합격', bg: '#dcfce7', color: '#166534', border: '#bbf7d0' },
@@ -87,6 +88,7 @@ const ProductSpaceRatioCheckModal = ({ product, onClose, onGoToEdit }) => {
 
     if (error === 'volume_missing') {
         return (
+            <ModalPortal>
             <div
                 style={{
                     position: 'fixed',
@@ -157,10 +159,12 @@ const ProductSpaceRatioCheckModal = ({ product, onClose, onGoToEdit }) => {
                     </div>
                 </div>
             </div>
+            </ModalPortal>
         );
     }
 
     return (
+        <ModalPortal>
         <div
             style={{
                 position: 'fixed',
@@ -177,8 +181,9 @@ const ProductSpaceRatioCheckModal = ({ product, onClose, onGoToEdit }) => {
                 style={{
                     backgroundColor: '#f8fafc',
                     borderRadius: '16px',
-                    width: 'min(820px, 94vw)',
-                    maxHeight: '90vh',
+                    width: 'min(820px, calc(100vw - 32px))',
+                    maxWidth: 'min(1320px, calc(100vw - 32px))',
+                    maxHeight: 'calc(100vh - 32px)',
                     boxShadow: '0 25px 50px -12px rgba(15, 23, 42, 0.3)',
                     border: '1px solid #e2e8f0',
                     overflow: 'hidden',
@@ -404,6 +409,7 @@ const ProductSpaceRatioCheckModal = ({ product, onClose, onGoToEdit }) => {
                 </div>
             </div>
         </div>
+        </ModalPortal>
     );
 };
 

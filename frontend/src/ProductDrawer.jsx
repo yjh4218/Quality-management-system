@@ -1173,12 +1173,18 @@ const ProductDrawer = ({ product, onClose, user }) => {
 
             if (savedSpecId) {
                 setCurrentSpec(prev => ({ ...prev, ...savedSpec, id: savedSpecId }));
+                if (Array.isArray(res.data?.revisions)) {
+                    setSpecRevisions(res.data.revisions);
+                }
+                if (Array.isArray(res.data?.components)) {
+                    setSpecComponents(res.data.components);
+                }
                 // 포장방법 사진/캡션/주석 변경사항이 있다면 함께 일괄 저장
                 if (packagingMethodSaveRef.current) {
                     await packagingMethodSaveRef.current(savedSpecId);
                 }
                 if (!isSilent) toast.success("포장사양서가 성공적으로 저장되었습니다.");
-                fetchPackagingSpecs(product.id);
+                await fetchPackagingSpecs(product.id);
             }
             return true;
         } catch (error) {

@@ -6,6 +6,7 @@ import ProductSearchPopup from './ProductSearchPopup';
 import * as api from './api';
 import { usePermissions } from './usePermissions';
 import useDateRangePreset, { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
+import { getTabState, setTabState } from './utils/tabStateStore';
 import GridColorLegendPopover from './components/common/GridColorLegendPopover';
 import GridConditionalFormattingModal from './components/common/GridConditionalFormattingModal';
 import useIsMobile from './hooks/useIsMobile';
@@ -87,16 +88,17 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated, isActive = tru
         }
         return fallbackStyle;
     };
+    const savedAuditState = useMemo(() => getTabState('qualityPhotoAudit'), []);
     const gridRef = useRef(null);
-    const [rowData, setRowData] = useState([]);
+    const [rowData, setRowData] = useState(() => savedAuditState?.rowData || []);
     useGridTabRecovery(gridRef, isActive, { rowData });
     const [selectedAudit, setSelectedAudit] = useState(null);
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
     const [isProductSearchOpen, setIsProductSearchOpen] = useState(false);
-    const [viewMode, setViewMode] = useState('pending'); // 진입 시 '미진행 품목' 우선 조회
-    const [statusCounts, setStatusCounts] = useState({ all: 0, pending: 0, review: 0, completed: 0 });
+    const [viewMode, setViewMode] = useState(() => savedAuditState?.viewMode || 'pending'); // 진입 시 '미진행 품목' 우선 조회
+    const [statusCounts, setStatusCounts] = useState(() => savedAuditState?.statusCounts || { all: 0, pending: 0, review: 0, completed: 0 });
     const initialDateRange = useMemo(() => getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS), []);
-    const [searchFields, setSearchFields] = useState({
+    const [searchFields, setSearchFields] = useState(() => savedAuditState?.filters || {
         startDate: initialDateRange.startDate,
         endDate: initialDateRange.endDate,
         itemCode: '',
@@ -203,7 +205,7 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated, isActive = tru
     }, [navigationData]);
 
 
-    const lastFetchedMode = useRef(null);
+    const lastFetchedMode = useRef(savedAuditState?.hasSearched ? viewMode : null);
     useEffect(() => {
         if (lastFetchedMode.current === viewMode) return;
         lastFetchedMode.current = viewMode;
@@ -306,6 +308,19 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated, isActive = tru
             });
 
             setRowData(filteredResults);
+            setTabState('qualityPhotoAudit', {
+                viewMode,
+                statusCounts: {
+                    all: audits.length + pending.length,
+                    pending: pending.length,
+                    review: reviewItems.length,
+                    completed: completedItems.length
+                },
+                filters: searchFields,
+                rowData: filteredResults,
+                totalCount: filteredResults.length,
+                hasSearched: true
+            });
         } catch (error) {
             console.error("Failed to process fetch data", error);
             toast.error("데이터 처리 중 오류가 발생했습니다.");

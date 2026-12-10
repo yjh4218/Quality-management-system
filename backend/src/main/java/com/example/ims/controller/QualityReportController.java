@@ -79,11 +79,13 @@ public class QualityReportController {
         java.time.LocalDateTime start = null;
         java.time.LocalDateTime end = null;
 
-        if (startDate != null && !startDate.isEmpty()) {
-            start = java.time.LocalDate.parse(startDate).atStartOfDay(kst).toOffsetDateTime().toLocalDateTime();
+        java.time.LocalDate parsedStart = parseOptionalDate(startDate);
+        java.time.LocalDate parsedEnd = parseOptionalDate(endDate);
+        if (parsedStart != null) {
+            start = parsedStart.atStartOfDay(kst).toOffsetDateTime().toLocalDateTime();
         }
-        if (endDate != null && !endDate.isEmpty()) {
-            end = java.time.LocalDate.parse(endDate).atTime(23, 59, 59, 999999999).atZone(kst).toOffsetDateTime().toLocalDateTime();
+        if (parsedEnd != null) {
+            end = parsedEnd.atTime(23, 59, 59, 999999999).atZone(kst).toOffsetDateTime().toLocalDateTime();
         }
 
         // [OOM 방어] 기간 및 개별 식별자 필터가 모두 비어있을 때 전체 테이블 스캔 방지를 위해 기본 조회 기간(6개월) 적용
@@ -494,7 +496,11 @@ public class QualityReportController {
 
     private java.time.LocalDate parseOptionalDate(String val) {
         String normalized = normalizeFilterParam(val);
-        return normalized != null ? java.time.LocalDate.parse(normalized) : null;
+        if (normalized == null) return null;
+        if (normalized.length() >= 10) {
+            normalized = normalized.substring(0, 10);
+        }
+        return java.time.LocalDate.parse(normalized);
     }
 
     /**

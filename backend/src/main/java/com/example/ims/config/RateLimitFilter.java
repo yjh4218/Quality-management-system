@@ -108,6 +108,11 @@ public class RateLimitFilter implements Filter {
             return new BucketLimitConfig("LOGIN", loginLimit, "로그인 시도 한도를 초과했습니다. 잠시 후(1분 뒤) 다시 시도해 주십시오.");
         }
 
+        // 2-1. 회원가입 전 회사 식별코드 인증: 분당 10회 제한 (식별코드 무차별 대입 방지)
+        if (path.equals("/api/auth/verify-company") && "POST".equalsIgnoreCase(method)) {
+            return new BucketLimitConfig("VERIFY_COMPANY", 10, "회사 식별코드 인증 시도 한도를 초과했습니다. 잠시 후(1분 뒤) 다시 시도해 주십시오.");
+        }
+
         // 3. 일반 파일 업로드 엔드포인트: 분당 10회 제한
         if ((path.contains("/upload") || path.contains("/file") || path.contains("/image"))
                 && ("POST".equalsIgnoreCase(method) || "PUT".equalsIgnoreCase(method))) {

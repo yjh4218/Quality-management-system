@@ -2,7 +2,12 @@ package com.example.ims.service;
 
 import com.example.ims.config.RoleConstants;
 import com.example.ims.dto.RegisterRequestDto;
+import com.example.ims.dto.VerifyCompanyRequestDto;
+import com.example.ims.entity.Department;
+import com.example.ims.entity.Manufacturer;
+import com.example.ims.entity.ManufacturerInviteToken;
 import com.example.ims.entity.User;
+import com.example.ims.repository.DepartmentRepository;
 import com.example.ims.repository.ManufacturerRepository;
 import com.example.ims.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -11,6 +16,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -26,11 +33,16 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final ManufacturerRepository manufacturerRepository;
+    private final DepartmentRepository departmentRepository;
+    private final ManufacturerInviteService manufacturerInviteService;
     private final MailService mailService;
     private final EmailService emailService;
     private final NotificationService notificationService;
     private final AuditLogService auditLogService;
     private final org.springframework.beans.factory.ObjectProvider<EmailSender> emailSenderProvider;
+
+    @org.springframework.beans.factory.annotation.Value("${app.company.hq-name:더파운더즈}")
+    private String hqCompanyName = "더파운더즈";
 
     @org.springframework.beans.factory.annotation.Value("${app.security.temp-password-length:12}")
     private int tempPasswordLength = 12;
@@ -41,6 +53,56 @@ public class AuthService {
     private static final String TEMP_PW_DIGITS = "23456789";
     private static final String TEMP_PW_SPECIAL = "!@#$%^&*";
     private static final String TEMP_PW_ALL = TEMP_PW_UPPER + TEMP_PW_LOWER + TEMP_PW_DIGITS + TEMP_PW_SPECIAL;
+
+    private static final String INVALID_COMPANY_CODE_MSG = "유효하지 않은 회사 식별코드입니다. 담당자에게 코드를 확인해 주세요.";
+
+    private Manufacturer resolveVerifiedManufacturer(String companyCode, String inviteToken) {
+        if (inviteToken != null && !inviteToken.isBlank()) {
+            try {
+                ManufacturerInviteToken token = manufacturerInviteService.validateToken(inviteToken.trim());
+                if (token.getManufacturer() != null && token.getManufacturer().isActive() && !token.getManufacturer().isDeleted()) {
+                    return token.getManufacturer();
+                }
+            } catch (Exception e) {
+                throw new IllegalArgumentException(INVALID_COMPANY_CODE_MSG);
+            }
+            throw new IllegalArgumentException(INVALID_COMPANY_CODE_MSG);
+        }
+        if (companyCode != null && !companyCode.isBlank()) {
+            List<Manufacturer> matched = manufacturerRepository.findActiveByCompanyCode(companyCode.trim());
+            if (!matched.isEmpty()) {
+                return matched.get(0);
+            }
+        }
+        throw new IllegalArgumentException(INVALID_COMPANY_CODE_MSG);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> verifyCompany(VerifyCompanyRequestDto dto) {
+        String type = (dto != null && dto.type() != null) ? dto.type().trim().toUpperCase() : "";
+        String targetCompanyName;
+        if ("HQ".equals(type)) {
+            targetCompanyName = hqCompanyName;
+        } else if ("MANUFACTURER".equals(type)) {
+            Manufacturer mfr = resolveVerifiedManufacturer(dto.companyCode(), dto.inviteToken());
+            targetCompanyName = mfr.getName();
+        } else {
+            throw new IllegalArgumentException("유효하지 않은 소속 구분입니다.");
+        }
+
+        List<Map<String, Object>> departments = departmentRepository
+                .findByCompanyNameAndIsActiveTrueOrderByDisplayOrderAsc(targetCompanyName)
+                .stream()
+                .map(d -> Map.<String, Object>of("id", d.getId(), "name", d.getName()))
+                .toList();
+
+        return Map.of(
+                "verified", true,
+                "type", type,
+                "companyName", targetCompanyName,
+                "departments", departments
+        );
+    }
 
     /**
      * 신규 사용자 가입 신청을 처리합니다.
@@ -56,15 +118,19 @@ public class AuthService {
             throw new IllegalArgumentException("이미 사용 중인 이메일 주소입니다.");
         }
 
-        com.example.ims.entity.Manufacturer matchedManufacturer = null;
+        Manufacturer matchedManufacturer = null;
         String initialRole = RoleConstants.USER;
+        String companyType = dto.companyType() != null ? dto.companyType().trim().toUpperCase() : "";
+        boolean hasMfrCode = (dto.companyCode() != null && !dto.companyCode().isBlank())
+                || (dto.inviteToken() != null && !dto.inviteToken().isBlank());
+        String resolvedCompanyName = dto.companyName().trim();
 
-        // 등록된 제조사 목록에 존재하는 경우 제조사 엔티티 매핑 및 기본 권한 스마트 지정
-        if (dto.companyName() != null && !dto.companyName().isBlank()) {
-            matchedManufacturer = manufacturerRepository.findByName(dto.companyName()).orElse(null);
-            if (matchedManufacturer != null) {
-                initialRole = RoleConstants.MANUFACTURER;
-            }
+        if ("MANUFACTURER".equals(companyType) || hasMfrCode) {
+            matchedManufacturer = resolveVerifiedManufacturer(dto.companyCode(), dto.inviteToken());
+            resolvedCompanyName = matchedManufacturer.getName();
+            initialRole = RoleConstants.MANUFACTURER;
+        } else if (manufacturerRepository.findByName(resolvedCompanyName).isPresent()) {
+            throw new IllegalArgumentException(INVALID_COMPANY_CODE_MSG);
         }
 
         validatePasswordComplexity(dto.password());
@@ -73,7 +139,7 @@ public class AuthService {
                 .username(dto.username().trim())
                 .password(passwordEncoder.encode(dto.password()))
                 .name(dto.name().trim())
-                .companyName(dto.companyName().trim())
+                .companyName(resolvedCompanyName)
                 .manufacturer(matchedManufacturer)
                 .department(dto.department().trim())
                 .phone(dto.phone().trim())

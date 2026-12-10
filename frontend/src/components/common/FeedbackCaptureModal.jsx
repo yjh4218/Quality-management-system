@@ -3,6 +3,7 @@ import html2canvas from 'html2canvas';
 import { toast } from 'react-toastify';
 import { submitFeedback } from '../../api';
 import { compressImageToWebP } from '../../utils/imageCompressor';
+import ModalPortal from './ModalPortal';
 
 const detectEnvironment = () => {
     if (typeof window === 'undefined') return 'PROD';
@@ -10,7 +11,7 @@ const detectEnvironment = () => {
     return (host === 'localhost' || host === '127.0.0.1' || host.startsWith('192.168.')) ? 'LOCAL' : 'PROD';
 };
 
-const FeedbackCaptureModal = ({ currentPageTitle = '', embeddedInStack = false }) => {
+const FeedbackCaptureModal = ({ currentPageTitle = '', embeddedInStack = false, headerMode = false }) => {
     const [isOpen, setIsOpen] = useState(false);
     const [capturing, setCapturing] = useState(false);
     const [submitting, setSubmitting] = useState(false);
@@ -144,15 +145,30 @@ const FeedbackCaptureModal = ({ currentPageTitle = '', embeddedInStack = false }
 
     return (
         <>
-            {/* 우측 하단 플로팅 개선 제안 버튼 */}
+            {/* 상단 헤더 또는 우측 하단 개선 제안 버튼 */}
             <button
                 type="button"
-                className="floating-feedback-trigger"
+                className={headerMode ? 'tab-header-tool-btn' : 'floating-feedback-trigger'}
                 data-feedback-ignore="true"
                 onClick={handleOpenAndCapture}
                 disabled={capturing}
                 title="현재 화면 캡처 후 개선 제안 보내기"
-                style={{
+                style={headerMode ? {
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    padding: '4px 10px',
+                    borderRadius: '6px',
+                    border: '1px solid #cbd5e1',
+                    backgroundColor: '#f8fafc',
+                    color: '#1e293b',
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0,
+                    cursor: capturing ? 'wait' : 'pointer',
+                    height: '28px'
+                } : {
                     ...(embeddedInStack ? { position: 'static' } : {
                         position: 'fixed',
                         right: isMobile ? '14px' : '22px',
@@ -181,6 +197,7 @@ const FeedbackCaptureModal = ({ currentPageTitle = '', embeddedInStack = false }
 
             {/* 개선 제안 모달 */}
             {isOpen && (
+                <ModalPortal>
                 <div
                     data-feedback-ignore="true"
                     className="modal-overlay"
@@ -329,6 +346,7 @@ const FeedbackCaptureModal = ({ currentPageTitle = '', embeddedInStack = false }
                         </form>
                     </div>
                 </div>
+                </ModalPortal>
             )}
         </>
     );

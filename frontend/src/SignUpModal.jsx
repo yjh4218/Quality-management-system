@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import { getManufacturers, checkUsername, registerUser } from './api';
+import React, { useState, useEffect, useCallback } from 'react';
+import { checkUsername, verifySignupCompany, registerUser } from './api';
+import ModalPortal from './components/common/ModalPortal';
 
 const SignUpModal = ({ isOpen, onClose }) => {
     const [formData, setFormData] = useState({
@@ -12,22 +13,92 @@ const SignUpModal = ({ isOpen, onClose }) => {
         phone: '',
         email: ''
     });
-    const [manufacturers, setManufacturers] = useState([]);
+    const [companyType, setCompanyType] = useState('HQ'); // 'HQ' | 'MANUFACTURER'
+    const [companyCode, setCompanyCode] = useState('');
+    const [companyVerified, setCompanyVerified] = useState(false);
+    const [companyVerifyError, setCompanyVerifyError] = useState('');
+    const [verifyingCompany, setVerifyingCompany] = useState(false);
+    const [departments, setDepartments] = useState([]);
+    const [useCustomDept, setUseCustomDept] = useState(false);
     const [isIdChecked, setIsIdChecked] = useState(false);
     const [loading, setLoading] = useState(false);
 
-    useEffect(() => {
-        if (isOpen) {
-            fetchManufacturers();
-        }
-    }, [isOpen]);
-
-    const fetchManufacturers = async () => {
+    const loadHqInfo = useCallback(async () => {
+        setVerifyingCompany(true);
+        setCompanyVerifyError('');
         try {
-            const res = await getManufacturers();
-            setManufacturers(res.data);
+            const res = await verifySignupCompany({ type: 'HQ' });
+            const info = res.data?.data || res.data || {};
+            const depts = Array.isArray(info.departments) ? info.departments : [];
+            setDepartments(depts);
+            setUseCustomDept(depts.length === 0);
+            setCompanyVerified(true);
+            setFormData(prev => ({
+                ...prev,
+                companyName: info.companyName || (import.meta.env.VITE_HQ_COMPANY_NAME || '더파운더즈'),
+                department: depts.length > 0 ? '' : prev.department
+            }));
         } catch (err) {
-            // Silently fail or handle error state
+            setCompanyVerified(false);
+            setDepartments([]);
+            setUseCustomDept(true);
+            setFormData(prev => ({
+                ...prev,
+                companyName: import.meta.env.VITE_HQ_COMPANY_NAME || '더파운더즈'
+            }));
+        } finally {
+            setVerifyingCompany(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        if (isOpen && companyType === 'HQ') {
+            loadHqInfo();
+        }
+    }, [isOpen, companyType, loadHqInfo]);
+
+    const handleSwitchCompanyType = (nextType) => {
+        setCompanyType(nextType);
+        setCompanyVerifyError('');
+        if (nextType === 'HQ') {
+            setCompanyCode('');
+            loadHqInfo();
+        } else {
+            setCompanyVerified(false);
+            setDepartments([]);
+            setUseCustomDept(false);
+            setFormData(prev => ({ ...prev, companyName: '', department: '' }));
+        }
+    };
+
+    const handleVerifyManufacturerCode = async () => {
+        const trimmed = companyCode.trim();
+        if (!trimmed) {
+            setCompanyVerifyError('회사 식별코드를 입력해 주세요.');
+            return;
+        }
+        setVerifyingCompany(true);
+        setCompanyVerifyError('');
+        try {
+            const res = await verifySignupCompany({ type: 'MANUFACTURER', companyCode: trimmed });
+            const info = res.data?.data || res.data || {};
+            const depts = Array.isArray(info.departments) ? info.departments : [];
+            setDepartments(depts);
+            setUseCustomDept(depts.length === 0);
+            setCompanyVerified(true);
+            setFormData(prev => ({
+                ...prev,
+                companyName: info.companyName || '',
+                department: ''
+            }));
+        } catch (err) {
+            const msg = err.response?.data?.message || '유효하지 않은 회사 식별코드입니다. 담당자에게 코드를 확인해 주세요.';
+            setCompanyVerified(false);
+            setDepartments([]);
+            setCompanyVerifyError(msg);
+            setFormData(prev => ({ ...prev, companyName: '', department: '' }));
+        } finally {
+            setVerifyingCompany(false);
         }
     };
 
@@ -66,14 +137,22 @@ const SignUpModal = ({ isOpen, onClose }) => {
             alert("비밀번호는 영문, 숫자, 특수기호를 포함하여 8~64자리로 입력해주세요.");
             return;
         }
-        if (!formData.companyName) {
-            alert("소속 회사를 선택해주세요.");
+        if (!formData.companyName || (companyType === 'MANUFACTURER' && !companyVerified)) {
+            alert(companyType === 'MANUFACTURER' ? "회사 식별코드 확인을 먼저 진행해주세요." : "소속 회사 정보를 확인해주세요.");
+            return;
+        }
+        if (!formData.department || !formData.department.trim()) {
+            alert("부서 / 팀을 선택하거나 입력해주세요.");
             return;
         }
 
         setLoading(true);
         try {
-            await registerUser(formData);
+            await registerUser({
+                ...formData,
+                companyType,
+                companyCode: companyType === 'MANUFACTURER' ? companyCode.trim() : undefined
+            });
             alert("회원가입 신청이 완료되었습니다. 입력하신 이메일의 인증 링크를 클릭하셔야 정상 신청되며, 이후 관리자 승인을 통해 이용이 가능합니다.");
             onClose();
         } catch (err) {
@@ -106,8 +185,9 @@ const SignUpModal = ({ isOpen, onClose }) => {
     if (!isOpen) return null;
 
     return (
-        <div className="modal-overlay">
-            <div className="modal-content" style={{ width: '500px' }}>
+        <ModalPortal>
+        <div className="modal-overlay" style={{ zIndex: 1300 }}>
+            <div className="modal-content" style={{ width: 'min(520px, calc(100vw - 32px))', maxWidth: 'min(1320px, calc(100vw - 32px))', maxHeight: 'calc(100vh - 32px)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
                 {/* 1. Fixed Header Area */}
                 <div className="modal-header">
                     <h2 style={{ margin: 0, fontSize: '22px', display: 'flex', alignItems: 'center', gap: '10px', color: '#0056b3' }}>
@@ -201,31 +281,163 @@ const SignUpModal = ({ isOpen, onClose }) => {
                             </div>
 
                             <div className="form-group">
-                                <label style={{ fontWeight: '700', color: '#4a5568' }}>소속 회사 선택</label>
-                                <select
-                                    value={formData.companyName}
-                                    onChange={(e) => setFormData({ ...formData, companyName: e.target.value })}
-                                    required
-                                    style={{ width: '100%', height: '45px', background: '#fff' }}
-                                >
-                                    <option value="">회사를 선택하세요</option>
-                                    <option value={import.meta.env.VITE_HQ_COMPANY_NAME || "더파운더즈"}>본사 (HQ 관리자/내부팀)</option>
-                                    {manufacturers.map(m => (
-                                        <option key={m.id} value={m.name}>{m.name}</option>
-                                    ))}
-                                </select>
+                                <label style={{ fontWeight: '700', color: '#4a5568' }}>소속 구분</label>
+                                <div style={{ display: 'flex', gap: '8px' }}>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleSwitchCompanyType('HQ')}
+                                        style={{
+                                            flex: 1,
+                                            height: '42px',
+                                            borderRadius: '8px',
+                                            border: companyType === 'HQ' ? '2px solid #0284c7' : '1px solid #cbd5e1',
+                                            background: companyType === 'HQ' ? '#eff6ff' : '#ffffff',
+                                            color: companyType === 'HQ' ? '#0369a1' : '#475569',
+                                            fontWeight: 700,
+                                            fontSize: '13px',
+                                            cursor: 'pointer'
+                                        }}
+                                    >
+                                        🏢 본사 (임직원)
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleSwitchCompanyType('MANUFACTURER')}
+                                        style={{
+                                            flex: 1,
+                                            height: '42px',
+                                            borderRadius: '8px',
+                                            border: companyType === 'MANUFACTURER' ? '2px solid #0284c7' : '1px solid #cbd5e1',
+                                            background: companyType === 'MANUFACTURER' ? '#eff6ff' : '#ffffff',
+                                            color: companyType === 'MANUFACTURER' ? '#0369a1' : '#475569',
+                                            fontWeight: 700,
+                                            fontSize: '13px',
+                                            cursor: 'pointer'
+                                        }}
+                                    >
+                                        🏭 협력 제조사
+                                    </button>
+                                </div>
                             </div>
+
+                            {companyType === 'HQ' ? (
+                                <div className="form-group">
+                                    <label style={{ fontWeight: '700', color: '#4a5568' }}>소속 회사</label>
+                                    <div style={{
+                                        padding: '10px 14px',
+                                        borderRadius: '8px',
+                                        background: '#f0f9ff',
+                                        border: '1px solid #bae6fd',
+                                        color: '#0369a1',
+                                        fontWeight: 700,
+                                        fontSize: '13.5px',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'space-between'
+                                    }}>
+                                        <span>✓ {formData.companyName || '본사'}</span>
+                                        {verifyingCompany && <span style={{ fontSize: '11px', color: '#64748b' }}>부서 조회 중...</span>}
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="form-group">
+                                    <label style={{ fontWeight: '700', color: '#4a5568' }}>회사 식별코드</label>
+                                    <div style={{ display: 'flex', gap: '8px' }}>
+                                        <input
+                                            type="text"
+                                            placeholder="담당자에게 안내받은 식별코드 입력"
+                                            style={{ flex: 1, height: '42px', background: '#fff' }}
+                                            value={companyCode}
+                                            onChange={(e) => {
+                                                setCompanyCode(e.target.value);
+                                                setCompanyVerified(false);
+                                                setCompanyVerifyError('');
+                                                setFormData(prev => ({ ...prev, companyName: '', department: '' }));
+                                                setDepartments([]);
+                                            }}
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={handleVerifyManufacturerCode}
+                                            disabled={verifyingCompany}
+                                            className="secondary"
+                                            style={{ padding: '0 18px', height: '42px', fontSize: '13px', whiteSpace: 'nowrap', fontWeight: 700 }}
+                                        >
+                                            {verifyingCompany ? '확인 중...' : '확인'}
+                                        </button>
+                                    </div>
+                                    {companyVerified && formData.companyName && (
+                                        <div style={{
+                                            marginTop: '8px',
+                                            padding: '8px 12px',
+                                            borderRadius: '8px',
+                                            background: '#ecfdf5',
+                                            border: '1px solid #a7f3d0',
+                                            color: '#047857',
+                                            fontSize: '13px',
+                                            fontWeight: 700
+                                        }}>
+                                            ✓ 확인된 제조사: {formData.companyName}
+                                        </div>
+                                    )}
+                                    {companyVerifyError && (
+                                        <p style={{ margin: '6px 0 0 0', fontSize: '12px', color: '#dc2626', fontWeight: 600 }}>
+                                            ⚠️ {companyVerifyError}
+                                        </p>
+                                    )}
+                                </div>
+                            )}
 
                             <div className="form-group">
                                 <label style={{ fontWeight: '700', color: '#4a5568' }}>부서 / 팀</label>
-                                <input
-                                    type="text"
-                                    placeholder="예: 품질관리팀"
-                                    style={{ height: '45px', background: '#fff' }}
-                                    value={formData.department}
-                                    onChange={(e) => setFormData({ ...formData, department: e.target.value })}
-                                    required
-                                />
+                                {departments.length > 0 && !useCustomDept ? (
+                                    <select
+                                        value={formData.department}
+                                        onChange={(e) => {
+                                            const val = e.target.value;
+                                            if (val === '__CUSTOM__') {
+                                                setUseCustomDept(true);
+                                                setFormData(prev => ({ ...prev, department: '' }));
+                                            } else {
+                                                setFormData(prev => ({ ...prev, department: val }));
+                                            }
+                                        }}
+                                        disabled={companyType === 'MANUFACTURER' && !companyVerified}
+                                        required
+                                        style={{ width: '100%', height: '45px', background: '#fff' }}
+                                    >
+                                        <option value="">부서 / 팀을 선택하세요</option>
+                                        {departments.map((d) => (
+                                            <option key={d.id || d.name} value={d.name}>{d.name}</option>
+                                        ))}
+                                        <option value="__CUSTOM__">직접 입력...</option>
+                                    </select>
+                                ) : (
+                                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                                        <input
+                                            type="text"
+                                            placeholder={companyType === 'MANUFACTURER' && !companyVerified ? '먼저 회사 식별코드를 확인해 주세요' : '예: 품질관리팀'}
+                                            style={{ flex: 1, height: '45px', background: '#fff' }}
+                                            value={formData.department}
+                                            disabled={companyType === 'MANUFACTURER' && !companyVerified}
+                                            onChange={(e) => setFormData({ ...formData, department: e.target.value })}
+                                            required
+                                        />
+                                        {departments.length > 0 && (
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setUseCustomDept(false);
+                                                    setFormData(prev => ({ ...prev, department: '' }));
+                                                }}
+                                                className="secondary"
+                                                style={{ height: '45px', padding: '0 12px', fontSize: '12px', whiteSpace: 'nowrap' }}
+                                            >
+                                                목록 선택
+                                            </button>
+                                        )}
+                                    </div>
+                                )}
                             </div>
                         </div>
 
@@ -282,6 +494,7 @@ const SignUpModal = ({ isOpen, onClose }) => {
                 </div>
             </div>
         </div>
+        </ModalPortal>
     );
 };
 

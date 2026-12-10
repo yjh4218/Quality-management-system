@@ -8,7 +8,10 @@ import com.example.ims.repository.WmsInboundRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -71,6 +74,56 @@ public class NonConformanceService {
                 .build();
     }
 
+    private LocalDate parseFlexibleDate(String raw, LocalDate fallback) {
+        if (raw == null || raw.isBlank()) return fallback;
+        String trimmed = raw.trim();
+        if (trimmed.length() >= 10) trimmed = trimmed.substring(0, 10);
+        try {
+            return LocalDate.parse(trimmed);
+        } catch (Exception e) {
+            return fallback;
+        }
+    }
+
+    private Page<NonConformanceReportResponse> queryNcrsSpec(
+            String keyword, NcrOccurrenceStage stage, NcrSeverity severity,
+            NcrStatus status, QuarantineStatus quarantineStatus,
+            LocalDate startDate, LocalDate endDate, Pageable pageable) {
+        Pageable effectivePageable = pageable.getSort().isSorted()
+                ? pageable
+                : PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by(Sort.Direction.DESC, "id"));
+        String cleanedKeyword = (keyword != null && !keyword.trim().isEmpty()) ? keyword.trim().toLowerCase() : null;
+
+        Specification<NonConformanceReport> spec = (root, query, cb) -> {
+            List<jakarta.persistence.criteria.Predicate> predicates = new ArrayList<>();
+            if (cleanedKeyword != null) {
+                String pattern = "%" + cleanedKeyword + "%";
+                predicates.add(cb.or(
+                        cb.like(cb.lower(cb.coalesce(root.get("ncrNumber"), "")), pattern),
+                        cb.like(cb.lower(cb.coalesce(root.get("title"), "")), pattern),
+                        cb.like(cb.lower(cb.coalesce(root.get("productName"), "")), pattern),
+                        cb.like(cb.lower(cb.coalesce(root.get("itemCode"), "")), pattern),
+                        cb.like(cb.lower(cb.coalesce(root.get("lotNumber"), "")), pattern),
+                        cb.like(cb.lower(cb.coalesce(root.get("supplierName"), "")), pattern)
+                ));
+            }
+            if (stage != null) predicates.add(cb.equal(root.get("stage"), stage));
+            if (severity != null) predicates.add(cb.equal(root.get("severity"), severity));
+            if (status != null) predicates.add(cb.equal(root.get("status"), status));
+            if (quarantineStatus != null) predicates.add(cb.equal(root.get("quarantineStatus"), quarantineStatus));
+            if (startDate != null && endDate != null) {
+                LocalDateTime startDt = startDate.atStartOfDay();
+                LocalDateTime endDt = endDate.atTime(23, 59, 59, 999999999);
+                predicates.add(cb.or(
+                        cb.and(cb.isNotNull(root.get("occurredDate")), cb.between(root.get("occurredDate"), startDate, endDate)),
+                        cb.and(cb.isNull(root.get("occurredDate")), cb.between(root.get("createdAt"), startDt, endDt))
+                ));
+            }
+            return cb.and(predicates.toArray(new jakarta.persistence.criteria.Predicate[0]));
+        };
+        return ncrRepository.findAll(spec, effectivePageable).map(NonConformanceReportResponse::from);
+    }
+
     /**
      * NCR 다차원 검색 페이징
      */
@@ -99,18 +152,9 @@ public class NonConformanceService {
         if ((startDate == null || startDate.isBlank()) && (endDate == null || endDate.isBlank())) {
             return searchNcrs(keyword, stage, severity, status, quarantineStatus, pageable);
         }
-        LocalDate start = LocalDate.of(1900, 1, 1);
-        LocalDate end = LocalDate.of(2999, 12, 31);
-        try {
-            if (startDate != null && !startDate.isBlank()) start = LocalDate.parse(startDate.trim());
-            if (endDate != null && !endDate.isBlank()) end = LocalDate.parse(endDate.trim());
-        } catch (Exception ignored) {
-        }
-        return ncrRepository.searchNcrsInRange(
-                keyword, stage, severity, status, quarantineStatus,
-                start, end, start.atStartOfDay(), end.atTime(23, 59, 59, 999999999),
-                pageable
-        ).map(NonConformanceReportResponse::from);
+        LocalDate start = parseFlexibleDate(startDate, LocalDate.of(1900, 1, 1));
+        LocalDate end = parseFlexibleDate(endDate, LocalDate.of(2999, 12, 31));
+        return queryNcrsSpec(keyword, stage, severity, status, quarantineStatus, start, end, pageable);
     }
 
     /**

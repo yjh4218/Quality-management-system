@@ -1,9 +1,11 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { toast } from 'react-toastify';
 import { usePermissions } from '../usePermissions';
 import { splitSearchTokens, matchesAllTokens } from '../utils/searchUtils';
 import { finishLoadingAfterPaint } from './useDataLoading';
 import { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from './useDateRangePreset';
+import { getTabState, setTabState } from '../utils/tabStateStore';
+import { useNavigationGuard } from '../context/NavigationGuardContext';
 import api, {
     getInboundData,
     updateInboundData,
@@ -20,13 +22,17 @@ import api, {
 } from '../api';
 
 export const useQualityManagement = (user, navigationData, onNavigated) => {
+    const savedQualityState = useMemo(() => getTabState('quality'), []);
+    const { registerGuard, unregisterGuard } = useNavigationGuard() || {};
     const gridRef = useRef();
-    const [rowData, setRowData] = useState([]);
+    const [rowData, setRowData] = useState(() => savedQualityState?.rowData || []);
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
     const [selectedInbound, setSelectedInbound] = useState(null);
     const [history, setHistory] = useState([]);
     const [isUploading, setIsUploading] = useState(false);
     const [uploadingCoaKey, setUploadingCoaKey] = useState(null);
+    const [uploadProgress, setUploadProgress] = useState(0);
+    const uploadProgressRef = useRef(0);
     const [isLoading, setIsLoading] = useState(false);
     const [isMailLoading, setIsMailLoading] = useState(false);
     const [activeTab, setActiveTab] = useState('info');
@@ -34,13 +40,13 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
     const [coaPreviewData, setCoaPreviewData] = useState([]);
     const [isLabelModalOpen, setIsLabelModalOpen] = useState(false);
     const [labelInboundId, setLabelInboundId] = useState(null);
-    const [nonConformingStats, setNonConformingStats] = useState(null);
-    const [tightenedOnlyFilter, setTightenedOnlyFilter] = useState(false);
+    const [nonConformingStats, setNonConformingStats] = useState(() => savedQualityState?.stats || null);
+    const [tightenedOnlyFilter, setTightenedOnlyFilter] = useState(() => Boolean(savedQualityState?.tightenedOnlyFilter));
 
-    const handleOpenLabelModal = (inboundId) => {
+    const handleOpenLabelModal = useCallback((inboundId) => {
         setLabelInboundId(inboundId);
         setIsLabelModalOpen(true);
-    };
+    }, []);
 
     const { canEdit: canEditPerm, isAdmin: isPermAdmin } = usePermissions(user);
     const canEdit = canEditPerm('inboundInspection');
@@ -54,7 +60,7 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
     };
 
     // 검색 필터 상태
-    const [searchParams, setSearchParams] = useState({
+    const [searchParams, setSearchParams] = useState(() => savedQualityState?.filters || {
         startDate: getInitialDates().start,
         endDate: getInitialDates().end,
         itemCode: '',
@@ -66,6 +72,8 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
 
     const [manufacturers, setManufacturers] = useState([]);
     const [changedRows, setChangedRows] = useState(new Set());
+    const changedRowsRef = useRef(changedRows);
+    changedRowsRef.current = changedRows;
 
     const overallStatusMap = {
         'STEP1_WAITING': '1. 입고 검사 대기 중',
@@ -100,10 +108,30 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
     useEffect(() => {
         if (hasFetchedOnMount.current) return;
         hasFetchedOnMount.current = true;
-        fetchInboundData();
+        if (!savedQualityState?.hasSearched) {
+            fetchInboundData();
+        }
         loadManufacturers();
-        fetchNonConformingStats();
+        if (!savedQualityState?.stats) {
+            fetchNonConformingStats();
+        }
     }, []);
+
+    useEffect(() => {
+        if (!registerGuard || !unregisterGuard) return;
+        const guardId = 'quality-management-dirty';
+        registerGuard({
+            id: guardId,
+            targetName: '입고 품질 검사 관리',
+            isDirty: () => {
+                const count = changedRowsRef.current.size;
+                return count > 0
+                    ? { isDirty: true, changedFields: [`미저장 수정 항목 ${count}건`] }
+                    : false;
+            }
+        });
+        return () => unregisterGuard(guardId);
+    }, [registerGuard, unregisterGuard]);
 
     const fetchNonConformingStats = async () => {
         try {
@@ -175,6 +203,12 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
             });
 
             setRowData(data);
+            setTabState('quality', {
+                filters: searchParams,
+                rowData: data,
+                totalCount: data.length,
+                hasSearched: true
+            });
         } catch (error) {
             toast.error("입고 데이터를 불러오지 못했습니다.");
         } finally {
@@ -192,33 +226,55 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
         }
     };
 
-    const onCellValueChanged = (params) => {
-        params.node.setSelected(true); // 수정 시 자동 체크
-        setChangedRows(prev => new Set(prev).add(params.data.id));
-    };
+    const onCellValueChanged = useCallback((params) => {
+        if (params?.node && typeof params.node.setSelected === 'function') {
+            params.node.setSelected(true);
+        }
+        const rowId = params?.data?.id;
+        if (rowId == null) return;
+        setChangedRows(prev => {
+            const next = new Set(prev);
+            next.add(rowId);
+            return next;
+        });
+        if (gridRef.current?.api && params?.node) {
+            gridRef.current.api.redrawRows({ rowNodes: [params.node] });
+        }
+    }, []);
 
     const handleBatchSave = async () => {
-        if (!gridRef.current) return;
-        const selectedNodes = gridRef.current.api.getSelectedNodes();
-        if (selectedNodes.length === 0) {
+        const selectedNodes = gridRef.current?.api?.getSelectedNodes?.() || [];
+        const selectedIds = selectedNodes.map(n => n.data?.id).filter(Boolean);
+        const dirtyIds = Array.from(new Set([...Array.from(changedRows), ...selectedIds]));
+        if (dirtyIds.length === 0) {
             toast.warning("저장할 수정사항이 없습니다.");
             return;
         }
 
-        const updates = selectedNodes.map(node => node.data);
-        let successCount = 0;
+        const dirtySet = new Set(dirtyIds);
+        const updates = rowData.filter(row => dirtySet.has(row.id));
+        if (updates.length === 0) {
+            toast.warning("저장할 수정사항이 없습니다.");
+            return;
+        }
 
         try {
-            // [일괄 배치 저장 최적화] 다중 개별 HTTP 요청 대신 단일 배치 API로 통합 전송
             await batchUpdateInboundData(updates);
-            successCount = updates.length;
-            toast.success(`${successCount}건의 수정사항이 일괄 저장되었습니다.`);
+            toast.success(`${updates.length}건의 수정사항이 최종 저장되었습니다.`);
             setChangedRows(new Set());
-            gridRef.current.api.deselectAll();
-            fetchInboundData();
+            if (gridRef.current?.api) {
+                gridRef.current.api.deselectAll();
+                gridRef.current.api.redrawRows();
+            }
+            setTabState('quality', {
+                filters: searchParams,
+                rowData,
+                totalCount: rowData.length,
+                hasSearched: true
+            });
+            fetchNonConformingStats();
         } catch (error) {
             toast.error("일괄 저장 실패: " + (error.response?.data?.message || error.message));
-            fetchInboundData();
         }
     };
 
@@ -263,10 +319,22 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
 
         const cellKey = `${record.id}:${field}`;
         setUploadingCoaKey(cellKey);
+        setUploadProgress(0);
+        uploadProgressRef.current = 0;
         setIsUploading(true);
-        const toastId = toast.loading("파일을 업로드 중입니다...");
         try {
-            const res = await uploadCoaFile(file, record.productName);
+            const res = await uploadCoaFile(file, record.productName, (progressEvent) => {
+                const pct = progressEvent?.total
+                    ? Math.min(99, Math.round((progressEvent.loaded * 100) / progressEvent.total))
+                    : 0;
+                uploadProgressRef.current = pct;
+                setUploadProgress(pct);
+                const gridApi = gridRef.current?.api;
+                if (gridApi) {
+                    const node = gridApi.getRowNode(String(record.id));
+                    if (node) gridApi.refreshCells({ rowNodes: [node], columns: [field], force: true });
+                }
+            });
             const fileUrl = res.data;
 
             const existingUrls = record[field] && typeof record[field] === 'string'
@@ -280,26 +348,69 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
             }
             const newCoaFileUrl = nextUrls.join(',');
             const updated = { ...record, [field]: newCoaFileUrl };
-            await updateInboundData(record.id, updated);
 
-            setRowData(prev => prev.map(row => row.id === record.id ? updated : row));
+            setRowData(prev => {
+                const nextRows = prev.map(row => row.id === record.id ? updated : row);
+                setTabState('quality', { filters: searchParams, rowData: nextRows, totalCount: nextRows.length, hasSearched: true });
+                return nextRows;
+            });
+            setChangedRows(prev => {
+                const next = new Set(prev);
+                next.add(record.id);
+                return next;
+            });
             const gridApi = gridRef.current?.api;
             if (gridApi) {
                 const node = gridApi.getRowNode(String(record.id));
-                if (node) node.setSelected(true);
+                if (node) {
+                    node.setSelected(true);
+                    gridApi.redrawRows({ rowNodes: [node] });
+                }
             }
 
             if (selectedInbound?.id === record.id) setSelectedInbound(updated);
 
-            toast.update(toastId, { render: "COA 파일이 성공적으로 업로드되었습니다.", type: "success", isLoading: false, autoClose: 3000 });
+            toast.info("파일이 업로드되었습니다. 상단 [저장] 버튼을 눌러 최종 반영하세요.", { autoClose: 3500 });
         } catch (error) {
-            toast.update(toastId, { render: "업로드 실패: " + (error.response?.data?.message || error.response?.data || error.message), type: "error", isLoading: false, autoClose: 5000 });
+            toast.error("업로드 실패: " + (error.response?.data?.message || error.response?.data || error.message));
         } finally {
             setUploadingCoaKey(null);
+            setUploadProgress(0);
+            uploadProgressRef.current = 0;
             setIsUploading(false);
             resetInput();
         }
     };
+
+    const handleRemoveCoaFile = useCallback((record, field, removeIndex = 0) => {
+        if (!record) return;
+        const existingUrls = record[field] && typeof record[field] === 'string'
+            ? record[field].split(',').map(u => u.trim()).filter(Boolean)
+            : [];
+        const remainingUrls = existingUrls.filter((_, idx) => idx !== removeIndex).join(',');
+        const updated = { ...record, [field]: remainingUrls || null };
+
+        setRowData(prev => {
+            const nextRows = prev.map(row => row.id === record.id ? updated : row);
+            setTabState('quality', { filters: searchParams, rowData: nextRows, totalCount: nextRows.length, hasSearched: true });
+            return nextRows;
+        });
+        setChangedRows(prev => {
+            const next = new Set(prev);
+            next.add(record.id);
+            return next;
+        });
+        const gridApi = gridRef.current?.api;
+        if (gridApi) {
+            const node = gridApi.getRowNode(String(record.id));
+            if (node) {
+                node.setSelected(true);
+                gridApi.redrawRows({ rowNodes: [node] });
+            }
+        }
+        if (selectedInbound?.id === record.id) setSelectedInbound(updated);
+        toast.info("COA 삭제가 반영 대기 중입니다. 상단 [저장] 버튼을 눌러 확정하세요.");
+    }, [searchParams, selectedInbound]);
 
     const handleExcelImport = async (e) => {
         const file = e.target.files[0];
@@ -397,6 +508,9 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
         setHistory,
         isUploading,
         uploadingCoaKey,
+        uploadProgress,
+        uploadProgressRef,
+        changedRows,
         isLoading,
         isMailLoading,
         activeTab,
@@ -419,6 +533,7 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
         handleBatchSave,
         handleRowAction,
         handleFileUpload,
+        handleRemoveCoaFile,
         handleExcelImport,
         handleDownloadTemplate,
         handleRequestCoa,

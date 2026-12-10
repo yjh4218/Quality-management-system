@@ -42,7 +42,8 @@ const QualitySearchFilter = ({
     legends = [],
     pinEnabled = true,
     canTogglePin = false,
-    onTogglePin
+    onTogglePin,
+    dirtyCount = 0
 }) => {
     const [showSearchPopup, setShowSearchPopup] = React.useState(false);
     const isCompactViewport = useIsMobile(1366);
@@ -104,12 +105,54 @@ const QualitySearchFilter = ({
                         </Stack>
                     </div>
 
-                    <div style={{ display: 'flex', gap: '8px' }}>
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                        <button
+                            type="button"
+                            className="primary"
+                            onClick={onBatchSave}
+                            style={{
+                                backgroundColor: dirtyCount > 0 ? '#ca8a04' : '#1e293b',
+                                color: '#ffffff',
+                                padding: '8px 18px',
+                                fontWeight: 'bold',
+                                fontSize: '13.5px',
+                                borderRadius: '8px',
+                                border: dirtyCount > 0 ? '2px solid #facc15' : 'none',
+                                cursor: isInternalQuality ? 'pointer' : 'not-allowed',
+                                opacity: isInternalQuality ? 1 : 0.5,
+                                whiteSpace: 'nowrap'
+                            }}
+                            disabled={!isInternalQuality}
+                        >
+                            💾 저장{dirtyCount > 0 ? ` (${dirtyCount})` : ''}
+                        </button>
                         {isInternalQuality && (
-                            <button className="secondary" onClick={onSync} style={{ padding: '8px 16px', fontSize: '13px' }}>🔄 WMS 동기화</button>
+                            <button className="secondary" onClick={onSync} style={{ padding: '8px 16px', fontSize: '13px', whiteSpace: 'nowrap' }}>🔄 WMS 동기화</button>
                         )}
                     </div>
                 </div>
+
+                {dirtyCount > 0 && (
+                    <div
+                        style={{
+                            width: '100%',
+                            padding: '10px 14px',
+                            borderRadius: '8px',
+                            backgroundColor: '#fef9c3',
+                            border: '1px solid #eab308',
+                            color: '#854d0e',
+                            fontSize: '13px',
+                            fontWeight: 700,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: '10px',
+                            flexWrap: 'wrap'
+                        }}
+                    >
+                        <span>⚠️ 수정된 항목 {dirtyCount}건이 있습니다. 상단 [저장] 버튼을 눌러야 최종 반영됩니다.</span>
+                    </div>
+                )}
 
                 {/* 2단계: 핵심 액션 (중단) */}
                 <div style={{ 
@@ -220,22 +263,6 @@ const QualitySearchFilter = ({
                                 📜 성적서 요청 이력
                             </button>
                         )}
-                        <button 
-                            className="primary" 
-                            onClick={onSearch} 
-                            style={{ backgroundColor: '#2563eb', padding: '10px 24px', fontWeight: 'bold', fontSize: '14px' }}
-                        >
-                            🔍 조회
-                        </button>
-                        <button className="outline" onClick={onReset} style={{ padding: '10px 16px', fontSize: '14px' }}>♻️ 초기화</button>
-                        <button 
-                            className="primary" 
-                            onClick={onBatchSave} 
-                            style={{ backgroundColor: '#1e293b', padding: '10px 24px', fontWeight: 'bold', fontSize: '14px', opacity: isInternalQuality ? 1 : 0.5 }} 
-                            disabled={!isInternalQuality}
-                        >
-                            💾 저장
-                        </button>
                     </div>
                 </div>
             </div>
@@ -386,6 +413,24 @@ const QualitySearchFilter = ({
                             <option value="STEP5_FINAL_COMPLETE">진행 중인 것만 (5단계 제외)</option>
                         </select>
                     </div>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '14px', paddingTop: '12px', borderTop: '1px solid #f1f5f9' }}>
+                    <button
+                        type="button"
+                        className="outline"
+                        onClick={onReset}
+                        style={{ padding: '8px 16px', fontSize: '13.5px', whiteSpace: 'nowrap' }}
+                    >
+                        ♻️ 초기화
+                    </button>
+                    <button
+                        type="button"
+                        className="primary"
+                        onClick={onSearch}
+                        style={{ backgroundColor: '#2563eb', padding: '8px 22px', fontWeight: 'bold', fontSize: '13.5px', whiteSpace: 'nowrap' }}
+                    >
+                        🔍 조회
+                    </button>
                 </div>
             </div>
             )}

@@ -3,6 +3,7 @@ import { toast } from 'react-toastify';
 import { getInboundLabelInfo } from '../api';
 import { generateCode128Svg } from '../utils/barcodeGenerator';
 import CommonLoadingView from './common/CommonLoadingView';
+import ModalPortal from './common/ModalPortal';
 
 const LABEL_PRESETS = [
     { id: 'standard', name: '표준 관리품 라벨 (80 x 50 mm)', width: 80, height: 50 },
@@ -229,6 +230,7 @@ export default function ControlSampleLabelModal({ isOpen, onClose, inboundId }) 
     );
 
     return (
+        <ModalPortal>
         <div
             style={{
                 position: 'fixed',
@@ -247,8 +249,9 @@ export default function ControlSampleLabelModal({ isOpen, onClose, inboundId }) 
                     backgroundColor: '#ffffff',
                     borderRadius: '14px',
                     boxShadow: '0 25px 50px -12px rgba(15, 23, 42, 0.25)',
-                    width: 'min(920px, 94vw)',
-                    maxHeight: '92vh',
+                    width: 'min(920px, calc(100vw - 32px))',
+                    maxWidth: 'min(1320px, calc(100vw - 32px))',
+                    maxHeight: 'calc(100vh - 32px)',
                     display: 'flex',
                     flexDirection: 'column',
                     overflow: 'hidden',
@@ -558,5 +561,6 @@ export default function ControlSampleLabelModal({ isOpen, onClose, inboundId }) 
                 </div>
             </div>
         </div>
+        </ModalPortal>
     );
 }

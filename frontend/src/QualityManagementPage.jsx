@@ -113,7 +113,10 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, onNavigate, 
         handleBatchSave,
         handleRowAction,
         handleFileUpload,
+        handleRemoveCoaFile,
         uploadingCoaKey,
+        uploadProgressRef,
+        changedRows,
         handleExcelImport,
         handleDownloadTemplate,
         handleRequestCoa,
@@ -207,7 +210,7 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, onNavigate, 
                         }}
                     >
                         <CircularProgress size={14} thickness={5} />
-                        <span>업로드 중...</span>
+                        <span>업로드 중{uploadProgressRef.current > 0 ? ` ${uploadProgressRef.current}%` : '...'}</span>
                     </span>
                 ) : urls.length > 0 ? (
                     <>
@@ -260,13 +263,10 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, onNavigate, 
                                     type="button"
                                     className="coa-icon-btn danger"
                                     title={`${labelKr} 삭제`}
-                                    onClick={async (e) => {
+                                    onClick={(e) => {
                                         e.stopPropagation();
                                         if (window.confirm(`이 ${labelKr} 파일을 삭제하시겠습니까?`)) {
-                                            const remainingUrls = urls.slice(1).join(',');
-                                            const updated = { ...p.data, [field]: remainingUrls || null };
-                                            await updateInboundData(p.data.id, updated);
-                                            setRowData(prev => prev.map(row => row.id === p.data.id ? updated : row));
+                                            handleRemoveCoaFile(p.data, field, 0);
                                         }
                                     }}
                                 >
@@ -315,7 +315,10 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, onNavigate, 
         );
     };
 
-    const getRowClass = (params) => {
+    const getRowClass = React.useCallback((params) => {
+        if (params?.data?.id && changedRows.has(params.data.id)) {
+            return 'row-dirty-yellow';
+        }
         const inboundDateStr = params.data.inboundDate ? params.data.inboundDate.split('T')[0] : null;
         if (!inboundDateStr) return '';
 
@@ -326,7 +329,7 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, onNavigate, 
         if (coaDate && coaDate > inboundDate) return 'row-alert-red';
         if (qualityDate && qualityDate < inboundDate) return 'row-alert-red';
         return '';
-    };
+    }, [changedRows]);
 
     const colDefs = useMemo(() => [
         {
@@ -538,7 +541,12 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, onNavigate, 
                 </div>
             )
         }
-    ], [isInternalQuality, isManufacturer, isAdmin, customRules, handleOpenLabelModal]);
+    ], [isInternalQuality, isManufacturer, isAdmin, customRules, handleOpenLabelModal, uploadingCoaKey, handleRemoveCoaFile]);
+
+    const defaultColDef = useMemo(() => ({
+        sortable: true,
+        resizable: true
+    }), []);
 
     const { processedColumnDefs, pinEnabled, canTogglePin, togglePin } = useResponsiveGridColumns(colDefs);
 
@@ -648,6 +656,14 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, onNavigate, 
                     color: #d32f2f !important;
                     font-weight: bold;
                 }
+                /* Highlight unsaved modified rows in bright soft yellow */
+                .row-dirty-yellow,
+                .row-dirty-yellow .ag-cell {
+                    background-color: #fef9c3 !important;
+                }
+                .row-dirty-yellow .ag-cell:first-child {
+                    border-left: 3px solid #eab308 !important;
+                }
             `}</style>
             <QualitySearchFilter
                 searchParams={searchParams}
@@ -675,6 +691,7 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, onNavigate, 
                 pinEnabled={pinEnabled}
                 canTogglePin={canTogglePin}
                 onTogglePin={togglePin}
+                dirtyCount={changedRows.size}
             />
 
             {/* [Phase 3] 검수 등급 기준 설정 & 부적합 제품 통계 현황 패널 */}
@@ -862,11 +879,14 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, onNavigate, 
                 </div>
             )}
 
-            <div className="ag-theme-alpine" style={{ position: 'relative', flex: 1, width: '100%', minHeight: 0, fontSize: '12px' }}>
+            <div className="ag-theme-alpine" style={{ position: 'relative', flex: 1, width: '100%', minWidth: 0, maxWidth: '100%', minHeight: '520px', height: '100%', fontSize: '12px' }}>
                 {isLoading && isActive && (
                     <CommonLoadingView variant="page" message="데이터를 조회하고 정리하는 중입니다..." />
                 )}
                 <AgGridReact theme="legacy"
+                    domLayout="normal"
+                    popupParent={typeof document !== 'undefined' ? document.body : undefined}
+                    defaultColDef={defaultColDef}
                     rowHeight={54}
                     ref={gridRef}
                     onColumnResized={saveColumnState}

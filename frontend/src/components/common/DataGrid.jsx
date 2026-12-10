@@ -2,6 +2,7 @@ import React, { useRef, useState, useCallback, useEffect } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import useGridStatePersistence from '../../hooks/useGridStatePersistence';
 import useGridTabRecovery from '../../hooks/useGridTabRecovery';
+import useResponsiveGridColumns from '../../hooks/useResponsiveGridColumns';
 import CommonLoadingView from './CommonLoadingView';
 
 /**
@@ -36,6 +37,7 @@ const DataGrid = React.forwardRef(({
 
     useGridTabRecovery(gridRef, isActive, { rowData });
     const { saveColumnState } = useGridStatePersistence(gridRef, effectiveKey);
+    const { processedColumnDefs } = useResponsiveGridColumns(columnDefs);
 
     const [currentPage, setCurrentPage] = useState(0);
     const [totalPages, setTotalPages] = useState(1);
@@ -91,7 +93,7 @@ const DataGrid = React.forwardRef(({
     });
 
     return (
-        <div className={className} style={{ display: 'flex', flexDirection: 'column', width: '100%', gap: '12px' }}>
+        <div className={className} style={{ display: 'flex', flexDirection: 'column', width: '100%', minWidth: 0, maxWidth: '100%', gap: '12px' }}>
             {/* 상단 툴바: 좌측 전체 건수 */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 4px' }}>
                 <span style={{ fontSize: '13.5px', fontWeight: 600, color: '#374151' }}>
@@ -105,12 +107,14 @@ const DataGrid = React.forwardRef(({
                 style={{
                     position: 'relative',
                     width: '100%',
+                    minWidth: 0,
+                    maxWidth: '100%',
                     overflow: 'hidden',
                     borderRadius: '12px',
                     border: '1px solid #e5e7eb',
                     boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
                     backgroundColor: '#ffffff',
-                    height: '450px'
+                    height: '520px'
                 }}
             >
                 {loading && isActive && (
@@ -119,8 +123,11 @@ const DataGrid = React.forwardRef(({
                 <AgGridReact
                     ref={gridRef}
                     theme="legacy"
+                    domLayout="normal"
+                    popupParent={typeof document !== 'undefined' ? document.body : undefined}
+                    alwaysShowHorizontalScroll={false}
                     rowData={rowData}
-                    columnDefs={columnDefs}
+                    columnDefs={processedColumnDefs}
                     rowHeight={54}
                     headerHeight={48}
                     pagination={true}
