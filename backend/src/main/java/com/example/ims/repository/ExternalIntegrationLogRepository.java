@@ -18,10 +18,10 @@ public interface ExternalIntegrationLogRepository extends JpaRepository<External
     Optional<ExternalIntegrationLog> findByLogNumber(String logNumber);
 
     @Query("SELECT l FROM ExternalIntegrationLog l WHERE " +
-           "(:keyword IS NULL OR :keyword = '' OR " +
-           " LOWER(l.logNumber) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-           " LOWER(l.targetBatchNumber) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-           " LOWER(l.reconciliationNotes) LIKE LOWER(CONCAT('%', :keyword, '%'))) AND " +
+           "(CAST(:keyword AS string) IS NULL OR CAST(:keyword AS string) = '' OR " +
+           " LOWER(l.logNumber) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
+           " LOWER(l.targetBatchNumber) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
+           " LOWER(l.reconciliationNotes) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%'))) AND " +
            "(:systemType IS NULL OR l.systemType = :systemType) AND " +
            "(:status IS NULL OR l.status = :status) " +
            "ORDER BY l.id DESC")

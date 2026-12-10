@@ -26,11 +26,11 @@ public interface TraceabilityBatchRepository extends JpaRepository<TraceabilityB
     List<TraceabilityBatch> findByBatchNumberIn(List<String> batchNumbers);
 
     @Query("SELECT b FROM TraceabilityBatch b WHERE " +
-           "(:keyword IS NULL OR :keyword = '' OR " +
-           " LOWER(b.batchNumber) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-           " LOWER(b.itemName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-           " LOWER(b.itemCode) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-           " LOWER(b.supplierOrManufacturer) LIKE LOWER(CONCAT('%', :keyword, '%'))) AND " +
+           "(CAST(:keyword AS string) IS NULL OR CAST(:keyword AS string) = '' OR " +
+           " LOWER(b.batchNumber) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
+           " LOWER(b.itemName) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
+           " LOWER(b.itemCode) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
+           " LOWER(b.supplierOrManufacturer) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%'))) AND " +
            "(:batchStage IS NULL OR b.batchStage = :batchStage) AND " +
            "(:qualityStatus IS NULL OR b.qualityStatus = :qualityStatus) " +
            "ORDER BY b.id DESC")
@@ -42,11 +42,11 @@ public interface TraceabilityBatchRepository extends JpaRepository<TraceabilityB
     );
 
     @Query("SELECT b FROM TraceabilityBatch b WHERE " +
-           "(:keyword IS NULL OR :keyword = '' OR " +
-           " LOWER(b.batchNumber) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-           " LOWER(b.itemName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-           " LOWER(b.itemCode) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-           " LOWER(b.supplierOrManufacturer) LIKE LOWER(CONCAT('%', :keyword, '%'))) AND " +
+           "(CAST(:keyword AS string) IS NULL OR CAST(:keyword AS string) = '' OR " +
+           " LOWER(b.batchNumber) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
+           " LOWER(b.itemName) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
+           " LOWER(b.itemCode) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
+           " LOWER(b.supplierOrManufacturer) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%'))) AND " +
            "(:batchStage IS NULL OR b.batchStage = :batchStage) AND " +
            "(:qualityStatus IS NULL OR b.qualityStatus = :qualityStatus) AND " +
            "((b.manufacturingDate IS NOT NULL AND b.manufacturingDate BETWEEN :startDate AND :endDate) OR " +

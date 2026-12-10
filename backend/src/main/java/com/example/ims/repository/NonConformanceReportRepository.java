@@ -31,13 +31,13 @@ public interface NonConformanceReportRepository extends JpaRepository<NonConform
     List<NonConformanceReport> findBySourceRecordIdAndStatusIn(Long sourceRecordId, Collection<NcrStatus> statuses);
 
     @Query("SELECT n FROM NonConformanceReport n WHERE " +
-           "(:keyword IS NULL OR :keyword = '' OR " +
-           " LOWER(n.ncrNumber) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-           " LOWER(n.title) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-           " LOWER(n.productName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-           " LOWER(n.itemCode) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-           " LOWER(n.lotNumber) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-           " LOWER(n.supplierName) LIKE LOWER(CONCAT('%', :keyword, '%'))) AND " +
+           "(CAST(:keyword AS string) IS NULL OR CAST(:keyword AS string) = '' OR " +
+           " LOWER(n.ncrNumber) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
+           " LOWER(n.title) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
+           " LOWER(n.productName) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
+           " LOWER(n.itemCode) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
+           " LOWER(n.lotNumber) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
+           " LOWER(n.supplierName) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%'))) AND " +
            "(:stage IS NULL OR n.stage = :stage) AND " +
            "(:severity IS NULL OR n.severity = :severity) AND " +
            "(:status IS NULL OR n.status = :status) AND " +
@@ -53,13 +53,13 @@ public interface NonConformanceReportRepository extends JpaRepository<NonConform
     );
 
     @Query("SELECT n FROM NonConformanceReport n WHERE " +
-           "(:keyword IS NULL OR :keyword = '' OR " +
-           " LOWER(n.ncrNumber) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-           " LOWER(n.title) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-           " LOWER(n.productName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-           " LOWER(n.itemCode) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-           " LOWER(n.lotNumber) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-           " LOWER(n.supplierName) LIKE LOWER(CONCAT('%', :keyword, '%'))) AND " +
+           "(CAST(:keyword AS string) IS NULL OR CAST(:keyword AS string) = '' OR " +
+           " LOWER(n.ncrNumber) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
+           " LOWER(n.title) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
+           " LOWER(n.productName) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
+           " LOWER(n.itemCode) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
+           " LOWER(n.lotNumber) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
+           " LOWER(n.supplierName) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%'))) AND " +
            "(:stage IS NULL OR n.stage = :stage) AND " +
            "(:severity IS NULL OR n.severity = :severity) AND " +
            "(:status IS NULL OR n.status = :status) AND " +

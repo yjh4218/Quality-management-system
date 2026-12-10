@@ -14,7 +14,7 @@ public interface AccessLogRepository extends JpaRepository<AccessLog, Long> {
     Page<AccessLog> findAllByOrderByCreatedAtDesc(Pageable pageable);
 
     @org.springframework.data.jpa.repository.Query("SELECT a FROM AccessLog a WHERE " +
-            "(:keyword IS NULL OR LOWER(a.username) LIKE LOWER(CONCAT('%', :keyword, '%')) OR LOWER(a.name) LIKE LOWER(CONCAT('%', :keyword, '%')) OR LOWER(a.action) LIKE LOWER(CONCAT('%', :keyword, '%')) OR LOWER(a.pageName) LIKE LOWER(CONCAT('%', :keyword, '%'))) AND " +
+            "(CAST(:keyword AS string) IS NULL OR LOWER(a.username) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR LOWER(a.name) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR LOWER(a.action) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR LOWER(a.pageName) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%'))) AND " +
             "(:startDate IS NULL OR a.createdAt >= :startDate) AND " +
             "(:endDate IS NULL OR a.createdAt <= :endDate)")
     Page<AccessLog> searchLogs(

@@ -24,9 +24,9 @@ public interface SupplierEvaluationRepository extends JpaRepository<SupplierEval
            "  AND (:year IS NULL OR se.evaluationYear = :year) " +
            "  AND (:period IS NULL OR se.evaluationPeriod = :period) " +
            "  AND (:grade IS NULL OR se.evaluationGrade = :grade) " +
-           "  AND (:keyword IS NULL OR LOWER(sq.supplierCode) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
-           "       OR LOWER(m.name) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
-           "       OR LOWER(se.evaluatorName) LIKE LOWER(CONCAT('%', :keyword, '%'))) " +
+           "  AND (CAST(:keyword AS string) IS NULL OR LOWER(sq.supplierCode) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) " +
+           "       OR LOWER(m.name) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) " +
+           "       OR LOWER(se.evaluatorName) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%'))) " +
            "ORDER BY se.evaluationDate DESC, se.id DESC")
     Page<SupplierEvaluation> searchEvaluations(
             @Param("qualificationId") Long qualificationId,

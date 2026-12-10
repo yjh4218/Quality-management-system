@@ -21,11 +21,11 @@ public interface BarcodeRecordRepository extends JpaRepository<BarcodeRecord, Lo
     List<BarcodeRecord> findByBatchNumber(String batchNumber);
 
     @Query("SELECT r FROM BarcodeRecord r WHERE " +
-           "(:keyword IS NULL OR :keyword = '' OR " +
-           " LOWER(r.barcodeValue) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-           " LOWER(r.batchNumber) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-           " LOWER(r.gtin) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-           " LOWER(r.serialNumber) LIKE LOWER(CONCAT('%', :keyword, '%'))) AND " +
+           "(CAST(:keyword AS string) IS NULL OR CAST(:keyword AS string) = '' OR " +
+           " LOWER(r.barcodeValue) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
+           " LOWER(r.batchNumber) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
+           " LOWER(r.gtin) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
+           " LOWER(r.serialNumber) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%'))) AND " +
            "(:barcodeType IS NULL OR r.barcodeType = :barcodeType) AND " +
            "(:status IS NULL OR r.status = :status) " +
            "ORDER BY r.id DESC")

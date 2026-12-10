@@ -30,15 +30,15 @@ public interface SupplierQualificationRepository extends JpaRepository<SupplierQ
            "WHERE (:status IS NULL OR sq.approvalStatus = :status) " +
            "  AND (:grade IS NULL OR sq.supplierGrade = :grade) " +
            "  AND (:type IS NULL OR sq.supplierType = :type) " +
-           "  AND (:keyword IS NULL OR LOWER(sq.supplierCode) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
-           "       OR LOWER(m.name) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
-           "       OR LOWER(sq.scopeOfSupply) LIKE LOWER(CONCAT('%', :keyword, '%'))) " +
+           "  AND (CAST(:keywordPattern AS string) IS NULL OR LOWER(sq.supplierCode) LIKE CAST(:keywordPattern AS string) " +
+           "       OR LOWER(m.name) LIKE CAST(:keywordPattern AS string) " +
+           "       OR LOWER(sq.scopeOfSupply) LIKE CAST(:keywordPattern AS string)) " +
            "ORDER BY sq.id DESC")
     Page<SupplierQualification> searchQualifications(
             @Param("status") SupplierApprovalStatus status,
             @Param("grade") SupplierGrade grade,
             @Param("type") SupplierType type,
-            @Param("keyword") String keyword,
+            @Param("keywordPattern") String keywordPattern,
             Pageable pageable);
 
     @Query("SELECT sq.approvalStatus, COUNT(sq) FROM SupplierQualification sq GROUP BY sq.approvalStatus")

@@ -58,23 +58,22 @@ export const extractDomainPrefix = (url) => {
 
 // [고도화 1] 환경 변수(.env) 기반 주소 관리
 export const getBaseURL = () => {
-    // 1. .env 파일의 VITE_API_BASE_URL 우선 사용
-    if (import.meta.env.VITE_API_BASE_URL) {
-        return import.meta.env.VITE_API_BASE_URL;
+    const isLocalhost = typeof window !== 'undefined' &&
+        (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+    // 1. 로컬 개발 환경: .env VITE_API_BASE_URL 또는 기본 8080 포트 사용
+    if (isLocalhost) {
+        return import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
     }
 
-    // 2. 로컬 개발 환경인 경우 백엔드 포트 기본값 사용
-    if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
-        return "http://localhost:8080";
-    }
-
-    // 3. Cloudflare Pages 등 운영 도메인 동일 출처 보안 프록시 사용
-    if (import.meta.env.VITE_USE_SAME_ORIGIN_PROXY !== 'false') {
+    // 2. 운영(Cloudflare Pages 등): 명시적 비활성화가 없는 한 동일 출처 보안 프록시('') 최우선 사용
+    if (import.meta.env.VITE_DISABLE_SAME_ORIGIN_PROXY !== 'true' &&
+        import.meta.env.VITE_USE_SAME_ORIGIN_PROXY !== 'false') {
         return '';
     }
 
-    // 4. 직접 호출 폴백
-    return "https://yjh332123-qms.hf.space";
+    // 3. 프록시 명시적 비활성화 시에만 외부 백엔드 직통 폴백
+    return import.meta.env.VITE_API_BASE_URL || "https://yjh332123-qms.hf.space";
 };
 
 /**
@@ -907,7 +906,6 @@ export const uploadCoaFile = async (file, productName = '', onUploadProgress = n
     const formData = new FormData();
     formData.append('file', processedFile);
     return api.post(`/api/quality/inbound/upload-coa?productName=${encodeURIComponent(productName)}`, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
         skipLoading: true,
         ...(typeof onUploadProgress === 'function' ? { onUploadProgress } : {})
     });
@@ -1246,7 +1244,7 @@ export const submitBugReport = (report = {}) => {
         steps: steps ? String(steps).slice(0, 3000) : null,
         severity: report?.severity || 'HIGH',
         errorCategory: report?.errorCategory || 'API_400_SAVE_ERROR',
-        reporterName: (report?.reporterName && report?.reporterName !== 'ANONYMOUS_USER' && !report?.reporterName.includes('null'))
+        reporterName: (report?.reporterName && report?.reporterName !== 'ANONYMOUS_USER' && !String(report?.reporterName).includes('null') && !String(report?.reporterName).includes('undefined'))
             ? report.reporterName
             : reporterInfo.name,
         reporterUsername: (report?.reporterUsername && report?.reporterUsername !== 'unknown' && report?.reporterUsername !== 'anonymous')

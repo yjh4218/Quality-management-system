@@ -19,13 +19,13 @@ public interface MedicalDeviceProductRepository extends JpaRepository<MedicalDev
     boolean existsByItemCode(String itemCode);
 
     @Query("SELECT m FROM MedicalDeviceProduct m WHERE " +
-           "(:manufacturer IS NULL OR :manufacturer = '' OR LOWER(m.manufacturer) LIKE LOWER(CONCAT('%', :manufacturer, '%'))) AND " +
-           "(:keyword IS NULL OR :keyword = '' OR " +
-           "LOWER(m.itemCode) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-           "LOWER(m.productName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-           "LOWER(m.modelName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-           "LOWER(m.licenseNumber) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-           "LOWER(m.udiDi) LIKE LOWER(CONCAT('%', :keyword, '%'))) AND " +
+           "(CAST(:manufacturer AS string) IS NULL OR CAST(:manufacturer AS string) = '' OR LOWER(m.manufacturer) LIKE LOWER(CONCAT('%', CAST(:manufacturer AS string), '%'))) AND " +
+           "(CAST(:keyword AS string) IS NULL OR CAST(:keyword AS string) = '' OR " +
+           "LOWER(m.itemCode) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
+           "LOWER(m.productName) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
+           "LOWER(m.modelName) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
+           "LOWER(m.licenseNumber) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
+           "LOWER(m.udiDi) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%'))) AND " +
            "(:deviceClass IS NULL OR :deviceClass = '' OR m.deviceClassification = :deviceClass) " +
            "ORDER BY m.createdAt DESC")
     Page<MedicalDeviceProduct> searchDevices(@Param("keyword") String keyword,

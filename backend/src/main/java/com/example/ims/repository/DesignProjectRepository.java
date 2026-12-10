@@ -25,12 +25,12 @@ public interface DesignProjectRepository extends JpaRepository<DesignProject, Lo
     boolean existsByDhfNumber(String dhfNumber);
 
     @Query("SELECT p FROM DesignProject p WHERE " +
-           "(:keyword IS NULL OR :keyword = '' OR " +
-           "LOWER(p.projectCode) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-           "LOWER(p.projectName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-           "LOWER(p.targetDeviceName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-           "LOWER(p.dhfNumber) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-           "LOWER(p.projectLeader) LIKE LOWER(CONCAT('%', :keyword, '%'))) AND " +
+           "(CAST(:keyword AS string) IS NULL OR CAST(:keyword AS string) = '' OR " +
+           "LOWER(p.projectCode) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
+           "LOWER(p.projectName) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
+           "LOWER(p.targetDeviceName) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
+           "LOWER(p.dhfNumber) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
+           "LOWER(p.projectLeader) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%'))) AND " +
            "(:phase IS NULL OR p.currentPhase = :phase) AND " +
            "(:status IS NULL OR p.status = :status) AND " +
            "(:dhfStatus IS NULL OR :dhfStatus = '' OR p.dhfStatus = :dhfStatus) " +

@@ -33,11 +33,11 @@ public interface TrainingRecordRepository extends JpaRepository<TrainingRecord, 
            "AND (:category IS NULL OR tr.category = :category) " +
            "AND (:completionStatus IS NULL OR tr.completionStatus = :completionStatus) " +
            "AND (:effectiveness IS NULL OR tr.effectivenessEvaluation = :effectiveness) " +
-           "AND (:department IS NULL OR tr.department = :department) " +
-           "AND (:keyword IS NULL OR LOWER(tr.recordNo) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
-           "     OR LOWER(tr.courseName) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
-           "     OR LOWER(tr.traineeName) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
-           "     OR LOWER(tr.username) LIKE LOWER(CONCAT('%', :keyword, '%'))) " +
+           "AND (CAST(:department AS string) IS NULL OR tr.department = :department) " +
+           "AND (CAST(:keyword AS string) IS NULL OR LOWER(tr.recordNo) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) " +
+           "     OR LOWER(tr.courseName) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) " +
+           "     OR LOWER(tr.traineeName) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) " +
+           "     OR LOWER(tr.username) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%'))) " +
            "ORDER BY tr.trainingDate DESC")
     List<TrainingRecord> searchRecords(
             @Param("courseId") Long courseId,

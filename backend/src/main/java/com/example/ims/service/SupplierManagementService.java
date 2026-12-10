@@ -40,7 +40,10 @@ public class SupplierManagementService {
             SupplierType type,
             String keyword,
             Pageable pageable) {
-        return qualificationRepository.searchQualifications(status, grade, type, keyword, pageable)
+        String keywordPattern = (keyword == null || keyword.isBlank())
+                ? null
+                : "%" + keyword.trim().toLowerCase() + "%";
+        return qualificationRepository.searchQualifications(status, grade, type, keywordPattern, pageable)
                 .map(SupplierQualificationResponse::fromEntity);
     }
 

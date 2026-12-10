@@ -24,11 +24,11 @@ public interface UserQualificationRepository extends JpaRepository<UserQualifica
     @Query("SELECT uq FROM UserQualification uq WHERE uq.isDeleted = false " +
            "AND (:type IS NULL OR uq.qualificationType = :type) " +
            "AND (:status IS NULL OR uq.qualificationStatus = :status) " +
-           "AND (:department IS NULL OR uq.department = :department) " +
-           "AND (:keyword IS NULL OR LOWER(uq.qualificationName) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
-           "     OR LOWER(uq.employeeName) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
-           "     OR LOWER(uq.username) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
-           "     OR LOWER(uq.certificateNumber) LIKE LOWER(CONCAT('%', :keyword, '%'))) " +
+           "AND (CAST(:department AS string) IS NULL OR uq.department = :department) " +
+           "AND (CAST(:keyword AS string) IS NULL OR LOWER(uq.qualificationName) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) " +
+           "     OR LOWER(uq.employeeName) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) " +
+           "     OR LOWER(uq.username) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) " +
+           "     OR LOWER(uq.certificateNumber) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%'))) " +
            "ORDER BY uq.certifiedDate DESC")
     List<UserQualification> searchQualifications(
             @Param("type") QualificationType type,

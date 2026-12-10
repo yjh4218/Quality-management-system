@@ -19,11 +19,11 @@ public interface RiskAssessmentRepository extends JpaRepository<RiskAssessment, 
     boolean existsByAssessmentNo(String assessmentNo);
 
     @Query("SELECT r FROM RiskAssessment r WHERE " +
-           "(:keyword IS NULL OR :keyword = '' OR " +
-           "LOWER(r.assessmentNo) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-           "LOWER(r.title) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-           "LOWER(r.productName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-           "LOWER(r.author) LIKE LOWER(CONCAT('%', :keyword, '%'))) AND " +
+           "(CAST(:keyword AS string) IS NULL OR CAST(:keyword AS string) = '' OR " +
+           "LOWER(r.assessmentNo) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
+           "LOWER(r.title) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
+           "LOWER(r.productName) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
+           "LOWER(r.author) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%'))) AND " +
            "(:targetFamily IS NULL OR :targetFamily = '' OR r.targetFamily = :targetFamily) AND " +
            "(:riskPhase IS NULL OR :riskPhase = '' OR r.riskPhase = :riskPhase) AND " +
            "(:status IS NULL OR :status = '' OR r.status = :status) " +

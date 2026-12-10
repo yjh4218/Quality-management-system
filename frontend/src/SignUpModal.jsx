@@ -186,7 +186,7 @@ const SignUpModal = ({ isOpen, onClose }) => {
 
     return (
         <ModalPortal>
-        <div className="modal-overlay" style={{ zIndex: 1300 }}>
+        <div className="modal-overlay" style={{ zIndex: 10100 }}>
             <div className="modal-content" style={{ width: 'min(520px, calc(100vw - 32px))', maxWidth: 'min(1320px, calc(100vw - 32px))', maxHeight: 'calc(100vh - 32px)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
                 {/* 1. Fixed Header Area */}
                 <div className="modal-header">

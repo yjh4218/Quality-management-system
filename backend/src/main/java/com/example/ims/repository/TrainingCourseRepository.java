@@ -26,9 +26,9 @@ public interface TrainingCourseRepository extends JpaRepository<TrainingCourse, 
            "AND (:category IS NULL OR tc.category = :category) " +
            "AND (:targetFamily IS NULL OR tc.targetFamily = :targetFamily) " +
            "AND (:status IS NULL OR tc.status = :status) " +
-           "AND (:keyword IS NULL OR LOWER(tc.courseName) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
-           "     OR LOWER(tc.courseCode) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
-           "     OR LOWER(tc.targetAudience) LIKE LOWER(CONCAT('%', :keyword, '%'))) " +
+           "AND (CAST(:keyword AS string) IS NULL OR LOWER(tc.courseName) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) " +
+           "     OR LOWER(tc.courseCode) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) " +
+           "     OR LOWER(tc.targetAudience) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%'))) " +
            "ORDER BY tc.createdAt DESC")
     List<TrainingCourse> searchCourses(
             @Param("category") TrainingCategory category,

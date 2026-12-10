@@ -6,6 +6,7 @@ import QualityDetailDrawer from './components/QualityDetailDrawer';
 import CoaRequestPreviewModal from './components/CoaRequestPreviewModal';
 import ControlSampleLabelModal from './components/ControlSampleLabelModal';
 import GridConditionalFormattingModal from './components/common/GridConditionalFormattingModal';
+import PortalSelectCellEditor from './components/common/PortalSelectCellEditor';
 import InspectionGradeCriteriaModal from './components/InspectionGradeCriteriaModal';
 import api, {
     getInboundData,
@@ -399,7 +400,7 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, onNavigate, 
                     cellClass: 'quality-cell-left',
                     valueFormatter: p => p.value || '검사 대기',
                     editable: params => (isInternalQuality || isAdmin) && params.data.overallStatus !== 'STEP5_FINAL_COMPLETE',
-                    cellEditor: 'agSelectCellEditor',
+                    cellEditor: PortalSelectCellEditor,
                     cellEditorParams: { values: ['검사 대기', '검사 중', '검사 완료', '반품'] },
                     cellStyle: params => {
                         const fallback = params.data.overallStatus === 'STEP5_FINAL_COMPLETE' ? { backgroundColor: '#f0f0f0', color: '#666' } : (params.value === '반품' ? { color: 'red', fontWeight: 'bold' } : null);
@@ -413,7 +414,7 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, onNavigate, 
                     headerClass: 'quality-header',
                     valueFormatter: p => p.value || '판정 중',
                     editable: params => (isInternalQuality || isAdmin) && params.data.overallStatus !== 'STEP5_FINAL_COMPLETE',
-                    cellEditor: 'agSelectCellEditor',
+                    cellEditor: PortalSelectCellEditor,
                     cellEditorParams: { values: ['판정 중', '적합', '부적합'] },
                     cellStyle: params => {
                         const fallback = params.data.overallStatus === 'STEP5_FINAL_COMPLETE' ? { backgroundColor: '#f0f0f0', color: '#666' } : null;
@@ -427,7 +428,7 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, onNavigate, 
                     headerClass: 'quality-header',
                     valueFormatter: p => p.value || '검사 대기',
                     editable: params => (isInternalQuality || isAdmin) && params.data.overallStatus !== 'STEP5_FINAL_COMPLETE',
-                    cellEditor: 'agSelectCellEditor',
+                    cellEditor: PortalSelectCellEditor,
                     cellEditorParams: { values: ['검사 대기', '검사 중', '검사 완료'] },
                     cellStyle: params => params.data.overallStatus === 'STEP5_FINAL_COMPLETE' ? { backgroundColor: '#f0f0f0', color: '#666' } : null
                 },
@@ -438,7 +439,7 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, onNavigate, 
                     headerClass: 'quality-header',
                     valueFormatter: p => p.value || '판정 중',
                     editable: params => (isInternalQuality || isAdmin) && params.data.overallStatus !== 'STEP5_FINAL_COMPLETE',
-                    cellEditor: 'agSelectCellEditor',
+                    cellEditor: PortalSelectCellEditor,
                     cellEditorParams: { values: ['판정 중', '적합', '부적합'] },
                     cellStyle: params => params.data.overallStatus === 'STEP5_FINAL_COMPLETE' ? { backgroundColor: '#f0f0f0', color: '#666' } : null
                 },

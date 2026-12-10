@@ -15,7 +15,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
         List<User> findByCompanyName(String companyName);
         List<User> findByEnabledTrueAndCompanyNameIgnoreCaseAndDepartmentIgnoreCase(String companyName, String department);
 
-        @org.springframework.data.jpa.repository.Query("SELECT u FROM User u WHERE u.enabled = true AND LOWER(u.companyName) = LOWER(:companyName) AND u.role LIKE '%ROLE_ADMIN%' ORDER BY u.id ASC")
+        @org.springframework.data.jpa.repository.Query("SELECT u FROM User u WHERE u.enabled = true AND LOWER(u.companyName) = LOWER(CAST(:companyName AS string)) AND u.role LIKE '%ROLE_ADMIN%' ORDER BY u.id ASC")
         List<User> findActiveAdminsByCompany(@org.springframework.data.repository.query.Param("companyName") String companyName);
 
         @org.springframework.data.jpa.repository.Query("SELECT u FROM User u WHERE u.enabled = true AND u.role LIKE '%ROLE_ADMIN%' ORDER BY u.id ASC")
@@ -26,9 +26,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
         List<User> findByEnabledTrueAndEmailIsNotNullAndCompanyNameIn(java.util.Collection<String> companyNames);
 
         @org.springframework.data.jpa.repository.Query("SELECT u FROM User u WHERE " +
-                        "(:name IS NULL OR LOWER(u.name) LIKE LOWER(CONCAT('%', :name, '%'))) AND " +
-                        "(:companyName IS NULL OR LOWER(u.companyName) LIKE LOWER(CONCAT('%', :companyName, '%'))) AND " +
-                        "(:department IS NULL OR LOWER(u.department) LIKE LOWER(CONCAT('%', :department, '%'))) AND " +
+                        "(CAST(:name AS string) IS NULL OR LOWER(u.name) LIKE LOWER(CONCAT('%', CAST(:name AS string), '%'))) AND " +
+                        "(CAST(:companyName AS string) IS NULL OR LOWER(u.companyName) LIKE LOWER(CONCAT('%', CAST(:companyName AS string), '%'))) AND " +
+                        "(CAST(:department AS string) IS NULL OR LOWER(u.department) LIKE LOWER(CONCAT('%', CAST(:department AS string), '%'))) AND " +
                         "(:role IS NULL OR u.role = :role)")
         List<User> searchUsers(
                         @org.springframework.data.repository.query.Param("name") String name,
@@ -37,22 +37,22 @@ public interface UserRepository extends JpaRepository<User, Long> {
                         @org.springframework.data.repository.query.Param("role") String role);
 
         @org.springframework.data.jpa.repository.Query("SELECT u FROM User u WHERE u.enabled = true AND u.email IS NOT NULL AND TRIM(u.email) != '' AND (" +
-                        "LOWER(u.name) LIKE LOWER(CONCAT('%', :kw, '%')) OR " +
-                        "LOWER(u.companyName) LIKE LOWER(CONCAT('%', :kw, '%')) OR " +
-                        "LOWER(u.department) LIKE LOWER(CONCAT('%', :kw, '%')) OR " +
-                        "LOWER(u.username) LIKE LOWER(CONCAT('%', :kw, '%')) OR " +
-                        "LOWER(u.email) LIKE LOWER(CONCAT('%', :kw, '%')))")
+                        "LOWER(u.name) LIKE LOWER(CONCAT('%', CAST(:kw AS string), '%')) OR " +
+                        "LOWER(u.companyName) LIKE LOWER(CONCAT('%', CAST(:kw AS string), '%')) OR " +
+                        "LOWER(u.department) LIKE LOWER(CONCAT('%', CAST(:kw AS string), '%')) OR " +
+                        "LOWER(u.username) LIKE LOWER(CONCAT('%', CAST(:kw AS string), '%')) OR " +
+                        "LOWER(u.email) LIKE LOWER(CONCAT('%', CAST(:kw AS string), '%')))")
         List<User> searchActiveRecipients(@org.springframework.data.repository.query.Param("kw") String kw, org.springframework.data.domain.Pageable pageable);
 
         @org.springframework.data.jpa.repository.Query("SELECT u FROM User u WHERE u.enabled = true AND " +
                         "u.manufacturer IS NULL AND " +
                         "(u.role IS NULL OR (NOT LOWER(u.role) LIKE '%manufacturer%')) AND " +
-                        "(:companyName IS NULL OR u.companyName = :companyName) AND (" +
-                        ":kw IS NULL OR :kw = '' OR " +
-                        "LOWER(u.name) LIKE LOWER(CONCAT('%', :kw, '%')) OR " +
-                        "LOWER(u.department) LIKE LOWER(CONCAT('%', :kw, '%')) OR " +
-                        "LOWER(u.username) LIKE LOWER(CONCAT('%', :kw, '%')) OR " +
-                        "LOWER(u.email) LIKE LOWER(CONCAT('%', :kw, '%')))")
+                        "(CAST(:companyName AS string) IS NULL OR u.companyName = :companyName) AND (" +
+                        ":kw IS NULL OR CAST(:kw AS string) = '' OR " +
+                        "LOWER(u.name) LIKE LOWER(CONCAT('%', CAST(:kw AS string), '%')) OR " +
+                        "LOWER(u.department) LIKE LOWER(CONCAT('%', CAST(:kw AS string), '%')) OR " +
+                        "LOWER(u.username) LIKE LOWER(CONCAT('%', CAST(:kw AS string), '%')) OR " +
+                        "LOWER(u.email) LIKE LOWER(CONCAT('%', CAST(:kw AS string), '%')))")
         List<User> searchActiveCompanyUsers(
                         @org.springframework.data.repository.query.Param("companyName") String companyName,
                         @org.springframework.data.repository.query.Param("kw") String kw,

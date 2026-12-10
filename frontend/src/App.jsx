@@ -558,7 +558,13 @@ const App = () => {
     };
 
     const handleCloseOtherTabs = (tabId) => {
-        setTabs(prev => prev.filter(t => t.id === tabId || t.id === 'dashboard'));
+        setTabs(prev => {
+            prev.filter(t => t.id !== tabId && t.id !== 'dashboard').forEach(t => {
+                clearTabState(t.page);
+                clearTabState(t.id);
+            });
+            return prev.filter(t => t.id === tabId || t.id === 'dashboard');
+        });
         setActiveTabId(tabId);
         setTabContextMenu({ visible: false, x: 0, y: 0, tabId: null });
     };
@@ -566,6 +572,10 @@ const App = () => {
     const handleCloseRightTabs = (tabId) => {
         const index = tabs.findIndex(t => t.id === tabId);
         if (index === -1) return;
+        tabs.slice(index + 1).forEach(t => {
+            clearTabState(t.page);
+            clearTabState(t.id);
+        });
         const newTabs = tabs.slice(0, index + 1);
         setTabs(newTabs);
         if (!newTabs.some(t => t.id === activeTabId)) {
@@ -575,6 +585,10 @@ const App = () => {
     };
 
     const handleCloseAllExceptDashboard = () => {
+        tabs.filter(t => t.id !== 'dashboard').forEach(t => {
+            clearTabState(t.page);
+            clearTabState(t.id);
+        });
         setTabs([{ id: 'dashboard', page: 'dashboard', title: '📊 시스템 대시보드', data: null }]);
         setActiveTabId('dashboard');
         setTabContextMenu({ visible: false, x: 0, y: 0, tabId: null });
@@ -2679,18 +2693,19 @@ const App = () => {
                 </div>
 
                 <div className="tab-content-container">
-                    <Suspense fallback={
-                        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', padding: '40px', flexDirection: 'column', gap: '12px' }}>
-                            <div className="spinner" style={{ width: '40px', height: '40px', border: '4px solid #f3f3f3', borderTop: '4px solid #2563eb', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
-                            <span style={{ fontSize: '14px', color: '#64748b', fontWeight: '600' }}>페이지 로딩 중...</span>
-                        </div>
-                    }>
-                        {tabs.map(tab => (
-                            <div 
-                                key={tab.id} 
-                                className={`tab-page-wrapper ${tab.id === activeTabId ? 'tab-active' : 'tab-hidden'}`}
-                            >
-                                <div className="page-container-inner">
+                    {tabs.map(tab => (
+                        <div 
+                            key={tab.id} 
+                            className={`tab-page-wrapper ${tab.id === activeTabId ? 'tab-active' : 'tab-hidden'}`}
+                            aria-hidden={tab.id !== activeTabId}
+                        >
+                            <div className="page-container-inner">
+                                <Suspense fallback={
+                                    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', padding: '40px', flexDirection: 'column', gap: '12px' }}>
+                                        <div className="spinner" style={{ width: '40px', height: '40px', border: '4px solid #f3f3f3', borderTop: '4px solid #2563eb', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
+                                        <span style={{ fontSize: '14px', color: '#64748b', fontWeight: '600' }}>페이지 로딩 중...</span>
+                                    </div>
+                                }>
                                     <TabErrorBoundary 
                                         tabId={tab.id} 
                                         tabTitle={tab.title} 
@@ -3009,10 +3024,10 @@ const App = () => {
                                         )}
 
                                     </TabErrorBoundary>
-                                </div>
+                                </Suspense>
                             </div>
-                        ))}
-                    </Suspense>
+                        </div>
+                    ))}
                 </div>
             </main>
 

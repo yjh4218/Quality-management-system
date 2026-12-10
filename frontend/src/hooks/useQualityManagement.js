@@ -75,6 +75,12 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
     const changedRowsRef = useRef(changedRows);
     changedRowsRef.current = changedRows;
 
+    useEffect(() => {
+        if (gridRef.current?.api) {
+            gridRef.current.api.redrawRows();
+        }
+    }, [changedRows]);
+
     const overallStatusMap = {
         'STEP1_WAITING': '1. 입고 검사 대기 중',
         'STEP2_INBOUND_COMPLETE': '2. 입고 검사 완료',

@@ -30,11 +30,11 @@ public interface ChangeRequestRepository extends JpaRepository<ChangeRequest, Lo
     boolean existsByChangeNumberAndIsDeletedFalse(String changeNumber);
 
     @Query("SELECT cr FROM ChangeRequest cr WHERE cr.isDeleted = false " +
-           "AND (:keyword IS NULL OR LOWER(cr.changeNumber) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
-           "     OR LOWER(cr.title) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
-           "     OR LOWER(cr.initiatorName) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
-           "     OR LOWER(cr.department) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
-           "     OR LOWER(cr.targetItemName) LIKE LOWER(CONCAT('%', :keyword, '%'))) " +
+           "AND (CAST(:keyword AS string) IS NULL OR LOWER(cr.changeNumber) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) " +
+           "     OR LOWER(cr.title) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) " +
+           "     OR LOWER(cr.initiatorName) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) " +
+           "     OR LOWER(cr.department) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) " +
+           "     OR LOWER(cr.targetItemName) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%'))) " +
            "AND (:category IS NULL OR cr.category = :category) " +
            "AND (:urgency IS NULL OR cr.urgency = :urgency) " +
            "AND (:status IS NULL OR cr.status = :status) " +
@@ -47,11 +47,11 @@ public interface ChangeRequestRepository extends JpaRepository<ChangeRequest, Lo
             Pageable pageable);
 
     @Query("SELECT cr FROM ChangeRequest cr WHERE cr.isDeleted = false " +
-           "AND (:keyword IS NULL OR LOWER(cr.changeNumber) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
-           "     OR LOWER(cr.title) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
-           "     OR LOWER(cr.initiatorName) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
-           "     OR LOWER(cr.department) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
-           "     OR LOWER(cr.targetItemName) LIKE LOWER(CONCAT('%', :keyword, '%'))) " +
+           "AND (CAST(:keyword AS string) IS NULL OR LOWER(cr.changeNumber) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) " +
+           "     OR LOWER(cr.title) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) " +
+           "     OR LOWER(cr.initiatorName) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) " +
+           "     OR LOWER(cr.department) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) " +
+           "     OR LOWER(cr.targetItemName) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%'))) " +
            "AND (:category IS NULL OR cr.category = :category) " +
            "AND (:urgency IS NULL OR cr.urgency = :urgency) " +
            "AND (:status IS NULL OR cr.status = :status) " +

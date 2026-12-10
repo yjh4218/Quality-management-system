@@ -30,9 +30,9 @@ public interface QualityAgreementRepository extends JpaRepository<QualityAgreeme
            "LEFT JOIN FETCH qa.qualification sq " +
            "WHERE (:status IS NULL OR qa.agreementStatus = :status) " +
            "  AND (:type IS NULL OR qa.agreementType = :type) " +
-           "  AND (:keyword IS NULL OR LOWER(qa.agreementNumber) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
-           "       OR LOWER(qa.title) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
-           "       OR LOWER(m.name) LIKE LOWER(CONCAT('%', :keyword, '%'))) " +
+           "  AND (CAST(:keyword AS string) IS NULL OR LOWER(qa.agreementNumber) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) " +
+           "       OR LOWER(qa.title) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) " +
+           "       OR LOWER(m.name) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%'))) " +
            "ORDER BY qa.expiryDate ASC, qa.id DESC")
     Page<QualityAgreement> searchAgreements(
             @Param("status") AgreementStatus status,

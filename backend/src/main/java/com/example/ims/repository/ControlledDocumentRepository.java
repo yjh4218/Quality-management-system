@@ -18,11 +18,11 @@ import java.util.Optional;
 public interface ControlledDocumentRepository extends JpaRepository<ControlledDocument, Long> {
 
     @Query("SELECT d FROM ControlledDocument d WHERE d.isDeleted = false " +
-            "AND (:keyword IS NULL OR :keyword = '' OR " +
-            "     LOWER(d.docNo) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-            "     LOWER(d.title) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-            "     LOWER(d.authorName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-            "     LOWER(d.department) LIKE LOWER(CONCAT('%', :keyword, '%'))) " +
+            "AND (CAST(:keyword AS string) IS NULL OR CAST(:keyword AS string) = '' OR " +
+            "     LOWER(d.docNo) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
+            "     LOWER(d.title) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
+            "     LOWER(d.authorName) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
+            "     LOWER(d.department) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%'))) " +
             "AND (:docType IS NULL OR d.docType = :docType) " +
             "AND (:status IS NULL OR d.status = :status) " +
             "AND (:targetFamily IS NULL OR d.targetFamily = :targetFamily)")

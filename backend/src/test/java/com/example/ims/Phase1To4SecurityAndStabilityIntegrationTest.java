@@ -39,6 +39,7 @@ class Phase1To4SecurityAndStabilityIntegrationTest {
     @Autowired private ManufacturerRepository manufacturerRepository;
     @Autowired private DepartmentRepository departmentRepository;
     @Autowired private ProductRepository productRepository;
+    @Autowired private SupplierQualificationRepository supplierQualificationRepository;
 
     private Product testProduct;
 
@@ -278,6 +279,22 @@ class Phase1To4SecurityAndStabilityIntegrationTest {
 
         mockMvc.perform(get("/api/packaging-specs/export-excel/{productId}", testProduct.getId())
                         .with(admin))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("공급업체 자격 조회 및 null keyword 리포지토리 쿼리 lower(bytea) 오류 없이 200 OK")
+    void supplierQualificationsAndNullKeywordQueriesReturn200() throws Exception {
+        var admin = user("phase_admin").roles("ADMIN");
+
+        var page = supplierQualificationRepository.searchQualifications(
+                null, null, null, null, org.springframework.data.domain.PageRequest.of(0, 200));
+        org.junit.jupiter.api.Assertions.assertNotNull(page);
+
+        mockMvc.perform(get("/api/quality/suppliers/qualifications")
+                        .with(admin)
+                        .param("page", "0")
+                        .param("size", "200"))
                 .andExpect(status().isOk());
     }
 }
