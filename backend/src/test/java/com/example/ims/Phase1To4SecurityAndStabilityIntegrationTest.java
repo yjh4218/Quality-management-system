@@ -40,6 +40,10 @@ class Phase1To4SecurityAndStabilityIntegrationTest {
     @Autowired private DepartmentRepository departmentRepository;
     @Autowired private ProductRepository productRepository;
     @Autowired private SupplierQualificationRepository supplierQualificationRepository;
+    @Autowired private ChangeRequestRepository changeRequestRepository;
+    @Autowired private NonConformanceReportRepository nonConformanceReportRepository;
+    @Autowired private ControlledDocumentRepository controlledDocumentRepository;
+    @Autowired private TrainingCourseRepository trainingCourseRepository;
 
     private Product testProduct;
 
@@ -283,13 +287,25 @@ class Phase1To4SecurityAndStabilityIntegrationTest {
     }
 
     @Test
-    @DisplayName("공급업체 자격 조회 및 null keyword 리포지토리 쿼리 lower(bytea) 오류 없이 200 OK")
+    @DisplayName("공급업체 자격 조회 및 주요 리포지토리 null/빈문자열/일반검색어 3종 lower(bytea) 오류 없이 200 OK")
     void supplierQualificationsAndNullKeywordQueriesReturn200() throws Exception {
         var admin = user("phase_admin").roles("ADMIN");
+        var pageable = org.springframework.data.domain.PageRequest.of(0, 50);
 
-        var page = supplierQualificationRepository.searchQualifications(
-                null, null, null, null, org.springframework.data.domain.PageRequest.of(0, 200));
-        org.junit.jupiter.api.Assertions.assertNotNull(page);
+        for (String kw : new String[] { null, "", "%test%" }) {
+            org.junit.jupiter.api.Assertions.assertNotNull(
+                    supplierQualificationRepository.searchQualifications(null, null, null, kw, pageable));
+            org.junit.jupiter.api.Assertions.assertNotNull(
+                    changeRequestRepository.searchChangeRequests(kw, null, null, null, pageable));
+            org.junit.jupiter.api.Assertions.assertNotNull(
+                    nonConformanceReportRepository.searchNcrs(kw, null, null, null, null, pageable));
+            org.junit.jupiter.api.Assertions.assertNotNull(
+                    controlledDocumentRepository.findDocumentsPaged(kw, null, null, null, pageable));
+            org.junit.jupiter.api.Assertions.assertNotNull(
+                    trainingCourseRepository.searchCourses(null, null, null, kw));
+            org.junit.jupiter.api.Assertions.assertNotNull(
+                    userRepository.searchUsers(kw, kw, kw, null));
+        }
 
         mockMvc.perform(get("/api/quality/suppliers/qualifications")
                         .with(admin)

@@ -2698,6 +2698,7 @@ const App = () => {
                             key={tab.id} 
                             className={`tab-page-wrapper ${tab.id === activeTabId ? 'tab-active' : 'tab-hidden'}`}
                             aria-hidden={tab.id !== activeTabId}
+                            ref={(el) => { if (el) el.inert = tab.id !== activeTabId; }}
                         >
                             <div className="page-container-inner">
                                 <Suspense fallback={
