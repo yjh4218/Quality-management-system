@@ -8,8 +8,32 @@ import com.example.ims.entity.PackagingMaterialType;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * 대만 환경부 화장품 예합(기획세트) 과도포장 제한 규정 기반 포장체적비 계산 전략.
+ *
+ * <p>[기능 정의]
+ * 화장품 기획세트(禮盒)에 한하여 정격포장체적({@code npv = Σ(n × l × w × h × C)}) 대비 최외곽 포장체적 비율({@code <= 1.0})을 검증한다.</p>
+ *
+ * <p>[주요 역할]
+ * - 단품인 경우 적용 제외({@code NOT_APPLICABLE}) 판정
+ * - 단일재질(C=3.1) 및 복합재질(C=2.7) 계수 분기 및 1차 용기 치수 정수 올림({@code Math.ceil}) 적용
+ * - 포장체적비 산출 및 권장 아웃박스 외용적 상한({@code npv}) 제시</p>
+ *
+ * <p>[트랜잭션/보안/성능 정책]
+ * - 무상태 전략 객체 (대시보드 백분율 통일을 위해 {@code roundedRatio * 100.0}을 비율 필드에 저장)</p>
+ *
+ * <p>[연관 컴포넌트]
+ * - {@link PackagingSpaceRatioStrategy}, {@link PackagingMaterialType}, {@link SpaceRatioService}</p>
+ */
 public class TaiwanSpaceRatioStrategy implements PackagingSpaceRatioStrategy {
 
+    /**
+     * 대만 예합(기획세트) 과도포장 기준에 따라 포장체적비를 계산하고 합격 여부를 판정한다.
+     *
+     * @param product    제품 엔티티
+     * @param components 포장 구성품 및 1차 용기 레이어 목록
+     * @return 대만(TW) 포장체적비 판정 결과 {@link RatioResult}
+     */
     @Override
     public RatioResult calculate(Product product, List<PackagingComponent> components) {
         List<String> flags = new ArrayList<>();

@@ -20,8 +20,29 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * 🎓 교육훈련 및 자격관리 (Training & Competence) 비즈니스 로직 서비스.
- * ISO 13485:2016 §6.2, ISO 22716 §3 및 화장품법 제3조·제7조 준수.
+ * 교육훈련 및 직무 자격(Training &amp; Competence) 관리 서비스
+ *
+ * <p><b>[기능 정의]</b><br>
+ * ISO 13485:2016 §6.2, ISO 22716 §3 및 화장품법 제3조·제7조 준수를 위해
+ * 표준 교육과정 마스터, 교육이수·평가 기록, 직무 자격 부여 및 대시보드 KPI를 관리합니다.
+ *
+ * <p><b>[주요 역할]</b>
+ * <ul>
+ *   <li>표준 교육과정({@link TrainingCourse}) 검색, 등록(코드 중복 검증), 수정 및 논리 삭제</li>
+ *   <li>교육이수 기록({@link TrainingRecord}) 등록·수정 시 교육주기 기반 만료일 자동 산출 및 합격 기준 점수 자동 판정</li>
+ *   <li>직무 자격({@link UserQualification}) 부여, 갱신 및 논리 삭제</li>
+ *   <li>교육 이수율, 30일 내 만료 예정/만료 건수 등 대시보드 KPI 집계({@link #getMetrics})</li>
+ * </ul>
+ *
+ * <p><b>[트랜잭션/보안/성능 정책]</b>
+ * <ul>
+ *   <li>조회 메서드는 {@code @Transactional(readOnly = true)}, 변경 메서드는 {@code @Transactional}을 적용합니다.</li>
+ *   <li>모든 삭제는 논리 삭제(Soft Delete)로 처리하며 변경 시 {@link EntityChangeEvent}를 발행합니다.</li>
+ * </ul>
+ *
+ * <p><b>[연관 컴포넌트]</b><br>
+ * {@link TrainingCourseRepository}, {@link TrainingRecordRepository}, {@link UserQualificationRepository},
+ * {@link UserRepository}, {@link ApplicationEventPublisher}
  */
 @Service
 @RequiredArgsConstructor
@@ -38,6 +59,15 @@ public class TrainingService {
     // 1. 표준 교육과정 마스터 (Training Course)
     // =========================================================================
 
+    /**
+     * 카테고리, 대상 제품군, 상태 및 키워드 조건으로 표준 교육과정 목록을 조회합니다.
+     *
+     * @param category     교육 카테고리 필터 (선택)
+     * @param targetFamily 대상 제품군 필터 (선택)
+     * @param status       상태 필터 (선택)
+     * @param keyword      검색 키워드 (선택)
+     * @return 교육과정 목록
+     */
     @Transactional(readOnly = true)
     public List<TrainingCourse> getCourses(TrainingCategory category, ProductFamily targetFamily, String status, String keyword) {
         if (category == null && targetFamily == null && (status == null || status.isBlank()) && (keyword == null || keyword.isBlank())) {
@@ -46,12 +76,27 @@ public class TrainingService {
         return courseRepository.searchCourses(category, targetFamily, (status != null && !status.isBlank()) ? status : null, (keyword != null && !keyword.isBlank()) ? keyword : null);
     }
 
+    /**
+     * ID로 단일 교육과정을 조회합니다.
+     *
+     * @param id 교육과정 ID
+     * @return 교육과정 엔티티
+     * @throws IllegalArgumentException 존재하지 않거나 삭제된 교육과정인 경우
+     */
     @Transactional(readOnly = true)
     public TrainingCourse getCourseById(Long id) {
         return courseRepository.findByIdAndIsDeletedFalse(id)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않거나 삭제된 교육과정입니다. ID: " + id));
     }
 
+    /**
+     * 신규 표준 교육과정을 등록합니다. 교육과정 코드 중복 여부를 검증합니다.
+     *
+     * @param request  교육과정 등록 요청 DTO
+     * @param username 등록자 사용자명
+     * @return 저장된 교육과정 엔티티
+     * @throws IllegalArgumentException 교육과정 코드가 이미 존재하는 경우
+     */
     @Transactional
     public TrainingCourse createCourse(TrainingCourseRequest request, String username) {
         if (courseRepository.existsByCourseCodeAndIsDeletedFalse(request.getCourseCode())) {
@@ -92,6 +137,15 @@ public class TrainingService {
         return saved;
     }
 
+    /**
+     * 기존 표준 교육과정 정보를 수정합니다.
+     *
+     * @param id       교육과정 ID
+     * @param request  수정 요청 DTO
+     * @param username 수정자 사용자명
+     * @return 수정된 교육과정 엔티티
+     * @throws IllegalArgumentException 변경하려는 교육과정 코드가 중복된 경우
+     */
     @Transactional
     public TrainingCourse updateCourse(Long id, TrainingCourseRequest request, String username) {
         TrainingCourse course = getCourseById(id);
@@ -135,6 +189,12 @@ public class TrainingService {
         return saved;
     }
 
+    /**
+     * 교육과정을 논리 삭제(Soft Delete) 처리합니다.
+     *
+     * @param id       교육과정 ID
+     * @param username 삭제 요청자 사용자명
+     */
     @Transactional
     public void deleteCourse(Long id, String username) {
         TrainingCourse course = getCourseById(id);
@@ -159,6 +219,17 @@ public class TrainingService {
     // 2. 교육이수 및 평가 기록 (Training Record)
     // =========================================================================
 
+    /**
+     * 과정, 카테고리, 이수 상태, 유효성 평가, 부서 및 키워드 조건으로 교육이수 기록을 조회합니다.
+     *
+     * @param courseId         교육과정 ID 필터 (선택)
+     * @param category         교육 카테고리 필터 (선택)
+     * @param completionStatus 이수 상태 필터 (선택)
+     * @param effectiveness    유효성 평가 상태 필터 (선택)
+     * @param department       부서 필터 (선택)
+     * @param keyword          검색 키워드 (선택)
+     * @return 교육이수 기록 목록
+     */
     @Transactional(readOnly = true)
     public List<TrainingRecord> getRecords(Long courseId, TrainingCategory category, TrainingCompletionStatus completionStatus, EffectivenessEvaluation effectiveness, String department, String keyword) {
         if (courseId == null && category == null && completionStatus == null && effectiveness == null && (department == null || department.isBlank()) && (keyword == null || keyword.isBlank())) {
@@ -167,12 +238,26 @@ public class TrainingService {
         return recordRepository.searchRecords(courseId, category, completionStatus, effectiveness, (department != null && !department.isBlank()) ? department : null, (keyword != null && !keyword.isBlank()) ? keyword : null);
     }
 
+    /**
+     * ID로 단일 교육이수 기록을 조회합니다.
+     *
+     * @param id 교육이수 기록 ID
+     * @return 교육이수 기록 엔티티
+     * @throws IllegalArgumentException 존재하지 않거나 삭제된 기록인 경우
+     */
     @Transactional(readOnly = true)
     public TrainingRecord getRecordById(Long id) {
         return recordRepository.findByIdAndIsDeletedFalse(id)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않거나 삭제된 교육이수 기록입니다. ID: " + id));
     }
 
+    /**
+     * 신규 교육이수 기록을 등록합니다. 과정의 교육주기와 합격 기준 점수를 반영하여 만료일 및 합격 여부를 자동 산출합니다.
+     *
+     * @param request  교육이수 기록 요청 DTO
+     * @param username 등록자 사용자명
+     * @return 저장된 교육이수 기록 엔티티
+     */
     @Transactional
     public TrainingRecord createRecord(TrainingRecordRequest request, String username) {
         TrainingCourse course = getCourseById(request.getCourseId());
@@ -261,6 +346,14 @@ public class TrainingService {
         return saved;
     }
 
+    /**
+     * 기존 교육이수 기록의 일자, 점수, 유효성 평가 및 수료증 정보를 갱신합니다.
+     *
+     * @param id       교육이수 기록 ID
+     * @param request  수정 요청 DTO
+     * @param username 수정자 사용자명
+     * @return 수정된 교육이수 기록 엔티티
+     */
     @Transactional
     public TrainingRecord updateRecord(Long id, TrainingRecordRequest request, String username) {
         TrainingRecord record = getRecordById(id);
@@ -318,6 +411,12 @@ public class TrainingService {
         return saved;
     }
 
+    /**
+     * 교육이수 기록을 논리 삭제(Soft Delete) 처리합니다.
+     *
+     * @param id       교육이수 기록 ID
+     * @param username 삭제 요청자 사용자명
+     */
     @Transactional
     public void deleteRecord(Long id, String username) {
         TrainingRecord record = getRecordById(id);
@@ -342,6 +441,15 @@ public class TrainingService {
     // 3. 직무 자격 관리 (User Qualification - Competence Matrix)
     // =========================================================================
 
+    /**
+     * 자격 유형, 상태, 부서 및 키워드 조건으로 직무 자격 목록을 조회합니다.
+     *
+     * @param type       자격 유형 필터 (선택)
+     * @param status     자격 상태 필터 (선택)
+     * @param department 부서 필터 (선택)
+     * @param keyword    검색 키워드 (선택)
+     * @return 직무 자격 목록
+     */
     @Transactional(readOnly = true)
     public List<UserQualification> getQualifications(QualificationType type, QualificationStatus status, String department, String keyword) {
         if (type == null && status == null && (department == null || department.isBlank()) && (keyword == null || keyword.isBlank())) {
@@ -350,12 +458,26 @@ public class TrainingService {
         return qualificationRepository.searchQualifications(type, status, (department != null && !department.isBlank()) ? department : null, (keyword != null && !keyword.isBlank()) ? keyword : null);
     }
 
+    /**
+     * ID로 단일 직무 자격 항목을 조회합니다.
+     *
+     * @param id 직무 자격 ID
+     * @return 직무 자격 엔티티
+     * @throws IllegalArgumentException 존재하지 않거나 삭제된 항목인 경우
+     */
     @Transactional(readOnly = true)
     public UserQualification getQualificationById(Long id) {
         return qualificationRepository.findByIdAndIsDeletedFalse(id)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않거나 삭제된 직무 자격 항목입니다. ID: " + id));
     }
 
+    /**
+     * 사용자에게 신규 직무 자격을 부여합니다. 사용자 마스터에서 부서/직책을 보완하고 만료일 미지정 시 1년 후로 설정합니다.
+     *
+     * @param request  직무 자격 부여 요청 DTO
+     * @param username 부여자 사용자명
+     * @return 저장된 직무 자격 엔티티
+     */
     @Transactional
     public UserQualification createQualification(UserQualificationRequest request, String username) {
         String department = request.getDepartment();
@@ -406,6 +528,14 @@ public class TrainingService {
         return saved;
     }
 
+    /**
+     * 기존 직무 자격의 상태, 유효기간 및 인증 정보를 갱신합니다.
+     *
+     * @param id       직무 자격 ID
+     * @param request  수정 요청 DTO
+     * @param username 수정자 사용자명
+     * @return 수정된 직무 자격 엔티티
+     */
     @Transactional
     public UserQualification updateQualification(Long id, UserQualificationRequest request, String username) {
         UserQualification q = getQualificationById(id);
@@ -440,6 +570,12 @@ public class TrainingService {
         return saved;
     }
 
+    /**
+     * 직무 자격 항목을 논리 삭제(Soft Delete) 처리합니다.
+     *
+     * @param id       직무 자격 ID
+     * @param username 삭제 요청자 사용자명
+     */
     @Transactional
     public void deleteQualification(Long id, String username) {
         UserQualification q = getQualificationById(id);
@@ -464,6 +600,11 @@ public class TrainingService {
     // 4. 대시보드 KPI 서머리 통계
     // =========================================================================
 
+    /**
+     * 교육과정, 이수율, 만료 예정(30일 이내)/만료 건수 및 자격 보유 현황 KPI 지표를 집계합니다.
+     *
+     * @return 교육훈련 KPI 메트릭 응답 DTO
+     */
     @Transactional(readOnly = true)
     public TrainingMetricsResponse getMetrics() {
         LocalDate today = LocalDate.now();

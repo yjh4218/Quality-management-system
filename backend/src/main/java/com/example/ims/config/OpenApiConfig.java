@@ -15,16 +15,30 @@ import org.springframework.context.annotation.Configuration;
 import java.util.Map;
 
 /**
- * [OpenAPI 3 / Swagger UI 중앙 설정]
- * - QMS/IMS 백엔드 REST API 명세 및 도메인별 그룹화(GroupedOpenApi)를 제공합니다.
- * - SecurityConfig 정책에 따라 /swagger-ui/**, /swagger-ui.html, /v3/api-docs/** 경로는
- *   ROLE_ADMIN 권한 인증 완료 후에만 접근 가능합니다.
+ * [기능 정의] OpenAPI 3 / Swagger UI 문서화 및 도메인별 API 그룹화를 제공하는 중앙 설정 클래스입니다.
+ *
+ * [주요 역할]
+ * - QMS/IMS API 메타데이터와 `QMS_SESSION_V2` 세션 쿠키 기반 인증 스키마(`sessionCookieAuth`)를 정의합니다.
+ * - JPA/Hibernate 프록시 내부 메타 필드(`hibernateLazyInitializer`, `handler`, `fieldHandler`)를 스키마에서 제거합니다.
+ * - 전체 API 및 5개 업무 도메인(`01-인증·관리자` ~ `05-전자결재·동적화면·공통`)별 `GroupedOpenApi` 빈을 등록합니다.
+ *
+ * [트랜잭션/보안/성능 정책]
+ * - `SecurityConfig` 정책에 따라 `/swagger-ui/**`, `/swagger-ui.html`, `/v3/api-docs/**` 경로는 `ROLE_ADMIN` 권한 인증 후에만 접근 가능합니다.
+ * - 스키마 커스터마이저로 불필요한 Hibernate 메타 필드를 제거해 OpenAPI JSON 페이로드 크기를 경량화합니다.
+ *
+ * [연관 컴포넌트]
+ * - `SecurityConfig`, `WebConfig` (`/v3/api-docs/**` 캐시 헤더)
  */
 @Configuration
 public class OpenApiConfig {
 
     private static final String SESSION_COOKIE_SCHEME = "sessionCookieAuth";
 
+    /**
+     * QMS/IMS OpenAPI 3 기본 명세 및 세션 쿠키(`QMS_SESSION_V2`) 보안 스키마를 구성합니다.
+     *
+     * @return API 정보와 보안 요구사항이 포함된 `OpenAPI` 빈
+     */
     @Bean
     public OpenAPI qmsOpenAPI() {
         return new OpenAPI()
@@ -54,8 +68,10 @@ public class OpenApiConfig {
     }
 
     /**
-     * JPA/Hibernate 프록시 내부 메타 필드가 OpenAPI 스키마에 불필요하게 노출되지 않도록 안전 정리한다.
-     * 기존 API 경로·파라미터·DTO $ref 구조는 100% 보존한다.
+     * JPA/Hibernate 프록시 내부 메타 필드가 OpenAPI 스키마에 불필요하게 노출되지 않도록 안전 정리합니다.
+     * 기존 API 경로·파라미터·DTO $ref 구조는 100% 보존합니다.
+     *
+     * @return OpenAPI 스키마 컴포넌트를 정제하는 `OpenApiCustomizer`
      */
     @Bean
     public OpenApiCustomizer lightweightSchemaCustomizer() {
@@ -67,6 +83,11 @@ public class OpenApiConfig {
         };
     }
 
+    /**
+     * 단일 OpenAPI 스키마에서 Hibernate 프록시 내부 속성을 제거합니다.
+     *
+     * @param schema 정제 대상 OpenAPI `Schema` 객체
+     */
     private void stripHibernateProxyProperties(Schema<?> schema) {
         if (schema == null) {
             return;
@@ -79,6 +100,11 @@ public class OpenApiConfig {
         }
     }
 
+    /**
+     * 전체 API(`/api/**`, `/uploads/**`, `/`)를 포함하는 OpenAPI 그룹을 생성합니다.
+     *
+     * @return `00-전체-API` `GroupedOpenApi` 빈
+     */
     @Bean
     public GroupedOpenApi allApiGroup() {
         return GroupedOpenApi.builder()
@@ -87,6 +113,11 @@ public class OpenApiConfig {
                 .build();
     }
 
+    /**
+     * 인증, 사용자/역할 관리, 로그, 시스템 설정 및 디버그 경로를 묶은 OpenAPI 그룹을 생성합니다.
+     *
+     * @return `01-인증·관리자` `GroupedOpenApi` 빈
+     */
     @Bean
     public GroupedOpenApi authAndAdminGroup() {
         return GroupedOpenApi.builder()
@@ -108,6 +139,11 @@ public class OpenApiConfig {
                 .build();
     }
 
+    /**
+     * 품목, 브랜드, 제조사, 포장사양, BOM 및 컴플라이언스 경로를 묶은 OpenAPI 그룹을 생성합니다.
+     *
+     * @return `02-품목·포장사양` `GroupedOpenApi` 빈
+     */
     @Bean
     public GroupedOpenApi productAndPackagingGroup() {
         return GroupedOpenApi.builder()
@@ -130,6 +166,11 @@ public class OpenApiConfig {
                 .build();
     }
 
+    /**
+     * 입고품질, COA 요청, 생산감리, 업체 서류 제출 및 업로드 경로를 묶은 OpenAPI 그룹을 생성합니다.
+     *
+     * @return `03-입고품질·생산감리` `GroupedOpenApi` 빈
+     */
     @Bean
     public GroupedOpenApi inboundQualityAndAuditGroup() {
         return GroupedOpenApi.builder()
@@ -153,6 +194,11 @@ public class OpenApiConfig {
                 .build();
     }
 
+    /**
+     * 클레임, NCR, CAPA, 문서관리, 내부감사 및 리스크/변경관리 경로를 묶은 OpenAPI 그룹을 생성합니다.
+     *
+     * @return `04-클레임·NCR·CAPA·감사` `GroupedOpenApi` 빈
+     */
     @Bean
     public GroupedOpenApi claimCapaAndEqmsGroup() {
         return GroupedOpenApi.builder()
@@ -179,6 +225,11 @@ public class OpenApiConfig {
                 .build();
     }
 
+    /**
+     * 전자결재, 부서, 공지/알림, 메일, 대시보드 및 동적 화면 경로를 묶은 OpenAPI 그룹을 생성합니다.
+     *
+     * @return `05-전자결재·동적화면·공통` `GroupedOpenApi` 빈
+     */
     @Bean
     public GroupedOpenApi approvalDynamicAndCommonGroup() {
         return GroupedOpenApi.builder()

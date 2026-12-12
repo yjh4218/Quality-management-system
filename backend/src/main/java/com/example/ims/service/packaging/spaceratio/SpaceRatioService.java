@@ -18,6 +18,24 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * 6개국(한국, 중국, 대만, 일본, EU, 미국) 포장공간비율 통합 검증 및 시뮬레이션 오케스트레이션 서비스.
+ *
+ * <p>[기능 정의]
+ * 등록된 제품 기준 6개국 포장공간비율 일괄 검증, 독립 계산기 시뮬레이션 및 검증 이력 조회를 제공한다.</p>
+ *
+ * <p>[주요 역할]
+ * - DB 법규 기준({@link SpaceRatioRuleService#getRuleMap()})을 로드하여 6개국 전략({@link PackagingSpaceRatioStrategy}) 순차 실행
+ * - 제품 기반 검증({@code checkProductSpaceRatio}) 및 독립 계산기({@code calculateSpaceRatio}) 실행 결과 JSON 이력({@link SpaceRatioCheckLog}) 저장
+ * - 검증 이력 최신순 페이징 조회</p>
+ *
+ * <p>[트랜잭션/보안/성능 정책]
+ * - 검증 및 로그 저장 메서드에 {@code @Transactional}, 이력 조회에 {@code @Transactional(readOnly = true)} 적용
+ * - 로그 JSON 직렬화/저장 실패 시 예외를 격리하여 계산 결과 반환에 영향을 주지 않음</p>
+ *
+ * <p>[연관 컴포넌트]
+ * - {@link ProductRepository}, {@link PackagingComponentRepository}, {@link SpaceRatioCheckLogRepository}, {@link SpaceRatioRuleService}, {@link PackagingSpaceRatioStrategy}</p>
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -30,7 +48,12 @@ public class SpaceRatioService {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     /**
-     * 특정 상품 기준 6개국 포장공간비율 자동 검증 실행
+     * 특정 제품 ID를 기준으로 DB에 등록된 포장 구성품 및 최신 법규 기준을 적용해 6개국 포장공간비율을 검증하고 이력을 저장한다.
+     *
+     * @param productId 검증 대상 제품 ID
+     * @param username  검증 실행자 계정명
+     * @return 6개국(KR, CN, TW, JP, EU, US)별 {@link SpaceRatioResult} 목록
+     * @throws IllegalArgumentException 제품을 찾을 수 없는 경우
      */
     @Transactional
     public List<SpaceRatioResult> checkProductSpaceRatio(Long productId, String username) {
@@ -79,7 +102,11 @@ public class SpaceRatioService {
     }
 
     /**
-     * 독립 계산기 전용 6개국 공간비율 산출
+     * 제품 등록 없이 입력 파라미터만으로 가상 제품·레이어를 구성하여 6개국 포장공간비율을 시뮬레이션하고 이력을 저장한다.
+     *
+     * @param request  독립 계산기 입력 DTO (null인 경우 기본 객체 생성)
+     * @param username 실행자 계정명
+     * @return 6개국별 {@link SpaceRatioResult} 목록
      */
     @Transactional
     public List<SpaceRatioResult> calculateSpaceRatio(SpaceRatioRequest request, String username) {
@@ -171,7 +198,10 @@ public class SpaceRatioService {
     }
 
     /**
-     * 포장공간비율 검증 이력 최신순 조회 (페이징 보장)
+     * 포장공간비율 검증 및 계산기 실행 이력을 최신순으로 페이징 조회한다.
+     *
+     * @param pageable 페이징 및 정렬 정보
+     * @return 페이징된 {@link SpaceRatioCheckLog} 목록
      */
     @Transactional(readOnly = true)
     public Page<SpaceRatioCheckLog> getCheckLogs(Pageable pageable) {

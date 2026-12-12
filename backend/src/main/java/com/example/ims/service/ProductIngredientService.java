@@ -15,6 +15,30 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * 화장품 원료/전성분 글로벌 규제 조회, 분석 및 엑셀 입출력 서비스
+ *
+ * <p><b>[기능 정의]</b><br>
+ * 국가별(KR, EU, CN, US, JP) 화장품 원료 규제 데이터 및 변경 이력 조회, 엑셀 전성분표 기반 규제 위반 분석, 규제 정보 수동 수정 및 크롤러 동기화 트리거를 제공합니다.
+ *
+ * <p><b>[주요 역할]</b>
+ * <ul>
+ *   <li>규제 원료 목록 및 규제 변경 이력 페이징/검색 조회</li>
+ *   <li>글로벌 원료 규제 현황 엑셀 내보내기({@link #exportRegulatoryIngredientsToExcel})</li>
+ *   <li>업로드된 엑셀 파일의 전성분(INCI/한글명) 및 배합비율(%) 기반 국가별 금지/한도초과 분석({@link #analyzeIngredientsFromExcel})</li>
+ *   <li>원료 규제 정보 수동 업데이트 및 필드 단위 변경 이력 자동 기록({@link #updateRegulatoryIngredient})</li>
+ * </ul>
+ *
+ * <p><b>[트랜잭션/보안/성능 정책]</b>
+ * <ul>
+ *   <li>조회 메서드는 {@code @Transactional(readOnly = true)}, 수정 메서드는 {@code @Transactional}을 적용합니다.</li>
+ *   <li>엑셀 성분 분석 시 {@code findByNames} 1회 배치 조회를 통해 N+1 쿼리를 방지합니다.</li>
+ *   <li>수동 동기화는 {@link CompletableFuture#runAsync}로 비동기 실행하며 중복 실행을 차단합니다.</li>
+ * </ul>
+ *
+ * <p><b>[연관 컴포넌트]</b><br>
+ * {@link RegulatoryIngredientRepository}, {@link com.example.ims.repository.IngredientRegulationHistoryRepository}, {@link RegulatoryCrawlerService}
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -24,11 +48,23 @@ public class ProductIngredientService {
     private final com.example.ims.repository.IngredientRegulationHistoryRepository historyRepository;
     private final RegulatoryCrawlerService crawlerService;
 
+    /**
+     * 등록된 모든 규제 원료 목록을 조회합니다.
+     *
+     * @return 전체 규제 원료 엔티티 목록
+     */
     @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public List<com.example.ims.entity.RegulatoryIngredient> getAllRegulatoryIngredients() {
         return regulatoryRepository.findAll();
     }
 
+    /**
+     * 검색어(한글명 또는 INCI명) 조건으로 규제 원료 목록을 페이징 조회합니다.
+     *
+     * @param search   검색 키워드 (선택)
+     * @param pageable 페이징 및 정렬 정보
+     * @return 페이징된 규제 원료 목록
+     */
     @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public org.springframework.data.domain.Page<com.example.ims.entity.RegulatoryIngredient> getRegulatoryIngredientsPaged(
             String search, org.springframework.data.domain.Pageable pageable) {
@@ -39,6 +75,13 @@ public class ProductIngredientService {
         return regulatoryRepository.findByKoreanNameContainingOrInciNameContainingIgnoreCase(query, query, pageable);
     }
 
+    /**
+     * 검색어(한글명 또는 INCI명) 조건으로 원료 규제 변경 이력을 페이징 조회합니다.
+     *
+     * @param search   검색 키워드 (선택)
+     * @param pageable 페이징 및 정렬 정보
+     * @return 페이징된 규제 변경 이력 목록
+     */
     @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public org.springframework.data.domain.Page<com.example.ims.entity.IngredientRegulationHistory> getRegulationHistoryPaged(
             String search, org.springframework.data.domain.Pageable pageable) {
@@ -49,6 +92,12 @@ public class ProductIngredientService {
         return historyRepository.findByKoreanNameContainingOrInciNameContainingIgnoreCase(query, query, pageable);
     }
 
+    /**
+     * 지정된 국가 목록에 대한 규제 데이터 수동 동기화를 비동기로 실행합니다.
+     *
+     * @param countries 동기화 대상 국가 코드 목록
+     * @throws IllegalStateException 이미 동기화가 진행 중인 경우
+     */
     public void triggerManualSync(List<String> countries) {
         if (crawlerService.isSyncing()) {
             throw new IllegalStateException("데이터 동기화가 이미 진행 중입니다. 잠시 후 다시 시도해 주세요.");
@@ -62,10 +111,21 @@ public class ProductIngredientService {
         });
     }
 
+    /**
+     * 현재 규제 데이터 동기화 작업이 진행 중인지 여부를 반환합니다.
+     *
+     * @return 동기화 진행 여부
+     */
     public boolean isSyncing() {
         return crawlerService.isSyncing();
     }
 
+    /**
+     * 전체 글로벌 규제 원료 데이터를 엑셀(.xlsx) 바이트 배열로 생성하여 반환합니다.
+     *
+     * @return 생성된 엑셀 파일 바이트 배열
+     * @throws Exception 워크북 생성 또는 출력 중 오류 발생 시
+     */
     public byte[] exportRegulatoryIngredientsToExcel() throws Exception {
         try (Workbook workbook = new XSSFWorkbook(); java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
             Sheet sheet = workbook.createSheet("Global Regulations");
@@ -145,6 +205,13 @@ public class ProductIngredientService {
         private List<String> countryViolations;
     }
 
+    /**
+     * 업로드된 엑셀 파일의 성분명과 배합비율(%)을 파싱하여 5개국(KR, EU, CN, US, JP) 규제 적합성을 일괄 분석합니다.
+     *
+     * @param file 성분명 및 배합비율이 포함된 엑셀 파일
+     * @return 성분별 규제 분석 결과 목록
+     * @throws Exception 엑셀 파싱 중 오류 발생 시
+     */
     public List<IngredientAnalysisResult> analyzeIngredientsFromExcel(MultipartFile file) throws Exception {
         List<IngredientAnalysisResult> results = new ArrayList<>();
         List<java.util.Map.Entry<String, Double>> parsedRows = new ArrayList<>();
@@ -300,6 +367,14 @@ public class ProductIngredientService {
                 .build();
     }
 
+    /**
+     * 특정 규제 원료의 기본 정보, 국가별 상태/한도 및 세부 한도 목록을 수정하고 변경 이력을 기록합니다.
+     *
+     * @param id      수정할 규제 원료 ID
+     * @param updated 수정 요청 DTO
+     * @return 저장된 규제 원료 엔티티
+     * @throws RuntimeException 해당 ID의 원료를 찾을 수 없는 경우
+     */
     @org.springframework.transaction.annotation.Transactional
     public com.example.ims.entity.RegulatoryIngredient updateRegulatoryIngredient(Long id, com.example.ims.dto.RegulatoryIngredientUpdateDto updated) {
         log.info(">>>> [DEBUG] Updating ingredient id: {}, payload: {}", id, updated);

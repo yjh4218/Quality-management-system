@@ -1,8 +1,17 @@
 package com.example.ims.config;
 
 /**
- * Standard Role Constants for Role-Based Access Control (RBAC).
- * Centralized to prevent typos and ensure consistency across the system.
+ * [기능 정의] 역할 기반 접근 제어(RBAC)에서 사용하는 표준 역할(Role) 상수 및 검증 유틸리티 클래스입니다.
+ *
+ * [주요 역할]
+ * - `ROLE_` 접두사가 포함된 Spring Security 권한 상수와 접두사 없는 역할명(`*_NAME`) 상수를 중앙 관리합니다.
+ * - 시스템 전체에서 허용되는 역할 목록(`ALL_ROLES`)과 유효성 검증 메서드(`isValidRole`)를 제공합니다.
+ *
+ * [트랜잭션/보안/성능 정책]
+ * - 오타로 인한 권한 오판 및 보안 우회를 방지하기 위해 상수화를 강제하며, private 생성자로 인스턴스화를 차단합니다.
+ *
+ * [연관 컴포넌트]
+ * - `SecurityConfig`, `DatabaseSeeder`, 사용자/역할 관리 서비스 및 컨트롤러 전반
  */
 public final class RoleConstants {
 
@@ -30,7 +39,10 @@ public final class RoleConstants {
     public static final String[] ALL_ROLES = {ADMIN, RESPONSIBLE_SALES, QUALITY, QUALITY_TEAM, SALES, MANUFACTURER, USER, DEVICE};
 
     /**
-     * Helper to check if a role is valid.
+     * 전달된 역할 문자열이 시스템에 정의된 표준 역할(`ALL_ROLES`)에 포함되는지 검증합니다.
+     *
+     * @param role 검증할 역할 문자열 (예: `"ROLE_ADMIN"`)
+     * @return 유효한 역할이면 `true`, null이거나 미정의 역할이면 `false`
      */
     public static boolean isValidRole(String role) {
         if (role == null) return false;

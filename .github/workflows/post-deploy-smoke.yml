@@ -1,0 +1,68 @@
+name: Post-Deploy Production Smoke QA
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: 'Target URL for Read-Only Smoke QA'
+        required: false
+        default: 'https://qms-test.kro.kr'
+  workflow_run:
+    workflows: ['Sync to Hugging Face']
+    types: [completed]
+
+jobs:
+  prod-smoke:
+    name: Read-Only Production Smoke (Playwright)
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check QA Secrets
+        id: check_secrets
+        env:
+          QA_USER: ${{ secrets.QA_PROD_USERNAME }}
+          QA_PASS: ${{ secrets.QA_PROD_PASSWORD }}
+        run: |
+          if [ -n "$QA_USER" ] && [ -n "$QA_PASS" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "QA_PROD_USERNAME / QA_PROD_PASSWORD secrets not configured; skipping prod smoke."
+          fi
+
+      - name: Set up Node.js 20
+        if: steps.check_secrets.outputs.configured == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Frontend Dependencies & Playwright Chromium
+        if: steps.check_secrets.outputs.configured == 'true'
+        run: |
+          cd frontend
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Run Read-Only Production Smoke QA
+        if: steps.check_secrets.outputs.configured == 'true'
+        env:
+          QA_BASE_URL: ${{ github.event.inputs.base_url || 'https://qms-test.kro.kr' }}
+          QA_USERNAME: ${{ secrets.QA_PROD_USERNAME }}
+          QA_PASSWORD: ${{ secrets.QA_PROD_PASSWORD }}
+        run: |
+          cd frontend
+          npm run qa:prod
+
+      - name: Upload Playwright Failure Artifacts
+        if: failure() && steps.check_secrets.outputs.configured == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: prod-smoke-playwright-report
+          path: |
+            frontend/playwright-report/
+            frontend/test-results/
+          retention-days: 14

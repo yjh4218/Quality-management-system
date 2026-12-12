@@ -14,10 +14,14 @@ import java.security.SecureRandom;
 import java.util.Base64;
 
 /**
- * [SECURITY UPGRADE] AES-GCM 인증 암호화 (IV 사용)
- * 1. AES/ECB -> AES/GCM/NoPadding (무결성 검증 포함)
- * 2. 매 암호화마다 SecureRandom으로 12바이트 IV 생성
- * 3. 키 길이 검증 및 초기화 차단 (16자 미만 금지)
+ * [기능 정의] 민감 데이터 보호를 위한 AES-GCM 인증 암호화/복호화 유틸리티 컴포넌트.
+ * [주요 역할]
+ * - 매 암호화마다 {@link SecureRandom}으로 12바이트 IV를 생성하여 `AES/GCM/NoPadding`(128비트 인증 태그) 방식으로 암호화합니다.
+ * - 복호화 시 `[IV(12B) + 암호문]` 포맷을 우선 처리하며, 기존 AES-ECB 레거시 암호문에 대한 폴백 복호화를 지원합니다.
+ * [트랜잭션/보안/성능 정책]
+ * - `@PostConstruct`에서 비밀키(`app.encryption.secret-key`)가 16자 미만이면 `IllegalStateException`을 발생시켜 기동을 차단합니다.
+ * - 키는 앞 16바이트(AES-128)로 절단하여 사용합니다.
+ * [연관 컴포넌트] Spring `@Value("${app.encryption.secret-key}")`
  */
 @Component
 @Slf4j
@@ -30,6 +34,11 @@ public class EncryptionUtil {
     @Value("${app.encryption.secret-key:}")
     private String secretKeyString;
 
+    /**
+     * 빈 초기화 시 암호화 비밀키의 존재 여부 및 최소 길이(16자)를 검증합니다.
+     *
+     * @throws IllegalStateException 비밀키가 없거나 16자 미만인 경우
+     */
     @PostConstruct
     public void validateKey() {
         if (secretKeyString == null || secretKeyString.length() < 16) {
@@ -38,6 +47,13 @@ public class EncryptionUtil {
         }
     }
 
+    /**
+     * 평문 문자열을 AES-GCM 방식으로 암호화하여 Base64 문자열(`[IV + CipherText]`)로 반환합니다.
+     *
+     * @param plainText 암호화할 평문 문자열
+     * @return Base64 인코딩된 암호문 (null 또는 빈 문자열인 경우 입력값 그대로 반환)
+     * @throws RuntimeException 암호화 처리 중 오류 발생 시
+     */
     public String encrypt(String plainText) {
         if (plainText == null || plainText.isEmpty()) return plainText;
         try {
@@ -63,6 +79,12 @@ public class EncryptionUtil {
         }
     }
 
+    /**
+     * Base64 인코딩된 AES-GCM 암호문을 복호화하며, 실패 시 레거시 AES-ECB 복호화를 시도합니다.
+     *
+     * @param combinedText 복호화할 암호문 문자열
+     * @return 복호화된 평문 문자열 (null 또는 빈 문자열인 경우 입력값 그대로 반환)
+     */
     public String decrypt(String combinedText) {
         if (combinedText == null || combinedText.isEmpty()) return combinedText;
         try {
@@ -93,7 +115,10 @@ public class EncryptionUtil {
     }
 
     /**
-     * [마이그레이션] 이전 ECB 암호화 데이터를 위한 폴백 메서드
+     * 이전 AES-ECB 방식의 레거시 암호화 데이터를 복호화하기 위한 폴백 메서드입니다.
+     *
+     * @param encryptedText 레거시 암호문
+     * @return 복호화된 평문 (복호화 완전 실패 시 원본 문자열 반환)
      */
     private String decryptLegacy(String encryptedText) {
         try {
@@ -107,6 +132,11 @@ public class EncryptionUtil {
         }
     }
 
+    /**
+     * 설정된 비밀키 문자열로부터 16바이트 AES {@link SecretKeySpec}을 생성합니다.
+     *
+     * @return 128비트 AES 비밀키 스펙
+     */
     private SecretKeySpec getSecretKey() {
         byte[] keyBytes = secretKeyString.getBytes(StandardCharsets.UTF_8);
         byte[] finalKey = new byte[16];

@@ -24,6 +24,15 @@ import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+/**
+ * <p>동적 사이드바 메뉴(DynamicMenu) 및 역할별 메뉴 권한 관리 서비스.</p>
+ * <ul>
+ *   <li>[기능 정의] 사용자 역할(Role) 기반 계층형 메뉴 트리 조회, 관리자용 전체 메뉴 트리 조회, 메뉴 생성/수정/비활성화, 일괄 순서/상위메뉴 변경 및 화면-메뉴 매핑 기능을 제공합니다.</li>
+ *   <li>[주요 역할] {@code dynamicMenusTree} 캐시 관리, 신규 메뉴 생성 시 전체 Role 기본 권한 부여, 시스템 표준 메뉴(SYSTEM) 삭제 방지 및 하위 메뉴 연쇄 비활성화를 수행합니다.</li>
+ *   <li>[트랜잭션/보안/성능 정책] 조회는 {@code @Transactional(readOnly = true)}, 변경은 {@code @Transactional} 및 {@code @CacheEvict}를 적용하며, {@code getAllMenusTree()}는 {@code @Cacheable("dynamicMenusTree")}로 캐싱합니다.</li>
+ *   <li>[연관 컴포넌트] {@link DynamicMenuRepository}, {@link DynamicMenuPermissionRepository}, {@link RoleRepository}, {@link DynamicScreenRepository}</li>
+ * </ul>
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -34,6 +43,12 @@ public class DynamicMenuService {
     private final RoleRepository roleRepository;
     private final DynamicScreenRepository screenRepository;
 
+    /**
+     * 현재 로그인 사용자의 역할(Role) 및 권한(canView)에 따라 접근 가능한 계층형 메뉴 트리를 조회합니다.
+     *
+     * @param user 현재 사용자 엔티티
+     * @return 접근 가능한 최상위 메뉴 트리 목록
+     */
     @Transactional(readOnly = true)
     public List<DynamicMenuResponse> getMyMenus(User user) {
         if (user == null || user.getRole() == null) {
@@ -70,6 +85,11 @@ public class DynamicMenuService {
         return buildTree(accessibleMenus, permMap, isAdmin);
     }
 
+    /**
+     * 모든 활성 메뉴의 전체 계층 트리를 조회합니다. (캐시 적용: {@code dynamicMenusTree})
+     *
+     * @return 전체 활성 메뉴 트리 목록
+     */
     @Cacheable(value = "dynamicMenusTree")
     @Transactional(readOnly = true)
     public List<DynamicMenuResponse> getAllMenusTree() {
@@ -77,6 +97,13 @@ public class DynamicMenuService {
         return buildTree(allMenus, Collections.emptyMap(), true);
     }
 
+    /**
+     * 신규 동적 메뉴(또는 구분선 DIVIDER)를 생성하고 모든 Role에 기본 권한을 자동 부여합니다.
+     *
+     * @param req 메뉴 생성 요청 DTO
+     * @return 생성된 메뉴 응답 DTO
+     * @throws IllegalArgumentException 메뉴명이 누락된 경우
+     */
     @CacheEvict(value = "dynamicMenusTree", allEntries = true)
     @Transactional
     public DynamicMenuResponse createMenu(DynamicMenuRequest req) {
@@ -144,6 +171,14 @@ public class DynamicMenuService {
         return toResponse(menu, true);
     }
 
+    /**
+     * 기존 메뉴의 이름, 아이콘, 정렬 순서, 상위 메뉴, 연결 화면 등을 수정합니다.
+     *
+     * @param id  수정할 메뉴 ID
+     * @param req 메뉴 수정 요청 DTO
+     * @return 수정된 메뉴 응답 DTO
+     * @throws IllegalArgumentException 메뉴가 없거나 자기 자신을 상위 메뉴로 지정한 경우
+     */
     @CacheEvict(value = "dynamicMenusTree", allEntries = true)
     @Transactional
     public DynamicMenuResponse updateMenu(Long id, DynamicMenuRequest req) {
@@ -186,6 +221,12 @@ public class DynamicMenuService {
         return toResponse(menu, true);
     }
 
+    /**
+     * 메뉴를 논리 삭제(비활성화)하고 하위 메뉴들도 함께 비활성화합니다. (SYSTEM 메뉴는 삭제 불가)
+     *
+     * @param id 삭제할 메뉴 ID
+     * @throws IllegalArgumentException 메뉴가 없거나 SYSTEM 유형 메뉴인 경우
+     */
     @CacheEvict(value = "dynamicMenusTree", allEntries = true)
     @Transactional
     public void deleteMenu(Long id) {
@@ -210,6 +251,11 @@ public class DynamicMenuService {
         }
     }
 
+    /**
+     * 여러 메뉴의 상위 메뉴(parentId) 및 정렬 순서(menuOrder)를 일괄 재정렬합니다.
+     *
+     * @param items 재정렬할 메뉴 항목 목록
+     */
     @CacheEvict(value = "dynamicMenusTree", allEntries = true)
     @Transactional
     public void batchReorderMenus(List<DynamicMenuBatchReorderDto> items) {
@@ -256,6 +302,11 @@ public class DynamicMenuService {
         }
     }
 
+    /**
+     * 활성화된 모든 동적 화면과 연결된 사이드바 메뉴 매핑 현황을 조회합니다.
+     *
+     * @return 화면-메뉴 매핑 응답 DTO 목록
+     */
     @Transactional(readOnly = true)
     public List<ScreenMenuMappingResponse> getScreenMenuMappings() {
         List<DynamicScreen> screens = screenRepository.findByIsActiveTrueOrderByCreatedAtDesc();
@@ -286,6 +337,14 @@ public class DynamicMenuService {
         return result;
     }
 
+    /**
+     * 동적 화면을 사이드바 메뉴에 연결하거나 기존 연결 메뉴 정보를 갱신합니다.
+     *
+     * @param screenId 연결할 동적 화면 ID
+     * @param req      메뉴 설정 요청 DTO
+     * @return 갱신된 화면-메뉴 매핑 응답 DTO
+     * @throws IllegalArgumentException 대상 화면이 존재하지 않는 경우
+     */
     @CacheEvict(value = "dynamicMenusTree", allEntries = true)
     @Transactional
     public ScreenMenuMappingResponse linkScreenToMenu(Long screenId, DynamicMenuRequest req) {
@@ -372,6 +431,14 @@ public class DynamicMenuService {
                 .build();
     }
 
+    /**
+     * 평면 메뉴 목록과 권한 맵을 기반으로 계층형(부모-자식) 메뉴 트리를 조립합니다.
+     *
+     * @param menus   대상 메뉴 목록
+     * @param permMap 메뉴 ID별 권한 맵
+     * @param isAdmin 관리자 여부
+     * @return 최상위 루트 메뉴 트리 목록
+     */
     private List<DynamicMenuResponse> buildTree(List<DynamicMenu> menus, Map<Long, DynamicMenuPermission> permMap, boolean isAdmin) {
         Map<Long, DynamicMenuResponse> responseMap = new LinkedHashMap<>();
         for (DynamicMenu m : menus) {

@@ -4,8 +4,14 @@ import org.jsoup.Jsoup;
 import org.jsoup.safety.Safelist;
 
 /**
- * [보안 S-2] XSS (Cross-Site Scripting) 방어 전용 새니타이저.
- * Jsoup 라이브러리를 활용하여 저장형 XSS 공격 코드를 사전에 제거합니다.
+ * [기능 정의] 저장형 XSS(Cross-Site Scripting) 공격 코드를 사전에 제거하는 HTML 새니타이저 유틸리티.
+ * [주요 역할]
+ * - 리치 텍스트 입력값에 대해 스크립트, iframe, 이벤트 핸들러 등 위험 요소를 제거하고 허용된 안전 태그만 유지합니다({@link #sanitize(String)}).
+ * - 일반 텍스트 입력값에 대해 모든 HTML 태그를 전면 제거합니다({@link #stripAll(String)}).
+ * [트랜잭션/보안/성능 정책]
+ * - Jsoup {@link Safelist#relaxed()} 기반 화이트리스트 정책에 `span`, `hr` 태그 및 `style`, `class` 속성을 추가 허용합니다.
+ * - 인스턴스화를 방지한 정적 유틸리티 클래스입니다.
+ * [연관 컴포넌트] {@link org.jsoup.Jsoup}, {@link org.jsoup.safety.Safelist}
  */
 public final class XssSanitizer {
 
@@ -18,7 +24,10 @@ public final class XssSanitizer {
     }
 
     /**
-     * 리치 텍스트 필드용 HTML 새니타이즈 (스크립트/iframe/이벤트핸들러 제거, 안전 태그 허용)
+     * 리치 텍스트 필드용 HTML을 새니타이즈하여 스크립트/iframe/이벤트 핸들러를 제거하고 안전한 태그만 허용합니다.
+     *
+     * @param html 정제할 원본 HTML 문자열
+     * @return 새니타이즈된 HTML 문자열 (null 또는 공백 문자열인 경우 입력값 그대로 반환)
      */
     public static String sanitize(String html) {
         if (html == null || html.trim().isEmpty()) {
@@ -28,7 +37,10 @@ public final class XssSanitizer {
     }
 
     /**
-     * 순수 텍스트 필드용 태그 전면 제거 (어떠한 HTML 태그도 허용하지 않음)
+     * 순수 텍스트 필드용으로 모든 HTML 태그를 전면 제거합니다.
+     *
+     * @param text 정제할 원본 텍스트 문자열
+     * @return HTML 태그가 모두 제거된 순수 문자열 (null 또는 공백 문자열인 경우 입력값 그대로 반환)
      */
     public static String stripAll(String text) {
         if (text == null || text.trim().isEmpty()) {

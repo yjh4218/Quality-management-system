@@ -10,6 +10,24 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 한국 환경부 「제품의 포장재질·포장방법에 관한 기준 등에 관한 규칙」 기반 포장공간비율 계산 전략.
+ *
+ * <p>[기능 정의]
+ * 단품(일반 10%, 세정제 15%, 택배 50%) 및 종합제품(25%, 복합재질/PVC 완충재 20%)의 포장공간비율과 포장횟수(2차 이내)를 검증한다.</p>
+ *
+ * <p>[주요 역할]
+ * - 인체/두발 세정용 제품 자동 판별 및 30mL 이하 소형 단품 면제 판정
+ * - 1차/2차 등 다중 레이어 캐스케이드 연쇄 계산(완충재 사용 시 외경 +5mm 가산 규칙 적용)
+ * - 종합제품(세트) 개별 구성품 및 세트 최외곽 아웃박스 비율 이중 판정
+ * - 초과 시 허용 최대 내측부피 역산 권장 사양 제시</p>
+ *
+ * <p>[트랜잭션/보안/성능 정책]
+ * - DB 규칙 맵({@code ruleMap})을 생성자로 주입받는 무상태 전략 객체</p>
+ *
+ * <p>[연관 컴포넌트]
+ * - {@link PackagingSpaceRatioStrategy}, {@link SpaceRatioRuleService}, {@link SpaceRatioService}</p>
+ */
 public class KoreaSpaceRatioStrategy implements PackagingSpaceRatioStrategy {
 
     private final Map<String, PackagingSpaceRule> ruleMap;
@@ -17,10 +35,21 @@ public class KoreaSpaceRatioStrategy implements PackagingSpaceRatioStrategy {
     private final boolean isParcel;
     private final boolean isPerfume;
 
+    /**
+     * 기본 설정(빈 규칙 맵, 단품 일반 기준)으로 전략 인스턴스를 생성한다.
+     */
     public KoreaSpaceRatioStrategy() {
         this(Collections.emptyMap(), false, false, false);
     }
 
+    /**
+     * DB 규칙 맵과 한국 특수 포장 조건을 지정하여 전략 인스턴스를 생성한다.
+     *
+     * @param ruleMap                 규칙 코드별 {@link PackagingSpaceRule} 맵
+     * @param usesCompositePvcCushion 복합재질/PVC 완충재 사용 여부 (세트 기준 20% 적용)
+     * @param isParcel                택배 포장 여부 (50% 기준 적용)
+     * @param isPerfume               향수류 여부 (제외 대상 확인 플래그 표기)
+     */
     public KoreaSpaceRatioStrategy(Map<String, PackagingSpaceRule> ruleMap, boolean usesCompositePvcCushion, boolean isParcel, boolean isPerfume) {
         this.ruleMap = ruleMap != null ? ruleMap : Collections.emptyMap();
         this.usesCompositePvcCushion = usesCompositePvcCushion;
@@ -28,11 +57,25 @@ public class KoreaSpaceRatioStrategy implements PackagingSpaceRatioStrategy {
         this.isPerfume = isPerfume;
     }
 
+    /**
+     * 규칙 맵에서 지정된 키의 최대 허용 비율(%)을 조회하고, 없으면 기본값을 반환한다.
+     *
+     * @param key      규칙 코드
+     * @param fallback 기본 허용 비율(%)
+     * @return 최대 허용 포장공간비율(%)
+     */
     private double ruleRatio(String key, double fallback) {
         PackagingSpaceRule r = ruleMap.get(key);
         return (r != null && r.getMaxRatioPct() != null) ? r.getMaxRatioPct() : fallback;
     }
 
+    /**
+     * 제품 유형(단품/종합제품) 및 레이어 구성에 따라 한국 포장공간비율을 계산하고 합격 여부를 판정한다.
+     *
+     * @param product    제품 엔티티
+     * @param components 포장 구성품 및 레이어 목록
+     * @return 한국(KR) 포장공간비율 판정 결과 {@link RatioResult}
+     */
     @Override
     public RatioResult calculate(Product product, List<PackagingComponent> components) {
         if (components == null || components.isEmpty()) {

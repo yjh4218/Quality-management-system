@@ -12,6 +12,29 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.*;
 import java.util.stream.Collectors;
 
+/**
+ * 화장품/원료 전성분 규제 준수 여부를 국가별로 일괄 스캔하는 서비스입니다.
+ *
+ * <p><b>[기능 정의]</b><br>
+ * 사용자가 입력한 전성분 텍스트를 토큰화하여 규제 DB({@link RegulatoryIngredient})와 대조하고,
+ * 대상 국가(KR, EU, CN, US, JP) 및 제품 유형별 배합 금지/제한 한도를 판정합니다.</p>
+ *
+ * <p><b>[주요 역할]</b></p>
+ * <ul>
+ *   <li>입력 전성분 문자열 파싱(쉼표/줄바꿈/슬래시 구분) 및 소문자 정규화</li>
+ *   <li>배치 쿼리({@code findByNames})를 통한 규제 성분 일괄 조회 및 메모리 맵핑</li>
+ *   <li>세부 한도 테이블({@link IngredientLimitDetail}) 우선 평가 후 국가별 기본 컬럼 규칙 Fallback 적용</li>
+ * </ul>
+ *
+ * <p><b>[트랜잭션/보안/성능 정책]</b></p>
+ * <ul>
+ *   <li>{@code @Transactional(readOnly = true)} 적용</li>
+ *   <li>성분 토큰별 개별 DB 조회 대신 배치 조회 후 HashMap O(1) 매칭으로 N+1 쿼리 방지</li>
+ * </ul>
+ *
+ * <p><b>[연관 컴포넌트]</b><br>
+ * {@link RegulatoryIngredientRepository}</p>
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -19,6 +42,12 @@ public class ComplianceScanService {
 
     private final RegulatoryIngredientRepository regulatoryIngredientRepository;
 
+    /**
+     * 입력된 전성분 목록을 파싱하여 대상 국가별 배합 금지/제한 규제 준수 여부를 스캔합니다.
+     *
+     * @param request 전성분 텍스트, 대상 국가 목록, 제품 유형이 포함된 요청 DTO
+     * @return 전체 적합 여부 및 위반/주의 성분 목록이 담긴 응답 DTO
+     */
     @Transactional(readOnly = true)
     public ComplianceScanDto.Response scanIngredients(ComplianceScanDto.Request request) {
         if (request == null || request.getIngredientsText() == null || request.getIngredientsText().trim().isEmpty()) {
@@ -91,6 +120,15 @@ public class ComplianceScanService {
                 .build();
     }
 
+    /**
+     * 단일 매칭 성분에 대해 지정된 국가 및 제품 유형 기준의 규제 상태(SAFE/WARNING/CRITICAL)를 판정합니다.
+     *
+     * @param originalToken 원본 입력 성분명
+     * @param ingredient    매칭된 규제 성분 엔티티
+     * @param country       대상 국가 코드
+     * @param productType   제품 유형 (null 허용)
+     * @return 주의/금지 항목 결과 DTO (제한 없는 안전 성분이면 {@code null})
+     */
     private ComplianceScanDto.ResultItem evaluateCompliance(String originalToken, RegulatoryIngredient ingredient, String country, String productType) {
         String status = "SAFE"; // SAFE, WARNING, CRITICAL
         String restrictionType = "ALLOWED";

@@ -18,6 +18,15 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+/**
+ * <p>마스터 품목 및 제조사 필수 품질서류 요청/제출 관리 서비스.</p>
+ * <ul>
+ *   <li>[기능 정의] 마스터 품목/제조사별 필수서류 요구조건(DocumentRequirement) 자동 초기화, 단건/일괄 보안 링크 이메일 발송, 일회성 업로드 토큰 검증 및 제출 완료(FULFILLED) 후속 주기 계산을 수행합니다.</li>
+ *   <li>[주요 역할] 비회원 벤더 셀프 업로드를 위한 14일 유효 UUID 토큰 발급, 이메일 발송 로그 및 감사 로그 기록, 차기 갱신 예정일 계산을 담당합니다.</li>
+ *   <li>[트랜잭션/보안/성능 정책] 조회(토큰 검증)는 {@code @Transactional(readOnly = true)}, 상태 변경 메서드는 {@code @Transactional}을 적용하며, 마스터 제품(isMaster=true) 여부 검증 및 1회용 토큰 만료 검증으로 보안 정합성을 보장합니다.</li>
+ *   <li>[연관 컴포넌트] {@link DocumentRequirementRepository}, {@link DocumentRequestLogRepository}, {@link EmailService}, {@link AuditLogService}</li>
+ * </ul>
+ */
 @Service
 public class DocumentRequestService {
 
@@ -30,6 +39,16 @@ public class DocumentRequestService {
     private final EmailService emailService;
     private final AuditLogService auditLogService;
 
+    /**
+     * DocumentRequestService 생성자.
+     *
+     * @param requirementRepository        서류 요구조건 리포지토리
+     * @param requestLogRepository         서류 요청 로그 리포지토리
+     * @param customDocumentTypeRepository 커스텀 서류 유형 리포지토리
+     * @param productRepository            품목 리포지토리
+     * @param emailService                 이메일 발송 서비스
+     * @param auditLogService              감사 로그 서비스
+     */
     public DocumentRequestService(DocumentRequirementRepository requirementRepository,
                                    DocumentRequestLogRepository requestLogRepository,
                                    CustomDocumentTypeRepository customDocumentTypeRepository,
@@ -48,7 +67,9 @@ public class DocumentRequestService {
     private String frontendUrl;
 
     /**
-     * 신규 마스터 제품 등록 시 기본 4종 필수서류 요구조건을 자동으로 생성합니다.
+     * 신규 마스터 제품 등록 시 기본 4종 필수서류 및 활성 커스텀 품목 서류 요구조건을 자동 생성합니다.
+     *
+     * @param product 대상 마스터 품목 엔티티
      */
     @Transactional
     public void initializeMasterProductRequirements(Product product) {
@@ -92,6 +113,8 @@ public class DocumentRequestService {
 
     /**
      * 기존 DB의 모든 마스터 제품(isMaster=true)을 조회하여 4종 기본 서류 및 커스텀 서류 요구사항을 전수 동기화/생성합니다.
+     *
+     * @return 동기화 대상 마스터 제품 수
      */
     @Transactional
     public int syncAllMasterProductRequirements() {
@@ -152,7 +175,9 @@ public class DocumentRequestService {
     }
 
     /**
-     * 신규 커스텀 서류 종류 등록 시, 스키마/Scope에 맞게 기존 품목 또는 제조사에 해당 서류 요구조건을 자동 생성해 줍니다.
+     * 신규 커스텀 서류 종류 등록 시, Scope(PRODUCT/MANUFACTURER)에 맞게 기존 품목 또는 제조사에 서류 요구조건을 자동 생성합니다.
+     *
+     * @param customType 활성화된 커스텀 서류 유형 엔티티
      */
     @Transactional
     public void initializeCustomRequirementsForAllTargets(CustomDocumentType customType) {
@@ -200,7 +225,12 @@ public class DocumentRequestService {
     }
 
     /**
-     * [스케줄러 경량화] 엔티티 재조회 없이 Projection 데이터만으로 이메일 발송 및 토큰 갱신 수행
+     * [스케줄러 경량화] 엔티티 재조회 없이 Projection 데이터만으로 이메일 발송 및 토큰 갱신을 수행합니다.
+     *
+     * @param target       서류 요청 대상 Projection
+     * @param emailAddress 수신자 이메일 주소
+     * @throws IllegalArgumentException 요청 정보나 이메일이 유효하지 않은 경우
+     * @throws IllegalStateException    마스터 제품이 아닌 품목에 요청한 경우
      */
     @Transactional
     public void sendEmailRequest(DocumentRequirementRepository.ScheduledDocumentTargetProjection target, String emailAddress) {
@@ -224,6 +254,10 @@ public class DocumentRequestService {
 
     /**
      * 필수 서류 요구사항에 맞게 벤더에 이메일 요청을 발송하고 로그(토큰)를 기록합니다.
+     *
+     * @param req          서류 요구조건 엔티티
+     * @param emailAddress 수신자 이메일 주소
+     * @throws Exception 이메일 발송 또는 유효성 검증 실패 시
      */
     @Transactional
     public void sendEmailRequest(DocumentRequirement req, String emailAddress) throws Exception {
@@ -254,6 +288,16 @@ public class DocumentRequestService {
         requirementRepository.save(req);
     }
 
+    /**
+     * 단건 서류 요청 로그를 저장하고 비동기 이메일 발송 및 감사 로그 기록을 수행합니다.
+     *
+     * @param requirementId 서류 요구조건 ID
+     * @param docName       서류명
+     * @param targetName    대상 품목/제조사명
+     * @param emailAddress  수신자 이메일
+     * @param token         발급된 일회성 업로드 토큰
+     * @param expiresAt     토큰 만료 일시
+     */
     private void dispatchSingleRequestEmail(Long requirementId, String docName, String targetName,
                                             String emailAddress, String token, LocalDateTime expiresAt) {
         DocumentRequestLog logEntity = DocumentRequestLog.builder()
@@ -302,7 +346,11 @@ public class DocumentRequestService {
     }
 
     /**
-     * 마스터 품목에 연동된 복수의 선택 서류들을 한 번의 이메일 전송으로 일괄 재발송 처리합니다.
+     * 마스터 품목에 연동된 복수의 선택 서류들을 단일 통합 토큰 및 한 번의 이메일 전송으로 일괄 발송 처리합니다.
+     *
+     * @param requirementIds 일괄 요청할 서류 요구조건 ID 목록
+     * @param emailAddress   수신자 이메일 주소
+     * @return 발송 처리된 서류 요구조건 건수
      */
     @Transactional
     public int sendBatchDocumentRequests(List<Long> requirementIds, String emailAddress) {
@@ -368,7 +416,12 @@ public class DocumentRequestService {
     }
 
     /**
-     * 벤더 업로드용 토큰의 유효성을 정합성 있게 검증합니다.
+     * 벤더 업로드용 1회성 토큰의 존재 여부, 기사용 여부 및 만료 시간을 검증합니다.
+     *
+     * @param token 검증할 업로드 토큰
+     * @return 유효한 서류 요청 로그 엔티티
+     * @throws IllegalArgumentException 존재하지 않는 토큰인 경우
+     * @throws IllegalStateException    이미 사용되었거나 만료된 토큰인 경우
      */
     @Transactional(readOnly = true)
     public DocumentRequestLog verifyUploadToken(String token) {
@@ -387,7 +440,11 @@ public class DocumentRequestService {
     }
 
     /**
-     * 제조사 셀프 업로드 제출 완료 후 후처리 및 주기 예산 계산을 수행합니다.
+     * 제조사 셀프 업로드 제출 완료 후 로그 기록, 요구조건 상태(FULFILLED) 전환 및 차기 제출 예정일을 계산합니다.
+     *
+     * @param token           업로드 보안 토큰
+     * @param uploadedFileUrl 업로드된 파일 URL
+     * @throws IllegalStateException 연동된 서류 요구조건을 찾을 수 없거나 토큰이 유효하지 않은 경우
      */
     @Transactional
     public void fulfillDocumentRequest(String token, String uploadedFileUrl) {
@@ -421,6 +478,12 @@ public class DocumentRequestService {
 
     // --- 헬퍼 유틸리티 메서드 ---
 
+    /**
+     * 서류 요구조건 엔티티에서 표시용 서류명을 추출합니다.
+     *
+     * @param req 서류 요구조건 엔티티
+     * @return 한글 서류명
+     */
     public String getDocumentName(DocumentRequirement req) {
         String customName = (req.getCustomDocumentType() != null) ? req.getCustomDocumentType().getName() : null;
         return resolveDocumentName(req.getDocumentEnumType(), req.getCustomDocumentTypeId(), customName);

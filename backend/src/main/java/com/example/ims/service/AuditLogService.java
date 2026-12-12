@@ -21,6 +21,32 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 시스템 전역의 엔티티 변경 이력 및 감사 추적(AuditLog)을 기록·검색·보존하는 서비스입니다.
+ *
+ * <p><b>[기능 정의]</b><br>
+ * ISO 13485 / 21 CFR Part 11 감사 추적 요건에 맞추어 해시 무결성이 포함된 변경 이력을 저장하고,
+ * 도메인 변경 시 실시간 캐시 무효화(SSE) 및 장기 아카이빙을 처리합니다.</p>
+ *
+ * <p><b>[주요 역할]</b></p>
+ * <ul>
+ *   <li>{@link EntityChangeEvent} 트랜잭션 커밋 후({@code AFTER_COMMIT}) 감사 로그 적재 및 SSE 브로드캐스트</li>
+ *   <li>독립 트랜잭션({@code REQUIRES_NEW}) 기반 변경 이력 및 해시값({@code recordHash}) 저장</li>
+ *   <li>대용량 필드 제외 경량 JSON 직렬화({@link #toCompactJson(Object)})</li>
+ *   <li>감사 로그 페이징/조건 검색 및 6개월 경과 로그 아카이브 테이블 복제</li>
+ * </ul>
+ *
+ * <p><b>[트랜잭션/보안/성능 정책]</b></p>
+ * <ul>
+ *   <li>{@code @TransactionalEventListener(phase = AFTER_COMMIT)}로 비동기 큐 유실 방지</li>
+ *   <li>{@code log(...)}는 {@code Propagation.REQUIRES_NEW}를 사용하여 호출자 트랜잭션 롤백과 무관하게 감사 기록 가능</li>
+ *   <li>GMP 규정상 스냅샷 직접 덮어쓰기 복원({@code restoreFromLog}) 및 메인 테이블 물리 삭제 금지</li>
+ *   <li>페이지 뷰 기록({@code logPageView})은 {@code @Async("auditExecutor")}로 분리</li>
+ * </ul>
+ *
+ * <p><b>[연관 컴포넌트]</b><br>
+ * {@link AuditLogRepository}, {@link AccessLogService}, {@link NotificationService}, {@link ObjectMapper}</p>
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -38,6 +64,11 @@ public class AuditLogService {
     // 순환 참조 방지를 위해 서비스 대신 레포지토리 직접 사용 또는 이벤트 핸들링만 수행
     // productService, claimService, wmsService는 더 이상 직접 참조하지 않음
 
+    /**
+     * 트랜잭션 커밋 완료 후 {@link EntityChangeEvent}를 수신하여 감사 로그를 기록하고 SSE 캐시 무효화를 전파합니다.
+     *
+     * @param event 엔티티 변경 이벤트
+     */
     // [D-6 해결] 비동기 분기 유실 방지: 트랜잭션 커밋 완료 후 동기 실행하여 큐 포화 유실 0% 달성
     @org.springframework.transaction.event.TransactionalEventListener(phase = org.springframework.transaction.event.TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void handleEntityChangeEvent(EntityChangeEvent event) {
@@ -68,6 +99,12 @@ public class AuditLogService {
         }
     }
 
+    /**
+     * 엔티티 유형명을 클라이언트 SWR 캐시 무효화용 API 도메인 경로로 매핑합니다.
+     *
+     * @param entityType 엔티티 유형 문자열
+     * @return 매핑된 API 도메인 경로 (null 입력 시 {@code null})
+     */
     private String resolveApiDomain(String entityType) {
         if (entityType == null) return null;
         switch (entityType.toUpperCase()) {
@@ -89,6 +126,22 @@ public class AuditLogService {
         }
     }
 
+    /**
+     * 독립 트랜잭션({@code REQUIRES_NEW})으로 무결성 해시가 포함된 감사 로그를 저장합니다.
+     *
+     * @param entityType       엔티티 유형
+     * @param entityId         엔티티 ID
+     * @param action           수행 액션 (CREATE, UPDATE, DELETE 등)
+     * @param modifier         수정자 표시 문자열
+     * @param modifierId       수정자 사용자 ID
+     * @param modifierUsername 수정자 계정명
+     * @param modifierName     수정자 이름
+     * @param modifierCompany  수정자 소속 회사
+     * @param description      변경 요약 설명
+     * @param oldValue         변경 전 값(JSON/문자열)
+     * @param newValue         변경 후 값(JSON/문자열)
+     * @param changeDetail     세부 변경 내역
+     */
     @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     public void log(String entityType, Long entityId, String action, String modifier, 
             Long modifierId, String modifierUsername, String modifierName, String modifierCompany,
@@ -148,6 +201,22 @@ public class AuditLogService {
         log(action, null, action, effectiveModifier, null, effectiveModifier, effectiveModifier, null, description, null, null, changeDetail);
     }
 
+    /**
+     * 객체 스냅샷을 경량 JSON으로 직렬화하여 감사 로그를 기록합니다.
+     *
+     * @param entityType       엔티티 유형
+     * @param entityId         엔티티 ID
+     * @param action           수행 액션
+     * @param modifier         수정자 표시 문자열
+     * @param modifierId       수정자 사용자 ID
+     * @param modifierUsername 수정자 계정명
+     * @param modifierName     수정자 이름
+     * @param modifierCompany  수정자 소속 회사
+     * @param description      변경 요약 설명
+     * @param oldEntity        변경 전 객체 또는 문자열
+     * @param newEntity        변경 후 객체 또는 문자열
+     * @param changeDetail     세부 변경 내역
+     */
     @Transactional
     public void logEntityChange(String entityType, Long entityId, String action, String modifier,
             Long modifierId, String modifierUsername, String modifierName, String modifierCompany,
@@ -161,6 +230,22 @@ public class AuditLogService {
 
     /**
      * [추가] 하위 호환성을 위한 오버로딩 메서드 (changeDetail 누락 대응)
+     */
+    /**
+     * 객체 스냅샷을 경량 JSON으로 직렬화하여 감사 로그를 기록합니다.
+     *
+     * @param entityType       엔티티 유형
+     * @param entityId         엔티티 ID
+     * @param action           수행 액션
+     * @param modifier         수정자 표시 문자열
+     * @param modifierId       수정자 사용자 ID
+     * @param modifierUsername 수정자 계정명
+     * @param modifierName     수정자 이름
+     * @param modifierCompany  수정자 소속 회사
+     * @param description      변경 요약 설명
+     * @param oldEntity        변경 전 객체 또는 문자열
+     * @param newEntity        변경 후 객체 또는 문자열
+     * @param changeDetail     세부 변경 내역
      */
     @Transactional
     public void logEntityChange(String entityType, Long entityId, String action, String modifier,
@@ -202,11 +287,27 @@ public class AuditLogService {
         }
     }
 
+    /**
+     * 전체 감사 로그를 페이징 조회합니다.
+     *
+     * @param pageable 페이징 및 정렬 정보
+     * @return 페이징된 감사 로그 목록
+     */
     @Transactional(readOnly = true)
     public org.springframework.data.domain.Page<AuditLog> getAllLogs(org.springframework.data.domain.Pageable pageable) {
         return auditLogRepository.findAll(pageable);
     }
 
+    /**
+     * 엔티티 유형, 검색어, 날짜 범위 조건으로 시스템 변경 이력을 검색합니다.
+     *
+     * @param entityType 엔티티 유형 (ALL 또는 빈 값이면 전체)
+     * @param search     검색 키워드
+     * @param startDate  시작일(yyyy-MM-dd)
+     * @param endDate    종료일(yyyy-MM-dd)
+     * @param pageable   페이징 정보
+     * @return 검색 결과 감사 로그 페이지
+     */
     @Transactional(readOnly = true)
     public org.springframework.data.domain.Page<AuditLog> searchLogs(String entityType, String search, String startDate, String endDate, org.springframework.data.domain.Pageable pageable) {
         LocalDateTime start = null;
@@ -238,6 +339,13 @@ public class AuditLogService {
                 "의료기기 GMP 데이터 무결성 규정(ISO 13485 / 21 CFR Part 11)에 따라 스냅샷 직접 덮어쓰기 복원은 지원되지 않으며, 정식 변경관리 및 개정 승인 절차를 통해 수행해야 합니다.");
     }
 
+    /**
+     * 특정 엔티티의 변경 감사 이력을 최신순으로 조회합니다.
+     *
+     * @param entityType 엔티티 유형
+     * @param entityId   엔티티 ID
+     * @return 해당 엔티티의 감사 로그 목록
+     */
     @Transactional(readOnly = true)
     public List<AuditLog> getLogsForEntity(String entityType, Long entityId) {
         return auditLogRepository.findByEntityTypeAndEntityIdOrderByModifiedAtDesc(entityType, entityId);

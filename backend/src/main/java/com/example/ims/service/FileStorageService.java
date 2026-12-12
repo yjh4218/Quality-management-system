@@ -29,9 +29,13 @@ import java.util.UUID;
 import java.util.Set;
 
 /**
- * 파일 저장 및 관리 서비스.
- * [보안] MIME 타입 검증, Path Traversal 방지, 용량 재검증 로직 포함.
- * [영구 보존 & 캐시] 로컬 디스크 캐시 및 Supabase PostgreSQL(stored_files) 자동 동기화/자가 복구(Self-Healing).
+ * <p>파일 업로드 검증, 다중 스토리지 저장(로컬/DB/S3) 및 자가 복구(Self-Healing) 서비스.</p>
+ * <ul>
+ *   <li>[기능 정의] Multipart/바이트/Base64 이미지 저장, 다중 파일 일괄 DB 복원, 리소스 로드 및 삭제, DB 스토리지 용량 임계치 모니터링을 제공합니다.</li>
+ *   <li>[주요 역할] Apache Tika 매직 넘버 및 확장자 화이트리스트 기반 보안 검증, Path Traversal 차단, SVG/XML 격리(PostConstruct), 로컬 캐시 미스 시 PostgreSQL(stored_files) 또는 S3에서 자동 복원을 수행합니다.</li>
+ *   <li>[트랜잭션/보안/성능 정책] 최대 업로드 용량 10MB 제한, 비동기 데몬 스레드풀(4 스레드)을 통한 DB 백업, 부팅 시 3초 지연 후 벌크 Set 기반 O(1) 초기 동기화 및 배치 복원({@code batchRestoreFilesFromDb})을 지원합니다.</li>
+ *   <li>[연관 컴포넌트] {@link StoredFileRepository}, {@link AmazonS3}, Apache {@link Tika}</li>
+ * </ul>
  */
 @Service
 @Slf4j
@@ -49,6 +53,13 @@ public class FileStorageService {
     @Value("${storage.s3.bucket:}")
     private String bucketName;
 
+    /**
+     * FileStorageService 생성자: 업로드 루트 디렉터리를 초기화합니다.
+     *
+     * @param uploadDir            로컬 파일 저장 기본 경로
+     * @param s3Client             Amazon S3 클라이언트 (선택)
+     * @param storedFileRepository DB 영구 백업용 리포지토리 (선택)
+     */
     public FileStorageService(@Value("${file.upload-dir:uploads}") String uploadDir,
             @org.springframework.lang.Nullable AmazonS3 s3Client,
             @org.springframework.lang.Nullable StoredFileRepository storedFileRepository) {
@@ -62,6 +73,9 @@ public class FileStorageService {
         }
     }
 
+    /**
+     * 애플리케이션 기동 직후 업로드 루트 내 기존 SVG/XML 파일을 스캔하여 {@code isolated} 폴더로 격리합니다.
+     */
     @jakarta.annotation.PostConstruct
     public void initAndQuarantineExistingSvgFiles() {
         try {
@@ -203,6 +217,15 @@ public class FileStorageService {
         return storeFile(file, uploadType, prefix, null);
     }
 
+    /**
+     * 업로드 유형(UploadType) 및 접두사 규칙에 따라 안전한 파일명을 생성하고 로컬/DB/S3에 저장합니다.
+     *
+     * @param file       업로드된 MultipartFile
+     * @param uploadType 업로드 업무 구분
+     * @param prefix     파일명 접두사
+     * @param extraInfo  추가 메타 정보 (LOT, 서류유형 등)
+     * @return 저장된 상대 파일명
+     */
     public String storeFile(MultipartFile file, com.example.ims.util.UploadType uploadType, String prefix, String extraInfo) {
         validateFile(file);
 
@@ -299,6 +322,11 @@ public class FileStorageService {
         }, DB_FILE_BACKUP_EXECUTOR);
     }
 
+    /**
+     * 다수의 StoredFile 엔티티를 전용 스레드풀에서 비동기로 DB에 일괄 저장합니다.
+     *
+     * @param storedFiles 저장할 StoredFile 목록
+     */
     public void saveToDatabaseBatchAsync(List<StoredFile> storedFiles) {
         if (storedFileRepository == null || storedFiles == null || storedFiles.isEmpty()) return;
         java.util.concurrent.CompletableFuture.runAsync(() -> {
@@ -311,6 +339,13 @@ public class FileStorageService {
         }, DB_FILE_BACKUP_EXECUTOR);
     }
 
+    /**
+     * 상대 경로 문자열을 정규화하고 상위 디렉터리 이동({@code ..}) 시도를 차단합니다.
+     *
+     * @param path 원본 경로 문자열
+     * @return 정규화된 상대 경로
+     * @throws SecurityException 상위 디렉터리 접근 시퀀스 포함 시
+     */
     public String normalizeRelativePath(String path) {
         if (path == null) return "";
         String clean = path.trim().replace('\\', '/');
@@ -354,6 +389,15 @@ public class FileStorageService {
         }
     }
 
+    /**
+     * 바이트 배열 데이터를 지정된 상대 경로로 로컬/DB/S3에 저장합니다.
+     *
+     * @param bytes        파일 바이트 배열
+     * @param relativePath 저장할 상대 경로
+     * @param contentType  MIME 콘텐츠 타입
+     * @param originalName 원본 파일명
+     * @return 정규화된 저장 경로
+     */
     public String storeFileBytes(byte[] bytes, String relativePath, String contentType, String originalName) {
         if (bytes == null || bytes.length == 0) {
             throw new RuntimeException("업로드할 파일 내용이 비어있습니다.");
@@ -417,6 +461,13 @@ public class FileStorageService {
         return normalizedPath;
     }
 
+    /**
+     * Base64 인코딩된 이미지 문자열을 디코딩하여 PNG 파일로 저장합니다.
+     *
+     * @param base64Data Base64 이미지 데이터 (Data URI 헤더 포함 가능)
+     * @param prefix     파일명 접두사
+     * @return 저장된 PNG 파일명
+     */
     public String storeBase64Image(String base64Data, String prefix) {
         if (base64Data == null || base64Data.trim().isEmpty()) {
             throw new RuntimeException("Base64 image data is empty.");
@@ -494,6 +545,12 @@ public class FileStorageService {
         }
     }
 
+    /**
+     * 로컬 디스크 캐시에서 리소스를 조회하고, 누락 시 DB(stored_files) 또는 S3에서 로컬로 자가 복원(Self-Healing) 후 반환합니다.
+     *
+     * @param relativePath 조회할 파일의 상대 경로
+     * @return 파일 Resource 객체 (없거나 보안 검증 실패 시 null)
+     */
     public Resource loadResourceOrRestore(String relativePath) {
         if (relativePath == null || relativePath.trim().isEmpty()) {
             return null;
@@ -597,6 +654,12 @@ public class FileStorageService {
         return null;
     }
 
+    /**
+     * S3, 로컬 디스크 및 DB에서 지정된 파일을 삭제합니다.
+     *
+     * @param fileName 삭제할 파일명 또는 상대 경로
+     * @return 하나 이상의 저장소에서 삭제 성공 여부
+     */
     public boolean deleteFile(String fileName) {
         if (fileName == null || fileName.isEmpty()) return false;
 
@@ -641,6 +704,11 @@ public class FileStorageService {
     @org.springframework.beans.factory.annotation.Value("${app.storage.critical-threshold-percent:85}")
     private double criticalThresholdPercent = 85.0;
 
+    /**
+     * DB(stored_files)에 백업된 파일 수, 총 용량(MB), 한도 대비 사용률 및 상태(OK/WARNING/CRITICAL)를 조회합니다.
+     *
+     * @return 스토리지 사용량 통계 맵
+     */
     public java.util.Map<String, Object> getStorageStats() {
         java.util.Map<String, Object> stats = new java.util.HashMap<>();
         if (storedFileRepository != null) {

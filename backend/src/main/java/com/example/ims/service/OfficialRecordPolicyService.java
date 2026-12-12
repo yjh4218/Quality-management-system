@@ -22,6 +22,27 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
 
+/**
+ * 공식 원본 보존 정책 및 21 CFR Part 11 전자서명/적합성 관리 서비스.
+ *
+ * <p>[기능 정의]
+ * 21 CFR Part 11 전자서명 생성·조회·철회, Part 11 적합성 자가평가 매트릭스 관리,
+ * 공식 원본 보존 정책(DEC-01) 관리 및 종합 KPI 지표를 제공한다.</p>
+ *
+ * <p>[주요 역할]
+ * - 비밀번호 재인증({@code PasswordEncoder}) 및 SHA-256 무결성 해시·서명 매니페스트 JSON 기반 전자서명 발행 및 철회
+ * - 21 CFR Part 11 (§11.10~§11.200) 자가평가 항목 CRUD 및 기본 8개 항목 시딩
+ * - 공식 원본(HYBRID / ELECTRONIC_ONLY) 보존 연한·폐기 절차 정책 CRUD 및 기본 6개 정책 시딩
+ * - 전자서명 건수, Part 11 준수율, 하이브리드 정책 비율 등 종합 KPI 산출</p>
+ *
+ * <p>[트랜잭션/보안/성능 정책]
+ * - 클래스 레벨 {@code @Transactional(readOnly = true)} 적용, 쓰기 및 시딩 메서드에 {@code @Transactional} 적용
+ * - 전자서명 발행 시 대리 서명 방지를 위해 계정 비밀번호 2차 재인증 필수 검증
+ * - 초기 데이터 시딩({@code ensureDefaultsLoaded})에 {@code synchronized} 적용</p>
+ *
+ * <p>[연관 컴포넌트]
+ * - {@link ElectronicSignatureRepository}, {@link Part11AssessmentItemRepository}, {@link OfficialRecordPolicyRepository}, {@link UserRepository}, {@link PasswordEncoder}, {@link ObjectMapper}</p>
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -39,6 +60,16 @@ public class OfficialRecordPolicyService {
     // 1. 21 CFR Part 11 전자서명 생성 & 재인증 가드
     // =========================================================================
 
+    /**
+     * 서명자 비밀번호 재인증 및 SHA-256 무결성 해시 검증을 거쳐 21 CFR Part 11 전자서명을 생성한다.
+     *
+     * @param req       전자서명 요청 DTO
+     * @param username  서명자 계정명
+     * @param clientIp  클라이언트 IP 주소
+     * @param userAgent 클라이언트 User-Agent
+     * @return 생성된 {@link ElectronicSignatureResponse}
+     * @throws IllegalArgumentException 서명자 계정이 없거나 비밀번호 재인증에 실패한 경우
+     */
     @Transactional
     public ElectronicSignatureResponse createSignature(
             ElectronicSignatureRequest req,
@@ -128,24 +159,52 @@ public class OfficialRecordPolicyService {
         return toSignatureResponse(saved);
     }
 
+    /**
+     * 전체 전자서명 이력을 서명 일시 내림차순으로 조회한다.
+     *
+     * @return 전자서명 응답 DTO 목록
+     */
     public List<ElectronicSignatureResponse> getAllSignatures() {
         return signatureRepository.findAllByOrderBySignedAtDesc().stream()
                 .map(this::toSignatureResponse)
                 .collect(Collectors.toList());
     }
 
+    /**
+     * 특정 문서 유형 및 대상 ID에 귀속된 전자서명 이력을 조회한다.
+     *
+     * @param documentType 문서 유형
+     * @param targetId     대상 레코드 ID
+     * @return 해당 문서의 전자서명 응답 DTO 목록
+     */
     public List<ElectronicSignatureResponse> getSignaturesByTarget(String documentType, Long targetId) {
         return signatureRepository.findByDocumentTypeAndTargetIdOrderBySignedAtDesc(documentType, targetId).stream()
                 .map(this::toSignatureResponse)
                 .collect(Collectors.toList());
     }
 
+    /**
+     * 전자서명 ID로 단건 상세 정보를 조회한다.
+     *
+     * @param id 전자서명 ID
+     * @return 조회된 {@link ElectronicSignatureResponse}
+     * @throws IllegalArgumentException 전자서명 기록을 찾을 수 없는 경우
+     */
     public ElectronicSignatureResponse getSignatureById(Long id) {
         ElectronicSignature sig = signatureRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("전자서명 기록을 찾을 수 없습니다: " + id));
         return toSignatureResponse(sig);
     }
 
+    /**
+     * 기존 전자서명을 철회(Revoke) 상태로 전환하고 철회 사유 및 일시를 기록한다.
+     *
+     * @param id       전자서명 ID
+     * @param reason   철회 사유
+     * @param username 철회 처리자 계정명
+     * @return 철회 처리된 {@link ElectronicSignatureResponse}
+     * @throws IllegalArgumentException 전자서명 기록을 찾을 수 없는 경우
+     */
     @Transactional
     public ElectronicSignatureResponse revokeSignature(Long id, String reason, String username) {
         ElectronicSignature sig = signatureRepository.findById(id)
@@ -164,6 +223,11 @@ public class OfficialRecordPolicyService {
     // 2. 21 CFR Part 11 적합성 자가평가 매트릭스
     // =========================================================================
 
+    /**
+     * 21 CFR Part 11 적합성 자가평가 항목 전체를 표시 순서대로 조회한다. 항목이 없으면 기본 항목을 시딩한다.
+     *
+     * @return Part 11 자가평가 항목 응답 DTO 목록
+     */
     @Transactional
     public List<Part11AssessmentItemResponse> getAllPart11Assessments() {
         if (part11Repository.count() == 0) {
@@ -174,6 +238,13 @@ public class OfficialRecordPolicyService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * 신규 21 CFR Part 11 자가평가 항목을 등록한다.
+     *
+     * @param req      평가 항목 생성 요청 DTO
+     * @param username 등록자 계정명
+     * @return 생성된 {@link Part11AssessmentItemResponse}
+     */
     @Transactional
     public Part11AssessmentItemResponse createPart11Assessment(Part11AssessmentItemRequest req, String username) {
         Part11AssessmentItem item = Part11AssessmentItem.builder()
@@ -193,6 +264,15 @@ public class OfficialRecordPolicyService {
         return toPart11Response(part11Repository.save(item));
     }
 
+    /**
+     * 기존 21 CFR Part 11 자가평가 항목을 수정한다.
+     *
+     * @param id       평가 항목 ID
+     * @param req      평가 항목 수정 요청 DTO
+     * @param username 수정자 계정명
+     * @return 수정된 {@link Part11AssessmentItemResponse}
+     * @throws IllegalArgumentException 평가 항목을 찾을 수 없는 경우
+     */
     @Transactional
     public Part11AssessmentItemResponse updatePart11Assessment(Long id, Part11AssessmentItemRequest req, String username) {
         Part11AssessmentItem item = part11Repository.findById(id)
@@ -215,6 +295,12 @@ public class OfficialRecordPolicyService {
         return toPart11Response(item);
     }
 
+    /**
+     * 21 CFR Part 11 자가평가 항목을 삭제한다.
+     *
+     * @param id 평가 항목 ID
+     * @throws IllegalArgumentException 평가 항목을 찾을 수 없는 경우
+     */
     @Transactional
     public void deletePart11Assessment(Long id) {
         Part11AssessmentItem item = part11Repository.findById(id)
@@ -226,6 +312,11 @@ public class OfficialRecordPolicyService {
     // 3. 공식 원본 및 보존 관리 정책 (DEC-01)
     // =========================================================================
 
+    /**
+     * 전체 공식 원본 및 보존 정책 목록을 정책 코드 오름차순으로 조회한다. 정책이 없으면 기본 정책을 시딩한다.
+     *
+     * @return 공식 원본 정책 응답 DTO 목록
+     */
     @Transactional
     public List<OfficialRecordPolicyResponse> getAllPolicies() {
         if (policyRepository.count() == 0) {
@@ -236,6 +327,13 @@ public class OfficialRecordPolicyService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * 신규 공식 원본 및 보존 정책을 등록한다.
+     *
+     * @param req      정책 생성 요청 DTO
+     * @param username 승인/등록자 계정명
+     * @return 생성된 {@link OfficialRecordPolicyResponse}
+     */
     @Transactional
     public OfficialRecordPolicyResponse createPolicy(OfficialRecordPolicyRequest req, String username) {
         OfficialRecordPolicy policy = OfficialRecordPolicy.builder()
@@ -257,6 +355,15 @@ public class OfficialRecordPolicyService {
         return toPolicyResponse(policyRepository.save(policy));
     }
 
+    /**
+     * 기존 공식 원본 및 보존 정책을 수정한다.
+     *
+     * @param id       정책 ID
+     * @param req      정책 수정 요청 DTO
+     * @param username 승인/수정자 계정명
+     * @return 수정된 {@link OfficialRecordPolicyResponse}
+     * @throws IllegalArgumentException 정책을 찾을 수 없는 경우
+     */
     @Transactional
     public OfficialRecordPolicyResponse updatePolicy(Long id, OfficialRecordPolicyRequest req, String username) {
         OfficialRecordPolicy policy = policyRepository.findById(id)
@@ -283,6 +390,12 @@ public class OfficialRecordPolicyService {
         return toPolicyResponse(policy);
     }
 
+    /**
+     * 공식 원본 및 보존 정책을 삭제한다.
+     *
+     * @param id 정책 ID
+     * @throws IllegalArgumentException 정책을 찾을 수 없는 경우
+     */
     @Transactional
     public void deletePolicy(Long id) {
         OfficialRecordPolicy policy = policyRepository.findById(id)
@@ -294,6 +407,11 @@ public class OfficialRecordPolicyService {
     // 4. 공식 원본 및 전자서명 종합 KPI 지표
     // =========================================================================
 
+    /**
+     * 공식 원본 및 전자서명 종합 KPI(총 서명 수, 품질책임자 서명 수, Part 11 준수율, 활성 정책 수, 하이브리드 비율)를 산출한다.
+     *
+     * @return 종합 KPI 응답 DTO
+     */
     @Transactional
     public OfficialRecordsKpiResponse getKpi() {
         ensureDefaultsLoaded();
@@ -325,6 +443,9 @@ public class OfficialRecordPolicyService {
                 .build();
     }
 
+    /**
+     * 기본 Part 11 자가평가 항목 및 공식 원본 정책이 비어 있을 경우 초기 데이터를 동기화하여 적재한다.
+     */
     @Transactional
     public synchronized void ensureDefaultsLoaded() {
         if (part11Repository.count() == 0) {
@@ -335,6 +456,9 @@ public class OfficialRecordPolicyService {
         }
     }
 
+    /**
+     * 21 CFR Part 11 기본 8개 적합성 자가평가 항목을 초기화한다.
+     */
     @Transactional
     public void initDefaultPart11Items() {
         if (part11Repository.count() > 0) return;
@@ -448,6 +572,9 @@ public class OfficialRecordPolicyService {
         log.info("[E-SIGN] Seeded {} 21 CFR Part 11 default assessment items", items.size());
     }
 
+    /**
+     * DEC-01 공식 원본 및 보존 관리 기본 6개 정책을 초기화한다.
+     */
     @Transactional
     public void initDefaultPolicies() {
         if (policyRepository.count() > 0) return;
@@ -551,6 +678,13 @@ public class OfficialRecordPolicyService {
     // Helper Methods
     // =========================================================================
 
+    /**
+     * 입력 문자열의 SHA-256 다이제스트를 64자리 16진수 문자열로 계산한다.
+     *
+     * @param input 해싱할 원문 문자열
+     * @return 16진수 SHA-256 해시 문자열
+     * @throws RuntimeException SHA-256 알고리즘을 사용할 수 없는 경우
+     */
     private String computeSha256(String input) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");

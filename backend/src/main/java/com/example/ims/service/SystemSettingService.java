@@ -12,6 +12,29 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 시스템 환경 설정(Key-Value) 및 민감 정보 암호화 관리 서비스
+ *
+ * <p><b>[기능 정의]</b><br>
+ * SMTP 호스트/포트/계정/비밀번호 등 시스템 전역 설정({@link SystemSetting})의 조회, 저장, 일괄 갱신 및 삭제를 처리합니다.
+ *
+ * <p><b>[주요 역할]</b>
+ * <ul>
+ *   <li>단건 설정값 조회({@link #getSettingValue}) 및 전체 설정 맵 조회({@link #getAllSettings})</li>
+ *   <li>{@code SMTP_PASSWORD} 저장 시 {@link EncryptionUtil}을 이용한 암호화 및 마스킹({@code "********"}) 입력 시 기존 값 유지</li>
+ *   <li>복호화된 SMTP 비밀번호 조회({@link #getSmtpPassword})</li>
+ *   <li>설정 변경/삭제 시 {@link AuditLogService} 감사 로그 기록</li>
+ * </ul>
+ *
+ * <p><b>[트랜잭션/보안/성능 정책]</b>
+ * <ul>
+ *   <li>변경 메서드({@code saveSetting}, {@code saveSettings}, {@code deleteSetting})는 {@code @Transactional}을 적용합니다.</li>
+ *   <li>{@link #getAllSettings}는 보안상 {@code SMTP_PASSWORD} 평문을 반환하지 않고 설정 여부만 {@code "********"}로 마스킹 반환합니다.</li>
+ * </ul>
+ *
+ * <p><b>[연관 컴포넌트]</b><br>
+ * {@link SystemSettingRepository}, {@link EncryptionUtil}, {@link AuditLogService}
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -28,12 +51,23 @@ public class SystemSettingService {
     public static final String SMTP_PASSWORD = "SMTP_PASSWORD"; // Sensitive
     public static final String SMTP_FROM_ADDRESS = "SMTP_FROM_ADDRESS";
 
+    /**
+     * 지정된 설정 키의 저장값을 조회합니다.
+     *
+     * @param key 시스템 설정 키
+     * @return 설정값 (미존재 시 빈 문자열)
+     */
     public String getSettingValue(String key) {
         return systemSettingRepository.findById(key)
                 .map(SystemSetting::getSettingValue)
                 .orElse("");
     }
 
+    /**
+     * 암호화 저장된 SMTP 비밀번호를 복호화하여 반환합니다.
+     *
+     * @return 복호화된 비밀번호 (미설정 또는 복호화 실패 시 빈 문자열)
+     */
     public String getSmtpPassword() {
         String encrypted = getSettingValue(SMTP_PASSWORD);
         if (encrypted == null || encrypted.isEmpty()) {
@@ -47,6 +81,14 @@ public class SystemSettingService {
         }
     }
 
+    /**
+     * 단일 시스템 설정을 저장 또는 갱신합니다. {@code SMTP_PASSWORD}는 암호화 저장되며 마스킹 값 입력 시 기존 값을 유지합니다.
+     *
+     * @param key         설정 키
+     * @param value       설정값
+     * @param description 설정 설명
+     * @throws RuntimeException 저장 중 오류 발생 시
+     */
     @Transactional
     public void saveSetting(String key, String value, String description) {
         try {
@@ -96,6 +138,11 @@ public class SystemSettingService {
         }
     }
 
+    /**
+     * 다수의 시스템 설정 키-값 쌍을 일괄 저장합니다.
+     *
+     * @param settings 저장할 설정 키-값 맵
+     */
     @Transactional
     public void saveSettings(Map<String, String> settings) {
         settings.forEach((k, v) -> {
@@ -103,6 +150,11 @@ public class SystemSettingService {
         });
     }
 
+    /**
+     * 전체 시스템 설정을 맵 형태로 조회합니다. {@code SMTP_PASSWORD}는 보안상 {@code "********"}로 마스킹됩니다.
+     *
+     * @return 전체 설정 키-값 맵
+     */
     public Map<String, String> getAllSettings() {
         List<SystemSetting> all = systemSettingRepository.findAll();
         Map<String, String> map = new HashMap<>();
@@ -119,6 +171,11 @@ public class SystemSettingService {
         return map;
     }
 
+    /**
+     * 지정된 키의 시스템 설정을 삭제하고 감사 로그를 기록합니다.
+     *
+     * @param key 삭제할 설정 키
+     */
     @Transactional
     public void deleteSetting(String key) {
         if (systemSettingRepository.existsById(key)) {

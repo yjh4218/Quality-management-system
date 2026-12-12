@@ -44,7 +44,25 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.JsonNode;
 
 /**
- * Service to generate Excel and PDF exports for Packaging Specifications.
+ * 제품 포장사양서 Excel 및 PDF 내보내기 생성 서비스.
+ *
+ * <p>[기능 정의]
+ * 제품의 포장사양서(기본정보, 개정이력, BOM 구성품, 착인/포장방법, 채널 스티커/현품표 기준, 체적/적재 레이아웃, 실물 이미지)를
+ * 동적 Excel(XLSX) 및 가로형 PDF 문서로 생성하여 바이트 배열로 반환한다.</p>
+ *
+ * <p>[주요 역할]
+ * - Apache POI 기반 다중 시트/동적 행 높이/이미지 삽입 Excel 내보내기({@code generateExcel})
+ * - iText PDF 기반 가로형(Landscape) 포장사양서 PDF 내보내기({@code generatePdf})
+ * - 전용 I/O 스레드풀 기반 이미지 병렬 프리페칭 및 DB 일괄 복원({@code batchRestoreFilesFromDb})
+ * - 3D 아이소메트릭 적재 레이아웃(인박스/아웃박스/팔레트) 및 바코드 이미지 동적 렌더링</p>
+ *
+ * <p>[트랜잭션/보안/성능 정책]
+ * - 클래스 레벨 {@code @Transactional(readOnly = true)} 적용
+ * - {@code spec_excel}, {@code spec_pdf} 캐시({@code @Cacheable}) 및 실행 내 이미지 캐시({@code executionImageCache}) 활용
+ * - 이미지 리사이징/압축 및 한글 폰트({@code initPdfFonts}) 정적 캐싱으로 대용량 내보내기 지연 최소화</p>
+ *
+ * <p>[연관 컴포넌트]
+ * - {@link PackagingSpecificationRepository}, {@link ProductRepository}, {@link PackagingSpecRevisionRepository}, {@link PackagingSpecComponentRepository}, {@link PackagingMethodImageRepository}, {@link ChannelSpecialNoteRepository}, {@link FileStorageService}</p>
  */
 @Service
 @RequiredArgsConstructor
@@ -67,11 +85,12 @@ public class PackagingSpecExportService {
     }
 
     /**
-     * Generates a comprehensive and professional Excel export for the given product's packaging specs.
-     * Dynamic generation without external template dependency.
-     * @param productId Product ID
-     * @return byte array containing the Excel file bytes
-     * @throws Exception if an error occurs during generation
+     * 지정된 제품의 최신 포장사양서를 종합 Excel(XLSX) 파일 바이트 배열로 생성한다.
+     * 외부 템플릿 없이 동적으로 시트를 구성하며, 이미지 프리페칭 및 캐시({@code spec_excel})를 적용한다.
+     *
+     * @param productId 제품 ID
+     * @return 생성된 Excel(.xlsx) 파일 바이트 배열
+     * @throws Exception 제품 조회 실패 또는 워크북/이미지 생성 중 오류 발생 시
      */
     @org.springframework.cache.annotation.Cacheable(value = "spec_excel", key = "#productId")
     public byte[] generateExcel(Long productId) throws Exception {
@@ -1060,6 +1079,9 @@ public class PackagingSpecExportService {
     private static volatile Font CACHED_LABEL_TITLE_FONT = null;
     private static final java.util.Map<String, byte[]> BARCODE_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /**
+     * PDF 생성에 사용할 한글 지원 기본 폰트 및 스타일별 Font 객체를 1회 초기화하여 정적 캐시에 보관한다.
+     */
     private static synchronized void initPdfFonts() {
         if (CACHED_BASE_FONT != null) return;
         BaseFont baseFont;
@@ -1088,10 +1110,12 @@ public class PackagingSpecExportService {
     }
 
     /**
-     * Generates a landscape PDF export that faithfully mirrors the Excel layout and visuals.
-     * @param productId Product ID
-     * @return byte array containing the PDF file bytes
-     * @throws Exception if an error occurs during generation
+     * 지정된 제품의 최신 포장사양서를 Excel 레이아웃과 시각적 구성을 반영한 가로형 PDF 바이트 배열로 생성한다.
+     * ({@code spec_pdf} 캐시 적용)
+     *
+     * @param productId 제품 ID
+     * @return 생성된 PDF 파일 바이트 배열
+     * @throws Exception 제품 조회 실패 또는 PDF/이미지 렌더링 중 오류 발생 시
      */
     @org.springframework.cache.annotation.Cacheable(value = "spec_pdf", key = "#productId")
     public byte[] generatePdf(Long productId) throws Exception {
@@ -1854,7 +1878,10 @@ public class PackagingSpecExportService {
     }
 
     /**
-     * Helper to read image bytes directly from local disk path, remote URL, or Base64 Data URL.
+     * 로컬 디스크 경로, 저장소 복원, 원격 URL 또는 Base64 Data URL에서 이미지 바이트를 조회하고 Excel 삽입용으로 리사이징/압축한다.
+     *
+     * @param fileUrl 이미지 파일 경로 또는 URL
+     * @return 최적화된 이미지 바이트 배열 (조회 실패 시 {@code null})
      */
     private byte[] getImageBytesFromFileOrUrl(String fileUrl) {
         if (fileUrl == null || fileUrl.isBlank()) return null;

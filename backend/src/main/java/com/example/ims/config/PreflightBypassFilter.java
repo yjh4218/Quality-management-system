@@ -14,6 +14,24 @@ import java.util.Enumeration;
 import java.util.List;
 import java.util.Set;
 
+/**
+ * [기능 정의] 프록시/CDN 환경에서의 CORS Preflight 우회, CSRF Origin/Referer 검증, HTTP 메서드/콘텐츠 타입 복원을 담당하는 최상위 서블릿 필터입니다.
+ *
+ * [주요 역할]
+ * - 허가된 공식 Origin(`ALLOWED_ORIGINS` 및 `cors.allowed-origins` 설정)에 대해서만 `Access-Control-Allow-*` 응답 헤더를 주입합니다.
+ * - `OPTIONS` Preflight 요청은 `_method` 파싱 및 Spring Security 인증 필터 진입 전에 즉시 200 OK로 종결합니다.
+ * - 상태 변경 메서드(POST, PUT, DELETE, PATCH — `_method` 오버라이드 포함)에 대해 Origin 및 Referer 출처를 검증하여 미허가 Cross-Origin 요청을 403 Forbidden으로 차단합니다.
+ * - `POST + _method` 파라미터 오버라이드 및 `text/plain` Content-Type을 `application/json;charset=UTF-8`로 투명하게 래핑하여 프록시 제약을 우회합니다.
+ *
+ * [트랜잭션/보안/성능 정책]
+ * - `Ordered.HIGHEST_PRECEDENCE`로 Spring Security 필터 체인보다 먼저 실행됩니다.
+ * - [유지보수 경고] `ALLOWED_ORIGINS`, `isAllowedOrigin`, `SecurityConfig.isOriginAllowed`, `SecurityConfig.corsConfigurationSource` 간 허용 도메인 정책이 분산되어 있으므로 도메인 추가/변경 시 반드시 함께 점검해야 합니다.
+ * - [유지보수 경고] `isAllowedOrigin`은 `localhost`, `127.0.0.1` 및 `.kro.kr`, `.pages.dev`, `.hf.space` 서픽스를 허용하므로, 호스팅 도메인 변경 시 보안 범위를 재검토해야 합니다.
+ *
+ * [연관 컴포넌트]
+ * - `SecurityConfig` (CORS 및 Origin/Referer 검증 필터)
+ * - `RateLimitFilter`, `PerformanceLoggingFilter` (`HIGHEST_PRECEDENCE + 1`)
+ */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class PreflightBypassFilter implements Filter {
@@ -32,6 +50,11 @@ public class PreflightBypassFilter implements Filter {
 
     private volatile Set<String> mergedAllowedOrigins;
 
+    /**
+     * 기본 허용 Origin 집합(`ALLOWED_ORIGINS`)과 설정 프로퍼티(`cors.allowed-origins`)를 병합하여 캐시된 불변 집합을 반환합니다.
+     *
+     * @return 와일드카드(`*`)가 제외된 허용 Origin 문자열 불변 집합
+     */
     private Set<String> getMergedAllowedOrigins() {
         if (mergedAllowedOrigins == null) {
             synchronized (this) {
@@ -52,6 +75,12 @@ public class PreflightBypassFilter implements Filter {
         return mergedAllowedOrigins;
     }
 
+    /**
+     * 요청의 `Origin`이 병합된 허용 목록 또는 허용 호스트/서픽스(`localhost`, `127.0.0.1`, `.kro.kr`, `.pages.dev`, `.hf.space`)에 속하는지 판별합니다.
+     *
+     * @param origin 검사할 Origin 헤더 값
+     * @return 허용된 출처이면 `true`, null/공백 또는 미허가 출처이면 `false`
+     */
     private boolean isAllowedOrigin(String origin) {
         if (origin == null || origin.trim().isEmpty()) {
             return false;
@@ -71,6 +100,12 @@ public class PreflightBypassFilter implements Filter {
         }
     }
 
+    /**
+     * `Referer` 헤더 URL에서 스킴, 호스트, 비표준 포트를 포함한 Origin 문자열을 추출합니다.
+     *
+     * @param referer HTTP `Referer` 헤더 값
+     * @return 추출된 Origin 문자열 (파싱 불가 또는 빈 값인 경우 `null`)
+     */
     private String extractOriginFromReferer(String referer) {
         if (referer == null || referer.trim().isEmpty()) return null;
         try {
@@ -83,6 +118,15 @@ public class PreflightBypassFilter implements Filter {
         }
     }
 
+    /**
+     * CORS 헤더 주입, `OPTIONS` Preflight 즉시 응답, 상태 변경 요청의 Origin/Referer CSRF 검증, `_method` 및 `text/plain` 요청 래핑을 수행합니다.
+     *
+     * @param req   서블릿 요청
+     * @param res   서블릿 응답
+     * @param chain 다음 필터 체인
+     * @throws IOException      입출력 오류 발생 시
+     * @throws ServletException 서블릿 처리 오류 발생 시
+     */
     @Override
     public void doFilter(ServletRequest req, ServletResponse res, FilterChain chain)
             throws IOException, ServletException {

@@ -20,6 +20,24 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * [기능 정의] Spring Security 웹 보안 필터 체인, CORS, CSRF/Origin 가드, 세션 관리, 인증/인가 정책을 총괄하는 설정 클래스입니다.
+ *
+ * [주요 역할]
+ * - `SecurityFilterChain`: CORS, 쿠키 기반 CSRF(`CookieCsrfTokenRepository`), 상태 변경 API의 Origin/Referer 무결성 가드, URL별 접근 권한, 폼 로그인(`/api/auth/login`), 세션 동시 접속 제어(최대 5개), 로그아웃(`/api/auth/logout`), 401 JSON 엔트리포인트를 구성합니다.
+ * - `corsConfigurationSource`: `cors.allowed-origins` 설정 또는 기본 허용 Origin 패턴 기반 CORS 정책을 제공합니다.
+ * - `sessionRegistry`, `passwordEncoder`: Spring Session JDBC 연동 세션 레지스트리 및 BCrypt 비밀번호 인코더 빈을 등록합니다.
+ *
+ * [트랜잭션/보안/성능 정책]
+ * - `@EnableMethodSecurity`를 활성화하여 컨트롤러/서비스 계층의 `@PreAuthorize` 및 `@perm.can(...)` 동적 권한 검사를 지원합니다.
+ * - 세션 고정 공격 방어를 위해 `migrateSession()`을 적용하고, HTTP Basic 인증은 비활성화합니다.
+ * - [유지보수 경고] `/api/**`와 `/actuator/**`는 CSRF 토큰 검증 예외(`ignoringRequestMatchers`)로 두고, 대신 `CsrfFilter` 앞단의 커스텀 `OncePerRequestFilter`에서 상태 변경 요청의 `Origin`/`Referer`를 검증합니다.
+ * - [유지보수 경고] `isOriginAllowed`는 `origin == null || origin.isBlank()`인 경우 `true`를 반환하며(`PreflightBypassFilter`와 함께 동작), `localhost`/`127.0.0.1`/`.kro.kr`/`.pages.dev`/`.hf.space` 및 `allowedOrigins`의 `*` 패턴을 허용합니다. 허용 도메인 또는 공개 API 예외 경로(`/api/auth/**`, `/api/bug-reports`, `/api/logs/access`, `/api/vendor-upload`, `/api/document-requests/vendor-`) 수정 시 `PreflightBypassFilter`와 반드시 동기화해야 합니다.
+ *
+ * [연관 컴포넌트]
+ * - `PreflightBypassFilter`, `CustomAuthenticationSuccessHandler`, `CustomAuthenticationFailureHandler`, `CustomLogoutSuccessHandler`
+ * - `SessionConfig`, `FindByIndexNameSessionRepository`
+ */
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
@@ -34,6 +52,13 @@ public class SecurityConfig {
     @Value("${cors.allowed-origins:}")
     private String allowedOrigins;
 
+    /**
+     * 애플리케이션의 전체 HTTP 보안 필터 체인(CORS, CSRF/Origin 가드, 인가 규칙, 폼 로그인, 세션, 로그아웃, 예외 처리)을 구성합니다.
+     *
+     * @param http `HttpSecurity` 빌더 객체
+     * @return 구성된 `SecurityFilterChain` 빈
+     * @throws Exception 보안 설정 구성 중 예외 발생 시
+     */
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
@@ -170,6 +195,11 @@ public class SecurityConfig {
         return http.build();
     }
 
+    /**
+     * `cors.allowed-origins` 프로퍼티 또는 기본 허용 도메인 패턴을 기반으로 CORS 정책 소스를 생성합니다.
+     *
+     * @return 전체 경로(`/**`)에 매핑된 `CorsConfigurationSource` 빈
+     */
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
@@ -204,16 +234,32 @@ public class SecurityConfig {
         return source;
     }
 
+    /**
+     * Spring Session(JDBC)과 연동되는 동시 세션 제어용 `SessionRegistry` 빈을 생성합니다.
+     *
+     * @return `SpringSessionBackedSessionRegistry` 인스턴스
+     */
     @Bean
     public org.springframework.security.core.session.SessionRegistry sessionRegistry() {
         return new org.springframework.session.security.SpringSessionBackedSessionRegistry<>(sessionRepository);
     }
 
+    /**
+     * 사용자 비밀번호 해싱 및 검증에 사용할 `BCryptPasswordEncoder` 빈을 생성합니다.
+     *
+     * @return `BCryptPasswordEncoder` 인스턴스
+     */
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
+    /**
+     * `Referer` 헤더 URL에서 스킴과 호스트/포트(`scheme://authority`) 형태의 Origin을 추출합니다.
+     *
+     * @param referer HTTP `Referer` 헤더 값
+     * @return 추출된 Origin 문자열 (파싱 실패 또는 빈 값이면 `null`)
+     */
     private String extractOrigin(String referer) {
         if (referer == null || referer.isBlank()) return null;
         try {
@@ -224,6 +270,12 @@ public class SecurityConfig {
         }
     }
 
+    /**
+     * 요청의 `Origin`(또는 `Referer`에서 추출한 Origin)이 허용된 개발/운영 도메인 또는 설정 목록에 속하는지 검사합니다.
+     *
+     * @param origin 검사할 Origin 문자열
+     * @return 허용된 출처이거나 Origin이 비어 있으면 `true`, 미허가 출처이면 `false`
+     */
     private boolean isOriginAllowed(String origin) {
         if (origin == null || origin.isBlank()) return true;
         String lower = origin.toLowerCase();

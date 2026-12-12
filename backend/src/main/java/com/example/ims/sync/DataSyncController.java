@@ -12,6 +12,15 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * [기능 정의] Supabase 운영 데이터를 로컬 H2 데이터베이스로 동기화(Sync-Down)하고 테이블 목록을 조회하는 관리자용 컨트롤러.
+ * [주요 역할]
+ * - `POST /api/admin/system/sync-down`: Supabase의 전체 테이블 데이터를 로컬 H2 DB로 일괄 동기화합니다.
+ * - `GET /api/admin/system/list-tables`: H2 및 Supabase의 테이블 목록을 비교 조회합니다.
+ * [트랜잭션/보안/성능 정책]
+ * - 클래스 내 모든 엔드포인트는 `@PreAuthorize("hasRole('ADMIN')")`로 관리자 권한을 엄격히 제한합니다.
+ * [연관 컴포넌트] {@link DataSyncDownService}
+ */
 @RestController
 @RequestMapping("/api/admin/system")
 @RequiredArgsConstructor
@@ -20,6 +29,11 @@ public class DataSyncController {
 
     private final DataSyncDownService syncService;
 
+    /**
+     * Supabase 데이터베이스의 전체 데이터를 로컬 H2 데이터베이스로 동기화(Sync-Down)합니다.
+     *
+     * @return 동기화 성공 메시지 또는 500 오류 응답
+     */
     @PostMapping("/sync-down")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> syncDown() {
@@ -32,6 +46,11 @@ public class DataSyncController {
         }
     }
 
+    /**
+     * 로컬 H2 및 원격 Supabase 데이터베이스의 공개(PUBLIC) 테이블 목록을 조회합니다.
+     *
+     * @return `h2`, `supabase` 키에 각각의 테이블 이름 목록을 담은 응답
+     */
     @GetMapping("/list-tables")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> listTables() {

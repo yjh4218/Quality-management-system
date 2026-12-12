@@ -16,6 +16,32 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * 컴퓨터화 시스템 밸리데이션(CSV, GAMP 5) 프로젝트, 테스트 프로토콜(IQ/OQ/PQ), 결함 및 Go-Live 승인을 관리하는 서비스입니다.
+ *
+ * <p><b>[기능 정의]</b><br>
+ * FDA 21 CFR Part 11, EU Annex 11, ISO 13485 §4.1.6 및 GAMP 5 V-모델에 기반한
+ * CSV 프로젝트, 시험 프로토콜, 결함/리스크 수용, 3자 전자서명 Go-Live 승인 및 KPI 집계를 제공합니다.</p>
+ *
+ * <p><b>[주요 역할]</b></p>
+ * <ul>
+ *   <li>CSV 마스터 프로젝트 CRUD 및 기본 GAMP 5 기준선 시드 데이터 자동 초기화</li>
+ *   <li>IQ/OQ/PQ 테스트 프로토콜 및 결함 기록(Open/Resolved/Accepted Risk) 관리</li>
+ *   <li>Go-Live 승인 시 2대 무결성 가드(미완료/FAIL 프로토콜 차단, 미해결 CRITICAL/MAJOR 결함 차단, 3자 전자서명 검증)</li>
+ *   <li>CSV 종합 KPI 및 Go-Live 준비도 지수 산출</li>
+ * </ul>
+ *
+ * <p><b>[트랜잭션/보안/성능 정책]</b></p>
+ * <ul>
+ *   <li>클래스 레벨 {@code @Transactional(readOnly = true)} 적용, 변경 및 시드 초기화 메서드는 {@code @Transactional} 적용</li>
+ *   <li>{@code ensureDefaultsLoaded()}는 {@code synchronized}로 초기 시드 중복 적재 방지</li>
+ *   <li>모든 삭제는 {@code isDeleted = true} 소프트 삭제 처리</li>
+ * </ul>
+ *
+ * <p><b>[연관 컴포넌트]</b><br>
+ * {@link CsvValidationProjectRepository}, {@link CsvTestProtocolRepository},
+ * {@link CsvDefectRecordRepository}, {@link CsvGoLiveApprovalRepository}</p>
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -31,6 +57,11 @@ public class CsvValidationService {
     // 1. CSV 밸리데이션 마스터 프로젝트 (GAMP 5)
     // =========================================================================
 
+    /**
+     * 삭제되지 않은 모든 CSV 밸리데이션 프로젝트 목록을 조회합니다. (초기 데이터 미존재 시 시드 자동 적재)
+     *
+     * @return CSV 프로젝트 응답 목록
+     */
     @Transactional
     public List<CsvProjectResponse> getAllProjects() {
         ensureDefaultsLoaded();
@@ -39,12 +70,25 @@ public class CsvValidationService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * ID로 CSV 프로젝트 상세 정보를 조회합니다.
+     *
+     * @param id CSV 프로젝트 ID
+     * @return CSV 프로젝트 응답 DTO
+     */
     public CsvProjectResponse getProjectById(Long id) {
         CsvValidationProject project = projectRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("CSV 프로젝트를 찾을 수 없습니다: " + id));
         return toProjectResponse(project);
     }
 
+    /**
+     * 신규 CSV 밸리데이션 프로젝트를 생성합니다.
+     *
+     * @param req      프로젝트 생성 요청 DTO
+     * @param username 생성자 계정명
+     * @return 생성된 프로젝트 응답 DTO
+     */
     @Transactional
     public CsvProjectResponse createProject(CsvProjectRequest req, String username) {
         CsvValidationProject project = CsvValidationProject.builder()
@@ -68,6 +112,14 @@ public class CsvValidationService {
         return toProjectResponse(saved);
     }
 
+    /**
+     * 기존 CSV 프로젝트 정보를 수정합니다.
+     *
+     * @param id       CSV 프로젝트 ID
+     * @param req      수정 요청 DTO
+     * @param username 수정자 계정명
+     * @return 수정된 프로젝트 응답 DTO
+     */
     @Transactional
     public CsvProjectResponse updateProject(Long id, CsvProjectRequest req, String username) {
         CsvValidationProject project = projectRepository.findById(id)
@@ -93,6 +145,11 @@ public class CsvValidationService {
         return toProjectResponse(project);
     }
 
+    /**
+     * CSV 프로젝트를 소프트 삭제합니다.
+     *
+     * @param id 삭제할 CSV 프로젝트 ID
+     */
     @Transactional
     public void deleteProject(Long id) {
         CsvValidationProject project = projectRepository.findById(id)
@@ -105,12 +162,25 @@ public class CsvValidationService {
     // 2. IQ / OQ / PQ 테스트 프로토콜 실행 원장
     // =========================================================================
 
+    /**
+     * 특정 프로젝트에 속한 IQ/OQ/PQ 테스트 프로토콜 목록을 표시 순서대로 조회합니다.
+     *
+     * @param projectId CSV 프로젝트 ID
+     * @return 테스트 프로토콜 응답 목록
+     */
     public List<CsvProtocolResponse> getProtocolsByProjectId(Long projectId) {
         return protocolRepository.findByProjectIdAndIsDeletedFalseOrderByDisplayOrderAsc(projectId).stream()
                 .map(this::toProtocolResponse)
                 .collect(Collectors.toList());
     }
 
+    /**
+     * 프로젝트에 신규 테스트 프로토콜(IQ/OQ/PQ)을 등록합니다.
+     *
+     * @param req      프로토콜 생성 요청 DTO
+     * @param username 등록자 계정명
+     * @return 생성된 프로토콜 응답 DTO
+     */
     @Transactional
     public CsvProtocolResponse createProtocol(CsvProtocolRequest req, String username) {
         CsvValidationProject project = projectRepository.findById(req.getProjectId())
@@ -140,6 +210,14 @@ public class CsvValidationService {
         return toProtocolResponse(saved);
     }
 
+    /**
+     * 테스트 프로토콜의 실행 결과 및 검증 정보를 수정합니다.
+     *
+     * @param id       프로토콜 ID
+     * @param req      수정 요청 DTO
+     * @param username 실행자 계정명
+     * @return 수정된 프로토콜 응답 DTO
+     */
     @Transactional
     public CsvProtocolResponse updateProtocol(Long id, CsvProtocolRequest req, String username) {
         CsvTestProtocol protocol = protocolRepository.findById(id)
@@ -171,6 +249,11 @@ public class CsvValidationService {
         return toProtocolResponse(protocol);
     }
 
+    /**
+     * 테스트 프로토콜을 소프트 삭제합니다.
+     *
+     * @param id 삭제할 프로토콜 ID
+     */
     @Transactional
     public void deleteProtocol(Long id) {
         CsvTestProtocol protocol = protocolRepository.findById(id)
@@ -183,12 +266,25 @@ public class CsvValidationService {
     // 3. 결함 및 잔여 리스크 관리 (Defects & Risk Acceptance)
     // =========================================================================
 
+    /**
+     * 특정 프로젝트의 결함 및 잔여 리스크 기록 목록을 최신순으로 조회합니다.
+     *
+     * @param projectId CSV 프로젝트 ID
+     * @return 결함 기록 응답 목록
+     */
     public List<CsvDefectResponse> getDefectsByProjectId(Long projectId) {
         return defectRepository.findByProjectIdAndIsDeletedFalseOrderByReportedAtDesc(projectId).stream()
                 .map(this::toDefectResponse)
                 .collect(Collectors.toList());
     }
 
+    /**
+     * 프로젝트에 신규 밸리데이션 결함을 등록합니다.
+     *
+     * @param req      결함 생성 요청 DTO
+     * @param username 보고자 계정명
+     * @return 생성된 결함 응답 DTO
+     */
     @Transactional
     public CsvDefectResponse createDefect(CsvDefectRequest req, String username) {
         CsvValidationProject project = projectRepository.findById(req.getProjectId())
@@ -216,6 +312,14 @@ public class CsvValidationService {
         return toDefectResponse(saved);
     }
 
+    /**
+     * 결함 조치 내역, 상태 및 리스크 수용 사유를 수정합니다.
+     *
+     * @param id       결함 기록 ID
+     * @param req      수정 요청 DTO
+     * @param username 해결자 계정명
+     * @return 수정된 결함 응답 DTO
+     */
     @Transactional
     public CsvDefectResponse updateDefect(Long id, CsvDefectRequest req, String username) {
         CsvDefectRecord defect = defectRepository.findById(id)
@@ -243,6 +347,11 @@ public class CsvValidationService {
         return toDefectResponse(defect);
     }
 
+    /**
+     * 결함 기록을 소프트 삭제합니다.
+     *
+     * @param id 삭제할 결함 기록 ID
+     */
     @Transactional
     public void deleteDefect(Long id) {
         CsvDefectRecord defect = defectRepository.findById(id)
@@ -255,12 +364,26 @@ public class CsvValidationService {
     // 4. Go-Live 최종 운영 승인 헌장 및 2대 비즈니스 무결성 가드
     // =========================================================================
 
+    /**
+     * 프로젝트의 Go-Live 최종 운영 승인 헌장을 조회합니다.
+     *
+     * @param projectId CSV 프로젝트 ID
+     * @return Go-Live 승인 응답 DTO (없으면 {@code null})
+     */
     public CsvGoLiveResponse getGoLiveApprovalByProjectId(Long projectId) {
         return goLiveRepository.findByProjectIdAndIsDeletedFalse(projectId)
                 .map(this::toGoLiveResponse)
                 .orElse(null);
     }
 
+    /**
+     * Go-Live 최종 운영 승인 헌장을 생성하거나 갱신합니다.
+     * APPROVED 상태 요청 시 적격성 및 3자 전자서명 가드를 검증하고 프로젝트를 OPERATIONAL로 전환합니다.
+     *
+     * @param req      Go-Live 승인 요청 DTO
+     * @param username 요청자 계정명
+     * @return 저장된 Go-Live 승인 응답 DTO
+     */
     @Transactional
     public CsvGoLiveResponse createOrUpdateGoLiveApproval(CsvGoLiveRequest req, String username) {
         CsvValidationProject project = projectRepository.findById(req.getProjectId())
@@ -345,6 +468,11 @@ public class CsvValidationService {
     // 5. 6대 반응형 종합 CSV KPI 지표
     // =========================================================================
 
+    /**
+     * 6대 반응형 CSV 밸리데이션 KPI 지표 및 Go-Live 준비도 지수를 집계합니다.
+     *
+     * @return CSV KPI 응답 DTO
+     */
     @Transactional
     public CsvKpiResponse getKpi() {
         ensureDefaultsLoaded();

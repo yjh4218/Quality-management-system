@@ -11,8 +11,13 @@ import java.util.List;
 import java.util.function.Function;
 
 /**
- * [공통 부품] 데이터 리스트를 엑셀 파일(byte[])로 변환하는 범용 서비스입니다.
- * SXSSFWorkbook을 사용하여 대용량 데이터 처리 시 메모리 사용량을 최소화합니다.
+ * <p>대용량 데이터 엑셀(XLSX) 바이너리 변환 범용 서비스.</p>
+ * <ul>
+ *   <li>[기능 정의] 임의의 제네릭 데이터 리스트와 헤더/매핑 함수를 받아 스타일이 적용된 XLSX 바이트 배열을 생성합니다.</li>
+ *   <li>[주요 역할] 헤더/본문 셀 스타일 지정, 숫자/불리언/문자열 타입별 셀 값 포맷팅 및 스트리밍 워크북 자원 해제를 담당합니다.</li>
+ *   <li>[트랜잭션/보안/성능 정책] {@code SXSSFWorkbook(100)} 스트리밍 방식을 사용하여 100행마다 디스크로 플러시해 대용량 처리 시 힙 메모리 사용량을 최소화하며, 작업 후 {@code dispose()}로 임시 파일을 정리합니다.</li>
+ *   <li>[연관 컴포넌트] Apache POI ({@link SXSSFWorkbook})</li>
+ * </ul>
  */
 @Service
 @Slf4j

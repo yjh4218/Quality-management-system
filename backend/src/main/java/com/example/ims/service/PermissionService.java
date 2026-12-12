@@ -17,6 +17,29 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
+/**
+ * SpEL 기반 세밀한 메뉴·액션 권한 검증 서비스 (빈 이름: {@code perm})
+ *
+ * <p><b>[기능 정의]</b><br>
+ * Spring Security {@code @PreAuthorize("@perm.can(...)")} 표현식에서 호출되어 현재 인증 사용자의 메뉴별 액션 권한을 판별합니다.
+ *
+ * <p><b>[주요 역할]</b>
+ * <ul>
+ *   <li>단일 메뉴·액션 권한 확인({@link #can}) 및 복수 메뉴 OR 조건 권한 확인({@link #canAny})</li>
+ *   <li>역할(Role)의 {@code allowedMenus} JSON 파싱 및 {@code CREATE} 요청 시 {@code EDIT} 권한 호환 처리</li>
+ *   <li>역할 변경 시 권한 캐시 즉시 무효화({@link #invalidateCache})</li>
+ * </ul>
+ *
+ * <p><b>[트랜잭션/보안/성능 정책]</b>
+ * <ul>
+ *   <li>관리자({@code ROLE_ADMIN} / {@code ADMIN})는 별도 메뉴 검사 없이 즉시 허용합니다.</li>
+ *   <li>Caffeine 캐시({@code roleKey:menuKey:action})를 통해 권한 조회 결과를 5분간 캐싱하여 DB 부하를 최소화합니다.</li>
+ *   <li>역할 정보 수정/삭제 시 {@link #invalidateCache()} 호출로 캐시 정합성을 유지합니다.</li>
+ * </ul>
+ *
+ * <p><b>[연관 컴포넌트]</b><br>
+ * {@link UserRepository}, {@link RoleRepository}, {@link RoleConstants}, {@link ObjectMapper}
+ */
 @Service("perm")
 @RequiredArgsConstructor
 public class PermissionService {
@@ -31,6 +54,13 @@ public class PermissionService {
             .maximumSize(5000)
             .build();
 
+    /**
+     * 지정된 메뉴 키 목록 중 하나라도 해당 액션 권한이 있는지 확인합니다.
+     *
+     * @param action   요청 액션 (예: {@code VIEW}, {@code CREATE}, {@code EDIT}, {@code DELETE})
+     * @param menuKeys 확인할 메뉴 키 가변 인자
+     * @return 하나 이상의 메뉴에 권한이 있으면 {@code true}
+     */
     public boolean canAny(String action, String... menuKeys) {
         if (menuKeys == null) return false;
         for (String menuKey : menuKeys) {
@@ -41,6 +71,13 @@ public class PermissionService {
         return false;
     }
 
+    /**
+     * 현재 로그인한 사용자가 특정 메뉴에 대해 지정된 액션을 수행할 권한이 있는지 확인합니다.
+     *
+     * @param menuKey 메뉴 식별 키
+     * @param action  요청 액션 (예: {@code VIEW}, {@code CREATE}, {@code EDIT}, {@code DELETE})
+     * @return 권한 보유 여부
+     */
     public boolean can(String menuKey, String action) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !auth.isAuthenticated()) return false;
@@ -113,7 +150,7 @@ public class PermissionService {
     }
 
     /**
-     * [보안/권한 R-4] 역할 수정/삭제 시 권한 캐시 즉시 무효화
+     * 역할 수정 또는 삭제 시 캐시된 모든 권한 판별 결과를 즉시 무효화합니다.
      */
     public void invalidateCache() {
         permCache.invalidateAll();

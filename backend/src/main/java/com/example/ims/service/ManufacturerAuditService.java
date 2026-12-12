@@ -13,6 +13,15 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.ArrayList;
 
+/**
+ * <p>제조업체 정기/수시 품질 평가(Manufacturer Audit) 및 평가 양식(Template) 관리 서비스.</p>
+ * <ul>
+ *   <li>[기능 정의] 평가 양식(그룹/항목) CRUD, 제조사 Audit 검색/저장/소프트 삭제, 동적 등급 임계치 기반 점수/등급 자동 산출, 필드별 변경 이력 추적 및 Excel 보고서/목록 내보내기를 제공합니다.</li>
+ *   <li>[주요 역할] {@code audit_templates} 캐시 관리, 수정 전 상태 스냅샷 기반 로컬 이력({@link ManufacturerAuditHistory}) 및 전역 감사 이벤트({@link EntityChangeEvent}) 발행, Apache POI 기반 상세 점검 보고서 생성을 수행합니다.</li>
+ *   <li>[트랜잭션/보안/성능 정책] 조회는 {@code @Transactional(readOnly = true)} 및 Lazy 컬렉션 사전 초기화로 {@code LazyInitializationException}을 방지하며, {@code getAllTemplates()}는 {@code @Cacheable("audit_templates")}를 사용합니다.</li>
+ *   <li>[연관 컴포넌트] {@link ManufacturerAuditRepository}, {@link AuditTemplateRepository}, {@link ManufacturerAuditHistoryRepository}, {@link ExcelExportService}, {@link AuditLogService}</li>
+ * </ul>
+ */
 @Service
 @RequiredArgsConstructor
 public class ManufacturerAuditService {
@@ -27,6 +36,11 @@ public class ManufacturerAuditService {
     private final ManufacturerAuditHistoryRepository historyRepository;
     private final AuditLogService auditLogService;
 
+    /**
+     * 활성화된 모든 제조사 평가 양식(그룹 및 항목 포함)을 조회합니다. (캐시 적용: {@code audit_templates})
+     *
+     * @return 활성 평가 양식 엔티티 목록
+     */
     @org.springframework.cache.annotation.Cacheable(value = "audit_templates", key = "'all'")
     @Transactional(readOnly = true)
     public List<AuditTemplate> getAllTemplates() {
@@ -43,6 +57,12 @@ public class ManufacturerAuditService {
         return templates;
     }
 
+    /**
+     * 평가 양식 ID로 양식 및 하위 그룹/항목 컬렉션을 초기화하여 조회합니다.
+     *
+     * @param id 평가 양식 ID
+     * @return 평가 양식 엔티티 (없으면 null)
+     */
     @Transactional(readOnly = true)
     public AuditTemplate getTemplateById(Long id) {
         AuditTemplate template = templateRepository.findById(id).orElse(null);
@@ -55,6 +75,12 @@ public class ManufacturerAuditService {
         return template;
     }
 
+    /**
+     * 평가 양식과 하위 그룹/항목의 양방향 연관관계를 설정하여 저장하고 템플릿 캐시를 무효화합니다.
+     *
+     * @param template 저장할 평가 양식 엔티티
+     * @return 저장된 평가 양식 엔티티
+     */
     @org.springframework.cache.annotation.CacheEvict(value = "audit_templates", allEntries = true)
     @Transactional
     public AuditTemplate saveTemplate(AuditTemplate template) {
@@ -72,6 +98,16 @@ public class ManufacturerAuditService {
         return templateRepository.save(template);
     }
 
+    /**
+     * 기간, 제조사명, 제조사코드, 등급 조건으로 제조사 Audit 목록을 검색합니다.
+     *
+     * @param startDate        조회 시작일
+     * @param endDate          조회 종료일
+     * @param manufacturerName 제조사명 필터
+     * @param manufacturerCode 제조사코드 필터
+     * @param grade            등급 필터
+     * @return 검색된 제조사 Audit 엔티티 목록
+     */
     @Transactional(readOnly = true)
     public List<ManufacturerAudit> searchAudits(LocalDate startDate, LocalDate endDate, String manufacturerName, String manufacturerCode, String grade) {
         List<ManufacturerAudit> audits = auditRepository.searchAudits(startDate, endDate, manufacturerName, manufacturerCode, grade);
@@ -89,11 +125,24 @@ public class ManufacturerAuditService {
         return audits;
     }
 
+    /**
+     * 엔티티의 수정자 정보를 이용해 제조사 Audit을 저장합니다.
+     *
+     * @param audit 저장할 제조사 Audit 엔티티
+     * @return 저장된 제조사 Audit 엔티티
+     */
     @Transactional
     public ManufacturerAudit saveAudit(ManufacturerAudit audit) {
         return saveAuditWithUser(audit, audit.getModifierInfo());
     }
 
+    /**
+     * 점수/등급을 자동 계산하고 변경 전 스냅샷 비교를 통해 로컬 변경 이력 및 전역 감사 이벤트를 기록하며 Audit을 저장합니다.
+     *
+     * @param audit    저장할 제조사 Audit 엔티티
+     * @param username 작업 수행자 계정명
+     * @return 저장된 제조사 Audit 엔티티
+     */
     @Transactional
     public ManufacturerAudit saveAuditWithUser(ManufacturerAudit audit, String username) {
         User user = userRepository.findByUsername(username != null ? username : "anonymous").orElse(null);
@@ -268,14 +317,31 @@ public class ManufacturerAuditService {
         }
     }
 
+    /**
+     * ID로 삭제되지 않은 제조사 Audit 단건을 조회합니다.
+     *
+     * @param id Audit ID
+     * @return 조회된 ManufacturerAudit Optional
+     */
     public java.util.Optional<ManufacturerAudit> getAuditById(Long id) {
         return auditRepository.findById(id).filter(a -> !a.isDeleted());
     }
 
+    /**
+     * 특정 제조사 Audit의 필드별 변경 이력을 수정일시 내림차순으로 조회합니다.
+     *
+     * @param auditId Audit ID
+     * @return 변경 이력 엔티티 목록
+     */
     public List<ManufacturerAuditHistory> getAuditHistory(Long auditId) {
         return historyRepository.findByAuditIdOrderByModifiedAtDesc(auditId);
     }
 
+    /**
+     * 항목별 점수 합산 백분율과 시스템 설정(AUDIT_GRADE_THRESHOLDS)을 기반으로 총점 및 등급(A~F)을 산출합니다.
+     *
+     * @param audit 점수를 계산할 제조사 Audit 엔티티
+     */
     private void calculateScoreAndGrade(ManufacturerAudit audit) {
         if (audit.getResults() == null || audit.getResults().isEmpty()) {
             audit.setTotalScore(0);
@@ -314,6 +380,11 @@ public class ManufacturerAuditService {
         else audit.setGrade("F");
     }
 
+    /**
+     * 제조사 Audit을 소프트 삭제 처리합니다.
+     *
+     * @param id 삭제할 Audit ID
+     */
     public void deleteAudit(Long id) {
         ManufacturerAudit audit = auditRepository.findById(id).orElseThrow();
         audit.setDeleted(true);
@@ -321,6 +392,11 @@ public class ManufacturerAuditService {
         auditRepository.save(audit);
     }
     
+    /**
+     * 평가 양식을 소프트 삭제 처리하고 템플릿 캐시를 무효화합니다.
+     *
+     * @param id 삭제할 평가 양식 ID
+     */
     @org.springframework.cache.annotation.CacheEvict(value = "audit_templates", allEntries = true)
     @Transactional
     public void deleteTemplate(Long id) {
@@ -342,7 +418,11 @@ public class ManufacturerAuditService {
     */
 
     /**
-     * [고도화 12] Audit 결과를 Excel로 생성합니다.
+     * [고도화 12] 특정 제조사 Audit 결과를 서식이 적용된 Excel 상세 보고서(byte[])로 생성합니다.
+     *
+     * @param id Audit ID
+     * @return Excel 파일 바이트 배열
+     * @throws Exception Audit이 없거나 워크북 생성 실패 시
      */
     @Transactional(readOnly = true)
     public byte[] generateAuditExcel(Long id) throws Exception {
@@ -584,7 +664,16 @@ public class ManufacturerAuditService {
     }
 
     /**
-     * [고도화 12] 검색된 Audit 목록을 Excel로 내보냅니다.
+     * [고도화 12] 검색된 제조사 Audit 목록을 Excel 파일로 내보내고 다운로드 감사 이벤트를 발행합니다.
+     *
+     * @param startDate        조회 시작일
+     * @param endDate          조회 종료일
+     * @param manufacturerName 제조사명 필터
+     * @param manufacturerCode 제조사코드 필터
+     * @param grade            등급 필터
+     * @param username         다운로드 수행자 계정명
+     * @return Excel 파일 바이트 배열
+     * @throws java.io.IOException Excel 생성 중 I/O 오류 발생 시
      */
     public byte[] exportAuditsExcel(LocalDate startDate, LocalDate endDate, String manufacturerName, String manufacturerCode, String grade, String username) throws java.io.IOException {
         List<ManufacturerAudit> data = searchAudits(startDate, endDate, manufacturerName, manufacturerCode, grade);

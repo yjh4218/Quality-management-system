@@ -19,6 +19,31 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * 시정 및 예방조치(CAPA) 워크플로우와 효과성 검증을 관리하는 서비스입니다.
+ *
+ * <p><b>[기능 정의]</b><br>
+ * ISO 13485 §8.5.2 및 21 CFR 820.100 규정에 따라 CAPA 발의, 5-Why/Fishbone 근본원인 분석,
+ * 조치과제 관리·검증, 효과성 평가, 최종 종결 및 무효화까지 전 수명주기를 통제합니다.</p>
+ *
+ * <p><b>[주요 역할]</b></p>
+ * <ul>
+ *   <li>6대 CAPA KPI 요약 집계 및 동적 다차원 검색/페이징</li>
+ *   <li>신규 CAPA 등록(자동 채번 {@code CAPA-yyyyMM-001}) 및 상태 전이 관리</li>
+ *   <li>근본원인 분석(5-Why, Fishbone 6M) 및 조치과제(Action Item) CRUD·완료 검증</li>
+ *   <li>효과성 평가 및 규제 가드(미완료 과제/미평가 시 종결 차단) 기반 최종 종결</li>
+ * </ul>
+ *
+ * <p><b>[트랜잭션/보안/성능 정책]</b></p>
+ * <ul>
+ *   <li>조회 메서드는 {@code @Transactional(readOnly = true)} 적용</li>
+ *   <li>{@code generateCapaNumber()}는 {@code synchronized}로 동시 채번 경합 방어</li>
+ *   <li>종결(CLOSED)/무효(VOID) 상태의 CAPA에 대한 원인분석·조치과제 수정/삭제 차단</li>
+ * </ul>
+ *
+ * <p><b>[연관 컴포넌트]</b><br>
+ * {@link CapaRecordRepository}, {@link CapaActionItemRepository}</p>
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -28,7 +53,9 @@ public class CapaService {
     private final CapaActionItemRepository actionItemRepository;
 
     /**
-     * 6개 핵심 KPI 요약 조회
+     * CAPA 6개 핵심 KPI 요약 지표를 조회합니다.
+     *
+     * @return CAPA KPI 요약 응답 DTO
      */
     @Transactional(readOnly = true)
     public CapaKpiResponse getKpiSummary() {
@@ -49,7 +76,19 @@ public class CapaService {
     }
 
     /**
-     * 다차원 검색 및 페이징 목록 조회
+     * 다차원 필터 조건으로 CAPA 목록을 페이징 검색합니다.
+     *
+     * @param keyword    검색 키워드(번호, 제목, 원인, 품목 등)
+     * @param sourceType 발생 출처 유형
+     * @param status     진행 상태
+     * @param category   CAPA 분류
+     * @param riskLevel  위험 등급
+     * @param assignedTo 담당자
+     * @param overdueOnly 기한 초과 건만 조회 여부
+     * @param startDate  목표 완료일 시작
+     * @param endDate    목표 완료일 종료
+     * @param pageable   페이징 정보
+     * @return 검색된 CAPA 응답 페이지
      */
     @Transactional(readOnly = true)
     public Page<CapaResponse> searchCapas(
@@ -120,7 +159,11 @@ public class CapaService {
     }
 
     /**
-     * 상세 조회
+     * CAPA 단건 상세 정보를 조회합니다.
+     *
+     * @param id CAPA 레코드 ID
+     * @return CAPA 응답 DTO
+     * @throws IllegalArgumentException 존재하지 않는 CAPA ID인 경우
      */
     @Transactional(readOnly = true)
     public CapaResponse getCapaById(Long id) {
@@ -130,7 +173,11 @@ public class CapaService {
     }
 
     /**
-     * 신규 CAPA 발의/등록
+     * 신규 CAPA를 발의하여 초기 상태(INITIATED)로 등록합니다.
+     *
+     * @param req      CAPA 생성 요청 DTO
+     * @param username 등록자 계정명
+     * @return 생성된 CAPA 응답 DTO
      */
     @Transactional
     public CapaResponse createCapa(CapaCreateRequest req, String username) {
@@ -170,7 +217,12 @@ public class CapaService {
     }
 
     /**
-     * 근본원인 분석 (5-Why & Fishbone) 기록
+     * CAPA 근본원인 분석(5-Why 및 Fishbone 6M) 내역을 기록합니다.
+     *
+     * @param id       CAPA 레코드 ID
+     * @param req      근본원인 분석 요청 DTO
+     * @param username 작업자 계정명
+     * @return 갱신된 CAPA 응답 DTO
      */
     @Transactional
     public CapaResponse recordRootCause(Long id, CapaRootCauseRequest req, String username) {
@@ -204,7 +256,12 @@ public class CapaService {
     }
 
     /**
-     * 조치과제 추가
+     * CAPA에 후속 시정/예방 조치과제를 추가합니다.
+     *
+     * @param id       CAPA 레코드 ID
+     * @param req      조치과제 요청 DTO
+     * @param username 작업자 계정명
+     * @return 생성된 조치과제 응답 DTO
      */
     @Transactional
     public CapaActionItemResponse addActionItem(Long id, CapaActionItemRequest req, String username) {
@@ -239,7 +296,12 @@ public class CapaService {
     }
 
     /**
-     * 조치과제 수정
+     * 기존 CAPA 조치과제의 내용 및 진행 상태를 수정합니다.
+     *
+     * @param itemId   조치과제 ID
+     * @param req      조치과제 수정 요청 DTO
+     * @param username 작업자 계정명
+     * @return 수정된 조치과제 응답 DTO
      */
     @Transactional
     public CapaActionItemResponse updateActionItem(Long itemId, CapaActionItemRequest req, String username) {
@@ -276,7 +338,13 @@ public class CapaService {
     }
 
     /**
-     * 조치과제 완료 검증
+     * 조치과제의 완료 및 검증 결과를 기록합니다.
+     *
+     * @param itemId     조치과제 ID
+     * @param verifiedBy 검증자명
+     * @param notes      검증 소견
+     * @param username   작업자 계정명
+     * @return 검증 완료된 조치과제 응답 DTO
      */
     @Transactional
     public CapaActionItemResponse verifyActionItem(Long itemId, String verifiedBy, String notes, String username) {
@@ -302,7 +370,9 @@ public class CapaService {
     }
 
     /**
-     * 조치과제 삭제
+     * CAPA 조치과제를 삭제합니다.
+     *
+     * @param itemId 삭제할 조치과제 ID
      */
     @Transactional
     public void deleteActionItem(Long itemId) {
@@ -318,7 +388,12 @@ public class CapaService {
     }
 
     /**
-     * 효과성 검증 (Effectiveness Review) 수행
+     * CAPA 조치에 대한 효과성 검증(Effectiveness Review) 결과를 기록합니다.
+     *
+     * @param id       CAPA 레코드 ID
+     * @param req      효과성 평가 요청 DTO
+     * @param username 평가자 계정명
+     * @return 갱신된 CAPA 응답 DTO
      */
     @Transactional
     public CapaResponse evaluateEffectiveness(Long id, CapaEffectivenessRequest req, String username) {
@@ -351,7 +426,13 @@ public class CapaService {
     }
 
     /**
-     * 공식 최종 종결 (Closure)
+     * 미완료 조치과제 및 효과성 판정 가드를 검증한 후 CAPA를 최종 종결(CLOSED)합니다.
+     *
+     * @param id       CAPA 레코드 ID
+     * @param req      종결 요청 DTO
+     * @param username 종결 승인자 계정명
+     * @return 종결된 CAPA 응답 DTO
+     * @throws IllegalStateException 미완료 과제가 있거나 효과성 판정이 EFFECTIVE가 아닌 경우
      */
     @Transactional
     public CapaResponse closeCapa(Long id, CapaCloseRequest req, String username) {
@@ -389,7 +470,12 @@ public class CapaService {
     }
 
     /**
-     * CAPA 무효화 처리
+     * CAPA 건을 사유와 함께 무효화(VOID) 처리합니다.
+     *
+     * @param id       CAPA 레코드 ID
+     * @param reason   무효화 사유
+     * @param username 작업자 계정명
+     * @return 무효화된 CAPA 응답 DTO
      */
     @Transactional
     public CapaResponse voidCapa(Long id, String reason, String username) {

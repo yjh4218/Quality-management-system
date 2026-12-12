@@ -6,8 +6,20 @@ import org.springframework.session.web.http.CookieSerializer;
 import org.springframework.session.web.http.DefaultCookieSerializer;
 
 /**
- * [보안 패치] 세션 쿠키 정책 설정 클래스
- * 브라우저 종료 시 자동으로 로그아웃되도록(자동 로그인 방지) 쿠키 설정을 관리합니다.
+ * [기능 정의] Spring Session JDBC 쿠키 직렬화 및 브라우저 세션 수명 정책을 설정하는 클래스입니다.
+ *
+ * [주요 역할]
+ * - 세션 쿠키 이름을 `QMS_SESSION_V2`로 지정하고 루트 경로(`/`) 전체에서 유효하도록 구성합니다.
+ * - `HttpOnly`, `CookieMaxAge(-1)`, `Base64Encoding(false)`, 환경별 `SameSite` 및 `Secure` 플래그를 적용합니다.
+ *
+ * [트랜잭션/보안/성능 정책]
+ * - `cookieMaxAge(-1)` 설정으로 브라우저 종료 시 쿠키가 만료되도록 하여 자동 로그인을 방지합니다.
+ * - `useHttpOnlyCookie(true)`로 클라이언트 스크립트의 세션 쿠키 탈취(XSS)를 차단합니다.
+ * - Base64 인코딩을 비활성화하여 쿠키 파싱 레이턴시와 호환성 오버헤드를 줄입니다.
+ *
+ * [연관 컴포넌트]
+ * - `SecurityConfig` (로그아웃 시 `QMS_SESSION_V2` 쿠키 삭제, `SpringSessionBackedSessionRegistry`)
+ * - `OpenApiConfig` (`sessionCookieAuth` 스키마)
  */
 @Configuration
 public class SessionConfig {
@@ -18,6 +30,11 @@ public class SessionConfig {
     @org.springframework.beans.factory.annotation.Value("${server.servlet.session.cookie.same-site:lax}")
     private String sameSite;
 
+    /**
+     * QMS 보안/성능 정책이 반영된 Spring Session `CookieSerializer` 빈을 생성합니다.
+     *
+     * @return `QMS_SESSION_V2` 쿠키 정책이 적용된 `DefaultCookieSerializer`
+     */
     @Bean
     public CookieSerializer cookieSerializer() {
         DefaultCookieSerializer serializer = new DefaultCookieSerializer();

@@ -15,6 +15,32 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * 이상사례 규제보고(Vigilance/MDR) 및 제품 회수(Product Recall) 관리 서비스
+ *
+ * <p><b>[기능 정의]</b><br>
+ * 식약처(MFDS), EU MDR, 미국 FDA 규정에 따른 이상사례 규제보고서 작성·제출·법정 기한 산정과
+ * 제품 회수(Recall)의 수량 대사(Reconciliation) 및 종결 안전 가드(Safety Guard)를 처리합니다.
+ *
+ * <p><b>[주요 역할]</b>
+ * <ul>
+ *   <li>이상사례 규제보고서 생성, 수정(종결 문서 잠금), 규제기관 제출, 상태 전이 및 논리 삭제</li>
+ *   <li>보고 분류별 법정 기한 자동 산정({@link #calculateStatutoryDueDate} - 2일/5일/7일/10일/15일/30일/분기 익월 말일)</li>
+ *   <li>제품 회수 건 생성, 수정, 수량 대사 업데이트({@link #updateReconciliation}) 및 회수율 자동 계산</li>
+ *   <li>회수 종결({@code COMPLETED}) 시 출고량과 대사 합계(회수+격리+폐기+미회수) 100% 일치 검증</li>
+ *   <li>규제보고·회수 통합 KPI 집계({@link #getKpiMetrics})</li>
+ * </ul>
+ *
+ * <p><b>[트랜잭션/보안/성능 정책]</b>
+ * <ul>
+ *   <li>조회 메서드는 {@code @Transactional(readOnly = true)}, 변경 메서드는 {@code @Transactional}을 적용합니다.</li>
+ *   <li>보고서 번호({@code VIG-yyyyMM-xxx}) 및 회수 번호({@code RCL-yyyyMM-xxx}) 채번 메서드는 {@code synchronized}로 동시성 충돌을 방지합니다.</li>
+ *   <li>{@code CLOSED} 보고서 및 {@code COMPLETED} 회수 건은 수정이 차단되며, 삭제는 논리 삭제(Soft Delete)로 처리됩니다.</li>
+ * </ul>
+ *
+ * <p><b>[연관 컴포넌트]</b><br>
+ * {@link VigilanceReportRepository}, {@link ProductRecallRepository}
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -27,6 +53,13 @@ public class VigilanceRecallService {
     // 1. 규제보고 (Vigilance & MDR) 비즈니스 로직
     // =========================================================================
 
+    /**
+     * 신규 이상사례 규제보고서를 생성하고 보고 분류와 인지일 기준 법정 제출 기한을 자동 산정합니다.
+     *
+     * @param req      규제보고서 생성 요청 DTO
+     * @param username 작성자 사용자명
+     * @return 생성된 규제보고서 응답 DTO
+     */
     @Transactional
     public VigilanceReportResponse createVigilanceReport(VigilanceReportRequest req, String username) {
         String reportNumber = generateVigilanceNumber();
@@ -78,6 +111,16 @@ public class VigilanceRecallService {
         return VigilanceReportResponse.fromEntity(saved);
     }
 
+    /**
+     * 기존 이상사례 규제보고서를 수정합니다. 최종 종결({@code CLOSED})된 보고서는 수정할 수 없습니다.
+     *
+     * @param id       보고서 ID
+     * @param req      수정 요청 DTO
+     * @param username 수정자 사용자명
+     * @return 수정된 규제보고서 응답 DTO
+     * @throws IllegalArgumentException 보고서 미존재 시
+     * @throws IllegalStateException    이미 종결(CLOSED)된 보고서 수정 시도 시
+     */
     @Transactional
     public VigilanceReportResponse updateVigilanceReport(Long id, VigilanceReportRequest req, String username) {
         VigilanceReport report = vigilanceRepository.findById(id)
@@ -133,6 +176,16 @@ public class VigilanceRecallService {
         return VigilanceReportResponse.fromEntity(report);
     }
 
+    /**
+     * 이상사례 규제보고서를 규제기관에 제출({@code SUBMITTED}) 상태로 전환하고 접수번호 및 제출일을 기록합니다.
+     *
+     * @param id               보고서 ID
+     * @param submissionNumber 규제기관 접수번호
+     * @param submissionDate   제출일자 (미지정 시 오늘)
+     * @param username         처리자 사용자명
+     * @return 제출 완료된 규제보고서 응답 DTO
+     * @throws IllegalArgumentException 보고서 미존재 시
+     */
     @Transactional
     public VigilanceReportResponse submitVigilanceReport(Long id, String submissionNumber, LocalDate submissionDate, String username) {
         VigilanceReport report = vigilanceRepository.findById(id)
@@ -149,6 +202,15 @@ public class VigilanceRecallService {
         return VigilanceReportResponse.fromEntity(report);
     }
 
+    /**
+     * 이상사례 규제보고서의 제출 상태를 지정된 상태로 전이합니다.
+     *
+     * @param id           보고서 ID
+     * @param targetStatus 변경할 목표 상태
+     * @param username     처리자 사용자명
+     * @return 상태가 변경된 규제보고서 응답 DTO
+     * @throws IllegalArgumentException 보고서 미존재 시
+     */
     @Transactional
     public VigilanceReportResponse transitionVigilanceStatus(Long id, VigilanceSubmissionStatus targetStatus, String username) {
         VigilanceReport report = vigilanceRepository.findById(id)
@@ -160,6 +222,13 @@ public class VigilanceRecallService {
         return VigilanceReportResponse.fromEntity(report);
     }
 
+    /**
+     * 이상사례 규제보고서를 논리 삭제(Soft Delete) 처리합니다.
+     *
+     * @param id       보고서 ID
+     * @param username 삭제 요청자 사용자명
+     * @throws IllegalArgumentException 보고서 미존재 시
+     */
     @Transactional
     public void deleteVigilanceReport(Long id, String username) {
         VigilanceReport report = vigilanceRepository.findById(id)
@@ -169,6 +238,13 @@ public class VigilanceRecallService {
         log.info(">>>> [VIGILANCE-DELETED] Soft deleted report: {} by {}", report.getReportNumber(), username);
     }
 
+    /**
+     * ID로 단일 이상사례 규제보고서를 조회합니다.
+     *
+     * @param id 보고서 ID
+     * @return 규제보고서 응답 DTO
+     * @throws IllegalArgumentException 보고서가 존재하지 않거나 삭제된 경우
+     */
     @Transactional(readOnly = true)
     public VigilanceReportResponse getVigilanceReport(Long id) {
         return vigilanceRepository.findById(id)
@@ -177,6 +253,11 @@ public class VigilanceRecallService {
                 .orElseThrow(() -> new IllegalArgumentException("보고서를 찾을 수 없습니다. (ID: " + id + ")"));
     }
 
+    /**
+     * 삭제되지 않은 전체 이상사례 규제보고서 목록을 생성일시 내림차순으로 조회합니다.
+     *
+     * @return 규제보고서 응답 DTO 목록
+     */
     @Transactional(readOnly = true)
     public List<VigilanceReportResponse> getAllVigilanceReports() {
         return vigilanceRepository.findAllByIsDeletedFalseOrderByCreatedAtDesc().stream()
@@ -184,6 +265,13 @@ public class VigilanceRecallService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * 인지일(또는 생성일) 기간 조건으로 이상사례 규제보고서 목록을 조회합니다.
+     *
+     * @param startDate 조회 시작일 (선택)
+     * @param endDate   조회 종료일 (선택)
+     * @return 기간 필터링된 규제보고서 응답 DTO 목록
+     */
     public List<VigilanceReportResponse> getAllVigilanceReports(String startDate, String endDate) {
         if ((startDate == null || startDate.isBlank()) && (endDate == null || endDate.isBlank())) {
             return getAllVigilanceReports();
@@ -205,6 +293,13 @@ public class VigilanceRecallService {
     // 2. 제품 회수 (Product Recall) & 수량 대사 (Reconciliation) 비즈니스 로직
     // =========================================================================
 
+    /**
+     * 신규 제품 회수(Product Recall) 건을 등록하고 회수율 지표를 초기 계산합니다.
+     *
+     * @param req      제품 회수 등록 요청 DTO
+     * @param username 등록자 사용자명
+     * @return 생성된 제품 회수 응답 DTO
+     */
     @Transactional
     public ProductRecallResponse createRecall(ProductRecallRequest req, String username) {
         String recallNumber = generateRecallNumber();
@@ -251,6 +346,16 @@ public class VigilanceRecallService {
         return ProductRecallResponse.fromEntity(saved);
     }
 
+    /**
+     * 기존 제품 회수 건 정보를 수정하고 회수율 지표를 재계산합니다. 종결({@code COMPLETED}) 건은 수정할 수 없습니다.
+     *
+     * @param id       회수 ID
+     * @param req      수정 요청 DTO
+     * @param username 수정자 사용자명
+     * @return 수정된 제품 회수 응답 DTO
+     * @throws IllegalArgumentException 회수 건 미존재 시
+     * @throws IllegalStateException    이미 종결된 회수 건 수정 시도 시
+     */
     @Transactional
     public ProductRecallResponse updateRecall(Long id, ProductRecallRequest req, String username) {
         ProductRecall recall = recallRepository.findById(id)
@@ -299,6 +404,16 @@ public class VigilanceRecallService {
         return ProductRecallResponse.fromEntity(recall);
     }
 
+    /**
+     * 제품 회수 건의 출고/회수/격리/폐기/미회수 수량 대사 정보 및 폐기 내역을 갱신합니다.
+     *
+     * @param id       회수 ID
+     * @param req      수량 대사 요청 DTO
+     * @param username 수정자 사용자명
+     * @return 갱신된 제품 회수 응답 DTO
+     * @throws IllegalArgumentException 회수 건 미존재 시
+     * @throws IllegalStateException    이미 종결된 회수 건 수정 시도 시
+     */
     @Transactional
     public ProductRecallResponse updateReconciliation(Long id, RecallReconciliationRequest req, String username) {
         ProductRecall recall = recallRepository.findById(id)
@@ -373,6 +488,13 @@ public class VigilanceRecallService {
         return ProductRecallResponse.fromEntity(recall);
     }
 
+    /**
+     * 제품 회수 건을 논리 삭제(Soft Delete) 처리합니다.
+     *
+     * @param id       회수 ID
+     * @param username 삭제 요청자 사용자명
+     * @throws IllegalArgumentException 회수 건 미존재 시
+     */
     @Transactional
     public void deleteRecall(Long id, String username) {
         ProductRecall recall = recallRepository.findById(id)
@@ -382,6 +504,13 @@ public class VigilanceRecallService {
         log.info(">>>> [RECALL-DELETED] Soft deleted recall: {} by {}", recall.getRecallNumber(), username);
     }
 
+    /**
+     * ID로 단일 제품 회수 건을 조회합니다.
+     *
+     * @param id 회수 ID
+     * @return 제품 회수 응답 DTO
+     * @throws IllegalArgumentException 회수 건이 존재하지 않거나 삭제된 경우
+     */
     @Transactional(readOnly = true)
     public ProductRecallResponse getRecall(Long id) {
         return recallRepository.findById(id)
@@ -390,6 +519,11 @@ public class VigilanceRecallService {
                 .orElseThrow(() -> new IllegalArgumentException("회수 건을 찾을 수 없습니다. (ID: " + id + ")"));
     }
 
+    /**
+     * 삭제되지 않은 전체 제품 회수 목록을 생성일시 내림차순으로 조회합니다.
+     *
+     * @return 제품 회수 응답 DTO 목록
+     */
     @Transactional(readOnly = true)
     public List<ProductRecallResponse> getAllRecalls() {
         return recallRepository.findAllByIsDeletedFalseOrderByCreatedAtDesc().stream()
@@ -397,6 +531,13 @@ public class VigilanceRecallService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * 회수 개시일(또는 생성일) 기간 조건으로 제품 회수 목록을 조회합니다.
+     *
+     * @param startDate 조회 시작일 (선택)
+     * @param endDate   조회 종료일 (선택)
+     * @return 기간 필터링된 제품 회수 응답 DTO 목록
+     */
     public List<ProductRecallResponse> getAllRecalls(String startDate, String endDate) {
         if ((startDate == null || startDate.isBlank()) && (endDate == null || endDate.isBlank())) {
             return getAllRecalls();
@@ -427,6 +568,11 @@ public class VigilanceRecallService {
     // 3. 통합 KPI 집계
     // =========================================================================
 
+    /**
+     * 이상사례 규제보고 및 제품 회수 현황(기한 초과/임박, Class 1 회수, 평균 회수율 등) 통합 KPI를 집계합니다.
+     *
+     * @return 규제보고·회수 통합 KPI 응답 DTO
+     */
     @Transactional(readOnly = true)
     public VigilanceRecallKpiResponse getKpiMetrics() {
         LocalDate today = LocalDate.now();
@@ -467,6 +613,13 @@ public class VigilanceRecallService {
     // 4. 유틸리티 및 법정 기한 자동 산정 알고리즘
     // =========================================================================
 
+    /**
+     * 규제보고 분류(MFDS, EU MDR, FDA 등)와 인지일을 기준으로 법정 제출 기한 일자를 자동 산정합니다.
+     *
+     * @param classification 규제보고 분류
+     * @param awarenessDate  인지일 (미입력 시 오늘 날짜)
+     * @return 산출된 법정 제출 기한 일자
+     */
     public LocalDate calculateStatutoryDueDate(VigilanceReportClassification classification, LocalDate awarenessDate) {
         if (awarenessDate == null) {
             awarenessDate = LocalDate.now();

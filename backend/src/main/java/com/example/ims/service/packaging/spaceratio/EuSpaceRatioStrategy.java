@@ -9,20 +9,53 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 유럽연합 EU PPWR Regulation (EU) 2025/40 Article 24 기반 수송·집합·이커머스 포장 공극률 계산 전략.
+ *
+ * <p>[기능 정의]
+ * 아웃박스 총 체적 대비 판매포장(단상자 × 입수량) 총합 체적의 빈 공간 비율(공극률)이 기준치(기본 50% 이하)를 만족하는지 검증한다.</p>
+ *
+ * <p>[주요 역할]
+ * - Void fill(완충재) 공간의 빈 공간(Empty Space) 산입 여부 안내 플래그 생성
+ * - 아웃박스 외용적 및 판매포장 × 입수량 기반 공극률 계산
+ * - EU 수송규격 충족을 위한 권장 아웃박스 체적 역산 제시</p>
+ *
+ * <p>[트랜잭션/보안/성능 정책]
+ * - DB 규칙 맵({@code ruleMap}) 및 완충재 반영 플래그를 주입받는 무상태 전략 객체</p>
+ *
+ * <p>[연관 컴포넌트]
+ * - {@link PackagingSpaceRatioStrategy}, {@link SpaceRatioRuleService}, {@link SpaceRatioService}</p>
+ */
 public class EuSpaceRatioStrategy implements PackagingSpaceRatioStrategy {
 
     private final Map<String, PackagingSpaceRule> ruleMap;
     private final boolean useVoidFill;
 
+    /**
+     * 기본 설정(빈 규칙 맵, 완충재 반영)으로 전략 인스턴스를 생성한다.
+     */
     public EuSpaceRatioStrategy() {
         this(Collections.emptyMap(), true);
     }
 
+    /**
+     * DB 규칙 맵과 완충재 사용 여부를 지정하여 EU 전략 인스턴스를 생성한다.
+     *
+     * @param ruleMap     규칙 코드별 {@link PackagingSpaceRule} 맵
+     * @param useVoidFill 완충재(Void fill) 사용 여부
+     */
     public EuSpaceRatioStrategy(Map<String, PackagingSpaceRule> ruleMap, boolean useVoidFill) {
         this.ruleMap = ruleMap != null ? ruleMap : Collections.emptyMap();
         this.useVoidFill = useVoidFill;
     }
 
+    /**
+     * EU PPWR 수송·이커머스 포장 공극률 기준에 따라 비율을 계산하고 합격 여부를 판정한다.
+     *
+     * @param product    제품 엔티티 (아웃박스, 치수, 인박스 입수 정보 포함)
+     * @param components 포장 구성품 목록
+     * @return 유럽연합(EU) 공극률 판정 결과 {@link RatioResult}
+     */
     @Override
     public RatioResult calculate(Product product, List<PackagingComponent> components) {
         PackagingSpaceRule euRule = ruleMap.get(SpaceRatioRuleService.EU_TRANSPORT);

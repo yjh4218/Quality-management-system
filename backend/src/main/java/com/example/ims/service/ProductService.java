@@ -28,6 +28,31 @@ import org.apache.poi.ss.usermodel.*;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 
+/**
+ * 제품 마스터(Product Master) 핵심 비즈니스 로직 서비스
+ *
+ * <p><b>[기능 정의]</b><br>
+ * 제품 마스터의 등록, 수정, 조회(페이징/검색/상세), 논리/영구 삭제, 복구, 전성분 엑셀 입출력, 마스터-파생 품목 공통 스펙 비교·동기화를 처리합니다.
+ *
+ * <p><b>[주요 역할]</b>
+ * <ul>
+ *   <li>제품 등록 시 유통채널/브랜드/제조사 검증, 순환 참조 방지 및 신제품 생산감리 자동 연계</li>
+ *   <li>제품 수정 시 파일(이미지/인증서) 정리, LAZY 연관 엔티티 초기화 및 변경 이벤트 발행</li>
+ *   <li>마스터-파생 품목 간 전성분/단상자 규격 불일치(Drift) 감지 및 일괄 동기화({@link #getMasterCommonSpecs}, {@link #syncMasterCommonSpecs})</li>
+ *   <li>전성분 엑셀 파싱·SXSSF 스트리밍 템플릿 생성 및 제품 마스터 엑셀 내보내기</li>
+ * </ul>
+ *
+ * <p><b>[트랜잭션/보안/성능 정책]</b>
+ * <ul>
+ *   <li>조회 메서드는 {@code @Transactional(readOnly = true)}를 적용하며, 단건 상세는 {@code product_detail} Caffeine 캐시를 우선 조회합니다.</li>
+ *   <li>제조사 계정({@code ROLE_MANUFACTURER})은 본인 소속 제조사 제품만 조회·이력 열람이 가능하도록 IDOR 격리를 수행합니다.</li>
+ *   <li>{@link #searchProducts}는 Hibernate 6 + PostgreSQL JDBC의 {@code lower(bytea)} 바인딩 버그 회피를 위해 Java 단에서 소문자 변환 및 null 정규화를 수행합니다.</li>
+ * </ul>
+ *
+ * <p><b>[연관 컴포넌트]</b><br>
+ * {@link ProductRepository}, {@link ProductHistoryRepository}, {@link PackagingSpecService},
+ * {@link ProductionAuditRepository}, {@link SalesChannelService}, {@link AuditLogService}
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -53,7 +78,7 @@ public class ProductService {
     private final AuditLogService auditLogService;
 
     /**
-     * Helper to initialize shelf life for existing products if missing.
+     * 유통기한/개봉후사용기한이 누락된 기존 제품에 기본값을 자동 초기화합니다.
      */
     public void seedShelfLife() {
         try {
@@ -83,6 +108,14 @@ public class ProductService {
         }
     }
 
+    /**
+     * 사용자 권한(제조사 격리 포함)에 따라 활성 제품 요약 목록을 페이징 조회합니다.
+     *
+     * @param username 요청 사용자명
+     * @param page     페이지 번호(0-base)
+     * @param size     페이지 크기
+     * @return 페이징된 제품 요약 레코드
+     */
     @Transactional(readOnly = true)
     public org.springframework.data.domain.Page<com.example.ims.dto.ProductSummaryRecord> getProductsPaginated(
             String username, int page, int size) {
@@ -121,6 +154,12 @@ public class ProductService {
         return productRepository.findActiveProductsSummary(pageable);
     }
 
+    /**
+     * 사용자 권한에 해당하는 활성 제품 전체 목록을 조회합니다.
+     *
+     * @param username 요청 사용자명
+     * @return 활성 제품 엔티티 목록
+     */
     @Transactional(readOnly = true)
     public List<Product> getProducts(String username) {
         if (username != null && !username.trim().isEmpty()) {
@@ -274,6 +313,16 @@ public class ProductService {
         }
     }
 
+    /**
+     * 신규 제품을 등록하고 생산감리 대기 건을 자동 생성합니다.
+     * 권한, 유통채널, 브랜드, 제조사, 상위 품목 순환 참조 여부를 검증합니다.
+     *
+     * @param product  등록할 제품 엔티티
+     * @param username 등록자 사용자명
+     * @return 저장된 제품 엔티티
+     * @throws UsernameNotFoundException 사용자를 찾을 수 없는 경우
+     * @throws IllegalArgumentException  필수 마스터 정보 누락 또는 순환 참조 감지 시
+     */
     @Transactional
     @org.springframework.cache.annotation.CacheEvict(value = { "dashboard", "dashboard_stats" }, allEntries = true)
     public Product createProduct(Product product, String username) {
@@ -903,10 +952,24 @@ public class ProductService {
         return true;
     }
 
+    /**
+     * 제품 수정 이력을 조회합니다.
+     *
+     * @param productId 제품 ID
+     * @return 제품 변경 이력 목록
+     */
     public List<ProductHistory> getHistory(Long productId) {
         return getHistory(productId, null);
     }
 
+    /**
+     * 제조사 소유권 검증을 포함하여 제품 수정 이력을 조회합니다.
+     *
+     * @param productId 제품 ID
+     * @param username  요청 사용자명
+     * @return 제품 변경 이력 목록
+     * @throws org.springframework.security.access.AccessDeniedException 타 제조사 품목 이력 접근 시
+     */
     public List<ProductHistory> getHistory(Long productId, String username) {
         if (username != null) {
             Product product = productRepository.findById(productId).orElse(null);
@@ -917,11 +980,25 @@ public class ProductService {
         return historyRepository.findByProductIdOrderByModifiedAtDesc(productId);
     }
 
+    /**
+     * 마스터 품목의 사양을 템플릿 복제용 객체(ID 제외)로 조회합니다.
+     *
+     * @param itemCode 마스터 품목코드
+     * @return 복제된 템플릿 제품 객체 (없으면 {@code null})
+     */
     @Transactional(readOnly = true)
     public Product loadMasterProduct(String itemCode) {
         return loadMasterProduct(itemCode, null);
     }
 
+    /**
+     * 제조사 접근 권한을 검증한 뒤 마스터 품목의 사양을 템플릿 복제용 객체로 조회합니다.
+     *
+     * @param itemCode 마스터 품목코드
+     * @param username 요청 사용자명
+     * @return 복제된 템플릿 제품 객체 (없으면 {@code null})
+     * @throws org.springframework.security.access.AccessDeniedException 타 제조사 마스터 품목 접근 시
+     */
     @Transactional(readOnly = true)
     public Product loadMasterProduct(String itemCode, String username) {
         Product master = productRepository.findByItemCode(itemCode).orElse(null);
@@ -1017,11 +1094,24 @@ public class ProductService {
                 .build();
     }
 
+    /**
+     * 업로드된 전성분 엑셀 파일을 파싱하여 성분 DTO 목록을 반환합니다.
+     *
+     * @param file 업로드된 엑셀 파일
+     * @return 파싱된 제품 성분 DTO 목록
+     * @throws Exception 엑셀 파싱 오류 시
+     */
     public List<ProductIngredientDto> parseIngredientsExcel(org.springframework.web.multipart.MultipartFile file)
             throws Exception {
         return excelParsingService.parseIngredientExcel(file);
     }
 
+    /**
+     * SXSSF 스트리밍 방식으로 전성분 업로드용 엑셀 템플릿을 생성합니다.
+     *
+     * @return 생성된 엑셀 파일 바이트 배열
+     * @throws IOException 스트림 출력 오류 시
+     */
     public byte[] generateIngredientTemplate() throws IOException {
         // [성능] 메모리 효율적인 SXSSFWorkbook 사용 (대용량 데이터 대비 최적화)
         try (org.apache.poi.xssf.streaming.SXSSFWorkbook workbook = new org.apache.poi.xssf.streaming.SXSSFWorkbook(
@@ -1069,6 +1159,23 @@ public class ProductService {
         }
     }
 
+    /**
+     * 다중 필터 조건으로 제품 요약 목록을 검색합니다.
+     * {@code lower(bytea)} 바인딩 오류를 피하기 위해 검색어를 Java 단에서 소문자 LIKE 패턴으로 정규화합니다.
+     *
+     * @param username           요청 사용자명
+     * @param itemCode           품목코드 검색어
+     * @param productName        제품명 검색어
+     * @param englishProductName 영문제품명 검색어
+     * @param brand              브랜드 검색어
+     * @param manufacturer       제조사 검색어
+     * @param ingredients        전성분 검색어
+     * @param isMaster           마스터 품목 필터 여부
+     * @param channelNames       유통채널명 목록 필터
+     * @param pageable           페이징 및 정렬 정보
+     * @return 검색된 제품 요약 페이지
+     * @throws UsernameNotFoundException 사용자를 찾을 수 없는 경우
+     */
     public org.springframework.data.domain.Page<com.example.ims.dto.ProductSummaryRecord> searchProducts(
             String username, String itemCode, String productName, String englishProductName, String brand,
             String manufacturer,
@@ -1330,6 +1437,12 @@ public class ProductService {
         return persistentChannels;
     }
 
+    /**
+     * 마스터 품목과 파생 품목 그룹별 전성분/단상자 규격 불일치(Drift) 현황을 조회합니다.
+     *
+     * @param username 요청 사용자명
+     * @return 불일치 건수 내림차순으로 정렬된 마스터 공통 스펙 그룹 목록
+     */
     @Transactional(readOnly = true)
     public List<com.example.ims.dto.MasterCommonSpecDto.MasterCommonSpecGroupDto> getMasterCommonSpecs(
             String username) {
@@ -1468,6 +1581,14 @@ public class ProductService {
         return result;
     }
 
+    /**
+     * 마스터 품목의 전성분 및 단상자 규격을 선택한 파생 품목들에 일괄 동기화하고 변경 이력을 기록합니다.
+     *
+     * @param req      마스터 ID, 대상 파생 품목 ID 목록 및 동기화 옵션 요청 DTO
+     * @param username 작업자 사용자명
+     * @return 업데이트된 파생 품목 수
+     * @throws IllegalArgumentException 필수 파라미터 누락 또는 마스터 제품 미존재 시
+     */
     @Transactional
     public int syncMasterCommonSpecs(com.example.ims.dto.MasterCommonSpecDto.MasterSpecSyncRequest req,
             String username) {

@@ -14,6 +14,30 @@ import java.util.Map;
 import java.util.LinkedHashMap;
 
 
+/**
+ * WMS 입고 데이터 연동 및 조회·병합 서비스
+ *
+ * <p><b>[기능 정의]</b><br>
+ * 외부/내부 WMS 입고 내역({@link WmsInbound})의 저장(GRN·LOT 자동 채번), 논리 삭제, 다중 조건 동적 검색 및
+ * 출하 승인 기록(제품명+LOT 기준 수량 합산·시험성적서 번호 병합) 조회를 담당합니다.
+ *
+ * <p><b>[주요 역할]</b>
+ * <ul>
+ *   <li>누락된 LOT 번호 일괄 자동 보정({@link #autoFillLotNumbers})</li>
+ *   <li>입고 데이터 저장({@link #saveWmsInbound}) 시 일별 순번 GRN 번호({@code GRN-yyyyMMdd-xxx}) 자동 채번 및 변경 이벤트 발행</li>
+ *   <li>JPA {@link Specification} 기반 다중 필터 입고 검색({@link #searchInbound})</li>
+ *   <li>품질 판정일 기준 출하 승인 기록 그룹핑·합산 조회({@link #getReleaseRecords})</li>
+ * </ul>
+ *
+ * <p><b>[트랜잭션/보안/성능 정책]</b>
+ * <ul>
+ *   <li>클래스 기본 {@code @Transactional(readOnly = true)}를 적용하며, 쓰기 메서드에 {@code @Transactional} 및 대시보드 캐시 무효화를 선언합니다.</li>
+ *   <li>{@link #getReleaseRecords}는 영속 엔티티 변조를 방지하기 위해 빌더로 복제(Detach)한 객체에 수량과 성적서 번호를 병합합니다.</li>
+ * </ul>
+ *
+ * <p><b>[연관 컴포넌트]</b><br>
+ * {@link WmsInboundRepository}, {@link ApplicationEventPublisher}
+ */
 @Service
 @RequiredArgsConstructor
 @org.springframework.transaction.annotation.Transactional(readOnly = true)
@@ -23,7 +47,7 @@ public class WmsService {
     private final org.springframework.context.ApplicationEventPublisher eventPublisher;
 
     /**
-     * Helper to auto-fill missing LOT numbers on-demand.
+     * LOT 번호가 누락된 기존 입고 내역에 임의 LOT 번호를 일괄 자동 보정합니다.
      */
     @org.springframework.transaction.annotation.Transactional
     public void autoFillLotNumbers() {
@@ -43,7 +67,7 @@ public class WmsService {
     }
 
     /**
-     * Simulations fetching data from an external WMS system.
+     * 외부 WMS 시스템으로부터 입고 데이터를 수신·저장하는 연동 진입점입니다.
      */
     public void fetchAndSaveInboundData() {
         // [수정] Mock 데이터 생성기에도 자동 채번 및 검증 로직 적용
@@ -51,6 +75,13 @@ public class WmsService {
         // 실제 운영 시에는 외부 WMS API를 통해 수신 시 saveWmsInbound()를 거치도록 함
     }
     
+    /**
+     * WMS 입고 내역을 저장하고 GRN 번호 및 누락 LOT 번호를 자동 채번한 뒤 변경 이벤트를 발행합니다.
+     *
+     * @param inbound 저장할 입고 엔티티
+     * @return 저장된 입고 엔티티
+     * @throws RuntimeException 품목코드가 누락된 경우
+     */
     @org.springframework.transaction.annotation.Transactional
     @org.springframework.cache.annotation.CacheEvict(value = {"dashboard", "dashboard_stats"}, allEntries = true)
     public WmsInbound saveWmsInbound(WmsInbound inbound) {
@@ -95,6 +126,12 @@ public class WmsService {
         return saved;
     }
 
+    /**
+     * 입고 내역을 논리 삭제(Soft Delete) 처리하고 대시보드 캐시를 무효화합니다.
+     *
+     * @param id 삭제할 입고 ID
+     * @throws RuntimeException 입고 내역이 존재하지 않는 경우
+     */
     @org.springframework.transaction.annotation.Transactional
     @org.springframework.cache.annotation.CacheEvict(value = {"dashboard", "dashboard_stats"}, allEntries = true)
     public void deleteInbound(Long id) {
@@ -115,6 +152,12 @@ public class WmsService {
                 .build());
     }
 
+    /**
+     * 특정 제조사명(또는 전체)에 해당하는 입고 목록을 조회합니다.
+     *
+     * @param companyName 제조사명 (null이면 전체 조회)
+     * @return 입고 엔티티 목록
+     */
     public List<WmsInbound> getInboundForManufacturer(String companyName) {
         if (companyName == null) {
             return inboundRepository.findAll();
@@ -122,6 +165,20 @@ public class WmsService {
         return inboundRepository.findByManufacturer(companyName);
     }
 
+    /**
+     * JPA Specification을 사용하여 제조사, 입고일자 범위, 품목, LOT, GRN 번호 및 제외 상태 조건으로 입고 내역을 동적 검색합니다.
+     *
+     * @param companyName   소속 제조사 필터 (선택)
+     * @param startDate     입고 시작일시 (선택)
+     * @param endDate       입고 종료일시 (선택)
+     * @param itemCode      품목코드 부분 일치 필터 (선택)
+     * @param productName   제품명 부분 일치 필터 (선택)
+     * @param lotNumber     LOT 번호 부분 일치 필터 (선택)
+     * @param manufacturer  제조사명 부분 일치 필터 (선택)
+     * @param excludeStatus 제외할 전체 진행 상태명 (선택)
+     * @param grnNumber     GRN 번호 부분 일치 필터 (선택)
+     * @return 입고일시 내림차순 정렬된 입고 목록
+     */
     public List<WmsInbound> searchInbound(String companyName, LocalDateTime startDate, LocalDateTime endDate, 
                                           String itemCode, String productName, String lotNumber, String manufacturer,
                                           String excludeStatus, String grnNumber) {
@@ -170,6 +227,12 @@ public class WmsService {
         });
     }
 
+    /**
+     * 품질 판정일 기준 출하 승인 기록을 조회하고 동일 제품명+LOT 기준으로 수량 합산 및 시험성적서 번호를 병합 반환합니다.
+     *
+     * @param qualityDecisionDate 품질 판정일자 문자열
+     * @return 제품명+LOT 단위로 병합된 입고 엔티티 목록
+     */
     public List<WmsInbound> getReleaseRecords(String qualityDecisionDate) {
         List<WmsInbound> rawRecords = inboundRepository.findByQualityDecisionDate(qualityDecisionDate);
         

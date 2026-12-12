@@ -14,6 +14,30 @@ import org.springframework.http.converter.StringHttpMessageConverter;
 import org.springframework.web.client.RestTemplate;
 import java.util.List;
 
+/**
+ * 화장품 원료 글로벌 규제 데이터 수집 및 동기화 크롤러 서비스
+ *
+ * <p><b>[기능 정의]</b><br>
+ * 한국 식약처(MFDS) 공공데이터 Open API, 유럽 CosIng(GitHub CSV) 및 미국/중국/일본 주요 규제 데이터를 수집·병합하고 변경 이력을 추적합니다.
+ *
+ * <p><b>[주요 역할]</b>
+ * <ul>
+ *   <li>초기 구동 시 DB가 비어 있으면 5개국 규제 데이터 시딩({@link #init})</li>
+ *   <li>매주 일요일 새벽 3시 실행 및 14일 주기 체크를 통한 격주 자동 동기화({@link #runBiweeklyUpdate})</li>
+ *   <li>국가별 규제 동기화({@link #syncByCountries}) 및 중금속/유해물질 글로벌 금지 강제 적용</li>
+ *   <li>원자적 업서트({@link #saveKoreaRegulationAtomic}) 및 한도 조건 정규식 파싱({@link #parseAndSaveDetails})</li>
+ * </ul>
+ *
+ * <p><b>[트랜잭션/보안/성능 정책]</b>
+ * <ul>
+ *   <li>{@link java.util.concurrent.atomic.AtomicBoolean} 락({@code isSyncing})으로 동시 중복 동기화를 차단합니다.</li>
+ *   <li>외부 API 호출 시 연결 30초/읽기 60초 타임아웃 및 최대 3회 재시도(HTTPS 실패 시 HTTP 폴백)를 적용합니다.</li>
+ *   <li>기존 원료 전체를 메모리 Map으로 선로딩하여 대량 동기화 시 SELECT 병목을 최소화합니다.</li>
+ * </ul>
+ *
+ * <p><b>[연관 컴포넌트]</b><br>
+ * {@link RegulatoryIngredientRepository}, {@link com.example.ims.repository.IngredientRegulationHistoryRepository}, {@link BugReportService}
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -72,6 +96,9 @@ public class RegulatoryCrawlerService {
     @org.springframework.beans.factory.annotation.Value("${korea.data.ingd-api-url:https://apis.data.go.kr/1471000/CsmtcsIngdCpntInfoService01/getCsmtcsIngdCpntInfoService01}")
     private String ingdApiUrl;
 
+    /**
+     * 초기 기동 시 규제 원료 데이터가 비어 있으면 5개국 초기 데이터를 적재합니다.
+     */
     public void init() {
         long count = repository.count();
         if (count == 0) {
@@ -82,6 +109,9 @@ public class RegulatoryCrawlerService {
         }
     }
 
+    /**
+     * 매주 일요일 03:00에 실행되며 마지막 자동 동기화로부터 14일이 경과한 경우 전체 국가 규제 데이터를 갱신합니다.
+     */
     @Scheduled(cron = "0 0 3 * * SUN")
     public void runBiweeklyUpdate() {
         try {
@@ -115,10 +145,22 @@ public class RegulatoryCrawlerService {
         }
     }
 
+    /**
+     * 지정된 국가 코드 목록에 대해 수동 규제 동기화를 실행합니다.
+     *
+     * @param countries 동기화할 국가 코드 목록 (KR, EU, US, CN, JP)
+     */
     public void syncByCountries(List<String> countries) {
         syncByCountries(countries, false);
     }
 
+    /**
+     * 지정된 국가 코드 목록에 대해 규제 데이터를 순차 동기화하고 글로벌 금지 물질 규칙을 적용합니다.
+     *
+     * @param countries    동기화할 국가 코드 목록
+     * @param isSystemAuto 시스템 스케줄러 자동 실행 여부
+     * @throws IllegalStateException 이미 다른 동기화 작업이 진행 중인 경우
+     */
     public void syncByCountries(List<String> countries, boolean isSystemAuto) {
         if (isSyncing.get()) {
             log.warn(">>>> [BATCH] Sync already in progress. Skipping.");
@@ -154,6 +196,11 @@ public class RegulatoryCrawlerService {
         }
     }
 
+    /**
+     * 현재 규제 데이터 동기화 작업이 실행 중인지 여부를 반환합니다.
+     *
+     * @return 동기화 진행 중 여부
+     */
     public boolean isSyncing() {
         return isSyncing.get();
     }

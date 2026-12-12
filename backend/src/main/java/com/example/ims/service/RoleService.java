@@ -13,6 +13,29 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * 시스템 역할(Role) 및 메뉴·세부 권한 관리 서비스
+ *
+ * <p><b>[기능 정의]</b><br>
+ * Spring Security 기반 역할({@code ROLE_*})의 생성, 수정, 삭제, 권한 보유 여부 확인 및 변경 이력 조회를 담당합니다.
+ *
+ * <p><b>[주요 역할]</b>
+ * <ul>
+ *   <li>전체 역할 목록 캐싱 조회({@link #getAllRoles}) 및 단건 조회({@link #getRoleById})</li>
+ *   <li>역할 생성/수정/삭제 및 {@code roles}, {@code dynamicMenusTree} 캐시·{@link PermissionService} 권한 캐시 무효화</li>
+ *   <li>시스템 역할({@code isSystemRole}) 키 변경/삭제 방어 및 {@code ROLE_ADMIN} 메뉴 권한 누락 차단</li>
+ *   <li>세부 권한 키 보유 여부 판별({@link #hasPermission})</li>
+ * </ul>
+ *
+ * <p><b>[트랜잭션/보안/성능 정책]</b>
+ * <ul>
+ *   <li>조회 메서드는 {@code @Transactional(readOnly = true)} 및 {@code roles} 캐시를 사용합니다.</li>
+ *   <li>역할 변경 시 {@code EntityChangeEvent} 발행 및 {@link AuditLogService}에 변경 전/후 Diff를 기록합니다.</li>
+ * </ul>
+ *
+ * <p><b>[연관 컴포넌트]</b><br>
+ * {@link RoleRepository}, {@link PermissionService}, {@link AuditLogService}, {@link ApplicationEventPublisher}
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -23,16 +46,35 @@ public class RoleService {
     private final AuditLogService auditLogService;
     private final PermissionService permissionService;
 
+    /**
+     * 등록된 모든 역할 목록을 캐시에서 조회합니다.
+     *
+     * @return 전체 역할 목록
+     */
     @org.springframework.cache.annotation.Cacheable(value = "roles", key = "'all'")
     @Transactional(readOnly = true)
     public List<Role> getAllRoles() {
         return roleRepository.findAll();
     }
 
+    /**
+     * ID로 단일 역할을 조회합니다.
+     *
+     * @param id 역할 ID
+     * @return 역할 엔티티 Optional
+     */
     public Optional<Role> getRoleById(Long id) {
         return roleRepository.findById(id);
     }
 
+    /**
+     * 신규 역할을 생성하고 {@code ROLE_} 접두사 정규화 및 캐시 무효화를 수행합니다.
+     *
+     * @param role     생성할 역할 엔티티
+     * @param modifier 생성자 사용자명
+     * @return 저장된 역할 엔티티
+     * @throws IllegalArgumentException 동일한 역할 키가 이미 존재하는 경우
+     */
     @org.springframework.cache.annotation.CacheEvict(value = { "roles", "dynamicMenusTree" }, allEntries = true)
     @Transactional
     public Role createRole(Role role, String modifier) {
@@ -62,6 +104,16 @@ public class RoleService {
         return saved;
     }
 
+    /**
+     * 기존 역할의 표시명, 설명, 메뉴 권한 및 세부 권한을 수정합니다.
+     * 시스템 역할 불변성 및 {@code ROLE_ADMIN} 필수 메뉴 권한을 검증하며 변경 Diff를 감사 로그에 기록합니다.
+     *
+     * @param id          수정할 역할 ID
+     * @param roleDetails 수정할 역할 정보
+     * @param modifier    수정자 사용자명
+     * @return 수정된 역할 엔티티
+     * @throws IllegalArgumentException 역할 미존재 또는 {@code ROLE_ADMIN} 메뉴 권한 누락 시
+     */
     @org.springframework.cache.annotation.CacheEvict(value = { "roles", "dynamicMenusTree" }, allEntries = true)
     @Transactional
     public Role updateRole(Long id, Role roleDetails, String modifier) {
@@ -142,6 +194,14 @@ public class RoleService {
         return updated;
     }
 
+    /**
+     * 사용자 정의 역할을 삭제하고 관련 캐시를 무효화합니다. 시스템 기본 역할은 삭제할 수 없습니다.
+     *
+     * @param id       삭제할 역할 ID
+     * @param modifier 삭제자 사용자명
+     * @throws IllegalArgumentException 역할을 찾을 수 없는 경우
+     * @throws IllegalStateException    시스템 기본 역할 삭제 시도 시
+     */
     @org.springframework.cache.annotation.CacheEvict(value = { "roles", "dynamicMenusTree" }, allEntries = true)
     @Transactional
     public void deleteRole(Long id, String modifier) {
@@ -171,14 +231,33 @@ public class RoleService {
                 .build());
     }
 
+    /**
+     * 주어진 역할 키가 DB에 존재하는 유효한 역할인지 확인합니다.
+     *
+     * @param roleKey 역할 키 (예: {@code ROLE_QUALITY})
+     * @return 존재 여부
+     */
     public boolean isValidRole(String roleKey) {
         return roleRepository.existsByRoleKey(roleKey);
     }
 
+    /**
+     * 특정 역할의 감사 로그 이력을 조회합니다.
+     *
+     * @param id 역할 ID
+     * @return 감사 로그 목록
+     */
     public List<com.example.ims.entity.AuditLog> getRoleLogs(Long id) {
         return auditLogService.getLogsForEntity("ROLE", id);
     }
 
+    /**
+     * 지정된 역할 키가 특정 세부 권한 키({@code allowedPermissions})를 보유하고 있는지 확인합니다.
+     *
+     * @param roleKey       역할 키
+     * @param permissionKey 세부 권한 키
+     * @return 권한 보유 여부
+     */
     @Transactional(readOnly = true)
     public boolean hasPermission(String roleKey, String permissionKey) {
         if (roleKey == null || permissionKey == null) return false;

@@ -9,6 +9,15 @@ import org.springframework.jdbc.core.JdbcTemplate;
  
 import javax.sql.DataSource;
  
+/**
+ * [기능 정의] 로컬 H2 기본 {@link JdbcTemplate} 및 원격 Supabase(PostgreSQL) 동기화용 {@link JdbcTemplate} 빈을 구성하는 설정 클래스.
+ * [주요 역할]
+ * - 기본 DataSource 기반의 `@Primary` `jdbcTemplate` 빈을 등록합니다.
+ * - `supabase.datasource.*` 설정값으로 `supabaseJdbcTemplate` 빈을 생성합니다.
+ * [트랜잭션/보안/성능 정책]
+ * - `supabase.datasource.url`이 미설정된 환경(로컬/오프라인 등)에서는 커넥션 풀을 사용하지 않는 더미 `DriverManagerDataSource`를 반환하여 HikariCP 기동 실패를 방지합니다.
+ * [연관 컴포넌트] {@link DataSyncDownService}
+ */
 @Configuration
 public class SupabaseSyncConfig {
  
@@ -21,6 +30,11 @@ public class SupabaseSyncConfig {
     @Value("${supabase.datasource.password:}")
     private String password;
  
+    /**
+     * Supabase 연결용 DataSource를 생성합니다. URL 미설정 시 기동 오류 방지를 위해 더미 DataSource를 반환합니다.
+     *
+     * @return Supabase 또는 더미 {@link DataSource}
+     */
     private DataSource supabaseDataSource() {
         if (url == null || url.isEmpty()) {
             // Return a non-pooling dummy datasource to prevent HikariCP eager connection failures
@@ -39,12 +53,23 @@ public class SupabaseSyncConfig {
                 .build();
     }
  
+    /**
+     * 애플리케이션 기본 DataSource를 사용하는 Primary JdbcTemplate 빈을 등록합니다.
+     *
+     * @param dataSource Spring Boot가 구성한 기본 DataSource
+     * @return 기본 {@link JdbcTemplate}
+     */
     @Primary
     @Bean(name = "jdbcTemplate")
     public JdbcTemplate primaryJdbcTemplate(DataSource dataSource) {
         return new JdbcTemplate(dataSource);
     }
  
+    /**
+     * Supabase 데이터 동기화 전용 JdbcTemplate 빈을 등록합니다.
+     *
+     * @return Supabase용 {@link JdbcTemplate}
+     */
     @Bean(name = "supabaseJdbcTemplate")
     public JdbcTemplate supabaseJdbcTemplate() {
         return new JdbcTemplate(supabaseDataSource());

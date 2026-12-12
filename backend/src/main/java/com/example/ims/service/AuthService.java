@@ -21,9 +21,29 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * 인증 및 권한 관련 비즈니스 로직을 처리하는 서비스 클래스.
- * [아키텍처] 컨트롤러에서 무거운 로직을 분리하여 재사용성과 테스트 용이성을 높였습니다.
- * [보안] 비밀번호 해싱, 복잡도 검증, 토큰 기반 이메일 인증 등을 담당합니다.
+ * 사용자 회원가입, 회사/초대토큰 검증, 이메일 인증, 비밀번호 찾기 및 관리자 계정 제어 비즈니스 로직을 처리하는 서비스입니다.
+ *
+ * <p><b>[기능 정의]</b><br>
+ * 본사(HQ) 및 협력사(제조사) 사용자의 가입·인증·계정 잠금 해제·비밀번호 초기화를 담당합니다.</p>
+ *
+ * <p><b>[주요 역할]</b></p>
+ * <ul>
+ *   <li>회사 식별코드 또는 초대 토큰 검증 및 소속 부서 목록 조회</li>
+ *   <li>회원가입 신청 처리(비밀번호 복잡도 검증, BCrypt 해싱, 인증 토큰 발급 및 메일 발송)</li>
+ *   <li>이메일 인증 토큰 검증, 재발송 및 관리자 승인 대기 알림 생성</li>
+ *   <li>임시 비밀번호 발급, 관리자 비밀번호 초기화(수동/랜덤 메일), 사용자 비밀번호 변경</li>
+ * </ul>
+ *
+ * <p><b>[트랜잭션/보안/성능 정책]</b></p>
+ * <ul>
+ *   <li>{@link java.security.SecureRandom} 기반 고엔트로피 임시 비밀번호 생성</li>
+ *   <li>비밀번호 복잡도(영문/숫자/특수문자 포함 8~64자) 검증 및 {@link PasswordEncoder} 암호화</li>
+ *   <li>주요 인증 이벤트(가입, 이메일 인증, 잠금 해제, 비밀번호 변경/초기화) 감사 로그 기록</li>
+ * </ul>
+ *
+ * <p><b>[연관 컴포넌트]</b><br>
+ * {@link UserRepository}, {@link ManufacturerRepository}, {@link DepartmentRepository},
+ * {@link ManufacturerInviteService}, {@link EmailService}, {@link MailService}, {@link AuditLogService}</p>
  */
 @Service
 @RequiredArgsConstructor
@@ -56,6 +76,14 @@ public class AuthService {
 
     private static final String INVALID_COMPANY_CODE_MSG = "유효하지 않은 회사 식별코드입니다. 담당자에게 코드를 확인해 주세요.";
 
+    /**
+     * 회사 식별코드 또는 초대 토큰으로 활성 제조사(협력사)를 검증하고 반환합니다.
+     *
+     * @param companyCode 회사 식별코드
+     * @param inviteToken 제조사 초대 토큰
+     * @return 검증된 활성 제조사 엔티티
+     * @throws IllegalArgumentException 코드 또는 토큰이 유효하지 않은 경우
+     */
     private Manufacturer resolveVerifiedManufacturer(String companyCode, String inviteToken) {
         if (inviteToken != null && !inviteToken.isBlank()) {
             try {
@@ -77,6 +105,12 @@ public class AuthService {
         throw new IllegalArgumentException(INVALID_COMPANY_CODE_MSG);
     }
 
+    /**
+     * 회원가입 전 본사(HQ) 또는 제조사(MANUFACTURER) 소속을 검증하고 활성 부서 목록을 반환합니다.
+     *
+     * @param dto 회사 구분 및 식별코드/초대토큰 요청 DTO
+     * @return 검증 결과, 회사명 및 활성 부서 목록 맵
+     */
     @Transactional(readOnly = true)
     public Map<String, Object> verifyCompany(VerifyCompanyRequestDto dto) {
         String type = (dto != null && dto.type() != null) ? dto.type().trim().toUpperCase() : "";
@@ -385,6 +419,12 @@ public class AuthService {
                 : "비밀번호가 성공적으로 변경되었습니다.";
     }
 
+    /**
+     * 영문 대소문자, 숫자, 특수문자가 최소 1자 이상 포함된 보안 임시 비밀번호를 생성합니다.
+     *
+     * @param length 생성할 비밀번호 길이
+     * @return 생성된 임시 비밀번호 평문
+     */
     private String generateSecureTempPassword(int length) {
         java.util.List<Character> chars = new java.util.ArrayList<>(length);
         chars.add(TEMP_PW_UPPER.charAt(SECURE_RANDOM.nextInt(TEMP_PW_UPPER.length())));

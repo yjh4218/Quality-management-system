@@ -15,6 +15,29 @@ import org.springframework.web.client.RestTemplate;
 
 import java.util.*;
 
+/**
+ * 운영 환경({@code prod})용 Resend REST API 이메일 발송 구현체
+ *
+ * <p><b>[기능 정의]</b><br>
+ * {@link EmailSender} 인터페이스를 구현하여 Resend 단건 API({@code /emails}) 및 Batch API({@code /emails/batch})를 통해 HTML 이메일을 발송합니다.
+ *
+ * <p><b>[주요 역할]</b>
+ * <ul>
+ *   <li>DB 시스템 설정({@link SystemSettingService}) 우선, 환경변수 폴백 순으로 API 키 및 발신자 주소 동적 해석</li>
+ *   <li>단건 이메일 발송({@link #send}) 및 최대 100건 청크 단위 Batch API 일괄 발송({@link #sendBatch})</li>
+ *   <li>Resend 무료 샌드박스 계정의 외부 수신자 403 제한 감지 시 검증된 계정으로 자동 전달 리다이렉트</li>
+ * </ul>
+ *
+ * <p><b>[트랜잭션/보안/성능 정책]</b>
+ * <ul>
+ *   <li>{@code JdkClientHttpRequestFactory} 기반 5초 연결 / 10초 읽기 타임아웃을 적용합니다.</li>
+ *   <li>더미 도메인({@code @example.com}, {@code @test.com}) 수신자는 API 호출 없이 스킵하여 할당량을 보호합니다.</li>
+ *   <li>401/403 등 API 오류 발생 시 원인별 한글 안내 메시지를 포함한 {@link MailSendException}을 전파합니다.</li>
+ * </ul>
+ *
+ * <p><b>[연관 컴포넌트]</b><br>
+ * {@link EmailSender}, {@link SystemSettingService}, {@link RestTemplate}
+ */
 @Service
 @Profile("prod")
 @Slf4j
@@ -59,6 +82,9 @@ public class ResendEmailSender implements EmailSender {
         this.systemSettingService = systemSettingService;
     }
 
+    /**
+     * 애플리케이션 구동 시 Resend API 키 설정 여부를 점검하고 마스킹된 키 상태를 로깅합니다.
+     */
     @PostConstruct
     public void init() {
         String activeKey = resolveApiKey();
@@ -72,6 +98,11 @@ public class ResendEmailSender implements EmailSender {
         }
     }
 
+    /**
+     * DB 시스템 설정 또는 환경변수에서 활성 Resend API 키를 조회·정제하여 반환합니다.
+     *
+     * @return 정제된 Resend API 키 (미설정 시 {@code null})
+     */
     public String resolveApiKey() {
         if (systemSettingService != null) {
             String dbPass = systemSettingService.getSmtpPassword();
@@ -89,6 +120,11 @@ public class ResendEmailSender implements EmailSender {
         return null;
     }
 
+    /**
+     * DB 시스템 설정 또는 환경변수에서 발신자 이메일 주소를 조회·정제하여 반환합니다.
+     *
+     * @return 발신자 이메일 주소
+     */
     public String resolveFromAddress() {
         if (systemSettingService != null) {
             String dbFrom = systemSettingService.getSettingValue(SystemSettingService.SMTP_FROM_ADDRESS);
@@ -129,6 +165,11 @@ public class ResendEmailSender implements EmailSender {
         this.cachedSandboxEmail = cachedSandboxEmail;
     }
 
+    /**
+     * Resend API 키가 유효하게 설정되어 있는지 확인합니다.
+     *
+     * @return 설정 완료 여부
+     */
     @Override
     public boolean isConfigured() {
         String key = resolveApiKey();
@@ -161,6 +202,12 @@ public class ResendEmailSender implements EmailSender {
         return "https://api.resend.com/emails/batch";
     }
 
+    /**
+     * 다수의 이메일 항목을 Resend Batch API({@code /emails/batch})를 통해 최대 100건 단위로 묶어 일괄 발송합니다.
+     *
+     * @param items 발송할 이메일 항목 목록
+     * @throws Exception API 키 미설정, 401 인증 실패 또는 API 오류 시
+     */
     @Override
     public void sendBatch(List<EmailBatchItem> items) throws Exception {
         if (items == null || items.isEmpty()) return;
@@ -251,6 +298,15 @@ public class ResendEmailSender implements EmailSender {
         }
     }
 
+    /**
+     * 단일 수신자에게 Resend REST API를 통해 HTML 이메일을 발송합니다.
+     * 무료 샌드박스 제한(403) 감지 시 검증된 계정으로 자동 전달 리다이렉트를 수행합니다.
+     *
+     * @param to      수신자 이메일 주소
+     * @param subject 이메일 제목
+     * @param body    HTML 본문
+     * @throws Exception API 키 미설정 또는 발송 실패 시
+     */
     @Override
     public void send(String to, String subject, String body) throws Exception {
         if (to == null || to.trim().isEmpty()) {

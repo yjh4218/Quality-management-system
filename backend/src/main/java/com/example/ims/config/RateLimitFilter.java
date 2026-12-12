@@ -19,13 +19,20 @@ import java.time.Duration;
 import java.util.concurrent.TimeUnit;
 
 /**
- * 전역 Rate Limiting Filter.
- * 로그인, 파일 업로드, 이메일 발송, 제조사 서류 제출/조회 등 민감 엔드포인트에 대한 브루트포스 및 자원 고갈 공격을 방어합니다.
- * [보안 개선]
- * 1. Caffeine Cache 도입으로 메모리 누수(OOM) 방지 (10분 미사용 시 만료, Max 10,000)
- * 2. 캐시 키에서 경로 변수(토큰 등) 제거 -> IP + Category 기반 키로 통일 (토큰 무차별 우회 방지)
- * 3. GET /api/vendor-upload/{token}/info 포함 제조사 업로드 요청 전역 카테고리화
- * 4. X-Forwarded-For 헤더 파싱 및 remoteAddr 안전성 강화
+ * [기능 정의] Bucket4j와 Caffeine 캐시를 결합한 전역 API 요청 속도 제한(Rate Limiting) 서블릿 필터입니다.
+ *
+ * [주요 역할]
+ * - 제조사 서류 제출/조회(`/api/vendor-upload/`), 로그인(`/api/auth/login`), 회사 식별코드 인증(`/api/auth/verify-company`), 파일 업로드, 이메일 발송, 메일 설정 변경, 버그 리포트, 접근 로그 엔드포인트에 분당 요청 한도를 적용합니다.
+ * - 한도 초과 시 HTTP 429 Too Many Requests와 제한 사유 JSON을 반환합니다.
+ *
+ * [트랜잭션/보안/성능 정책]
+ * - `Ordered.HIGHEST_PRECEDENCE + 1` 순서로 동작하며, `OPTIONS` Preflight 요청은 제한 대상에서 제외합니다.
+ * - 캐시 키에서 토큰 등 경로 변수를 배제하고 `clientIp:category` 형태로 통일하여 토큰 무차별 대입 우회를 차단합니다.
+ * - Caffeine 캐시에 10분 미사용 만료(`expireAfterAccess`)와 최대 10,000개 제한을 두어 인메모리 OOM을 방지합니다.
+ *
+ * [연관 컴포넌트]
+ * - `PreflightBypassFilter` (`HIGHEST_PRECEDENCE`)
+ * - `CustomAuthenticationFailureHandler` (로그인 IP별 실패 횟수 기반 429 방어)
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 1)
@@ -41,11 +48,26 @@ public class RateLimitFilter implements Filter {
             .maximumSize(10000)
             .build();
 
+    /**
+     * 서블릿 필터 초기화 훅입니다.
+     *
+     * @param filterConfig 서블릿 필터 설정 객체
+     * @throws ServletException 초기화 오류 발생 시
+     */
     @Override
     public void init(FilterConfig filterConfig) throws ServletException {
         // Initialization if needed
     }
 
+    /**
+     * 요청 경로와 HTTP 메서드를 기반으로 속도 제한 정책을 조회하고, 버킷 토큰이 고갈된 경우 429 응답을 반환합니다.
+     *
+     * @param servletRequest  서블릿 요청
+     * @param servletResponse 서블릿 응답
+     * @param filterChain     다음 필터 체인
+     * @throws IOException      입출력 오류 발생 시
+     * @throws ServletException 서블릿 처리 오류 발생 시
+     */
     @Override
     public void doFilter(ServletRequest servletRequest, ServletResponse servletResponse, FilterChain filterChain)
             throws IOException, ServletException {
@@ -81,17 +103,33 @@ public class RateLimitFilter implements Filter {
         filterChain.doFilter(servletRequest, servletResponse);
     }
 
+    /**
+     * 서블릿 필터 종료 시 리소스 정리 훅입니다.
+     */
     @Override
     public void destroy() {
         // Destroy if needed
     }
 
+    /**
+     * 제한 설정(`BucketLimitConfig`)에 따라 1분 주기 리필(`Refill.intervally`) 기반 Bucket4j 토큰 버킷을 생성합니다.
+     *
+     * @param config 카테고리별 분당 한도 설정
+     * @return 생성된 `Bucket` 인스턴스
+     */
     private Bucket createNewBucket(BucketLimitConfig config) {
         return Bucket.builder()
                 .addLimit(Bandwidth.classic(config.getLimit(), Refill.intervally(config.getLimit(), Duration.ofMinutes(1))))
                 .build();
     }
 
+    /**
+     * 요청 URI와 HTTP 메서드에 매칭되는 Rate Limit 정책을 반환합니다.
+     *
+     * @param path   요청 URI
+     * @param method HTTP 메서드
+     * @return 매칭된 `BucketLimitConfig` (제한 대상이 아니거나 `OPTIONS` 요청이면 `null`)
+     */
     private BucketLimitConfig getLimitConfig(String path, String method) {
         // [CORS] OPTIONS Preflight 요청은 Rate Limit 대상에서 완전 제외
         if ("OPTIONS".equalsIgnoreCase(method)) {
@@ -144,6 +182,12 @@ public class RateLimitFilter implements Filter {
         return null; // 제한 대상이 아님
     }
 
+    /**
+     * `X-Forwarded-For` 헤더(유효한 첫 번째 IP) 또는 `remoteAddr`에서 클라이언트 IP를 추출합니다.
+     *
+     * @param request 현재 HTTP 요청
+     * @return 추출된 클라이언트 IP 문자열 (확인 불가 시 `"0.0.0.0"`)
+     */
     private String getClientIp(HttpServletRequest request) {
         String xff = request.getHeader("X-Forwarded-For");
         if (xff != null && !xff.isBlank() && !"unknown".equalsIgnoreCase(xff)) {

@@ -22,9 +22,29 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * 고객 불만 및 시판 후 이상사례 안전성 평가 서비스
- * ISO 13485:2016 §8.2.2 / ISO 22716:2007 §10 / 21 CFR 820.198
- * Defect Resolution: D-9 해소 (LOT 미상 접수 허용 및 안전성 평가 연계)
+ * 고객 불만 및 시판 후 이상사례 안전성 평가(Complaint & Vigilance)를 관리하는 서비스입니다.
+ *
+ * <p><b>[기능 정의]</b><br>
+ * ISO 13485:2016 §8.2.2, ISO 22716:2007 §10, 21 CFR 820.198 규정에 따라
+ * 이상사례 접수(LOT 미상 지원), WHO-UMC 인과관계 평가, 규제기관 보고, 원인조사, CAPA 연계 및 종결을 처리합니다.</p>
+ *
+ * <p><b>[주요 역할]</b></p>
+ * <ul>
+ *   <li>6대 안전성 평가 KPI 집계 및 다차원 조건 검색/페이징</li>
+ *   <li>신규 안전성 평가 등록 및 기존 클레임 기반 원클릭 평가 생성</li>
+ *   <li>중대 이상사례 시 식약처 15일 법정 보고 기한 자동 산출 및 규제기관 보고 기록</li>
+ *   <li>후속 조치과제(Action Item) 관리, 효과성 검증 및 미완료 과제 종결 차단</li>
+ * </ul>
+ *
+ * <p><b>[트랜잭션/보안/성능 정책]</b></p>
+ * <ul>
+ *   <li>클래스 레벨 {@code @Transactional(readOnly = true)} 적용, 변경 메서드는 {@code @Transactional} 지정</li>
+ *   <li>21 CFR 820.198(b)에 따라 원인조사 미실시 시 정당한 사유 입력 강제</li>
+ *   <li>{@code generateEvaluationNumber()}는 {@code synchronized}로 {@code SAFE-yyyyMM-001} 채번 경합 방어</li>
+ * </ul>
+ *
+ * <p><b>[연관 컴포넌트]</b><br>
+ * {@link ComplaintSafetyEvaluationRepository}, {@link ComplaintActionItemRepository}, {@link ClaimRepository}</p>
  */
 @Service
 @RequiredArgsConstructor

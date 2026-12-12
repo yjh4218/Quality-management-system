@@ -8,6 +8,17 @@ import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 
+/**
+ * [기능 정의] {@link NotificationEvent}를 수신하여 설정된 대상 역할(Role)별로 알림을 비동기 생성하는 이벤트 리스너.
+ * [주요 역할]
+ * - `eventType` 우선 매칭 후 미발견 시 `sourceDomain` 및 `sourceAction` 기준으로 {@link NotificationSettingRepository}에서 알림 설정을 조회합니다.
+ * - 매칭된 설정의 `targetRoles`(쉼표 구분)를 파싱하여 각 역할에 맞는 알림을 생성합니다.
+ * - `ROLE_MANUFACTURER` 역할인 경우 이벤트에 포함된 `companyName`으로 제조사 범위를 필터링하여 전달합니다.
+ * [트랜잭션/보안/성능 정책]
+ * - `@Async("auditExecutor")`를 통해 별도 백그라운드 스레드에서 실행되므로 호출부 트랜잭션 성능에 영향을 주지 않습니다.
+ * - 역할별 알림 발송 실패 시 개별 try-catch로 격리하여 다른 역할의 알림 발송을 중단시키지 않습니다.
+ * [연관 컴포넌트] {@link NotificationEvent}, {@link NotificationSettingRepository}, {@link NotificationService}
+ */
 @Component
 @RequiredArgsConstructor
 @Slf4j
@@ -16,6 +27,11 @@ public class NotificationEventListener {
     private final NotificationSettingRepository notificationSettingRepository;
     private final NotificationService notificationService;
 
+    /**
+     * 알림 이벤트를 비동기로 수신하여 매칭되는 알림 설정의 대상 역할들에게 알림을 발송합니다.
+     *
+     * @param event 발행된 QMS 공통 알림 이벤트
+     */
     @Async("auditExecutor") // 비동기 백그라운드 스레드에서 실행하여 성능 지연 및 트랜잭션 충돌 방지
     @EventListener
     public void handleNotificationEvent(NotificationEvent event) {

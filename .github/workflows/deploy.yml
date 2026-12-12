@@ -38,9 +38,52 @@ jobs:
           npm run lint:undef
           npm run build
 
+  postgres17-check:
+    name: PostgreSQL 17 Flyway & JPA Verification
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: ims_ci
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Run Flyway & Repository Tests on Real PostgreSQL 17
+        env:
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/ims_ci
+          SPRING_DATASOURCE_USERNAME: postgres
+          SPRING_DATASOURCE_PASSWORD: ci_test_password
+          SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
+          SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+          SPRING_FLYWAY_ENABLED: 'true'
+          SPRING_SESSION_JDBC_INITIALIZE_SCHEMA: always
+          COM_EXAMPLE_IMS_UTIL_SYSTEMSTARTUPRUNNER_ENABLED: 'false'
+          APP_INIT_SEED_DUMMY_DATA: 'false'
+        run: |
+          cd backend
+          chmod +x mvnw
+          ./mvnw test -Dtest=Phase1To4SecurityAndStabilityIntegrationTest
+
   deploy:
     name: Deploy to Hugging Face
-    needs: test
+    needs: [test, postgres17-check]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

@@ -15,11 +15,21 @@ import java.io.IOException;
 import java.util.regex.Pattern;
 
 /**
- * [E2E 레이턴시 분해 측정 & 실시간 성능 모니터링 서블릿 필터]
- * - 모든 API 요청의 서버 처리 시간을 System.nanoTime() 정밀도로 측정
- * - 프론트엔드 Axios에서 RTT(서버+네트워크)를 분해할 수 있도록 X-Response-Time-Millis 헤더 주입
- * - 500ms 이상 지연 요청은 WARN [PERF-SLOW]로 자동 기록
- * - URL 쿼리 파라미터 내 개인정보 및 민감 토큰 자동 마스킹 (PII Sanitization)
+ * [기능 정의] API 요청의 서버 처리 시간을 측정하고 Correlation-ID 추적 및 지연 요청 로깅을 수행하는 서블릿 필터입니다.
+ *
+ * [주요 역할]
+ * - `/api`, `/login`, `/logout` 요청에 대해 `System.nanoTime()` 정밀도로 서버 처리 시간을 측정합니다.
+ * - `X-Correlation-Id` 및 `X-Response-Time-Millis` 응답 헤더와 SLF4J `MDC`를 연동해 E2E 추적을 지원합니다.
+ * - 500ms 이상 지연된 요청은 `WARN [PERF-SLOW]`, 미만 요청은 DEBUG 레벨로 기록합니다.
+ *
+ * [트랜잭션/보안/성능 정책]
+ * - 필터 우선순위는 `Ordered.HIGHEST_PRECEDENCE + 1`로 설정되어 전체 요청 처리 구간을 포괄 측정합니다.
+ * - `SENSITIVE_PARAM_PATTERN`을 통해 쿼리스트링 내 `token`, `password`, `secret`, `email`, `phone` 등 민감 파라미터를 `***MASKED***`로 마스킹합니다.
+ * - 요청 종료 시 `finally` 블록에서 `MDC.clear()`를 호출하여 스레드 풀 재사용 시 컨텍스트 오염을 방지합니다.
+ *
+ * [연관 컴포넌트]
+ * - `WebConfig` (`PERF_AUTH_USERNAME` 요청 속성 보존 인터셉터)
+ * - `PreflightBypassFilter` (`HIGHEST_PRECEDENCE`)
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 1)
@@ -33,6 +43,15 @@ public class PerformanceLoggingFilter implements Filter {
         "(?i)(token|password|passwd|secret|key|credential|authorization|auth|accessToken|refreshToken|email|phone)=([^&]+)"
     );
 
+    /**
+     * API 요청의 처리 시간을 측정하고 응답 헤더(`X-Response-Time-Millis`, `X-Correlation-Id`) 주입 및 지연 로깅을 수행합니다.
+     *
+     * @param request  서블릿 요청
+     * @param response 서블릿 응답
+     * @param chain    다음 필터 체인
+     * @throws IOException      입출력 오류 발생 시
+     * @throws ServletException 서블릿 처리 오류 발생 시
+     */
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
             throws IOException, ServletException {
@@ -128,6 +147,12 @@ public class PerformanceLoggingFilter implements Filter {
         }
     }
 
+    /**
+     * 요청 URI와 쿼리스트링에서 민감 파라미터 값을 마스킹하여 로그용 경로를 생성합니다.
+     *
+     * @param request 현재 HTTP 요청
+     * @return 민감 정보가 마스킹된 요청 URI(쿼리스트링 포함)
+     */
     private String getMaskedRequestPath(HttpServletRequest request) {
         String uri = request.getRequestURI();
         String queryString = request.getQueryString();
@@ -138,6 +163,12 @@ public class PerformanceLoggingFilter implements Filter {
         return uri + "?" + maskedQuery;
     }
 
+    /**
+     * 요청 속성(`PERF_AUTH_USERNAME`), `SecurityContextHolder`, `Principal`, 세션(`SPRING_SECURITY_CONTEXT`) 순으로 인증 사용자명을 조회합니다.
+     *
+     * @param request 현재 HTTP 요청
+     * @return 인증된 사용자명 (미인증 시 `"anonymous"`)
+     */
     String getAuthenticatedUsername(HttpServletRequest request) {
         try {
             Object perfAttr = request.getAttribute("PERF_AUTH_USERNAME");

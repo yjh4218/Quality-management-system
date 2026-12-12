@@ -134,3 +134,8 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 - [x] Standard UI/UX & Responsive Maximized Popup Modals (96vw × 92vh)
 - [x] AG Grid `theme="legacy"` & `rowHeight={54}`
 - [x] Robust Error Handling & Loading States with `react-toastify`
+
+## 🤖 Automated E2E QA Gate
+- 모든 프론트엔드/백엔드 기능 수정 완료 전 `cd frontend && npm run qa:local`을 실행해 전체 로컬 E2E 스위트 0 실패를 확인한다.
+- 실운영 사이트(`https://qms-test.kro.kr`) 검증 시에는 읽기 전용 스모크(`npm run qa:prod`)만 사용하며 운영 DB를 변경하지 않는다.
+- CI에서 `mvnw test`(H2 + PostgreSQL 17), `npm audit --omit=dev`, `npm run lint:undef`, `npm run build`를 모두 통과한 후 배포한다.

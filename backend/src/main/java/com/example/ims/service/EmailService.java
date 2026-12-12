@@ -8,6 +8,15 @@ import org.springframework.scheduling.annotation.Async;
 import com.example.ims.entity.Announcement;
 import com.example.ims.repository.BugReportRepository;
 
+/**
+ * <p>QMS 통합 이메일 발송 및 템플릿 치환 서비스.</p>
+ * <ul>
+ *   <li>[기능 정의] 계정 인증, 클레임 접수, 신제품 생산감리 사진 등록, 전체공지, 커스텀/배치 메일 발송 및 클레임/생산감리 템플릿 변수 치환을 제공합니다.</li>
+ *   <li>[주요 역할] {@code mailExecutor}/{@code mailTaskExecutor} 기반 비동기 발송, HTML 본문 자동 래핑, 발송기 미설정 시 로컬 Mock HTML 파일 저장, 발송 실패 시 BugReport/인앱 알림 자동 등록을 수행합니다.</li>
+ *   <li>[트랜잭션/보안/성능 정책] {@code @Async("mailExecutor")} 비동기 실행으로 API 응답 지연을 방지하며, Resend 무료 플랜 정책 제한 오류는 경고 로그 후 정상 스킵합니다.</li>
+ *   <li>[연관 컴포넌트] {@link EmailSender}, {@link BugReportRepository}, {@link NotificationService}</li>
+ * </ul>
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -28,6 +37,13 @@ public class EmailService {
     @Value("${app.backend.url:http://localhost:8080}")
     private String backendUrl;
 
+    /**
+     * 메일 발송 실패 시 Resend 무료 플랜 제한 여부를 판별하여 스킵하거나, BugReport 및 사용자 인앱 알림을 자동 생성합니다.
+     *
+     * @param toEmail     수신자 이메일
+     * @param mailSubject 메일 제목
+     * @param e           발생한 예외
+     */
     private void handleMailFailure(String toEmail, String mailSubject, Exception e) {
         String errMsg = e.getMessage() != null ? e.getMessage() : e.toString();
         boolean isResendFreeTierRestriction = !errMsg.contains("401")
@@ -85,6 +101,13 @@ public class EmailService {
         }
     }
 
+    /**
+     * 신규 가입 사용자에게 이메일 인증 링크를 비동기로 발송합니다.
+     *
+     * @param toEmail 수신자 이메일
+     * @param token   이메일 인증 토큰
+     * @param baseUrl 인증 링크 베이스 URL
+     */
     @Async("mailExecutor")
     public void sendVerificationEmail(String toEmail, String token, String baseUrl) {
         String verifyUrl = baseUrl + "/verify-email?token=" + token;
@@ -102,6 +125,12 @@ public class EmailService {
         sendCustomEmail(toEmail, subject, content);
     }
 
+    /**
+     * 클레임 접수 및 원인 분석 요청 안내 이메일을 비동기로 발송합니다.
+     *
+     * @param toEmail 수신자 이메일
+     * @param claim   클레임 엔티티
+     */
     @Async("mailExecutor")
     public void sendClaimNotificationEmail(String toEmail, com.example.ims.entity.Claim claim) {
         String prodName = claim.getProductName() != null ? claim.getProductName() : "제품";
@@ -139,6 +168,12 @@ public class EmailService {
         sendCustomEmail(toEmail, subject, content);
     }
 
+    /**
+     * 신제품 생산감리 사진 등록 요청 이메일을 비동기로 발송합니다.
+     *
+     * @param toEmail 수신자 이메일
+     * @param product 대상 품목 엔티티
+     */
     @Async("mailExecutor")
     public void sendProductionAuditNotificationEmail(String toEmail, com.example.ims.entity.Product product) {
         String subject = "신제품 생산감리 사진 등록 요청 (" + product.getProductName() + ")";
@@ -170,6 +205,13 @@ public class EmailService {
         }
     }
 
+    /**
+     * 전체공지사항 등록 알림 이메일을 비동기로 발송합니다.
+     *
+     * @param toEmail      수신자 이메일
+     * @param announcement 공지사항 엔티티
+     * @param baseUrl      시스템 접속 기본 URL
+     */
     @Async("mailExecutor")
     public void sendAnnouncementNotificationEmail(String toEmail, Announcement announcement, String baseUrl) {
         String categoryName = announcement.getCategory() != null ? announcement.getCategory().getName() : "일반";
@@ -203,6 +245,13 @@ public class EmailService {
         sendCustomEmail(toEmail, subject, content);
     }
 
+    /**
+     * 동적 메일 템플릿을 클레임 정보로 치환하여 비동기 발송합니다.
+     *
+     * @param toEmail  수신자 이메일
+     * @param template 메일 템플릿 엔티티
+     * @param claim    클레임 엔티티
+     */
     @Async("mailExecutor")
     public void sendDynamicEmail(String toEmail, com.example.ims.entity.MailTemplate template, com.example.ims.entity.Claim claim) {
         String content = processClaimTemplate(template.getBody(), claim);
@@ -211,6 +260,13 @@ public class EmailService {
         sendCustomEmail(toEmail, subject, content);
     }
 
+    /**
+     * 사용자 정의 제목/본문 이메일을 비동기로 발송합니다.
+     *
+     * @param toEmail 수신자 이메일
+     * @param subject 메일 제목
+     * @param body    메일 본문
+     */
     @Async("mailExecutor")
     public void sendCustomEmailAsync(String toEmail, String subject, String body) {
         sendCustomEmail(toEmail, subject, body);
@@ -246,6 +302,11 @@ public class EmailService {
         return subject;
     }
 
+    /**
+     * 다수의 이메일 항목을 정규화하여 백그라운드 스레드풀에서 일괄 발송합니다.
+     *
+     * @param items 발송할 이메일 배치 항목 목록
+     */
     public void sendCustomEmailBatchAsync(java.util.List<EmailSender.EmailBatchItem> items) {
         if (items == null || items.isEmpty()) return;
         java.util.List<EmailSender.EmailBatchItem> prepared = new java.util.ArrayList<>(items.size());
@@ -276,6 +337,14 @@ public class EmailService {
         });
     }
 
+    /**
+     * 단건 커스텀 이메일을 발송하며, 발송기 미설정 시 mock_emails 디렉터리에 HTML 파일로 저장합니다.
+     *
+     * @param toEmail 수신자 이메일
+     * @param subject 메일 제목
+     * @param body    메일 본문
+     * @return Mock 저장 시 true, 실제 비동기 발송 위임 시 false
+     */
     public boolean sendCustomEmail(String toEmail, String subject, String body) {
         String htmlBody = normalizeHtmlBody(body);
         subject = normalizeSubject(subject);
@@ -312,6 +381,13 @@ public class EmailService {
         return false;
     }
 
+    /**
+     * 메일 템플릿 본문 내 클레임 관련 플레이스홀더(${claimNumber}, ${claimPhotos} 등)를 실제 값으로 치환합니다.
+     *
+     * @param content 원본 템플릿 문자열
+     * @param claim   클레임 엔티티
+     * @return 치환 완료된 문자열
+     */
     public String processClaimTemplate(String content, com.example.ims.entity.Claim claim) {
         if (content == null || claim == null) return content;
         
@@ -346,6 +422,13 @@ public class EmailService {
                      .replace("${replyDeadline}", replyDeadline);
     }
 
+    /**
+     * 메일 템플릿 본문 내 생산감리 관련 플레이스홀더(${itemCode}, ${auditLink} 등)를 실제 값으로 치환합니다.
+     *
+     * @param content 원본 템플릿 문자열
+     * @param audit   생산감리 엔티티
+     * @return 치환 완료된 문자열
+     */
     public String processAuditTemplate(String content, com.example.ims.entity.ProductionAudit audit) {
         if (content == null || audit == null) return content;
 

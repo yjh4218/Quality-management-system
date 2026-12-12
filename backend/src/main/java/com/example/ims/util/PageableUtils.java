@@ -5,7 +5,13 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 
 /**
- * 페이지네이션 요청의 Max Size를 제한하여 대용량 쿼리로 인한 메모리 소진(OOM)을 방지하는 유틸리티
+ * [기능 정의] 페이지네이션 요청 크기를 상한선 내로 제한하여 대용량 조회로 인한 OOM을 방지하는 유틸리티 클래스.
+ * [주요 역할]
+ * - 기존 {@link Pageable} 객체의 페이지 크기가 {@link #MAX_PAGE_SIZE}(100)를 초과하면 상한값으로 보정합니다.
+ * - 음수 페이지 번호나 범위 밖의 페이지 크기를 안전하게 보정하여 {@link PageRequest}를 생성합니다.
+ * [트랜잭션/보안/성능 정책]
+ * - 인스턴스화를 차단한 정적 유틸리티 클래스이며, 최대 페이지 크기 100 / 기본 크기 20 정책을 강제합니다.
+ * [연관 컴포넌트] {@link Pageable}, {@link PageRequest}, {@link Sort}
  */
 public final class PageableUtils {
     public static final int MAX_PAGE_SIZE = 100;
@@ -13,6 +19,12 @@ public final class PageableUtils {
 
     private PageableUtils() {}
 
+    /**
+     * 전달된 Pageable이 null이면 기본 PageRequest(0, 20)를 반환하고, 페이지 크기가 최대치(100)를 초과하면 100으로 제한합니다.
+     *
+     * @param pageable 원본 페이지네이션 정보
+     * @return 페이지 크기가 보정된 {@link Pageable}
+     */
     public static Pageable clamp(Pageable pageable) {
         if (pageable == null) {
             return PageRequest.of(0, DEFAULT_PAGE_SIZE);
@@ -23,12 +35,27 @@ public final class PageableUtils {
         return pageable;
     }
 
+    /**
+     * 페이지 번호(0 이상)와 크기(1~100)를 안전하게 보정하여 Pageable을 생성합니다.
+     *
+     * @param page 요청 페이지 번호 (0부터 시작)
+     * @param size 요청 페이지 크기
+     * @return 보정된 {@link Pageable}
+     */
     public static Pageable of(int page, int size) {
         int safePage = Math.max(0, page);
         int safeSize = Math.max(1, Math.min(size, MAX_PAGE_SIZE));
         return PageRequest.of(safePage, safeSize);
     }
 
+    /**
+     * 페이지 번호(0 이상), 크기(1~100), 정렬 조건을 적용하여 Pageable을 생성합니다.
+     *
+     * @param page 요청 페이지 번호 (0부터 시작)
+     * @param size 요청 페이지 크기
+     * @param sort 정렬 조건
+     * @return 보정된 {@link Pageable}
+     */
     public static Pageable of(int page, int size, Sort sort) {
         int safePage = Math.max(0, page);
         int safeSize = Math.max(1, Math.min(size, MAX_PAGE_SIZE));

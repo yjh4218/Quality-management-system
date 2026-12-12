@@ -8,9 +8,19 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import java.util.concurrent.Executor;
 
 /**
- * 이메일 비동기 발송 및 기타 백엔드 비동기 작업을 제어하는 스레드 풀 설정 클래스입니다.
- * new Thread().start() 방식의 무분별한 스레드 생성을 제한하고, 스레드를 풀(Pool)로 관리하여
- * 시스템 메모리 부족(OOM) 및 서버 다운을 안전하게 방지합니다.
+ * [기능 정의] 비동기 작업 실행 및 비동기 예외 전파를 제어하는 스레드 풀 설정 클래스입니다.
+ *
+ * [주요 역할]
+ * - 이메일 발송(`mailExecutor`, `mailTaskExecutor`) 및 감사 로그(`auditExecutor`)용 격리된 스레드 풀 빈을 제공합니다.
+ * - 비동기 메서드(`@Async`) 실행 중 발생한 미처리 예외를 가로채 로그에 기록하고 `BugReportService`로 자동 버그 리포트를 등록합니다.
+ *
+ * [트랜잭션/보안/성능 정책]
+ * - 무분별한 스레드 생성을 제한하여 OOM 및 서버 다운을 방지합니다.
+ * - 모든 풀에 `CallerRunsPolicy`를 적용하여 큐 포화 시 호출 스레드에서 직접 실행함으로써 작업 유실을 방지합니다.
+ * - 종료 시 `waitForTasksToCompleteOnShutdown(true)`를 통해 진행 중인 작업의 안전한 완료를 대기합니다.
+ *
+ * [연관 컴포넌트]
+ * - `com.example.ims.service.BugReportService` (ObjectProvider를 통한 지연 조회로 순환 참조 방지)
  */
 @Configuration
 @EnableAsync
@@ -20,6 +30,11 @@ public class AsyncConfig implements org.springframework.scheduling.annotation.As
 
     private final org.springframework.beans.factory.ObjectProvider<com.example.ims.service.BugReportService> bugReportServiceProvider;
 
+    /**
+     * 비동기 작업(`@Async`) 중 발생한 미처리 예외를 처리하는 핸들러를 반환합니다.
+     *
+     * @return 로그 기록 및 `BugReportService` 자동 장애 리포트 생성을 수행하는 `AsyncUncaughtExceptionHandler`
+     */
     @Override
     public org.springframework.aop.interceptor.AsyncUncaughtExceptionHandler getAsyncUncaughtExceptionHandler() {
         return (throwable, method, params) -> {
@@ -44,6 +59,12 @@ public class AsyncConfig implements org.springframework.scheduling.annotation.As
         };
     }
 
+    /**
+     * 기본 메일 발송용 비동기 스레드 풀(`mailExecutor`, Primary)을 생성합니다.
+     * Core 5, Max 10, Queue 100, 종료 대기 10초 및 `CallerRunsPolicy`가 적용됩니다.
+     *
+     * @return 설정이 완료된 `ThreadPoolTaskExecutor` 인스턴스
+     */
     @Bean(name = "mailExecutor")
     @org.springframework.context.annotation.Primary
     public Executor mailExecutor() {
@@ -66,6 +87,12 @@ public class AsyncConfig implements org.springframework.scheduling.annotation.As
         return executor;
     }
 
+    /**
+     * 보조 메일 작업용 비동기 스레드 풀(`mailTaskExecutor`)을 생성합니다.
+     * Core 2, Max 4, Queue 200, 종료 대기 10초 및 `CallerRunsPolicy`가 적용됩니다.
+     *
+     * @return 설정이 완료된 `ThreadPoolTaskExecutor` 인스턴스
+     */
     @Bean(name = "mailTaskExecutor")
     public Executor mailTaskExecutor() {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
@@ -80,6 +107,12 @@ public class AsyncConfig implements org.springframework.scheduling.annotation.As
         return executor;
     }
 
+    /**
+     * 감사 및 이력 기록용 비동기 스레드 풀(`auditExecutor`)을 생성합니다.
+     * Core 3, Max 8, Queue 200, 종료 대기 5초 및 `CallerRunsPolicy`가 적용됩니다.
+     *
+     * @return 설정이 완료된 `ThreadPoolTaskExecutor` 인스턴스
+     */
     @Bean(name = "auditExecutor")
     public Executor auditExecutor() {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();

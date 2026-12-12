@@ -2,6 +2,21 @@ package com.example.ims.service.packaging.spaceratio;
 
 import com.example.ims.entity.ContentType;
 
+/**
+ * 포장공간비율 규칙 평가 요청 DTO.
+ *
+ * <p>[기능 정의]
+ * 제품 내용물 체적, 제형, 포장 외곽 치수, 포장 횟수 및 국가별 특수 조건(클렌징/향수/택배/PVC 완충재 등)을 전달한다.</p>
+ *
+ * <p>[주요 역할]
+ * - {@link SpaceRatioRuleService}의 규칙 기반 다국가 포장공간비율 시뮬레이션 입력 파라미터 캡슐화</p>
+ *
+ * <p>[트랜잭션/보안/성능 정책]
+ * - 단순 요청 DTO로 별도 트랜잭션이나 보안 로직 없음</p>
+ *
+ * <p>[연관 컴포넌트]
+ * - {@link SpaceRatioRuleService}, {@link ContentType}</p>
+ */
 public class SpaceRatioRequest {
     private Double contentVolumeMl;
     private ContentType contentType;

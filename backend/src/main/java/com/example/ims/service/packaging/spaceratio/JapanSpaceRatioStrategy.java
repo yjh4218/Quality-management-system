@@ -7,8 +7,32 @@ import com.example.ims.entity.PackagingLayer;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * 일본 화장품공업연합회 적정포장규칙(업계 자율규약) 기반 1차 용기 충전율 계산 전략.
+ *
+ * <p>[기능 정의]
+ * 1차 용기 외용적 대비 내용물 체적의 충전율(%)을 계산하여 기준(40mL 이하 30% 이상, 40mL 초과 40% 이상) 충족 여부를 판정한다.</p>
+ *
+ * <p>[주요 역할]
+ * - 향수·메이크업류 및 30mL 이하 소형 제품 면제 판정
+ * - 기획세트의 경우 배치 좌표 데이터 부재로 인한 계산 불가({@code UNABLE_TO_CALCULATE}) 안내
+ * - 1차 용기 외용적 기반 충전율 산출 및 권장 외용적 상한 역산 제시</p>
+ *
+ * <p>[트랜잭션/보안/성능 정책]
+ * - 무상태 전략 객체 (한국/중국/EU와 달리 충전율은 기준치 이상이어야 PASS)</p>
+ *
+ * <p>[연관 컴포넌트]
+ * - {@link PackagingSpaceRatioStrategy}, {@link SpaceRatioService}</p>
+ */
 public class JapanSpaceRatioStrategy implements PackagingSpaceRatioStrategy {
 
+    /**
+     * 일본 적정포장규칙 기준으로 면제 여부, 세트 간격 제약 또는 1차 용기 충전율을 계산한다.
+     *
+     * @param product    제품 엔티티
+     * @param components 포장 구성품 및 1차 용기 레이어 목록
+     * @return 일본(JP) 충전율 판정 결과 {@link RatioResult}
+     */
     @Override
     public RatioResult calculate(Product product, List<PackagingComponent> components) {
         List<String> flags = new ArrayList<>();

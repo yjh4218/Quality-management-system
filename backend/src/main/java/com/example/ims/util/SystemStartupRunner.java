@@ -8,9 +8,15 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 /**
- * Consolidated Ultra-Safe Startup Runner.
- * Handles Schema Synchronization followed by Essential Data Seeding.
- * Wrapped in global try-catch to prevent application crash on Render.
+ * [기능 정의] 애플리케이션 기동 직후 백그라운드에서 DB 연결 확인, 초기 데이터 시딩, 규제 데이터 초기화 및 캐시 웜업을 수행하는 러너.
+ * [주요 역할]
+ * - DB 연결 상태(`SELECT 1`) 및 초기 관리자 비밀번호 보안 상태를 점검합니다.
+ * - {@link com.example.ims.service.SystemInitializationService}를 통해 필수 데이터 시딩/복구를 실행합니다.
+ * - {@link com.example.ims.service.RegulatoryCrawlerService} 초기화 및 핵심 제품 JPA 쿼리 캐시 웜업을 수행합니다.
+ * [트랜잭션/보안/성능 정책]
+ * - `CompletableFuture.runAsync`로 비동기 실행하여 메인 스레드와 Tomcat 헬스 체크 포트 바인딩이 지연되지 않도록 합니다.
+ * - 전역 try-catch로 감싸 기동 중 예외가 Render 등 운영 환경 크래시로 이어지지 않도록 보호합니다.
+ * [연관 컴포넌트] {@link JdbcTemplate}, {@link com.example.ims.service.SystemInitializationService}, {@link com.example.ims.service.RegulatoryCrawlerService}, {@link com.example.ims.service.ProductService}
  */
 @Component
 @RequiredArgsConstructor
@@ -31,6 +37,11 @@ public class SystemStartupRunner implements CommandLineRunner {
     @org.springframework.beans.factory.annotation.Value("${spring.datasource.url:}")
     private String dbUrl;
 
+    /**
+     * 스프링 부트 기동 시 백그라운드 비동기 스레드로 초기화 및 캐시 웜업 플로우를 시작합니다.
+     *
+     * @param args 커맨드라인 인자
+     */
     @Override
     public void run(String... args) {
         log.info(">>>> [SYSTEM STARTUP] Main thread starting. Using DB URL: {}", dbUrl);
@@ -76,6 +87,11 @@ public class SystemStartupRunner implements CommandLineRunner {
         log.info(">>>> [SYSTEM STARTUP] Main thread released. Tomcat should now be listening for Health Checks.");
     }
 
+    /**
+     * 단순 쿼리(`SELECT 1`)를 실행하여 데이터베이스 연결 가능 여부를 확인합니다.
+     *
+     * @return DB 연결 정상 시 true, 예외 발생 시 false
+     */
     private boolean isDatabaseReachable() {
         try {
             log.info(">>>> [SYSTEM STARTUP] Verifying database connection...");

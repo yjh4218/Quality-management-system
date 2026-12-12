@@ -18,7 +18,30 @@ import java.util.Comparator;
 import java.util.stream.Collectors;
 
 /**
- * 포장사양서 핵심 비즈니스 로직 서비스 (개편 버전)
+ * 포장사양서 핵심 비즈니스 로직 서비스
+ *
+ * <p><b>[기능 정의]</b><br>
+ * 제품별 포장사양서(인박스, 아웃박스, 팔레트, 라벨/마킹, BOM 구성품, 포장방법 이미지 등)의 생성, 조회, 수정, 마스터 복사 및 유통채널 규칙 동기화를 처리합니다.
+ *
+ * <p><b>[주요 역할]</b>
+ * <ul>
+ *   <li>포장사양서 신규 생성 및 기본 공정 템플릿/유통채널 규칙 자동 적용</li>
+ *   <li>마스터 상품 포장사양서 복사 및 품목코드 기반 포장방법 이미지 복제</li>
+ *   <li>전체 사양서 저장({@link #saveFullSpec}) 시 수치 보정, 낙관적 락 검증, 개정 이력/구성품/이미지 갱신</li>
+ *   <li>기획세트 구성품 BOM 취합 및 EU PPWR/규제 대응용 제품별 포장재 BOM 통합 조회</li>
+ * </ul>
+ *
+ * <p><b>[트랜잭션/보안/성능 정책]</b>
+ * <ul>
+ *   <li>조회 메서드는 {@code @Transactional(readOnly = true)}, 변경 메서드는 {@code @Transactional}을 적용합니다.</li>
+ *   <li>{@code saveFullSpec} 실행 시 {@code optLockVersion}을 비교하여 동시 편집 충돌(409)을 방어하며, {@code spec_excel}/{@code spec_pdf} 캐시를 무효화합니다.</li>
+ *   <li>개정 이력/구성품 저장 시 {@code deleteBySpecId} 후 {@code flush()} 및 ID 초기화를 통해 detached 엔티티 자가 충돌을 차단합니다.</li>
+ *   <li>BOM 통합 조회 시 {@code findBySpecIdIn} 배치 조회를 사용하여 N+1 쿼리를 방지합니다.</li>
+ * </ul>
+ *
+ * <p><b>[연관 컴포넌트]</b><br>
+ * {@link PackagingSpecificationRepository}, {@link ProductRepository}, {@link MasterDataService},
+ * {@link SalesChannelService}, {@link AuditLogService}
  */
 @Service
 @RequiredArgsConstructor
@@ -38,17 +61,37 @@ public class PackagingSpecService {
     private final com.example.ims.repository.SalesChannelRepository salesChannelRepository;
     private final SalesChannelService salesChannelService;
 
+    /**
+     * KPP 또는 아주팔레트 규격 여부를 판별합니다.
+     *
+     * @param palletStr 팔레트 규격/유형 문자열
+     * @return KPP 또는 아주팔레트 해당 여부
+     */
     private boolean isKppOrAjuPallet(String palletStr) {
         if (palletStr == null || palletStr.isBlank()) return false;
         String clean = palletStr.toLowerCase().replaceAll("[\\s_\\-]", "");
         return clean.contains("kpp") || clean.contains("아주") || clean.contains("aju") || clean.contains("한국파렛") || clean.contains("한국팔렛");
     }
 
+    /**
+     * 특정 제품 ID에 속한 포장사양서 목록을 조회합니다.
+     *
+     * @param productId 제품 ID
+     * @return 포장사양서 엔티티 목록
+     */
     @Transactional(readOnly = true)
     public List<PackagingSpecification> getSpecsByProductId(Long productId) {
         return specRepository.findByProductId(productId);
     }
 
+    /**
+     * 제품 정보를 기반으로 신규 포장사양서를 생성하고 기본 템플릿 및 유통채널 규칙을 적용합니다.
+     *
+     * @param productId 대상 제품 ID
+     * @param username  생성자 사용자명
+     * @return 저장된 포장사양서 엔티티
+     * @throws RuntimeException 제품을 찾을 수 없는 경우
+     */
     @Transactional
     public PackagingSpecification createSpec(Long productId, String username) {
         Product product = productRepository.findById(productId)
@@ -110,7 +153,14 @@ public class PackagingSpecService {
     }
 
     /**
-     * 마스터 상품 포장사양서 복사
+     * 마스터 상품의 포장사양서, 포장방법 이미지 및 BOM 항목을 대상 상품으로 복사합니다.
+     * 채널 종속 필드(팔레트 유형, 스티커 부착 여부 등)는 대상 상품 기준으로 재계산합니다.
+     *
+     * @param productId       대상 제품 ID
+     * @param masterProductId 원본 마스터 제품 ID
+     * @param username        작업자 사용자명
+     * @return 새로 생성 및 저장된 포장사양서 엔티티
+     * @throws RuntimeException 마스터 사양서 또는 대상 제품을 찾을 수 없는 경우
      */
     @Transactional
     public PackagingSpecification copyFromMaster(Long productId, Long masterProductId, String username) {
@@ -196,6 +246,12 @@ public class PackagingSpecService {
         return saved;
     }
 
+    /**
+     * 포장사양서 엔티티 및 하위 BOM 항목을 저장합니다.
+     *
+     * @param spec 저장할 포장사양서 엔티티
+     * @return 저장된 포장사양서 엔티티
+     */
     @Transactional
     public PackagingSpecification saveSpec(PackagingSpecification spec) {
         if (spec.getBomItems() != null) {
@@ -204,6 +260,11 @@ public class PackagingSpecService {
         return specRepository.save(spec);
     }
 
+    /**
+     * 특정 유통채널에 연결된 모든 제품의 포장사양서에 채널 공통 규칙을 일괄 동기화합니다.
+     *
+     * @param channel 동기화할 유통채널 엔티티
+     */
     @Transactional
     public void syncRulesForChannel(SalesChannel channel) {
         log.info("Starting rule synchronization for channel: {}", channel.getName());
@@ -221,6 +282,12 @@ public class PackagingSpecService {
         log.info("Rule synchronization completed for {} products in channel {}.", products.size(), channel.getName());
     }
 
+    /**
+     * 유통채널의 팔레트/스티커/적재높이/표기법 및 특이사항 규칙을 포장사양서에 반영합니다.
+     *
+     * @param spec    대상 포장사양서
+     * @param channel 적용할 유통채널
+     */
     private void applyChannelRulesToSpec(PackagingSpecification spec, SalesChannel channel) {
         if (channel == null) return;
         boolean isSet = spec.getProduct() != null && spec.getProduct().isPlanningSet();
@@ -322,6 +389,16 @@ public class PackagingSpecService {
         return false;
     }
 
+    /**
+     * 포장사양서 전체 정보(기본 사양, 개정 이력, 구성품, 포장방법 이미지)를 저장/업데이트합니다.
+     * 낙관적 락 검증 후 엔티티를 갱신하며, Excel/PDF 내보내기 캐시를 전체 무효화합니다.
+     *
+     * @param dto      저장할 전체 포장사양서 DTO
+     * @param username 수정자 사용자명
+     * @return 저장된 전체 포장사양서 DTO
+     * @throws RuntimeException 상품 정보가 없거나 조회되지 않는 경우
+     * @throws org.springframework.orm.ObjectOptimisticLockingFailureException 동시 편집 버전 충돌 시
+     */
     @Transactional
     @org.springframework.cache.annotation.Caching(evict = {
         @org.springframework.cache.annotation.CacheEvict(value = "spec_excel", allEntries = true),
@@ -725,6 +802,13 @@ public class PackagingSpecService {
         return new PackagingSpecFullDto(savedSpec, savedRevisions, savedComponents, activeImages);
     }
 
+    /**
+     * 제품 ID 기준으로 최신 버전의 전체 포장사양서 DTO(개정 이력, 구성품, 포장방법 이미지 포함)를 조회합니다.
+     * 등록된 사양서가 없으면 제품 마스터 및 채널 규칙이 반영된 초기 사양서 DTO를 반환합니다.
+     *
+     * @param productId 제품 ID
+     * @return 전체 포장사양서 DTO
+     */
     @Transactional(readOnly = true)
     public PackagingSpecFullDto getFullSpecByProductId(Long productId) {
         List<PackagingSpecification> specs = specRepository.findByProductId(productId);
@@ -805,6 +889,12 @@ public class PackagingSpecService {
         return true;
     }
 
+    /**
+     * 제품 마스터의 바코드, 인/아웃박스, 팔레트, 사용기한 및 채널 정보를 사양서에 동기화합니다.
+     *
+     * @param spec 대상 포장사양서
+     * @param prod 연관 제품 마스터 엔티티
+     */
     private void syncSpecWithProduct(PackagingSpecification spec, Product prod) {
         if (prod == null || spec == null) return;
 
@@ -888,7 +978,14 @@ public class PackagingSpecService {
     }
 
     /**
-     * 특정 품목코드(Item Code)의 최신 포장사양서로부터 포장방법 사진 복사
+     * 특정 품목코드(Item Code)의 최신 포장사양서로부터 포장방법 사진 및 주석 정보를 복사합니다.
+     *
+     * @param targetSpecId   복사 대상 포장사양서 ID
+     * @param sourceItemCode 원본 품목코드
+     * @param username       작업자 사용자명
+     * @return 복사되어 저장된 포장방법 이미지 목록
+     * @throws IllegalArgumentException 원본 품목코드가 비어있는 경우
+     * @throws RuntimeException         원본 제품을 찾을 수 없는 경우
      */
     @Transactional
     public List<PackagingMethodImage> copyMethodImagesByItemCode(Long targetSpecId, String sourceItemCode, String username) {
@@ -937,7 +1034,10 @@ public class PackagingSpecService {
     }
 
     /**
-     * 기획세트 구성품 목록으로부터 각 구성품의 BOM 정보 취합 반환
+     * 기획세트 구성품 목록으로부터 각 구성품의 BOM 정보를 우선순위(구성품 -> BOM 아이템 -> 제품 포장재)에 따라 취합 반환합니다.
+     *
+     * @param components 기획세트 구성품 정보 목록(itemCode, productName, quantity 포함)
+     * @return 수량이 반영된 취합 BOM 맵 목록
      */
     @Transactional(readOnly = true)
     public List<java.util.Map<String, Object>> aggregateBomByComponents(List<java.util.Map<String, Object>> components) {
@@ -1052,7 +1152,14 @@ public class PackagingSpecService {
     }
 
     /**
-     * 제품코드별 포장재 BOM 리스트 통합 조회 (EU PPWR / 규제 대응용 플랫 조회)
+     * 제품코드별 포장재 BOM 리스트를 통합 조회합니다. (EU PPWR / 규제 대응용 플랫 조회)
+     *
+     * @param productId  제품 ID 필터 (선택)
+     * @param itemCode   품목코드 부분 일치 필터 (선택)
+     * @param keyword    통합 키워드 필터 (선택)
+     * @param bomType    자재 유형 필터 (선택)
+     * @param latestOnly 최신 버전 사양서만 포함할지 여부
+     * @return 포장재 BOM 요약 DTO 목록
      */
     @Transactional(readOnly = true)
     public List<ProductBomSummaryDto> getProductBomSummaries(Long productId, String itemCode, String keyword, String bomType, Boolean latestOnly) {

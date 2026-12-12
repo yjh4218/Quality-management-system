@@ -18,6 +18,32 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 
+/**
+ * 공급업체 품질 관리(ASL 적격성, 정기 종합평가, 품질보증협약서 QAA) 통합 서비스
+ *
+ * <p><b>[기능 정의]</b><br>
+ * 승인 공급업체 목록(ASL) 적격성 마스터, 정기 종합평가(품질/납기/준수/서비스) 및 품질보증협약서(QAA)의 CRUD, 상태 전이 및 KPI 집계를 처리합니다.
+ *
+ * <p><b>[주요 역할]</b>
+ * <ul>
+ *   <li>공급업체 적격성 마스터 검색, 등록, 수정, 논리 삭제 및 승인 상태 전이({@link #transitionStatus})</li>
+ *   <li>공급업체 정기 종합평가 등록 시 총점/등급 계산 및 마스터 등급·승인 상태 자동 동기화</li>
+ *   <li>품질보증협약서(QAA) 체결·만료일 기반 상태 자동 갱신 및 관리</li>
+ *   <li>공급업체 관리 6대 핵심 KPI 통계 집계({@link #getSupplierKpis})</li>
+ * </ul>
+ *
+ * <p><b>[트랜잭션/보안/성능 정책]</b>
+ * <ul>
+ *   <li>조회 메서드는 {@code @Transactional(readOnly = true)}, 변경 메서드는 {@code @Transactional}을 적용합니다.</li>
+ *   <li>{@link #searchQualifications}는 {@code lower(bytea)} 오류 방지를 위해 검색어를 Java 단에서 소문자 LIKE 패턴으로 변환합니다.</li>
+ *   <li>식별코드/협약서번호 자동 채번 메서드({@code createQualification}, {@code createAgreement})는 {@code synchronized}로 채번 경합을 방지합니다.</li>
+ *   <li>모든 삭제는 논리 삭제(Soft Delete)로 처리하며 {@link AuditLogService}에 이력을 기록합니다.</li>
+ * </ul>
+ *
+ * <p><b>[연관 컴포넌트]</b><br>
+ * {@link SupplierQualificationRepository}, {@link SupplierEvaluationRepository},
+ * {@link QualityAgreementRepository}, {@link ManufacturerRepository}, {@link AuditLogService}
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -33,6 +59,16 @@ public class SupplierManagementService {
     // 1. 공급업체 품질 적격성 마스터 (Supplier Qualifications - ASL)
     // =========================================================================
 
+    /**
+     * 승인 상태, 등급, 유형 및 키워드 조건으로 공급업체 적격성 목록을 페이징 검색합니다.
+     *
+     * @param status   승인 상태 필터 (선택)
+     * @param grade    공급업체 등급 필터 (선택)
+     * @param type     공급업체 유형 필터 (선택)
+     * @param keyword  검색 키워드 (선택)
+     * @param pageable 페이징 및 정렬 정보
+     * @return 페이징된 공급업체 적격성 응답 DTO
+     */
     @Transactional(readOnly = true)
     public Page<SupplierQualificationResponse> searchQualifications(
             SupplierApprovalStatus status,
@@ -47,6 +83,13 @@ public class SupplierManagementService {
                 .map(SupplierQualificationResponse::fromEntity);
     }
 
+    /**
+     * 공급업체 적격성 단건 상세 정보를 조회합니다.
+     *
+     * @param id 공급업체 적격성 ID
+     * @return 공급업체 적격성 응답 DTO
+     * @throws IllegalArgumentException 해당 정보가 존재하지 않는 경우
+     */
     @Transactional(readOnly = true)
     public SupplierQualificationResponse getQualificationById(Long id) {
         SupplierQualification qual = qualificationRepository.findById(id)
@@ -54,6 +97,14 @@ public class SupplierManagementService {
         return SupplierQualificationResponse.fromEntity(qual);
     }
 
+    /**
+     * 신규 공급업체 적격성 마스터를 등록합니다. 식별코드 미입력 시 월별 순번 코드를 자동 생성합니다.
+     *
+     * @param request  등록 요청 DTO
+     * @param username 등록자 사용자명
+     * @return 생성된 공급업체 적격성 응답 DTO
+     * @throws IllegalArgumentException 제조사 미존재 또는 식별코드 중복 시
+     */
     @Transactional
     public synchronized SupplierQualificationResponse createQualification(SupplierQualificationRequest request, String username) {
         Manufacturer manufacturer = manufacturerRepository.findById(request.getManufacturerId())
@@ -90,6 +141,15 @@ public class SupplierManagementService {
         return SupplierQualificationResponse.fromEntity(saved);
     }
 
+    /**
+     * 기존 공급업체 적격성 마스터 정보를 수정합니다.
+     *
+     * @param id       공급업체 적격성 ID
+     * @param request  수정 요청 DTO
+     * @param username 수정자 사용자명
+     * @return 수정된 공급업체 적격성 응답 DTO
+     * @throws IllegalArgumentException 적격성 정보 또는 제조사가 존재하지 않는 경우
+     */
     @Transactional
     public SupplierQualificationResponse updateQualification(Long id, SupplierQualificationRequest request, String username) {
         SupplierQualification qual = qualificationRepository.findById(id)
@@ -119,6 +179,13 @@ public class SupplierManagementService {
         return SupplierQualificationResponse.fromEntity(qual);
     }
 
+    /**
+     * 공급업체 적격성 마스터를 논리 삭제(Soft Delete) 처리합니다.
+     *
+     * @param id       공급업체 적격성 ID
+     * @param username 삭제 요청자 사용자명
+     * @throws IllegalArgumentException 해당 정보가 존재하지 않는 경우
+     */
     @Transactional
     public void deleteQualification(Long id, String username) {
         SupplierQualification qual = qualificationRepository.findById(id)
@@ -129,6 +196,16 @@ public class SupplierManagementService {
         auditLogService.logAction(username, "DELETE", "SUPPLIER_QUALIFICATION: " + qual.getSupplierCode(), "공급업체 적격성 삭제 처리(Soft Delete): " + qual.getSupplierCode());
     }
 
+    /**
+     * 공급업체의 승인 상태를 전이하고 최초 승인 시 승인일자를 자동 기록합니다.
+     *
+     * @param id         공급업체 적격성 ID
+     * @param newStatus  변경할 승인 상태
+     * @param approvedBy 승인자명 (선택)
+     * @param username   처리자 사용자명
+     * @return 상태가 변경된 공급업체 적격성 응답 DTO
+     * @throws IllegalArgumentException 해당 정보가 존재하지 않는 경우
+     */
     @Transactional
     public SupplierQualificationResponse transitionStatus(Long id, SupplierApprovalStatus newStatus, String approvedBy, String username) {
         SupplierQualification qual = qualificationRepository.findById(id)
@@ -162,6 +239,17 @@ public class SupplierManagementService {
     // 2. 공급업체 정기 종합평가 (Supplier Performance Evaluations)
     // =========================================================================
 
+    /**
+     * 공급업체 정기 종합평가 이력을 조건별로 페이징 검색합니다.
+     *
+     * @param qualificationId 공급업체 적격성 ID 필터 (선택)
+     * @param year            평가 연도 필터 (선택)
+     * @param period          평가 주기 필터 (선택)
+     * @param grade           평가 등급 필터 (선택)
+     * @param keyword         검색 키워드 (선택)
+     * @param pageable        페이징 및 정렬 정보
+     * @return 페이징된 공급업체 평가 응답 DTO
+     */
     @Transactional(readOnly = true)
     public Page<SupplierEvaluationResponse> searchEvaluations(
             Long qualificationId,
@@ -174,6 +262,12 @@ public class SupplierManagementService {
                 .map(SupplierEvaluationResponse::fromEntity);
     }
 
+    /**
+     * 특정 공급업체의 전체 평가 이력을 평가일 내림차순으로 조회합니다.
+     *
+     * @param qualificationId 공급업체 적격성 ID
+     * @return 공급업체 평가 응답 DTO 목록
+     */
     @Transactional(readOnly = true)
     public List<SupplierEvaluationResponse> getEvaluationsByQualificationId(Long qualificationId) {
         return evaluationRepository.findByQualificationIdOrderByEvaluationDateDesc(qualificationId).stream()
@@ -181,6 +275,14 @@ public class SupplierManagementService {
                 .toList();
     }
 
+    /**
+     * 공급업체 정기 종합평가를 등록하고, 산출된 등급에 따라 공급업체 마스터의 등급·승인 상태를 자동 동기화합니다.
+     *
+     * @param request  평가 등록 요청 DTO
+     * @param username 작성자 사용자명
+     * @return 저장된 공급업체 평가 응답 DTO
+     * @throws IllegalArgumentException 공급업체 적격성 정보가 존재하지 않는 경우
+     */
     @Transactional
     public SupplierEvaluationResponse createEvaluation(SupplierEvaluationRequest request, String username) {
         SupplierQualification qual = qualificationRepository.findById(request.getQualificationId())
@@ -223,6 +325,15 @@ public class SupplierManagementService {
         return SupplierEvaluationResponse.fromEntity(saved);
     }
 
+    /**
+     * 기존 공급업체 평가 기록을 수정하고 총점 및 등급을 재계산합니다.
+     *
+     * @param id       평가 ID
+     * @param request  수정 요청 DTO
+     * @param username 수정자 사용자명
+     * @return 수정된 공급업체 평가 응답 DTO
+     * @throws IllegalArgumentException 평가 기록이 존재하지 않는 경우
+     */
     @Transactional
     public SupplierEvaluationResponse updateEvaluation(Long id, SupplierEvaluationRequest request, String username) {
         SupplierEvaluation eval = evaluationRepository.findById(id)
@@ -249,6 +360,13 @@ public class SupplierManagementService {
         return SupplierEvaluationResponse.fromEntity(eval);
     }
 
+    /**
+     * 공급업체 평가 기록을 논리 삭제(Soft Delete) 처리합니다.
+     *
+     * @param id       평가 ID
+     * @param username 삭제 요청자 사용자명
+     * @throws IllegalArgumentException 평가 기록이 존재하지 않는 경우
+     */
     @Transactional
     public void deleteEvaluation(Long id, String username) {
         SupplierEvaluation eval = evaluationRepository.findById(id)
@@ -263,6 +381,15 @@ public class SupplierManagementService {
     // 3. 품질협약서 (Quality Assurance Agreement - QAA)
     // =========================================================================
 
+    /**
+     * 품질보증협약서(QAA) 목록을 상태, 유형 및 키워드 조건으로 페이징 검색합니다.
+     *
+     * @param status   협약 상태 필터 (선택)
+     * @param type     협약 유형 필터 (선택)
+     * @param keyword  검색 키워드 (선택)
+     * @param pageable 페이징 및 정렬 정보
+     * @return 페이징된 품질협약서 응답 DTO
+     */
     @Transactional(readOnly = true)
     public Page<QualityAgreementResponse> searchAgreements(
             AgreementStatus status,
@@ -273,6 +400,13 @@ public class SupplierManagementService {
                 .map(QualityAgreementResponse::fromEntity);
     }
 
+    /**
+     * 품질보증협약서(QAA) 단건 상세 정보를 조회합니다.
+     *
+     * @param id 품질협약서 ID
+     * @return 품질협약서 응답 DTO
+     * @throws IllegalArgumentException 협약서가 존재하지 않는 경우
+     */
     @Transactional(readOnly = true)
     public QualityAgreementResponse getAgreementById(Long id) {
         QualityAgreement agreement = agreementRepository.findById(id)
@@ -280,6 +414,14 @@ public class SupplierManagementService {
         return QualityAgreementResponse.fromEntity(agreement);
     }
 
+    /**
+     * 신규 품질보증협약서(QAA)를 등록하고 발효·만료일자 기준으로 협약 상태를 자동 갱신합니다.
+     *
+     * @param request  협약서 등록 요청 DTO
+     * @param username 작성자 사용자명
+     * @return 저장된 품질협약서 응답 DTO
+     * @throws IllegalArgumentException 제조사 미존재 또는 협약번호 중복 시
+     */
     @Transactional
     public synchronized QualityAgreementResponse createAgreement(QualityAgreementRequest request, String username) {
         Manufacturer manufacturer = manufacturerRepository.findById(request.getManufacturerId())
@@ -325,6 +467,15 @@ public class SupplierManagementService {
         return QualityAgreementResponse.fromEntity(saved);
     }
 
+    /**
+     * 기존 품질보증협약서(QAA) 정보를 수정하고 일자 기준 협약 상태를 재계산합니다.
+     *
+     * @param id       품질협약서 ID
+     * @param request  수정 요청 DTO
+     * @param username 수정자 사용자명
+     * @return 수정된 품질협약서 응답 DTO
+     * @throws IllegalArgumentException 협약서 또는 제조사가 존재하지 않는 경우
+     */
     @Transactional
     public QualityAgreementResponse updateAgreement(Long id, QualityAgreementRequest request, String username) {
         QualityAgreement agreement = agreementRepository.findById(id)
@@ -362,6 +513,13 @@ public class SupplierManagementService {
         return QualityAgreementResponse.fromEntity(agreement);
     }
 
+    /**
+     * 품질보증협약서(QAA)를 논리 삭제(Soft Delete) 처리합니다.
+     *
+     * @param id       품질협약서 ID
+     * @param username 삭제 요청자 사용자명
+     * @throws IllegalArgumentException 협약서가 존재하지 않는 경우
+     */
     @Transactional
     public void deleteAgreement(Long id, String username) {
         QualityAgreement agreement = agreementRepository.findById(id)
@@ -389,6 +547,11 @@ public class SupplierManagementService {
     // 4. 공급업체 관리 6대 핵심 KPI 통계 단일 쿼리 집계
     // =========================================================================
 
+    /**
+     * 공급업체 관리 6대 핵심 KPI(전체/승인/조건부 승인 수, QAA 준수율, 30일 이내 만료 예정 건수, 평균 평가점수 및 분포)를 집계합니다.
+     *
+     * @return 공급업체 KPI 응답 DTO
+     */
     @Transactional(readOnly = true)
     public SupplierKpiResponse getSupplierKpis() {
         long totalSuppliers = qualificationRepository.count();

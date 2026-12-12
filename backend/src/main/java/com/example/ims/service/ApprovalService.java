@@ -17,6 +17,33 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
+/**
+ * 전자결재(Approval) 문서의 상신, 승인, 반려, 회수, 재상신, 결재함 조회 및 사후 연동을 총괄하는 핵심 서비스입니다.
+ *
+ * <p><b>[기능 정의]</b><br>
+ * 사내 QMS 전자결재 워크플로우(상신 → 순차/병렬 결재 → 최종 승인/반려/회수/재상신)와
+ * 원천 도메인(출하승인, 클레임, 생산감리, 제조사Audit, 통제문서) 상태 자동 연동을 수행합니다.</p>
+ *
+ * <p><b>[주요 역할]</b></p>
+ * <ul>
+ *   <li>결재 상신 시 사전 품질/NCR 차단 검증, 중복 상신 방지, 결재선 인스턴스 생성 및 알림 발송</li>
+ *   <li>단계별 승인·반려·회수·재상신 처리 및 결재 이력({@link ApprovalHistoryLog}) 적재</li>
+ *   <li>최종 승인 시 Post-Approval Hook을 통한 원천 엔티티 상태 자동 전이</li>
+ *   <li>결재함 탭별 페이징 조회, 읽음 처리(단건/배치/전체), 미열람 건수 집계</li>
+ * </ul>
+ *
+ * <p><b>[트랜잭션/보안/성능 정책]</b></p>
+ * <ul>
+ *   <li>제조사({@code ROLE_MANUFACTURER}) 계정의 사내 결재 시스템 접근을 전면 차단</li>
+ *   <li>상세 조회 시 기안자 또는 결재선 참여자(관리자 제외)만 열람 가능하도록 IDOR 방어 적용</li>
+ *   <li>Post-Approval Hook 실패 시 감사 로그 기록 후 예외를 전파하여 승인 트랜잭션 롤백 보장</li>
+ *   <li>읽음 처리는 배치 조회/저장으로 중복 쿼리 최소화 및 유니크 제약 경합 예외 방어</li>
+ * </ul>
+ *
+ * <p><b>[연관 컴포넌트]</b><br>
+ * {@link ApprovalDocumentRepository}, {@link ApprovalStepInstanceRepository}, {@link ApprovalHistoryLogRepository},
+ * {@link ApprovalTemplateRepository}, {@link NotificationService}, {@link EmailService}, {@link AuditLogService}</p>
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -46,6 +73,15 @@ public class ApprovalService {
     // 1. Submit (상신)
     // ═══════════════════════════════════════════
 
+    /**
+     * 신규 결재 문서를 상신하고 결재선 인스턴스 생성 및 첫 단계 결재자 알림을 발송합니다.
+     *
+     * @param dto      결재 상신 요청 DTO
+     * @param username 상신자 계정명
+     * @return 생성된 결재 문서 상세 DTO
+     * @throws IllegalArgumentException 사용자/문서유형/결재선 미존재 시
+     * @throws IllegalStateException    비활성 문서유형, 품질 부적합/미해결 NCR 존재, 중복 상신 시
+     */
     @Transactional
     public ApprovalDocumentDetailDto submitApproval(ApprovalSubmitRequestDto dto, String username) {
         User submitter = userRepository.findByUsername(username)
@@ -188,6 +224,15 @@ public class ApprovalService {
     // 2. Approve (승인)
     // ═══════════════════════════════════════════
 
+    /**
+     * 현재 차례의 결재 단계를 승인 처리하고, 모든 단계 완료 시 최종 승인 및 사후 연동을 실행합니다.
+     *
+     * @param documentId 결재 문서 ID
+     * @param dto        승인 의견 DTO
+     * @param username   승인자 계정명
+     * @return 갱신된 결재 문서 상세 DTO
+     * @throws IllegalStateException 진행 중이 아닌 문서이거나 현재 승인 권한이 없는 경우
+     */
     @Transactional
     public ApprovalDocumentDetailDto approve(Long documentId, ApprovalActionRequestDto dto, String username) {
         User approver = userRepository.findByUsername(username)
@@ -279,6 +324,12 @@ public class ApprovalService {
         return getDocumentDetail(documentId, username);
     }
 
+    /**
+     * 최종 승인 완료 후 문서 유형에 따라 원천 도메인(입고출하, 클레임, 감리, 통제문서) 상태를 갱신합니다.
+     *
+     * @param doc 최종 승인된 결재 문서
+     * @throws IllegalStateException 사후 연동 검증 실패 또는 처리 오류 시 (트랜잭션 롤백 유도)
+     */
     private void handlePostApprovalAction(ApprovalDocument doc) {
         if (doc == null || doc.getSourceRecordId() == null || doc.getDocType() == null) {
             return;
@@ -410,6 +461,16 @@ public class ApprovalService {
     // 3. Reject (반려)
     // ═══════════════════════════════════════════
 
+    /**
+     * 결재 문서를 반려 처리하고 잔여 대기 단계를 SKIPPED로 전환하며 상신자에게 알림을 발송합니다.
+     *
+     * @param documentId 결재 문서 ID
+     * @param dto        반려 사유(필수)가 포함된 요청 DTO
+     * @param username   반려자 계정명
+     * @return 갱신된 결재 문서 상세 DTO
+     * @throws IllegalArgumentException 반려 사유가 누락된 경우
+     * @throws IllegalStateException    진행 중이 아닌 문서이거나 반려 권한이 없는 경우
+     */
     @Transactional
     public ApprovalDocumentDetailDto reject(Long documentId, ApprovalActionRequestDto dto, String username) {
         if (dto == null || dto.getComment() == null || dto.getComment().trim().isBlank()) {
@@ -494,6 +555,14 @@ public class ApprovalService {
     // 4. Recall (회수)
     // ═══════════════════════════════════════════
 
+    /**
+     * 상신자가 아직 결재가 진행되지 않은 문서를 회수(RECALLED) 처리합니다.
+     *
+     * @param documentId 결재 문서 ID
+     * @param username   상신자 계정명
+     * @return 갱신된 결재 문서 상세 DTO
+     * @throws IllegalStateException 본인이 상신하지 않았거나 이미 승인/반려가 진행된 경우
+     */
     @Transactional
     public ApprovalDocumentDetailDto recall(Long documentId, String username) {
         User user = userRepository.findByUsername(username)
@@ -548,6 +617,15 @@ public class ApprovalService {
     // 4-1. Resubmit (수정 후 재상신)
     // ═══════════════════════════════════════════
 
+    /**
+     * 회수(RECALLED) 또는 반려(REJECTED)된 문서를 수정하여 신규 결재선으로 재상신합니다.
+     *
+     * @param documentId 결재 문서 ID
+     * @param dto        수정된 내용 및 결재선 정보 DTO
+     * @param username   상신자 계정명
+     * @return 재상신된 결재 문서 상세 DTO
+     * @throws IllegalStateException 본인 문서가 아니거나 회수/반려 상태가 아닌 경우
+     */
     @Transactional
     public ApprovalDocumentDetailDto resubmit(Long documentId, ApprovalSubmitRequestDto dto, String username) {
         User user = userRepository.findByUsername(username)
@@ -652,6 +730,15 @@ public class ApprovalService {
     // 5. Ad-hoc 결재자 추가
     // ═══════════════════════════════════════════
 
+    /**
+     * 진행 중인 결재 문서에 동일 회사 소속의 임시(Ad-hoc) 결재자 또는 참조자를 추가합니다.
+     *
+     * @param documentId   결재 문서 ID
+     * @param targetUserId 추가할 대상 사용자 ID
+     * @param stepType     단계 유형 (APPROVAL, CONSENSUS, REFERENCE)
+     * @param username     요청자 계정명
+     * @return 갱신된 결재 문서 상세 DTO
+     */
     @Transactional
     public ApprovalDocumentDetailDto addAdhocApprover(Long documentId, Long targetUserId, String stepType, String username) {
         User actor = userRepository.findByUsername(username)
@@ -713,11 +800,29 @@ public class ApprovalService {
     // 6. 결재함 목록 조회 (Tabs) & 읽음 상태 처리
     // ═══════════════════════════════════════════
 
+    /**
+     * 결재함 탭별 문서 목록을 기간 필터 없이 페이징 조회합니다.
+     *
+     * @param tab      결재함 탭 구분 (PENDING, SUBMITTED, IN_PROGRESS, COMPLETED, REJECTED, REFERENCE, PROCESSED)
+     * @param username 조회 사용자 계정명
+     * @param pageable 페이징 정보
+     * @return 읽음 여부가 포함된 결재 문서 요약 페이지
+     */
     @Transactional(readOnly = true)
     public Page<ApprovalDocumentSummaryDto> getInbox(String tab, String username, Pageable pageable) {
         return getInbox(tab, username, pageable, null, null);
     }
 
+    /**
+     * 결재함 탭별 문서 목록을 날짜 범위 조건과 함께 페이징 조회합니다.
+     *
+     * @param tab       결재함 탭 구분
+     * @param username  조회 사용자 계정명
+     * @param pageable  페이징 정보
+     * @param startDate 조회 시작일(yyyy-MM-dd)
+     * @param endDate   조회 종료일(yyyy-MM-dd)
+     * @return 읽음 여부가 포함된 결재 문서 요약 페이지
+     */
     @Transactional(readOnly = true)
     public Page<ApprovalDocumentSummaryDto> getInbox(String tab, String username, Pageable pageable, String startDate, String endDate) {
         User user = userRepository.findByUsername(username)
@@ -777,6 +882,12 @@ public class ApprovalService {
         });
     }
 
+    /**
+     * 특정 결재 문서에 대한 사용자의 읽음 이력을 기록합니다.
+     *
+     * @param documentId 결재 문서 ID
+     * @param username   사용자 계정명
+     */
     @Transactional
     public void markAsRead(Long documentId, String username) {
         if (documentId == null || username == null) return;
@@ -795,6 +906,12 @@ public class ApprovalService {
         }
     }
 
+    /**
+     * 여러 결재 문서에 대한 사용자의 읽음 이력을 배치 저장합니다.
+     *
+     * @param documentIds 결재 문서 ID 목록
+     * @param username    사용자 계정명
+     */
     @Transactional
     public void markAsReadBatch(List<Long> documentIds, String username) {
         if (documentIds == null || documentIds.isEmpty() || username == null) return;
@@ -817,6 +934,12 @@ public class ApprovalService {
         }
     }
 
+    /**
+     * 지정된 결재함 탭의 미열람 문서를 일괄 읽음 처리합니다.
+     *
+     * @param boxType  결재함 탭 구분
+     * @param username 사용자 계정명
+     */
     @Transactional
     public void markAllAsRead(String boxType, String username) {
         if (username == null) return;
@@ -835,6 +958,12 @@ public class ApprovalService {
         }
     }
 
+    /**
+     * 결재함 탭별 미열람(Unread) 문서 건수를 집계합니다.
+     *
+     * @param username 사용자 계정명
+     * @return 탭별 미열람 건수 및 TOTAL 합계 맵
+     */
     @Transactional(readOnly = true)
     public Map<String, Long> getUnreadCounts(String username) {
         User user = userRepository.findByUsername(username)
@@ -871,6 +1000,14 @@ public class ApprovalService {
         return counts;
     }
 
+    /**
+     * 결재 문서의 상세 정보(결재선, 이력, 수행 가능 액션)를 조회하고 열람 이력을 갱신합니다.
+     *
+     * @param documentId 결재 문서 ID
+     * @param username   조회 사용자 계정명
+     * @return 결재 문서 상세 DTO
+     * @throws AccessDeniedException 기안자/결재선 참여자/관리자가 아닌 경우(IDOR 방어)
+     */
     @Transactional
     public ApprovalDocumentDetailDto getDocumentDetail(Long documentId, String username) {
         User user = userRepository.findByUsername(username)
@@ -937,6 +1074,15 @@ public class ApprovalService {
     // Private Helpers
     // ═══════════════════════════════════════════
 
+    /**
+     * 템플릿 단계 및 사용자 지정(Ad-hoc) 결재자·합의자·참조자 정보를 기반으로 결재 단계 인스턴스를 생성합니다.
+     *
+     * @param doc       결재 문서 엔티티
+     * @param template  적용할 결재선 템플릿 (null 가능)
+     * @param dto       상신/재상신 요청 DTO
+     * @param submitter 상신자 엔티티
+     * @return 생성된 결재 단계 인스턴스 목록
+     */
     private List<ApprovalStepInstance> createStepInstances(ApprovalDocument doc, ApprovalTemplate template,
                                                           ApprovalSubmitRequestDto dto, User submitter) {
         List<ApprovalStepInstance> instances = new ArrayList<>();
@@ -1058,6 +1204,13 @@ public class ApprovalService {
         return instances;
     }
 
+    /**
+     * 템플릿 단계 설정(지정 사용자, 부서 역할, 부서원, 관리자 Fallback 순)에 따라 실제 결재자를 결정합니다.
+     *
+     * @param tStep     템플릿 단계 정보
+     * @param submitter 상신자 엔티티
+     * @return 결정된 결재자 엔티티 (없으면 {@code null})
+     */
     private User resolveStepAssignee(ApprovalTemplateStep tStep, User submitter) {
         String assigneeType = tStep.getAssigneeType();
 
@@ -1151,6 +1304,15 @@ public class ApprovalService {
         return comp1.equalsIgnoreCase(comp2);
     }
 
+    /**
+     * 알림 규칙에 따라 대상 사용자들에게 인앱 알림 및 이메일을 발송합니다.
+     *
+     * @param eventType  알림 이벤트 유형 (MY_TURN, REFERENCE_TAGGED, APPROVED, REJECTED 등)
+     * @param recipients 수신 대상 사용자 목록
+     * @param doc        결재 문서 엔티티
+     * @param title      알림 제목
+     * @param message    알림 본문
+     */
     private void notifyUsers(String eventType, List<User> recipients, ApprovalDocument doc, String title, String message) {
         if (recipients == null || recipients.isEmpty()) return;
 

@@ -20,6 +20,26 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
 
+/**
+ * 실시간 SSE(Server-Sent Events) 및 영구 알림 관리 서비스.
+ *
+ * <p>[기능 정의]
+ * 사용자/역할/회사별 알림 생성, 조회, 읽음/삭제 처리 및 SSE 기반 실시간 푸시·데이터 동기화 브로드캐스트를 제공한다.</p>
+ *
+ * <p>[주요 역할]
+ * - 사용자별 SSE 연결 구독 관리(30분 타임아웃) 및 20초 주기 하트비트({@code ping}) 발송
+ * - {@code NTF-YYYYMMDD-000} 규칙 기반 알림 생성 및 트랜잭션 커밋 후({@code afterCommit}) SSE 실시간 전송
+ * - 다중 사용자 실시간 캐시 무효화를 위한 {@code data-updated} 도메인 브로드캐스트
+ * - 알림 목록/미읽음 수 조회, 단건·일괄 읽음 처리 및 논리 삭제(Soft Delete)</p>
+ *
+ * <p>[트랜잭션/보안/성능 정책]
+ * - 알림 생성({@code createNotification})은 {@code REQUIRES_NEW} 전파 속성으로 분리하여 호출자 롤백과 무관하게 알림 보존
+ * - 읽음 및 삭제 처리 시 수신자 본인/대상 역할/대상 회사/ADMIN 여부를 검증하여 IDOR 차단
+ * - {@link CopyOnWriteArrayList}를 사용하여 SSE 연결 목록의 동시성 안전성 확보</p>
+ *
+ * <p>[연관 컴포넌트]
+ * - {@link NotificationRepository}, {@link UserRepository}, {@link SseEmitter}</p>
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -38,6 +58,12 @@ public class NotificationService {
 
     private final List<UserSseConnection> sseConnections = new CopyOnWriteArrayList<>();
 
+    /**
+     * 사용자 계정의 역할 및 회사 정보를 조회하여 SSE 알림 스트림을 구독한다.
+     *
+     * @param username 구독 요청 사용자 계정명
+     * @return 생성된 {@link SseEmitter} (사용자가 없으면 {@code null})
+     */
     public SseEmitter subscribe(String username) {
         User user = userRepository.findByUsername(username).orElse(null);
         if (user == null) {
@@ -50,6 +76,14 @@ public class NotificationService {
         return subscribe(username, role, getEffectiveCompanyName(user));
     }
 
+    /**
+     * 지정된 사용자, 역할, 회사 정보로 SSE 알림 스트림을 생성 및 등록한다(유효시간 30분).
+     *
+     * @param username    사용자 계정명
+     * @param role        정규화된 역할 문자열
+     * @param companyName 소속 회사/제조사명
+     * @return 초기 {@code connect} 이벤트가 전송된 {@link SseEmitter}
+     */
     public SseEmitter subscribe(String username, String role, String companyName) {
         // 30 minutes timeout
         SseEmitter emitter = new SseEmitter(1800000L);
@@ -84,7 +118,17 @@ public class NotificationService {
     }
 
     /**
-     * 알림 등록 (NTF-YYYYMMDD-000 일련번호 규칙 적용)
+     * 신규 알림을 생성하여 DB에 저장하고, 트랜잭션 커밋 직후 대상 SSE 클라이언트에 실시간 푸시한다.
+     * ({@code NTF-YYYYMMDD-000} 일련번호 규칙 적용, 독립 트랜잭션 {@code REQUIRES_NEW})
+     *
+     * @param title             알림 제목
+     * @param message           알림 본문
+     * @param type              알림 유형
+     * @param targetUsername    수신 대상 사용자명 (선택)
+     * @param targetRole        수신 대상 역할 (선택)
+     * @param targetCompanyName 수신 대상 회사명 (선택)
+     * @param linkUrl           이동 링크 URL
+     * @return 저장된 {@link Notification} 엔티티
      */
     @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     public Notification createNotification(String title, String message, String type, 
@@ -129,6 +173,11 @@ public class NotificationService {
         return saved;
     }
 
+    /**
+     * 연결된 SSE 클라이언트 중 알림 수신 대상(사용자/역할/회사)에 해당하는 세션에 이벤트를 전송한다.
+     *
+     * @param notification 전송할 알림 엔티티
+     */
     private void sendNotificationToSse(Notification notification) {
         for (UserSseConnection conn : sseConnections) {
             boolean shouldSend = false;
@@ -167,7 +216,9 @@ public class NotificationService {
 
     /**
      * 다중 사용자 실시간 데이터 동기화용 SSE 브로드캐스트.
-     * CUD 작업 발생 시 연결된 모든 클라이언트에게 변경된 도메인 정보를 전파하여 캐시를 즉시 무효화하도록 유도합니다.
+     * CUD 작업 발생 시 연결된 모든 클라이언트에게 변경된 도메인 정보를 전파하여 캐시를 즉시 무효화하도록 유도한다.
+     *
+     * @param domain 변경된 도메인 식별자
      */
     public void broadcastDataUpdate(String domain) {
         if (domain == null || domain.isBlank()) return;
@@ -188,13 +239,27 @@ public class NotificationService {
     }
 
     /**
-     * 특정 사용자 대상 알림 조회 (Paging/Limit 적용)
+     * 특정 사용자 대상 최근 3개월 활성 알림 목록을 최대 {@code limit}건 조회한다.
+     *
+     * @param username 사용자 계정명
+     * @param limit    최대 조회 건수
+     * @return 활성 알림 목록
      */
     @Transactional(readOnly = true)
     public List<Notification> getNotificationsForUser(String username, int limit) {
         return getNotificationsForUser(username, limit, null, null, false);
     }
 
+    /**
+     * 특정 사용자 대상 활성 알림 목록을 기간 또는 전체 포함 옵션에 따라 조회한다.
+     *
+     * @param username   사용자 계정명
+     * @param limit      최대 조회 건수
+     * @param startDate  조회 시작일(yyyy-MM-dd, 선택)
+     * @param endDate    조회 종료일(yyyy-MM-dd, 선택)
+     * @param includeAll {@code true}이면 기간 제한 없이 전체 활성 알림 조회
+     * @return 활성 알림 목록
+     */
     @Transactional(readOnly = true)
     public List<Notification> getNotificationsForUser(String username, int limit, String startDate, String endDate, boolean includeAll) {
         User user = userRepository.findByUsername(username).orElse(null);
@@ -231,7 +296,10 @@ public class NotificationService {
     }
 
     /**
-     * 특정 사용자 대상 읽지 않은 알림 수 계산
+     * 특정 사용자의 읽지 않은 활성 알림 총 건수를 조회한다.
+     *
+     * @param username 사용자 계정명
+     * @return 미읽음 알림 건수
      */
     @Transactional(readOnly = true)
     public long getUnreadCountForUser(String username) {
@@ -247,7 +315,13 @@ public class NotificationService {
     }
 
     /**
-     * 단일 알림 읽음 처리
+     * 단일 알림에 대해 수신 권한을 검증한 뒤 읽음 처리한다.
+     *
+     * @param id       알림 ID
+     * @param username 요청 사용자 계정명
+     * @throws IllegalArgumentException 알림을 찾을 수 없는 경우
+     * @throws UsernameNotFoundException 사용자를 찾을 수 없는 경우
+     * @throws org.springframework.security.access.AccessDeniedException 읽음 권한이 없는 경우
      */
     @Transactional
     public void markAsRead(Long id, String username) {
@@ -285,7 +359,9 @@ public class NotificationService {
     }
 
     /**
-     * 사용자의 모든 활성 알림 읽음 처리
+     * 사용자의 모든 활성 미읽음 알림(최대 1,000건)을 일괄 읽음 처리한다.
+     *
+     * @param username 사용자 계정명
      */
     @Transactional
     public void markAllAsRead(String username) {
@@ -315,7 +391,10 @@ public class NotificationService {
     }
 
     /**
-     * 알림 다건 일괄 읽음 처리 (선택 읽음)
+     * 선택된 다건의 알림 중 권한이 있는 항목을 일괄 읽음 처리한다.
+     *
+     * @param ids      알림 ID 목록
+     * @param username 요청 사용자 계정명
      */
     @Transactional
     public void markAsReadBatch(List<Long> ids, String username) {
@@ -350,7 +429,10 @@ public class NotificationService {
     }
 
     /**
-     * 알림 다건 일괄 삭제 (선택 삭제)
+     * 선택된 다건의 알림 중 권한이 있는 항목을 일괄 논리 삭제(Soft Delete)한다.
+     *
+     * @param ids      알림 ID 목록
+     * @param username 요청 사용자 계정명
      */
     @Transactional
     public void deleteNotificationsBatch(List<Long> ids, String username) {
@@ -383,7 +465,12 @@ public class NotificationService {
     }
 
     /**
-     * 알림 Soft Delete
+     * 단일 알림에 대해 삭제 권한을 검증한 뒤 논리 삭제(Soft Delete)한다.
+     *
+     * @param id       알림 ID
+     * @param username 요청 사용자 계정명
+     * @throws IllegalArgumentException 알림을 찾을 수 없는 경우
+     * @throws org.springframework.security.access.AccessDeniedException 삭제 권한이 없는 경우
      */
     @Transactional
     public void deleteNotification(Long id, String username) {
@@ -431,8 +518,8 @@ public class NotificationService {
     }
 
     /**
-     * SSE HTTP/2 연결 유지용 하트비트 주기 발송 (20초 주기)
-     * Hugging Face, Cloudflare 등 리버스 프록시의 타임아웃 및 net::ERR_HTTP2_PROTOCOL_ERROR 방지
+     * SSE HTTP/2 연결 유지용 하트비트 주기 발송 (20초 주기).
+     * Hugging Face, Cloudflare 등 리버스 프록시의 타임아웃 및 {@code net::ERR_HTTP2_PROTOCOL_ERROR}를 방지한다.
      */
     @org.springframework.scheduling.annotation.Scheduled(fixedRate = 20000)
     public void sendHeartbeat() {

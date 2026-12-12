@@ -15,6 +15,33 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+/**
+ * 입고 품질 검사(Quality Report) 및 시험성적서(COA) 요청·검수 등급 산출 서비스
+ *
+ * <p><b>[기능 정의]</b><br>
+ * WMS 입고 건에 대한 품질 검사 결과 입력/배치 수정, 출하 승인 기록 조회, COA 미등록 제조사 일괄/리마인드 메일 발송,
+ * 검수 등급({@code TIGHTENED}/{@code NORMAL}/{@code REDUCED}) 동적 산출 및 부적합 통계를 처리합니다.
+ *
+ * <p><b>[주요 역할]</b>
+ * <ul>
+ *   <li>입고 품질 검사 단건/배치 업데이트({@link #updateInbound}, {@link #updateInboundBatch}) 및 최종 완료 잠금</li>
+ *   <li>COA 미등록 입고 건 대상 제조사별 요청 메일 발송({@link #sendCoaRequestEmails}) 및 리마인드 발송({@link #sendCoaReminderEmails})</li>
+ *   <li>입고 목록/엑셀 내보내기({@link #exportInbound}) 및 엑셀 대량 업로드({@link #importInboundExcel})</li>
+ *   <li>최근 이력 기반 품목별 검수 난이도 차등화({@link #enrichInboundInspectionLevels}) 및 부적합 KPI 집계({@link #getNonConformingStats})</li>
+ * </ul>
+ *
+ * <p><b>[트랜잭션/보안/성능 정책]</b>
+ * <ul>
+ *   <li>{@link ThreadLocal} 버퍼({@code INBOUND_HISTORY_BATCH})를 통해 변경 이력을 단일 배치로 저장합니다.</li>
+ *   <li>{@code batchInsertCoaRequestLogs}는 {@code GenerationType.IDENTITY} 제약을 우회하기 위해 {@link org.springframework.jdbc.core.JdbcTemplate#batchUpdate} (청크 150건)로 일괄 INSERT합니다.</li>
+ *   <li>엑셀 내보내기 시 기본 기간(3개월) 및 최대 5,000건 제한으로 OOM을 방어합니다.</li>
+ *   <li>제조사 계정은 타 제조사 입고 정보 수정 및 이력 열람이 차단됩니다.</li>
+ * </ul>
+ *
+ * <p><b>[연관 컴포넌트]</b><br>
+ * {@link QualityReportRepository}, {@link WmsInboundRepository}, {@link WmsInboundHistoryRepository},
+ * {@link WmsService}, {@link EmailService}, {@link CoaRequestLogRepository}, {@link SystemSettingRepository}
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -55,6 +82,12 @@ public class QualityReportService {
     @org.springframework.beans.factory.annotation.Value("${app.quality.inspection.reduced-consecutive-pass:5}")
     private int reducedConsecutivePass = 5;
 
+    /**
+     * 품질 리포트를 제출하고 연관된 입고 건을 최종 검사 완료 상태로 전환합니다.
+     *
+     * @param report 제출할 품질 리포트 엔티티
+     * @return 저장된 품질 리포트 엔티티
+     */
     @Transactional
     public QualityReport submitReport(QualityReport report) {
         // 이 메서드는 기존 호환성을 위해 유지하거나, 필요 시 제거/수정합니다.
@@ -77,6 +110,15 @@ public class QualityReportService {
         return getReleaseRecords(date, null);
     }
 
+    /**
+     * 시작/종료 일자 및 제조사 필터 조건으로 출하 승인 기록을 조회합니다.
+     *
+     * @param date          단일 기준일자(기간 미지정 시 폴백)
+     * @param startDate     조회 시작일(yyyy-MM-dd)
+     * @param endDate       조회 종료일(yyyy-MM-dd)
+     * @param companyFilter 제조사 필터명 (선택)
+     * @return 입고 엔티티 목록
+     */
     @Transactional(readOnly = true)
     public List<WmsInbound> getReleaseRecords(String date, String startDate, String endDate, String companyFilter) {
         if ((startDate == null || startDate.isBlank()) && (endDate == null || endDate.isBlank())) {
@@ -106,6 +148,13 @@ public class QualityReportService {
         return list;
     }
 
+    /**
+     * 특정 일자(입고일 또는 품질판정일) 기준 출하 승인 기록을 조회합니다.
+     *
+     * @param date          기준 일자(yyyy-MM-dd)
+     * @param companyFilter 제조사 필터명 (선택)
+     * @return 입고 엔티티 목록
+     */
     @Transactional(readOnly = true)
     public List<WmsInbound> getReleaseRecords(String date, String companyFilter) {
         String targetDateStr = (date != null && !date.trim().isEmpty()) ? date.trim() : java.time.LocalDate.now().toString();
@@ -168,6 +217,14 @@ public class QualityReportService {
         }
     }
 
+    /**
+     * 여러 건의 입고 품질 검사 정보를 단일 트랜잭션 및 이력 배치 버퍼로 일괄 수정합니다.
+     *
+     * @param updates      수정할 입고 엔티티 목록
+     * @param modifierUser 수정자 사용자 엔티티
+     * @param isAdmin      관리자 권한 여부
+     * @return 수정된 입고 엔티티 목록
+     */
     @Transactional
     public List<WmsInbound> updateInboundBatch(List<WmsInbound> updates, User modifierUser, boolean isAdmin) {
         if (updates == null || updates.isEmpty()) {
@@ -392,6 +449,12 @@ public class QualityReportService {
         }
     }
 
+    /**
+     * 입고 건을 최종 검사 완료(STEP5_FINAL_COMPLETE) 상태로 확정하고 감사 로그 및 이력을 기록합니다.
+     *
+     * @param id       입고 ID
+     * @param modifier 처리자 사용자명
+     */
     @Transactional
     public void completeInspection(Long id, String modifier) {
         WmsInbound inbound = inboundRepository.findById(id)
@@ -441,6 +504,12 @@ public class QualityReportService {
         historyRepository.save(history);
     }
 
+    /**
+     * 입고 품질 검사 내역을 논리 삭제(Soft Delete)하고 감사 이벤트를 발행합니다.
+     *
+     * @param id           입고 ID
+     * @param modifierUser 삭제 요청자 사용자 엔티티
+     */
     @Transactional
     public void deleteInbound(Long id, User modifierUser) {
         WmsInbound inbound = inboundRepository.findById(id)
@@ -469,6 +538,13 @@ public class QualityReportService {
                 .build());
     }
 
+    /**
+     * 특정 입고 건의 변경 이력을 제조사 소유권 검증 후 최신순으로 조회합니다.
+     *
+     * @param inboundId 입고 ID
+     * @param user      요청 사용자 엔티티
+     * @return 변경 이력 목록
+     */
     public List<WmsInboundHistory> getInboundHistory(Long inboundId, User user) {
         WmsInbound inbound = inboundRepository.findById(inboundId).orElse(null);
         if (inbound == null) {
@@ -487,6 +563,12 @@ public class QualityReportService {
         return historyRepository.findByWmsInboundIdOrderByModifiedAtDesc(inboundId);
     }
 
+    /**
+     * 입고 ID에 연결된 품질 리포트를 조회합니다.
+     *
+     * @param inboundId 입고 ID
+     * @return 품질 리포트 엔티티 (없으면 {@code null})
+     */
     public QualityReport getReportByInboundId(Long inboundId) {
         return qualityReportRepository.findByWmsInboundId(inboundId).orElse(null);
     }
@@ -721,11 +803,26 @@ public class QualityReportService {
         }
     }
 
+    /**
+     * 기간 내 COA 미등록 입고 건을 제조사별로 취합하여 비동기 배치 메일을 발송하고 요청 로그를 저장합니다.
+     *
+     * @param startDate 조회 시작일
+     * @param endDate   조회 종료일
+     * @return 발송 결과 요약 맵
+     */
     @Transactional
     public java.util.Map<String, Object> sendCoaRequestEmails(java.time.LocalDate startDate, java.time.LocalDate endDate) {
         return sendCoaRequestEmails(startDate, endDate, null);
     }
 
+    /**
+     * 수동 지정 이메일 맵을 우선 적용하여 COA 미등록 입고 건 제조사들에 비동기 배치 메일을 발송합니다.
+     *
+     * @param startDate    조회 시작일
+     * @param endDate      조회 종료일
+     * @param customEmails 제조사명별 수동 이메일 맵 (선택)
+     * @return 성공/실패/스킵 건수 및 미등록 제조사 목록을 담은 결과 맵
+     */
     @Transactional
     public java.util.Map<String, Object> sendCoaRequestEmails(java.time.LocalDate startDate, java.time.LocalDate endDate, java.util.Map<String, String> customEmails) {
         java.time.LocalDateTime start = startDate.atStartOfDay();
@@ -919,6 +1016,13 @@ public class QualityReportService {
         }
     }
 
+    /**
+     * COA 요청 메일 발송 전 제조사별 수신 이메일 출처와 대상 품목 목록을 미리보기로 조회합니다.
+     *
+     * @param startDate 조회 시작일
+     * @param endDate   조회 종료일
+     * @return 제조사별 이메일 및 대상 품목 상세 목록
+     */
     @Transactional(readOnly = true)
     public List<java.util.Map<String, Object>> getCoaRequestPreview(java.time.LocalDate startDate, java.time.LocalDate endDate) {
         java.time.LocalDateTime start = startDate.atStartOfDay();
@@ -985,6 +1089,15 @@ public class QualityReportService {
         return result;
     }
 
+    /**
+     * COA 요청 이력 및 회신율/평균 리드타임 요약 KPI를 조건 검색합니다.
+     *
+     * @param manufacturer 제조사 필터 (선택)
+     * @param status       상태 필터 (선택)
+     * @param startDate    요청 시작일 (선택)
+     * @param endDate      요청 종료일 (선택)
+     * @return 요약 KPI 및 요청 로그 목록을 담은 맵
+     */
     @Transactional(readOnly = true)
     public java.util.Map<String, Object> getCoaRequestHistory(String manufacturer, String status, java.time.LocalDate startDate, java.time.LocalDate endDate) {
         java.time.LocalDateTime start = startDate != null ? startDate.atStartOfDay() : null;
@@ -1050,6 +1163,13 @@ public class QualityReportService {
         return res;
     }
 
+    /**
+     * 미회신 COA 요청 건들에 대해 제조사별 리마인드 메일을 발송하고 리마인드 횟수를 갱신합니다.
+     *
+     * @param logIds         리마인드 대상 요청 로그 ID 목록
+     * @param senderUsername 발송자 사용자명
+     * @return 성공/실패 건수 결과 맵
+     */
     @Transactional
     public java.util.Map<String, Object> sendCoaReminderEmails(List<Long> logIds, String senderUsername) {
         if (logIds == null || logIds.isEmpty()) {
@@ -1136,6 +1256,12 @@ public class QualityReportService {
         return res;
     }
 
+    /**
+     * 입고 건의 현품표/라벨 출력에 필요한 제품 버전, LOT, 제조/유통기한 및 유통채널 목록을 조회합니다.
+     *
+     * @param inboundId 입고 ID
+     * @return 라벨 출력용 메타데이터 맵
+     */
     @Transactional(readOnly = true)
     public java.util.Map<String, Object> getInboundLabelInfo(Long inboundId) {
         WmsInbound inbound = inboundRepository.findById(inboundId)

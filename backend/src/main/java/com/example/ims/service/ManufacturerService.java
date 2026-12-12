@@ -14,6 +14,26 @@ import com.example.ims.repository.ClaimRepository;
 import java.time.LocalDate;
 import java.util.List;
 
+/**
+ * 제조사 마스터 정보 및 평가 스코어카드 관리 서비스.
+ *
+ * <p>[기능 정의]
+ * 제조사 기본 정보 CRUD, Soft Delete/복구/완전 삭제, 제조사별 평가 스코어카드 산출 및 부서별 담당자 이메일 조회를 제공한다.</p>
+ *
+ * <p>[주요 역할]
+ * - 제조사 실사(Audit) 점수 및 최근 1년 클레임 건수 기반 스코어카드(점수/등급) 산출
+ * - 제조사 목록 조회(전체 및 페이징) 시 제조사 계정에 대한 데이터 격리(IDOR 방지) 필터링
+ * - 제조사 등록/수정 시 첨부파일 연관관계 설정, 감사 로그 기록 및 기본 부서 시딩
+ * - Soft Delete, 복구 및 관리자 전용 Hard Delete 처리</p>
+ *
+ * <p>[트랜잭션/보안/성능 정책]
+ * - 조회 메서드에 {@code @Transactional(readOnly = true)} 적용 및 {@code manufacturers} 캐시({@code @Cacheable}/{@code @CacheEvict}) 활용
+ * - 제조사(ROLE_MANUFACTURER 또는 부서명 '제조사') 계정은 본인 소속 제조사 데이터만 조회되도록 격리
+ * - 완전 삭제(Hard Delete)는 ADMIN 권한 보유자만 수행 가능</p>
+ *
+ * <p>[연관 컴포넌트]
+ * - {@link ManufacturerRepository}, {@link AuditLogService}, {@link UserRepository}, {@link ManufacturerAuditRepository}, {@link ClaimRepository}, {@link DepartmentService}</p>
+ */
 @Service
 @RequiredArgsConstructor
 public class ManufacturerService {
@@ -25,6 +45,13 @@ public class ManufacturerService {
     private final ClaimRepository claimRepository;
     private final DepartmentService departmentService;
 
+    /**
+     * 제조사의 실사 점수와 최근 1년 클레임 건수를 종합하여 스코어카드 및 등급(A~D)을 산출한다.
+     *
+     * @param manufacturerId 평가 대상 제조사 ID
+     * @return 감사 평균 점수, 클레임 감점, 최종 점수 및 등급이 포함된 {@link ManufacturerScorecardDto}
+     * @throws RuntimeException 제조사를 찾을 수 없는 경우
+     */
     @Transactional(readOnly = true)
     public ManufacturerScorecardDto getScorecard(Long manufacturerId) {
         Manufacturer mfr = getById(manufacturerId);
@@ -66,6 +93,14 @@ public class ManufacturerService {
                 .build();
     }
 
+    /**
+     * 활성 상태의 제조사 전체 목록을 조회한다(캐시 적용).
+     * 제조사 소속 사용자인 경우 본인 소속 제조사만 반환하여 IDOR을 방지한다.
+     *
+     * @param username 요청 사용자 계정명
+     * @return 활성 제조사 엔티티 목록
+     * @throws org.springframework.security.core.userdetails.UsernameNotFoundException 사용자를 찾을 수 없는 경우
+     */
     @org.springframework.cache.annotation.Cacheable(value = "manufacturers", key = "#username != null ? #username : 'all'")
     @Transactional(readOnly = true)
     public List<Manufacturer> getAll(String username) {
@@ -86,6 +121,14 @@ public class ManufacturerService {
         return manufacturerRepository.findByActiveTrueAndDeletedFalse();
     }
 
+    /**
+     * 활성 상태의 제조사 목록을 페이징 조회한다.
+     * 제조사 소속 사용자인 경우 본인 소속 제조사만 필터링한다.
+     *
+     * @param username 요청 사용자 계정명 (null 가능)
+     * @param pageable 페이징 및 정렬 정보
+     * @return 페이징된 제조사 목록
+     */
     public org.springframework.data.domain.Page<Manufacturer> getAllPaged(String username, org.springframework.data.domain.Pageable pageable) {
         if (username != null) {
             com.example.ims.entity.User user = userRepository.findByUsername(username).orElse(null);
@@ -106,6 +149,14 @@ public class ManufacturerService {
         return manufacturerRepository.findByActiveTrueAndIsDeletedFalse(pageable);
     }
 
+    /**
+     * 제조사 정보를 신규 등록하거나 수정하고 감사 로그를 기록한다.
+     * 신규 등록 시 해당 제조사의 기본 부서 데이터를 시딩하며 {@code manufacturers} 캐시를 무효화한다.
+     *
+     * @param manufacturer 저장할 제조사 엔티티
+     * @param username     작업 수행자 계정명
+     * @return 저장된 제조사 엔티티
+     */
     @org.springframework.cache.annotation.CacheEvict(value = "manufacturers", allEntries = true)
     @Transactional
     public Manufacturer save(Manufacturer manufacturer, String username) {
@@ -130,6 +181,13 @@ public class ManufacturerService {
         return saved;
     }
 
+    /**
+     * 제조사를 논리 삭제(비활성화 및 삭제 일시 기록) 처리하고 감사 로그를 남긴다.
+     *
+     * @param id       삭제할 제조사 ID
+     * @param username 작업 수행자 계정명
+     * @throws RuntimeException 제조사를 찾을 수 없는 경우
+     */
     @org.springframework.cache.annotation.CacheEvict(value = "manufacturers", allEntries = true)
     @Transactional
     public void delete(Long id, String username) {
@@ -144,6 +202,13 @@ public class ManufacturerService {
                 "제조사 삭제(비활성화): " + manufacturer.getName(), oldJson, saved);
     }
 
+    /**
+     * 논리 삭제된 제조사를 복구하고 감사 로그를 기록한다.
+     *
+     * @param id       복구할 제조사 ID
+     * @param username 작업 수행자 계정명
+     * @throws RuntimeException 제조사를 찾을 수 없는 경우
+     */
     @org.springframework.cache.annotation.CacheEvict(value = "manufacturers", allEntries = true)
     @Transactional
     public void restore(Long id, String username) {
@@ -156,6 +221,14 @@ public class ManufacturerService {
                 "제조사 복구: " + manufacturer.getName(), manufacturer, saved);
     }
 
+    /**
+     * 제조사를 데이터베이스에서 영구 삭제한다(관리자 전용).
+     *
+     * @param id       영구 삭제할 제조사 ID
+     * @param username 작업 수행자 계정명
+     * @throws org.springframework.security.core.userdetails.UsernameNotFoundException 사용자를 찾을 수 없는 경우
+     * @throws RuntimeException ADMIN 권한이 없거나 제조사를 찾을 수 없는 경우
+     */
     @org.springframework.cache.annotation.CacheEvict(value = "manufacturers", allEntries = true)
     @Transactional
     public void hardDelete(Long id, String username) {
@@ -172,11 +245,24 @@ public class ManufacturerService {
                 "제조사 완전 삭제: " + manufacturer.getName(), manufacturer, null);
     }
 
+    /**
+     * ID로 제조사 단건을 조회한다.
+     *
+     * @param id 제조사 ID
+     * @return 조회된 제조사 엔티티
+     * @throws RuntimeException 제조사를 찾을 수 없는 경우
+     */
     public Manufacturer getById(Long id) {
         return manufacturerRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Manufacturer not found"));
     }
 
+    /**
+     * 특정 회사(제조사)에 소속된 활성 사용자들의 부서별 이메일 목록을 그룹핑하여 반환한다.
+     *
+     * @param companyName 조회할 회사명
+     * @return 부서명을 키로, 소속 활성 사용자 이메일 목록을 값으로 갖는 맵
+     */
     public java.util.Map<String, List<String>> getCompanyDepartmentsAndEmails(String companyName) {
         java.util.Map<String, List<String>> deptMap = new java.util.HashMap<>();
         if (companyName == null || companyName.isBlank()) {

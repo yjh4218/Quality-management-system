@@ -25,8 +25,27 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 /**
- * ⚠️ ISO 14971:2019 위험관리 (Risk Management) 서비스.
- * 위해요인(Hazard)-위해상황-피해 3계층 식별, FMEA 통제 조치 및 잔여위험 수용성 평가 관리.
+ * ISO 14971:2019 위험관리(Risk Management) 비즈니스 로직 서비스
+ *
+ * <p><b>[기능 정의]</b><br>
+ * 의료기기 및 제품의 위험성 평가 파일({@link RiskAssessment})과 위해요인-위해상황-피해 3계층 FMEA 통제 항목({@link RiskHazardItem})을 관리하고,
+ * 초기/잔여 위험 5×5 매트릭스 및 KPI 지표를 집계합니다.
+ *
+ * <p><b>[주요 역할]</b>
+ * <ul>
+ *   <li>위험성 평가 파일 검색/상세 조회, 생성, 수정, 논리 삭제 및 최종 승인({@link #approveAssessment})</li>
+ *   <li>위해요인(Hazard) 항목 추가, 수정, 논리 삭제 및 초기/잔여 위험 점수 자동 산출</li>
+ *   <li>전체 위험관리 KPI 및 5×5 초기/잔여 위험 매트릭스 집계({@link #getKpiMetrics})</li>
+ * </ul>
+ *
+ * <p><b>[트랜잭션/보안/성능 정책]</b>
+ * <ul>
+ *   <li>조회 메서드는 {@code @Transactional(readOnly = true)}, 변경 메서드는 {@code @Transactional}을 적용합니다.</li>
+ *   <li>위험성 평가 파일 및 위해요인 항목 삭제는 모두 논리 삭제(Soft Delete)로 처리하며 {@link EntityChangeEvent}를 발행합니다.</li>
+ * </ul>
+ *
+ * <p><b>[연관 컴포넌트]</b><br>
+ * {@link RiskAssessmentRepository}, {@link RiskHazardItemRepository}, {@link ApplicationEventPublisher}
  */
 @Service
 @RequiredArgsConstructor
@@ -41,6 +60,17 @@ public class RiskAssessmentService {
     // 1. 위험성 평가 파일 (Risk Assessment) CRUD
     // =========================================================================
 
+    /**
+     * 검색 조건(키워드, 제품군, 위험단계, 상태)에 따라 위험성 평가 파일 목록을 페이징 조회합니다.
+     *
+     * @param keyword      검색 키워드 (선택)
+     * @param targetFamily 대상 제품군 필터 (선택)
+     * @param riskPhase    위험관리 단계 필터 (선택)
+     * @param status       문서 상태 필터 (선택)
+     * @param page         페이지 번호
+     * @param size         페이지 크기
+     * @return 페이징된 위험성 평가 응답 DTO
+     */
     @Transactional(readOnly = true)
     public Page<RiskAssessmentResponse> getAssessments(String keyword, String targetFamily, String riskPhase, String status, int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "assessmentDate", "id"));
@@ -54,6 +84,13 @@ public class RiskAssessmentService {
         return result.map(entity -> RiskAssessmentResponse.fromEntity(entity, false));
     }
 
+    /**
+     * 위험성 평가 파일 단건 상세 정보(하위 위해요인 항목 포함)를 조회합니다.
+     *
+     * @param id 위험성 평가 ID
+     * @return 위험성 평가 상세 응답 DTO
+     * @throws IllegalArgumentException 문서가 존재하지 않는 경우
+     */
     @Transactional(readOnly = true)
     public RiskAssessmentResponse getAssessmentById(Long id) {
         RiskAssessment assessment = assessmentRepository.findById(id)
@@ -61,6 +98,14 @@ public class RiskAssessmentService {
         return RiskAssessmentResponse.fromEntity(assessment, true);
     }
 
+    /**
+     * 신규 위험성 평가 파일을 생성하고 변경 이벤트를 발행합니다.
+     *
+     * @param request  생성 요청 DTO
+     * @param username 작성자 사용자명
+     * @return 생성된 위험성 평가 응답 DTO
+     * @throws IllegalArgumentException 평가번호가 중복된 경우
+     */
     @Transactional
     public RiskAssessmentResponse createAssessment(RiskAssessmentRequest request, String username) {
         String assessmentNo = request.getAssessmentNo();
@@ -111,6 +156,15 @@ public class RiskAssessmentService {
         return RiskAssessmentResponse.fromEntity(saved, true);
     }
 
+    /**
+     * 기존 위험성 평가 파일의 메타데이터 및 결론을 수정합니다.
+     *
+     * @param id       위험성 평가 ID
+     * @param request  수정 요청 DTO
+     * @param username 수정자 사용자명
+     * @return 수정된 위험성 평가 응답 DTO
+     * @throws IllegalArgumentException 문서 미존재 또는 변경할 평가번호 중복 시
+     */
     @Transactional
     public RiskAssessmentResponse updateAssessment(Long id, RiskAssessmentRequest request, String username) {
         RiskAssessment assessment = assessmentRepository.findById(id)
@@ -162,6 +216,13 @@ public class RiskAssessmentService {
         return RiskAssessmentResponse.fromEntity(saved, true);
     }
 
+    /**
+     * 위험성 평가 파일을 논리 삭제(Soft Delete) 처리합니다.
+     *
+     * @param id       위험성 평가 ID
+     * @param username 삭제 요청자 사용자명
+     * @throws IllegalArgumentException 문서가 존재하지 않는 경우
+     */
     @Transactional
     public void deleteAssessment(Long id, String username) {
         RiskAssessment assessment = assessmentRepository.findById(id)
@@ -184,6 +245,15 @@ public class RiskAssessmentService {
         log.info(">>>> [RISK MGMT] Soft-deleted risk assessment: {} by {}", assessment.getAssessmentNo(), username);
     }
 
+    /**
+     * 위험성 평가 파일을 승인 완료({@code APPROVED}) 상태로 전환하고 승인자·승인일을 기록합니다.
+     *
+     * @param id       위험성 평가 ID
+     * @param approver 승인자명 (미입력 시 요청자명 사용)
+     * @param username 처리자 사용자명
+     * @return 승인된 위험성 평가 응답 DTO
+     * @throws IllegalArgumentException 문서가 존재하지 않는 경우
+     */
     @Transactional
     public RiskAssessmentResponse approveAssessment(Long id, String approver, String username) {
         RiskAssessment assessment = assessmentRepository.findById(id)
@@ -214,11 +284,26 @@ public class RiskAssessmentService {
     // 2. 위해요인 및 FMEA 위험 통제 조치 (Hazard Items)
     // =========================================================================
 
+    /**
+     * 특정 위험성 평가에 속한 위해요인 항목 목록을 항목 번호 오름차순으로 조회합니다.
+     *
+     * @param assessmentId 위험성 평가 ID
+     * @return 위해요인 항목 목록
+     */
     @Transactional(readOnly = true)
     public List<RiskHazardItem> getHazardItems(Long assessmentId) {
         return hazardItemRepository.findByAssessmentIdOrderByItemNoAsc(assessmentId);
     }
 
+    /**
+     * 위험성 평가에 신규 위해요인/FMEA 통제 항목을 추가하고 초기·잔여 위험 점수를 계산합니다.
+     *
+     * @param assessmentId 위험성 평가 ID
+     * @param request      위해요인 항목 요청 DTO
+     * @param username     작성자 사용자명
+     * @return 저장된 위해요인 항목 엔티티
+     * @throws IllegalArgumentException 평가 문서가 존재하지 않는 경우
+     */
     @Transactional
     public RiskHazardItem addHazardItem(Long assessmentId, RiskHazardItemRequest request, String username) {
         RiskAssessment assessment = assessmentRepository.findById(assessmentId)
@@ -260,6 +345,16 @@ public class RiskAssessmentService {
         return saved;
     }
 
+    /**
+     * 기존 위해요인 항목의 FMEA 통제 조치 및 심각도/발생확률을 수정하고 위험 점수를 재산출합니다.
+     *
+     * @param assessmentId 위험성 평가 ID
+     * @param hazardId     위해요인 항목 ID
+     * @param request      수정 요청 DTO
+     * @param username     수정자 사용자명
+     * @return 수정된 위해요인 항목 엔티티
+     * @throws IllegalArgumentException 위해요인 항목이 존재하지 않는 경우
+     */
     @Transactional
     public RiskHazardItem updateHazardItem(Long assessmentId, Long hazardId, RiskHazardItemRequest request, String username) {
         RiskHazardItem item = hazardItemRepository.findByAssessmentIdAndId(assessmentId, hazardId)
@@ -293,6 +388,14 @@ public class RiskAssessmentService {
         return saved;
     }
 
+    /**
+     * 위해요인 항목을 논리 삭제(Soft Delete) 처리합니다.
+     *
+     * @param assessmentId 위험성 평가 ID
+     * @param hazardId     위해요인 항목 ID
+     * @param username     삭제 요청자 사용자명
+     * @throws IllegalArgumentException 위해요인 항목이 존재하지 않는 경우
+     */
     @Transactional
     public void deleteHazardItem(Long assessmentId, Long hazardId, String username) {
         RiskHazardItem item = hazardItemRepository.findByAssessmentIdAndId(assessmentId, hazardId)
@@ -310,6 +413,11 @@ public class RiskAssessmentService {
     // 3. 종합 KPI 및 5x5 FMEA 매트릭스 집계
     // =========================================================================
 
+    /**
+     * 전체 위험관리 KPI 지표와 초기/잔여 위험 5×5 매트릭스 분포를 집계하여 반환합니다.
+     *
+     * @return 위험관리 KPI 응답 DTO
+     */
     @Transactional(readOnly = true)
     public RiskKpiResponse getKpiMetrics() {
         long totalAssessments = assessmentRepository.count();

@@ -26,8 +26,30 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
- * 전체공지사항(Announcement) 서비스.
- * [디자인 표준] 소프트 델리트, ANC-YYYYMMDD-000 포맷 일련번호 자동 생성, 역할 기반 조회 필터링을 구현합니다.
+ * 전체공지사항(Announcement)의 등록, 수정, 삭제, 대상자 필터링 및 이메일 발송을 담당하는 서비스입니다.
+ *
+ * <p><b>[기능 정의]</b><br>
+ * 사내 및 협력사(제조사) 대상 공지사항의 라이프사이클을 관리하고,
+ * 역할/소속/카테고리 기반 노출 필터링 및 메일·인앱 알림 연동을 제공합니다.</p>
+ *
+ * <p><b>[주요 역할]</b></p>
+ * <ul>
+ *   <li>ANC-YYYYMMDD-000 형식 일련번호 자동 채번 및 중복 검증</li>
+ *   <li>관리자용 전체 목록 조회 및 사용자 역할/제조사/부서 기반 활성 공지 필터링</li>
+ *   <li>등록·수정·소프트 삭제 시 감사 이력({@code EntityChangeEvent}) 및 알림 이벤트 발행</li>
+ *   <li>수신자 검색(IDOR 수평 격리 포함) 및 공지 이메일 발송/미리보기</li>
+ * </ul>
+ *
+ * <p><b>[트랜잭션/보안/성능 정책]</b></p>
+ * <ul>
+ *   <li>생성/수정/삭제 시 {@code @CacheEvict(value = {"dashboard", "dashboard_stats"}, allEntries = true)}로 대시보드 캐시 무효화</li>
+ *   <li>{@code ROLE_MANUFACTURER} 계정은 수신자 검색 시 본인 소속 회사로만 강제 격리(IDOR 방어)</li>
+ *   <li>조회 메서드는 {@code @Transactional(readOnly = true)} 적용</li>
+ * </ul>
+ *
+ * <p><b>[연관 컴포넌트]</b><br>
+ * {@link AnnouncementRepository}, {@link UserRepository}, {@link ManufacturerRepository},
+ * {@link RoleService}, {@link EmailService}, {@link AnnouncementCategoryRepository}</p>
  */
 @Service
 @RequiredArgsConstructor
@@ -466,6 +488,18 @@ public class AnnouncementService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * 키워드가 수신자의 이름, 회사명, 부서, 직급, 계정명 또는 이메일에 포함되는지 확인합니다.
+     *
+     * @param kw       소문자 변환된 검색 키워드
+     * @param name     이름
+     * @param company  회사명
+     * @param dept     부서명
+     * @param position 직급
+     * @param username 계정명
+     * @param email    이메일 주소
+     * @return 하나 이상의 필드에 키워드가 포함되면 {@code true}
+     */
     private boolean matchesRecipientKeyword(String kw, String name, String company, String dept, String position, String username, String email) {
         return (name != null && name.toLowerCase().contains(kw))
                 || (company != null && company.toLowerCase().contains(kw))

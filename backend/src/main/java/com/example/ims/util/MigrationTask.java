@@ -8,6 +8,16 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
+/**
+ * [기능 정의] 로컬 개발 환경(`local` 프로파일) 기동 시 스키마 보정 및 초기 마스터 데이터를 자동 시딩하는 마이그레이션 러너.
+ * [주요 역할]
+ * - 누락된 컬럼/테이블(`ALTER TABLE ... ADD COLUMN IF NOT EXISTS`, `CREATE TABLE IF NOT EXISTS`)을 보정합니다.
+ * - BOM 카테고리, 포장 방법 템플릿, 판매 채널 및 채널 포장 규칙, 기본 사용자 계정, Audit 템플릿, 제조사 코드/구분 데이터를 시딩·백필합니다.
+ * [트랜잭션/보안/성능 정책]
+ * - `@Profile("local")`로 제한되어 운영 환경에서는 실행되지 않습니다.
+ * - 각 시딩 단계는 멱등성(건수 확인 또는 `NOT EXISTS`)을 유지하며 예외 시 경고 로그 후 계속 진행합니다.
+ * [연관 컴포넌트] {@link JdbcTemplate}, {@link org.springframework.security.crypto.password.PasswordEncoder}, {@link ProductType}
+ */
 @Component
 @RequiredArgsConstructor
 @Slf4j
@@ -17,6 +27,11 @@ public class MigrationTask implements CommandLineRunner {
     private final JdbcTemplate jdbcTemplate;
     private final org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
 
+    /**
+     * 애플리케이션 기동 시 스키마 마이그레이션 및 초기 데이터 시딩 작업을 순차 실행합니다.
+     *
+     * @param args 커맨드라인 인자
+     */
     @Override
     public void run(String... args) {
         log.info("Starting Automatic Database Migration Task...");
@@ -87,6 +102,7 @@ public class MigrationTask implements CommandLineRunner {
         }
     }
 
+    /** BOM 카테고리 테이블이 비어 있을 경우 기본 대/중분류 데이터를 시딩합니다. */
     private void seedBomCategories() {
         try {
             Integer catCount = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM bom_categories", Integer.class);
@@ -109,6 +125,7 @@ public class MigrationTask implements CommandLineRunner {
         }
     }
 
+    /** 제품 유형별 포장 방법 템플릿 및 기본 3단계 지침을 시딩합니다. */
     private void seedPackagingTemplates() {
         try {
             Integer templateCount = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM packaging_method_templates", Integer.class);
@@ -132,6 +149,7 @@ public class MigrationTask implements CommandLineRunner {
         }
     }
 
+    /** 판매 채널 테이블이 비어 있을 경우 기본 채널 목록을 시딩합니다. */
     private void seedSalesChannels() {
         try {
             Integer channelCount = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM sales_channels", Integer.class);
@@ -147,6 +165,7 @@ public class MigrationTask implements CommandLineRunner {
         }
     }
 
+    /** 영문 규칙값을 한글화하고 주요 판매 채널별 포장/물류 규칙을 시딩합니다. */
     private void seedInitialRules() {
         // 기존 영문 데이터 한글화 트리거
         updateExistingRulesToKorean();
@@ -173,6 +192,7 @@ public class MigrationTask implements CommandLineRunner {
         seedRule("Export/Others", "LOGISTICS", "패드/각대 필수", "패드와 각대(Angle) 사용 필수");
     }
 
+    /** 기존 영문 코드 기반의 채널 포장 규칙 값을 한국어 표준 명칭으로 일괄 변환합니다. */
     private void updateExistingRulesToKorean() {
         try {
             log.info("Updating existing rules to Korean values...");
@@ -191,6 +211,14 @@ public class MigrationTask implements CommandLineRunner {
         }
     }
 
+    /**
+     * 특정 판매 채널에 포장 규칙이 존재하지 않을 경우 신규 규칙을 삽입합니다.
+     *
+     * @param channelName 판매 채널명
+     * @param type 규칙 유형
+     * @param value 규칙 값
+     * @param msg 경고/안내 메시지
+     */
     private void seedRule(String channelName, String type, String value, String msg) {
         try {
             Long channelId = jdbcTemplate.queryForObject("SELECT id FROM sales_channels WHERE name = ?", Long.class, channelName);
@@ -210,6 +238,7 @@ public class MigrationTask implements CommandLineRunner {
         }
     }
 
+    /** 레거시 `product_channels` 데이터를 관계형 `product_sales_channels` 테이블로 이관합니다. */
     private void migrateProductChannels() {
         log.info("Migrating legacy product channels to relational model...");
         try {
@@ -225,6 +254,7 @@ public class MigrationTask implements CommandLineRunner {
         }
     }
 
+    /** 금일 입고 데이터가 없을 경우 테스트용 입고 및 클레임 샘플 데이터를 삽입합니다. */
     private void checkAndBackfillInboundData() {
         try {
             Integer count = jdbcTemplate.queryForObject(
@@ -257,6 +287,7 @@ public class MigrationTask implements CommandLineRunner {
         }
     }
 
+    /** ADMIN 및 QUALITY 역할에 기본 허용 권한 목록이 비어 있으면 초기 권한을 부여합니다. */
     private void seedRolePermissions() {
         try {
             log.info("Seeding Role Permissions for ADMIN and QUALITY...");
@@ -267,6 +298,7 @@ public class MigrationTask implements CommandLineRunner {
         }
     }
 
+    /** 로컬 개발용 기본 계정(admin, qa, ko, device)을 생성합니다. */
     private void seedUsers() {
         try {
             log.info("Seeding initial users for local development...");
@@ -293,6 +325,16 @@ public class MigrationTask implements CommandLineRunner {
         }
     }
 
+    /**
+     * 지정된 사용자명이 존재하지 않을 경우 비밀번호를 인코딩하여 로컬 계정을 생성합니다.
+     *
+     * @param username 로그인 아이디
+     * @param rawPw 평문 비밀번호
+     * @param name 사용자 이름
+     * @param company 소속 회사명
+     * @param dept 소속 부서명
+     * @param role 부여할 권한 코드
+     */
     private void seedLocalUser(String username, String rawPw, String name, String company, String dept, String role) {
         Integer count = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM users WHERE username = ?", Integer.class, username);
         if (count != null && count == 0) {
@@ -305,6 +347,7 @@ public class MigrationTask implements CommandLineRunner {
         }
     }
 
+    /** 제조사 Audit 템플릿, 점검 그룹 및 세부 점검 항목 초기 데이터를 시딩합니다. */
     private void seedAuditTemplates() {
         try {
             Integer templateCount = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM audit_templates", Integer.class);
@@ -399,6 +442,7 @@ public class MigrationTask implements CommandLineRunner {
         }
     }
 
+    /** `manufacturer_code`가 비어 있는 제조사 레코드에 식별번호 또는 `M-{id}` 코드를 소급 채웁니다. */
     private void backfillManufacturerCodes() {
         try {
             log.info("Backfilling Manufacturer Codes (NULL/Empty values)...");
@@ -419,6 +463,7 @@ public class MigrationTask implements CommandLineRunner {
         }
     }
 
+    /** `manufacturer_categories` 테이블 상태를 점검하고 기본 제조사 구분 데이터를 시딩합니다. */
     private void seedManufacturerCategories() {
         try {
             log.info("Checking Manufacturer Categories Table...");

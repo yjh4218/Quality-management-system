@@ -9,20 +9,48 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 중국 국가표준 GB 23350-2021(화장품·식품 과대포장 제한) 기반 공극률 및 포장층수 계산 전략.
+ *
+ * <p>[기능 정의]
+ * 순함량(Q, mL/g) 구간별 공극률 상한(30%~85%), 제형별 필요 공간 계수(k), 최대 포장층수(기본 4층 이하)를 검증한다.</p>
+ *
+ * <p>[주요 역할]
+ * - 1겹 포장 자동 합격 처리 및 최대 허용 층수 초과 여부 검증
+ * - 제형({@link com.example.ims.entity.ContentType})별 k값(액상/크림 9, 분말 15, 왁스 20, 치약 5) 매핑
+ * - 판매포장 체적과 {@code k × 내용물체적} 기반 공극률 산출 및 목표 판매포장부피 역산 제시</p>
+ *
+ * <p>[트랜잭션/보안/성능 정책]
+ * - DB 규칙 맵({@code ruleMap})을 주입받아 동적 기준(층수, Q>50 상한)을 반영하는 무상태 전략 객체</p>
+ *
+ * <p>[연관 컴포넌트]
+ * - {@link PackagingSpaceRatioStrategy}, {@link SpaceRatioRuleService}, {@link SpaceRatioService}</p>
+ */
 public class ChinaSpaceRatioStrategy implements PackagingSpaceRatioStrategy {
 
     private final Map<String, PackagingSpaceRule> ruleMap;
 
+    /**
+     * 기본 설정(빈 규칙 맵)으로 전략 인스턴스를 생성한다.
+     */
     public ChinaSpaceRatioStrategy() {
         this(Collections.emptyMap());
     }
 
+    /**
+     * DB 규칙 맵을 주입하여 중국 포장공간비율 전략 인스턴스를 생성한다.
+     *
+     * @param ruleMap 규칙 코드별 {@link PackagingSpaceRule} 맵
+     */
     public ChinaSpaceRatioStrategy(Map<String, PackagingSpaceRule> ruleMap) {
         this.ruleMap = ruleMap != null ? ruleMap : Collections.emptyMap();
     }
 
     /**
-     * GB 23350-2021 순함량(Q, mL/g) 구간별 공극률 상한(%)
+     * GB 23350-2021 순함량(Q, mL/g) 구간별 공극률 상한(%)을 반환한다.
+     *
+     * @param q 순함량(mL 또는 g)
+     * @return 허용 최대 공극률(%)
      */
     public static double resolveGb23350MaxRatio(double q) {
         if (q <= 1.0) return 85.0;
@@ -33,6 +61,13 @@ public class ChinaSpaceRatioStrategy implements PackagingSpaceRatioStrategy {
         return 30.0;
     }
 
+    /**
+     * 중국 GB 23350-2021 기준으로 포장층수 및 공극률을 계산하여 판정 결과를 반환한다.
+     *
+     * @param product    제품 엔티티
+     * @param components 포장 구성품 목록
+     * @return 중국(CN) 공극률 판정 결과 {@link RatioResult}
+     */
     @Override
     public RatioResult calculate(Product product, List<PackagingComponent> components) {
         PackagingSpaceRule cnRule = ruleMap.get(SpaceRatioRuleService.CN_GB23350);

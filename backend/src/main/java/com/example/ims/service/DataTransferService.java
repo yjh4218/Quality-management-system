@@ -34,7 +34,28 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 전면 리네이밍된 전송 서비스입니다. (V14 - Metadata Purge)
+ * 시스템 데이터 일괄 이관(Bulk Import), 스키마 핫픽스 및 페이지 가이드 동기화를 담당하는 데이터 전송 서비스입니다.
+ *
+ * <p><b>[기능 정의]</b><br>
+ * 외부/로컬(H2) 데이터를 운영 DB(PostgreSQL/Supabase)로 일괄 이관하고,
+ * {@link SystemPageGuide} 데이터의 Upsert 또는 전체 초기화 적재를 수행합니다.</p>
+ *
+ * <p><b>[주요 역할]</b></p>
+ * <ul>
+ *   <li>이관 대상 테이블 전체 TRUNCATE 후 참조 무결성 순서에 따른 6단계 배치 적재</li>
+ *   <li>{@code entityManager.flush()/clear()}를 통한 대용량 배치 메모리 관리</li>
+ *   <li>{@code system_page_guides} 테이블 스키마 핫픽스 및 {@code page_key} 기반 Upsert/초기화</li>
+ *   <li>마지막 마이그레이션 상태 및 오류 메시지 추적</li>
+ * </ul>
+ *
+ * <p><b>[트랜잭션/보안/성능 정책]</b></p>
+ * <ul>
+ *   <li>{@code importData} 및 가이드 동기화는 {@code @Transactional}로 원자성 보장</li>
+ *   <li>{@code truncateAllTables()}에서 {@code flyway_schema_history}, {@code spring_session} 등 시스템 테이블은 제외</li>
+ * </ul>
+ *
+ * <p><b>[연관 컴포넌트]</b><br>
+ * {@link EntityManager}, {@link JdbcTemplate}, {@link SystemPageGuideRepository} 외 도메인 Repository 일체</p>
  */
 @Service
 @RequiredArgsConstructor
@@ -72,9 +93,23 @@ public class DataTransferService {
     private String lastError = "No errors yet.";
     private String lastStatus = "Idle";
 
+    /**
+     * 마지막 데이터 이관 작업의 진행 상태 문자열을 반환합니다.
+     *
+     * @return 상태 문자열 (Idle, Starting..., Success, Failed 등)
+     */
     public String getMigrationStatus() { return lastStatus; }
+
+    /**
+     * 마지막 데이터 이관 작업에서 발생한 오류 메시지를 반환합니다.
+     *
+     * @return 오류 메시지 문자열
+     */
     public String getMigrationError() { return lastError; }
 
+    /**
+     * {@code page_guides} 및 {@code system_page_guides} 테이블을 정리하고 최신 스키마로 재생성합니다.
+     */
     public void applySchemaHotfixes() {
         log.info(">>>> [TRANSFER] Applying V14 Clean Sweep...");
         try {
@@ -96,6 +131,11 @@ public class DataTransferService {
         }
     }
 
+    /**
+     * 기존 데이터를 모두 비운 뒤 전달된 {@link DataTransferDto}의 모든 도메인 데이터를 참조 순서대로 일괄 적재합니다.
+     *
+     * @param data 이관할 전체 도메인 데이터 DTO
+     */
     @Transactional
     public void importData(DataTransferDto data) {
         lastStatus = "Starting...";
@@ -176,6 +216,9 @@ public class DataTransferService {
         }
     }
 
+    /**
+     * Flyway 및 Spring Session 테이블을 제외한 public 스키마의 모든 기본 테이블을 TRUNCATE합니다.
+     */
     private void truncateAllTables() {
         java.util.List<String> existingTables = jdbcTemplate.queryForList(
             "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'",
@@ -196,6 +239,9 @@ public class DataTransferService {
      * [추가 업데이트 전용] page_key 기준 upsert 방식으로 SystemPageGuide 데이터를 추가/갱신합니다.
      * 기존 데이터를 삭제하지 않으며, 동일 page_key가 있으면 업데이트, 없으면 삽입합니다.
      * 추후 별도 DB가 업데이트될 때 이 메서드를 호출하십시오.
+     *
+     * @param guides Upsert할 페이지 가이드 목록
+     * @return 처리 결과(inserted, updated, total) 맵
      */
     @Transactional
     public Map<String, Object> upsertPageGuides(List<SystemPageGuide> guides) {
@@ -233,17 +279,18 @@ public class DataTransferService {
     }
 
     /**
-     * [현재 Supabase에 저장된 page guide 목록 조회]
+     * 현재 DB에 저장된 전체 페이지 가이드 목록을 조회합니다.
+     *
+     * @return {@link SystemPageGuide} 목록
      */
     public List<SystemPageGuide> getPageGuides() {
         return systemPageGuideRepository.findAll();
     }
 
     /**
-     * [1회성 마이그레이션 전용] 기존 Supabase page guide 데이터를 전체 삭제 후
-     * H2에서 내보낸 데이터로 교체합니다.
-     * - 기존 데이터: 삭제
-     * - 신규 데이터: 삽입
+     * [1회성 마이그레이션 전용] 기존 페이지 가이드 데이터를 전체 삭제 후 전달된 데이터로 교체합니다.
+     *
+     * @param guides 새로 적재할 페이지 가이드 목록
      */
     @Transactional
     public void upsertPageGuidesWithReset(List<SystemPageGuide> guides) {

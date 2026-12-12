@@ -12,6 +12,31 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * 전자결재 시스템의 문서 유형, 결재선 템플릿 및 알림 규칙을 관리하는 관리자 전용 서비스입니다.
+ *
+ * <p><b>[기능 정의]</b><br>
+ * 결재 문서 유형(DocType), 버전 관리형 결재선 템플릿(ApprovalTemplate),
+ * 결재 이벤트별 알림 규칙(NotificationRule)의 설정 및 이력 관리를 제공합니다.</p>
+ *
+ * <p><b>[주요 역할]</b></p>
+ * <ul>
+ *   <li>결재 문서 유형 목록/단건 조회 및 신규 등록·수정</li>
+ *   <li>문서 유형별 현재 유효 결재선 템플릿 및 전체 버전 이력 조회</li>
+ *   <li>신규 템플릿 버전 생성(기존 {@code isCurrent=true} 비활성화 후 버전 +1 저장)</li>
+ *   <li>결재 알림 규칙 목록 조회 및 채널별 활성화 상태 변경</li>
+ * </ul>
+ *
+ * <p><b>[트랜잭션/보안/성능 정책]</b></p>
+ * <ul>
+ *   <li>조회 메서드는 {@code @Transactional(readOnly = true)}, 변경 메서드는 {@code @Transactional} 적용</li>
+ *   <li>모든 설정 변경(문서유형/템플릿/알림규칙)에 대해 {@link AuditLogService} 감사 로그 기록</li>
+ * </ul>
+ *
+ * <p><b>[연관 컴포넌트]</b><br>
+ * {@link ApprovalDocTypeRepository}, {@link ApprovalTemplateRepository},
+ * {@link ApprovalTemplateStepRepository}, {@link NotificationRuleRepository}, {@link AuditLogService}</p>
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -29,6 +54,12 @@ public class ApprovalAdminService {
     // 1. Approval Doc Types
     // ═══════════════════════════════════════════
 
+    /**
+     * 결재 문서 유형 목록을 조회합니다.
+     *
+     * @param activeOnly {@code true}이면 활성화된 문서 유형만 조회
+     * @return 결재 문서 유형 DTO 목록
+     */
     @Transactional(readOnly = true)
     public List<ApprovalDocTypeDto> getDocTypes(Boolean activeOnly) {
         List<ApprovalDocType> list = Boolean.TRUE.equals(activeOnly)
@@ -50,6 +81,13 @@ public class ApprovalAdminService {
         }).collect(Collectors.toList());
     }
 
+    /**
+     * ID로 결재 문서 유형을 단건 조회합니다.
+     *
+     * @param id 문서 유형 ID
+     * @return 결재 문서 유형 DTO
+     * @throws IllegalArgumentException 문서 유형을 찾을 수 없는 경우
+     */
     @Transactional(readOnly = true)
     public ApprovalDocTypeDto getDocType(Long id) {
         ApprovalDocType dt = docTypeRepository.findById(id)
@@ -67,6 +105,14 @@ public class ApprovalAdminService {
                 .build();
     }
 
+    /**
+     * 결재 문서 유형을 신규 등록하거나 기존 정보를 수정하고 감사 로그를 기록합니다.
+     *
+     * @param dto      저장할 문서 유형 정보
+     * @param username 작업 수행자 계정명
+     * @return 저장된 결재 문서 유형 DTO
+     * @throws IllegalArgumentException 코드가 중복되거나 수정 대상을 찾을 수 없는 경우
+     */
     @Transactional
     public ApprovalDocTypeDto saveDocType(ApprovalDocTypeDto dto, String username) {
         boolean isNew = dto.getId() == null;
@@ -106,6 +152,12 @@ public class ApprovalAdminService {
     // 2. Approval Templates & Steps
     // ═══════════════════════════════════════════
 
+    /**
+     * 문서 유형 코드로 현재 적용 중인 결재선 템플릿을 조회합니다.
+     *
+     * @param docTypeCode 문서 유형 코드
+     * @return 현재 활성 템플릿 DTO (없으면 {@code null})
+     */
     @Transactional(readOnly = true)
     public ApprovalTemplateDto getCurrentTemplate(String docTypeCode) {
         ApprovalTemplate tpl = templateRepository.findByDocTypeCodeAndIsCurrentTrue(docTypeCode)
@@ -113,6 +165,12 @@ public class ApprovalAdminService {
         return tpl != null ? toTemplateDto(tpl) : null;
     }
 
+    /**
+     * 문서 유형 ID로 현재 적용 중인 결재선 템플릿을 조회합니다.
+     *
+     * @param docTypeId 문서 유형 ID
+     * @return 현재 활성 템플릿 DTO (없으면 {@code null})
+     */
     @Transactional(readOnly = true)
     public ApprovalTemplateDto getCurrentTemplateByDocTypeId(Long docTypeId) {
         ApprovalTemplate tpl = templateRepository.findByDocTypeIdAndIsCurrentTrue(docTypeId)
@@ -120,6 +178,12 @@ public class ApprovalAdminService {
         return tpl != null ? toTemplateDto(tpl) : null;
     }
 
+    /**
+     * 특정 문서 유형의 모든 결재선 템플릿 버전 이력을 최신 버전순으로 조회합니다.
+     *
+     * @param docTypeId 문서 유형 ID
+     * @return 템플릿 버전 이력 DTO 목록
+     */
     @Transactional(readOnly = true)
     public List<ApprovalTemplateDto> getTemplateHistory(Long docTypeId) {
         return templateRepository.findByDocTypeIdOrderByVersionDesc(docTypeId)
@@ -128,6 +192,14 @@ public class ApprovalAdminService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * 신규 버전의 결재선 템플릿을 저장하고 기존 현재 버전을 비활성화합니다.
+     *
+     * @param dto      템플릿 및 결재 단계 설정 DTO
+     * @param username 생성자 계정명
+     * @return 생성된 템플릿 DTO
+     * @throws IllegalArgumentException 사용자 또는 문서 유형을 찾을 수 없는 경우
+     */
     @Transactional
     public ApprovalTemplateDto saveTemplate(ApprovalTemplateDto dto, String username) {
         User creator = userRepository.findByUsername(username)
@@ -183,6 +255,11 @@ public class ApprovalAdminService {
     // 3. Notification Rules
     // ═══════════════════════════════════════════
 
+    /**
+     * 전체 결재 알림 규칙 목록을 조회합니다.
+     *
+     * @return 알림 규칙 DTO 목록
+     */
     @Transactional(readOnly = true)
     public List<NotificationRuleDto> getNotificationRules() {
         return notificationRuleRepository.findAll().stream().map(nr -> NotificationRuleDto.builder()
@@ -194,6 +271,15 @@ public class ApprovalAdminService {
         ).collect(Collectors.toList());
     }
 
+    /**
+     * 결재 알림 규칙의 활성화 여부를 변경하고 감사 로그를 기록합니다.
+     *
+     * @param id       알림 규칙 ID
+     * @param isActive 활성화 여부
+     * @param username 작업 수행자 계정명
+     * @return 수정된 알림 규칙 DTO
+     * @throws IllegalArgumentException 알림 규칙을 찾을 수 없는 경우
+     */
     @Transactional
     public NotificationRuleDto updateNotificationRule(Long id, Boolean isActive, String username) {
         NotificationRule nr = notificationRuleRepository.findById(id)
@@ -214,6 +300,12 @@ public class ApprovalAdminService {
                 .build();
     }
 
+    /**
+     * 결재선 템플릿 엔티티를 부서명·사용자명이 보강된 DTO로 변환합니다.
+     *
+     * @param tpl 결재선 템플릿 엔티티
+     * @return 변환된 템플릿 DTO
+     */
     private ApprovalTemplateDto toTemplateDto(ApprovalTemplate tpl) {
         List<ApprovalTemplateStepDto> stepDtos = tpl.getSteps().stream().map(s -> {
             String deptName = null;

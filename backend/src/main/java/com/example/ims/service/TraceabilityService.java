@@ -25,9 +25,30 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * 🌐 외부연계 및 양방향 추적성 관리 서비스 (TraceabilityService)
- * ISO 13485:2016 §7.5.8 / ISO 22716:2007 §8.3 / 21 CFR 820.65 / 820.120
- * DEC-02: ERP/WMS 외부 시스템 연동 Mock 및 수기 대사 지원
+ * 외부연계(ERP/WMS) 및 양방향 LOT 추적성(Traceability) 관리 서비스
+ *
+ * <p><b>[기능 정의]</b><br>
+ * ISO 13485:2016 §7.5.8 / ISO 22716 §8.3 / 21 CFR 820.65·820.120 규격에 따라
+ * 배치/LOT 마스터, 투입 연결 관계, 정·역방향 추적성 매트릭스, 외부 연계 수기 대사 및 GS1 UDI/QR 바코드 발행을 관리합니다.
+ *
+ * <p><b>[주요 역할]</b>
+ * <ul>
+ *   <li>추적성 무결성·외부 연계 성공률·미대사 건수 등 KPI 집계({@link #getTraceabilityKpis})</li>
+ *   <li>배치/LOT 검색(기간 Specification 동적 쿼리 포함), 등록(월별 자동 채번), 수정 및 논리 삭제</li>
+ *   <li>부모-자식 LOT 투입 연결 생성 시 BFS 기반 순환 참조 방지({@link #isReachable}) 및 정·역방향 6계층 트리 탐색({@link #getBidirectionalTraceability})</li>
+ *   <li>ERP/WMS 연계 로그 생성, 수기 대사 승인({@link #reconcileLog}) 및 GS1-128/DataMatrix/QR 바코드 발행·인쇄 횟수 추적</li>
+ * </ul>
+ *
+ * <p><b>[트랜잭션/보안/성능 정책]</b>
+ * <ul>
+ *   <li>조회 메서드는 {@code @Transactional(readOnly = true)}, 변경 메서드는 {@code @Transactional}을 적용합니다.</li>
+ *   <li>{@link #createBatch}는 {@code synchronized}로 배치 번호 자동 채번 경합을 방지합니다.</li>
+ *   <li>양방향 탐색은 최대 6계층 깊이 제한 및 {@code visited} 집합으로 무한 루프를 차단합니다.</li>
+ * </ul>
+ *
+ * <p><b>[연관 컴포넌트]</b><br>
+ * {@link TraceabilityBatchRepository}, {@link TraceabilityLinkRepository},
+ * {@link ExternalIntegrationLogRepository}, {@link BarcodeRecordRepository}, {@link AuditLogService}
  */
 @Slf4j
 @Service
@@ -44,6 +65,11 @@ public class TraceabilityService {
     // 0. KPI 지표 요약 집계
     // =========================================================================
 
+    /**
+     * 전체 배치 현황, 양방향 추적 무결성 비율 및 외부 연계 성공률/미대사 KPI를 집계합니다.
+     *
+     * @return 추적성 KPI 응답 DTO
+     */
     @Transactional(readOnly = true)
     public TraceabilityKpiResponse getTraceabilityKpis() {
         long totalBatches = batchRepository.count();
@@ -136,6 +162,15 @@ public class TraceabilityService {
         return batchRepository.findAll(spec, effectivePageable).map(TraceabilityBatchResponse::fromEntity);
     }
 
+    /**
+     * 키워드, 배치 단계 및 품질 상태 조건으로 배치/LOT 목록을 페이징 검색합니다.
+     *
+     * @param keyword       검색 키워드 (선택)
+     * @param batchStage    배치 단계 필터 (선택)
+     * @param qualityStatus 품질 상태 필터 (선택)
+     * @param pageable      페이징 및 정렬 정보
+     * @return 페이징된 배치 응답 DTO
+     */
     @Transactional(readOnly = true)
     public Page<TraceabilityBatchResponse> searchBatches(
             String keyword,
@@ -146,6 +181,17 @@ public class TraceabilityService {
                 .map(TraceabilityBatchResponse::fromEntity);
     }
 
+    /**
+     * 제조일자/등록일자 기간 조건을 포함하여 배치/LOT 목록을 동적 Specification으로 페이징 검색합니다.
+     *
+     * @param keyword       검색 키워드 (선택)
+     * @param batchStage    배치 단계 필터 (선택)
+     * @param qualityStatus 품질 상태 필터 (선택)
+     * @param startDate     조회 시작일 (선택)
+     * @param endDate       조회 종료일 (선택)
+     * @param pageable      페이징 및 정렬 정보
+     * @return 페이징된 배치 응답 DTO
+     */
     @Transactional(readOnly = true)
     public Page<TraceabilityBatchResponse> searchBatches(
             String keyword,
@@ -162,6 +208,13 @@ public class TraceabilityService {
         return queryBatchesSpec(keyword, batchStage, qualityStatus, start, end, pageable);
     }
 
+    /**
+     * ID로 단일 배치/LOT 상세 정보를 조회합니다.
+     *
+     * @param id 배치 ID
+     * @return 배치 응답 DTO
+     * @throws IllegalArgumentException 배치가 존재하지 않는 경우
+     */
     @Transactional(readOnly = true)
     public TraceabilityBatchResponse getBatchById(Long id) {
         TraceabilityBatch batch = batchRepository.findById(id)
@@ -169,6 +222,13 @@ public class TraceabilityService {
         return TraceabilityBatchResponse.fromEntity(batch);
     }
 
+    /**
+     * 배치 번호로 단일 배치/LOT 상세 정보를 조회합니다.
+     *
+     * @param batchNumber 배치 번호
+     * @return 배치 응답 DTO
+     * @throws IllegalArgumentException 배치가 존재하지 않는 경우
+     */
     @Transactional(readOnly = true)
     public TraceabilityBatchResponse getBatchByNumber(String batchNumber) {
         TraceabilityBatch batch = batchRepository.findByBatchNumber(batchNumber)
@@ -176,6 +236,14 @@ public class TraceabilityService {
         return TraceabilityBatchResponse.fromEntity(batch);
     }
 
+    /**
+     * 신규 배치/LOT 마스터를 등록합니다. 배치 번호 미입력 시 단계별 접두사 기반 번호를 자동 채번합니다.
+     *
+     * @param request  배치 등록 요청 DTO
+     * @param username 등록자 사용자명
+     * @return 생성된 배치 응답 DTO
+     * @throws IllegalArgumentException 배치 번호가 이미 존재하는 경우
+     */
     @Transactional
     public synchronized TraceabilityBatchResponse createBatch(TraceabilityBatchRequest request, String username) {
         String batchNum = request.getBatchNumber();
@@ -217,6 +285,15 @@ public class TraceabilityService {
         return TraceabilityBatchResponse.fromEntity(saved);
     }
 
+    /**
+     * 기존 배치/LOT 정보를 수정합니다.
+     *
+     * @param id       배치 ID
+     * @param request  수정 요청 DTO
+     * @param username 수정자 사용자명
+     * @return 수정된 배치 응답 DTO
+     * @throws IllegalArgumentException 배치가 존재하지 않는 경우
+     */
     @Transactional
     public TraceabilityBatchResponse updateBatch(Long id, TraceabilityBatchRequest request, String username) {
         TraceabilityBatch batch = batchRepository.findById(id)
@@ -247,6 +324,13 @@ public class TraceabilityService {
         return TraceabilityBatchResponse.fromEntity(saved);
     }
 
+    /**
+     * 배치/LOT를 논리 삭제(Soft Delete) 처리합니다.
+     *
+     * @param id       배치 ID
+     * @param username 삭제 요청자 사용자명
+     * @throws IllegalArgumentException 배치가 존재하지 않는 경우
+     */
     @Transactional
     public void deleteBatch(Long id, String username) {
         TraceabilityBatch batch = batchRepository.findById(id)
@@ -261,6 +345,12 @@ public class TraceabilityService {
     // 2. 투입 연결 관계 관리 (Traceability Links)
     // =========================================================================
 
+    /**
+     * 특정 배치 번호와 연결된 모든 상위(부모) 및 하위(자식) 투입 링크 목록을 조회합니다.
+     *
+     * @param batchNumber 기준 배치 번호
+     * @return 연결된 투입 링크 응답 DTO 목록
+     */
     @Transactional(readOnly = true)
     public List<TraceabilityLinkResponse> getLinksForBatch(String batchNumber) {
         List<TraceabilityLink> parents = linkRepository.findByChildBatchNumber(batchNumber);
@@ -275,6 +365,14 @@ public class TraceabilityService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * 부모 LOT와 자식 LOT 간의 투입 연결 관계를 생성합니다. 자기 참조, 중복 및 순환 참조를 차단합니다.
+     *
+     * @param request  투입 링크 생성 요청 DTO
+     * @param username 생성자 사용자명
+     * @return 생성된 투입 링크 응답 DTO
+     * @throws IllegalArgumentException 동일 배치, 중복 링크 또는 순환 참조 감지 시
+     */
     @Transactional
     public TraceabilityLinkResponse createLink(TraceabilityLinkRequest request, String username) {
         if (request.getParentBatchNumber().equals(request.getChildBatchNumber())) {
@@ -312,6 +410,13 @@ public class TraceabilityService {
         return TraceabilityLinkResponse.fromEntity(saved);
     }
 
+    /**
+     * 투입 연결 관계를 논리 삭제(Soft Delete) 처리합니다.
+     *
+     * @param id       투입 링크 ID
+     * @param username 삭제 요청자 사용자명
+     * @throws IllegalArgumentException 링크가 존재하지 않는 경우
+     */
     @Transactional
     public void deleteLink(Long id, String username) {
         TraceabilityLink link = linkRepository.findById(id)
@@ -326,6 +431,14 @@ public class TraceabilityService {
     // 3. 양방향 추적성 매트릭스 탐색 알고리즘 (Bidirectional Traceability Search)
     // =========================================================================
 
+    /**
+     * 기준 배치 번호로부터 정방향(완제품/출고), 역방향(원자재) 또는 양방향 추적성 트리를 최대 6계층까지 탐색하여 반환합니다.
+     *
+     * @param batchNumber 기준 배치 번호
+     * @param direction   탐색 방향 ({@code FORWARD}, {@code BACKWARD}, {@code BOTH})
+     * @return 양방향 추적성 매트릭스 응답 DTO
+     * @throws IllegalArgumentException 기준 배치를 찾을 수 없는 경우
+     */
     @Transactional(readOnly = true)
     public TraceabilityMatrixResponse getBidirectionalTraceability(String batchNumber, String direction) {
         TraceabilityBatch rootBatch = batchRepository.findByBatchNumber(batchNumber)
@@ -448,6 +561,15 @@ public class TraceabilityService {
     // 4. 외부 시스템(ERP/WMS) 연동 및 수기 대사 (DEC-02)
     // =========================================================================
 
+    /**
+     * 외부 시스템(ERP/WMS) 연계 로그를 조건별로 페이징 검색합니다.
+     *
+     * @param keyword    검색 키워드 (선택)
+     * @param systemType 외부 시스템 유형 필터 (선택)
+     * @param status     연계 상태 필터 (선택)
+     * @param pageable   페이징 및 정렬 정보
+     * @return 페이징된 외부 연계 로그 응답 DTO
+     */
     @Transactional(readOnly = true)
     public Page<ExternalIntegrationResponse> searchIntegrationLogs(
             String keyword,
@@ -458,6 +580,13 @@ public class TraceabilityService {
                 .map(ExternalIntegrationResponse::fromEntity);
     }
 
+    /**
+     * 외부 시스템 연계 실행 로그를 생성합니다. 불일치 건수가 0보다 크면 {@code PENDING}(대사 대기) 상태로 기록합니다.
+     *
+     * @param request  연계 로그 생성 요청 DTO
+     * @param username 실행자 사용자명
+     * @return 생성된 외부 연계 로그 응답 DTO
+     */
     @Transactional
     public ExternalIntegrationResponse createIntegrationLog(ExternalIntegrationRequest request, String username) {
         String logNum = "INT-" + LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMM")) + "-"
@@ -491,6 +620,15 @@ public class TraceabilityService {
         return ExternalIntegrationResponse.fromEntity(saved);
     }
 
+    /**
+     * 미일치(PENDING) 상태의 외부 연계 로그에 대해 수기 대사 승인({@code RECONCILED})을 처리합니다.
+     *
+     * @param id       연계 로그 ID
+     * @param request  대사 사유 요청 DTO
+     * @param username 승인자 사용자명
+     * @return 대사 완료된 외부 연계 로그 응답 DTO
+     * @throws IllegalArgumentException 연계 로그가 존재하지 않는 경우
+     */
     @Transactional
     public ExternalIntegrationResponse reconcileLog(Long id, ReconciliationActionRequest request, String username) {
         ExternalIntegrationLog log = integrationLogRepository.findById(id)
@@ -508,6 +646,15 @@ public class TraceabilityService {
     // 5. GS1 UDI 바코드 및 QR 코드 식별 관리
     // =========================================================================
 
+    /**
+     * 발행된 GS1 UDI / QR 바코드 이력을 조건별로 페이징 검색합니다.
+     *
+     * @param keyword     검색 키워드 (선택)
+     * @param barcodeType 바코드 유형 필터 (선택)
+     * @param status      바코드 상태 필터 (선택)
+     * @param pageable    페이징 및 정렬 정보
+     * @return 페이징된 바코드 기록 응답 DTO
+     */
     @Transactional(readOnly = true)
     public Page<BarcodeRecordResponse> searchBarcodes(
             String keyword,
@@ -518,6 +665,14 @@ public class TraceabilityService {
                 .map(BarcodeRecordResponse::fromEntity);
     }
 
+    /**
+     * 배치 정보 기반으로 GS1-128, DataMatrix 또는 QR 코드 문자열을 생성하여 바코드 라벨을 신규 발행합니다.
+     *
+     * @param request  바코드 발행 요청 DTO
+     * @param username 발행자 사용자명
+     * @return 발행된 바코드 기록 응답 DTO
+     * @throws IllegalArgumentException 대상 배치를 찾을 수 없는 경우
+     */
     @Transactional
     public BarcodeRecordResponse issueBarcode(BarcodeIssueRequest request, String username) {
         TraceabilityBatch batch = batchRepository.findByBatchNumber(request.getBatchNumber())
@@ -567,6 +722,14 @@ public class TraceabilityService {
         return BarcodeRecordResponse.fromEntity(saved);
     }
 
+    /**
+     * 바코드 라벨의 누적 인쇄 횟수를 1 증가시키고 감사 로그를 기록합니다.
+     *
+     * @param id       바코드 기록 ID
+     * @param username 인쇄 요청자 사용자명
+     * @return 갱신된 바코드 기록 응답 DTO
+     * @throws IllegalArgumentException 바코드 기록이 존재하지 않는 경우
+     */
     @Transactional
     public BarcodeRecordResponse incrementBarcodePrint(Long id, String username) {
         BarcodeRecord record = barcodeRepository.findById(id)

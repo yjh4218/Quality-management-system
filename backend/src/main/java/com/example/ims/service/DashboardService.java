@@ -31,8 +31,29 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * 시스템 대시보드 데이터 처리를 담당하는 핵심 서비스 클래스입니다.
- * 역할 기반(RBAC)으로 대시보드 위젯 데이터를 수집하고, 동적인 레이아웃 설정을 제공합니다.
+ * 시스템 대시보드 위젯 데이터 및 통계 지표 집계를 담당하는 핵심 서비스입니다.
+ *
+ * <p><b>[기능 정의]</b><br>
+ * 로그인 사용자의 역할(ADMIN, QUALITY, SALES, MANUFACTURER 등)과 권한에 따라
+ * 맞춤형 대시보드 위젯 데이터, 동적 레이아웃 구성 및 품질/클레임/감리 KPI 통계를 제공합니다.</p>
+ *
+ * <p><b>[주요 역할]</b></p>
+ * <ul>
+ *   <li>역할별 대시보드 목록 데이터(신규 제품, 미승인 사용자, 감사로그, 품질입고, 클레임, 생산감리 등 Top 50) 조회</li>
+ *   <li>{@link com.example.ims.entity.Role}에 매핑된 {@code DashboardLayout} JSON 파싱 및 기본 위젯 Fallback 제공</li>
+ *   <li>품질 합격률, 당월 클레임 건수, 제조사 감사 등급 분포(DB GROUP BY), 생산감리 현황 통계 산출</li>
+ * </ul>
+ *
+ * <p><b>[트랜잭션/보안/성능 정책]</b></p>
+ * <ul>
+ *   <li>{@code @Cacheable(value = "dashboard")} 및 {@code @Cacheable(value = "dashboard_stats")}로 반복 조회 부하 절감</li>
+ *   <li>{@code @Transactional(readOnly = true)} 적용</li>
+ *   <li>{@code ROLE_MANUFACTURER} 계정은 본인 소속 회사 데이터만 필터링하여 수평 격리</li>
+ * </ul>
+ *
+ * <p><b>[연관 컴포넌트]</b><br>
+ * {@link ProductRepository}, {@link ClaimRepository}, {@link WmsInboundRepository},
+ * {@link ProductionAuditRepository}, {@link ManufacturerAuditRepository}, {@link RoleService}</p>
  */
 @Service
 @RequiredArgsConstructor
@@ -359,6 +380,12 @@ public class DashboardService {
         return map;
     }
 
+    /**
+     * 로그인 사용자의 역할과 소속 회사 기준으로 품질 합격률, 클레임, 감사 등급 및 생산감리 통계를 캐시하여 조회합니다.
+     *
+     * @param user 현재 인증된 사용자 엔티티
+     * @return 대시보드 통계 DTO
+     */
     @org.springframework.cache.annotation.Cacheable(value = "dashboard_stats", key = "#user.username + ':' + #user.role")
     @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public DashboardStatsDTO getDashboardStats(User user) {

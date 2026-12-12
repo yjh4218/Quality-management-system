@@ -15,6 +15,30 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * 비밀번호 재설정(본인인증 및 토큰 기반 재설정) 비즈니스 로직 서비스
+ *
+ * <p><b>[기능 정의]</b><br>
+ * 사용자 계정 확인, 이메일/SMS 6자리 인증코드 발송 및 검증, 일회성 재설정 토큰 발급과 비밀번호 변경·잠금 해제를 처리합니다.
+ *
+ * <p><b>[주요 역할]</b>
+ * <ul>
+ *   <li>1단계: 계정 존재 여부 확인 및 이메일/휴대폰 번호 마스킹 반환({@link #checkUser})</li>
+ *   <li>2단계: {@link SecureRandom} 기반 6자리 인증코드 발송({@link #sendVerificationCode}) 및 검증 후 1회용 토큰 발급({@link #verifyCode})</li>
+ *   <li>3단계: 재설정 토큰 검증, 비밀번호 정책 검사, 암호화 저장 및 계정 잠금 해제({@link #confirmReset})</li>
+ *   <li>주기적 스케줄링을 통한 만료 세션 정리({@link #cleanupExpiredSessions})</li>
+ * </ul>
+ *
+ * <p><b>[트랜잭션/보안/성능 정책]</b>
+ * <ul>
+ *   <li>{@code checkUser}는 {@code @Transactional(readOnly = true)}, {@code confirmReset}은 {@code @Transactional}을 적용합니다.</li>
+ *   <li>1분 내 재발송 제한(Rate Limiting), 인증코드 3분 유효 및 5회 오류 시 세션 폐기, 재설정 토큰 10분 유효 및 사용 즉시 파기 정책을 적용합니다.</li>
+ *   <li>인메모리 {@link ConcurrentHashMap}에 세션을 관리하며 5분 주기로 만료 세션을 일괄 정리합니다.</li>
+ * </ul>
+ *
+ * <p><b>[연관 컴포넌트]</b><br>
+ * {@link UserRepository}, {@link MailService}, {@link SmsService}, {@link PasswordEncoder}, {@link AuditLogService}
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -48,7 +72,12 @@ public class PasswordResetService {
     ) {}
 
     /**
-     * 1단계: 사용자 계정 존재 여부 및 마스킹된 연락처 정보 반환
+     * 1단계: 사용자 계정 존재 여부를 확인하고 마스킹된 연락처 정보를 반환합니다.
+     *
+     * @param username 사용자 아이디
+     * @return 마스킹된 이메일/휴대폰 및 잠금 상태 응답 DTO
+     * @throws IllegalArgumentException 계정을 찾을 수 없는 경우
+     * @throws IllegalStateException    등록된 이메일 및 휴대폰 번호가 모두 없는 경우
      */
     @Transactional(readOnly = true)
     public PasswordResetDto.CheckUserResponse checkUser(String username) {
@@ -76,7 +105,12 @@ public class PasswordResetService {
     }
 
     /**
-     * 2단계-1: 6자리 인증코드 발송 (이메일 또는 SMS)
+     * 2단계-1: 6자리 인증코드를 생성하여 이메일 또는 SMS로 발송합니다. (1분 재발송 제한 적용)
+     *
+     * @param username 사용자 아이디
+     * @param method   인증 수단 ({@code EMAIL} 또는 {@code PHONE})
+     * @throws IllegalArgumentException 계정/연락처가 없거나 지원하지 않는 인증 수단인 경우
+     * @throws IllegalStateException    1분 내 재발송 제한에 걸린 경우
      */
     public void sendVerificationCode(String username, String method) {
         User user = userRepository.findByUsername(username)
@@ -120,7 +154,12 @@ public class PasswordResetService {
     }
 
     /**
-     * 2단계-2: 6자리 인증코드 검증 및 1회용 resetToken 발급
+     * 2단계-2: 사용자가 입력한 6자리 인증코드를 검증하고 10분 유효한 1회용 재설정 토큰을 발급합니다.
+     *
+     * @param username 사용자 아이디
+     * @param code     입력된 6자리 인증코드
+     * @return 발급된 재설정 토큰 및 유효시간(초) 응답 DTO
+     * @throws IllegalArgumentException 코드 만료, 5회 오류 초과 또는 코드 불일치 시
      */
     public PasswordResetDto.VerifyCodeResponse verifyCode(String username, String code) {
         VerificationSession session = codeSessions.get(username);
@@ -164,7 +203,12 @@ public class PasswordResetService {
     }
 
     /**
-     * 3단계: 새 비밀번호 설정 및 계정 잠금 해제
+     * 3단계: 1회용 재설정 토큰을 검증한 뒤 새 비밀번호를 암호화 저장하고 계정 잠금을 해제합니다.
+     *
+     * @param username    사용자 아이디
+     * @param resetToken  검증된 1회용 재설정 토큰
+     * @param newPassword 새 비밀번호 평문
+     * @throws IllegalArgumentException 토큰 만료/불일치, 비밀번호 강도 미달 또는 계정 미존재 시
      */
     @Transactional
     public void confirmReset(String username, String resetToken, String newPassword) {
@@ -235,6 +279,9 @@ public class PasswordResetService {
         return phone;
     }
 
+    /**
+     * 5분마다 만료된 인증코드 세션 및 재설정 토큰 세션을 메모리에서 정리합니다.
+     */
     @org.springframework.scheduling.annotation.Scheduled(fixedRate = 300000)
     public void cleanupExpiredSessions() {
         Instant now = Instant.now();

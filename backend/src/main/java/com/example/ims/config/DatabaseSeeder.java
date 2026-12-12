@@ -11,9 +11,18 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 /**
- * Database Seeder Service.
- * Refactored to be manually invokable for data migration (H2 to Supabase).
- * Removed automatic execution and Profile restriction.
+ * [기능 정의] 개발/마이그레이션 검증용 샘플 데이터를 수동으로 적재하는 시더(Seeder) 서비스입니다.
+ *
+ * [주요 역할]
+ * - 기본 사용자 계정(`admin`, `qa`, `md`, `ko`, `qc`, `mc`), 브랜드/제조사 마스터, 샘플 품목, WMS 입고 이력, 클레임 데이터를 생성합니다.
+ * - 자동 실행 및 프로파일 제한 없이 필요 시 수동 호출하여 초기 데이터를 구성할 수 있습니다.
+ *
+ * [트랜잭션/보안/성능 정책]
+ * - `seed()` 메서드 단위로 `@Transactional`이 적용되며, 기존 데이터 건수 및 키 존재 여부를 확인하는 방어적 체크로 중복 적재를 방지합니다.
+ * - 비밀번호는 설정 프로퍼티(`app.seed.admin-password`, `app.seed.default-password`)를 `PasswordEncoder`로 해싱하여 저장합니다.
+ *
+ * [연관 컴포넌트]
+ * - `UserRepository`, `ProductRepository`, `BrandRepository`, `ManufacturerRepository`, `WmsInboundRepository`, `ClaimRepository`, `RoleConstants`
  */
 @Service
 @RequiredArgsConstructor
@@ -35,8 +44,7 @@ public class DatabaseSeeder {
     private String defaultPassword;
 
     /**
-     * Seeds sample data into the database.
-     * Uses defensive checks to prevent duplicates.
+     * 사용자, 기준정보, 품목, WMS 입고, 클레임 샘플 데이터를 중복 방지 체크와 함께 순차적으로 적재합니다.
      */
     @Transactional
     public void seed() {
@@ -73,6 +81,9 @@ public class DatabaseSeeder {
         log.info(">>>> [DATA MIGRATION] Sample Data Seeding Completed Successfully.");
     }
 
+    /**
+     * 기본 역할별 테스트 사용자 계정을 생성하거나 관리자 기본 정보를 보정합니다.
+     */
     private void seedUsers() {
         if (userRepository.findByUsername("admin").isEmpty()) {
             userRepository.save(User.builder().username("admin").password(passwordEncoder.encode(adminPassword))
@@ -112,6 +123,9 @@ public class DatabaseSeeder {
         }
     }
 
+    /**
+     * 기본 브랜드 및 제조사 기준정보를 중복 없이 등록합니다.
+     */
     private void seedMetadata() {
         brandRepository.findByName("화장품").orElseGet(() -> brandRepository.save(Brand.builder().name("화장품").build()));
         brandRepository.findByName("기타").orElseGet(() -> brandRepository.save(Brand.builder().name("기타").build()));
@@ -124,6 +138,9 @@ public class DatabaseSeeder {
                 .name("코스메카코리아").category("화장품").identificationCode("M005").manufacturerCode("M005").contactPerson("최메카").build()));
     }
 
+    /**
+     * 스킨/선 카테고리의 샘플 품목 마스터 데이터를 생성하고 누락된 치수/포장 정보를 보완합니다.
+     */
     private void seedProducts() {
         Brand brandCos = brandRepository.findByName("화장품").orElse(null);
         Manufacturer mKolmar = manufacturerRepository.findByName("한국콜마").orElse(null);
@@ -138,6 +155,15 @@ public class DatabaseSeeder {
         populateMissingData();
     }
 
+    /**
+     * 지정된 카테고리 및 시작 코드 기준으로 샘플 품목 그룹을 생성합니다.
+     *
+     * @param category     품목 유형명(성분 문자열 조합에 사용)
+     * @param startCode    시작 품목코드 (예: `AA00001`)
+     * @param names        생성할 품목명 배열
+     * @param brand        연결할 브랜드 엔티티
+     * @param manufacturer 연결할 제조사 엔티티
+     */
     private void seedCosmeticGroup(String category, String startCode, String[] names, Brand brand, Manufacturer manufacturer) {
         int startNum = Integer.parseInt(startCode.substring(2));
         for (int i = 0; i < names.length; i++) {
@@ -157,6 +183,9 @@ public class DatabaseSeeder {
         }
     }
 
+    /**
+     * 치수(`Dimensions`) 및 인박스/아웃박스/팔레트 정보가 비어 있는 품목에 기본값을 채웁니다.
+     */
     private void populateMissingData() {
         List<Product> products = productRepository.findAll();
         for (Product p : products) {
@@ -175,6 +204,9 @@ public class DatabaseSeeder {
         }
     }
 
+    /**
+     * 등록된 품목을 기반으로 50건의 샘플 WMS 입고 데이터를 생성합니다.
+     */
     private void seedWmsInbound() {
         List<Product> products = productRepository.findAll();
         if (products.isEmpty()) return;
@@ -198,6 +230,9 @@ public class DatabaseSeeder {
         }
     }
 
+    /**
+     * 등록된 품목을 기반으로 50건의 샘플 클레임 데이터를 생성합니다.
+     */
     private void seedClaims() {
         List<Product> products = productRepository.findAll();
         if (products.isEmpty()) return;

@@ -23,7 +23,13 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * 📐 ISO 13485:2016 §7.3 / 21 CFR 820.30 의료기기 설계개발(Design Controls) 및 DHF 관리 서비스
+ * <p>ISO 13485:2016 §7.3 / 21 CFR 820.30 의료기기 설계개발(Design Controls) 및 DHF 관리 서비스.</p>
+ * <ul>
+ *   <li>[기능 정의] 설계 프로젝트(DesignProject), 설계 통제 항목(DesignControlItem), 설계 심의 기록(DesignReviewRecord), 요구사항 추적성 매트릭스(RTM) 및 KPI 집계를 제공합니다.</li>
+ *   <li>[주요 역할] 프로젝트 단계 전이 및 DHF 상태 관리, 입력-출력-검증-유효성확인 간 추적성 계산, 자동 채번 및 변경 이벤트 발행을 담당합니다.</li>
+ *   <li>[트랜잭션/보안/성능 정책] 조회 메서드는 {@code @Transactional(readOnly = true)}, 등록/수정/삭제 메서드는 {@code @Transactional}을 적용하며, 소프트 삭제 및 프로젝트 소유권 검증을 수행합니다.</li>
+ *   <li>[연관 컴포넌트] {@link DesignProjectRepository}, {@link DesignControlItemRepository}, {@link DesignReviewRecordRepository}, {@link ApplicationEventPublisher}</li>
+ * </ul>
  */
 @Service
 @RequiredArgsConstructor
@@ -39,6 +45,17 @@ public class DesignControlService {
     // 1. 설계 프로젝트 (Design Project) CRUD
     // =========================================================================
 
+    /**
+     * 검색 조건(키워드, 설계 단계, 프로젝트 상태, DHF 상태)에 따라 설계 프로젝트 목록을 페이징 조회합니다.
+     *
+     * @param keyword   검색 키워드
+     * @param phase     설계 단계 필터
+     * @param status    프로젝트 상태 필터
+     * @param dhfStatus DHF 상태 필터
+     * @param page      페이지 번호 (0-base)
+     * @param size      페이지 크기
+     * @return 페이징된 설계 프로젝트 응답 DTO
+     */
     @Transactional(readOnly = true)
     public Page<DesignProjectResponse> getProjects(String keyword, DesignPhase phase, DesignProjectStatus status, String dhfStatus, int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "startDate", "id"));
@@ -52,6 +69,13 @@ public class DesignControlService {
         return result.map(this::toResponse);
     }
 
+    /**
+     * 프로젝트 ID로 단일 설계 프로젝트 상세 정보를 조회합니다.
+     *
+     * @param id 설계 프로젝트 ID
+     * @return 설계 프로젝트 응답 DTO
+     * @throws IllegalArgumentException 프로젝트가 존재하지 않거나 삭제된 경우
+     */
     @Transactional(readOnly = true)
     public DesignProjectResponse getProjectById(Long id) {
         DesignProject project = projectRepository.findById(id)
@@ -59,6 +83,14 @@ public class DesignControlService {
         return toResponse(project);
     }
 
+    /**
+     * 신규 설계개발 프로젝트를 생성하고 프로젝트 코드/DHF 번호 자동 채번 및 변경 이벤트를 발행합니다.
+     *
+     * @param request  프로젝트 생성 요청 DTO
+     * @param username 생성자 계정명
+     * @return 생성된 설계 프로젝트 응답 DTO
+     * @throws IllegalArgumentException 프로젝트 코드 또는 DHF 번호가 중복된 경우
+     */
     @Transactional
     public DesignProjectResponse createProject(DesignProjectRequest request, String username) {
         String projectCode = request.getProjectCode();
@@ -109,6 +141,15 @@ public class DesignControlService {
         return toResponse(saved);
     }
 
+    /**
+     * 기존 설계 프로젝트 정보를 수정하고 변경 이벤트를 발행합니다.
+     *
+     * @param id       수정할 프로젝트 ID
+     * @param request  수정 요청 DTO
+     * @param username 수정자 계정명
+     * @return 수정된 설계 프로젝트 응답 DTO
+     * @throws IllegalArgumentException 프로젝트가 존재하지 않는 경우
+     */
     @Transactional
     public DesignProjectResponse updateProject(Long id, DesignProjectRequest request, String username) {
         DesignProject project = projectRepository.findById(id)
@@ -143,6 +184,13 @@ public class DesignControlService {
         return toResponse(updated);
     }
 
+    /**
+     * 설계 프로젝트를 소프트 삭제 처리하고 삭제 이벤트를 발행합니다.
+     *
+     * @param id       삭제할 프로젝트 ID
+     * @param username 삭제 수행자 계정명
+     * @throws IllegalArgumentException 프로젝트가 존재하지 않는 경우
+     */
     @Transactional
     public void deleteProject(Long id, String username) {
         DesignProject project = projectRepository.findById(id)
@@ -157,6 +205,15 @@ public class DesignControlService {
         log.warn("[DESIGN CONTROL] Project Soft Deleted: {} by {}", project.getProjectCode(), username);
     }
 
+    /**
+     * 설계 프로젝트의 현재 단계를 다음 단계로 전이하며, 완료 단계 도달 시 상태 및 완료일을 갱신합니다.
+     *
+     * @param id        프로젝트 ID
+     * @param nextPhase 전이할 대상 설계 단계
+     * @param username  작업 수행자 계정명
+     * @return 단계가 갱신된 설계 프로젝트 응답 DTO
+     * @throws IllegalArgumentException 프로젝트가 존재하지 않는 경우
+     */
     @Transactional
     public DesignProjectResponse advancePhase(Long id, DesignPhase nextPhase, String username) {
         DesignProject project = projectRepository.findById(id)
@@ -178,6 +235,15 @@ public class DesignControlService {
         return toResponse(updated);
     }
 
+    /**
+     * 설계 프로젝트의 DHF(설계이력파일) 상태를 변경하고 이벤트를 발행합니다.
+     *
+     * @param id        프로젝트 ID
+     * @param dhfStatus 변경할 DHF 상태값 (예: OPEN, FROZEN)
+     * @param username  작업 수행자 계정명
+     * @return DHF 상태가 갱신된 설계 프로젝트 응답 DTO
+     * @throws IllegalArgumentException 프로젝트가 존재하지 않는 경우
+     */
     @Transactional
     public DesignProjectResponse updateDhfStatus(Long id, String dhfStatus, String username) {
         DesignProject project = projectRepository.findById(id)
@@ -195,11 +261,26 @@ public class DesignControlService {
     // 2. 설계통제 항목 및 추적성 (Design Control Items)
     // =========================================================================
 
+    /**
+     * 특정 설계 프로젝트에 속한 설계 통제 항목 목록을 ID 오름차순으로 조회합니다.
+     *
+     * @param projectId 설계 프로젝트 ID
+     * @return 설계 통제 항목 엔티티 목록
+     */
     @Transactional(readOnly = true)
     public List<DesignControlItem> getControlItems(Long projectId) {
         return controlItemRepository.findByProjectIdOrderByIdAsc(projectId);
     }
 
+    /**
+     * 설계 프로젝트에 신규 통제 항목(입력/출력/검증/유효성확인/이관)을 추가합니다.
+     *
+     * @param projectId 설계 프로젝트 ID
+     * @param request   통제 항목 생성 요청 DTO
+     * @param username  등록자 계정명
+     * @return 저장된 설계 통제 항목 엔티티
+     * @throws IllegalArgumentException 프로젝트가 없거나 항목 코드 중복, 자기 참조 지정 시
+     */
     @Transactional
     public DesignControlItem addControlItem(Long projectId, DesignControlItemRequest request, String username) {
         DesignProject project = projectRepository.findById(projectId)
@@ -246,6 +327,16 @@ public class DesignControlService {
         return saved;
     }
 
+    /**
+     * 특정 설계 프로젝트 소속 통제 항목의 내용 및 검증 결과를 수정합니다.
+     *
+     * @param projectId 설계 프로젝트 ID (소속 검증용)
+     * @param itemId    수정할 통제 항목 ID
+     * @param request   수정 요청 DTO
+     * @param username  수정자 계정명
+     * @return 수정된 설계 통제 항목 엔티티
+     * @throws IllegalArgumentException 항목이 없거나 프로젝트 불일치, 자기 참조 지정 시
+     */
     @Transactional
     public DesignControlItem updateControlItem(Long projectId, Long itemId, DesignControlItemRequest request, String username) {
         DesignControlItem item = controlItemRepository.findById(itemId)
@@ -284,6 +375,14 @@ public class DesignControlService {
         return updated;
     }
 
+    /**
+     * 설계 통제 항목을 소프트 삭제 처리합니다.
+     *
+     * @param projectId 설계 프로젝트 ID (소속 검증용)
+     * @param itemId    삭제할 통제 항목 ID
+     * @param username  삭제자 계정명
+     * @throws IllegalArgumentException 항목이 없거나 프로젝트 ID가 일치하지 않는 경우
+     */
     @Transactional
     public void deleteControlItem(Long projectId, Long itemId, String username) {
         DesignControlItem item = controlItemRepository.findById(itemId)
@@ -305,11 +404,26 @@ public class DesignControlService {
     // 3. 설계 심의 및 단계 게이트 (Design Reviews)
     // =========================================================================
 
+    /**
+     * 특정 설계 프로젝트의 설계 심의(Design Review) 기록 목록을 심의일 내림차순으로 조회합니다.
+     *
+     * @param projectId 설계 프로젝트 ID
+     * @return 설계 심의 기록 엔티티 목록
+     */
     @Transactional(readOnly = true)
     public List<DesignReviewRecord> getReviewRecords(Long projectId) {
         return reviewRecordRepository.findByProjectIdOrderByReviewDateDesc(projectId);
     }
 
+    /**
+     * 설계 프로젝트에 신규 설계 심의 및 단계 게이트 판정 기록을 등록합니다.
+     *
+     * @param projectId 설계 프로젝트 ID
+     * @param request   설계 심의 생성 요청 DTO
+     * @param username  등록자 계정명
+     * @return 저장된 설계 심의 기록 엔티티
+     * @throws IllegalArgumentException 프로젝트가 없거나 심의 번호가 중복된 경우
+     */
     @Transactional
     public DesignReviewRecord addReviewRecord(Long projectId, DesignReviewRecordRequest request, String username) {
         DesignProject project = projectRepository.findById(projectId)
@@ -346,6 +460,16 @@ public class DesignControlService {
         return saved;
     }
 
+    /**
+     * 설계 심의 기록을 수정합니다.
+     *
+     * @param projectId 설계 프로젝트 ID (소속 검증용)
+     * @param recordId  수정할 심의 기록 ID
+     * @param request   수정 요청 DTO
+     * @param username  수정자 계정명
+     * @return 수정된 설계 심의 기록 엔티티
+     * @throws IllegalArgumentException 심의 기록이 없거나 프로젝트 ID가 일치하지 않는 경우
+     */
     @Transactional
     public DesignReviewRecord updateReviewRecord(Long projectId, Long recordId, DesignReviewRecordRequest request, String username) {
         DesignReviewRecord record = reviewRecordRepository.findById(recordId)
@@ -372,6 +496,14 @@ public class DesignControlService {
         return updated;
     }
 
+    /**
+     * 설계 심의 기록을 소프트 삭제 처리합니다.
+     *
+     * @param projectId 설계 프로젝트 ID (소속 검증용)
+     * @param recordId  삭제할 심의 기록 ID
+     * @param username  삭제자 계정명
+     * @throws IllegalArgumentException 심의 기록이 없거나 프로젝트 ID가 일치하지 않는 경우
+     */
     @Transactional
     public void deleteReviewRecord(Long projectId, Long recordId, String username) {
         DesignReviewRecord record = reviewRecordRepository.findById(recordId)
@@ -393,6 +525,12 @@ public class DesignControlService {
     // 4. 요구사항 추적성 매트릭스 (RTM) 계산
     // =========================================================================
 
+    /**
+     * 설계 입력(DI) 기준으로 출력(DO), 검증(DV), 유효성확인(VAL) 항목을 매핑하여 요구사항 추적성 매트릭스(RTM)를 산출합니다.
+     *
+     * @param projectId 설계 프로젝트 ID
+     * @return 요구사항 추적성 매트릭스 DTO 목록
+     */
     @Transactional(readOnly = true)
     public List<DesignTraceabilityMatrixDto> getTraceabilityMatrix(Long projectId) {
         List<DesignControlItem> allItems = controlItemRepository.findByProjectIdOrderByIdAsc(projectId);
@@ -460,6 +598,11 @@ public class DesignControlService {
     // 5. 종합 KPI 지표 집계
     // =========================================================================
 
+    /**
+     * 전체 설계개발 프로젝트의 검증 합격률, 단계/상태 분포, DHF 현황 등 종합 KPI 지표를 집계합니다.
+     *
+     * @return 설계개발 KPI 응답 DTO
+     */
     @Transactional(readOnly = true)
     public DesignKpiResponse getDesignKpis() {
         long totalProjects = projectRepository.count();
@@ -527,6 +670,12 @@ public class DesignControlService {
     // 6. DTO 변환 및 채번 헬퍼
     // =========================================================================
 
+    /**
+     * DesignProject 엔티티와 하위 통제 항목 통계를 결합해 응답 DTO로 변환합니다.
+     *
+     * @param p 설계 프로젝트 엔티티
+     * @return 변환된 설계 프로젝트 응답 DTO
+     */
     private DesignProjectResponse toResponse(DesignProject p) {
         List<DesignControlItem> items = controlItemRepository.findByProjectIdOrderByIdAsc(p.getId());
         long totalItems = items.size();

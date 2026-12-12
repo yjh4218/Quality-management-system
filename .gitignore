@@ -78,3 +78,11 @@ scratch/
 *_cookie.txt
 cookie.txt
 0.26.0
+
+# Playwright QA artifacts
+playwright-report/
+frontend/playwright-report/
+test-results/
+frontend/test-results/
+qa-reports/results.json
+uploads/

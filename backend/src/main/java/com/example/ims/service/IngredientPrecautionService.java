@@ -11,6 +11,15 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.*;
 import java.util.stream.Collectors;
 
+/**
+ * <p>화장품/제품 전성분 사용 시 주의사항 룰 평가 및 규제 성분 안정성 검토 서비스.</p>
+ * <ul>
+ *   <li>[기능 정의] 입력된 성분 목록(국문명/영문명/INCI명, 함량 %/ppm)을 활성 주의사항 룰셋 및 규제 성분 기준정보({@link RegulatoryIngredientRepository})와 대조하여 필수 경고, 주의사항 및 배합한도/금지 여부를 판정합니다.</li>
+ *   <li>[주요 역할] %↔ppm 자동 환산, 카테고리 및 임계치(GT/GTE/LT/LTE/EQ/ALWAYS) 조건 평가, ruleId+성분명 기준 중복 제거, 규제 성분 일괄 조회 매칭을 수행합니다.</li>
+ *   <li>[트랜잭션/보안/성능 정책] {@code @Transactional(readOnly = true)}로 동작하며, 활성 룰 전체 인메모리 매칭 및 규제 성분 IN 절 일괄 조회({@code findByNames})로 DB 왕복을 최소화합니다.</li>
+ *   <li>[연관 컴포넌트] {@link IngredientPrecautionRuleRepository}, {@link com.example.ims.repository.RegulatoryIngredientRepository}</li>
+ * </ul>
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -19,6 +28,12 @@ public class IngredientPrecautionService {
     private final IngredientPrecautionRuleRepository ruleRepository;
     private final com.example.ims.repository.RegulatoryIngredientRepository regulatoryIngredientRepository;
 
+    /**
+     * 입력된 성분 목록에 대해 활성 주의사항 룰과 규제 성분(배합금지/배합한도) 기준정보를 일괄 평가합니다.
+     *
+     * @param request 평가 대상 제품 카테고리 및 성분 입력 목록 요청 DTO
+     * @return 매칭된 주의사항 목록, 필수 경고 여부 및 성분별 규제 검토 결과 응답 DTO
+     */
     @Transactional(readOnly = true)
     public IngredientPrecautionDto.EvaluateResponse evaluatePrecautions(IngredientPrecautionDto.EvaluateRequest request) {
         if (request == null || request.getIngredients() == null || request.getIngredients().isEmpty()) {
@@ -222,6 +237,16 @@ public class IngredientPrecautionService {
         }
     }
 
+    /**
+     * 단일 룰의 비교 연산자(GT/GTE/LT/LTE/EQ/ALWAYS)와 임계치(% 또는 ppm)를 기준으로 성분 함량 조건 충족 여부를 판정합니다.
+     *
+     * @param operator         비교 연산자 문자열
+     * @param inputPercent     입력 함량(%)
+     * @param inputPpm         입력 함량(ppm)
+     * @param thresholdPercent 룰 임계치(%)
+     * @param thresholdPpm     룰 임계치(ppm)
+     * @return 조건 충족 여부
+     */
     private boolean evaluateCondition(String operator, Double inputPercent, Double inputPpm, Double thresholdPercent, Double thresholdPpm) {
         if (operator == null || "ALWAYS".equalsIgnoreCase(operator)) {
             return true;

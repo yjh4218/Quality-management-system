@@ -12,9 +12,30 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Service responsible for idempotent system initialization and data repair.
- * Extracted from SystemStartupRunner to ensure startup tasks complete safely
- * with transaction isolation.
+ * 멱등적(Idempotent) 시스템 초기화 및 스키마/데이터 복구 서비스
+ *
+ * <p><b>[기능 정의]</b><br>
+ * 애플리케이션 기동 시 데이터베이스 스키마 보정, 관리자/역할/대시보드 레이아웃/페이지 가이드/메일 템플릿/유통채널/제조사 등
+ * 핵심 기준 데이터의 시딩(Seeding) 및 정합성 복구를 수행합니다.
+ *
+ * <p><b>[주요 역할]</b>
+ * <ul>
+ *   <li>각 초기화 작업을 독립 트랜잭션({@link TransactionTemplate})으로 격리 실행({@link #runIsolated})하여 개별 실패가 전체 부팅을 중단시키지 않도록 보호</li>
+ *   <li>최상위 관리자({@code admin}) 계정 활성화·잠금 해제·초기 비밀번호 동기화</li>
+ *   <li>7대 시스템 역할({@code ROLE_ADMIN} ~ {@code ROLE_DEVICE}) 및 사용자 수정 권한 보존 시딩({@link #seedAndRepairRoles})</li>
+ *   <li>{@code app.init.repair-schema-on-startup} 및 {@code app.init.seed-dummy-data} 플래그에 따른 선택적 스키마 보정 및 테스트 데이터 적재</li>
+ * </ul>
+ *
+ * <p><b>[트랜잭션/보안/성능 정책]</b>
+ * <ul>
+ *   <li>{@link TransactionTemplate}을 통해 태스크 단위로 트랜잭션을 격리합니다.</li>
+ *   <li>기존 역할의 {@code allowed_menus}/{@code allowed_permissions}는 비어 있는 경우에만 기본값을 채워 운영 중 커스텀 권한을 영구 보존합니다.</li>
+ *   <li>기동 시 DB 연결 체크({@code SELECT 1})를 선행하여 환경변수 미설정 시 로그 폭주를 방지합니다.</li>
+ * </ul>
+ *
+ * <p><b>[연관 컴포넌트]</b><br>
+ * {@link JdbcTemplate}, {@link UserRepository}, {@link PasswordEncoder}, {@link TransactionTemplate},
+ * {@link MailCategoryService}, {@link MailTemplateService}, {@link DocumentRequestService}
  */
 @Service
 @RequiredArgsConstructor
@@ -39,6 +60,12 @@ public class SystemInitializationService {
     @org.springframework.beans.factory.annotation.Value("${app.init.repair-schema-on-startup:true}")
     private boolean repairSchemaOnStartup;
 
+    /**
+     * 개별 초기화 태스크를 독립적인 트랜잭션 경계 내에서 실행하고 예외 발생 시 로깅 후 격리합니다.
+     *
+     * @param taskName 실행 태스크 식별명
+     * @param task     실행할 Runnable 작업
+     */
     private void runIsolated(String taskName, Runnable task) {
         try {
             transactionTemplate.executeWithoutResult(status -> task.run());
@@ -47,6 +74,11 @@ public class SystemInitializationService {
         }
     }
 
+    /**
+     * 시스템 기동 시 DB 연결을 확인한 뒤 스키마 보정, 관리자 계정 복구, 역할·기준정보 시딩 및 데이터 정합성 점검을 순차 실행합니다.
+     *
+     * @param adminInitialPassword 환경변수로 전달된 관리자 초기 비밀번호 (선택)
+     */
     public void seedAndRepairData(String adminInitialPassword) {
         // Quick connection check to avoid log spam if env vars are missing
         try {
@@ -320,6 +352,10 @@ public class SystemInitializationService {
         });
     }
 
+    /**
+     * 시스템 기본 역할(관리자, 책임판매관리자, 품질, 영업, 제조사, 일반, 디바이스)의 메뉴 및 세부 권한을 시딩·복구합니다.
+     * 이미 권한이 설정된 기존 역할은 덮어쓰지 않고 보존합니다.
+     */
     public void seedAndRepairRoles() {
         String allActions = "[\"VIEW\",\"EDIT\",\"DELETE\"]";
         String viewOnly = "[\"VIEW\"]";

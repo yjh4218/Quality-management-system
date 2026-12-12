@@ -20,12 +20,13 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * 마스터 품목 필수 서류 자동요청 스케줄러.
- * 매일 새벽 2시에 시스템 부하가 적은 시간에 기동됩니다.
- * [성능 개선]
- * 1. requirementRepository.findAll() 2회 호출 전면 제거
- * 2. @EntityGraph 기반 전용 쿼리로 N+1 문제 해소 (Product/Manufacturer 1회 Fetch Join)
- * 3. 기한 도래/OVERDUE 전용 필터링 쿼리 사용으로 데이터 로딩 및 인메모리 루핑 최소화
+ * <p>마스터 품목 필수 서류 자동 요청 스케줄러.</p>
+ * <ul>
+ *   <li>[기능 정의] 매일 새벽 2시(cron: 0 0 2 * * *)에 누락된 서류 요구조건 동기화, 신규/도래 대상 이메일 발송, 7일 미회신 리마인드 및 연체(OVERDUE) 전환을 자동 수행합니다.</li>
+ *   <li>[주요 역할] 3단계 배치 파이프라인(요구조건 동기화 → 예정 요청 발송 → 리마인드 및 연체 상태 일괄 갱신)을 오케스트레이션하고 실패 시 버그 리포트를 등록합니다.</li>
+ *   <li>[트랜잭션/보안/성능 정책] {@code @Transactional} 단일 배치로 실행되며, 경량 Projection 쿼리({@code findScheduledTargetProjections}), 회사 이메일 캐싱, 단일 UPDATE 쿼리({@code markOverdueRequirements})로 N+1 및 대량 메모리 로딩을 방지합니다. 더미 이메일(@example.com 등)은 발송에서 제외합니다.</li>
+ *   <li>[연관 컴포넌트] {@link DocumentRequestService}, {@link DocumentRequirementRepository}, {@link DocumentRequestLogRepository}, {@link BugReportService}</li>
+ * </ul>
  */
 @Component
 public class DocumentRequestScheduler {
@@ -41,6 +42,18 @@ public class DocumentRequestScheduler {
     private final com.example.ims.repository.UserRepository userRepository;
     private final BugReportService bugReportService;
 
+    /**
+     * 스케줄러 생성자 의존성 주입.
+     *
+     * @param requestService             서류 요청 서비스
+     * @param requirementRepository      서류 요구조건 리포지토리
+     * @param requestLogRepository       서류 요청 로그 리포지토리
+     * @param customDocumentTypeRepository 커스텀 서류 유형 리포지토리
+     * @param productRepository          품목 리포지토리
+     * @param manufacturerRepository     제조사 리포지토리
+     * @param userRepository             사용자 리포지토리
+     * @param bugReportService           버그 리포트 서비스
+     */
     public DocumentRequestScheduler(
             DocumentRequestService requestService,
             DocumentRequirementRepository requirementRepository,
@@ -204,6 +217,13 @@ public class DocumentRequestScheduler {
         }
     }
 
+    /**
+     * Projection 정보에서 제조사 이메일 또는 동일 회사 소속 활성 사용자 이메일(캐시 활용)을 조회합니다.
+     *
+     * @param target                    서류 요청 대상 Projection
+     * @param companyFallbackEmailCache 회사명별 대체 이메일 캐시 맵
+     * @return 수신자 이메일 (없으면 null 또는 빈 문자열)
+     */
     private String getRecipientEmail(DocumentRequirementRepository.ScheduledDocumentTargetProjection target,
                                      Map<String, String> companyFallbackEmailCache) {
         if (target.getManufacturerEmail() != null && !target.getManufacturerEmail().trim().isEmpty()) {

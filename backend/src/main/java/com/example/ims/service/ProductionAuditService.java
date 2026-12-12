@@ -26,8 +26,30 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
- * 신제품 생산감리(사진감리) 비즈니스 로직을 처리하는 서비스 클래스입니다.
- * 제조사의 사진 업로드, 품질팀의 승인/반려 프로세스 및 변경 이력 추적을 담당합니다.
+ * 신제품 생산감리(사진감리) 비즈니스 로직 서비스
+ *
+ * <p><b>[기능 정의]</b><br>
+ * 제조사의 생산감리 사진(용기, 단상자, 인박스, 아웃박스, 팔레트/적재) 업로드, 품질팀 승인/반려, 공개 상태 전환, 메일 발송 및 엑셀 내보내기를 처리합니다.
+ *
+ * <p><b>[주요 역할]</b>
+ * <ul>
+ *   <li>권한(관리자/제조사) 및 기간(기본 3개월) 기준 생산감리 목록 및 미진행 품목 조회</li>
+ *   <li>생산감리 신규 등록, 수정(이미지 정리 포함), 논리 삭제 및 상세 변경 이력({@link ProductionAuditHistory}) 기록</li>
+ *   <li>품목별 포장사양서·BOM·유통채널 기준({@link PackagingAuditContext}) 배치 산출 및 연동</li>
+ *   <li>생산감리 요청 메일 미리보기/발송 및 알림·발송이력 연동</li>
+ * </ul>
+ *
+ * <p><b>[트랜잭션/보안/성능 정책]</b>
+ * <ul>
+ *   <li>조회 메서드는 {@code @Transactional(readOnly = true)}, 변경 메서드는 {@code @Transactional} 및 대시보드 캐시 무효화를 적용합니다.</li>
+ *   <li>제조사 계정은 타 제조사 데이터 접근/수정/삭제를 차단하는 수평·수직 격리({@link #validateManufacturerOwnership})와 미공개 건 접근 제한이 적용됩니다.</li>
+ *   <li>승인 완료({@code APPROVED}) 문서는 관리자 또는 예외 권한자 외 수정·삭제를 차단합니다.</li>
+ *   <li>포장 컨텍스트 산출 시 {@code findByItemCodeInWithDetails} 및 {@code findByProductIdsWithBom} 배치 조회로 N+1 쿼리를 방지합니다.</li>
+ * </ul>
+ *
+ * <p><b>[연관 컴포넌트]</b><br>
+ * {@link ProductionAuditRepository}, {@link ProductionAuditHistoryRepository}, {@link ProductRepository},
+ * {@link RoleService}, {@link EmailService}, {@link MailDispatchHistoryService}, {@link NotificationService}
  */
 @Service
 @RequiredArgsConstructor
@@ -56,11 +78,29 @@ public class ProductionAuditService {
     @org.springframework.beans.factory.annotation.Value("${app.production-audit.default-months:3}")
     private int defaultMonths = 3;
 
+    /**
+     * 기본 기간(3개월) 정책을 적용하여 권한에 맞는 생산감리 목록을 조회합니다.
+     *
+     * @param username         요청 사용자명
+     * @param manufacturerName 제조사 필터명 (관리자용, 선택)
+     * @return 생산감리 DTO 목록
+     */
     @Transactional(readOnly = true)
     public List<ProductionAuditDTO> getAllAudits(String username, String manufacturerName) {
         return getAllAudits(username, manufacturerName, null, null, false);
     }
 
+    /**
+     * 사용자 권한, 제조사 필터 및 업로드 일자 범위 조건에 따라 생산감리 목록을 조회합니다.
+     *
+     * @param username         요청 사용자명
+     * @param manufacturerName 제조사 필터명
+     * @param startDate        조회 시작일(yyyy-MM-dd, 선택)
+     * @param endDate          조회 종료일(yyyy-MM-dd, 선택)
+     * @param includeAll       전체 기간 조회 여부
+     * @return 포장 컨텍스트가 포함된 생산감리 DTO 목록
+     * @throws UsernameNotFoundException 사용자를 찾을 수 없는 경우
+     */
     @Transactional(readOnly = true)
     public List<ProductionAuditDTO> getAllAudits(String username, String manufacturerName, String startDate, String endDate, boolean includeAll) {
         User user = userRepository.findByUsername(username)
@@ -134,6 +174,16 @@ public class ProductionAuditService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * 생산감리 단건을 조회하며 제조사 계정의 경우 공개 여부 및 소유권을 검증합니다.
+     *
+     * @param id       생산감리 ID
+     * @param username 요청 사용자명
+     * @return 생산감리 DTO
+     * @throws UsernameNotFoundException                                  사용자를 찾을 수 없는 경우
+     * @throws IllegalArgumentException                                   해당 감리 내역이 없거나 삭제된 경우
+     * @throws org.springframework.security.access.AccessDeniedException  타 제조사 또는 비공개 감리 접근 시
+     */
     @Transactional(readOnly = true)
     public ProductionAuditDTO getAuditById(Long id, String username) {
         User user = userRepository.findByUsername(username)
@@ -156,6 +206,14 @@ public class ProductionAuditService {
         return convertToDTO(audit, contextMap.get(audit.getItemCode()));
     }
 
+    /**
+     * 아직 사진감리가 등록되지 않은 미진행(PENDING) 품목 목록을 권한에 맞게 조회합니다.
+     *
+     * @param username         요청 사용자명
+     * @param manufacturerName 제조사 필터명
+     * @return 미진행 상태의 생산감리 DTO 목록
+     * @throws UsernameNotFoundException 사용자를 찾을 수 없는 경우
+     */
     @SuppressWarnings("deprecation")
     @Transactional(readOnly = true)
     public List<ProductionAuditDTO> getPendingAudits(String username, String manufacturerName) {
@@ -200,6 +258,14 @@ public class ProductionAuditService {
         }).collect(Collectors.toList());
     }
 
+    /**
+     * 신규 생산감리 내역을 등록하고 제품 공개 상태 동기화, 메일 회신 이력 기록 및 변경 이벤트를 발행합니다.
+     *
+     * @param dto      등록할 생산감리 DTO
+     * @param username 등록자 사용자명
+     * @return 저장된 생산감리 DTO
+     * @throws UsernameNotFoundException 사용자를 찾을 수 없는 경우
+     */
     @Transactional
     @org.springframework.cache.annotation.CacheEvict(value = { "dashboard", "dashboard_stats" }, allEntries = true)
     public ProductionAuditDTO createAudit(ProductionAuditDTO dto, String username) {
@@ -428,6 +494,13 @@ public class ProductionAuditService {
         return role.contains("MANUFACTURER") || user.getManufacturer() != null;
     }
 
+    /**
+     * 생산감리 내역을 논리 삭제(Soft Delete)합니다. 제조사 소유권 및 승인 잠금 상태를 검증합니다.
+     *
+     * @param id       삭제할 생산감리 ID
+     * @param username 삭제 요청자 사용자명
+     * @throws org.springframework.web.server.ResponseStatusException 권한 없음 또는 승인 완료 문서 삭제 시도 시
+     */
     @Transactional
     @org.springframework.cache.annotation.CacheEvict(value = { "dashboard", "dashboard_stats" }, allEntries = true)
     public void deleteAudit(Long id, String username) {
@@ -479,6 +552,13 @@ public class ProductionAuditService {
         return historyRepository.findByAuditIdOrderByModifiedAtDesc(auditId);
     }
 
+    /**
+     * 생산감리 ID 또는 품목코드를 기준으로 발송할 요청 메일의 수신자, 제목, 본문 미리보기를 생성합니다.
+     *
+     * @param idOrItemCode 생산감리 ID 또는 품목코드
+     * @return {@code toEmail}, {@code subject}, {@code body}를 담은 맵
+     * @throws RuntimeException 해당 품목 또는 감리 정보를 찾을 수 없는 경우
+     */
     @Transactional(readOnly = true)
     public java.util.Map<String, String> getAuditEmailPreview(String idOrItemCode) {
         ProductionAudit audit = null;
@@ -582,6 +662,14 @@ public class ProductionAuditService {
         return preview;
     }
 
+    /**
+     * 생산감리 요청 커스텀 이메일을 발송하고, 해당 품목/감리의 공개 상태를 자동 활성화하며 발송 이력을 기록합니다.
+     *
+     * @param idOrItemCode 생산감리 ID 또는 품목코드
+     * @param emailRequest 수신자, 제목, 본문 요청 DTO
+     * @param userDetails  발송자 인증 정보
+     * @return Mock 발송 여부
+     */
     @Transactional
     public boolean sendAuditCustomEmail(String idOrItemCode,
             com.example.ims.dto.AuditCustomEmailRequestDto emailRequest,
@@ -740,6 +828,13 @@ public class ProductionAuditService {
         }
     }
 
+    /**
+     * 품목코드 기준으로 제품의 사진감리 공개 여부를 전환하고, 신규 공개 시 제조사 안내 메일을 발송합니다.
+     *
+     * @param itemCode    대상 품목코드
+     * @param isDisclosed 공개 여부
+     * @throws RuntimeException 제품을 찾을 수 없는 경우
+     */
     @Transactional
     @org.springframework.cache.annotation.CacheEvict(value = { "dashboard", "dashboard_stats" }, allEntries = true)
     public void toggleProductDisclosure(String itemCode, boolean isDisclosed) {
@@ -793,6 +888,12 @@ public class ProductionAuditService {
             java.util.Map<String, Object> channelGuidance) {
     }
 
+    /**
+     * 단일 품목코드에 대한 포장사양서·BOM·유통채널 기준 컨텍스트를 조회합니다.
+     *
+     * @param itemCode 품목코드
+     * @return 포장 감리 컨텍스트 레코드
+     */
     @Transactional(readOnly = true)
     public PackagingAuditContext getPackagingContext(String itemCode) {
         if (itemCode == null || itemCode.isBlank()) {
@@ -1084,6 +1185,19 @@ public class ProductionAuditService {
         return exportAudits(username, manufacturerName, itemCode, productName, null, null, false);
     }
 
+    /**
+     * 필터 조건이 적용된 생산감리 목록을 엑셀 파일 바이트 배열로 내보내고 감사 이벤트를 기록합니다.
+     *
+     * @param username         요청 사용자명
+     * @param manufacturerName 제조사 필터명
+     * @param itemCode         품목코드 필터
+     * @param productName      제품명 필터
+     * @param startDate        시작일(선택)
+     * @param endDate          종료일(선택)
+     * @param includeAll       전체 기간 포함 여부
+     * @return 엑셀 바이트 배열
+     * @throws java.io.IOException 엑셀 생성 중 오류 발생 시
+     */
     public byte[] exportAudits(String username, String manufacturerName, String itemCode, String productName,
             String startDate, String endDate, boolean includeAll) throws java.io.IOException {
         List<ProductionAuditDTO> audits = getAllAudits(username, manufacturerName, startDate, endDate, includeAll);

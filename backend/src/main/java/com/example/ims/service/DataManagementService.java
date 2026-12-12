@@ -15,6 +15,30 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * 휴지통(Trash) 통합 조회, 소프트 삭제 데이터 복원 및 영구 삭제(Hard Delete)를 관리하는 관리자 서비스입니다.
+ *
+ * <p><b>[기능 정의]</b><br>
+ * 제품, 클레임, 생산감리, 제조사, 입고검사, 제조사감사 등 6개 주요 도메인의 소프트 삭제 데이터를
+ * 통합 휴지통 목록으로 제공하고 복원 또는 영구 삭제를 수행합니다.</p>
+ *
+ * <p><b>[주요 역할]</b></p>
+ * <ul>
+ *   <li>6개 도메인별 삭제 레코드 조회 및 {@link TrashItemDto} 통합 변환</li>
+ *   <li>유형별 복원 처리(제품 품목코드 및 제조사명 중복 충돌 시 409 성격의 {@link IllegalStateException} 차단)</li>
+ *   <li>유형별 영구 삭제(제품은 첨부파일 정리를 위해 {@link ProductService#hardDeleteProduct} 위임)</li>
+ * </ul>
+ *
+ * <p><b>[트랜잭션/보안/성능 정책]</b></p>
+ * <ul>
+ *   <li>조회 메서드는 {@code @Transactional(readOnly = true)}, 복원/영구삭제는 {@code @Transactional} 적용</li>
+ *   <li>휴지통 목록 조회 시 도메인별 예외를 격리하여 일부 조회 실패가 전체 목록을 중단시키지 않도록 처리</li>
+ * </ul>
+ *
+ * <p><b>[연관 컴포넌트]</b><br>
+ * {@link ProductRepository}, {@link ClaimRepository}, {@link ProductionAuditRepository},
+ * {@link ManufacturerRepository}, {@link WmsInboundRepository}, {@link ProductService}</p>
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -28,6 +52,11 @@ public class DataManagementService {
     private final com.example.ims.repository.ManufacturerAuditRepository mfrAuditRepository;
     private final ProductService productService; // For hard delete file cleanup
 
+    /**
+     * 모든 도메인에서 소프트 삭제된 항목들을 통합 휴지통 목록으로 조회합니다.
+     *
+     * @return 삭제된 항목 DTO 목록
+     */
     @Transactional(readOnly = true)
     public List<TrashItemDto> getTrashItems() {
         List<TrashItemDto> trash = new ArrayList<>();
@@ -125,6 +154,15 @@ public class DataManagementService {
         return trash;
     }
 
+    /**
+     * 휴지통에 있는 특정 도메인 항목을 활성 상태로 복원합니다.
+     * 제품 품목코드 또는 제조사명이 이미 활성 데이터와 충돌하면 복원을 차단합니다.
+     *
+     * @param type 엔티티 유형 (PRODUCT, CLAIM, AUDIT, MANUFACTURER, INBOUND, MANUFACTURER_AUDIT)
+     * @param id   복원할 엔티티 ID
+     * @throws IllegalArgumentException 복구 대상이 없거나 알 수 없는 유형인 경우
+     * @throws IllegalStateException    동일 식별자(품목코드/제조사명)를 가진 활성 데이터가 이미 존재하는 경우
+     */
     @Transactional
     public void restoreItem(String type, Long id) {
         log.info("[TRASH] Restoring {} ID: {}", type, id);
@@ -170,6 +208,14 @@ public class DataManagementService {
         }
     }
 
+    /**
+     * 휴지통 항목을 데이터베이스에서 영구 삭제(Hard Delete)합니다.
+     *
+     * @param type     엔티티 유형
+     * @param id       삭제할 엔티티 ID
+     * @param username 작업 수행자 계정명
+     * @throws IllegalArgumentException 알 수 없는 엔티티 유형인 경우
+     */
     @Transactional
     public void hardDelete(String type, Long id, String username) {
         log.info("[TRASH] Hard deleting {} ID: {} by {}", type, id, username);

@@ -20,8 +20,13 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * 시설/장비, 교정 및 유지보수, 환경모니터링 관리 서비스
- * 규격: ISO 13485:2016 §6.3, §6.4, §7.6 / ISO 22716:2007 §4, §5 / 21 CFR 820.70, 820.72
+ * <p>시설/장비 마스터, 교정, 유지보수 및 작업환경 모니터링 관리 서비스.</p>
+ * <ul>
+ *   <li>[기능 정의] ISO 13485:2016 §6.3/§6.4/§7.6, ISO 22716:2007 §4/§5, 21 CFR 820.70/820.72 규격에 따른 장비 마스터, 교정 이력, 예방보전(PM)/수리, 청정실 환경 모니터링 및 종합 KPI를 관리합니다.</li>
+ *   <li>[주요 역할] 교정 불합격(FAIL) 시 장비 상태 자동 {@code OUT_OF_SERVICE} 전환 및 소급 영향평가 플래그 활성화, PM 완료 시 차기 예정일 자동 산출, 환경 기준 이탈(OUT_OF_SPEC) 시 시정조치 기본 문구 부여 및 일별 자동 채번을 수행합니다.</li>
+ *   <li>[트랜잭션/보안/성능 정책] 조회는 {@code @Transactional(readOnly = true)}, 변경은 {@code @Transactional} 및 소프트 삭제({@code isDeleted = true})를 적용하며 KPI 조회는 단일 Projection 쿼리로 집계합니다.</li>
+ *   <li>[연관 컴포넌트] {@link EquipmentRepository}, {@link CalibrationRecordRepository}, {@link MaintenanceRecordRepository}, {@link EnvironmentalMonitoringRepository}</li>
+ * </ul>
  */
 @Slf4j
 @Service
@@ -39,6 +44,13 @@ public class FacilityService {
     // 1. 장비/설비 마스터 (Equipment)
     // =========================================================================
 
+    /**
+     * 신규 설비/장비 마스터를 등록하고 교정/PM 차기 예정일을 자동 계산합니다.
+     *
+     * @param req      장비 등록 요청 DTO
+     * @param username 등록자 계정명
+     * @return 생성된 장비 응답 DTO
+     */
     @Transactional
     public EquipmentResponse createEquipment(EquipmentRequest req, String username) {
         String equipmentCode = generateEquipmentCode();
@@ -87,6 +99,15 @@ public class FacilityService {
         return toEquipmentResponse(saved);
     }
 
+    /**
+     * 기존 장비 마스터 정보 및 교정/PM 주기를 수정합니다.
+     *
+     * @param id       수정할 장비 ID
+     * @param req      장비 수정 요청 DTO
+     * @param username 수정자 계정명
+     * @return 수정된 장비 응답 DTO
+     * @throws IllegalArgumentException 장비가 존재하지 않거나 삭제된 경우
+     */
     @Transactional
     public EquipmentResponse updateEquipment(Long id, EquipmentRequest req, String username) {
         Equipment equipment = equipmentRepository.findById(id)
@@ -131,6 +152,13 @@ public class FacilityService {
         return toEquipmentResponse(equipment);
     }
 
+    /**
+     * 장비 ID로 단일 장비 상세 정보를 조회합니다.
+     *
+     * @param id 장비 ID
+     * @return 장비 응답 DTO
+     * @throws IllegalArgumentException 장비가 존재하지 않거나 삭제된 경우
+     */
     @Transactional(readOnly = true)
     public EquipmentResponse getEquipmentById(Long id) {
         Equipment equipment = equipmentRepository.findById(id)
@@ -139,6 +167,11 @@ public class FacilityService {
         return toEquipmentResponse(equipment);
     }
 
+    /**
+     * 삭제되지 않은 전체 장비 목록을 등록일 내림차순으로 조회합니다.
+     *
+     * @return 장비 응답 DTO 목록
+     */
     @Transactional(readOnly = true)
     public List<EquipmentResponse> getAllEquipments() {
         LocalDate today = LocalDate.now();
@@ -149,6 +182,13 @@ public class FacilityService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * 장비를 소프트 삭제 처리합니다.
+     *
+     * @param id       삭제할 장비 ID
+     * @param username 삭제자 계정명
+     * @throws IllegalArgumentException 장비가 존재하지 않거나 이미 삭제된 경우
+     */
     @Transactional
     public void deleteEquipment(Long id, String username) {
         Equipment equipment = equipmentRepository.findById(id)
@@ -164,6 +204,14 @@ public class FacilityService {
     // 2. 교정 관리 (Calibration Records)
     // =========================================================================
 
+    /**
+     * 교정(Calibration) 기록을 등록하고 결과(PASS/FAIL)에 따라 장비 상태 및 차기 교정일을 연동 갱신합니다.
+     *
+     * @param req      교정 기록 등록 요청 DTO
+     * @param username 등록자 계정명
+     * @return 생성된 교정 기록 응답 DTO
+     * @throws IllegalArgumentException 대상 장비가 존재하지 않는 경우
+     */
     @Transactional
     public CalibrationRecordResponse createCalibrationRecord(CalibrationRecordRequest req, String username) {
         Equipment equipment = equipmentRepository.findById(req.getEquipmentId())
@@ -229,6 +277,15 @@ public class FacilityService {
         return CalibrationRecordResponse.fromEntity(saved);
     }
 
+    /**
+     * 기존 교정 기록을 수정하고 장비 상태 및 차기 교정일을 재동기화합니다.
+     *
+     * @param id       수정할 교정 기록 ID
+     * @param req      교정 기록 수정 요청 DTO
+     * @param username 수정자 계정명
+     * @return 수정된 교정 기록 응답 DTO
+     * @throws IllegalArgumentException 교정 기록이 존재하지 않거나 삭제된 경우
+     */
     @Transactional
     public CalibrationRecordResponse updateCalibrationRecord(Long id, CalibrationRecordRequest req, String username) {
         CalibrationRecord record = calibrationRepository.findById(id)
@@ -277,6 +334,13 @@ public class FacilityService {
         return CalibrationRecordResponse.fromEntity(record);
     }
 
+    /**
+     * 교정 기록 ID로 단일 교정 상세 정보를 조회합니다.
+     *
+     * @param id 교정 기록 ID
+     * @return 교정 기록 응답 DTO
+     * @throws IllegalArgumentException 교정 기록이 존재하지 않거나 삭제된 경우
+     */
     @Transactional(readOnly = true)
     public CalibrationRecordResponse getCalibrationRecordById(Long id) {
         CalibrationRecord record = calibrationRepository.findById(id)
@@ -285,6 +349,11 @@ public class FacilityService {
         return CalibrationRecordResponse.fromEntity(record);
     }
 
+    /**
+     * 삭제되지 않은 전체 교정 기록 목록을 교정일 내림차순으로 조회합니다.
+     *
+     * @return 교정 기록 응답 DTO 목록
+     */
     @Transactional(readOnly = true)
     public List<CalibrationRecordResponse> getAllCalibrationRecords() {
         return calibrationRepository.findAllByIsDeletedFalseOrderByCalibrationDateDesc().stream()
@@ -292,6 +361,12 @@ public class FacilityService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * 특정 장비에 속한 교정 기록 목록을 교정일 내림차순으로 조회합니다.
+     *
+     * @param equipmentId 장비 ID
+     * @return 해당 장비의 교정 기록 응답 DTO 목록
+     */
     @Transactional(readOnly = true)
     public List<CalibrationRecordResponse> getCalibrationRecordsByEquipment(Long equipmentId) {
         return calibrationRepository.findAllByEquipmentIdAndIsDeletedFalseOrderByCalibrationDateDesc(equipmentId).stream()
@@ -299,6 +374,13 @@ public class FacilityService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * 교정 기록을 소프트 삭제 처리합니다.
+     *
+     * @param id       삭제할 교정 기록 ID
+     * @param username 삭제자 계정명
+     * @throws IllegalArgumentException 교정 기록이 존재하지 않거나 이미 삭제된 경우
+     */
     @Transactional
     public void deleteCalibrationRecord(Long id, String username) {
         CalibrationRecord record = calibrationRepository.findById(id)
@@ -314,6 +396,14 @@ public class FacilityService {
     // 3. 유지보수 및 예방보전 (Maintenance & PM)
     // =========================================================================
 
+    /**
+     * 유지보수/예방보전(PM) 기록을 등록하고 완료 여부에 따라 장비 상태 및 차기 PM 예정일을 갱신합니다.
+     *
+     * @param req      유지보수 기록 등록 요청 DTO
+     * @param username 등록자 계정명
+     * @return 생성된 유지보수 기록 응답 DTO
+     * @throws IllegalArgumentException 대상 장비가 존재하지 않는 경우
+     */
     @Transactional
     public MaintenanceRecordResponse createMaintenanceRecord(MaintenanceRecordRequest req, String username) {
         Equipment equipment = equipmentRepository.findById(req.getEquipmentId())
@@ -370,6 +460,15 @@ public class FacilityService {
         return MaintenanceRecordResponse.fromEntity(saved);
     }
 
+    /**
+     * 기존 유지보수/PM 기록을 수정하고 장비의 PM 일정을 갱신합니다.
+     *
+     * @param id       수정할 유지보수 기록 ID
+     * @param req      유지보수 기록 수정 요청 DTO
+     * @param username 수정자 계정명
+     * @return 수정된 유지보수 기록 응답 DTO
+     * @throws IllegalArgumentException 유지보수 기록이 존재하지 않거나 삭제된 경우
+     */
     @Transactional
     public MaintenanceRecordResponse updateMaintenanceRecord(Long id, MaintenanceRecordRequest req, String username) {
         MaintenanceRecord record = maintenanceRepository.findById(id)
@@ -412,6 +511,13 @@ public class FacilityService {
         return MaintenanceRecordResponse.fromEntity(record);
     }
 
+    /**
+     * 유지보수 기록 ID로 단일 상세 정보를 조회합니다.
+     *
+     * @param id 유지보수 기록 ID
+     * @return 유지보수 기록 응답 DTO
+     * @throws IllegalArgumentException 유지보수 기록이 존재하지 않거나 삭제된 경우
+     */
     @Transactional(readOnly = true)
     public MaintenanceRecordResponse getMaintenanceRecordById(Long id) {
         MaintenanceRecord record = maintenanceRepository.findById(id)
@@ -420,6 +526,11 @@ public class FacilityService {
         return MaintenanceRecordResponse.fromEntity(record);
     }
 
+    /**
+     * 삭제되지 않은 전체 유지보수 기록 목록을 유지보수일 내림차순으로 조회합니다.
+     *
+     * @return 유지보수 기록 응답 DTO 목록
+     */
     @Transactional(readOnly = true)
     public List<MaintenanceRecordResponse> getAllMaintenanceRecords() {
         return maintenanceRepository.findAllByIsDeletedFalseOrderByMaintenanceDateDesc().stream()
@@ -427,6 +538,12 @@ public class FacilityService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * 특정 장비의 유지보수 기록 목록을 유지보수일 내림차순으로 조회합니다.
+     *
+     * @param equipmentId 장비 ID
+     * @return 해당 장비의 유지보수 기록 응답 DTO 목록
+     */
     @Transactional(readOnly = true)
     public List<MaintenanceRecordResponse> getMaintenanceRecordsByEquipment(Long equipmentId) {
         return maintenanceRepository.findAllByEquipmentIdAndIsDeletedFalseOrderByMaintenanceDateDesc(equipmentId).stream()
@@ -434,6 +551,13 @@ public class FacilityService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * 유지보수 기록을 소프트 삭제 처리합니다.
+     *
+     * @param id       삭제할 유지보수 기록 ID
+     * @param username 삭제자 계정명
+     * @throws IllegalArgumentException 유지보수 기록이 존재하지 않거나 이미 삭제된 경우
+     */
     @Transactional
     public void deleteMaintenanceRecord(Long id, String username) {
         MaintenanceRecord record = maintenanceRepository.findById(id)
@@ -449,6 +573,13 @@ public class FacilityService {
     // 4. 작업환경 및 청정실 모니터링 (Environmental Monitoring)
     // =========================================================================
 
+    /**
+     * 작업환경 및 청정실 모니터링 측정 기록을 등록하며, 기준 이탈(OUT_OF_SPEC) 시 기본 시정조치 문구를 보완합니다.
+     *
+     * @param req      환경 모니터링 등록 요청 DTO
+     * @param username 등록자 계정명
+     * @return 생성된 환경 모니터링 응답 DTO
+     */
     @Transactional
     public EnvironmentalMonitoringResponse createEnvironmentalMonitoring(EnvironmentalMonitoringRequest req, String username) {
         String envNumber = generateMonitoringNumber();
@@ -484,6 +615,15 @@ public class FacilityService {
         return EnvironmentalMonitoringResponse.fromEntity(saved);
     }
 
+    /**
+     * 기존 작업환경 모니터링 기록을 수정합니다.
+     *
+     * @param id       수정할 환경 모니터링 기록 ID
+     * @param req      환경 모니터링 수정 요청 DTO
+     * @param username 수정자 계정명
+     * @return 수정된 환경 모니터링 응답 DTO
+     * @throws IllegalArgumentException 기록이 존재하지 않거나 삭제된 경우
+     */
     @Transactional
     public EnvironmentalMonitoringResponse updateEnvironmentalMonitoring(Long id, EnvironmentalMonitoringRequest req, String username) {
         EnvironmentalMonitoring entity = environmentalRepository.findById(id)
@@ -508,6 +648,13 @@ public class FacilityService {
         return EnvironmentalMonitoringResponse.fromEntity(entity);
     }
 
+    /**
+     * 환경 모니터링 기록 ID로 단일 상세 정보를 조회합니다.
+     *
+     * @param id 환경 모니터링 기록 ID
+     * @return 환경 모니터링 응답 DTO
+     * @throws IllegalArgumentException 기록이 존재하지 않거나 삭제된 경우
+     */
     @Transactional(readOnly = true)
     public EnvironmentalMonitoringResponse getEnvironmentalMonitoringById(Long id) {
         EnvironmentalMonitoring entity = environmentalRepository.findById(id)
@@ -516,6 +663,11 @@ public class FacilityService {
         return EnvironmentalMonitoringResponse.fromEntity(entity);
     }
 
+    /**
+     * 삭제되지 않은 전체 환경 모니터링 기록을 측정일 내림차순으로 조회합니다.
+     *
+     * @return 환경 모니터링 응답 DTO 목록
+     */
     @Transactional(readOnly = true)
     public List<EnvironmentalMonitoringResponse> getAllEnvironmentalMonitorings() {
         return environmentalRepository.findAllByIsDeletedFalseOrderByMonitoringDateDesc().stream()
@@ -523,6 +675,12 @@ public class FacilityService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * 특정 작업 구역(Area)의 환경 모니터링 기록 목록을 조회합니다.
+     *
+     * @param area 작업 구역 구분
+     * @return 해당 구역의 환경 모니터링 응답 DTO 목록
+     */
     @Transactional(readOnly = true)
     public List<EnvironmentalMonitoringResponse> getEnvironmentalMonitoringsByArea(EnvironmentalArea area) {
         return environmentalRepository.findAllByAreaAndIsDeletedFalseOrderByMonitoringDateDesc(area).stream()
@@ -530,6 +688,13 @@ public class FacilityService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * 환경 모니터링 기록을 소프트 삭제 처리합니다.
+     *
+     * @param id       삭제할 환경 모니터링 기록 ID
+     * @param username 삭제자 계정명
+     * @throws IllegalArgumentException 기록이 존재하지 않거나 이미 삭제된 경우
+     */
     @Transactional
     public void deleteEnvironmentalMonitoring(Long id, String username) {
         EnvironmentalMonitoring entity = environmentalRepository.findById(id)
@@ -545,6 +710,11 @@ public class FacilityService {
     // 5. 종합 KPI 집계
     // =========================================================================
 
+    /**
+     * 장비 가동률, 교정/PM 만료 임박 및 연체 건수, 교정 불합격 및 최근 30일 환경 OOS 건수를 종합 집계합니다.
+     *
+     * @return 시설/장비 종합 KPI 응답 DTO
+     */
     @Transactional(readOnly = true)
     public FacilityKpiResponse getFacilityKpi() {
         LocalDate today = LocalDate.now();

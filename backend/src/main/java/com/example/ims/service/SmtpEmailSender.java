@@ -11,6 +11,28 @@ import org.springframework.stereotype.Service;
 
 import java.util.Properties;
 
+/**
+ * 비운영 환경({@code !prod})용 SMTP 프로토콜 이메일 발송 구현체
+ *
+ * <p><b>[기능 정의]</b><br>
+ * {@link EmailSender} 인터페이스를 구현하여 {@link JavaMailSenderImpl} 기반의 SMTP 서버 연동으로 HTML 이메일을 발송합니다.
+ *
+ * <p><b>[주요 역할]</b>
+ * <ul>
+ *   <li>DB 시스템 설정({@link SystemSettingService})에서 SMTP 호스트, 포트, 계정, 암호를 동적으로 로드</li>
+ *   <li>포트(465 SSL vs 587 STARTTLS)에 따른 보안 소켓 프로퍼티 자동 구성</li>
+ *   <li>UTF-8 HTML MimeMessage 생성 및 발송({@link #send})</li>
+ * </ul>
+ *
+ * <p><b>[트랜잭션/보안/성능 정책]</b>
+ * <ul>
+ *   <li>연결(5초), 읽기(8초), 쓰기(5초) 타임아웃을 설정하여 SMTP 서버 장애 시 스레드 블로킹을 방지합니다.</li>
+ *   <li>{@code !prod} 프로파일에서만 활성화되며, 운영 환경({@code prod})에서는 {@link ResendEmailSender}가 사용됩니다.</li>
+ * </ul>
+ *
+ * <p><b>[연관 컴포넌트]</b><br>
+ * {@link EmailSender}, {@link SystemSettingService}, {@link JavaMailSenderImpl}
+ */
 @Service
 @Profile("!prod")
 @RequiredArgsConstructor
@@ -19,17 +41,33 @@ public class SmtpEmailSender implements EmailSender {
 
     private final SystemSettingService systemSettingService;
 
+    /**
+     * 애플리케이션 구동 시 SMTP 메일 발송기 활성화를 로깅합니다.
+     */
     @PostConstruct
     public void init() {
         log.info("[MAIL INIT] Active mail sender: SmtpEmailSender (SMTP Mode)");
     }
 
+    /**
+     * 시스템 설정에 SMTP 호스트 주소가 구성되어 있는지 확인합니다.
+     *
+     * @return SMTP 호스트 설정 여부
+     */
     @Override
     public boolean isConfigured() {
         String host = systemSettingService.getSettingValue(SystemSettingService.SMTP_HOST);
         return host != null && !host.trim().isEmpty();
     }
 
+    /**
+     * SMTP 프로토콜을 사용하여 단일 수신자에게 UTF-8 HTML 이메일을 발송합니다.
+     *
+     * @param to      수신자 이메일 주소
+     * @param subject 이메일 제목
+     * @param body    HTML 본문
+     * @throws Exception SMTP 설정 누락 또는 메일 전송 실패 시
+     */
     @Override
     public void send(String to, String subject, String body) throws Exception {
         JavaMailSenderImpl mailSender = getMailSender();
@@ -49,6 +87,12 @@ public class SmtpEmailSender implements EmailSender {
         mailSender.send(message);
     }
 
+    /**
+     * 시스템 설정({@link SystemSettingService})을 기반으로 {@link JavaMailSenderImpl} 인스턴스를 동적 생성합니다.
+     *
+     * @return 구성된 JavaMailSenderImpl 객체
+     * @throws RuntimeException SMTP 호스트가 미설정된 경우
+     */
     private JavaMailSenderImpl getMailSender() {
         JavaMailSenderImpl mailSender = new JavaMailSenderImpl();
 

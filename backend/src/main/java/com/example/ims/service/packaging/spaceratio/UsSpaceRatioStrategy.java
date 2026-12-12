@@ -7,8 +7,31 @@ import com.example.ims.entity.PackagingLayer;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * 미국 FDA FDCA §362(d) / FPLA / 캘리포니아 B&P §12606(Non-functional Slack-fill) 기반 참고 충전율 계산 전략.
+ *
+ * <p>[기능 정의]
+ * 고정 백분율 상한 없이 오도 가능성으로 정성 판단하는 미국 규정에 맞춰, 1차 용기 충전율(%) 참고 수치만 산출한다.</p>
+ *
+ * <p>[주요 역할]
+ * - 1차 용기 외용적 대비 내용물 체적의 충전율(%) 산출
+ * - 수치적 PASS/FAIL 판정을 내리지 않고 {@code status = null} 및 규정 안내 플래그 반환</p>
+ *
+ * <p>[트랜잭션/보안/성능 정책]
+ * - 무상태 전략 객체 (고정 상한이 없으므로 합/불 판정 미수행)</p>
+ *
+ * <p>[연관 컴포넌트]
+ * - {@link PackagingSpaceRatioStrategy}, {@link SpaceRatioService}</p>
+ */
 public class UsSpaceRatioStrategy implements PackagingSpaceRatioStrategy {
 
+    /**
+     * 미국 참고용 1차 용기 충전율(%)을 계산한다. 고정 상한이 없으므로 {@code status}는 {@code null}로 반환된다.
+     *
+     * @param product    제품 엔티티
+     * @param components 포장 구성품 및 1차 용기 레이어 목록
+     * @return 미국(US) 참고 충전율 결과 {@link RatioResult}
+     */
     @Override
     public RatioResult calculate(Product product, List<PackagingComponent> components) {
         List<String> flags = new ArrayList<>();

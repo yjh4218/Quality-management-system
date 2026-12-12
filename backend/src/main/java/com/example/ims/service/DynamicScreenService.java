@@ -18,6 +18,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+/**
+ * <p>노코드/로우코드 동적 화면(DynamicScreen) 메타데이터 및 사용자 뷰 관리 서비스.</p>
+ * <ul>
+ *   <li>[기능 정의] 동적 화면의 검색 필드, 그리드 컬럼, 사용자별 컬럼 노출/순서 설정(UserView), 서브페이지 폼 필드, 연결 메뉴 정보를 통합 제공합니다.</li>
+ *   <li>[주요 역할] 화면 메타 조회, 사용자 개인화 그리드 뷰 저장, 신규 동적 화면 생성 시 메뉴 및 Role별 권한 자동 연동, 화면 수정/비활성화를 수행합니다.</li>
+ *   <li>[트랜잭션/보안/성능 정책] 메타데이터/카탈로그 조회는 {@code @Transactional(readOnly = true)}, 생성/수정/비활성화는 {@code @Transactional}로 실행하며 컬럼 수정 시 외래키 무결성을 위해 사용자 뷰를 선삭제 후 재구성합니다.</li>
+ *   <li>[연관 컴포넌트] {@link DynamicScreenRepository}, {@link ScreenGridColumnRepository}, {@link ScreenGridUserViewRepository}, {@link DynamicMenuRepository}</li>
+ * </ul>
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -35,6 +44,14 @@ public class DynamicScreenService {
     private final SearchFieldCatalogRepository searchFieldCatalogRepository;
     private final MasterDataSourceRepository masterDataSourceRepository;
 
+    /**
+     * 화면 ID와 사용자 ID를 기준으로 동적 화면의 전체 메타데이터를 조회합니다.
+     *
+     * @param screenId 동적 화면 ID
+     * @param userId   개인화 뷰를 조회할 사용자 ID (null 가능)
+     * @return 동적 화면 메타데이터 응답 DTO
+     * @throws IllegalArgumentException 동적 화면이 존재하지 않는 경우
+     */
     @Transactional(readOnly = true)
     public DynamicScreenMetaResponse getScreenMeta(Long screenId, Long userId) {
         DynamicScreen screen = screenRepository.findById(screenId)
@@ -42,6 +59,14 @@ public class DynamicScreenService {
         return buildScreenMeta(screen, userId);
     }
 
+    /**
+     * 화면 코드(screenCode)를 기준으로 동적 화면의 전체 메타데이터를 조회합니다.
+     *
+     * @param screenCode 동적 화면 고유 코드
+     * @param userId     개인화 뷰를 조회할 사용자 ID (null 가능)
+     * @return 동적 화면 메타데이터 응답 DTO
+     * @throws IllegalArgumentException 동적 화면이 존재하지 않는 경우
+     */
     @Transactional(readOnly = true)
     public DynamicScreenMetaResponse getScreenMetaByCode(String screenCode, Long userId) {
         DynamicScreen screen = screenRepository.findByScreenCode(screenCode)
@@ -49,11 +74,23 @@ public class DynamicScreenService {
         return buildScreenMeta(screen, userId);
     }
 
+    /**
+     * 활성화된 모든 동적 화면 목록을 조회합니다.
+     *
+     * @return 활성 동적 화면 엔티티 목록
+     */
     @Transactional(readOnly = true)
     public List<DynamicScreen> getAllActiveScreens() {
         return screenRepository.findByIsActiveTrue();
     }
 
+    /**
+     * DynamicScreen 엔티티와 검색필드/그리드컬럼/사용자뷰/서브페이지/연결메뉴를 조합해 응답 DTO를 생성합니다.
+     *
+     * @param screen 동적 화면 엔티티
+     * @param userId 사용자 ID (null 가능)
+     * @return 조립된 동적 화면 메타데이터 응답 DTO
+     */
     private DynamicScreenMetaResponse buildScreenMeta(DynamicScreen screen, Long userId) {
         // 1. 검색 필드 매핑
         List<ScreenSearchField> searchFields = searchFieldRepository.findByScreenIdOrderByDisplayOrderAsc(screen.getId());
@@ -158,6 +195,14 @@ public class DynamicScreenService {
                 .build();
     }
 
+    /**
+     * 사용자의 그리드 컬럼 표시 여부(isVisible) 및 정렬 순서(columnOrder) 설정을 저장/갱신합니다.
+     *
+     * @param screenId 동적 화면 ID
+     * @param userId   사용자 ID
+     * @param request  컬럼 뷰 설정 목록 요청 DTO
+     * @throws IllegalArgumentException 동적 화면이 존재하지 않는 경우
+     */
     @Transactional
     public void saveUserViews(Long screenId, Long userId, UserViewUpdateRequest request) {
         if (request == null || request.getSettings() == null || request.getSettings().isEmpty()) {
@@ -198,6 +243,13 @@ public class DynamicScreenService {
         log.info("[DYNAMIC SCREEN] Saved {} user view settings for screenId={}, userId={}", toSave.size(), screenId, userId);
     }
 
+    /**
+     * 신규 동적 화면을 생성하고 그리드 컬럼, 검색 필드, 사이드바 메뉴 및 Role별 기본 권한을 일괄 등록합니다.
+     *
+     * @param request 화면 생성 요청 DTO
+     * @return 생성된 DynamicScreen 엔티티
+     * @throws IllegalArgumentException 요청이 비어있거나 화면 코드가 중복된 경우
+     */
     @Transactional
     public DynamicScreen createScreen(ScreenCreateRequest request) {
         if (request == null) {
@@ -320,16 +372,32 @@ public class DynamicScreenService {
         return screen;
     }
 
+    /**
+     * 검색 필드 카탈로그 전체 목록을 조회합니다.
+     *
+     * @return 검색 필드 카탈로그 목록
+     */
     @Transactional(readOnly = true)
     public List<SearchFieldCatalog> getAllSearchCatalogs() {
         return searchFieldCatalogRepository.findAll();
     }
 
+    /**
+     * 마스터 데이터 소스 전체 목록을 조회합니다.
+     *
+     * @return 마스터 데이터 소스 목록
+     */
     @Transactional(readOnly = true)
     public List<MasterDataSource> getAllMasterDataSources() {
         return masterDataSourceRepository.findAll();
     }
 
+    /**
+     * 동적 화면 및 연결된 사이드바 메뉴를 모두 비활성화(소프트 삭제) 처리합니다.
+     *
+     * @param screenId 비활성화할 동적 화면 ID
+     * @throws IllegalArgumentException 동적 화면이 존재하지 않는 경우
+     */
     @Transactional
     public void deactivateScreen(Long screenId) {
         DynamicScreen screen = screenRepository.findById(screenId)
@@ -347,6 +415,14 @@ public class DynamicScreenService {
         log.info("[DYNAMIC SCREEN] Screen deactivated: screenId={}, deactivatedMenusCount={}", screenId, linkedMenus.size());
     }
 
+    /**
+     * 기존 동적 화면의 기본 정보, 그리드 컬럼, 검색 필드 및 연결 메뉴 배치 정보를 수정합니다.
+     *
+     * @param screenId 수정할 동적 화면 ID
+     * @param request  화면 수정 요청 DTO
+     * @return 수정된 DynamicScreen 엔티티
+     * @throws IllegalArgumentException 요청이 비어있거나 화면이 존재하지 않는 경우
+     */
     @Transactional
     public DynamicScreen updateScreen(Long screenId, ScreenUpdateRequest request) {
         if (request == null) {

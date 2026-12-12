@@ -26,9 +26,15 @@ import java.util.UUID;
 import java.util.NoSuchElementException;
 
 /**
- * 전역 예외 처리기.
- * [보안] 운영 환경에서 내부 스택트레이스가 노출되지 않도록 제어하며,
- * 모든 500 에러에 대해 추적을 위한 Correlation-ID를 발급합니다.
+ * [기능 정의] 애플리케이션 전역에서 발생하는 예외를 일관된 HTTP 응답으로 변환하는 중앙 예외 처리기.
+ * [주요 역할]
+ * - 검증 실패, 타입 불일치, 권한 부족(403), 리소스 부재(404), 낙관적 락/무결성 충돌(409), 비즈니스 예외(400) 등을 상태 코드별로 처리합니다.
+ * - SSE(text/event-stream) 연결 끊김 및 비동기 타임아웃 예외를 204 No Content로 조용히 종료합니다.
+ * - 미처리 500 서버 오류 발생 시 Correlation-ID를 발급하고 {@link BugReportService}를 통해 자동 버그 리포트를 적재합니다.
+ * [트랜잭션/보안/성능 정책]
+ * - 운영 환경에서 내부 스택트레이스 및 DB/프레임워크 상세 예외가 클라이언트에 노출되지 않도록 마스킹합니다.
+ * - 모든 500 오류에 UUID 기반 Correlation-ID를 부여하여 서버 로그와 고객 문의를 추적할 수 있습니다.
+ * [연관 컴포넌트] {@link BusinessException}, {@link BugReportService}, {@link BugReport}
  */
 @RestControllerAdvice
 @RequiredArgsConstructor
@@ -37,6 +43,12 @@ public class GlobalExceptionHandler {
 
     private final BugReportService bugReportService;
 
+    /**
+     * 요청의 Accept 헤더를 확인하여 SSE(Server-Sent Events) 스트림 요청인지 판별합니다.
+     *
+     * @param request 현재 HTTP 서블릿 요청
+     * @return {@code text/event-stream} 포함 시 true, 그 외 false
+     */
     private boolean isEventStream(HttpServletRequest request) {
         if (request == null) return false;
         String accept = request.getHeader("Accept");
@@ -44,7 +56,10 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * SSE Emitter 등 비동기 요청 타임아웃 발생 시 대응 (서블릿 무시 처리).
+     * SSE Emitter 등 비동기 요청 타임아웃 발생 시 대응합니다.
+     *
+     * @param ex 비동기 요청 타임아웃 예외
+     * @return 204 No Content 응답
      */
     @ExceptionHandler(org.springframework.web.context.request.async.AsyncRequestTimeoutException.class)
     public ResponseEntity<Void> handleAsyncRequestTimeoutException(org.springframework.web.context.request.async.AsyncRequestTimeoutException ex) {
@@ -53,8 +68,13 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * 클라이언트 연결 강제 종료(Broken pipe, Connection reset by peer, Response not usable) 예외 처리.
-     * SSE 스트림 중 브라우저 탭 닫기/새로고침 시 발생하며, 응답 헤더가 이미 커밋되었거나 text/event-stream 상태이므로 204 No Content로 종료합니다.
+     * 클라이언트 연결 강제 종료(Broken pipe, Connection reset by peer 등)로 인한 IOException을 처리합니다.
+     * 응답이 이미 커밋되었거나 SSE 스트림인 경우 204 No Content로 종료하며, 그 외에는 500 응답을 반환합니다.
+     *
+     * @param ex 발생한 IOException
+     * @param request 현재 HTTP 요청
+     * @param response 현재 HTTP 응답
+     * @return 204 No Content 또는 500 Internal Server Error 응답
      */
     @ExceptionHandler(java.io.IOException.class)
     public ResponseEntity<Void> handleIOException(java.io.IOException ex, HttpServletRequest request, HttpServletResponse response) {
@@ -70,7 +90,10 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * SSE 스트림 중 응답 바디 작성 실패(미디어 타입 불일치 등) 예외 처리.
+     * SSE 스트림 중 응답 바디 작성 실패(미디어 타입 불일치 등) 예외를 처리합니다.
+     *
+     * @param ex HttpMessageNotWritableException
+     * @return 204 No Content 응답
      */
     @ExceptionHandler(org.springframework.http.converter.HttpMessageNotWritableException.class)
     public ResponseEntity<Void> handleHttpMessageNotWritableException(org.springframework.http.converter.HttpMessageNotWritableException ex) {
@@ -79,8 +102,11 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * [Task 11] Bean Validation(@Valid) 실패 시 발생하는 예외 처리.
-     * 필드별 상세 오류 메시지를 400 Bad Request와 함께 반환합니다.
+     * Bean Validation(@Valid) 실패 시 필드별 상세 오류 메시지를 400 Bad Request와 함께 반환합니다.
+     *
+     * @param ex MethodArgumentNotValidException
+     * @param request 현재 HTTP 요청
+     * @return 필드별 오류 맵 및 요약 메시지가 포함된 400 응답
      */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, String>> handleValidationExceptions(MethodArgumentNotValidException ex, HttpServletRequest request) {
@@ -103,7 +129,11 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * 요청 파라미터 타입 불일치 시 예외 처리 (400 Bad Request + WARN 로그).
+     * 요청 파라미터 타입 불일치 시 400 Bad Request 응답과 WARN 로그를 기록합니다.
+     *
+     * @param ex MethodArgumentTypeMismatchException
+     * @param request 현재 HTTP 요청
+     * @return 오류 코드, 파라미터명, 안내 메시지가 포함된 400 응답
      */
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<Map<String, String>> handleTypeMismatchException(MethodArgumentTypeMismatchException ex, HttpServletRequest request) {
@@ -120,7 +150,11 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * 필수 요청 파라미터 누락 시 예외 처리 (400 Bad Request + WARN 로그).
+     * 필수 요청 파라미터 누락 시 400 Bad Request 응답과 WARN 로그를 기록합니다.
+     *
+     * @param ex MissingServletRequestParameterException
+     * @param request 현재 HTTP 요청
+     * @return 오류 코드, 파라미터명, 안내 메시지가 포함된 400 응답
      */
     @ExceptionHandler(MissingServletRequestParameterException.class)
     public ResponseEntity<Map<String, String>> handleMissingParamException(MissingServletRequestParameterException ex, HttpServletRequest request) {
@@ -136,7 +170,10 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * 파일 업로드 용량 제한 초과 예외 처리.
+     * 파일 업로드 용량 제한 초과 시 413 Payload Too Large 응답을 반환합니다.
+     *
+     * @param exc MaxUploadSizeExceededException
+     * @return 최대 업로드 용량 안내가 포함된 413 응답
      */
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<Map<String, String>> handleMaxSizeException(MaxUploadSizeExceededException exc) {
@@ -147,7 +184,11 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * 잘못된 인자 전달 시 예외 처리 (400 Bad Request).
+     * 잘못된 인자 전달 시 400 Bad Request 응답을 반환합니다.
+     *
+     * @param ex IllegalArgumentException
+     * @param request 현재 HTTP 요청
+     * @return 예외 메시지가 포함된 400 응답
      */
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, String>> handleIllegalArgumentException(IllegalArgumentException ex, HttpServletRequest request) {
@@ -161,7 +202,10 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * 리소스를 찾을 수 없을 때 예외 처리 (404 Not Found).
+     * JPA 엔티티를 찾을 수 없을 때 404 Not Found 응답을 반환합니다.
+     *
+     * @param ex EntityNotFoundException
+     * @return EntityNotFound 오류 응답
      */
     @ExceptionHandler(jakarta.persistence.EntityNotFoundException.class)
     public ResponseEntity<Map<String, String>> handleEntityNotFoundException(jakarta.persistence.EntityNotFoundException ex) {
@@ -172,8 +216,10 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * 정적 리소스 부재 시 예외 처리 (404 Not Found).
-     * 500 Fatal Error 로그 오염을 방지합니다.
+     * 정적 리소스 부재 시 404 Not Found 응답을 반환하여 500 Fatal 로그 오염을 방지합니다.
+     *
+     * @param ex NoResourceFoundException
+     * @return ResourceNotFound 오류 응답
      */
     @ExceptionHandler(org.springframework.web.servlet.resource.NoResourceFoundException.class)
     public ResponseEntity<Map<String, String>> handleNoResourceFoundException(org.springframework.web.servlet.resource.NoResourceFoundException ex) {
@@ -185,7 +231,10 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * 지원하지 않는 HTTP 메서드 호출 시 예외 처리 (405 Method Not Allowed).
+     * 지원하지 않는 HTTP 메서드 호출 시 405 Method Not Allowed 응답을 반환합니다.
+     *
+     * @param ex HttpRequestMethodNotSupportedException
+     * @return MethodNotAllowed 오류 응답
      */
     @ExceptionHandler(org.springframework.web.HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<Map<String, String>> handleMethodNotSupportedException(org.springframework.web.HttpRequestMethodNotSupportedException ex) {
@@ -197,8 +246,12 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * 비즈니스 로직 충돌 및 정밀 상태 전이 실패 시 예외 처리 (409 Conflict).
-     * SSE/비동기 스트림 중단 예외(Cannot start async 등)인 경우 204 No Content로 조용히 종료합니다.
+     * 비즈니스 로직 충돌 및 상태 전이 실패 시 409 Conflict를 반환하며, 비동기/SSE 스트림 중단 시에는 204 No Content로 종료합니다.
+     *
+     * @param ex IllegalStateException
+     * @param request 현재 HTTP 요청
+     * @param response 현재 HTTP 응답
+     * @return 204 No Content 또는 409 Conflict 응답
      */
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<?> handleIllegalStateException(IllegalStateException ex, HttpServletRequest request, HttpServletResponse response) {
@@ -216,7 +269,10 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * [추가] 낙관적 락 충돌 시 발생하는 예외 처리 (409 Conflict).
+     * 낙관적 락 충돌 발생 시 409 Conflict 응답을 반환합니다.
+     *
+     * @param ex ObjectOptimisticLockingFailureException 또는 OptimisticLockException
+     * @return OptimisticLockingFailure 오류 응답
      */
     @ExceptionHandler({
         org.springframework.orm.ObjectOptimisticLockingFailureException.class,
@@ -231,7 +287,11 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * 권한 부족(403) 예외 처리. (이 처리가 없으면 RuntimeException으로 매핑되어 400 에러를 반환함)
+     * Spring Security 권한 부족(403 Forbidden) 예외를 처리합니다.
+     *
+     * @param ex AccessDeniedException
+     * @param request 현재 웹 요청
+     * @return AccessDenied 오류 응답
      */
     @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
     public ResponseEntity<Map<String, String>> handleAccessDeniedException(org.springframework.security.access.AccessDeniedException ex, WebRequest request) {
@@ -243,8 +303,10 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * ResponseStatusException 전용 예외 처리기.
-     * 컨트롤러/서비스에서 직접 던진 HTTP 상태 코드와 명확한 메시지를 마스킹 없이 전달합니다.
+     * 컨트롤러/서비스에서 명시적으로 던진 ResponseStatusException의 상태 코드와 사유를 그대로 반환합니다.
+     *
+     * @param ex ResponseStatusException
+     * @return 지정된 HTTP 상태 코드 및 사유 메시지 응답
      */
     @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
     public ResponseEntity<Map<String, String>> handleResponseStatusException(org.springframework.web.server.ResponseStatusException ex) {
@@ -255,7 +317,10 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * 비즈니스 로직 및 유효성 검증 예외 처리 (400 Bad Request).
+     * 도메인 비즈니스 규칙 위반({@link BusinessException}) 시 400 Bad Request 응답을 반환합니다.
+     *
+     * @param ex BusinessException
+     * @return BusinessRuleViolation 오류 응답
      */
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<Map<String, String>> handleBusinessException(BusinessException ex) {
@@ -268,7 +333,10 @@ public class GlobalExceptionHandler {
 
 
     /**
-     * [보안/안정성 O-1] 데이터 무결성 제약조건 위반 (중복 키, 외래키 위반 등 - 409 Conflict)
+     * 데이터 무결성 제약조건 위반(중복 키, 외래키 위반 등) 시 409 Conflict 응답을 반환합니다.
+     *
+     * @param ex DataIntegrityViolationException
+     * @return DataIntegrityViolation 오류 응답
      */
     @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
     public ResponseEntity<Map<String, String>> handleDataIntegrityViolationException(org.springframework.dao.DataIntegrityViolationException ex) {
@@ -280,7 +348,10 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * [보안/안정성 O-1] 잘못된 형식의 HTTP 요청 본문 (JSON 파싱 오류 등 - 400 Bad Request)
+     * 잘못된 형식의 HTTP 요청 본문(JSON 파싱 오류 등) 시 400 Bad Request 응답을 반환합니다.
+     *
+     * @param ex HttpMessageNotReadableException
+     * @return MalformedJson 오류 응답
      */
     @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
     public ResponseEntity<Map<String, String>> handleHttpMessageNotReadableException(org.springframework.http.converter.HttpMessageNotReadableException ex) {
@@ -292,9 +363,11 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * 런타임 예외 처리.
-     * 비즈니스 유효성 검사 메시지(채널 규격 오류 등)는 마스킹 없이 400 Bad Request로 반환하며,
-     * NullPointer, 인덱스 초과 등 시스템 결함(버그)은 500 처리 및 버그 리포트로 자동 인계합니다.
+     * 일반 런타임 예외를 성격에 따라 400 Bad Request 또는 500 글로벌 핸들러로 분기 처리합니다.
+     *
+     * @param ex RuntimeException
+     * @param request 현재 웹 요청
+     * @return 400 Bad Request 또는 {@link #handleGlobalException(Exception, WebRequest)} 위임 결과
      */
     @ExceptionHandler(RuntimeException.class)
     public ResponseEntity<?> handleRuntimeException(RuntimeException ex, WebRequest request) {
@@ -333,9 +406,11 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * [Task 7] 최상위 예외 처리 (500 Internal Server Error).
-     * [보안] 스택트레이스를 사용자에게 노출하지 않고 UUID/CID 기반의 Correlation-ID를 발급하여 로그 추적성을 확보하며,
-     * 관리팀에 버그 리포트를 서버단에서 100% 자동 영속화합니다.
+     * 미처리 최상위 예외를 500 Internal Server Error로 처리하고 Correlation-ID 발급 및 자동 버그 리포트를 적재합니다.
+     *
+     * @param ex 처리되지 않은 예외
+     * @param request 현재 웹 요청
+     * @return Correlation-ID가 포함된 500 응답(또는 SSE 연결 끊김 시 204 No Content)
      */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<?> handleGlobalException(Exception ex, WebRequest request) {

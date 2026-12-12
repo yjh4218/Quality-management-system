@@ -17,6 +17,15 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+/**
+ * <p>ISO 13485 §8.2.4 / ISO 22716 / 21 CFR 820.22 내부품질심사 및 경영검토(Management Review) 서비스.</p>
+ * <ul>
+ *   <li>[기능 정의] 내부심사 계획/실적, 심사 체크리스트, 심사 지적사항(Finding), 경영검토 회의록 및 연간 심사 KPI 집계를 관리합니다.</li>
+ *   <li>[주요 역할] 심사원 독립성 검증(자기 소속 부서 심사 차단), 중대/주요 부적합 종결 시 CAPA 연계 필수 검증 가드, 자동 채번(IA/FND/MR) 및 기간 필터링을 수행합니다.</li>
+ *   <li>[트랜잭션/보안/성능 정책] 조회는 {@code @Transactional(readOnly = true)}, 변경은 {@code @Transactional} 및 소프트 삭제를 적용하며, 규제 컴플라이언스 가드로 부적합 임의 종결을 방지합니다.</li>
+ *   <li>[연관 컴포넌트] {@link InternalAuditRepository}, {@link AuditChecklistRepository}, {@link AuditFindingRepository}, {@link ManagementReviewRepository}</li>
+ * </ul>
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -31,6 +40,11 @@ public class InternalAuditService {
     // KPI 집계
     // =========================================================================
 
+    /**
+     * 당해 연도 내부심사 계획/완료/집행률, 미종결 지적사항 및 경영검토 승인 현황 등 종합 KPI를 집계합니다.
+     *
+     * @return 내부심사 KPI 응답 DTO
+     */
     @Transactional(readOnly = true)
     public InternalAuditKpiResponse getInternalAuditKpi() {
         int currentYear = LocalDate.now().getYear();
@@ -75,6 +89,11 @@ public class InternalAuditService {
     // 1. 내부심사 계획 및 관리 (Internal Audit)
     // =========================================================================
 
+    /**
+     * 삭제되지 않은 전체 내부심사 목록을 계획 시작일 내림차순으로 조회합니다.
+     *
+     * @return 내부심사 응답 DTO 목록
+     */
     @Transactional(readOnly = true)
     public List<InternalAuditResponse> getAllAudits() {
         return auditRepository.findByIsDeletedFalseOrderByPlannedStartDateDesc().stream()
@@ -82,6 +101,13 @@ public class InternalAuditService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * 시작일~종료일 기간 조건으로 내부심사 목록을 필터링하여 조회합니다.
+     *
+     * @param startDate 조회 시작일 (YYYY-MM-DD, null/공백 허용)
+     * @param endDate   조회 종료일 (YYYY-MM-DD, null/공백 허용)
+     * @return 기간 내 내부심사 응답 DTO 목록
+     */
     @Transactional(readOnly = true)
     public List<InternalAuditResponse> getAllAudits(String startDate, String endDate) {
         if ((startDate == null || startDate.isBlank()) && (endDate == null || endDate.isBlank())) {
@@ -101,6 +127,13 @@ public class InternalAuditService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * 내부심사 ID로 단일 심사 상세 정보를 조회합니다.
+     *
+     * @param id 내부심사 ID
+     * @return 내부심사 응답 DTO
+     * @throws IllegalArgumentException 심사 건이 존재하지 않거나 삭제된 경우
+     */
     @Transactional(readOnly = true)
     public InternalAuditResponse getAuditById(Long id) {
         InternalAudit audit = auditRepository.findById(id)
@@ -109,6 +142,14 @@ public class InternalAuditService {
         return InternalAuditResponse.fromEntity(audit);
     }
 
+    /**
+     * 심사원 독립성을 검증한 후 신규 내부심사 계획을 등록합니다.
+     *
+     * @param req      내부심사 생성 요청 DTO
+     * @param username 등록자 계정명
+     * @return 생성된 내부심사 응답 DTO
+     * @throws IllegalArgumentException 심사원 소속 부서와 피심사 부서가 동일한 경우
+     */
     @Transactional
     public InternalAuditResponse createAudit(InternalAuditRequest req, String username) {
         // [ISO 13485 §8.2.4 / ISO 19011 심사원 독립성 가드]
@@ -146,6 +187,15 @@ public class InternalAuditService {
         return InternalAuditResponse.fromEntity(saved);
     }
 
+    /**
+     * 심사원 독립성을 재검증하고 기존 내부심사 정보를 수정합니다.
+     *
+     * @param id       수정할 내부심사 ID
+     * @param req      내부심사 수정 요청 DTO
+     * @param username 수정자 계정명
+     * @return 수정된 내부심사 응답 DTO
+     * @throws IllegalArgumentException 심사 건이 없거나 심사원 독립성 위반 시
+     */
     @Transactional
     public InternalAuditResponse updateAudit(Long id, InternalAuditRequest req, String username) {
         InternalAudit audit = auditRepository.findById(id)
@@ -179,6 +229,13 @@ public class InternalAuditService {
         return InternalAuditResponse.fromEntity(updated);
     }
 
+    /**
+     * 내부심사 건을 소프트 삭제 처리합니다.
+     *
+     * @param id       삭제할 내부심사 ID
+     * @param username 삭제자 계정명
+     * @throws IllegalArgumentException 심사 건이 존재하지 않는 경우
+     */
     @Transactional
     public void deleteAudit(Long id, String username) {
         InternalAudit audit = auditRepository.findById(id)
@@ -194,6 +251,12 @@ public class InternalAuditService {
     // 2. 심사 체크리스트 (Audit Checklist)
     // =========================================================================
 
+    /**
+     * 특정 내부심사에 속한 체크리스트 항목 목록을 조회합니다.
+     *
+     * @param auditId 내부심사 ID
+     * @return 체크리스트 응답 DTO 목록
+     */
     @Transactional(readOnly = true)
     public List<AuditChecklistResponse> getChecklistsByAudit(Long auditId) {
         return checklistRepository.findByInternalAuditIdOrderByIdAsc(auditId).stream()
@@ -201,6 +264,14 @@ public class InternalAuditService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * 내부심사 체크리스트 항목을 신규 등록합니다.
+     *
+     * @param req      체크리스트 등록 요청 DTO
+     * @param username 등록자 계정명
+     * @return 생성된 체크리스트 응답 DTO
+     * @throws IllegalArgumentException 대상 내부심사가 존재하지 않는 경우
+     */
     @Transactional
     public AuditChecklistResponse createChecklist(AuditChecklistRequest req, String username) {
         InternalAudit audit = auditRepository.findById(req.getInternalAuditId())
@@ -227,6 +298,15 @@ public class InternalAuditService {
         return AuditChecklistResponse.fromEntity(saved);
     }
 
+    /**
+     * 기존 체크리스트 항목의 점검 결과 및 증빙 내역을 수정합니다.
+     *
+     * @param id       체크리스트 ID
+     * @param req      수정 요청 DTO
+     * @param username 수정자 계정명
+     * @return 수정된 체크리스트 응답 DTO
+     * @throws IllegalArgumentException 체크리스트 항목이 존재하지 않는 경우
+     */
     @Transactional
     public AuditChecklistResponse updateChecklist(Long id, AuditChecklistRequest req, String username) {
         AuditChecklist checklist = checklistRepository.findById(id)
@@ -246,6 +326,12 @@ public class InternalAuditService {
         return AuditChecklistResponse.fromEntity(updated);
     }
 
+    /**
+     * 체크리스트 항목을 삭제합니다.
+     *
+     * @param id 삭제할 체크리스트 ID
+     * @throws IllegalArgumentException 체크리스트 항목이 존재하지 않는 경우
+     */
     @Transactional
     public void deleteChecklist(Long id) {
         AuditChecklist checklist = checklistRepository.findById(id)
@@ -257,6 +343,11 @@ public class InternalAuditService {
     // 3. 심사 지적사항 (Audit Finding)
     // =========================================================================
 
+    /**
+     * 삭제되지 않은 전체 심사 지적사항(Finding) 목록을 조회합니다.
+     *
+     * @return 지적사항 응답 DTO 목록
+     */
     @Transactional(readOnly = true)
     public List<AuditFindingResponse> getAllFindings() {
         return findingRepository.findByIsDeletedFalseOrderByCreatedAtDesc().stream()
@@ -264,6 +355,12 @@ public class InternalAuditService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * 특정 내부심사에 속한 지적사항 목록을 조회합니다.
+     *
+     * @param auditId 내부심사 ID
+     * @return 지적사항 응답 DTO 목록
+     */
     @Transactional(readOnly = true)
     public List<AuditFindingResponse> getFindingsByAudit(Long auditId) {
         return findingRepository.findByInternalAuditIdAndIsDeletedFalseOrderByIdAsc(auditId).stream()
@@ -271,6 +368,15 @@ public class InternalAuditService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * 신규 심사 지적사항을 등록하며 중대/주요 부적합의 초기 종결 시 CAPA 연계 여부를 검증합니다.
+     *
+     * @param req      지적사항 등록 요청 DTO
+     * @param username 등록자 계정명
+     * @return 생성된 지적사항 응답 DTO
+     * @throws IllegalArgumentException 대상 내부심사가 존재하지 않는 경우
+     * @throws IllegalStateException    CAPA 번호 없이 중대/주요 부적합을 CLOSED로 등록하려는 경우
+     */
     @Transactional
     public AuditFindingResponse createFinding(AuditFindingRequest req, String username) {
         InternalAudit audit = auditRepository.findById(req.getInternalAuditId())
@@ -316,6 +422,16 @@ public class InternalAuditService {
         return AuditFindingResponse.fromEntity(saved);
     }
 
+    /**
+     * 심사 지적사항을 수정하며 종결(CLOSED) 전환 시 CAPA 연계 가드를 검증합니다.
+     *
+     * @param id       수정할 지적사항 ID
+     * @param req      수정 요청 DTO
+     * @param username 수정자 계정명
+     * @return 수정된 지적사항 응답 DTO
+     * @throws IllegalArgumentException 지적사항이 존재하지 않는 경우
+     * @throws IllegalStateException    CAPA 번호 없이 중대/주요 부적합을 CLOSED로 변경하려는 경우
+     */
     @Transactional
     public AuditFindingResponse updateFinding(Long id, AuditFindingRequest req, String username) {
         AuditFinding finding = findingRepository.findById(id)
@@ -345,6 +461,13 @@ public class InternalAuditService {
         return AuditFindingResponse.fromEntity(updated);
     }
 
+    /**
+     * 심사 지적사항을 소프트 삭제 처리합니다.
+     *
+     * @param id       삭제할 지적사항 ID
+     * @param username 삭제자 계정명
+     * @throws IllegalArgumentException 지적사항이 존재하지 않는 경우
+     */
     @Transactional
     public void deleteFinding(Long id, String username) {
         AuditFinding finding = findingRepository.findById(id)
@@ -360,6 +483,11 @@ public class InternalAuditService {
     // 4. 경영검토 (Management Review)
     // =========================================================================
 
+    /**
+     * 삭제되지 않은 전체 경영검토 목록을 검토일 내림차순으로 조회합니다.
+     *
+     * @return 경영검토 응답 DTO 목록
+     */
     @Transactional(readOnly = true)
     public List<ManagementReviewResponse> getAllReviews() {
         return reviewRepository.findByIsDeletedFalseOrderByReviewDateDesc().stream()
@@ -367,6 +495,13 @@ public class InternalAuditService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * 시작일~종료일 기간 조건으로 경영검토 목록을 필터링하여 조회합니다.
+     *
+     * @param startDate 조회 시작일 (YYYY-MM-DD, null/공백 허용)
+     * @param endDate   조회 종료일 (YYYY-MM-DD, null/공백 허용)
+     * @return 기간 내 경영검토 응답 DTO 목록
+     */
     @Transactional(readOnly = true)
     public List<ManagementReviewResponse> getAllReviews(String startDate, String endDate) {
         if ((startDate == null || startDate.isBlank()) && (endDate == null || endDate.isBlank())) {
@@ -394,6 +529,13 @@ public class InternalAuditService {
         }
     }
 
+    /**
+     * 경영검토 ID로 단일 경영검토 상세 정보를 조회합니다.
+     *
+     * @param id 경영검토 ID
+     * @return 경영검토 응답 DTO
+     * @throws IllegalArgumentException 경영검토 건이 존재하지 않는 경우
+     */
     @Transactional(readOnly = true)
     public ManagementReviewResponse getReviewById(Long id) {
         ManagementReview review = reviewRepository.findById(id)
@@ -402,6 +544,13 @@ public class InternalAuditService {
         return ManagementReviewResponse.fromEntity(review);
     }
 
+    /**
+     * 신규 경영검토 회의 및 결정사항을 등록합니다.
+     *
+     * @param req      경영검토 등록 요청 DTO
+     * @param username 등록자 계정명
+     * @return 생성된 경영검토 응답 DTO
+     */
     @Transactional
     public ManagementReviewResponse createReview(ManagementReviewRequest req, String username) {
         String datePrefix = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
@@ -439,6 +588,15 @@ public class InternalAuditService {
         return ManagementReviewResponse.fromEntity(saved);
     }
 
+    /**
+     * 기존 경영검토 회의록 및 후속 결정사항을 수정합니다.
+     *
+     * @param id       수정할 경영검토 ID
+     * @param req      수정 요청 DTO
+     * @param username 수정자 계정명
+     * @return 수정된 경영검토 응답 DTO
+     * @throws IllegalArgumentException 경영검토 건이 존재하지 않는 경우
+     */
     @Transactional
     public ManagementReviewResponse updateReview(Long id, ManagementReviewRequest req, String username) {
         ManagementReview review = reviewRepository.findById(id)
@@ -472,6 +630,13 @@ public class InternalAuditService {
         return ManagementReviewResponse.fromEntity(updated);
     }
 
+    /**
+     * 경영검토 건을 소프트 삭제 처리합니다.
+     *
+     * @param id       삭제할 경영검토 ID
+     * @param username 삭제자 계정명
+     * @throws IllegalArgumentException 경영검토 건이 존재하지 않는 경우
+     */
     @Transactional
     public void deleteReview(Long id, String username) {
         ManagementReview review = reviewRepository.findById(id)

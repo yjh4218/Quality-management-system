@@ -10,6 +10,24 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.*;
 
+/**
+ * 다국가 포장공간비율 법규 기준 마스터 관리 서비스.
+ *
+ * <p>[기능 정의]
+ * 한국, EU, 중국, 미국, 일본의 포장공간비율 및 과대포장 법규 기준({@link PackagingSpaceRule})을 DB로 관리하고 동적 개정을 지원한다.</p>
+ *
+ * <p>[주요 역할]
+ * - 전체 법규 기준 목록 및 규칙 코드({@code ruleKey}) 기반 맵 조회
+ * - 법규 기준 개정({@code updateRule}) 및 변경 전/후 요약 감사 로그({@link AuditLogService}) 기록
+ * - 초기 9개 국가별 기본 법규 기준 자동 시딩({@code ensureDefaultRules})</p>
+ *
+ * <p>[트랜잭션/보안/성능 정책]
+ * - 조회 시 기본 규칙 시딩을 포함하므로 {@code @Transactional} 적용
+ * - 법규 기준 변경 시 {@code SPACE_RATIO_RULE_UPDATE} 감사 로그 필수 적재</p>
+ *
+ * <p>[연관 컴포넌트]
+ * - {@link PackagingSpaceRuleRepository}, {@link AuditLogService}, {@link SpaceRatioService}</p>
+ */
 @Service
 @RequiredArgsConstructor
 public class SpaceRatioRuleService {
@@ -27,12 +45,22 @@ public class SpaceRatioRuleService {
     private final PackagingSpaceRuleRepository ruleRepository;
     private final AuditLogService auditLogService;
 
+    /**
+     * 등록된 모든 포장공간비율 법규 기준을 ID 오름차순으로 조회한다. 기본 규칙이 누락된 경우 자동 시딩한다.
+     *
+     * @return {@link PackagingSpaceRule} 전체 목록
+     */
     @Transactional
     public List<PackagingSpaceRule> getAllRules() {
         ensureDefaultRules();
         return ruleRepository.findAllByOrderByIdAsc();
     }
 
+    /**
+     * 전체 법규 기준을 {@code ruleKey}를 키로 하는 순서 유지 맵으로 반환한다.
+     *
+     * @return 규칙 코드별 {@link PackagingSpaceRule} 맵
+     */
     @Transactional
     public Map<String, PackagingSpaceRule> getRuleMap() {
         List<PackagingSpaceRule> all = getAllRules();
@@ -43,6 +71,15 @@ public class SpaceRatioRuleService {
         return map;
     }
 
+    /**
+     * 특정 포장공간비율 법규 기준을 개정하고 변경 전/후 내역을 감사 로그에 기록한다.
+     *
+     * @param id       개정할 법규 기준 ID
+     * @param req      개정할 기준 값이 담긴 엔티티
+     * @param username 개정자 계정명
+     * @return 저장된 {@link PackagingSpaceRule} 엔티티
+     * @throws IllegalArgumentException 대상 법규 기준을 찾을 수 없는 경우
+     */
     @Transactional
     public PackagingSpaceRule updateRule(Long id, PackagingSpaceRule req, String username) {
         PackagingSpaceRule existing = ruleRepository.findById(id)
@@ -79,6 +116,9 @@ public class SpaceRatioRuleService {
         return saved;
     }
 
+    /**
+     * 한국(5종), EU, 중국, 미국, 일본 등 9개 기본 법규 기준이 DB에 존재하지 않을 경우 초기 적재한다.
+     */
     @Transactional
     public void ensureDefaultRules() {
         List<PackagingSpaceRule> defaults = List.of(

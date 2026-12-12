@@ -3,6 +3,21 @@ package com.example.ims.service.packaging.spaceratio;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * 국가별 포장공간비율 계산 결과 모델.
+ *
+ * <p>[기능 정의]
+ * {@link PackagingSpaceRatioStrategy} 구현체가 산출한 국가별 포장공간비율, 판정 상태, 상세 메시지, 권장 사양 및 경고 플래그를 담는다.</p>
+ *
+ * <p>[주요 역할]
+ * - 계산 결과 전달 및 수동 빌더({@link Builder})를 통한 불변적 객체 조립 지원</p>
+ *
+ * <p>[트랜잭션/보안/성능 정책]
+ * - 단순 데이터 전송 모델(POJO)로 트랜잭션 및 보안 컨텍스트에 비의존적</p>
+ *
+ * <p>[연관 컴포넌트]
+ * - {@link PackagingSpaceRatioStrategy}, {@link SpaceRatioService}</p>
+ */
 public class RatioResult {
     private String country;
     private Double ratio;
@@ -36,6 +51,11 @@ public class RatioResult {
     public List<String> getFlags() { return flags; }
     public void setFlags(List<String> flags) { this.flags = flags; }
 
+    /**
+     * 빌더 인스턴스를 생성한다.
+     *
+     * @return {@link Builder} 인스턴스
+     */
     // Builder
     public static Builder builder() { return new Builder(); }
 

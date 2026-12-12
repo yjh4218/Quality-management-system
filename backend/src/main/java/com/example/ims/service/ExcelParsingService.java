@@ -10,9 +10,25 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * <p>엑셀 파일 파싱 전용 서비스.</p>
+ * <ul>
+ *   <li>[기능 정의] 업로드된 전성분 엑셀 파일(.xls/.xlsx)을 파싱하여 {@link ProductIngredientDto} 목록으로 변환합니다.</li>
+ *   <li>[주요 역할] Apache POI {@link WorkbookFactory}를 이용해 시트의 3행(인덱스 2)부터 성분명, 함량(%), INCI명, 알레르겐 및 배합한도 구분을 추출하고 % 값을 ppm/ppb로 자동 환산합니다.</li>
+ *   <li>[트랜잭션/보안/성능 정책] 상태 비저장(Stateless) 파싱 서비스로 try-with-resources로 스트림과 워크북 자원을 즉시 해제하며, 빈 행(국문명/영문명 모두 공백)은 자동 스킵합니다.</li>
+ *   <li>[연관 컴포넌트] {@link ProductIngredientDto}, Apache POI ({@link WorkbookFactory})</li>
+ * </ul>
+ */
 @Service
 public class ExcelParsingService {
 
+    /**
+     * 전성분 엑셀 파일을 파싱하여 성분 DTO 목록을 반환하며, 함량(%) 입력 시 ppm 및 ppb를 자동 계산합니다.
+     *
+     * @param file 업로드된 엑셀 MultipartFile
+     * @return 파싱된 성분 DTO 목록
+     * @throws Exception 엑셀 파일 읽기 또는 포맷 파싱 실패 시
+     */
     public List<ProductIngredientDto> parseIngredientExcel(MultipartFile file) throws Exception {
         List<ProductIngredientDto> ingredientsList = new ArrayList<>();
 
@@ -72,6 +88,12 @@ public class ExcelParsingService {
         return ingredientsList;
     }
 
+    /**
+     * 엑셀 셀 타입(문자열/숫자/날짜/불리언/수식)에 맞춰 문자열 값으로 변환합니다.
+     *
+     * @param cell Apache POI 셀 객체
+     * @return 변환된 문자열 (null인 경우 빈 문자열)
+     */
     private String getCellValueAsString(Cell cell) {
         if (cell == null) return "";
         

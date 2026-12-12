@@ -11,13 +11,28 @@ import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
 
 /**
- * [성능 최적화] 기준정보 및 대시보드 인메모리 Caffeine 캐시 설정
- * 무거운 DB 반복 조회를 제거하고 응답 속도를 수십 ms 이내로 단축합니다.
+ * [기능 정의] 기준정보, 대시보드 통계, 대용량 문서 등을 위한 인메모리 Caffeine 캐시 설정 클래스입니다.
+ *
+ * [주요 역할]
+ * - `@EnableCaching`을 활성화하고 도메인별 TTL 및 최대 엔트리 수가 격리된 `CaffeineCacheManager`를 구성합니다.
+ * - 동적 메뉴(`dynamicMenusTree`), 사양서 바이너리(`spec_pdf`, `spec_excel`), 마스터 데이터(`brands`, `manufacturers` 등), 대시보드(`dashboard`, `dashboard_stats`) 캐시 풀을 등록합니다.
+ *
+ * [트랜잭션/보안/성능 정책]
+ * - 무거운 DB 반복 조회를 제거하고 응답 속도를 단축하며, 캐시별 `maximumSize` 및 `expireAfterWrite` 제한으로 인메모리 OOM을 방지합니다.
+ * - `recordStats()`를 활성화하여 캐시 적중률 모니터링을 지원합니다.
+ *
+ * [연관 컴포넌트]
+ * - Spring Cache 추상화(`@Cacheable`, `@CacheEvict`)를 사용하는 서비스 계층 전반
  */
 @Configuration
 @EnableCaching
 public class CacheConfig {
 
+    /**
+     * 도메인별 용량 및 만료 정책(TTL)이 격리된 `CaffeineCacheManager` 빈을 생성합니다.
+     *
+     * @return 커스텀 캐시 풀과 기본 캐시 정책이 등록된 `CacheManager`
+     */
     @Bean
     public CacheManager cacheManager() {
         CaffeineCacheManager cacheManager = new CaffeineCacheManager();

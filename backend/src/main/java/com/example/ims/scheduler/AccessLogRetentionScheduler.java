@@ -10,9 +10,14 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDateTime;
 
 /**
- * [Supabase 500MB 무료 티어 용량 보호 스케줄러]
- * 단순 트래픽성 AccessLog 및 PageLog에 대해 보존 기간(기본 90일) 경과 레코드를 주기적으로 자동 정리합니다.
- * ※ GMP 및 ISO 13485 규제 대상인 AuditLog는 절대 삭제하지 않으며 불변 보존됩니다.
+ * [기능 정의] 트래픽성 접속/페이지 로그의 보존 기간 만료 데이터를 자동 정리하는 스케줄러.
+ * [주요 역할]
+ * - Supabase 500MB 무료 티어 용량 보호를 위해 설정된 보존 기간(기본 90일)이 경과한 AccessLog 및 PageLog를 주기적으로 삭제합니다.
+ * - 설정 플래그(`app.log.cleanup-enabled`)를 통해 운영 환경별 실행 여부를 제어합니다.
+ * [트랜잭션/보안/성능 정책]
+ * - GMP 및 ISO 13485 규제 대상인 감사 로그(AuditLog)는 절대 삭제하지 않으며 영구 불변 보존합니다.
+ * - 스케줄러 내부 예외 발생 시 애플리케이션 전체에 영향을 주지 않도록 예외를 포착해 로그로 기록합니다.
+ * [연관 컴포넌트] {@link AccessLogService}
  */
 @Component
 @RequiredArgsConstructor
@@ -28,7 +33,7 @@ public class AccessLogRetentionScheduler {
     private boolean cleanupEnabled;
 
     /**
-     * 매일 새벽 3시 30분에 오래된 트래픽 로그를 자동 정리합니다.
+     * 설정된 크론 주기(기본 매일 새벽 3시 30분)에 따라 보존 기간이 경과한 트래픽 로그를 자동 정리합니다.
      */
     @Scheduled(cron = "${app.log.cleanup-cron:0 30 3 * * *}")
     public void runAccessLogCleanup() {

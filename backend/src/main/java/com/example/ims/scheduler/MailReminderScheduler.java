@@ -15,6 +15,17 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * [기능 정의] 미회신 메일 발송 이력을 점검하여 자동 리마인드 메일을 발송하고 지연 상태를 전환하는 스케줄러.
+ * [주요 역할]
+ * - 평일 오전 9시(Asia/Seoul)에 활성 메일 템플릿의 자동 리마인드 설정을 조회합니다.
+ * - 발송 후 리마인드 주기가 경과한 PENDING 상태 이력에 대해 최대 횟수까지 자동 리마인드 메일을 발송합니다.
+ * - 최대 리마인드 횟수 초과 시 이력을 OVERDUE 상태로 변경하고 품질팀(`ROLE_QUALITY_TEAM`)에 지연 경보 알림을 생성합니다.
+ * [트랜잭션/보안/성능 정책]
+ * - `@Transactional` 범위 내에서 템플릿 조회, 이력 갱신 및 리마인드 이력 적재를 일괄 처리합니다.
+ * - 알림 생성 실패 시에도 메일 상태 갱신 트랜잭션이 중단되지 않도록 개별 try-catch로 격리합니다.
+ * [연관 컴포넌트] {@link MailTemplateRepository}, {@link MailDispatchHistoryRepository}, {@link EmailService}, {@link NotificationService}
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -25,6 +36,9 @@ public class MailReminderScheduler {
     private final EmailService emailService;
     private final NotificationService notificationService;
 
+    /**
+     * 평일 오전 9시(Asia/Seoul)마다 미회신(PENDING) 메일 발송 이력을 점검하여 자동 리마인드 발송 또는 지연(OVERDUE) 처리를 수행합니다.
+     */
     // 평일 오전 9시 자동 리마인드 점검 및 발송 (Zero-Cost 정책)
     @Scheduled(cron = "0 0 9 * * MON-FRI", zone = "Asia/Seoul")
     @Transactional

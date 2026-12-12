@@ -17,6 +17,32 @@ import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
 
+/**
+ * 고객 클레임(Claim) 접수, 조회, 수정, 제조사 공유, 대시보드 통계 및 엑셀 추출을 담당하는 서비스입니다.
+ *
+ * <p><b>[기능 정의]</b><br>
+ * 클레임 전 수명주기(접수 → 원인분석 → 대책수립 → 종결)와 본사/제조사 간 협업 워크플로우,
+ * 필드별 변경 이력 추적, 이메일 통보 및 통계 집계를 제공합니다.</p>
+ *
+ * <p><b>[주요 역할]</b></p>
+ * <ul>
+ *   <li>역할 기반({@code ROLE_MANUFACTURER} 수평 격리 및 품질팀 분석 내역 마스킹) 클레임 검색/페이징</li>
+ *   <li>클레임 등록({@code CLM-YYYYMMDD-NNN} 시퀀스 채번)·수정(낙관적 락 검증 및 필드별 이력 배치 저장)·소프트 삭제</li>
+ *   <li>제조사 대책서 제출 감지, 크리티컬 클레임 대책 재요청 및 이메일 발송/이력 기록</li>
+ *   <li>대시보드 통계 캐싱({@code dashboard_stats}) 및 엑셀 내보내기</li>
+ * </ul>
+ *
+ * <p><b>[트랜잭션/보안/성능 정책]</b></p>
+ * <ul>
+ *   <li>XSS 새니타이징({@code XssSanitizer}) 및 제조사 계정의 본사 전용 필드 변조 차단</li>
+ *   <li>{@code ThreadLocal<List<ClaimHistory>>}를 이용한 단일 트랜잭션 내 변경 이력 배치 저장</li>
+ *   <li>저장/수정/삭제 시 {@code @CacheEvict(value = {"dashboard", "dashboard_stats"}, allEntries = true)} 적용</li>
+ * </ul>
+ *
+ * <p><b>[연관 컴포넌트]</b><br>
+ * {@link ClaimRepository}, {@link ClaimHistoryRepository}, {@link ProductRepository},
+ * {@link EmailService}, {@link MailDispatchHistoryService}, {@link ExcelExportService}</p>
+ */
 @Service
 @RequiredArgsConstructor
 @lombok.extern.slf4j.Slf4j
@@ -35,6 +61,13 @@ public class ClaimService {
     private final MailTemplateService mailTemplateService;
     private final MailDispatchHistoryService mailDispatchHistoryService;
 
+    /**
+     * 사용자 역할과 소속 회사에 따라 접근 가능한 클레임 목록을 조회합니다.
+     *
+     * @param role        사용자 역할 문자열
+     * @param companyName 사용자 소속 회사명
+     * @return 클레임 엔티티 목록
+     */
     @Transactional(readOnly = true)
     public List<Claim> getClaims(String role, String companyName) {
         List<Claim> claims;
@@ -64,6 +97,25 @@ public class ClaimService {
                 qualityStatus, claimNumber, manufacturer, sharedFilterStr, isCriticalClaim, null);
     }
 
+    /**
+     * 다중 조건으로 클레임 목록을 검색합니다. 제조사 계정인 경우 품질팀 내부 분석 필드를 마스킹합니다.
+     *
+     * @param role                사용자 역할
+     * @param companyName         소속 회사명
+     * @param startDate           접수 시작일
+     * @param endDate             접수 종료일
+     * @param itemCode            품목코드
+     * @param productName         제품명
+     * @param lotNumber           LOT 번호
+     * @param country             국가
+     * @param qualityStatus       품질 상태
+     * @param claimNumber         클레임 번호
+     * @param manufacturer        제조사명
+     * @param sharedFilterStr     제조사 공유 여부 필터
+     * @param isCriticalClaim     크리티컬 클레임 여부
+     * @param consumerReplyNeeded 고객 회신 필요 여부
+     * @return 검색된 클레임 목록
+     */
     @Transactional(readOnly = true)
     public List<Claim> searchClaims(String role, String companyName, String startDate, String endDate, String itemCode,
             String productName, String lotNumber, String country, String qualityStatus, String claimNumber,
@@ -100,6 +152,26 @@ public class ClaimService {
                 qualityStatus, claimNumber, manufacturer, sharedFilterStr, isCriticalClaim, null, pageable);
     }
 
+    /**
+     * 다중 조건으로 클레임 목록을 페이징 검색합니다.
+     *
+     * @param role                사용자 역할
+     * @param companyName         소속 회사명
+     * @param startDate           접수 시작일
+     * @param endDate             접수 종료일
+     * @param itemCode            품목코드
+     * @param productName         제품명
+     * @param lotNumber           LOT 번호
+     * @param country             국가
+     * @param qualityStatus       품질 상태
+     * @param claimNumber         클레임 번호
+     * @param manufacturer        제조사명
+     * @param sharedFilterStr     제조사 공유 여부 필터
+     * @param isCriticalClaim     크리티컬 클레임 여부
+     * @param consumerReplyNeeded 고객 회신 필요 여부
+     * @param pageable            페이징 정보
+     * @return 페이징된 클레임 목록
+     */
     @Transactional(readOnly = true)
     public org.springframework.data.domain.Page<Claim> searchClaimsPaged(String role, String companyName, String startDate, String endDate, String itemCode,
             String productName, String lotNumber, String country, String qualityStatus, String claimNumber,
@@ -229,6 +301,12 @@ public class ClaimService {
         claim.setMfrRemarks(com.example.ims.util.XssSanitizer.sanitize(claim.getMfrRemarks()));
     }
 
+    /**
+     * 신규 클레임을 등록하거나 기본 정보를 저장하고, 제조사 공유 시 알림 및 감사 이벤트를 발행합니다.
+     *
+     * @param claim 저장할 클레임 엔티티
+     * @return 저장된 클레임 엔티티
+     */
     @Transactional
     @org.springframework.cache.annotation.CacheEvict(value = {"dashboard", "dashboard_stats"}, allEntries = true)
     public Claim saveClaim(Claim claim) {
@@ -283,6 +361,12 @@ public class ClaimService {
         return saved;
     }
 
+    /**
+     * 클레임을 소프트 삭제하고 감사 이벤트를 발행합니다.
+     *
+     * @param id   클레임 ID
+     * @param user 삭제 요청 사용자
+     */
     @Transactional
     @org.springframework.cache.annotation.CacheEvict(value = {"dashboard", "dashboard_stats"}, allEntries = true)
     public void deleteClaim(Long id, User user) {
@@ -349,6 +433,14 @@ public class ClaimService {
         claim.setMfrStatus(mfrStatus);
     }
 
+    /**
+     * 클레임 단건을 조회합니다. 제조사 사용자의 경우 소속 회사 일치 및 공유 여부를 검증합니다.
+     *
+     * @param id        클레임 ID
+     * @param user      조회 요청 사용자
+     * @param fromEmail 이메일 링크를 통한 접근 여부
+     * @return 조회된 클레임 엔티티
+     */
     @Transactional
     public Claim getClaim(Long id, User user, boolean fromEmail) {
         Claim claim = claimRepository.findById(id).orElseThrow(() -> new jakarta.persistence.EntityNotFoundException("Claim not found with id: " + id));
@@ -417,6 +509,14 @@ public class ClaimService {
         return "[" + String.join(", ", list) + "]";
     }
 
+    /**
+     * 클레임 정보를 수정하고 낙관적 락 검증, 필드별 변경 이력 배치 저장, 파일 정리 및 알림을 처리합니다.
+     *
+     * @param id          클레임 ID
+     * @param updatedData 수정할 클레임 데이터
+     * @param user        수정 요청 사용자
+     * @return 수정된 클레임 엔티티
+     */
     @Transactional
     @org.springframework.cache.annotation.CacheEvict(value = {"dashboard", "dashboard_stats"}, allEntries = true)
     public Claim updateClaim(Long id, Claim updatedData, User user) {
@@ -758,6 +858,18 @@ public class ClaimService {
         return saved;
     }
 
+    /**
+     * 클레임 대시보드용 브랜드별 Top5, 다발 클레임 경보, 기간별 누적 통계를 캐시 기반으로 집계합니다.
+     *
+     * @param role         사용자 역할
+     * @param companyName  소속 회사명
+     * @param startDate    차트 시작일
+     * @param endDate      차트 종료일
+     * @param itemCode     품목코드 필터
+     * @param productName  제품명 필터
+     * @param manufacturer 제조사 필터
+     * @return 클레임 대시보드 통계 DTO
+     */
     @Transactional(readOnly = true)
     @org.springframework.cache.annotation.Cacheable(value = "dashboard_stats", key = "{#role, #companyName, #startDate, #endDate, #itemCode, #productName, #manufacturer}")
     public ClaimDashboardDto getDashboardStats(String role, String companyName, String startDate, String endDate,
@@ -1142,6 +1254,14 @@ public class ClaimService {
         return name.replace("(주)", "").replace("주식회사", "").trim();
     }
 
+    /**
+     * 크리티컬 클레임에 대해 제조사에게 원인분석 및 재발방지대책 보완을 재요청합니다.
+     *
+     * @param claimId  클레임 ID
+     * @param reason   재요청 사유
+     * @param username 요청자 계정명
+     * @return 갱신된 클레임 엔티티
+     */
     @Transactional
     public Claim reRequestCriticalCapa(Long claimId, String reason, String username) {
         Claim claim = claimRepository.findById(claimId)

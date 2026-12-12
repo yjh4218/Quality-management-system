@@ -23,8 +23,29 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * 📂 통제문서 및 개정관리 (DMS) 비즈니스 로직 서비스.
- * ISO 13485 §4.2.4 및 ISO 22716 §17 규제 준수를 위한 문서 수명주기, 개정 추적, 유효성 전이 관리.
+ * 통제문서 및 개정관리(DMS) 비즈니스 로직을 담당하는 서비스입니다.
+ *
+ * <p><b>[기능 정의]</b><br>
+ * ISO 13485 §4.2.4 및 ISO 22716 §17 규제 준수를 위해 표준작업지침서(SOP), 품질매뉴얼 등
+ * 통제문서의 제정, 수정, 개정(Revision), 상태 전이(DRAFT → EFFECTIVE → SUPERSEDED/OBSOLETE) 및 메트릭을 관리합니다.</p>
+ *
+ * <p><b>[주요 역할]</b></p>
+ * <ul>
+ *   <li>키워드, 문서유형, 상태, 제품군별 통제문서 페이징 검색 및 개정 이력 조회</li>
+ *   <li>초안(DRAFT) 등록/수정 및 기존 배포본 기반 신규 개정판(Revision) 생성</li>
+ *   <li>배포(EFFECTIVE) 전이 시 동일 문서번호의 기존 배포본 자동 구버전 대체(SUPERSEDED) 처리</li>
+ *   <li>문서 상태별·제품군별 종합 KPI 메트릭 집계</li>
+ * </ul>
+ *
+ * <p><b>[트랜잭션/보안/성능 정책]</b></p>
+ * <ul>
+ *   <li>조회 메서드는 {@code @Transactional(readOnly = true)}, 변경 메서드는 {@code @Transactional} 적용</li>
+ *   <li>승인(APPROVED)/배포(EFFECTIVE)/대체(SUPERSEDED)/폐기(OBSOLETE) 문서는 직접 수정 및 무단 삭제 차단</li>
+ *   <li>모든 생성/수정/개정/상태전이/삭제 작업에 {@link EntityChangeEvent} 감사 이벤트 발행</li>
+ * </ul>
+ *
+ * <p><b>[연관 컴포넌트]</b><br>
+ * {@link ControlledDocumentRepository}, {@link UserRepository}, {@link ApplicationEventPublisher}, {@link ObjectMapper}</p>
  */
 @Service
 @RequiredArgsConstructor

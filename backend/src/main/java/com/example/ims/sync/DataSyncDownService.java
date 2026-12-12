@@ -10,6 +10,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+/**
+ * [기능 정의] 원격 Supabase(PostgreSQL) 데이터를 로컬 H2 데이터베이스로 일괄 복제(Sync-Down)하는 서비스.
+ * [주요 역할]
+ * - 정의된 `TABLES` 목록 순서대로 H2 테이블을 TRUNCATE한 뒤 Supabase 데이터를 배치 INSERT합니다.
+ * - H2 테이블에 존재하는 컬럼만 대소문자 무시 매칭으로 필터링하여 스키마 차이에 의한 오류를 방지합니다.
+ * - 동기화 완료 후 H2의 시퀀스(Identity)를 복구하여 신규 데이터 삽입 시 PK 충돌을 방지합니다.
+ * [트랜잭션/보안/성능 정책]
+ * - `@Transactional` 내에서 H2 참조 무결성 검사(`REFERENTIAL_INTEGRITY`)를 일시 해제 후 복구하며, 예외 발생 시에도 무결성 설정을 재활성화합니다.
+ * - `JdbcTemplate.batchUpdate`를 사용하여 대량 행 삽입 성능을 확보합니다.
+ * [연관 컴포넌트] {@link DataSyncController}, {@link SupabaseSyncConfig}, {@link com.example.ims.service.SystemInitializationService}
+ */
 @Service
 @Slf4j
 public class DataSyncDownService {
@@ -18,6 +29,13 @@ public class DataSyncDownService {
     private final JdbcTemplate h2JdbcTemplate;
     private final JdbcTemplate supabaseJdbcTemplate;
 
+    /**
+     * DataSyncDownService 생성자.
+     *
+     * @param systemInitializationService H2 시퀀스 복구를 위한 시스템 초기화 서비스
+     * @param h2JdbcTemplate 로컬 H2 기본 JdbcTemplate
+     * @param supabaseJdbcTemplate 원격 Supabase 전용 JdbcTemplate
+     */
     public DataSyncDownService(
             com.example.ims.service.SystemInitializationService systemInitializationService,
             @Qualifier("jdbcTemplate") JdbcTemplate h2JdbcTemplate,
@@ -44,6 +62,11 @@ public class DataSyncDownService {
             "product_history", "product_types"
     };
 
+    /**
+     * 정의된 모든 테이블의 데이터를 Supabase에서 H2로 일괄 동기화하고 시퀀스를 복구합니다.
+     *
+     * @throws RuntimeException 테이블 동기화 또는 무결성 처리 중 오류 발생 시
+     */
     @Transactional
     public void syncDownAll() {
         log.info(">>>> [SYNC-DOWN] Starting full data migration from Supabase to H2...");
@@ -79,6 +102,11 @@ public class DataSyncDownService {
         }
     }
 
+    /**
+     * 단일 테이블의 데이터를 H2에서 비운 뒤 Supabase에서 조회하여 H2 컬럼 기준으로 배치 삽입합니다.
+     *
+     * @param tableName 동기화할 대상 테이블명
+     */
     private void syncTable(String tableName) {
         log.info(">>>> [SYNC-DOWN] Processing table: {}", tableName);
 
@@ -132,6 +160,12 @@ public class DataSyncDownService {
         log.info(">>>> [SYNC-DOWN] Migrated {} rows into table {}", rows.size(), tableName);
     }
 
+    /**
+     * H2 데이터베이스의 PUBLIC 스키마에서 지정된 테이블의 컬럼명 목록을 조회합니다.
+     *
+     * @param tableName 조회할 테이블명
+     * @return 컬럼명 목록
+     */
     private List<String> getTableColumns(String tableName) {
         // H2 table names are usually uppercase in INFORMATION_SCHEMA
         return h2JdbcTemplate.queryForList(
@@ -146,12 +180,22 @@ public class DataSyncDownService {
         return null;
     }
 
+    /**
+     * 로컬 H2 데이터베이스의 PUBLIC 스키마 테이블 목록을 조회합니다.
+     *
+     * @return H2 테이블명 목록
+     */
     public List<String> getH2Tables() {
         return h2JdbcTemplate.queryForList(
                 "SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = 'PUBLIC'", 
                 String.class);
     }
 
+    /**
+     * 원격 Supabase 데이터베이스의 public 스키마 테이블 목록을 조회합니다.
+     *
+     * @return Supabase 테이블명 목록 (조회 실패 시 오류 메시지 포함 리스트)
+     */
     public List<String> getSupabaseTables() {
         try {
             return supabaseJdbcTemplate.queryForList(

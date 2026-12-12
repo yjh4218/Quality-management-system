@@ -8,6 +8,29 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
+/**
+ * BOM 분류 카테고리(BomCategory)의 조회, 등록, 수정 및 삭제를 담당하는 서비스입니다.
+ *
+ * <p><b>[기능 정의]</b><br>
+ * 자재/부품 BOM 대분류·소분류 마스터 데이터를 캐시 기반으로 조회하고 변경 이력을 관리합니다.</p>
+ *
+ * <p><b>[주요 역할]</b></p>
+ * <ul>
+ *   <li>활성 BOM 카테고리 및 전체 BOM 카테고리 목록 조회</li>
+ *   <li>BOM 카테고리 신규 등록 및 수정</li>
+ *   <li>BOM 카테고리 소프트 삭제(비활성화) 및 완전 삭제</li>
+ * </ul>
+ *
+ * <p><b>[트랜잭션/보안/성능 정책]</b></p>
+ * <ul>
+ *   <li>{@code @Cacheable(value = "bomCategories")}로 조회 성능 최적화</li>
+ *   <li>저장/삭제 시 {@code @CacheEvict(value = "bomCategories", allEntries = true)}로 캐시 일관성 유지</li>
+ *   <li>모든 변경 작업에 대해 {@link com.example.ims.event.EntityChangeEvent} 발행</li>
+ * </ul>
+ *
+ * <p><b>[연관 컴포넌트]</b><br>
+ * {@link BomCategoryRepository}, {@link com.example.ims.repository.UserRepository}, {@link org.springframework.context.ApplicationEventPublisher}</p>
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -17,18 +40,35 @@ public class BomCategoryService {
     private final com.example.ims.repository.UserRepository userRepository;
     private final org.springframework.context.ApplicationEventPublisher eventPublisher;
 
+    /**
+     * 활성 상태({@code active = true})인 BOM 카테고리 목록을 캐시하여 조회합니다.
+     *
+     * @return 활성 BOM 카테고리 목록
+     */
     @org.springframework.cache.annotation.Cacheable(value = "bomCategories", key = "'active'")
     @Transactional(readOnly = true)
     public List<BomCategory> getAllActiveCategories() {
         return repository.findByActiveTrue();
     }
 
+    /**
+     * 비활성 항목을 포함한 전체 BOM 카테고리 목록을 캐시하여 조회합니다.
+     *
+     * @return 전체 BOM 카테고리 목록
+     */
     @org.springframework.cache.annotation.Cacheable(value = "bomCategories", key = "'all'")
     @Transactional(readOnly = true)
     public List<BomCategory> getAllCategories() {
         return repository.findAll();
     }
 
+    /**
+     * BOM 카테고리를 등록하거나 수정하고 캐시를 무효화하며 변경 이벤트를 발행합니다.
+     *
+     * @param category 저장할 BOM 카테고리 엔티티
+     * @param username 작업자 계정명
+     * @return 저장된 BOM 카테고리 엔티티
+     */
     @org.springframework.cache.annotation.CacheEvict(value = "bomCategories", allEntries = true)
     @Transactional
     public BomCategory saveCategory(BomCategory category, String username) {
@@ -54,6 +94,12 @@ public class BomCategoryService {
         return saved;
     }
 
+    /**
+     * BOM 카테고리를 비활성화(소프트 삭제)하고 캐시를 무효화합니다.
+     *
+     * @param id       비활성화할 카테고리 ID
+     * @param username 작업자 계정명
+     */
     @org.springframework.cache.annotation.CacheEvict(value = "bomCategories", allEntries = true)
     @Transactional
     public void softDelete(Long id, String username) {
@@ -79,6 +125,12 @@ public class BomCategoryService {
         });
     }
 
+    /**
+     * BOM 카테고리를 DB에서 영구 삭제하고 캐시를 무효화합니다.
+     *
+     * @param id       삭제할 카테고리 ID
+     * @param username 작업자 계정명
+     */
     @org.springframework.cache.annotation.CacheEvict(value = "bomCategories", allEntries = true)
     @Transactional
     public void hardDelete(Long id, String username) {

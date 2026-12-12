@@ -25,8 +25,26 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * ⚠️ 부적합품 관리 및 출하승인 서비스 (NonConformanceService)
- * ISO 13485:2016 §8.3 / ISO 22716:2007 §8.4 / 21 CFR 820.90
+ * 부적합품 관리 및 출하승인 게이트 서비스 (NonConformanceService).
+ *
+ * <p>[기능 정의]
+ * ISO 13485:2016 §8.3, ISO 22716:2007 §8.4 및 21 CFR 820.90 규격에 따라 부적합 보고서(NCR) 수명주기,
+ * 원인 조사, 처리 방안(Disposition) 승인, 조치 과제(Action Item) 및 출하 적격성 게이트를 관리한다.</p>
+ *
+ * <p>[주요 역할]
+ * - 6대 핵심 반응형 NCR KPI 집계 및 다차원 검색(키워드/단계/심각도/상태/격리상태/기간)
+ * - 신규 NCR 등록, 입고 불합격 건 기반 원클릭 NCR 생성 및 자동 채번({@code NCR-YYYYMM-NNN})
+ * - 원인 조사(5-Why/어골도), 처리방안(특채/재작업 타당성 검증 포함) 심의 승인, 격리 상태 변경 및 최종 종결
+ * - 로트/품목/입고 기준 미해결 NCR 차단 여부에 따른 출하 승인 적격성 검증
+ * - 조치 과제(Action Item) 등록, 완료, 효과성 검증 및 삭제</p>
+ *
+ * <p>[트랜잭션/보안/성능 정책]
+ * - 클래스 레벨 {@code @Transactional(readOnly = true)} 적용, 모든 상태 변경 메서드는 {@code @Transactional} 오버라이드
+ * - 종결(CLOSED) 또는 무효(VOID) 상태의 NCR 및 하위 조치 과제에 대한 수정/삭제를 상태 가드로 차단
+ * - {@code generateNcrNumber()}에 {@code synchronized}를 적용하여 동시성 채번 경합 방어</p>
+ *
+ * <p>[연관 컴포넌트]
+ * - {@link NonConformanceReportRepository}, {@link NcrActionItemRepository}, {@link WmsInboundRepository}</p>
  */
 @Slf4j
 @Service
@@ -46,7 +64,9 @@ public class NonConformanceService {
     );
 
     /**
-     * 6대 핵심 반응형 KPI 집계
+     * 6대 핵심 반응형 NCR KPI(총 건수, 미해결, 격리 중, 재작업/특채, CAPA 연계, 종결률)를 집계한다.
+     *
+     * @return 집계된 {@link NcrKpiResponse}
      */
     public NcrKpiResponse getKpis() {
         long total = ncrRepository.count();
@@ -125,7 +145,15 @@ public class NonConformanceService {
     }
 
     /**
-     * NCR 다차원 검색 페이징
+     * 다차원 조건(키워드, 발생 단계, 심각도, 상태, 격리 상태)으로 NCR 목록을 페이징 검색한다.
+     *
+     * @param keyword          검색 키워드
+     * @param stage            발생 단계
+     * @param severity         심각도
+     * @param status           진행 상태
+     * @param quarantineStatus 격리 상태
+     * @param pageable         페이징 및 정렬 정보
+     * @return 페이징된 {@link NonConformanceReportResponse} 목록
      */
     public Page<NonConformanceReportResponse> searchNcrs(
             String keyword,
@@ -139,6 +167,19 @@ public class NonConformanceService {
                 .map(NonConformanceReportResponse::from);
     }
 
+    /**
+     * 기간 조건({@code startDate}, {@code endDate})을 포함하여 NCR 목록을 페이징 검색한다.
+     *
+     * @param keyword          검색 키워드
+     * @param stage            발생 단계
+     * @param severity         심각도
+     * @param status           진행 상태
+     * @param quarantineStatus 격리 상태
+     * @param startDate        조회 시작일 문자열(yyyy-MM-dd)
+     * @param endDate          조회 종료일 문자열(yyyy-MM-dd)
+     * @param pageable         페이징 및 정렬 정보
+     * @return 페이징된 {@link NonConformanceReportResponse} 목록
+     */
     public Page<NonConformanceReportResponse> searchNcrs(
             String keyword,
             NcrOccurrenceStage stage,
@@ -158,7 +199,11 @@ public class NonConformanceService {
     }
 
     /**
-     * 단건 조회 (ID)
+     * ID로 부적합 보고서(NCR) 단건을 조회한다.
+     *
+     * @param id NCR ID
+     * @return 조회된 {@link NonConformanceReportResponse}
+     * @throws IllegalArgumentException 보고서를 찾을 수 없는 경우
      */
     public NonConformanceReportResponse getNcrById(Long id) {
         NonConformanceReport ncr = ncrRepository.findById(id)
@@ -167,7 +212,11 @@ public class NonConformanceService {
     }
 
     /**
-     * 단건 조회 (NCR 번호)
+     * NCR 번호로 부적합 보고서 단건을 조회한다.
+     *
+     * @param ncrNumber NCR 번호
+     * @return 조회된 {@link NonConformanceReportResponse}
+     * @throws IllegalArgumentException 보고서를 찾을 수 없는 경우
      */
     public NonConformanceReportResponse getNcrByNumber(String ncrNumber) {
         NonConformanceReport ncr = ncrRepository.findByNcrNumber(ncrNumber)
@@ -176,7 +225,12 @@ public class NonConformanceService {
     }
 
     /**
-     * 신규 NCR 등록
+     * 신규 부적합 보고서(NCR)를 등록한다. CRITICAL 심각도인 경우 CAPA 연계를 필수 상태로 자동 지정한다.
+     *
+     * @param req      NCR 생성 요청 DTO
+     * @param username 등록자 계정명
+     * @return 생성된 {@link NonConformanceReportResponse}
+     * @throws IllegalArgumentException 요청된 NCR 번호가 이미 존재하는 경우
      */
     @Transactional
     public NonConformanceReportResponse createNcr(NcrCreateRequest req, String username) {
@@ -230,7 +284,12 @@ public class NonConformanceService {
     }
 
     /**
-     * 입고(WmsInbound) 불합격 건 기반 원클릭 NCR 생성
+     * 입고(WmsInbound) 불합격 건을 기반으로 격리 창고 지정이 포함된 NCR을 원클릭 생성한다.
+     *
+     * @param inboundId 입고 레코드 ID
+     * @param username  등록자 계정명
+     * @return 생성된 {@link NonConformanceReportResponse}
+     * @throws IllegalArgumentException 입고 레코드를 찾을 수 없는 경우
      */
     @Transactional
     public NonConformanceReportResponse createFromInbound(Long inboundId, String username) {
@@ -273,7 +332,14 @@ public class NonConformanceService {
     }
 
     /**
-     * NCR 기본 정보 수정
+     * NCR 기본 정보를 수정한다. 종결 또는 무효화된 NCR은 수정할 수 없다.
+     *
+     * @param id       NCR ID
+     * @param req      수정 요청 DTO
+     * @param username 수정자 계정명
+     * @return 수정된 {@link NonConformanceReportResponse}
+     * @throws IllegalArgumentException 보고서를 찾을 수 없는 경우
+     * @throws IllegalStateException    종결 또는 무효화된 NCR인 경우
      */
     @Transactional
     public NonConformanceReportResponse updateNcr(Long id, NcrUpdateRequest req, String username) {
@@ -314,7 +380,14 @@ public class NonConformanceService {
     }
 
     /**
-     * 원인 조사 내용 제출 (5-Why / 어골도 분석)
+     * 근본 원인 조사 내용(5-Why / 어골도 분석)을 제출하고 상태를 처리 대기({@code DISPOSITION_PENDING})로 전이한다.
+     *
+     * @param id       NCR ID
+     * @param req      원인 조사 요청 DTO
+     * @param username 제출자 계정명
+     * @return 갱신된 {@link NonConformanceReportResponse}
+     * @throws IllegalArgumentException 보고서를 찾을 수 없는 경우
+     * @throws IllegalStateException    종결 또는 무효화된 NCR인 경우
      */
     @Transactional
     public NonConformanceReportResponse submitInvestigation(Long id, NcrInvestigationRequest req, String username) {
@@ -344,7 +417,15 @@ public class NonConformanceService {
     }
 
     /**
-     * 처리(Disposition) 방안 심의 및 승인 (ISO 13485:2016 §8.3 Concession / Rework 검증)
+     * 처리(Disposition) 방안을 심의 및 승인한다.
+     * 특채(CONCESSION) 시 타당성 사유, 재작업(REWORK) 시 작업지침 및 재검사 기준을 필수 검증한다.
+     *
+     * @param id       NCR ID
+     * @param req      처리 방안 요청 DTO
+     * @param username 승인자 계정명
+     * @return 갱신된 {@link NonConformanceReportResponse}
+     * @throws IllegalArgumentException 보고서를 찾을 수 없는 경우
+     * @throws IllegalStateException    종결/무효 상태이거나 특채/재작업 필수 요건이 누락된 경우
      */
     @Transactional
     public NonConformanceReportResponse decideDisposition(Long id, NcrDispositionRequest req, String username) {
@@ -405,7 +486,13 @@ public class NonConformanceService {
     }
 
     /**
-     * 격리 상태 및 보관 위치 변경
+     * 부적합품의 격리 상태 및 격리 보관 위치를 변경한다.
+     *
+     * @param id       NCR ID
+     * @param req      격리 상태 변경 요청 DTO
+     * @param username 수정자 계정명
+     * @return 갱신된 {@link NonConformanceReportResponse}
+     * @throws IllegalArgumentException 보고서를 찾을 수 없는 경우
      */
     @Transactional
     public NonConformanceReportResponse updateQuarantine(Long id, NcrQuarantineUpdateRequest req, String username) {
@@ -421,7 +508,14 @@ public class NonConformanceService {
     }
 
     /**
-     * 최종 NCR 종결 (Closed)
+     * 처리 방안 결정 및 모든 조치 과제 완료 여부를 검증한 후 NCR을 최종 종결(CLOSED)한다.
+     *
+     * @param id       NCR ID
+     * @param req      종결 요청 DTO
+     * @param username 종결자 계정명
+     * @return 종결된 {@link NonConformanceReportResponse}
+     * @throws IllegalArgumentException 보고서를 찾을 수 없는 경우
+     * @throws IllegalStateException    처리 방안 미결정 또는 미완료 조치 과제가 남아있는 경우
      */
     @Transactional
     public NonConformanceReportResponse closeNcr(Long id, NcrCloseRequest req, String username) {
@@ -455,7 +549,12 @@ public class NonConformanceService {
     }
 
     /**
-     * 출하 승인 게이트 사전 적격성 검증 (Market Release Eligibility Check)
+     * 로트 번호 및 입고 ID 기준으로 미해결 NCR 및 품질검사 불합격 여부를 확인하여 출하 승인 적격성을 검증한다.
+     *
+     * @param lotNumber 로트 번호
+     * @param itemCode  품목코드
+     * @param inboundId 입고 레코드 ID
+     * @return 출하 가능 여부 및 차단 사유가 담긴 {@link ReleaseEligibilityResponse}
      */
     public ReleaseEligibilityResponse checkReleaseEligibility(String lotNumber, String itemCode, Long inboundId) {
         List<NonConformanceReport> blockingList = new ArrayList<>();
@@ -531,6 +630,16 @@ public class NonConformanceService {
     // 조치 과제(Action Items) 서브 엔티티 관리
     // ─────────────────────────────────────────────────────────────
 
+    /**
+     * 특정 NCR에 하위 조치 과제(Action Item)를 추가한다.
+     *
+     * @param ncrId    NCR ID
+     * @param req      조치 과제 생성 요청 DTO
+     * @param username 작성자 계정명
+     * @return 생성된 {@link NcrActionItemResponse}
+     * @throws IllegalArgumentException NCR을 찾을 수 없는 경우
+     * @throws IllegalStateException    종결 또는 무효화된 NCR인 경우
+     */
     @Transactional
     public NcrActionItemResponse addActionItem(Long ncrId, NcrActionItemRequest req, String username) {
         NonConformanceReport ncr = ncrRepository.findById(ncrId)
@@ -560,6 +669,15 @@ public class NonConformanceService {
         return NcrActionItemResponse.from(saved);
     }
 
+    /**
+     * 조치 과제를 완료(COMPLETED) 상태로 처리한다.
+     *
+     * @param actionId 조치 과제 ID
+     * @param username 처리자 계정명
+     * @return 갱신된 {@link NcrActionItemResponse}
+     * @throws IllegalArgumentException 조치 과제를 찾을 수 없는 경우
+     * @throws IllegalStateException    상위 NCR이 종결 또는 무효 상태인 경우
+     */
     @Transactional
     public NcrActionItemResponse completeActionItem(Long actionId, String username) {
         NcrActionItem item = actionItemRepository.findById(actionId)
@@ -575,6 +693,17 @@ public class NonConformanceService {
         return NcrActionItemResponse.from(item);
     }
 
+    /**
+     * 완료된 조치 과제에 대한 효과성 검증 결과를 기록한다.
+     *
+     * @param actionId 조치 과제 ID
+     * @param result   검증 결과({@link VerificationResult})
+     * @param notes    검증 비고
+     * @param username 검증자 계정명
+     * @return 갱신된 {@link NcrActionItemResponse}
+     * @throws IllegalArgumentException 조치 과제를 찾을 수 없는 경우
+     * @throws IllegalStateException    상위 NCR이 종결 또는 무효 상태인 경우
+     */
     @Transactional
     public NcrActionItemResponse verifyActionItem(Long actionId, VerificationResult result, String notes, String username) {
         NcrActionItem item = actionItemRepository.findById(actionId)
@@ -592,6 +721,14 @@ public class NonConformanceService {
         return NcrActionItemResponse.from(item);
     }
 
+    /**
+     * 조치 과제를 삭제한다.
+     *
+     * @param actionId 조치 과제 ID
+     * @param username 삭제자 계정명
+     * @throws IllegalArgumentException 조치 과제를 찾을 수 없는 경우
+     * @throws IllegalStateException    상위 NCR이 종결 또는 무효 상태인 경우
+     */
     @Transactional
     public void deleteActionItem(Long actionId, String username) {
         NcrActionItem item = actionItemRepository.findById(actionId)
@@ -605,7 +742,9 @@ public class NonConformanceService {
     }
 
     /**
-     * NCR 자동 채번 생성기 (예: NCR-202610-001) - 동시성 경합 방어 (synchronized)
+     * 월별 NCR 자동 채번({@code NCR-YYYYMM-NNN})을 생성한다. 동시성 경합 방어를 위해 동기화된다.
+     *
+     * @return 신규 채번된 NCR 번호
      */
     private synchronized String generateNcrNumber() {
         String yearMonth = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMM"));

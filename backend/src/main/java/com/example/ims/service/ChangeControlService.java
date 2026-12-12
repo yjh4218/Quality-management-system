@@ -20,8 +20,29 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 /**
- * 🔄 변경관리(Change Control) 통합 비즈니스 로직 서비스
- * ISO 13485:2016 §7.3.9 / ISO 22716:2007 §11 / 21 CFR 820.70
+ * 변경관리(Change Control) 통합 비즈니스 로직을 처리하는 서비스입니다.
+ *
+ * <p><b>[기능 정의]</b><br>
+ * ISO 13485:2016 §7.3.9, ISO 22716:2007 §11, 21 CFR 820.70 규정에 따라
+ * 변경요청(CR) 접수, 영향평가, CCB 심의, 실행 조치과제, 효과성 평가 및 KPI 집계를 관리합니다.</p>
+ *
+ * <p><b>[주요 역할]</b></p>
+ * <ul>
+ *   <li>변경요청서(ChangeRequest) 검색/페이징, 생성({@code CR-yyyyMM-001}), 수정, 상태 전이 및 소프트 삭제</li>
+ *   <li>변경통제위원회(CCB) 심의 결과 기록 및 판정에 따른 자동 상태 전이</li>
+ *   <li>변경 실행 조치과제(ChangeActionItem) 등록·수정·소프트 삭제</li>
+ *   <li>변경관리 6대 KPI 및 분류별 분포 통계 집계</li>
+ * </ul>
+ *
+ * <p><b>[트랜잭션/보안/성능 정책]</b></p>
+ * <ul>
+ *   <li>클래스 레벨 {@code @Transactional(readOnly = true)} 기본 적용, 변경 메서드만 {@code @Transactional} 오버라이드</li>
+ *   <li>모든 변경관리 상태 전이 및 수정 내역은 {@link AuditLogService}에 감사 로그 기록</li>
+ *   <li>{@code generateNextChangeNumber()}는 {@code synchronized}로 채번 중복 방지</li>
+ * </ul>
+ *
+ * <p><b>[연관 컴포넌트]</b><br>
+ * {@link ChangeRequestRepository}, {@link ChangeActionItemRepository}, {@link AuditLogService}</p>
  */
 @Slf4j
 @Service
@@ -88,11 +109,35 @@ public class ChangeControlService {
         return changeRequestRepository.findAll(spec, pageable).map(ChangeRequestResponse::fromEntity);
     }
 
+    /**
+     * 키워드, 분류, 긴급도, 상태 조건으로 변경요청 목록을 페이징 조회합니다.
+     *
+     * @param keyword  검색 키워드
+     * @param category 변경 분류
+     * @param urgency  긴급도
+     * @param status   진행 상태
+     * @param page     페이지 번호 (0-based)
+     * @param size     페이지 크기
+     * @return 페이징된 변경요청 응답 목록
+     */
     public Page<ChangeRequestResponse> getChangeRequests(
             String keyword, ChangeCategory category, ChangeUrgency urgency, ChangeStatus status, int page, int size) {
         return queryChangeRequestsSpec(keyword, category, urgency, status, null, null, page, size);
     }
 
+    /**
+     * 키워드, 분류, 긴급도, 상태 및 날짜 범위 조건으로 변경요청 목록을 페이징 조회합니다.
+     *
+     * @param keyword   검색 키워드
+     * @param category  변경 분류
+     * @param urgency   긴급도
+     * @param status    진행 상태
+     * @param startDate 조회 시작일
+     * @param endDate   조회 종료일
+     * @param page      페이지 번호
+     * @param size      페이지 크기
+     * @return 페이징된 변경요청 응답 목록
+     */
     public Page<ChangeRequestResponse> getChangeRequests(
             String keyword, ChangeCategory category, ChangeUrgency urgency, ChangeStatus status,
             String startDate, String endDate, int page, int size) {
@@ -104,11 +149,24 @@ public class ChangeControlService {
         return queryChangeRequestsSpec(keyword, category, urgency, status, start, end, page, size);
     }
 
+    /**
+     * ID로 변경요청 상세 정보를 조회합니다.
+     *
+     * @param id 변경요청 ID
+     * @return 변경요청 응답 DTO
+     */
     public ChangeRequestResponse getChangeRequestById(Long id) {
         ChangeRequest cr = findChangeRequestOrThrow(id);
         return ChangeRequestResponse.fromEntity(cr);
     }
 
+    /**
+     * 신규 변경요청서를 등록하고 감사 로그를 기록합니다.
+     *
+     * @param dto      변경요청 생성 DTO
+     * @param username 등록자 계정명
+     * @return 생성된 변경요청 응답 DTO
+     */
     @Transactional
     public ChangeRequestResponse createChangeRequest(ChangeRequestRequest dto, String username) {
         String changeNumber = dto.getChangeNumber();
@@ -161,6 +219,14 @@ public class ChangeControlService {
         return ChangeRequestResponse.fromEntity(saved);
     }
 
+    /**
+     * 기존 변경요청서의 내용, 영향평가 및 추적성 연계를 수정합니다.
+     *
+     * @param id       변경요청 ID
+     * @param dto      수정 요청 DTO
+     * @param username 수정자 계정명
+     * @return 수정된 변경요청 응답 DTO
+     */
     @Transactional
     public ChangeRequestResponse updateChangeRequest(Long id, ChangeRequestRequest dto, String username) {
         ChangeRequest entity = findChangeRequestOrThrow(id);
@@ -205,6 +271,12 @@ public class ChangeControlService {
         return ChangeRequestResponse.fromEntity(entity);
     }
 
+    /**
+     * 변경요청서를 소프트 삭제합니다.
+     *
+     * @param id       변경요청 ID
+     * @param username 삭제자 계정명
+     */
     @Transactional
     public void deleteChangeRequest(Long id, String username) {
         ChangeRequest entity = findChangeRequestOrThrow(id);
@@ -217,6 +289,14 @@ public class ChangeControlService {
         log.warn("[CHANGE CONTROL] Change Request Soft Deleted: {} by {}", entity.getChangeNumber(), username);
     }
 
+    /**
+     * 변경요청서의 상태를 지정된 다음 단계로 전이합니다.
+     *
+     * @param id         변경요청 ID
+     * @param nextStatus 전이할 상태
+     * @param username   작업자 계정명
+     * @return 갱신된 변경요청 응답 DTO
+     */
     @Transactional
     public ChangeRequestResponse transitionStatus(Long id, ChangeStatus nextStatus, String username) {
         ChangeRequest entity = findChangeRequestOrThrow(id);
@@ -237,6 +317,14 @@ public class ChangeControlService {
     // 2. CCB 심의 및 효과성 평가
     // =========================================================================
 
+    /**
+     * CCB 심의 결과를 기록하고 판정에 따라 변경요청 상태를 자동 전이합니다.
+     *
+     * @param id       변경요청 ID
+     * @param dto      CCB 심의 요청 DTO
+     * @param username 심의 기록자 계정명
+     * @return 갱신된 변경요청 응답 DTO
+     */
     @Transactional
     public ChangeRequestResponse reviewCcb(Long id, CcbReviewRequest dto, String username) {
         ChangeRequest entity = findChangeRequestOrThrow(id);
@@ -262,6 +350,14 @@ public class ChangeControlService {
         return ChangeRequestResponse.fromEntity(entity);
     }
 
+    /**
+     * 변경 실행 후 효과성 평가 결과를 기록하고, EFFECTIVE 판정 시 변경을 종결합니다.
+     *
+     * @param id       변경요청 ID
+     * @param dto      효과성 평가 요청 DTO
+     * @param username 평가 기록자 계정명
+     * @return 갱신된 변경요청 응답 DTO
+     */
     @Transactional
     public ChangeRequestResponse evaluateEffectiveness(Long id, ChangeEffectivenessRequest dto, String username) {
         ChangeRequest entity = findChangeRequestOrThrow(id);
@@ -288,6 +384,12 @@ public class ChangeControlService {
     // 3. 실행 조치과제 (Change Action Items)
     // =========================================================================
 
+    /**
+     * 특정 변경요청에 속한 실행 조치과제 목록을 순서대로 조회합니다.
+     *
+     * @param changeRequestId 변경요청 ID
+     * @return 조치과제 응답 DTO 목록
+     */
     public List<ChangeActionItemResponse> getActionItems(Long changeRequestId) {
         findChangeRequestOrThrow(changeRequestId);
         return changeActionItemRepository.findByChangeRequestIdAndIsDeletedFalseOrderByActionOrderAsc(changeRequestId)
@@ -296,6 +398,14 @@ public class ChangeControlService {
                 .toList();
     }
 
+    /**
+     * 변경요청에 신규 실행 조치과제를 추가합니다.
+     *
+     * @param changeRequestId 변경요청 ID
+     * @param dto             조치과제 생성 DTO
+     * @param username        등록자 계정명
+     * @return 생성된 조치과제 응답 DTO
+     */
     @Transactional
     public ChangeActionItemResponse addActionItem(Long changeRequestId, ChangeActionItemRequest dto, String username) {
         ChangeRequest cr = findChangeRequestOrThrow(changeRequestId);
@@ -324,6 +434,15 @@ public class ChangeControlService {
         return ChangeActionItemResponse.fromEntity(saved);
     }
 
+    /**
+     * 변경 실행 조치과제 정보를 수정합니다.
+     *
+     * @param changeRequestId 변경요청 ID
+     * @param itemId          조치과제 ID
+     * @param dto             수정 요청 DTO
+     * @param username        수정자 계정명
+     * @return 수정된 조치과제 응답 DTO
+     */
     @Transactional
     public ChangeActionItemResponse updateActionItem(Long changeRequestId, Long itemId, ChangeActionItemRequest dto, String username) {
         findChangeRequestOrThrow(changeRequestId);
@@ -346,6 +465,13 @@ public class ChangeControlService {
         return ChangeActionItemResponse.fromEntity(item);
     }
 
+    /**
+     * 변경 실행 조치과제를 소프트 삭제합니다.
+     *
+     * @param changeRequestId 변경요청 ID
+     * @param itemId          조치과제 ID
+     * @param username        삭제자 계정명
+     */
     @Transactional
     public void deleteActionItem(Long changeRequestId, Long itemId, String username) {
         findChangeRequestOrThrow(changeRequestId);
@@ -361,6 +487,11 @@ public class ChangeControlService {
     // 4. 6대 KPI 요약 통계 집계
     // =========================================================================
 
+    /**
+     * 변경관리 6대 KPI 및 카테고리/상태/긴급도별 분포 통계를 집계합니다.
+     *
+     * @return 변경관리 KPI 응답 DTO
+     */
     public ChangeControlKpiResponse getChangeControlKpis() {
         long total = changeRequestRepository.countByIsDeletedFalse();
         List<ChangeStatus> activeStatuses = List.of(

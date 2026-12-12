@@ -6,7 +6,10 @@
     "dev": "vite",
     "build": "vite build",
     "lint:undef": "node scripts/check-no-undef.mjs",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "qa:local": "node scripts/run-local-qa.mjs",
+    "qa:prod": "npx playwright test --project=prod",
+    "qa:report": "node scripts/generate-qa-md-report.mjs"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",

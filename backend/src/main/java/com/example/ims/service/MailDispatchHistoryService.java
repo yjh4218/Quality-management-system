@@ -16,6 +16,15 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * <p>메일 발송 이력(MailDispatchHistory) 추적, 회신 리드타임 집계 및 수동 리마인드 관리 서비스.</p>
+ * <ul>
+ *   <li>[기능 정의] 도메인/원천 문서별 메일 발송 이력 기록, 회신 완료 처리(자동/단건/동일 문서 일괄 완료), 기간별 이력 조회, 제조사별 회신 리드타임 통계 및 수동 리마인드 발송을 제공합니다.</li>
+ *   <li>[주요 역할] 템플릿별 최대 보관 개수(Retention) 초과 시 오래된 이력 소프트 삭제, {@code mailHistoryStats} 캐시 관리, 60초 Rate Limiting 기반 중복 리마인드 방지를 수행합니다.</li>
+ *   <li>[트랜잭션/보안/성능 정책] 조회 메서드는 {@code @Transactional(readOnly = true)}, 상태 변경 메서드는 {@code @Transactional} 및 {@code @CacheEvict("mailHistoryStats")}를 적용하며, 리드타임 통계는 {@code @Cacheable(value = "mailHistoryStats", sync = true)}로 캐싱합니다.</li>
+ *   <li>[연관 컴포넌트] {@link MailDispatchHistoryRepository}, {@link MailTemplateRepository}, {@link EmailService}</li>
+ * </ul>
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -28,6 +37,23 @@ public class MailDispatchHistoryService {
     // Rate Limiting (60초 제한) for Manual Reminder
     private final ConcurrentHashMap<Long, Long> reminderRateLimitMap = new ConcurrentHashMap<>();
 
+    /**
+     * 메일 발송 이력을 신규 저장하고 템플릿별 보관 개수 제한(Retention)을 적용합니다.
+     *
+     * @param domain         업무 도메인 (예: CLAIM, PRODUCTION_AUDIT)
+     * @param sourceId       원천 문서 ID
+     * @param sourceNumber   원천 문서 번호
+     * @param templateCode   사용된 템플릿 코드
+     * @param templateName   사용된 템플릿명
+     * @param manufacturer   대상 제조사명
+     * @param recipientEmail 수신자 이메일
+     * @param subject        발송 메일 제목
+     * @param body           발송 메일 본문
+     * @param sentBy         발송자 계정명
+     * @param dispatchType   발송 유형 (MANUAL/AUTO 등)
+     * @param reminderCount  리마인드 누적 횟수
+     * @return 저장된 메일 발송 이력 엔티티
+     */
     @Transactional
     @CacheEvict(value = "mailHistoryStats", allEntries = true)
     public MailDispatchHistory recordDispatch(String domain,
@@ -89,6 +115,14 @@ public class MailDispatchHistoryService {
         }
     }
 
+    /**
+     * 도메인 및 원천 ID 기준으로 대기(PENDING)/지연(OVERDUE) 상태의 발송 이력을 회신 완료 처리합니다.
+     *
+     * @param domain    업무 도메인
+     * @param sourceId  원천 문서 ID
+     * @param replyTime 회신 일시 (null 시 현재 시각)
+     * @param remarks   비고
+     */
     @Transactional
     @CacheEvict(value = "mailHistoryStats", allEntries = true)
     public void recordReply(String domain, Long sourceId, LocalDateTime replyTime, String remarks) {
@@ -108,6 +142,14 @@ public class MailDispatchHistoryService {
         }
     }
 
+    /**
+     * 특정 발송 이력을 회신 완료 처리하고 동일 문서에 연결된 미회신 이전 이력들도 일괄 완료 처리합니다.
+     *
+     * @param id      발송 이력 ID
+     * @param remarks 회신 비고
+     * @return 회신 완료 처리된 메일 발송 이력 엔티티
+     * @throws EntityNotFoundException 이력이 존재하지 않는 경우
+     */
     @Transactional
     @CacheEvict(value = "mailHistoryStats", allEntries = true)
     public MailDispatchHistory markRepliedById(Long id, String remarks) {
@@ -134,11 +176,23 @@ public class MailDispatchHistoryService {
         return saved;
     }
 
+    /**
+     * 특정 도메인 및 원천 문서 ID에 속한 발송 이력을 발송일시 내림차순으로 조회합니다.
+     *
+     * @param domain   업무 도메인
+     * @param sourceId 원천 문서 ID
+     * @return 발송 이력 엔티티 목록
+     */
     @Transactional(readOnly = true)
     public List<MailDispatchHistory> getHistoriesByDomainAndSource(String domain, Long sourceId) {
         return mailDispatchHistoryRepository.findByDomainAndSourceIdOrderBySentAtDesc(domain, sourceId);
     }
 
+    /**
+     * 전체 메일 발송 이력을 발송일시 내림차순으로 조회합니다.
+     *
+     * @return 전체 발송 이력 목록
+     */
     @Transactional(readOnly = true)
     public List<MailDispatchHistory> getAllHistories() {
         return mailDispatchHistoryRepository.findAll(
@@ -146,6 +200,14 @@ public class MailDispatchHistoryService {
         );
     }
 
+    /**
+     * 기간 조건 또는 전체 조회 여부에 따라 메일 발송 이력을 조회합니다. (기본: 최근 3개월)
+     *
+     * @param startDate  조회 시작일 (YYYY-MM-DD)
+     * @param endDate    조회 종료일 (YYYY-MM-DD)
+     * @param includeAll true 시 기간 무관 전체 조회
+     * @return 조건에 해당하는 발송 이력 목록
+     */
     @Transactional(readOnly = true)
     public List<MailDispatchHistory> getAllHistories(String startDate, String endDate, boolean includeAll) {
         if (includeAll) {
@@ -168,17 +230,37 @@ public class MailDispatchHistoryService {
         return mailDispatchHistoryRepository.findBySentAtBetweenOrderBySentAtDesc(startDt, endDt);
     }
 
+    /**
+     * 메일 발송 이력을 페이징 조회합니다.
+     *
+     * @param pageable 페이징 및 정렬 정보
+     * @return 페이징된 발송 이력 결과
+     */
     @Transactional(readOnly = true)
     public org.springframework.data.domain.Page<MailDispatchHistory> getHistoriesPaged(org.springframework.data.domain.Pageable pageable) {
         return mailDispatchHistoryRepository.findAll(pageable);
     }
 
+    /**
+     * 제조사별 평균 회신 리드타임 통계를 조회합니다. (캐시 적용: {@code mailHistoryStats})
+     *
+     * @return 제조사별 리드타임 통계 Projection 목록
+     */
     @Transactional(readOnly = true)
     @Cacheable(value = "mailHistoryStats", sync = true)
     public List<MailDispatchHistoryRepository.ManufacturerLeadTimeStatsProjection> getManufacturerLeadTimeStats() {
         return mailDispatchHistoryRepository.getManufacturerLeadTimeStats();
     }
 
+    /**
+     * 기존 발송 이력에 대해 60초 Rate Limiting 검증 후 수동 리마인드 메일을 재발송하고 신규 이력을 기록합니다.
+     *
+     * @param historyId     원본 발송 이력 ID
+     * @param requesterName 리마인드 요청자 계정명
+     * @return 신규 생성된 리마인드 발송 이력 엔티티
+     * @throws EntityNotFoundException 원본 이력이 존재하지 않는 경우
+     * @throws IllegalStateException   60초 이내 중복 리마인드 요청인 경우
+     */
     @Transactional
     @CacheEvict(value = "mailHistoryStats", allEntries = true)
     public MailDispatchHistory sendManualReminder(Long historyId, String requesterName) {

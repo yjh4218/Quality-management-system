@@ -16,6 +16,15 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
+/**
+ * <p>WMS 입고 실적 및 클레임 연계 LOT별 불량률(PPM) 통계 분석 서비스.</p>
+ * <ul>
+ *   <li>[기능 정의] 품목/마스터 제품 및 LOT 단위로 입고 수량 대비 클레임 불량 수량(PPM)을 산출하고, 기준선(Baseline PPM) 대비 2-Proportion Z-Test(Z >= 1.645, 95% 신뢰수준)로 통계적 이상 LOT를 판정하며 월별/제품별/유형별/채널별 품질 요약을 제공합니다.</li>
+ *   <li>[주요 역할] 기간/품목/제품명/LOT 필터링, 마스터 제품 그룹핑({@code cleanMasterName}), 30개 미만 샘플 부족 보류 및 LOT 미확인 클레임 요약 집계를 수행합니다.</li>
+ *   <li>[트랜잭션/보안/성능 정책] 클래스 레벨 {@code @Transactional(readOnly = true)} 및 {@code @Cacheable("lot_ppm_analysis")} 캐싱을 적용하며, 품목코드 지정 시 DB 조건 쿼리로 대역폭을 최적화합니다.</li>
+ *   <li>[연관 컴포넌트] {@link ClaimRepository}, {@link WmsInboundRepository}</li>
+ * </ul>
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -29,7 +38,7 @@ public class LotRootCauseAnalysisService {
     private int defaultMonths = 3;
 
     /**
-     * 입고-클레임 연동 PPM 분석 및 LOT 근본원인 (통계적 이상) 판정
+     * 입고-클레임 연동 PPM 분석 및 LOT 근본원인(통계적 이상) 판정을 수행합니다. (기본 오버로드)
      *
      * @param itemCode  선택적 품목코드 검색
      * @param startDate 조회 시작일
@@ -40,6 +49,17 @@ public class LotRootCauseAnalysisService {
         return analyzeLotPpm(itemCode, null, null, startDate, endDate, false);
     }
 
+    /**
+     * 상세 검색 조건 및 마스터 그룹핑 옵션에 따라 LOT별 PPM 및 Z-Score 통계 이상 여부를 분석합니다.
+     *
+     * @param itemCode      품목코드 필터
+     * @param productName   제품명 부분 일치 필터
+     * @param lotNumber     LOT 번호 부분 일치 필터
+     * @param startDate     조회 시작일 (null 시 기본 개월 수 이전)
+     * @param endDate       조회 종료일 (null 시 현재)
+     * @param groupByMaster 마스터 제품명 기준 그룹핑 여부
+     * @return 정렬된 LOT PPM 분석 결과 목록 (오류 시 빈 리스트)
+     */
     @org.springframework.cache.annotation.Cacheable(value = "lot_ppm_analysis", key = "{#itemCode, #productName, #lotNumber, #startDate, #endDate, #groupByMaster}")
     public List<LotPpmAnalysisDto> analyzeLotPpm(String itemCode, String productName, String lotNumber, LocalDate startDate, LocalDate endDate, boolean groupByMaster) {
         try {
@@ -221,7 +241,11 @@ public class LotRootCauseAnalysisService {
     }
 
     /**
-     * 월별 클레임율 추이, 제품별 PPM 순위, 클레임 유형별 비중 통합 요약 통계
+     * 지정 기간의 월별 PPM 추이, 제품별 PPM Top 5, 클레임 유형별/채널별 발생 비중을 종합 집계합니다.
+     *
+     * @param startDate 조회 시작일
+     * @param endDate   조회 종료일
+     * @return 품질 분석 종합 요약 DTO
      */
     public com.example.ims.dto.QualityAnalyticsSummaryDto getQualityAnalyticsSummary(LocalDate startDate, LocalDate endDate) {
         try {
