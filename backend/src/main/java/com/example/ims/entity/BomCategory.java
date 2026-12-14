@@ -10,7 +10,10 @@ import org.hibernate.annotations.UpdateTimestamp;
 import java.time.LocalDateTime;
 
 /**
- * BOM 유형 및 세부유형 마스터 데이터 테이블
+ * [기능 정의] 포장재/부자재 BOM 대분류·세부유형 마스터 엔티티입니다.
+ * [매핑 테이블명] `bom_categories`
+ * [주요 연관관계(FK)] 없음
+ * [감사/동시성 정책] `active` 플래그 기반 소프트 비활성화 및 수정자(`updated_by`) 기록
  */
 @Entity
 @Table(name = "bom_categories")

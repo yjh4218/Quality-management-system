@@ -8,6 +8,11 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * [기능 정의] 부서별 역할·결재권자 매핑({@link DepartmentRole}) 데이터 접근 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link DepartmentRole} (`department_roles`)
+ * [주요 조회 패턴] `@EntityGraph` 기반 부서·사용자 로딩, 부서/사용자/회사별 활성 역할 조회
+ */
 @Repository
 public interface DepartmentRoleRepository extends JpaRepository<DepartmentRole, Long> {
 

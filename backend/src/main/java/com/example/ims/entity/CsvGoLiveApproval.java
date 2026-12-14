@@ -8,6 +8,12 @@ import org.hibernate.annotations.UpdateTimestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+/**
+ * [기능 정의] CSV 컴퓨터 시스템 운영 가동 승인(Go-Live Approval, 3자 전자서명) 엔티티입니다.
+ * [매핑 테이블명] `csv_go_live_approvals`
+ * [주요 연관관계(FK)] `project_id` -> `csv_validation_projects.id` (`@OneToOne`, 유니크)
+ * [감사/동시성 정책] System Owner·QA Lead·Executive 3자 서명번호/일시 및 비상복구계획 보존, `is_deleted` 소프트 삭제
+ */
 @Entity
 @Table(name = "csv_go_live_approvals")
 @Getter

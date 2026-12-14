@@ -15,7 +15,10 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 import java.time.LocalDateTime;
 
 /**
- * ISO 14971:2019 위해요인-위해상황-피해 3계층 모델 및 FMEA 통제 조치/잔여위험 평가 항목 엔티티
+ * [기능 정의] ISO 14971:2019 위해요인-위해상황-피해 3계층 및 FMEA 통제/잔여위험 평가 항목 엔티티
+ * [매핑 테이블명] risk_hazard_items
+ * [주요 연관관계(FK)] RiskAssessment(assessment_id)
+ * [감사/동시성 정책] @Version 낙관적 락, @SQLRestriction 소프트 삭제, AuditingEntityListener 적용
  */
 @Entity
 @Table(name = "risk_hazard_items", indexes = {

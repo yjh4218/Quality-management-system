@@ -13,6 +13,11 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * [기능 정의] 의료기기 설계개발 프로젝트(DHF, {@link DesignProject}) 데이터 접근 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link DesignProject} (`design_projects`)
+ * [주요 조회 패턴] 프로젝트·DHF 번호 조회, 다중 조건 페이징 검색(`CAST(:keyword AS string)` 적용), 단계·상태별 통계 집계
+ */
 @Repository
 public interface DesignProjectRepository extends JpaRepository<DesignProject, Long> {
 

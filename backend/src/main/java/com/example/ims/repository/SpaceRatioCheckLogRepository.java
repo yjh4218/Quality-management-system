@@ -6,7 +6,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 /**
- * 포장공간비율 검증 로그 레포지토리
+ * [기능 정의] 포장공간비율 검증 이력 로그({@link SpaceRatioCheckLog}) 데이터 접근 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link SpaceRatioCheckLog} (`space_ratio_check_logs`)
+ * [주요 조회 패턴] 품목코드별 페이징 조회 및 전체 검증 이력 최신순 페이징 조회
  */
 public interface SpaceRatioCheckLogRepository extends JpaRepository<SpaceRatioCheckLog, Long> {
     

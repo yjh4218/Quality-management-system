@@ -7,6 +7,12 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 
+/**
+ * [기능 정의] 유통채널별 포장 특이사항 카테고리 마스터 엔티티입니다.
+ * [매핑 테이블명] `channel_note_categories`
+ * [주요 연관관계(FK)] 없음 (`channel_special_notes.category_id`에서 참조)
+ * [감사/동시성 정책] `category_key` 유니크 제약 및 `is_active`, `display_order` 관리
+ */
 @Entity
 @Table(name = "channel_note_categories")
 @Getter

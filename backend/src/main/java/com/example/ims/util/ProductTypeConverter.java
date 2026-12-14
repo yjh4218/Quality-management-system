@@ -40,6 +40,7 @@ public class ProductTypeConverter implements AttributeConverter<ProductType, Str
      */
     @Override
     public ProductType convertToEntityAttribute(String dbData) {
+        // null/공백은 기본 ETC로 폴백하고, 그 외 문자열은 레거시 별칭 포함 파싱 수행
         if (dbData == null || dbData.trim().isEmpty()) {
             return ProductType.ETC;
         }

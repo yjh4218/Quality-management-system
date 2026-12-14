@@ -27,6 +27,7 @@ public class MailTemplateService {
      * 기본 메일 템플릿(CLAIM_DEFAULT, AUDIT_DEFAULT)을 초기화하고 구버전 템플릿을 최신 플레이스홀더 형식으로 마이그레이션합니다.
      */
     public void initDefaultTemplates() {
+        // 1. 기본 클레임 템플릿(CLAIM_DEFAULT) 존재 여부 확인 후 신규 생성 또는 구버전 마이그레이션
         java.util.Optional<MailTemplate> existingClaimDefault = mailTemplateRepository.findByTemplateCodeAndDeletedFalse("CLAIM_DEFAULT");
         if (existingClaimDefault.isEmpty()) {
             MailTemplate claimTemplate = MailTemplate.builder()
@@ -52,6 +53,7 @@ public class MailTemplateService {
                     .build();
             mailTemplateRepository.save(claimTemplate);
         } else {
+            // 구버전 제목 및 ${claimLink} 누락 본문 자동 보정
             // 마이그레이션 로직
             MailTemplate template = existingClaimDefault.get();
             boolean updated = false;
@@ -67,6 +69,7 @@ public class MailTemplateService {
                 mailTemplateRepository.save(template);
             }
         }
+        // 2. 기본 생산감리 사진 등록 요청 템플릿(AUDIT_DEFAULT) 미존재 시 시드 생성
         if (mailTemplateRepository.findByTemplateCodeAndDeletedFalse("AUDIT_DEFAULT").isEmpty()) {
             MailTemplate auditTemplate = MailTemplate.builder()
                     .templateCode("AUDIT_DEFAULT")

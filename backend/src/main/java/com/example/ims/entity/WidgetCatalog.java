@@ -6,6 +6,12 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/**
+ * [기능 정의] 대시보드 빌더 위젯 유형 카탈로그 엔티티
+ * [매핑 테이블명] widget_catalog
+ * [주요 연관관계(FK)] DashboardWidget 참조 메타데이터
+ * [감사/동시성 정책] 정적 위젯 카탈로그
+ */
 @Entity
 @Table(name = "widget_catalog")
 @Data

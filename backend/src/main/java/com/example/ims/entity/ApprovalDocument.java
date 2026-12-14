@@ -12,6 +12,12 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * [기능 정의] 전자결재 기안 문서 마스터 엔티티입니다.
+ * [매핑 테이블명] `approval_documents`
+ * [주요 연관관계(FK)] `doc_type_id` -> `approval_doc_types.id`, `template_id` -> `approval_templates.id`, `submitted_by` -> `users.id`, `stepInstances` (`@OneToMany`)
+ * [감사/동시성 정책] 상태(`DRAFT`/`PENDING`/`APPROVED`/`REJECTED`) 관리 및 `@BatchSize(size = 50)` 결재선 일괄 로딩
+ */
 @Entity
 @Table(name = "approval_documents", indexes = {
     @Index(name = "idx_approval_docs_status", columnList = "status"),

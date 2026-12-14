@@ -8,7 +8,10 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * 품목 또는 제조사별 필수 서류 요구사항 (DocumentRequirement) 엔티티.
+ * [기능 정의] 품목 또는 제조사별 필수서류 제출 요구사항 및 상태 관리 엔티티입니다.
+ * [매핑 테이블명] `document_requirements`
+ * [주요 연관관계(FK)] `product_id` -> `products.id`, `manufacturer_id` -> `manufacturers.id`, `custom_document_type_id` -> `custom_document_types.id`
+ * [감사/동시성 정책] `@PrePersist`/`@PreUpdate`에서 `product_id`와 `manufacturer_id` 상호 배타 필수 정합성 검증
  */
 @Entity
 @Getter

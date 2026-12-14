@@ -10,6 +10,12 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * [기능 정의] ISO 13485 / ISO 22716 내부심사 및 자체점검 마스터 엔티티입니다.
+ * [매핑 테이블명] `internal_audits`
+ * [주요 연관관계(FK)] `checklists` (`@OneToMany`), `findings` (`@OneToMany`)
+ * [감사/동시성 정책] `audit_number` 유니크 제약, `is_deleted` 소프트 삭제 및 심사 일정·승인 관리
+ */
 @Entity
 @Table(name = "internal_audits", indexes = {
         @Index(name = "idx_internal_audit_number", columnList = "audit_number", unique = true),

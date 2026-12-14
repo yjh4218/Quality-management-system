@@ -9,6 +9,12 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
+/**
+ * [기능 정의] WMS 입고 및 품질검사 항목 변경 이력 엔티티
+ * [매핑 테이블명] wms_inbound_history
+ * [주요 연관관계(FK)] WmsInbound(wms_inbound_id)
+ * [감사/동시성 정책] @CreationTimestamp 기반 필드별 변경 전/후 값 불변 감사 로그
+ */
 @Entity
 @Table(name = "wms_inbound_history")
 @Data

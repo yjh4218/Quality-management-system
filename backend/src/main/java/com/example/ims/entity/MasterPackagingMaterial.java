@@ -12,7 +12,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 포장재 재질 및 제조사 정보 마스터 테이블 (Feature 11)
+ * [기능 정의] 포장재 재질 및 제조사 정보 마스터(Feature 11) 엔티티입니다.
+ * [매핑 테이블명] `master_packaging_materials`
+ * [주요 연관관계(FK)] `layers` (`@OneToMany` -> `MasterPackagingMaterialLayer`)
+ * [감사/동시성 정책] `bomCode` 유니크 제약, `@PrePersist` 필수값 보정 및 `@BatchSize(size = 50)` 다층 구조 로딩
  */
 @Entity
 @Table(name = "master_packaging_materials")

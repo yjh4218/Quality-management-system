@@ -7,6 +7,12 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/**
+ * [기능 정의] 품목의 세부 포장재(용기/라벨/캡/실링/펌프/단상자/도구/박킹/기타) 재질 및 중량 임베디드 값 객체입니다.
+ * [매핑 테이블명] `@Embeddable` (`products` 테이블 내 임베디드 컬럼)
+ * [주요 연관관계(FK)] 없음
+ * [감사/동시성 정책] 부위별 제조사·재질·중량(g) 관리
+ */
 @Embeddable
 @Data
 @NoArgsConstructor

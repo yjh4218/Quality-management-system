@@ -7,6 +7,12 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 
+/**
+ * [기능 정의] CSV 밸리데이션 테스트 프로토콜(IQ/OQ/PQ) 실행 및 검증 기록 엔티티입니다.
+ * [매핑 테이블명] `csv_test_protocols`
+ * [주요 연관관계(FK)] `project_id` -> `csv_validation_projects.id` (`@ManyToOne`)
+ * [감사/동시성 정책] 실행자·검증자·판정결과(`TestResultStatus`) 및 `is_deleted` 소프트 삭제 관리
+ */
 @Entity
 @Table(name = "csv_test_protocols")
 @Getter

@@ -4,8 +4,10 @@ import jakarta.persistence.*;
 import lombok.*;
 
 /**
- * 포장 레이어 (PackagingLayer) 엔티티.
- * - 한국 포장공간비율 계산 시 1차/2차/3차 캐스케이드 계산을 위해 각 차수별 내측/외측 크기를 기록합니다.
+ * [기능 정의] 포장 구성품의 차수별(1차/2차/3차) 내측·외측 치수(mm) 엔티티입니다.
+ * [매핑 테이블명] `packaging_layers`
+ * [주요 연관관계(FK)] `component_id` -> `packaging_components.id` (`@ManyToOne`)
+ * [감사/동시성 정책] 한국 포장공간비율 캐스케이드 계산 및 완충재 사용 여부 관리
  */
 @Entity
 @Table(name = "packaging_layers")

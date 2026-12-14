@@ -5,6 +5,12 @@ import lombok.*;
 
 import java.time.LocalDateTime;
 
+/**
+ * [기능 정의] 사용자/역할별 대시보드 위젯 배치 레이아웃 엔티티입니다.
+ * [매핑 테이블명] `dashboard_layouts`
+ * [주요 연관관계(FK)] 없음 (`widgetConfig` JSON으로 위젯 ID 배열 저장)
+ * [감사/동시성 정책] `name` 유니크 제약 및 `@PrePersist`/`@PreUpdate` 타임스탬프 자동 갱신
+ */
 @Entity
 @Table(name = "dashboard_layouts")
 @Getter

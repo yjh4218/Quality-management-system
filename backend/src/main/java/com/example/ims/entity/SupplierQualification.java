@@ -13,8 +13,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * 🏭 공급업체 품질 적격성 마스터 엔티티 (Supplier Qualification)
- * ISO 13485:2016 §7.4 / ISO 22716:2007 §12
+ * [기능 정의] 공급업체 품질 적격성 마스터(ASL) 엔티티
+ * [매핑 테이블명] supplier_qualifications
+ * [주요 연관관계(FK)] Manufacturer(manufacturer_id)
+ * [감사/동시성 정책] @Version 낙관적 락, @SQLRestriction 소프트 삭제, AuditingEntityListener 적용 (ISO 13485 §7.4 / ISO 22716 §12)
  */
 @Entity
 @Table(name = "supplier_qualifications", indexes = {

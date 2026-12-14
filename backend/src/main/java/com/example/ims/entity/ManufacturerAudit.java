@@ -7,6 +7,12 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * [기능 정의] 제조사 정기/신규/비정기 현장 감리 평가 마스터 엔티티입니다.
+ * [매핑 테이블명] `manufacturer_audits`
+ * [주요 연관관계(FK)] `manufacturer_id` -> `manufacturers.id`, `template_id` -> `audit_templates.id`, `results`/`groupResults` (`@OneToMany`)
+ * [감사/동시성 정책] `@SQLRestriction` 기반 `is_deleted` 소프트 삭제, `@BatchSize(size = 50)` 사진 컬렉션 로딩
+ */
 @Entity
 @Table(name = "manufacturer_audits", indexes = {
     @Index(name = "idx_mfr_audit_date", columnList = "auditDate DESC"),

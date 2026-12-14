@@ -11,8 +11,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 🔄 변경요청서 (Change Request) 마스터 엔티티
- * ISO 13485:2016 §7.3.9 / ISO 22716:2007 §11 / 21 CFR 820.70
+ * [기능 정의] 변경관리 요청서(ISO 13485:2016 §7.3.9 / ISO 22716:2007 §11 / 21 CFR 820.70) 마스터 엔티티입니다.
+ * [매핑 테이블명] `change_requests`
+ * [주요 연관관계(FK)] `actionItems` (`@OneToMany` -> `ChangeActionItem`)
+ * [감사/동시성 정책] `@Version` 낙관적 락, `is_deleted` 소프트 삭제, 규제/품질 영향평가 및 CCB 심의 이력 보관
  */
 @Entity
 @Table(name = "change_requests")

@@ -16,9 +16,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 고객 불만 및 시판 후 이상사례 안전성 평가 마스터 엔티티
- * ISO 13485:2016 §8.2.2 / ISO 22716:2007 §10 / 21 CFR 820.198
- * Defect Resolution: D-9 해소 (LOT 미상 접수 허용)
+ * [기능 정의] 고객 불만 및 시판 후 이상사례 안전성 평가(ISO 13485:2016 §8.2.2 / ISO 22716 §10 / 21 CFR 820.198) 마스터 엔티티입니다.
+ * [매핑 테이블명] `complaint_safety_evaluations`
+ * [주요 연관관계(FK)] `claim_id` (클레임 연계), `actionItems` (`@OneToMany` -> `ComplaintActionItem`)
+ * [감사/동시성 정책] `@Version` 낙관적 락, `@SQLRestriction` 기반 `is_deleted` 소프트 삭제, LOT 미상(`is_lot_unknown`) 허용
  */
 @Entity
 @Table(name = "complaint_safety_evaluations", indexes = {

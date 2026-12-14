@@ -4,6 +4,12 @@ import jakarta.persistence.*;
 import lombok.*;
 import java.time.LocalDateTime;
 
+/**
+ * [기능 정의] 자사 및 취급 브랜드 마스터 엔티티입니다.
+ * [매핑 테이블명] `brands`
+ * [주요 연관관계(FK)] 없음 (`products.brand_id`에서 참조)
+ * [감사/동시성 정책] `@Formula`로 활성 제품 수(`productCount`) 동적 집계, JPA Auditing 적용
+ */
 @Entity
 @Table(name = "brands")
 @Getter

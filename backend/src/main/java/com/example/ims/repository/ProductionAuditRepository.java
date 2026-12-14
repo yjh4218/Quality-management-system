@@ -4,6 +4,11 @@ import com.example.ims.entity.ProductionAudit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 
+/**
+ * [기능 정의] 신제품 생산감리({@link ProductionAudit}) 데이터 접근 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link ProductionAudit} (`production_audit`)
+ * [주요 조회 패턴] 활성 품목 연동 조회, 제조사 격리(`isDisclosed = true`) 및 미등록 대기 품목 조회, 휴지통 조회/복구
+ */
 public interface ProductionAuditRepository extends JpaRepository<ProductionAudit, Long> {
     java.util.Optional<ProductionAudit> findByItemCode(String itemCode);
 

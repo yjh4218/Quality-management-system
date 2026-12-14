@@ -14,6 +14,11 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * [기능 정의] 협력사 품질협정서(Quality Agreement, {@link QualityAgreement}) 데이터 접근 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link QualityAgreement} (`quality_agreements`)
+ * [주요 조회 패턴] `JOIN FETCH` 기반 상태·유형·키워드(`CAST(:keyword AS string)` 적용) 검색, 만료 임박 건수 및 활성 협정 제조사 수 집계
+ */
 @Repository
 public interface QualityAgreementRepository extends JpaRepository<QualityAgreement, Long> {
 

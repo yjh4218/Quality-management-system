@@ -4,6 +4,12 @@ import jakarta.persistence.*;
 import lombok.*;
 import java.time.LocalDateTime;
 
+/**
+ * [기능 정의] 화장품 전성분 함량 기준에 따른 사용상 주의사항 자동 매칭 규칙 엔티티입니다.
+ * [매핑 테이블명] `ingredient_precaution_rules`
+ * [주요 연관관계(FK)] 없음 (`ingredient_name_kr`, `ingredient_name_en` 인덱스 기반 매칭)
+ * [감사/동시성 정책] 비교 연산자(`GTE`/`GT`/`LTE`/`LT`/`EQ`/`ALWAYS`), 임계치(`%`/`ppm`) 및 활성 여부 관리
+ */
 @Entity
 @Table(name = "ingredient_precaution_rules", indexes = {
     @Index(name = "idx_prec_rule_name_kr", columnList = "ingredientNameKr"),

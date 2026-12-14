@@ -4,6 +4,11 @@ import com.example.ims.entity.Manufacturer;
 import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.Optional;
 
+/**
+ * [기능 정의] 협력 제조사 마스터({@link Manufacturer}) 데이터 접근 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link Manufacturer} (`manufacturers`)
+ * [주요 조회 패턴] 활성·미삭제 제조사 조회, 회사 식별코드 대소문자 무시 인증 조회, 휴지통 조회 및 복구
+ */
 public interface ManufacturerRepository extends JpaRepository<Manufacturer, Long> {
     Optional<Manufacturer> findByName(String name);
 

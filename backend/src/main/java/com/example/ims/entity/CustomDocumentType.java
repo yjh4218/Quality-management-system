@@ -3,7 +3,10 @@ package com.example.ims.entity;
 import jakarta.persistence.*;
 
 /**
- * 관리자 지정 커스텀 추가 서류 (CustomDocumentType) 엔티티.
+ * [기능 정의] 관리자가 추가 정의하는 협력사 필수서류 커스텀 유형 엔티티입니다.
+ * [매핑 테이블명] `custom_document_types`
+ * [주요 연관관계(FK)] 없음 (`document_requirements.custom_document_type_id`에서 참조)
+ * [감사/동시성 정책] `is_active` 활성 여부, 갱신 주기(`period_months`) 및 적용 범위(`DocumentScope`) 관리
  */
 @Entity
 @Table(name = "custom_document_types")

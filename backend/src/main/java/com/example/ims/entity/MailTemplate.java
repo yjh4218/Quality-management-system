@@ -10,6 +10,12 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 
+/**
+ * [기능 정의] 업무 도메인별 동적 이메일 템플릿 및 자동 리마인드 설정 엔티티입니다.
+ * [매핑 테이블명] `mail_templates`
+ * [주요 연관관계(FK)] 없음
+ * [감사/동시성 정책] `templateCode` 유니크 제약, `deleted` 논리 삭제, 자동 독촉 주기(`reminder_interval_days`) 관리
+ */
 @Entity
 @Table(name = "mail_templates")
 @Data

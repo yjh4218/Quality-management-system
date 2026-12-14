@@ -9,8 +9,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * 제품 회수 (Product Recall) 및 수량 대사(Reconciliation) 엔티티
- * 규격: 의료기기법 제34조, 21 CFR Part 7, EU MDR 2017/745 FSCA, 화장품법 제5조의3
+ * [기능 정의] 제품 회수(Product Recall) 및 수량 대사(Reconciliation) 엔티티
+ * [매핑 테이블명] product_recalls
+ * [주요 연관관계(FK)] VigilanceReport, Product
+ * [감사/동시성 정책] 의료기기법/화장품법/21 CFR Part 7/EU MDR 규제 기반 회수 추적
  */
 @Entity
 @Table(name = "product_recalls")

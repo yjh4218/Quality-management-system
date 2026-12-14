@@ -9,8 +9,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * 규제당국 이상사례/부작용 보고 (Vigilance / MDR) 엔티티
- * 규격: 의료기기법 제31조, 21 CFR Part 803 (FDA MDR), EU MDR 2017/745 Art. 87, 화장품법 제5조의2
+ * [기능 정의] 규제당국 이상사례/부작용 보고(Vigilance / MDR) 엔티티
+ * [매핑 테이블명] vigilance_reports
+ * [주요 연관관계(FK)] CustomerComplaint/NonConformance/Capa(source_id 느슨한 참조)
+ * [감사/동시성 정책] 법정 보고 기한(due_date) 추적 및 @CreationTimestamp/@UpdateTimestamp 감사
  */
 @Entity
 @Table(name = "vigilance_reports")

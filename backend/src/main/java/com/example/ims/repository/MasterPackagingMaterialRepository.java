@@ -6,7 +6,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 
 /**
- * 포장재 재질 및 제조사 정보 마스터 레포지토리 (Feature 11)
+ * [기능 정의] 포장재 재질 및 제조사 정보 마스터({@link MasterPackagingMaterial}) 데이터 접근 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link MasterPackagingMaterial} (`master_packaging_materials`)
+ * [주요 조회 패턴] BOM 코드 접두사 최대값 채번, 제조사 격리(`companyFilter`) 및 다중 속성 동적 검색
  */
 public interface MasterPackagingMaterialRepository extends JpaRepository<MasterPackagingMaterial, Long> {
     

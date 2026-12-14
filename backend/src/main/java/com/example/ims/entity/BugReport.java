@@ -8,6 +8,12 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
+/**
+ * [기능 정의] 사용자 개선 제안 및 전역 에러 인터셉터 자동 버그 리포트 엔티티입니다.
+ * [매핑 테이블명] `bug_reports`
+ * [주요 연관관계(FK)] 없음 (`reporterUsername` 문자열 기록)
+ * [감사/동시성 정책] 발생 횟수(`occurrenceCount`) 집계, 심각도·처리상태·읽음 여부(`is_read`) 관리
+ */
 @Entity
 @Table(name = "bug_reports")
 @Data

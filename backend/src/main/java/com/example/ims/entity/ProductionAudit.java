@@ -6,6 +6,12 @@ import lombok.Setter;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+/**
+ * [기능 정의] 신제품 생산감리(초도생산/출하전 감리) 엔티티
+ * [매핑 테이블명] production_audits (기본 테이블명)
+ * [주요 연관관계(FK)] Product, Manufacturer, ProductionAuditHistory
+ * [감사/동시성 정책] @SQLRestriction 기반 소프트 삭제(is_deleted) 적용
+ */
 @Entity
 @Getter
 @Setter

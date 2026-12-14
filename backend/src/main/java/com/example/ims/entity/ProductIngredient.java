@@ -7,6 +7,12 @@ import lombok.NoArgsConstructor;
 
 import com.fasterxml.jackson.annotation.JsonBackReference;
 
+/**
+ * [기능 정의] 제품 전성분 및 배합 비율 매핑 엔티티
+ * [매핑 테이블명] product_ingredients
+ * [주요 연관관계(FK)] Product(product_id), RegulatoryIngredient(ingredient_id)
+ * [감사/동시성 정책] 제품별 성분 규제 준수 여부 및 함량 관리
+ */
 @Entity
 @Getter
 @Setter

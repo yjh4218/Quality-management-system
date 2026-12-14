@@ -16,8 +16,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * ⚠️ 부적합 보고서(NCR: Non-Conformance Report) 엔티티
- * ISO 13485:2016 §8.3 / ISO 22716:2007 §8.4 / 21 CFR 820.90
+ * [기능 정의] 부적합 보고서(NCR, ISO 13485:2016 §8.3 / ISO 22716:2007 §8.4 / 21 CFR 820.90) 마스터 엔티티입니다.
+ * [매핑 테이블명] `ncr_reports`
+ * [주요 연관관계(FK)] `actionItems` (`@OneToMany` -> `NcrActionItem`), `source_record_id` (WMS 입고/배치 등 논리 연계)
+ * [감사/동시성 정책] `@Version` 낙관적 락, `@SQLRestriction` 기반 `is_deleted` 소프트 삭제, 격리/처분/CAPA 연계 추적
  */
 @Entity
 @Table(name = "ncr_reports", indexes = {

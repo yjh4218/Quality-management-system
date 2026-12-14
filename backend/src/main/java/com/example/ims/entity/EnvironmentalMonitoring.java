@@ -9,8 +9,10 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * 작업환경 및 청정실 모니터링 엔티티
- * 규격: ISO 13485:2016 §6.4 (Work environment and contamination control) / ISO 22716:2007 §4 (Premises)
+ * [기능 정의] 작업환경 및 청정실 온·습도·차압·미립자·미생물 모니터링(ISO 13485 §6.4 / ISO 22716 §4) 엔티티입니다.
+ * [매핑 테이블명] `environmental_monitorings`
+ * [주요 연관관계(FK)] 없음
+ * [감사/동시성 정책] `monitoring_number` 유니크 제약, `is_deleted` 소프트 삭제 및 일탈 시정조치 추적
  */
 @Entity
 @Table(name = "environmental_monitorings")

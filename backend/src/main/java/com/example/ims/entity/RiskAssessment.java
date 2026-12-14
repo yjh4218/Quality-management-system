@@ -16,8 +16,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * ISO 14971:2019 위험관리 파일 (Risk Management File / Assessment) 엔티티
- * 의료기기 전주기(설계, 공정, 사용, 시판후)에 걸친 위험분석 및 종합 잔여위험 평가를 관리합니다.
+ * [기능 정의] ISO 14971:2019 위험관리 파일(Risk Management File / Assessment) 엔티티
+ * [매핑 테이블명] risk_assessments
+ * [주요 연관관계(FK)] RiskHazardItem(assessment)
+ * [감사/동시성 정책] @Version 낙관적 락, @SQLRestriction 소프트 삭제, AuditingEntityListener 적용
  */
 @Entity
 @Table(name = "risk_assessments", indexes = {

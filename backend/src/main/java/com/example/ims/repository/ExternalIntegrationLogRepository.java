@@ -12,6 +12,11 @@ import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
 
+/**
+ * [기능 정의] ERP/WMS 등 외부 시스템 연동 로그({@link ExternalIntegrationLog}) 데이터 접근 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link ExternalIntegrationLog} (`external_integration_logs`)
+ * [주요 조회 패턴] 로그번호 조회, 키워드(`CAST(:keyword AS string)` 적용)·시스템 유형·상태별 페이징 검색 및 상태별 건수 집계
+ */
 @Repository
 public interface ExternalIntegrationLogRepository extends JpaRepository<ExternalIntegrationLog, Long> {
 

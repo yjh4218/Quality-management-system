@@ -8,6 +8,12 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
+/**
+ * [기능 정의] 입고 품질관리 시험성적서(COA) 요청 발송 및 회신 리드타임 추적 엔티티입니다.
+ * [매핑 테이블명] `coa_request_logs`
+ * [주요 연관관계(FK)] `inboundId` (`wms_inbound.id` 논리 참조)
+ * [감사/동시성 정책] `@SQLRestriction` 기반 `is_deleted` 소프트 삭제, JDBC 배치 저장 대상
+ */
 @Entity
 @Table(name = "coa_request_logs", indexes = {
     @Index(name = "idx_coa_req_inbound_id", columnList = "inboundId"),

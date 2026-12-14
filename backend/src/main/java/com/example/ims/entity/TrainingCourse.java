@@ -8,8 +8,10 @@ import org.hibernate.annotations.UpdateTimestamp;
 import java.time.LocalDateTime;
 
 /**
- * 🎓 표준 교육과정 마스터 엔티티 (TrainingCourse).
- * ISO 13485:2016 §6.2 및 ISO 22716 §3에 따른 교육훈련 과정 정의.
+ * [기능 정의] 표준 교육과정 마스터 엔티티
+ * [매핑 테이블명] training_courses
+ * [주요 연관관계(FK)] TrainingRecord(course_id)
+ * [감사/동시성 정책] @Version 낙관적 락, 소프트 삭제(is_deleted) 및 교육 주기 관리 (ISO 13485 §6.2 / ISO 22716 §3)
  */
 @Entity
 @Table(name = "training_courses", indexes = {

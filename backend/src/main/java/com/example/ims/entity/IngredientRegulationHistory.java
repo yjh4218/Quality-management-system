@@ -4,6 +4,12 @@ import jakarta.persistence.*;
 import lombok.*;
 import java.time.LocalDateTime;
 
+/**
+ * [기능 정의] 화장품 규제 원료 기준 변경 감사 이력 엔티티입니다.
+ * [매핑 테이블명] `ingredient_regulation_histories`
+ * [주요 연관관계(FK)] 없음 (`inciName`, `koreanName`, `casNumber` 기준 추적)
+ * [감사/동시성 정책] 변경 전(`oldValue`)·후(`newValue`), 국가코드 및 수정자 불변 이력
+ */
 @Entity
 @Table(name = "ingredient_regulation_histories", indexes = {
     @Index(name = "idx_history_inci", columnList = "inciName"),

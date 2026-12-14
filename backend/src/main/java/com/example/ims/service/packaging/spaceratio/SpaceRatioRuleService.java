@@ -52,7 +52,9 @@ public class SpaceRatioRuleService {
      */
     @Transactional
     public List<PackagingSpaceRule> getAllRules() {
+        // 1. 누락된 국가별 기본 법규 기준이 있으면 자동 시딩
         ensureDefaultRules();
+        // 2. ID 오름차순으로 전체 법규 기준 반환
         return ruleRepository.findAllByOrderByIdAsc();
     }
 
@@ -63,6 +65,7 @@ public class SpaceRatioRuleService {
      */
     @Transactional
     public Map<String, PackagingSpaceRule> getRuleMap() {
+        // 등록 순서를 유지하는 LinkedHashMap에 ruleKey 기준으로 적재
         List<PackagingSpaceRule> all = getAllRules();
         Map<String, PackagingSpaceRule> map = new LinkedHashMap<>();
         for (PackagingSpaceRule r : all) {
@@ -82,6 +85,7 @@ public class SpaceRatioRuleService {
      */
     @Transactional
     public PackagingSpaceRule updateRule(Long id, PackagingSpaceRule req, String username) {
+        // 1. 대상 법규 기준 존재 여부 확인 및 개정 전 스냅샷 문자열 생성
         PackagingSpaceRule existing = ruleRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("포장공간비율 법규 기준을 찾을 수 없습니다. ID: " + id));
 
@@ -89,6 +93,7 @@ public class SpaceRatioRuleService {
                 existing.getMaxRatioPct(), existing.getExemptVolumeMl(), existing.getCushionAllowanceMm(),
                 existing.getCountVoidFillAsEmpty(), existing.getMaxLayers(), existing.getEffectiveDate());
 
+        // 2. 개정 수치/법규명/시행일 반영 후 DB 저장
         if (req.getRuleName() != null && !req.getRuleName().isBlank()) existing.setRuleName(req.getRuleName().trim());
         existing.setMaxRatioPct(req.getMaxRatioPct());
         existing.setExemptVolumeMl(req.getExemptVolumeMl());
@@ -103,6 +108,7 @@ public class SpaceRatioRuleService {
 
         PackagingSpaceRule saved = ruleRepository.save(existing);
 
+        // 3. 개정 전/후 비교 요약과 함께 감사 로그 기록
         String afterSummary = String.format("maxRatioPct=%s, exemptMl=%s, cushionMm=%s, voidFill=%s, maxLayers=%s, effectiveDate=%s",
                 saved.getMaxRatioPct(), saved.getExemptVolumeMl(), saved.getCushionAllowanceMm(),
                 saved.getCountVoidFillAsEmpty(), saved.getMaxLayers(), saved.getEffectiveDate());

@@ -11,6 +11,11 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * [기능 정의] 의료기기 품목 마스터({@link MedicalDeviceProduct}) 데이터 접근 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link MedicalDeviceProduct} (`medical_device_products`)
+ * [주요 조회 패턴] 제조사 격리·키워드(`CAST(:keyword AS string)` 적용)·등급 페이징 검색, 등급별 통계 및 UDI 등록 건수 집계
+ */
 @Repository
 public interface MedicalDeviceProductRepository extends JpaRepository<MedicalDeviceProduct, Long> {
 

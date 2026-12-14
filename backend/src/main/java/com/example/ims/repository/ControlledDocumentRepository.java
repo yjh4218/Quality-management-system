@@ -14,6 +14,11 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * [기능 정의] QMS/eQMS 관리문서(DMS, {@link ControlledDocument}) 데이터 접근 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link ControlledDocument} (`controlled_documents`)
+ * [주요 조회 패턴] 소프트 삭제(`isDeleted = false`) 제외, 키워드(`CAST(:keyword AS string)`으로 PostgreSQL `lower(bytea)` 회피)·유형·상태·제품군 페이징 검색, 개정 이력 및 유효(EFFECTIVE) 문서 조회
+ */
 @Repository
 public interface ControlledDocumentRepository extends JpaRepository<ControlledDocument, Long> {
 

@@ -12,7 +12,10 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 import java.time.LocalDateTime;
 
 /**
- * 🔄 외부 연계 및 수기 대사 로그 엔티티 (ExternalIntegrationLog - DEC-02)
+ * [기능 정의] ERP/WMS/MES/바코드 등 외부 시스템 연계 및 수기 대사 로그(DEC-02) 엔티티입니다.
+ * [매핑 테이블명] `external_integration_logs`
+ * [주요 연관관계(FK)] 없음 (`target_batch_number` 논리 추적)
+ * [감사/동시성 정책] `@Version` 낙관적 락, `@SQLRestriction` 기반 `is_deleted` 소프트 삭제, JPA Auditing 적용
  */
 @Entity
 @Table(name = "external_integration_logs", indexes = {

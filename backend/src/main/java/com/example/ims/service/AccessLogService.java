@@ -53,6 +53,7 @@ public class AccessLogService {
      * @param request  HTTP 요청 객체 (null 허용)
      */
     public void log(String username, String name, String action, String pageUrl, String pageName, HttpServletRequest request) {
+        // 1. 요청 객체가 존재하는 경우 클라이언트 IP와 User-Agent 추출 (미존재 시 기본값 사용)
         String ipAddress = "127.0.0.1";
         String userAgent = "System";
         try {
@@ -61,6 +62,7 @@ public class AccessLogService {
                 userAgent = request.getHeader("User-Agent");
             }
         } catch (Exception ignored) {}
+        // 2. HTTP 스레드 블로킹 방지를 위해 비동기 로그 저장 위임
         saveLogAsync(username, name, action, pageUrl, pageName, ipAddress, userAgent);
     }
 
@@ -78,6 +80,7 @@ public class AccessLogService {
     @org.springframework.scheduling.annotation.Async("auditExecutor")
     @Transactional
     public void saveLogAsync(String username, String name, String action, String pageUrl, String pageName, String ipAddress, String userAgent) {
+        // 1. 표시 이름이 비어 있거나 계정명과 같으면 사용자 테이블에서 실명 보완 조회
         String resolvedName = name;
         if (resolvedName == null || resolvedName.equals(username)) {
             try {
@@ -87,6 +90,7 @@ public class AccessLogService {
             } catch (Exception ignored) {}
         }
 
+        // 2. AccessLog 엔티티 생성 및 DB 영속화
         AccessLog log = AccessLog.builder()
                 .username(username)
                 .name(resolvedName)
@@ -111,10 +115,12 @@ public class AccessLogService {
     @org.springframework.scheduling.annotation.Async("auditExecutor")
     @Transactional
     public void recordPageView(String username, String pageKey, String pageTitle, java.time.LocalDateTime now) {
+        // 1. 비로그인/공백 계정명은 anonymous로 정규화
         if (username == null || username.trim().isEmpty()) {
             username = "anonymous";
         }
         
+        // 2. 등록 사용자의 실명 조회 (조회 실패 시 계정명 유지)
         String name = username;
         try {
             var userOpt = userRepository.findByUsername(username);
@@ -125,6 +131,7 @@ public class AccessLogService {
             // ignore
         }
 
+        // 3. PAGE_VIEW 접속 로그 빌드 및 저장
         AccessLog log = AccessLog.builder()
                 .username(username)
                 .name(name)

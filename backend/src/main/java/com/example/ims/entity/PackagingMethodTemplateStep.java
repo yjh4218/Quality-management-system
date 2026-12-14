@@ -8,7 +8,10 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * 포장공정 템플릿의 개별 단계 (Feature 2 - Expanded)
+ * [기능 정의] 포장공정 마스터 템플릿의 개별 작업 지시 단계 엔티티입니다.
+ * [매핑 테이블명] `packaging_method_template_steps`
+ * [주요 연관관계(FK)] `template_id` -> `packaging_method_templates.id` (`@ManyToOne`)
+ * [감사/동시성 정책] 단계 순번(`stepNumber`), 작업 지시 내용 및 예시 이미지 URL 관리
  */
 @Entity
 @Table(name = "packaging_method_template_steps")

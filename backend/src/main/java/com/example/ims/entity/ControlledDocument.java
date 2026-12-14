@@ -9,8 +9,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * 📂 통제문서 및 개정관리(DMS) 엔티티.
- * ISO 9001, ISO 13485, ISO 22716 요구사항에 따른 품질 문서 라이프사이클 및 개정 추적성을 관리합니다.
+ * [기능 정의] 품질경영시스템 통제문서 및 개정관리(DMS, ISO 9001/13485/22716) 엔티티입니다.
+ * [매핑 테이블명] `controlled_documents`
+ * [주요 연관관계(FK)] `parent_document_id` (직전 개정판 자기참조 ID)
+ * [감사/동시성 정책] `@Version` 낙관적 락, `is_deleted` 소프트 삭제, 개정번호(`revision_int`) 및 유효본(`EFFECTIVE`) 추적
  */
 @Entity
 @Table(name = "controlled_documents", indexes = {

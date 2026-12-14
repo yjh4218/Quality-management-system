@@ -14,8 +14,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * 불만 및 이상사례 후속 조치 과제 엔티티
- * ISO 13485:2016 §8.2.2 / 21 CFR 820.198
+ * [기능 정의] 불만 및 이상사례 후속 조치 과제(ISO 13485:2016 §8.2.2 / 21 CFR 820.198) 엔티티입니다.
+ * [매핑 테이블명] `complaint_action_items`
+ * [주요 연관관계(FK)] `evaluation_id` -> `complaint_safety_evaluations.id` (`@ManyToOne`)
+ * [감사/동시성 정책] `@Version` 낙관적 락, `@SQLRestriction` 기반 `is_deleted` 소프트 삭제, JPA Auditing 적용
  */
 @Entity
 @Table(name = "complaint_action_items", indexes = {

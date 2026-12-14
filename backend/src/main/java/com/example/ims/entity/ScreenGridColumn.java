@@ -6,6 +6,12 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/**
+ * [기능 정의] 동적 화면 AG-Grid 컬럼 및 대시보드 차원/측정값 메타데이터 엔티티
+ * [매핑 테이블명] screen_grid_column
+ * [주요 연관관계(FK)] DynamicScreen(screen_id), MasterDataSource(relation_source_id)
+ * [감사/동시성 정책] 동적 화면 빌더 메타데이터로 사용자 뷰 설정과 연계
+ */
 @Entity
 @Table(name = "screen_grid_column", indexes = {
     @Index(name = "idx_screen_grid_column_screen", columnList = "screen_id")

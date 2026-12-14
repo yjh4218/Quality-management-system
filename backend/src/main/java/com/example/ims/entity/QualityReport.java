@@ -9,6 +9,12 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
+/**
+ * [기능 정의] 입고 품질 검토 보고서 엔티티
+ * [매핑 테이블명] quality_reports
+ * [주요 연관관계(FK)] WmsInbound(wms_inbound_id)
+ * [감사/동시성 정책] @CreationTimestamp 기반 검사 일시 기록
+ */
 @Entity
 @Table(name = "quality_reports")
 @Data

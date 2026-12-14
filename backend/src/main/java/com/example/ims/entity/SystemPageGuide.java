@@ -10,7 +10,10 @@ import org.hibernate.annotations.CreationTimestamp;
 import java.time.LocalDateTime;
 
 /**
- * 각각의 화면별 사용자 가이드를 저장하는 엔티티입니다. (V11 Renamed)
+ * [기능 정의] 화면별 사용자 가이드 및 도움말 콘텐츠 엔티티
+ * [매핑 테이블명] system_page_guides
+ * [주요 연관관계(FK)] 독립 설정 테이블 (pageKey 유니크)
+ * [감사/동시성 정책] @UpdateTimestamp / @CreationTimestamp 기반 수정 이력 관리
  */
 @Entity
 @Table(name = "system_page_guides")

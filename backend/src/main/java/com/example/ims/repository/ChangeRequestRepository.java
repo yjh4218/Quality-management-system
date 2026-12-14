@@ -18,7 +18,9 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * 🔄 변경요청서(ChangeRequest) 데이터 접근 레포지토리
+ * [기능 정의] 변경관리 요청서({@link ChangeRequest}) 데이터 접근 및 통계 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link ChangeRequest} (`change_requests`)
+ * [주요 조회 패턴] 소프트 삭제(`isDeleted = false`) 제외, 키워드(`CAST(:keyword AS string)`으로 PostgreSQL `lower(bytea)` 회피)·카테고리·긴급도·상태·기간별 페이징 검색 및 분류/상태별 통계
  */
 @Repository
 public interface ChangeRequestRepository extends JpaRepository<ChangeRequest, Long>, JpaSpecificationExecutor<ChangeRequest> {

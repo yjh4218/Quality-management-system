@@ -5,6 +5,11 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;
 
+/**
+ * [기능 정의] 자사/취급 브랜드 마스터({@link Brand}) 데이터 접근 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link Brand} (`brands`)
+ * [주요 조회 패턴] 브랜드명 단건 조회
+ */
 public interface BrandRepository extends JpaRepository<Brand, Long> {
     Optional<Brand> findByName(String name);
 }

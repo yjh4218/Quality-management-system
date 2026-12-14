@@ -7,6 +7,11 @@ import org.springframework.data.repository.query.Param;
 import java.time.LocalDate;
 import java.util.List;
 
+/**
+ * [기능 정의] 제조사 정기/수시 감리 평가({@link ManufacturerAudit}) 데이터 접근 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link ManufacturerAudit} (`manufacturer_audits`)
+ * [주요 조회 패턴] `LEFT JOIN FETCH` 기반 기간(`CAST(:startDate AS localdate)`)·제조사·등급 검색, `@SQLRestriction` 우회 휴지통 조회/복구, 등급별 통계 집계
+ */
 public interface ManufacturerAuditRepository extends JpaRepository<ManufacturerAudit, Long> {
     
     @Query("SELECT DISTINCT ma FROM ManufacturerAudit ma " +

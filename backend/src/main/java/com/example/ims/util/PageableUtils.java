@@ -26,9 +26,11 @@ public final class PageableUtils {
      * @return 페이지 크기가 보정된 {@link Pageable}
      */
     public static Pageable clamp(Pageable pageable) {
+        // 1. null 입력 시 기본 페이지 요청(0, 20) 반환
         if (pageable == null) {
             return PageRequest.of(0, DEFAULT_PAGE_SIZE);
         }
+        // 2. 페이지 크기가 최대 상한(100)을 초과하면 정렬 조건을 유지한 채 100으로 제한
         if (pageable.getPageSize() > MAX_PAGE_SIZE) {
             return PageRequest.of(pageable.getPageNumber(), MAX_PAGE_SIZE, pageable.getSort());
         }
@@ -43,6 +45,7 @@ public final class PageableUtils {
      * @return 보정된 {@link Pageable}
      */
     public static Pageable of(int page, int size) {
+        // 음수 페이지 번호 및 1~MAX_PAGE_SIZE 범위 밖 크기 보정
         int safePage = Math.max(0, page);
         int safeSize = Math.max(1, Math.min(size, MAX_PAGE_SIZE));
         return PageRequest.of(safePage, safeSize);
@@ -57,6 +60,7 @@ public final class PageableUtils {
      * @return 보정된 {@link Pageable}
      */
     public static Pageable of(int page, int size, Sort sort) {
+        // 음수 페이지 번호 및 1~MAX_PAGE_SIZE 범위 밖 크기 보정 후 정렬 조건 적용
         int safePage = Math.max(0, page);
         int safeSize = Math.max(1, Math.min(size, MAX_PAGE_SIZE));
         return PageRequest.of(safePage, safeSize, sort);

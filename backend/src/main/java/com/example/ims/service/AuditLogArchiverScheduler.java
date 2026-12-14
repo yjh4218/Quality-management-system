@@ -42,9 +42,11 @@ public class AuditLogArchiverScheduler {
     public void runArchivingTask() {
         log.info("[SCHEDULE] Starting scheduled audit log archiving task...");
         try {
+            // 1. 6개월 이상 경과한 감사 로그 아카이브 이관 실행
             auditLogService.archiveOldLogs();
             log.info("[SCHEDULE] Scheduled audit log archiving task completed successfully.");
         } catch (Exception e) {
+            // 2. 아카이빙 실패 시 장애 추적을 위한 시스템 버그 리포트 자동 등록
             log.error("[SCHEDULE] Scheduled audit log archiving task failed: {}", e.getMessage());
             try {
                 bugReportService.submitReport(com.example.ims.entity.BugReport.builder()
@@ -54,6 +56,7 @@ public class AuditLogArchiverScheduler {
                         .errorCategory("SCHEDULER_ERROR")
                         .build());
             } catch (Exception reportEx) {
+                // 버그 리포트 저장 자체의 실패는 로깅 후 스케줄러 스레드 보호
                 log.error("[SCHEDULE] Failed to submit bug report for scheduler error: {}", reportEx.getMessage());
             }
         }

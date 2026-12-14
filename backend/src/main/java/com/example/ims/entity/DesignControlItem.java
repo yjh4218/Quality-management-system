@@ -14,8 +14,10 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 import java.time.LocalDateTime;
 
 /**
- * ISO 13485:2016 §7.3 설계통제 세부 항목 및 추적성(RTM) 엔티티
- * (입력 DI, 출력 DO, 검증 DV, 유효성확인 VAL, 이관 TRF)
+ * [기능 정의] ISO 13485:2016 §7.3 설계통제 세부 항목 및 추적성 매트릭스(RTM) 엔티티입니다.
+ * [매핑 테이블명] `design_control_items`
+ * [주요 연관관계(FK)] `project_id` -> `design_projects.id` (`@ManyToOne`)
+ * [감사/동시성 정책] `@Version` 낙관적 락, `@SQLRestriction` 기반 `is_deleted` 소프트 삭제, JPA Auditing 적용
  */
 @Entity
 @Table(name = "design_control_items", indexes = {

@@ -9,6 +9,12 @@ import org.hibernate.annotations.UpdateTimestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+/**
+ * [기능 정의] 내부심사 지적사항(Finding) 및 피심사부서 시정조치 이행 기록 엔티티입니다.
+ * [매핑 테이블명] `audit_findings`
+ * [주요 연관관계(FK)] `internal_audit_id` -> `internal_audits.id`, `audit_checklist_id` -> `audit_checklists.id`
+ * [감사/동시성 정책] `is_deleted` 소프트 삭제, `finding_number` 유니크 제약, CAPA 연계 번호(`capa_number`) 추적
+ */
 @Entity
 @Table(name = "audit_findings", indexes = {
         @Index(name = "idx_audit_finding_number", columnList = "finding_number", unique = true),

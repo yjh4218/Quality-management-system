@@ -8,8 +8,10 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 
 /**
- * 제품별 포장 사양 등록 정보를 관리하는 엔티티 (개편 버전)
- * 전달받은 packaging_spec_3 엑셀 서식의 3개 시트 사양 필드들을 모두 수용합니다.
+ * [기능 정의] 제품별 포장사양서(3개 시트 통합 사양) 엔티티
+ * [매핑 테이블명] packaging_specifications
+ * [주요 연관관계(FK)] Product(product_id), PackagingSpecComponent, PackagingSpecRevision, PackagingSpecBomItem
+ * [감사/동시성 정책] @Version 낙관적 락 및 개정 이력 관리
  */
 @Entity
 @Table(name = "packaging_specifications")

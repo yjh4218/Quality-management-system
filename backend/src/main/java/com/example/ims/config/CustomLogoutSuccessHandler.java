@@ -45,6 +45,7 @@ public class CustomLogoutSuccessHandler implements LogoutSuccessHandler {
     public void onLogoutSuccess(HttpServletRequest request, HttpServletResponse response, Authentication authentication) 
             throws IOException, ServletException {
         
+        // 1. 유효한 인증 세션에서 로그아웃한 경우 사용자 실명을 조회해 LOGOUT 감사 로그 기록
         if (authentication != null && authentication.getName() != null) {
             String username = authentication.getName();
             String name = userRepository.findByUsername(username)
@@ -54,6 +55,7 @@ public class CustomLogoutSuccessHandler implements LogoutSuccessHandler {
             accessLogService.log(username, name, "LOGOUT", "/", "로그아웃", request);
         }
 
+        // 2. 로그아웃 완료 200 OK 응답 반환
         response.setStatus(HttpStatus.OK.value());
         response.getWriter().write("Logout successful");
     }

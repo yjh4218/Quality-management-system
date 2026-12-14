@@ -12,9 +12,10 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 import java.time.LocalDateTime;
 
 /**
- * 의료기기 품목 마스터 엔티티 (Medical Device Product Master).
- * ISO 13485 및 의료기기법 규제 요건(기기등급, UDI, 사용목적, 인허가번호 등)을 관리합니다.
- * Soft delete (is_deleted) 및 감사 추적(audit trail)을 지원합니다.
+ * [기능 정의] 의료기기 품목 마스터(ISO 13485 및 의료기기법 UDI/인허가 관리) 엔티티입니다.
+ * [매핑 테이블명] `medical_device_products`
+ * [주요 연관관계(FK)] 없음 (`itemCode`, `manufacturer` 문자열 기반 관리)
+ * [감사/동시성 정책] `@Version` 낙관적 락, `@SQLRestriction` 기반 `is_deleted` 소프트 삭제, JPA Auditing 적용
  */
 @Entity
 @Table(name = "medical_device_products", indexes = {

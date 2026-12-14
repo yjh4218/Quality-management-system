@@ -7,7 +7,10 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * 포장사양서 구성품 엔티티 (Sheet 1 구성품 리스트 매핑용)
+ * [기능 정의] 포장사양서 구성품(Sheet 1 구성품 리스트) 엔티티
+ * [매핑 테이블명] packaging_spec_components
+ * [주요 연관관계(FK)] PackagingSpecification(packaging_spec_id)
+ * [감사/동시성 정책] @Version 낙관적 락 또는 부모 사양서 Cascade 라이프사이클 관리
  */
 @Entity
 @Table(name = "packaging_spec_components")

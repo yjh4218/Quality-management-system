@@ -6,6 +6,12 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * [기능 정의] 제조사 감리 체크리스트 마스터 템플릿 엔티티입니다.
+ * [매핑 테이블명] `audit_templates`
+ * [주요 연관관계(FK)] `groups` (`@OneToMany` -> `AuditTemplateGroup`)
+ * [감사/동시성 정책] `@SQLRestriction` 기반 `is_deleted` 소프트 삭제, `@BatchSize(size = 50)` 그룹 로딩
+ */
 @Entity
 @Table(name = "audit_templates")
 @Getter

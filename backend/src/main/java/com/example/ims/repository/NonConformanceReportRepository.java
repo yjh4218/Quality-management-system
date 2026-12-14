@@ -15,6 +15,11 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * [기능 정의] 부적합 보고서(NCR, {@link NonConformanceReport}) 데이터 접근 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link NonConformanceReport} (`non_conformance_reports`)
+ * [주요 조회 패턴] 로트/원본 이력 연계 조회, 다중 조건 및 기간 페이징 검색(`CAST(:keyword AS string)`으로 PostgreSQL `lower(bytea)` 회피), 상태·격리·처분 통계 집계
+ */
 @Repository
 public interface NonConformanceReportRepository extends JpaRepository<NonConformanceReport, Long>, JpaSpecificationExecutor<NonConformanceReport> {
 

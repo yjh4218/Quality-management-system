@@ -9,6 +9,11 @@ import org.springframework.stereotype.Repository;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * [기능 정의] 메일 발송·회신 리드타임 추적 이력({@link MailDispatchHistory}) 데이터 접근 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link MailDispatchHistory} (`mail_dispatch_histories`)
+ * [주요 조회 패턴] 도메인/원본 ID별 발송 이력, 기간별 조회, 리마인드 대상 조회, 제조사별 회신 리드타임 통계 프로젝션
+ */
 @Repository
 public interface MailDispatchHistoryRepository extends JpaRepository<MailDispatchHistory, Long> {
 

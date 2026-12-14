@@ -9,6 +9,11 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * [기능 정의] 위험관리 FMEA 위해요인 항목({@link RiskHazardItem}) 데이터 접근 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link RiskHazardItem} (`risk_hazard_items`)
+ * [주요 조회 패턴] 평가 ID별 항목 조회, 수용성/통제상태별 집계, 초기·잔여 위험 매트릭스(Severity × Probability) 집계
+ */
 @Repository
 public interface RiskHazardItemRepository extends JpaRepository<RiskHazardItem, Long> {
 

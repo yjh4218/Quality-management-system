@@ -4,8 +4,10 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
 /**
- * 이상사례 및 부작용 증상 범주
- * 식약처 화장품 안전성 정보 관리 및 의료기기 부작용 보고 기준
+ * [기능 정의] 화장품·의료기기 이상사례 및 부작용 증상 분류 열거형입니다.
+ * [매핑 테이블명] Enum (불만 안전성 평가·이상사례 보고 엔티티에 `@Enumerated(EnumType.STRING)` 저장)
+ * [주요 연관관계(FK)] `ProductRegulatoryType` (화장품/의료기기/공통 적용 구분)
+ * [감사/동시성 정책] 식약처 화장품 안전성 정보 및 의료기기 부작용 보고 기준 코드
  */
 @Getter
 @RequiredArgsConstructor

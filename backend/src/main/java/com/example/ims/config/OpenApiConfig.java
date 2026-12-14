@@ -76,9 +76,11 @@ public class OpenApiConfig {
     @Bean
     public OpenApiCustomizer lightweightSchemaCustomizer() {
         return openApi -> {
+            // 1. 스키마 컴포넌트가 비어 있으면 조기 반환
             if (openApi.getComponents() == null || openApi.getComponents().getSchemas() == null) {
                 return;
             }
+            // 2. 모든 DTO/엔티티 스키마에서 Hibernate 프록시 내부 메타 필드 일괄 제거
             openApi.getComponents().getSchemas().values().forEach(this::stripHibernateProxyProperties);
         };
     }
@@ -94,6 +96,7 @@ public class OpenApiConfig {
         }
         Map<String, Schema> props = schema.getProperties();
         if (props != null) {
+            // 직렬화/프록시 내부 필드 제거로 OpenAPI JSON 용량 및 렌더링 부하 축소
             props.remove("hibernateLazyInitializer");
             props.remove("handler");
             props.remove("fieldHandler");

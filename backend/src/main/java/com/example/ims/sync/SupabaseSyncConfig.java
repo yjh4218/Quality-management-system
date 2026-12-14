@@ -36,6 +36,7 @@ public class SupabaseSyncConfig {
      * @return Supabase 또는 더미 {@link DataSource}
      */
     private DataSource supabaseDataSource() {
+        // 1. Supabase URL이 비어 있으면 기동 실패 방지를 위해 비풀링 더미 DataSource 반환
         if (url == null || url.isEmpty()) {
             // Return a non-pooling dummy datasource to prevent HikariCP eager connection failures
             org.springframework.jdbc.datasource.DriverManagerDataSource dummy = new org.springframework.jdbc.datasource.DriverManagerDataSource();
@@ -45,6 +46,7 @@ public class SupabaseSyncConfig {
             dummy.setPassword("dummy");
             return dummy;
         }
+        // 2. 원격 Supabase PostgreSQL 연결용 DataSource 빌드
         return DataSourceBuilder.create()
                 .url(url)
                 .username(username)

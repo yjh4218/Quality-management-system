@@ -13,6 +13,11 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * [기능 정의] 고객 불만 안전성 평가({@link ComplaintSafetyEvaluation}) 데이터 접근 및 KPI 통계 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link ComplaintSafetyEvaluation} (`complaint_safety_evaluations`)
+ * [주요 조회 패턴] 평가번호·클레임·품목코드·로트번호 조회, Specification 동적 검색, 단일 쿼리 6종 KPI 요약 집계
+ */
 @Repository
 public interface ComplaintSafetyEvaluationRepository extends JpaRepository<ComplaintSafetyEvaluation, Long>, JpaSpecificationExecutor<ComplaintSafetyEvaluation> {
 

@@ -9,6 +9,12 @@ import org.hibernate.annotations.UpdateTimestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+/**
+ * [기능 정의] 시정·예방조치(CAPA) 세부 실행 항목 엔티티입니다.
+ * [매핑 테이블명] `capa_action_items`
+ * [주요 연관관계(FK)] `capa_id` -> `capa_records.id` (`@ManyToOne`)
+ * [감사/동시성 정책] 조치 유형·담당자·목표기한·완료/검증 이력 및 생성/수정자 감사 필드 유지
+ */
 @Entity
 @Table(name = "capa_action_items")
 @Getter

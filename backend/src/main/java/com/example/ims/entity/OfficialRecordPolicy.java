@@ -10,6 +10,12 @@ import org.hibernate.annotations.UpdateTimestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+/**
+ * [기능 정의] 21 CFR Part 11 공식 기록 정의 및 법적 보존연한 정책 엔티티입니다.
+ * [매핑 테이블명] `official_record_policies`
+ * [주요 연관관계(FK)] 없음
+ * [감사/동시성 정책] `@SQLDelete`/`@SQLRestriction` 기반 `is_deleted` 소프트 삭제, `policy_code` 유니크 제약
+ */
 @Entity
 @Table(name = "official_record_policies")
 @Getter

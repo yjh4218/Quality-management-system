@@ -7,6 +7,11 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import java.time.LocalDate;
 import java.util.List;
 
+/**
+ * [기능 정의] 고객 클레임({@link Claim}) 데이터 접근 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link Claim} (`claims`)
+ * [주요 조회 패턴] 제조사 격리(`sharedWithManufacturer = true`), 접수일·품목별 조회, Specification 동적 검색, `@SQLRestriction` 우회 휴지통 조회/복구, 시퀀스 채번
+ */
 public interface ClaimRepository extends JpaRepository<Claim, Long>, JpaSpecificationExecutor<Claim> {
     List<Claim> findByManufacturer(String manufacturer);
     List<Claim> findByManufacturerAndSharedWithManufacturerTrue(String manufacturer);

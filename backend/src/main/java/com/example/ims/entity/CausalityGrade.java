@@ -4,8 +4,10 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
 /**
- * 이상사례 인과관계 평가 등급
- * WHO-UMC (세계보건기구 웁살라 모니터링 센터) 및 대한민국 식품의약품안전처 인과관계 평가 기준
+ * [기능 정의] WHO-UMC 및 식약처 기준 이상사례 인과관계 평가 등급 열거형입니다.
+ * [매핑 테이블명] Enum (`complaint_safety_evaluations.causality_grade`)
+ * [주요 연관관계(FK)] 없음
+ * [감사/동시성 정책] 확실함/가능성높음/가능함/관련성적음/조건부/평가불가/평가대기 판정 기준
  */
 @Getter
 @RequiredArgsConstructor

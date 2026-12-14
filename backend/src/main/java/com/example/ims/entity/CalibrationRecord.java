@@ -9,8 +9,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * 교정 이력 및 성적서 관리 엔티티
- * 규격: ISO 13485:2016 §7.6 / 21 CFR 820.72 (Inspection, measuring, and test equipment)
+ * [기능 정의] 설비·계측기 교정 이력 및 성적서 관리(ISO 13485:2016 §7.6 / 21 CFR 820.72) 엔티티입니다.
+ * [매핑 테이블명] `calibration_records`
+ * [주요 연관관계(FK)] `equipment_id` -> `equipments.id` (`@ManyToOne`)
+ * [감사/동시성 정책] `is_deleted` 소프트 삭제, OOS 발생 시 영향평가(`impact_assessment_required`) 추적
  */
 @Entity
 @Table(name = "calibration_records")

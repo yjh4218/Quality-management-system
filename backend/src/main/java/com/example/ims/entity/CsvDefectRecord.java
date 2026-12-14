@@ -7,6 +7,12 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 
+/**
+ * [기능 정의] GAMP 5 컴퓨터 시스템 밸리데이션(CSV) 테스트 중 발생한 결함 기록 엔티티입니다.
+ * [매핑 테이블명] `csv_defect_records`
+ * [주요 연관관계(FK)] `project_id` -> `csv_validation_projects.id` (`@ManyToOne`)
+ * [감사/동시성 정책] `is_deleted` 소프트 삭제, 잔여위험 수용 정당화 사유(`risk_acceptance_justification`) 기록
+ */
 @Entity
 @Table(name = "csv_defect_records")
 @Getter

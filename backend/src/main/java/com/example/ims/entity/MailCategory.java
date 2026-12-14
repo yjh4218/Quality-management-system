@@ -10,6 +10,12 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 
+/**
+ * [기능 정의] 동적 메일 발송 카테고리 및 치환 변수 메타데이터 엔티티입니다.
+ * [매핑 테이블명] `mail_categories`
+ * [주요 연관관계(FK)] 없음
+ * [감사/동시성 정책] `categoryCode` 유니크 제약 및 `deleted` 논리 삭제 관리
+ */
 @Entity
 @Table(name = "mail_categories")
 @Data

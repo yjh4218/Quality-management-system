@@ -8,7 +8,10 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDate;
 
 /**
- * 포장사양서 개정 이력 엔티티 (Sheet 1 개정 내역 매핑용)
+ * [기능 정의] 포장사양서 개정 이력(Sheet 1 개정 내역) 엔티티
+ * [매핑 테이블명] packaging_spec_revisions
+ * [주요 연관관계(FK)] PackagingSpecification(packaging_spec_id)
+ * [감사/동시성 정책] 개정 차수별 변경 내역 불변 이력 관리
  */
 @Entity
 @Table(name = "packaging_spec_revisions")

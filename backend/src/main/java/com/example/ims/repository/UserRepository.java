@@ -6,6 +6,11 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * [기능 정의] 시스템 사용자 계정 및 수신자 주소록({@link User}) 데이터 접근 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link User} (`users`)
+ * [주요 조회 패턴] 계정명/이메일/토큰 조회, 승인대기·회사별 활성 사용자 조회, 사내/전체 수신자 자동완성 검색(`CAST(:kw AS string)`으로 PostgreSQL `lower(bytea)` 회피)
+ */
 public interface UserRepository extends JpaRepository<User, Long> {
         Optional<User> findByUsername(String username);
         Optional<User> findByVerificationToken(String token);

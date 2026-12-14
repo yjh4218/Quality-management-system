@@ -6,6 +6,12 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/**
+ * [기능 정의] 동적 화면 검색 필터 공통 카탈로그 엔티티
+ * [매핑 테이블명] search_field_catalog
+ * [주요 연관관계(FK)] MasterDataSource(relation_source_id)
+ * [감사/동시성 정책] catalog_key 유니크 제약 기반 공통 검색 컴포넌트 매핑
+ */
 @Entity
 @Table(name = "search_field_catalog", indexes = {
     @Index(name = "idx_search_catalog_key", columnList = "catalog_key", unique = true)

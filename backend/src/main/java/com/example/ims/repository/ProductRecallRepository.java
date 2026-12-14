@@ -9,6 +9,11 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * [기능 정의] 제품 회수(Product Recall, {@link ProductRecall}) 데이터 접근 및 KPI 통계 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link ProductRecall} (`product_recalls`)
+ * [주요 조회 패턴] 소프트 삭제(`isDeleted = false`) 제외 최신순 조회, Specification 동적 검색, 단일 쿼리 회수율/등급 KPI 프로젝션
+ */
 @Repository
 public interface ProductRecallRepository extends JpaRepository<ProductRecall, Long>, JpaSpecificationExecutor<ProductRecall> {
 

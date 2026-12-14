@@ -8,6 +8,12 @@ import org.hibernate.annotations.UpdateTimestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+/**
+ * [기능 정의] GAMP 5 컴퓨터 시스템 밸리데이션(CSV) 프로젝트 마스터 엔티티입니다.
+ * [매핑 테이블명] `csv_validation_projects`
+ * [주요 연관관계(FK)] 없음 (`csv_test_protocols`, `csv_defect_records`, `csv_go_live_approvals`에서 참조)
+ * [감사/동시성 정책] `project_code` 유니크 제약, `is_deleted` 소프트 삭제 및 단계별(`CsvProjectStatus`) 진행 관리
+ */
 @Entity
 @Table(name = "csv_validation_projects")
 @Getter

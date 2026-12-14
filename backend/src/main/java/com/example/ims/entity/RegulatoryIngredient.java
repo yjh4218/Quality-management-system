@@ -4,6 +4,12 @@ import jakarta.persistence.*;
 import lombok.*;
 import java.time.LocalDateTime;
 
+/**
+ * [기능 정의] 글로벌 화장품/의약외품 규제 성분 마스터 엔티티
+ * [매핑 테이블명] regulatory_ingredients
+ * [주요 연관관계(FK)] IngredientLimitDetail(ingredient)
+ * [감사/동시성 정책] @PrePersist/@PreUpdate 시 문자열 길이 자동 절삭 및 최종 갱신일시 기록
+ */
 @Entity
 @Table(name = "regulatory_ingredients", indexes = {
     @Index(name = "idx_reg_inci", columnList = "inciName"),

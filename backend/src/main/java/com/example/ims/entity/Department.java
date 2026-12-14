@@ -9,6 +9,12 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
+/**
+ * [기능 정의] 회사별 부서/팀 조직 마스터 엔티티입니다.
+ * [매핑 테이블명] `departments`
+ * [주요 연관관계(FK)] 없음 (`department_roles`, `users`에서 참조)
+ * [감사/동시성 정책] `(company_name, code)` 복합 유니크 제약, `is_active` 활성 상태 및 표시순서 관리
+ */
 @Entity
 @Table(name = "departments", uniqueConstraints = {
     @UniqueConstraint(name = "uq_departments_company_code", columnNames = {"company_name", "code"})

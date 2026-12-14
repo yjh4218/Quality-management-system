@@ -7,6 +7,11 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * [기능 정의] 불만 안전성 평가 후속 조치항목({@link ComplaintActionItem}) 데이터 접근 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link ComplaintActionItem} (`complaint_action_items`)
+ * [주요 조회 패턴] 안전성 평가 ID별 기한(`dueDate`) 오름차순 조회, 조치번호 조회 및 건수 집계
+ */
 @Repository
 public interface ComplaintActionItemRepository extends JpaRepository<ComplaintActionItem, Long> {
 

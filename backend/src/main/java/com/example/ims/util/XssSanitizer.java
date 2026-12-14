@@ -30,6 +30,7 @@ public final class XssSanitizer {
      * @return 새니타이즈된 HTML 문자열 (null 또는 공백 문자열인 경우 입력값 그대로 반환)
      */
     public static String sanitize(String html) {
+        // null 또는 공백은 그대로 반환하고, HTML 본문만 화이트리스트 기반 XSS 정제
         if (html == null || html.trim().isEmpty()) {
             return html;
         }
@@ -43,6 +44,7 @@ public final class XssSanitizer {
      * @return HTML 태그가 모두 제거된 순수 문자열 (null 또는 공백 문자열인 경우 입력값 그대로 반환)
      */
     public static String stripAll(String text) {
+        // null 또는 공백은 그대로 반환하고, 모든 HTML 태그를 제거해 순수 텍스트만 유지
         if (text == null || text.trim().isEmpty()) {
             return text;
         }

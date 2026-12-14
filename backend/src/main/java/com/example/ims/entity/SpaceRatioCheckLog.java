@@ -6,7 +6,10 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 import java.time.LocalDateTime;
 
 /**
- * 포장공간비율 검증 이력 로그 엔티티
+ * [기능 정의] 포장공간비율(과대포장) 법적 기준 검증 이력 로그 엔티티
+ * [매핑 테이블명] space_ratio_check_logs
+ * [주요 연관관계(FK)] Product(product_id) 참조 (느슨한 ID 매핑)
+ * [감사/동시성 정책] @CreatedDate 기반 불변 검증 이력 로그
  */
 @Entity
 @Table(name = "space_ratio_check_logs")

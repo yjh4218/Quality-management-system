@@ -13,8 +13,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * 🏭 공급업체 정기 종합평가 엔티티 (Supplier Evaluation)
- * 가중치 평가: 품질(40) + 납기(25) + 규제/서류(20) + 서비스/협력(15) = 100점 만점
+ * [기능 정의] 공급업체 정기 종합평가(품질·납기·규제·서비스 100점 만점) 엔티티
+ * [매핑 테이블명] supplier_evaluations
+ * [주요 연관관계(FK)] SupplierQualification(qualification_id)
+ * [감사/동시성 정책] @Version 낙관적 락, @SQLRestriction 소프트 삭제, AuditingEntityListener 적용
  */
 @Entity
 @Table(name = "supplier_evaluations", indexes = {

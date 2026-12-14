@@ -40,13 +40,16 @@ public class OverallStatusConverter implements AttributeConverter<OverallStatus,
      */
     @Override
     public OverallStatus convertToEntityAttribute(String dbData) {
+        // 1. null 또는 공백 문자열은 기본 대기 상태(STEP1_WAITING)로 폴백
         if (dbData == null || dbData.trim().isEmpty()) {
             return OverallStatus.STEP1_WAITING;
         }
 
         try {
+            // 2. 표준 열거형 상수명 매핑 시도
             return OverallStatus.valueOf(dbData);
         } catch (IllegalArgumentException e) {
+            // 3. 레거시/손상 문자열 발견 시 WARN 로그 기록 후 안전 폴백
             log.warn(">>>> [LEGACY DATA FOUND] Invalid OverallStatus in DB: '{}'. Mapping to STEP1_WAITING.", dbData);
             return OverallStatus.STEP1_WAITING;
         }

@@ -9,8 +9,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * 시설/장비/계측기 마스터 엔티티
- * 규격: ISO 13485:2016 §6.3, §7.6 / ISO 22716:2007 §4, §5 / 21 CFR 820.70(g), 820.72
+ * [기능 정의] 시설·제조설비·계측기 마스터(ISO 13485 §6.3/7.6 / ISO 22716 §4/5 / 21 CFR 820.72) 엔티티입니다.
+ * [매핑 테이블명] `equipments`
+ * [주요 연관관계(FK)] 없음 (`calibration_records`, `maintenance_records`에서 참조)
+ * [감사/동시성 정책] `equipment_code` 유니크 제약, `is_deleted` 소프트 삭제, 교정/PM 주기 및 차기 예정일 관리
  */
 @Entity
 @Table(name = "equipments")

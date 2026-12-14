@@ -6,6 +6,12 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
+/**
+ * [기능 정의] 품목별 시험성적서(국문/영문 COA 등) 첨부 및 판정 이력 엔티티
+ * [매핑 테이블명] product_test_reports
+ * [주요 연관관계(FK)] Product(product_id), StoredFile
+ * [감사/동시성 정책] 시험성적서 업로드 및 버전/이력 관리
+ */
 @Entity
 @Table(name = "product_test_reports")
 @Getter

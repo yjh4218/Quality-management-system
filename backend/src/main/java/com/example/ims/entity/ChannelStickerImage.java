@@ -9,7 +9,10 @@ import org.hibernate.annotations.CreationTimestamp;
 import java.time.LocalDateTime;
 
 /**
- * 특정 채널 분류 스티커 이미지 관리 (Feature 8)
+ * [기능 정의] 유통채널별 아웃박스 예시 스티커 이미지 엔티티입니다.
+ * [매핑 테이블명] `channel_sticker_images`
+ * [주요 연관관계(FK)] `channel_id` -> `sales_channels.id` (`@ManyToOne`)
+ * [감사/동시성 정책] 업로드 작업자(`uploadedBy`) 및 업로드 일시(`uploadedAt`) 기록
  */
 @Entity
 @Table(name = "channel_sticker_images")

@@ -6,6 +6,11 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import java.util.List;
 import java.time.LocalDateTime;
 
+/**
+ * [기능 정의] WMS 입고 품질검사 마스터({@link WmsInbound}) 데이터 접근 및 검사 통계 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link WmsInbound} (`wms_inbound`)
+ * [주요 조회 패턴] 제조사 격리 조회, COA 미제출 기간 조회, 품목별 검사 난이도/부적합 통계 경량 배치 조회, `@SQLRestriction` 우회 휴지통 조회/복구
+ */
 public interface WmsInboundRepository extends JpaRepository<WmsInbound, Long>, JpaSpecificationExecutor<WmsInbound> {
     List<WmsInbound> findByManufacturer(String manufacturer);
 

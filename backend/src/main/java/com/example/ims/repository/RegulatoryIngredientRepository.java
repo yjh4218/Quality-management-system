@@ -5,6 +5,11 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
+/**
+ * [기능 정의] 화장품 규제 원료 마스터({@link RegulatoryIngredient}) 데이터 접근 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link RegulatoryIngredient} (`regulatory_ingredients`)
+ * [주요 조회 패턴] `@EntityGraph(attributePaths = "limitDetails")` 기반 INCI/국문명 조회, 대소문자 무시 페이징 검색 및 출처 API별 일괄 삭제
+ */
 public interface RegulatoryIngredientRepository extends JpaRepository<RegulatoryIngredient, Long> {
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = "limitDetails")
     List<RegulatoryIngredient> findByInciName(String inciName);

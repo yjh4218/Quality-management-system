@@ -12,7 +12,10 @@ import org.hibernate.annotations.SQLRestriction;
 import java.time.LocalDateTime;
 
 /**
- * 유통 채널 마스터 데이터 (Feature: Channel Management)
+ * [기능 정의] 유통 채널 마스터 및 채널별 포장/착인/라벨 규칙 엔티티
+ * [매핑 테이블명] sales_channels
+ * [주요 연관관계(FK)] ChannelStickerImage, ChannelSpecialNote 등
+ * [감사/동시성 정책] @SQLDelete / @SQLRestriction 기반 소프트 삭제(is_deleted) 적용
  */
 @Entity
 @Table(name = "sales_channels")

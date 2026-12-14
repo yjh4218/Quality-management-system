@@ -17,7 +17,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * ISO 13485:2016 §7.3 / 21 CFR 820.30 의료기기 설계개발 프로젝트 및 DHF 마스터 엔티티
+ * [기능 정의] ISO 13485:2016 §7.3 / 21 CFR 820.30 의료기기 설계개발 프로젝트 및 DHF 마스터 엔티티입니다.
+ * [매핑 테이블명] `design_projects`
+ * [주요 연관관계(FK)] `controlItems` (`@OneToMany`), `reviewRecords` (`@OneToMany`)
+ * [감사/동시성 정책] `@Version` 낙관적 락, `@SQLRestriction` 기반 `is_deleted` 소프트 삭제, JPA Auditing 적용
  */
 @Entity
 @Table(name = "design_projects", indexes = {

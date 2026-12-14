@@ -6,6 +6,12 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/**
+ * [기능 정의] 사이드바 동적 메뉴 트리 및 화면 연결 메타데이터 엔티티입니다.
+ * [매핑 테이블명] `dynamic_menu`
+ * [주요 연관관계(FK)] `parent_id` -> `dynamic_menu.id` (자기참조), `screen_id` -> `dynamic_screen.id`
+ * [감사/동시성 정책] `menu_code` 유니크 제약 및 `is_active`, `menu_order` 정렬 순서 관리
+ */
 @Entity
 @Table(name = "dynamic_menu", indexes = {
     @Index(name = "idx_dyn_menu_code", columnList = "menu_code", unique = true),

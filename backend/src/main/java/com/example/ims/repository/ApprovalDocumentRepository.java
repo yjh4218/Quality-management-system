@@ -13,6 +13,11 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * [기능 정의] 전자결재 문서({@link ApprovalDocument}) 기안·수신·참조·처리함 및 기간별 조회 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link ApprovalDocument} (`approval_documents`)
+ * [주요 조회 패턴] `@EntityGraph` 기반 N+1 방지, 결재선 순번(이전 단계 승인 완료 여부) 검증 수신함, 참조함, 기처리함 및 기간 필터 조회
+ */
 @Repository
 public interface ApprovalDocumentRepository extends JpaRepository<ApprovalDocument, Long> {
 

@@ -11,6 +11,11 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * [기능 정의] 설계개발 관리 추적 항목(RTM/DHF, {@link DesignControlItem}) 데이터 접근 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link DesignControlItem} (`design_control_items`)
+ * [주요 조회 패턴] 프로젝트별 항목/유형 조회, 코드 중복 검증, 검증 결과·유형별 통계 집계
+ */
 @Repository
 public interface DesignControlItemRepository extends JpaRepository<DesignControlItem, Long> {
 

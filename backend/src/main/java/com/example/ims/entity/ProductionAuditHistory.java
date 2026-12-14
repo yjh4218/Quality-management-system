@@ -4,6 +4,12 @@ import jakarta.persistence.*;
 import lombok.*;
 import java.time.LocalDateTime;
 
+/**
+ * [기능 정의] 신제품 생산감리 상태 변경 및 점검 이력 엔티티
+ * [매핑 테이블명] production_audit_histories (기본 테이블명)
+ * [주요 연관관계(FK)] ProductionAudit(production_audit_id)
+ * [감사/동시성 정책] 감리 진행 단계별 변경 이력 불변 기록
+ */
 @Entity
 @Getter
 @Setter

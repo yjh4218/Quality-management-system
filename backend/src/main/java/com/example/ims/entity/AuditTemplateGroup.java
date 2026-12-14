@@ -5,6 +5,12 @@ import lombok.*;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * [기능 정의] 제조사 감리 템플릿 내 대분류 점검 그룹 엔티티입니다.
+ * [매핑 테이블명] `audit_template_groups`
+ * [주요 연관관계(FK)] `template_id` -> `audit_templates.id`, `items` (`@OneToMany` -> `AuditTemplateItem`)
+ * [감사/동시성 정책] `displayOrder` 순 정렬 및 `@BatchSize(size = 50)` 세부 항목 로딩
+ */
 @Entity
 @Table(name = "audit_template_groups")
 @Getter

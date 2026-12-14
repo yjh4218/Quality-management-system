@@ -4,6 +4,12 @@ import jakarta.persistence.*;
 import lombok.*;
 import java.time.LocalDateTime;
 
+/**
+ * [기능 정의] 협력 제조사·부자재 공급업체 마스터 엔티티입니다.
+ * [매핑 테이블명] `manufacturers`
+ * [주요 연관관계(FK)] `files` (`@OneToMany` -> `ManufacturerFile`)
+ * [감사/동시성 정책] `@SQLRestriction` 기반 `is_deleted` 소프트 삭제, 식별코드(`identificationCode`), JPA Auditing 적용
+ */
 @Entity
 @Table(name = "manufacturers")
 @org.hibernate.annotations.SQLRestriction("(is_deleted = false OR is_deleted IS NULL)")

@@ -23,29 +23,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * 통제문서 및 개정관리(DMS) 비즈니스 로직을 담당하는 서비스입니다.
- *
- * <p><b>[기능 정의]</b><br>
- * ISO 13485 §4.2.4 및 ISO 22716 §17 규제 준수를 위해 표준작업지침서(SOP), 품질매뉴얼 등
- * 통제문서의 제정, 수정, 개정(Revision), 상태 전이(DRAFT → EFFECTIVE → SUPERSEDED/OBSOLETE) 및 메트릭을 관리합니다.</p>
- *
- * <p><b>[주요 역할]</b></p>
- * <ul>
- *   <li>키워드, 문서유형, 상태, 제품군별 통제문서 페이징 검색 및 개정 이력 조회</li>
- *   <li>초안(DRAFT) 등록/수정 및 기존 배포본 기반 신규 개정판(Revision) 생성</li>
- *   <li>배포(EFFECTIVE) 전이 시 동일 문서번호의 기존 배포본 자동 구버전 대체(SUPERSEDED) 처리</li>
- *   <li>문서 상태별·제품군별 종합 KPI 메트릭 집계</li>
- * </ul>
- *
- * <p><b>[트랜잭션/보안/성능 정책]</b></p>
- * <ul>
- *   <li>조회 메서드는 {@code @Transactional(readOnly = true)}, 변경 메서드는 {@code @Transactional} 적용</li>
- *   <li>승인(APPROVED)/배포(EFFECTIVE)/대체(SUPERSEDED)/폐기(OBSOLETE) 문서는 직접 수정 및 무단 삭제 차단</li>
- *   <li>모든 생성/수정/개정/상태전이/삭제 작업에 {@link EntityChangeEvent} 감사 이벤트 발행</li>
- * </ul>
- *
- * <p><b>[연관 컴포넌트]</b><br>
- * {@link ControlledDocumentRepository}, {@link UserRepository}, {@link ApplicationEventPublisher}, {@link ObjectMapper}</p>
+ * 📂 통제문서 및 개정관리 (DMS) 비즈니스 로직 서비스.
+ * ISO 13485 §4.2.4 및 ISO 22716 §17 규제 준수를 위한 문서 수명주기, 개정 추적, 유효성 전이 관리.
  */
 @Service
 @RequiredArgsConstructor
@@ -72,8 +51,7 @@ public class ControlledDocumentService {
                 docType,
                 status,
                 targetFamily,
-                pageable
-        );
+                pageable);
     }
 
     /**
@@ -99,14 +77,17 @@ public class ControlledDocumentService {
      */
     @Transactional
     public ControlledDocument createDocument(ControlledDocumentRequest request, String username) {
+        // 1. 문서번호 및 개정번호 정규화 후 중복 등록 여부 검증
         String cleanDocNo = request.getDocNo().trim();
         String cleanRev = request.getRevisionNo() != null && !request.getRevisionNo().trim().isEmpty()
-                ? request.getRevisionNo().trim() : "Rev. 0";
+                ? request.getRevisionNo().trim()
+                : "Rev. 0";
 
         if (repository.existsByDocNoAndRevisionNoAndIsDeletedFalse(cleanDocNo, cleanRev)) {
             throw new IllegalArgumentException("이미 등록된 문서 번호와 개정 번호입니다: " + cleanDocNo + " (" + cleanRev + ")");
         }
 
+        // 2. 개정번호 정수 파싱 및 초안(DRAFT) 통제문서 엔티티 생성
         int revInt = parseRevisionInt(cleanRev);
 
         ControlledDocument document = ControlledDocument.builder()
@@ -134,8 +115,10 @@ public class ControlledDocumentService {
                 .build();
 
         ControlledDocument saved = repository.save(document);
-        publishAudit(saved.getId(), "CREATE", username, null, saved, "통제문서 신규 등록: " + saved.getDocNo() + " (" + saved.getRevisionNo() + ")");
-        log.info("[DMS] Created controlled document: id={}, docNo={}, rev={}, by={}", saved.getId(), saved.getDocNo(), saved.getRevisionNo(), username);
+        publishAudit(saved.getId(), "CREATE", username, null, saved,
+                "통제문서 신규 등록: " + saved.getDocNo() + " (" + saved.getRevisionNo() + ")");
+        log.info("[DMS] Created controlled document: id={}, docNo={}, rev={}, by={}", saved.getId(), saved.getDocNo(),
+                saved.getRevisionNo(), username);
         return saved;
     }
 
@@ -144,17 +127,20 @@ public class ControlledDocumentService {
      */
     @Transactional
     public ControlledDocument updateDocument(Long id, ControlledDocumentRequest request, String username) {
+        // 1. 대상 통제문서 조회 및 수정 불가 상태(EFFECTIVE/SUPERSEDED/OBSOLETE/APPROVED) 가드
         ControlledDocument existing = getDocumentById(id);
 
         if (existing.getStatus() == ControlledDocStatus.EFFECTIVE ||
-            existing.getStatus() == ControlledDocStatus.SUPERSEDED ||
-            existing.getStatus() == ControlledDocStatus.OBSOLETE) {
-            throw new IllegalStateException("이미 배포(Effective), 대체(Superseded), 폐기(Obsolete)된 문서는 직접 수정할 수 없습니다. 새 개정(Revision)을 생성하세요.");
+                existing.getStatus() == ControlledDocStatus.SUPERSEDED ||
+                existing.getStatus() == ControlledDocStatus.OBSOLETE) {
+            throw new IllegalStateException(
+                    "이미 배포(Effective), 대체(Superseded), 폐기(Obsolete)된 문서는 직접 수정할 수 없습니다. 새 개정(Revision)을 생성하세요.");
         }
         if (existing.getStatus() == ControlledDocStatus.APPROVED) {
             throw new IllegalStateException("이미 승인(Approved)된 문서는 직접 수정할 수 없습니다. 새 개정(Revision)을 생성하세요.");
         }
 
+        // 2. 변경 전 스냅샷 직렬화 후 요청 필드 반영 및 감사 이벤트 발행
         String oldSnapshot = serialize(existing);
 
         existing.setTitle(request.getTitle().trim());
@@ -166,7 +152,8 @@ public class ControlledDocumentService {
         existing.setEffectiveDate(request.getEffectiveDate());
         existing.setExpirationDate(request.getExpirationDate());
         existing.setDepartment(request.getDepartment());
-        if (request.getAuthorName() != null) existing.setAuthorName(request.getAuthorName());
+        if (request.getAuthorName() != null)
+            existing.setAuthorName(request.getAuthorName());
         existing.setReviewerName(request.getReviewerName());
         existing.setApproverName(request.getApproverName());
         existing.setContent(request.getContent());
@@ -176,7 +163,8 @@ public class ControlledDocumentService {
         existing.setUpdatedBy(username);
 
         ControlledDocument saved = repository.save(existing);
-        publishAudit(saved.getId(), "UPDATE", username, oldSnapshot, saved, "통제문서 수정: " + saved.getDocNo() + " (" + saved.getRevisionNo() + ")");
+        publishAudit(saved.getId(), "UPDATE", username, oldSnapshot, saved,
+                "통제문서 수정: " + saved.getDocNo() + " (" + saved.getRevisionNo() + ")");
         return saved;
     }
 
@@ -184,7 +172,9 @@ public class ControlledDocumentService {
      * 새 개정(Revision) 생성: 기존 배포(EFFECTIVE) 문서를 모태로 신규 개정판 초안(DRAFT)을 생성.
      */
     @Transactional
-    public ControlledDocument createRevision(Long parentDocumentId, ControlledDocumentRevisionRequest request, String username) {
+    public ControlledDocument createRevision(Long parentDocumentId, ControlledDocumentRevisionRequest request,
+            String username) {
+        // 1. 모태 문서 조회 및 신규 개정번호 중복 검증
         ControlledDocument parent = getDocumentById(parentDocumentId);
 
         String cleanRev = request.getRevisionNo().trim();
@@ -192,11 +182,13 @@ public class ControlledDocumentService {
             throw new IllegalArgumentException("이미 존재하는 개정 번호입니다: " + parent.getDocNo() + " (" + cleanRev + ")");
         }
 
+        // 2. 개정 순번 산출 및 모태 문서 속성을 승계한 DRAFT 개정판 생성
         int nextRevInt = Math.max(parent.getRevisionInt() + 1, parseRevisionInt(cleanRev));
 
         ControlledDocument nextRevision = ControlledDocument.builder()
                 .docNo(parent.getDocNo())
-                .title(request.getTitle() != null && !request.getTitle().trim().isEmpty() ? request.getTitle().trim() : parent.getTitle())
+                .title(request.getTitle() != null && !request.getTitle().trim().isEmpty() ? request.getTitle().trim()
+                        : parent.getTitle())
                 .docType(parent.getDocType())
                 .targetFamily(parent.getTargetFamily())
                 .status(ControlledDocStatus.DRAFT)
@@ -211,9 +203,12 @@ public class ControlledDocumentService {
                 .reviewerName(request.getReviewerName())
                 .approverName(request.getApproverName())
                 .content(request.getContent() != null ? request.getContent() : parent.getContent())
-                .attachmentUrl(request.getAttachmentUrl() != null ? request.getAttachmentUrl() : parent.getAttachmentUrl())
-                .attachmentFileName(request.getAttachmentFileName() != null ? request.getAttachmentFileName() : parent.getAttachmentFileName())
-                .attachmentFileSize(request.getAttachmentFileSize() != null ? request.getAttachmentFileSize() : parent.getAttachmentFileSize())
+                .attachmentUrl(
+                        request.getAttachmentUrl() != null ? request.getAttachmentUrl() : parent.getAttachmentUrl())
+                .attachmentFileName(request.getAttachmentFileName() != null ? request.getAttachmentFileName()
+                        : parent.getAttachmentFileName())
+                .attachmentFileSize(request.getAttachmentFileSize() != null ? request.getAttachmentFileSize()
+                        : parent.getAttachmentFileSize())
                 .createdBy(username)
                 .updatedBy(username)
                 .isDeleted(false)
@@ -221,8 +216,10 @@ public class ControlledDocumentService {
 
         ControlledDocument saved = repository.save(nextRevision);
         publishAudit(saved.getId(), "CREATE_REVISION", username, parent, saved,
-                "통제문서 개정 초안 생성: " + saved.getDocNo() + " (기존 " + parent.getRevisionNo() + " -> 신규 " + saved.getRevisionNo() + ")");
-        log.info("[DMS] Created new revision: id={}, docNo={}, rev={}, parentId={}", saved.getId(), saved.getDocNo(), saved.getRevisionNo(), parent.getId());
+                "통제문서 개정 초안 생성: " + saved.getDocNo() + " (기존 " + parent.getRevisionNo() + " -> 신규 "
+                        + saved.getRevisionNo() + ")");
+        log.info("[DMS] Created new revision: id={}, docNo={}, rev={}, parentId={}", saved.getId(), saved.getDocNo(),
+                saved.getRevisionNo(), parent.getId());
         return saved;
     }
 
@@ -232,6 +229,7 @@ public class ControlledDocumentService {
      */
     @Transactional
     public ControlledDocument changeStatus(Long id, ControlledDocStatus newStatus, String reason, String username) {
+        // 1. 문서 조회 및 동일 상태 전이 조기 반환
         ControlledDocument document = getDocumentById(id);
         ControlledDocStatus oldStatus = document.getStatus();
 
@@ -239,7 +237,7 @@ public class ControlledDocumentService {
             return document;
         }
 
-        // 유효화(EFFECTIVE) 처리 시 구버전 자동 개정대체(SUPERSEDED) 전이
+        // 2. 유효화(EFFECTIVE) 전이 시 동일 문서번호의 기존 EFFECTIVE 문서를 SUPERSEDED로 자동 대체
         if (newStatus == ControlledDocStatus.EFFECTIVE) {
             repository.findFirstByDocNoAndStatusAndIsDeletedFalse(document.getDocNo(), ControlledDocStatus.EFFECTIVE)
                     .ifPresent(existingEffective -> {
@@ -251,7 +249,8 @@ public class ControlledDocumentService {
                                     "EFFECTIVE", "SUPERSEDED",
                                     "새 개정판(" + document.getRevisionNo() + ") 배포 승인에 따른 구버전 대체(SUPERSEDED) 자동 전환");
                             log.info("[DMS] Superseded old document version: id={}, docNo={}, rev={}",
-                                    existingEffective.getId(), existingEffective.getDocNo(), existingEffective.getRevisionNo());
+                                    existingEffective.getId(), existingEffective.getDocNo(),
+                                    existingEffective.getRevisionNo());
                         }
                     });
 
@@ -266,7 +265,8 @@ public class ControlledDocumentService {
 
         String auditDesc = "문서 상태 전이: " + oldStatus + " -> " + newStatus + (reason != null ? " (" + reason + ")" : "");
         publishAudit(saved.getId(), "STATUS_CHANGE", username, oldStatus.name(), newStatus.name(), auditDesc);
-        log.info("[DMS] Status transitioned: id={}, docNo={}, rev={}, {} -> {}", saved.getId(), saved.getDocNo(), saved.getRevisionNo(), oldStatus, newStatus);
+        log.info("[DMS] Status transitioned: id={}, docNo={}, rev={}, {} -> {}", saved.getId(), saved.getDocNo(),
+                saved.getRevisionNo(), oldStatus, newStatus);
         return saved;
     }
 
@@ -276,22 +276,27 @@ public class ControlledDocumentService {
      */
     @Transactional
     public void softDeleteDocument(Long id, String username) {
+        // 1. 문서 조회 및 배포(EFFECTIVE)·승인(APPROVED) 문서 직접 삭제 차단
         ControlledDocument document = getDocumentById(id);
 
         if (document.getStatus() == ControlledDocStatus.EFFECTIVE) {
-            throw new IllegalStateException("현재 배포/유효(EFFECTIVE) 상태인 통제문서는 직접 삭제할 수 없습니다. 먼저 폐기(OBSOLETE) 승인 처리를 진행하십시오.");
+            throw new IllegalStateException(
+                    "현재 배포/유효(EFFECTIVE) 상태인 통제문서는 직접 삭제할 수 없습니다. 먼저 폐기(OBSOLETE) 승인 처리를 진행하십시오.");
         }
         if (document.getStatus() == ControlledDocStatus.APPROVED) {
             throw new IllegalStateException("현재 승인(APPROVED) 상태인 통제문서는 직접 삭제할 수 없습니다. 먼저 폐기(OBSOLETE) 승인 처리를 진행하십시오.");
         }
 
+        // 2. 소프트 삭제 플래그/시각 기록 및 감사 이벤트 발행
         document.setIsDeleted(true);
         document.setDeletedAt(LocalDateTime.now());
         document.setUpdatedBy(username);
         repository.save(document);
 
-        publishAudit(document.getId(), "DELETE", username, document, null, "통제문서 소프트 삭제: " + document.getDocNo() + " (" + document.getRevisionNo() + ")");
-        log.info("[DMS] Soft-deleted document: id={}, docNo={}, rev={}, by={}", document.getId(), document.getDocNo(), document.getRevisionNo(), username);
+        publishAudit(document.getId(), "DELETE", username, document, null,
+                "통제문서 소프트 삭제: " + document.getDocNo() + " (" + document.getRevisionNo() + ")");
+        log.info("[DMS] Soft-deleted document: id={}, docNo={}, rev={}, by={}", document.getId(), document.getDocNo(),
+                document.getRevisionNo(), username);
     }
 
     /**
@@ -314,17 +319,20 @@ public class ControlledDocumentService {
     }
 
     private int parseRevisionInt(String revStr) {
-        if (revStr == null) return 0;
+        if (revStr == null)
+            return 0;
         try {
             Matcher matcher = Pattern.compile("(\\d+)").matcher(revStr);
             if (matcher.find()) {
                 return Integer.parseInt(matcher.group(1));
             }
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+        }
         return 0;
     }
 
-    private void publishAudit(Long entityId, String action, String username, Object oldEntity, Object newEntity, String description) {
+    private void publishAudit(Long entityId, String action, String username, Object oldEntity, Object newEntity,
+            String description) {
         User user = null;
         if (username != null) {
             user = userRepository.findByUsername(username).orElse(null);

@@ -14,6 +14,11 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * [기능 정의] 협력사 적격성 평가(Supplier Qualification, {@link SupplierQualification}) 데이터 접근 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link SupplierQualification} (`supplier_qualifications`)
+ * [주요 조회 패턴] `JOIN FETCH` 기반 상태·등급·유형·사전 패턴 바인딩(`CAST(:keywordPattern AS string)`으로 PostgreSQL 17 `lower(bytea)` 회피) 검색 및 현황 집계
+ */
 @Repository
 public interface SupplierQualificationRepository extends JpaRepository<SupplierQualification, Long> {
 

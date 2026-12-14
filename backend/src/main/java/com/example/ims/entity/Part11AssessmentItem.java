@@ -10,6 +10,12 @@ import org.hibernate.annotations.UpdateTimestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+/**
+ * [기능 정의] 21 CFR Part 11 전자기록/전자서명 적합성 평가 항목 엔티티
+ * [매핑 테이블명] part11_assessment_items
+ * [주요 연관관계(FK)] CsvValidationProject(project_id) 등 CSV 밸리데이션 연계
+ * [감사/동시성 정책] GAMP 5 / 21 CFR Part 11 규제 준수 평가 이력 관리
+ */
 @Entity
 @Table(name = "part11_assessment_items")
 @Getter

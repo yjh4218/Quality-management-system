@@ -10,6 +10,11 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * [기능 정의] 사용자/역할/회사 대상 실시간 알림({@link Notification}) 데이터 접근 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link Notification} (`notifications`)
+ * [주요 조회 패턴] 시퀀스 채번, 수신자(계정·역할·회사) 매칭 활성 알림 페이징/기간 조회 및 미읽음 알림 건수 집계
+ */
 public interface NotificationRepository extends JpaRepository<Notification, Long> {
 
     Optional<Notification> findByNotificationNumber(String notificationNumber);

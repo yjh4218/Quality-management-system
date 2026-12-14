@@ -7,6 +7,11 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 
+/**
+ * [기능 정의] 포장사양서 포장방법/적재 예시 이미지({@link PackagingMethodImage}) 데이터 접근 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link PackagingMethodImage} (`packaging_method_images`)
+ * [주요 조회 패턴] 논리 삭제(`deletedAt IS NULL`) 제외 사양서 ID 단건/일괄 표시순서 오름차순 조회
+ */
 public interface PackagingMethodImageRepository extends JpaRepository<PackagingMethodImage, Long> {
 
     @Query("SELECT p FROM PackagingMethodImage p WHERE p.packagingSpecId = :specId AND (p.deletedAt IS NULL) ORDER BY p.displayOrder ASC")

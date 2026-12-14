@@ -10,8 +10,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * 🔄 변경실행 조치항목 (Change Action Item) 엔티티
- * ISO 13485:2016 §7.3.9 / 21 CFR 820.70(b)
+ * [기능 정의] 변경관리 실행 조치항목(ISO 13485:2016 §7.3.9 / 21 CFR 820.70(b)) 엔티티입니다.
+ * [매핑 테이블명] `change_action_items`
+ * [주요 연관관계(FK)] `change_request_id` -> `change_requests.id` (`@ManyToOne`)
+ * [감사/동시성 정책] `@Version` 낙관적 락, `is_deleted` 소프트 삭제, 실행 순서 및 증빙 URL 추적
  */
 @Entity
 @Table(name = "change_action_items")

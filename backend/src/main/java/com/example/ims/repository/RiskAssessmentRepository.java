@@ -11,6 +11,11 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * [기능 정의] ISO 14971 위험관리 평가서({@link RiskAssessment}) 데이터 접근 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link RiskAssessment} (`risk_assessments`)
+ * [주요 조회 패턴] 평가번호 조회, 다중 조건 페이징 검색(`CAST(:keyword AS string)` 적용), 상태/단계별 통계 집계
+ */
 @Repository
 public interface RiskAssessmentRepository extends JpaRepository<RiskAssessment, Long> {
 

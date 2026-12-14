@@ -9,6 +9,12 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
+/**
+ * [기능 정의] 노코드 동적 화면의 레코드별 첨부파일 메타데이터 엔티티입니다.
+ * [매핑 테이블명] `dynamic_attachment`
+ * [주요 연관관계(FK)] `screen_id` -> `dynamic_screen.id` (`@ManyToOne`)
+ * [감사/동시성 정책] `(screen_id, record_id)` 복합 인덱스 및 업로드 사용자/일시 기록
+ */
 @Entity
 @Table(name = "dynamic_attachment", indexes = {
     @Index(name = "idx_dynamic_attachment_record", columnList = "screen_id, record_id")

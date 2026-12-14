@@ -9,6 +9,12 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 
+/**
+ * [기능 정의] 21 CFR Part 11 준수 전자서명 기록 및 무결성 해시 엔티티입니다.
+ * [매핑 테이블명] `electronic_signatures`
+ * [주요 연관관계(FK)] 없음 (`document_type` + `target_id` 논리 참조)
+ * [감사/동시성 정책] `@SQLDelete`/`@SQLRestriction` 기반 소프트 삭제, SHA-256 서명 해시(`signature_hash`) 및 철회(`is_revoked`) 이력 보존
+ */
 @Entity
 @Table(name = "electronic_signatures")
 @Getter

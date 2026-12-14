@@ -11,6 +11,12 @@ import org.hibernate.annotations.UpdateTimestamp;
 import java.time.Duration;
 import java.time.LocalDateTime;
 
+/**
+ * [기능 정의] 도메인별 메일 발송·리마인드·제조사 회신 리드타임 추적 이력 엔티티입니다.
+ * [매핑 테이블명] `mail_dispatch_histories`
+ * [주요 연관관계(FK)] 없음 (`domain` + `sourceId` 논리 참조)
+ * [감사/동시성 정책] `@SQLRestriction` 기반 `is_deleted` 소프트 삭제, `markAsReplied()`에서 회신 리드타임(시간) 자동 산출
+ */
 @Entity
 @Table(name = "mail_dispatch_histories", indexes = {
     @Index(name = "idx_mail_hist_domain_source", columnList = "domain, sourceId, is_deleted"),

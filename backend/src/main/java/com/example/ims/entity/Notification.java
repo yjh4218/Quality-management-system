@@ -12,8 +12,10 @@ import jakarta.persistence.EntityListeners;
 import java.time.LocalDateTime;
 
 /**
- * QMS 통합 알림(Notification) JPA 엔티티.
- * [디자인 표준] Soft Delete를 사용하며, 전문적인 일련번호 체계(NTF-YYYYMMDD-000)를 가집니다.
+ * [기능 정의] QMS 실시간 알림(SSE/인앱 알림함) JPA 엔티티입니다.
+ * [매핑 테이블명] `notifications`
+ * [주요 연관관계(FK)] 없음 (`targetUsername`, `targetRole`, `targetCompanyName` 기반 수신 대상 매핑)
+ * [감사/동시성 정책] `@SQLRestriction` 기반 `is_deleted` 소프트 삭제, 일련번호 체계(`NTF-YYYYMMDD-000`), 읽음 상태 관리
  */
 @Entity
 @Table(name = "notifications")

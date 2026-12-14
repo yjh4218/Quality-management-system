@@ -9,6 +9,12 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 
+/**
+ * [기능 정의] WMS 입고 내역 및 입고 품질검사·COA·단계별 판정 엔티티
+ * [매핑 테이블명] wms_inbound
+ * [주요 연관관계(FK)] Product(itemCode), Manufacturer(manufacturer), QualityReport(wms_inbound_id)
+ * [감사/동시성 정책] @SQLRestriction 기반 소프트 삭제(is_deleted) 및 OverallStatusConverter 상태 전이 관리
+ */
 @Entity
 @Table(name = "wms_inbound", indexes = {
     @Index(name = "idx_wms_grn_number", columnList = "grnNumber"),
@@ -36,10 +42,18 @@ public class WmsInbound {
     @Column(name = "is_deleted", columnDefinition = "boolean default false")
     private Boolean deleted = false;
 
+    /**
+     * 소프트 삭제 여부를 반환합니다.
+     * @return 삭제 여부 (null-safe)
+     */
     public boolean isDeleted() {
         return deleted != null && deleted;
     }
 
+    /**
+     * 소프트 삭제 플래그를 설정합니다.
+     * @param val 삭제 여부
+     */
     public void setIsDeleted(boolean val) {
         this.deleted = val;
     }

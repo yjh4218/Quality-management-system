@@ -5,7 +5,10 @@ import com.fasterxml.jackson.annotation.JsonValue;
 import lombok.Getter;
 
 /**
- * 제품 유형 (Feature 1)
+ * [기능 정의] 제품 제형/유형 분류 열거형
+ * [매핑 테이블명] Enum (products.product_type 등 컬럼 매핑)
+ * [주요 연관관계(FK)] 없음
+ * [감사/동시성 정책] 불변 코드성 Enum
  */
 @Getter
 public enum ProductType {

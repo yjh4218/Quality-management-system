@@ -6,6 +6,12 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/**
+ * [기능 정의] 노코드 동적 대시보드에 배치된 개별 위젯 인스턴스 엔티티입니다.
+ * [매핑 테이블명] `dashboard_widget`
+ * [주요 연관관계(FK)] `dashboard_id` -> `dynamic_dashboards.id`, `widget_id` -> `widget_catalogs.id`
+ * [감사/동시성 정책] 바인딩 필드 키(`bound_field_key`) 및 그리드 좌표(`position_x/y`, `width/height`) 관리
+ */
 @Entity
 @Table(name = "dashboard_widget", indexes = {
     @Index(name = "idx_dashboard_widget_dashboard", columnList = "dashboard_id")

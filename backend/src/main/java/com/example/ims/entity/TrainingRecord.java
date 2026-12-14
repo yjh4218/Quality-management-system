@@ -9,8 +9,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * 🎓 교육이수 및 평가 기록 엔티티 (TrainingRecord).
- * 개별 임직원의 교육 이수, 평가 점수, 수료 유효기간 및 효과성 평가(ISO 13485:2016 §6.2) 추적.
+ * [기능 정의] 임직원별 교육 이수, 평가 점수 및 수료 유효기간 기록 엔티티
+ * [매핑 테이블명] training_records
+ * [주요 연관관계(FK)] TrainingCourse(course_id), User(user_id)
+ * [감사/동시성 정책] @Version 낙관적 락 및 효과성 평가/유효기간 추적 (ISO 13485 §6.2)
  */
 @Entity
 @Table(name = "training_records", indexes = {

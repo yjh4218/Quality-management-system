@@ -3,7 +3,10 @@ package com.example.ims.entity;
 import lombok.Getter;
 
 /**
- * 외부 연계 시스템 유형 (DEC-02)
+ * [기능 정의] 외부 연계 대상 시스템 유형(ERP/WMS/MES/바코드, DEC-02) 열거형입니다.
+ * [매핑 테이블명] Enum (`external_integration_logs.system_type`)
+ * [주요 연관관계(FK)] 없음
+ * [감사/동시성 정책] 사내외 기간계 시스템 구분 코드
  */
 @Getter
 public enum IntegrationSystemType {

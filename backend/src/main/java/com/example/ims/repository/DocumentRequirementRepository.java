@@ -15,6 +15,11 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * [기능 정의] 협력사 필수서류 요구조건({@link DocumentRequirement}) 데이터 접근 및 스케줄러 배치 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link DocumentRequirement} (`document_requirements`)
+ * [주요 조회 패턴] 품목·제조사별 서류 조회, `@EntityGraph` 및 경량 프로젝션(`ScheduledDocumentTargetProjection`) 기반 스케줄러 N+1 최적화, 기한 초과 일괄 상태 전이
+ */
 public interface DocumentRequirementRepository extends JpaRepository<DocumentRequirement, Long>, JpaSpecificationExecutor<DocumentRequirement> {
     
     List<DocumentRequirement> findByProductId(Long productId);

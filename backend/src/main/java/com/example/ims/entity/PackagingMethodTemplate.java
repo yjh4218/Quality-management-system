@@ -10,7 +10,10 @@ import org.hibernate.annotations.UpdateTimestamp;
 import java.time.LocalDateTime;
 
 /**
- * 제품 유형별 포장방법 템플릿 (Feature 2)
+ * [기능 정의] 제품 유형별 표준 포장공정 마스터 템플릿(Feature 2) 엔티티입니다.
+ * [매핑 테이블명] `packaging_method_templates`
+ * [주요 연관관계(FK)] `steps` (`@OneToMany` -> `PackagingMethodTemplateStep`)
+ * [감사/동시성 정책] `productType` 유니크 제약, `@BatchSize(size = 50)` 단계 목록 로딩
  */
 @Entity
 @Table(name = "packaging_method_templates")

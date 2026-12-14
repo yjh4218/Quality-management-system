@@ -8,6 +8,12 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
+/**
+ * [기능 정의] 포장 공간 비율 및 용적률 법적/사내 기준 규칙 엔티티
+ * [매핑 테이블명] packaging_space_rules
+ * [주요 연관관계(FK)] 독립 기준표 (포장유형/제품유형별 기준치)
+ * [감사/동시성 정책] 기준 데이터로 별도 소프트 삭제 없이 관리
+ */
 @Entity
 @Table(name = "packaging_space_rules", indexes = {
     @Index(name = "idx_packaging_space_rules_country", columnList = "country_code")

@@ -6,6 +6,11 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
+/**
+ * [기능 정의] LOT 간 투입-산출(Parent-Child) 양방향 추적 연결({@link TraceabilityLink}) 데이터 접근 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link TraceabilityLink} (`traceability_links`)
+ * [주요 조회 패턴] 정방향(부모→자식)/역방향(자식→부모) 단건 및 다건 IN 조회, 중복 연결 검증
+ */
 @Repository
 public interface TraceabilityLinkRepository extends JpaRepository<TraceabilityLink, Long> {
 

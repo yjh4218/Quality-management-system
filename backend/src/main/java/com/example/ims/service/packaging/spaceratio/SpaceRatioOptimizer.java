@@ -28,6 +28,7 @@ public class SpaceRatioOptimizer {
      * @return 허용 최대 포장 부피 (기준비율이 100% 이상이면 0.0)
      */
     public static double optimizeKorea(double lastOuterVolume, double limitPercent) {
+        // 기준 비율을 소수로 변환하고 100% 이상인 비정상 입력은 0.0으로 방어
         double limitDecimal = limitPercent / 100.0;
         if (limitDecimal >= 1.0) return 0.0;
         return lastOuterVolume / (1.0 - limitDecimal);
@@ -43,6 +44,7 @@ public class SpaceRatioOptimizer {
      * @return 허용 최대 판매포장 부피 (기준비율이 100% 이상이면 0.0)
      */
     public static double optimizeChinaOrEu(double contentVolume, double k, double limitPercent) {
+        // 보정 계수 k를 반영한 최대 판매포장 부피 역산 (100% 이상 기준 방어)
         double limitDecimal = limitPercent / 100.0;
         if (limitDecimal >= 1.0) return 0.0;
         return (k * contentVolume) / (1.0 - limitDecimal);

@@ -27,6 +27,7 @@ public class MailCategoryService {
      * 기본 메일 카테고리(CLAIM, PRODUCTION_AUDIT)가 존재하지 않을 경우 초기 데이터를 생성합니다.
      */
     public void initDefaultCategories() {
+        // 1. 클레임 관리 기본 카테고리 시드 생성
         if (repository.findByCategoryCodeAndDeletedFalse("CLAIM").isEmpty()) {
             MailCategory claimCategory = MailCategory.builder()
                     .categoryCode("CLAIM")
@@ -36,6 +37,7 @@ public class MailCategoryService {
             repository.save(claimCategory);
         }
 
+        // 2. 신제품 생산감리 기본 카테고리 시드 생성
         if (repository.findByCategoryCodeAndDeletedFalse("PRODUCTION_AUDIT").isEmpty()) {
             MailCategory auditCategory = MailCategory.builder()
                     .categoryCode("PRODUCTION_AUDIT")

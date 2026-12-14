@@ -6,9 +6,10 @@ import lombok.*;
 import java.time.LocalDateTime;
 
 /**
- * 제품(Product) 엔티티.
- * [성능 최적화] 대량 데이터 처리 시 메모리 효율을 위해 모든 연관 관계를 LAZY(지연 로딩)로 설정했습니다.
- * [데이터 무결성] 필드 레벨에서 Bean Validation을 적용하여 잘못된 데이터의 DB 유입을 차단합니다.
+ * [기능 정의] 품목(제품) 마스터 엔티티
+ * [매핑 테이블명] products
+ * [주요 연관관계(FK)] Brand, Manufacturer, ProductComponent, ProductIngredient, PackagingSpecification 등
+ * [감사/동시성 정책] LAZY 지연 로딩 및 Bean Validation 적용, 소프트 삭제/이력 연동
  */
 @Entity
 @Table(name = "products", indexes = {

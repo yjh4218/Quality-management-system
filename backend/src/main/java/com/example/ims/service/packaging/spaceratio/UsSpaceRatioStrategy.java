@@ -34,10 +34,12 @@ public class UsSpaceRatioStrategy implements PackagingSpaceRatioStrategy {
      */
     @Override
     public RatioResult calculate(Product product, List<PackagingComponent> components) {
+        // 1. 미국 FDA/캘리포니아 정성 평가 안내 플래그 초기화
         List<String> flags = new ArrayList<>();
         flags.add("FDA FDCA §362(d) / California B&P §12606 기준");
         flags.add("미국은 고정된 백분율(%) 상한 규격이 없으며, 오도 가능성 유무로 정성적 판단함");
 
+        // 2. 포장 구성품 및 1차 용기 레이어 존재 여부 검증
         if (components == null || components.isEmpty()) {
             return RatioResult.builder()
                     .country("US")
@@ -58,6 +60,7 @@ public class UsSpaceRatioStrategy implements PackagingSpaceRatioStrategy {
                     .build();
         }
 
+        // 3. 1차 용기(layerOrder == 1 우선) 외용적(mm³) 계산 및 유효성 확인
         PackagingLayer container = layers.stream()
                 .filter(l -> l.getLayerOrder() == 1)
                 .findFirst()
@@ -73,6 +76,7 @@ public class UsSpaceRatioStrategy implements PackagingSpaceRatioStrategy {
                     .build();
         }
 
+        // 4. 내용물 체적(mL -> mm³ 환산) 대비 1차 용기 충전율(%) 산출 (합/불 판정 status는 null 유지)
         double contentVol = (product.getContentVolumeMl() != null ? product.getContentVolumeMl() : 0.0) * 1000.0;
         double fillRatio = (contentVol / outerVol) * 100.0;
 

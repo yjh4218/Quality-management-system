@@ -6,6 +6,11 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
+/**
+ * [기능 정의] 노코드 동적 화면 상세/등록 하위 페이지({@link ScreenSubPage}) 데이터 접근 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link ScreenSubPage} (`screen_sub_pages`)
+ * [주요 조회 패턴] 상위 동적 화면 ID 기준 하위 페이지 목록 조회
+ */
 @Repository
 public interface ScreenSubPageRepository extends JpaRepository<ScreenSubPage, Long> {
     List<ScreenSubPage> findByParentScreenId(Long parentScreenId);

@@ -8,6 +8,12 @@ import org.hibernate.annotations.UpdateTimestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+/**
+ * [기능 정의] ISO 13485/9001 경영검토(Management Review) 회의록 및 12대 입력/3대 출력 요소 엔티티입니다.
+ * [매핑 테이블명] `management_reviews`
+ * [주요 연관관계(FK)] 없음
+ * [감사/동시성 정책] `review_number` 유니크 제약, `is_deleted` 소프트 삭제 및 최고경영자 승인 추적
+ */
 @Entity
 @Table(name = "management_reviews", indexes = {
         @Index(name = "idx_mr_number", columnList = "review_number", unique = true),

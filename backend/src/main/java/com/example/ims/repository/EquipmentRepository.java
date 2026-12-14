@@ -12,6 +12,11 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * [기능 정의] 설비·계측기 마스터({@link Equipment}) 데이터 접근 및 교정·예방정비(PM) 알림 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link Equipment} (`equipments`)
+ * [주요 조회 패턴] 소프트 삭제(`isDeleted = false`) 및 폐기(`DECOMMISSIONED`) 제외 교정/PM 기한 임박·초과 조회, 단일 쿼리 KPI 요약 프로젝션
+ */
 @Repository
 public interface EquipmentRepository extends JpaRepository<Equipment, Long>, JpaSpecificationExecutor<Equipment> {
 

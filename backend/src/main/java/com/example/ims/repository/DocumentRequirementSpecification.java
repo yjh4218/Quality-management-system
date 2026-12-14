@@ -8,6 +8,11 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * [기능 정의] 협력사 필수서류 요구조건({@link DocumentRequirement}) 다중 조건 동적 검색 Specification 빌더입니다.
+ * [대상 엔티티/테이블] {@link DocumentRequirement} (`document_requirements`)
+ * [주요 조회 패턴] 제조사 ID 수평 격리, 품목/제조사 키워드 검색, 기한 범위 및 상태(`EXPIRING_SOON` 포함) 동적 조인 필터
+ */
 public class DocumentRequirementSpecification {
 
     public static Specification<DocumentRequirement> filterBy(

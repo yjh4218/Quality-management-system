@@ -10,8 +10,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * 유지보수 및 예방보전(PM) 이력 엔티티
- * 규격: ISO 13485:2016 §6.3 / ISO 22716:2007 §5 / 21 CFR 820.70(g)
+ * [기능 정의] 설비 유지보수 및 예방보전(PM) 이력(ISO 13485 §6.3 / ISO 22716 §5 / 21 CFR 820.70(g)) 엔티티입니다.
+ * [매핑 테이블명] `maintenance_records`
+ * [주요 연관관계(FK)] `equipment_id` -> `equipments.id` (`@ManyToOne`)
+ * [감사/동시성 정책] `maintenance_number` 유니크 제약, `is_deleted` 소프트 삭제 및 비가동시간(`downtime_hours`) 추적
  */
 @Entity
 @Table(name = "maintenance_records")

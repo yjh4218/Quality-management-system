@@ -14,8 +14,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * 🔗 양방향 투입 연결 관계 엔티티 (TraceabilityLink)
- * 상위(부모) LOT -> 하위(자식) LOT 투입 매핑
+ * [기능 정의] 상위(원료/포장재) LOT와 하위(벌크/완제품) LOT 간 양방향 투입 연결 엔티티
+ * [매핑 테이블명] traceability_links
+ * [주요 연관관계(FK)] TraceabilityBatch(parent_batch_number, child_batch_number)
+ * [감사/동시성 정책] @Version 낙관적 락, @SQLRestriction 소프트 삭제, AuditingEntityListener 적용
  */
 @Entity
 @Table(name = "traceability_links", indexes = {

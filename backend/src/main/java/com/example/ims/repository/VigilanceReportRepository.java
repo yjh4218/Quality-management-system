@@ -11,6 +11,11 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * [기능 정의] 이상사례 및 규제기관 보고(Vigilance Report, {@link VigilanceReport}) 데이터 접근 및 KPI 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link VigilanceReport} (`vigilance_reports`)
+ * [주요 조회 패턴] 소프트 삭제(`isDeleted = false`) 제외 최신순 조회, Specification 동적 검색, 단일 쿼리 보고기한 임박/초과 KPI 프로젝션
+ */
 @Repository
 public interface VigilanceReportRepository extends JpaRepository<VigilanceReport, Long>, JpaSpecificationExecutor<VigilanceReport> {
 

@@ -49,9 +49,11 @@ public class ManufacturerInviteService {
      * @throws IllegalArgumentException 대상 제조사를 찾을 수 없는 경우
      */
     public ManufacturerInviteToken createInviteToken(Long manufacturerId, String createdBy) {
+        // 1. 대상 제조사 존재 여부 검증
         Manufacturer manufacturer = manufacturerRepository.findById(manufacturerId)
                 .orElseThrow(() -> new IllegalArgumentException("해당 제조사를 찾을 수 없습니다."));
 
+        // 2. 7일 유효기간의 1회성 UUID 초대 토큰 생성 및 저장
         String token = UUID.randomUUID().toString();
         LocalDateTime expiresAt = LocalDateTime.now().plusDays(7);
 
@@ -65,6 +67,7 @@ public class ManufacturerInviteService {
         log.info("[INVITE] Created invite token for manufacturer '{}' (ID: {}) by {}", manufacturer.getName(), manufacturerId, createdBy);
         ManufacturerInviteToken savedToken = inviteTokenRepository.save(inviteToken);
 
+        // 3. 초대 링크 발급 감사 로그 적재 (로그 저장 실패가 발급 트랜잭션을 롤백하지 않도록 격리)
         // AuditLog 적재
         try {
             auditLogService.logAction(
@@ -90,9 +93,11 @@ public class ManufacturerInviteService {
      */
     @Transactional(readOnly = true)
     public ManufacturerInviteToken validateToken(String token) {
+        // 1. 토큰 문자열로 초대 엔티티 조회
         ManufacturerInviteToken inviteToken = inviteTokenRepository.findByToken(token)
                 .orElseThrow(() -> new IllegalArgumentException("유효하지 않거나 존재하지 않는 초대 링크입니다."));
 
+        // 2. 기사용 여부 및 만료 기한 검증
         if (!inviteToken.isValid()) {
             if (inviteToken.getUsedAt() != null) {
                 throw new IllegalStateException("이미 사용된 초대 링크입니다.");
@@ -109,10 +114,12 @@ public class ManufacturerInviteService {
      * @param inviteToken 사용 처리할 초대 토큰 엔티티
      */
     public void consumeToken(ManufacturerInviteToken inviteToken) {
+        // 1. 사용 일시 기록으로 1회성 토큰 재사용 차단
         inviteToken.setUsedAt(LocalDateTime.now());
         inviteTokenRepository.save(inviteToken);
         log.info("[INVITE] Consumed invite token for manufacturer '{}'", inviteToken.getManufacturer().getName());
 
+        // 2. 초대 링크 사용 완료 감사 로그 기록
         try {
             auditLogService.logAction(
                 "SYSTEM_INVITE",

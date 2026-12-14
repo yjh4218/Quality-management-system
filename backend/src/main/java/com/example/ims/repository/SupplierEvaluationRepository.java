@@ -12,6 +12,11 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
+/**
+ * [기능 정의] 협력사 정기/수시 품질 평가({@link SupplierEvaluation}) 데이터 접근 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link SupplierEvaluation} (`supplier_evaluations`)
+ * [주요 조회 패턴] `JOIN FETCH` 기반 연도·평가주기·등급·키워드(`CAST(:keyword AS string)` 적용) 페이징 검색, 평균 점수 및 등급 분포 집계
+ */
 @Repository
 public interface SupplierEvaluationRepository extends JpaRepository<SupplierEvaluation, Long> {
 

@@ -6,6 +6,12 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/**
+ * [기능 정의] 노코드 동적 화면 빌더에서 사용하는 관계형 마스터 데이터 소스 정의 엔티티입니다.
+ * [매핑 테이블명] `master_data_source`
+ * [주요 연관관계(FK)] 없음
+ * [감사/동시성 정책] `source_key` 유니크 제약 및 검색 API 엔드포인트 메타데이터 관리
+ */
 @Entity
 @Table(name = "master_data_source", indexes = {
     @Index(name = "idx_master_data_source_key", columnList = "source_key", unique = true)

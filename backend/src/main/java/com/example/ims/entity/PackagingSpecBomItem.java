@@ -7,8 +7,10 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * 포장사양서 BOM 상세 항목 (Feature 10a, 11)
- * 마스터 포장재 정보를 참조하며, 규격과 사용량만 개별적으로 관리합니다.
+ * [기능 정의] 포장사양서 BOM 상세 항목 엔티티
+ * [매핑 테이블명] packaging_spec_bom_items
+ * [주요 연관관계(FK)] PackagingSpecification(packaging_spec_id), PackagingMaterial(material_id)
+ * [감사/동시성 정책] 마스터 포장재 참조 및 개별 규격/사용량 관리
  */
 @Entity
 @Table(name = "packaging_spec_bom_items")

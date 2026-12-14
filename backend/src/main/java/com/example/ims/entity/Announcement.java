@@ -11,8 +11,10 @@ import org.hibernate.annotations.UpdateTimestamp;
 import java.time.LocalDateTime;
 
 /**
- * 전체공지사항(System-wide Announcement) JPA 엔티티.
- * [디자인 표준] Soft Delete를 사용하며, 전문적인 일련번호 체계(ANC-YYYYMMDD-000)를 가집니다.
+ * [기능 정의] 전사 및 협력사 대상 전체공지사항 JPA 엔티티입니다.
+ * [매핑 테이블명] `announcements`
+ * [주요 연관관계(FK)] `category_id` -> `announcement_categories.id` (`@ManyToOne`, 읽기 전용 매핑)
+ * [감사/동시성 정책] `@SQLRestriction` 기반 `is_deleted` 소프트 삭제 적용, 일련번호 체계(`ANC-YYYYMMDD-000`)
  */
 @Entity
 @Table(name = "announcements")

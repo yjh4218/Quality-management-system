@@ -6,6 +6,12 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/**
+ * [기능 정의] 품목의 인박스(내박스) 치수(mm/inch), 입수량 및 중량(kg/lbs) 임베디드 값 객체입니다.
+ * [매핑 테이블명] `@Embeddable` (`products` 테이블 내 임베디드 컬럼)
+ * [주요 연관관계(FK)] 없음
+ * [감사/동시성 정책] `hasInbox` 플래그로 인박스 유무 구분
+ */
 @Embeddable
 @Data
 @NoArgsConstructor

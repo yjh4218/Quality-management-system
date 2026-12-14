@@ -9,6 +9,12 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
+/**
+ * [기능 정의] 협력 제조사 회원가입용 7일 유효 1회성 초대 토큰 엔티티입니다.
+ * [매핑 테이블명] `manufacturer_invite_tokens`
+ * [주요 연관관계(FK)] `manufacturer_id` -> `manufacturers.id` (`@ManyToOne`)
+ * [감사/동시성 정책] `token` 유니크 제약, `isValid()`로 미사용(`usedAt == null`) 및 만료기한 검증
+ */
 @Entity
 @Table(name = "manufacturer_invite_tokens", indexes = {
     @Index(name = "idx_mfr_invite_token", columnList = "token", unique = true),

@@ -1,7 +1,10 @@
 package com.example.ims.entity;
 
 /**
- * ISO 13485:2016 §7.3 / 21 CFR 820.30 의료기기 설계개발 6단계 라이프사이클
+ * [기능 정의] ISO 13485:2016 §7.3 / 21 CFR 820.30 의료기기 설계개발 6단계 라이프사이클 열거형입니다.
+ * [매핑 테이블명] Enum (`design_projects.current_phase`, `design_review_records.review_phase`)
+ * [주요 연관관계(FK)] 없음
+ * [감사/동시성 정책] 계획수립(1) → 입력(2) → 출력(3) → 검증(4) → 유효성확인(5) → 이관(6) → 완료(7)
  */
 public enum DesignPhase {
     PLANNING("계획 수립", 1),

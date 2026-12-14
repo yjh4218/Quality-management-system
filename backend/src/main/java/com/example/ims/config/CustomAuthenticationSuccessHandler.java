@@ -47,10 +47,12 @@ public class CustomAuthenticationSuccessHandler extends SimpleUrlAuthenticationS
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
             Authentication authentication) throws IOException, ServletException {
+        // 1. 인증 주체 이름 및 클라이언트 IP 추출 후 브루트포스 실패 카운터 초기화
         String username = authentication.getName();
         String clientIp = getClientIp(request);
         failureHandler.resetFailureCount(clientIp);
 
+        // 2. 사용자 로그인 이력 갱신(실패 횟수 0 초기화, 최종 로그인 시각 기록) 및 접근 감사 로그 저장
         userRepository.findByUsername(username).ifPresent(user -> {
             user.setFailedAttempts(0);
             user.setLastLogin(java.time.LocalDateTime.now()); // Update last login
@@ -59,6 +61,7 @@ public class CustomAuthenticationSuccessHandler extends SimpleUrlAuthenticationS
             accessLogService.log(username, user.getName(), "LOGIN", "/", "로그인", request);
         });
 
+        // 3. 프론트엔드 JSON/텍스트 로그인 처리용 200 OK 응답 반환
         response.setStatus(HttpServletResponse.SC_OK);
         response.getWriter().write("Login successful");
     }
@@ -70,6 +73,7 @@ public class CustomAuthenticationSuccessHandler extends SimpleUrlAuthenticationS
      * @return 추출된 클라이언트 IP 문자열
      */
     private String getClientIp(HttpServletRequest request) {
+        // 프록시(Cloudflare/HF) 경유 시 첫 번째 원본 클라이언트 IP 우선 사용
         String xf = request.getHeader("X-Forwarded-For");
         if (xf != null && !xf.isEmpty()) {
             return xf.split(",")[0].trim();

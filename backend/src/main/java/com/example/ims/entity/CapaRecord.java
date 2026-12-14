@@ -10,6 +10,12 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * [기능 정의] 시정 및 예방조치(CAPA) 마스터 엔티티입니다.
+ * [매핑 테이블명] `capa_records`
+ * [주요 연관관계(FK)] `actionItems` (`@OneToMany` -> `CapaActionItem`)
+ * [감사/동시성 정책] `capa_number` 유니크 제약, 5-Why/Fishbone 근본원인 분석 및 효과성 검증 결과 추적
+ */
 @Entity
 @Table(name = "capa_records")
 @Getter

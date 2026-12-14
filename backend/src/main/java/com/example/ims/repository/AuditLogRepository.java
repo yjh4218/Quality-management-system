@@ -6,6 +6,11 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 import java.time.LocalDateTime;
 
+/**
+ * [기능 정의] 규제 대응용 불변 감사 로그({@link AuditLog}) 조회 및 아카이브 이관 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link AuditLog} (`audit_logs`, `audit_logs_archive`)
+ * [주요 조회 패턴] 엔티티·기간·키워드 검색(`CAST(:param AS String)`으로 PostgreSQL `lower(bytea)` 회피), 네이티브 SQL 기반 6개월 경과 로그 아카이브 이관·삭제
+ */
 public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
     List<AuditLog> findAllByOrderByModifiedAtDesc();
 

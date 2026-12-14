@@ -76,6 +76,7 @@ public class MedicalDeviceProductService {
     @Transactional(readOnly = true)
     public Page<MedicalDeviceProduct> getDevicesPaginated(String keyword, String deviceClass, int page, int size, String username) {
         Pageable pageable = PageRequest.of(Math.max(0, page), Math.min(100, Math.max(1, size)));
+        // 1. 제조사 계정인 경우 소속 제조사명 추출 후 타사 품목 격리 필터 적용 (미배정 계정은 빈 페이지 반환)
         String mfrFilter = null;
         if (username != null && !username.trim().isEmpty() && !username.equalsIgnoreCase("anonymousUser")) {
             User user = userRepository.findByUsername(username).orElse(null);
@@ -88,6 +89,7 @@ public class MedicalDeviceProductService {
                 }
             }
         }
+        // 2. 키워드·등급·제조사 필터 기반 페이징 조회
         return repository.searchDevices(keyword, deviceClass, mfrFilter, pageable);
     }
 
@@ -111,8 +113,10 @@ public class MedicalDeviceProductService {
      */
     @Transactional(readOnly = true)
     public Optional<MedicalDeviceProduct> getDeviceById(Long id, String username) {
+        // 1. 의료기기 단건 조회 (미존재 시 조기 반환)
         Optional<MedicalDeviceProduct> opt = repository.findById(id);
         if (opt.isEmpty()) return opt;
+        // 2. 제조사 계정의 경우 타사 의료기기 IDOR 접근 여부 검증 후 차단
         if (username != null && !username.trim().isEmpty() && !username.equalsIgnoreCase("anonymousUser")) {
             User user = userRepository.findByUsername(username).orElse(null);
             if (user != null && user.getRole() != null && user.getRole().contains("ROLE_MANUFACTURER")) {
@@ -153,6 +157,7 @@ public class MedicalDeviceProductService {
      */
     @Transactional
     public MedicalDeviceProduct createDevice(MedicalDeviceProduct device, String username) {
+        // 1. 품목코드 필수 입력 및 중복 등록 검증
         if (device.getItemCode() == null || device.getItemCode().trim().isEmpty()) {
             throw new IllegalArgumentException("품목코드는 필수 항목입니다.");
         }
@@ -160,6 +165,7 @@ public class MedicalDeviceProductService {
             throw new IllegalArgumentException("이미 등록된 품목코드입니다: " + device.getItemCode());
         }
 
+        // 2. 활성/미삭제 기본 상태 초기화 후 저장 및 감사 이벤트 발행
         device.setItemCode(device.getItemCode().trim());
         device.setActive(true);
         device.setDeleted(false);

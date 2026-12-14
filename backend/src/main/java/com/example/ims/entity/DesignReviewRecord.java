@@ -15,7 +15,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * ISO 13485:2016 §7.3.5 설계심의 및 Stage-Gate 판정 기록 엔티티
+ * [기능 정의] ISO 13485:2016 §7.3.5 설계심의 및 Stage-Gate 판정 기록 엔티티입니다.
+ * [매핑 테이블명] `design_review_records`
+ * [주요 연관관계(FK)] `project_id` -> `design_projects.id` (`@ManyToOne`)
+ * [감사/동시성 정책] `@Version` 낙관적 락, `@SQLRestriction` 기반 `is_deleted` 소프트 삭제, JPA Auditing 적용
  */
 @Entity
 @Table(name = "design_review_records", indexes = {

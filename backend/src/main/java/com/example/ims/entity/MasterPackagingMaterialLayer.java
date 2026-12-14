@@ -7,6 +7,12 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/**
+ * [기능 정의] 다층 구조(Multi-Layer) 포장재의 개별 재질 레이어 엔티티입니다.
+ * [매핑 테이블명] `master_packaging_material_layers`
+ * [주요 연관관계(FK)] `master_material_id` -> `master_packaging_materials.id` (`@ManyToOne`)
+ * [감사/동시성 정책] 레이어 순번(`layerSeq`), 재질명, 중량(g), 두께(um) 보관
+ */
 @Entity
 @Table(name = "master_packaging_material_layers")
 @Data

@@ -37,18 +37,21 @@ public class AccessLogRetentionScheduler {
      */
     @Scheduled(cron = "${app.log.cleanup-cron:0 30 3 * * *}")
     public void runAccessLogCleanup() {
+        // 1. 설정 플래그가 false인 경우 정리 스케줄 실행 스킵
         if (!cleanupEnabled) {
             log.info("[ACCESS-LOG RETENTION] Log cleanup is disabled by configuration (app.log.cleanup-enabled=false).");
             return;
         }
 
         try {
+            // 2. 보존 기간(기본 90일) 기준 시각 계산 및 만료된 트래픽 로그 일괄 삭제
             LocalDateTime cutoffDate = LocalDateTime.now().minusDays(retentionDays);
             log.info("[ACCESS-LOG RETENTION] Starting access log cleanup for records older than {} days (cutoff: {})", retentionDays, cutoffDate);
 
             int deletedCount = accessLogService.purgeExpiredLogs(cutoffDate);
             log.info("[ACCESS-LOG RETENTION] Completed. Cleaned up {} expired access/page view logs.", deletedCount);
         } catch (Exception e) {
+            // 3. 스케줄러 예외 격리 (다른 배치나 애플리케이션 기동에 영향 차단)
             log.error("[ACCESS-LOG RETENTION ERROR] Failed to clean up expired access logs: {}", e.getMessage(), e);
         }
     }

@@ -73,9 +73,11 @@ public class AnnouncementCategoryService {
      */
     @Transactional
     public AnnouncementCategory createCategory(AnnouncementCategory category) {
+        // 1. 카테고리 명칭 필수 입력 검증
         if (category.getName() == null || category.getName().trim().isEmpty()) {
             throw new IllegalArgumentException("Category name cannot be empty");
         }
+        // 2. 신규 카테고리 저장
         return categoryRepository.save(category);
     }
 
@@ -88,8 +90,10 @@ public class AnnouncementCategoryService {
      */
     @Transactional
     public AnnouncementCategory updateCategory(Long id, AnnouncementCategory details) {
+        // 1. 활성 카테고리 존재 여부 확인
         AnnouncementCategory category = getCategoryById(id);
         
+        // 2. 유효한 명칭·색상·굵기·정렬 순서 반영
         if (details.getName() != null && !details.getName().trim().isEmpty()) {
             category.setName(details.getName());
         }
@@ -99,6 +103,7 @@ public class AnnouncementCategoryService {
         category.setBold(details.isBold());
         category.setSortOrder(details.getSortOrder());
         
+        // 3. 수정 내용 저장
         return categoryRepository.save(category);
     }
 
@@ -109,10 +114,12 @@ public class AnnouncementCategoryService {
      */
     @Transactional
     public void deleteCategory(Long id) {
+        // 1. 카테고리 논리 삭제(deleted = true) 플래그 처리
         AnnouncementCategory category = getCategoryById(id);
         category.setDeleted(true);
         categoryRepository.save(category);
         
+        // 2. 해당 카테고리를 참조하던 공지사항의 category_id 일괄 null 정리
         // Clean up referenced announcements
         announcementRepository.clearCategoryId(id);
     }

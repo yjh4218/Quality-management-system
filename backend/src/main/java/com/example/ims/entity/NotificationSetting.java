@@ -6,6 +6,12 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/**
+ * [기능 정의] 이벤트 유형별 알림 수신 대상 역할 매핑 설정 엔티티입니다.
+ * [매핑 테이블명] `notification_settings`
+ * [주요 연관관계(FK)] 없음 (`targetRoles` 문자열에 수신 역할 목록 저장)
+ * [감사/동시성 정책] `eventType` 유니크 제약
+ */
 @Entity
 @Table(name = "notification_settings")
 @Data

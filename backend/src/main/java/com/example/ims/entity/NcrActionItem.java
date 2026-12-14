@@ -13,8 +13,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * ⚠️ 부적합 조치 과제 및 재작업 실행 엔티티 (NcrActionItem)
- * ISO 13485:2016 §8.3 / 21 CFR 820.90
+ * [기능 정의] 부적합 보고서(NCR) 후속 조치 과제 및 재작업 실행(ISO 13485 §8.3 / 21 CFR 820.90) 엔티티입니다.
+ * [매핑 테이블명] `ncr_action_items`
+ * [주요 연관관계(FK)] `ncr_id` -> `non_conformance_reports.id` (`@ManyToOne`)
+ * [감사/동시성 정책] `@Version` 낙관적 락, `@SQLRestriction` 기반 `is_deleted` 소프트 삭제, JPA Auditing 적용
  */
 @Entity
 @Table(name = "ncr_action_items", indexes = {

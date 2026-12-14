@@ -14,8 +14,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * 🌐 배치/LOT 마스터 엔티티 (TraceabilityBatch)
- * ISO 13485:2016 §7.5.8 / ISO 22716:2007 §8.3 / 21 CFR 820.65
+ * [기능 정의] 원료·벌크·완제품 배치/LOT 추적성 마스터 엔티티
+ * [매핑 테이블명] traceability_batches
+ * [주요 연관관계(FK)] TraceabilityLink(batch_number 기반 양방향 추적)
+ * [감사/동시성 정책] @Version 낙관적 락, @SQLRestriction 소프트 삭제, AuditingEntityListener 적용 (ISO 13485 §7.5.8 / ISO 22716 §8.3)
  */
 @Entity
 @Table(name = "traceability_batches", indexes = {

@@ -5,9 +5,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 포장 구성품 (PackagingComponent) 엔티티.
- * - 단품은 1개 기본 생성, 세트는 여러 개 구성품 추가 가능.
- * - 일본 세트박스 유리 용기 예외 판정을 위해 materialType을 가짐.
+ * [기능 정의] 포장공간비율 계산 대상 품목별 포장 구성품 엔티티입니다.
+ * [매핑 테이블명] `packaging_components`
+ * [주요 연관관계(FK)] `product_id` -> `products.id`, `layers` (`@OneToMany` -> `PackagingLayer`)
+ * [감사/동시성 정책] 일본 세트박스 유리 용기 예외 판정용 `material_type` 관리
  */
 @Entity
 @Table(name = "packaging_components")

@@ -12,6 +12,11 @@ import java.util.List;
 import java.util.Optional;
 import java.time.LocalDateTime;
 
+/**
+ * [기능 정의] 제품코드 마스터({@link Product}) 데이터 접근 및 초고속 요약 프로젝션 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link Product} (`products`)
+ * [주요 조회 패턴] 품목코드·마스터·제조사·채널별 조회, `@EntityGraph` 및 `ProductSummaryRecord` 생성자 프로젝션, 네이티브 SQL 휴지통 복구/영구 삭제
+ */
 public interface ProductRepository extends JpaRepository<Product, Long> {
     Optional<Product> findByItemCode(String itemCode);
     Optional<Product> findByItemCodeIgnoreCase(String itemCode);

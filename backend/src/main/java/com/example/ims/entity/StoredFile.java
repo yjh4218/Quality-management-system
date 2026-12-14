@@ -11,7 +11,10 @@ import org.hibernate.annotations.UpdateTimestamp;
 import java.time.LocalDateTime;
 
 /**
- * 배포 환경 파일/사진 영구 보존 및 캐시 복구용 엔티티
+ * [기능 정의] 업로드 파일·이미지 바이너리 DB 영구 보존 및 로컬 캐시 복구용 엔티티
+ * [매핑 테이블명] stored_files
+ * [주요 연관관계(FK)] 독립 파일 저장소 (file_path PK)
+ * [감사/동시성 정책] BYTEA 바이너리 저장 및 @CreationTimestamp/@UpdateTimestamp 관리
  */
 @Entity
 @Table(name = "stored_files")

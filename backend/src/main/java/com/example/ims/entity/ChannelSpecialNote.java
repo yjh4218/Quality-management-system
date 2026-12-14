@@ -6,6 +6,12 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 
+/**
+ * [기능 정의] 유통채널과 특이사항 카테고리별 상세 안내 내용 및 첨부파일 엔티티입니다.
+ * [매핑 테이블명] `channel_special_notes`
+ * [주요 연관관계(FK)] `channel_id` -> `sales_channels.id`, `category_id` -> `channel_note_categories.id`
+ * [감사/동시성 정책] `(channel_id, category_id)` 복합 유니크 제약 및 사용기한 표기 옵션 관리
+ */
 @Entity
 @Table(name = "channel_special_notes", uniqueConstraints = {
         @UniqueConstraint(columnNames = {"channel_id", "category_id"})

@@ -11,6 +11,12 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 
+/**
+ * [기능 정의] 사용자 역할(RBAC) 및 동적 메뉴·액션 권한 설정 엔티티
+ * [매핑 테이블명] roles
+ * [주요 연관관계(FK)] User(role_id), DashboardLayout(dashboard_layout_id)
+ * [감사/동시성 정책] 시스템 기본 역할 보호(isSystemRole) 및 @CreationTimestamp/@UpdateTimestamp 감사
+ */
 @Entity
 @Table(name = "roles")
 @Data

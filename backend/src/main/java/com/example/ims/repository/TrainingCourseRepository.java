@@ -11,6 +11,11 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * [기능 정의] 품질 교육훈련 과정({@link TrainingCourse}) 데이터 접근 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link TrainingCourse} (`training_courses`)
+ * [주요 조회 패턴] 소프트 삭제(`isDeleted = false`) 제외, 과정 코드 조회, 카테고리·제품군·상태·키워드(`CAST(:keyword AS string)` 적용) 검색
+ */
 @Repository
 public interface TrainingCourseRepository extends JpaRepository<TrainingCourse, Long> {
 

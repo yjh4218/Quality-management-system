@@ -3,7 +3,10 @@ package com.example.ims.entity;
 import lombok.Getter;
 
 /**
- * 외부 연계 및 수기 대사 처리 상태
+ * [기능 정의] 외부 연계 및 수기 대사 처리 상태 열거형입니다.
+ * [매핑 테이블명] Enum (`external_integration_logs.status`)
+ * [주요 연관관계(FK)] 없음
+ * [감사/동시성 정책] 성공/대사대기/연동실패/대사완료 상태 및 UI 색상 매핑
  */
 @Getter
 public enum IntegrationStatus {

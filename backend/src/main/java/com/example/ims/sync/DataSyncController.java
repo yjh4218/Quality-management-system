@@ -38,9 +38,11 @@ public class DataSyncController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> syncDown() {
         try {
+            // 1. Supabase -> H2 전체 테이블 동기화 실행
             syncService.syncDownAll();
             return ResponseEntity.ok(Map.of("message", "Data sync from Supabase to H2 completed successfully."));
         } catch (Exception e) {
+            // 2. 동기화 실패 시 원인 로깅 및 500 에러 반환
             log.error("Sync-down API failed", e);
             return ResponseEntity.internalServerError().body(Map.of("error", e.getMessage()));
         }
@@ -54,6 +56,7 @@ public class DataSyncController {
     @GetMapping("/list-tables")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> listTables() {
+        // H2 및 Supabase 공개 스키마 테이블 목록을 각각 조회해 비교 맵으로 반환
         List<String> h2Tables = syncService.getH2Tables();
         List<String> supabaseTables = syncService.getSupabaseTables();
         return ResponseEntity.ok(Map.of("h2", h2Tables, "supabase", supabaseTables));

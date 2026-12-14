@@ -308,6 +308,7 @@ public class EmailService {
      * @param items 발송할 이메일 배치 항목 목록
      */
     public void sendCustomEmailBatchAsync(java.util.List<EmailSender.EmailBatchItem> items) {
+        // 1. 빈 목록 가드 및 유효 수신자 항목의 제목/HTML 본문 정규화
         if (items == null || items.isEmpty()) return;
         java.util.List<EmailSender.EmailBatchItem> prepared = new java.util.ArrayList<>(items.size());
         for (EmailSender.EmailBatchItem item : items) {
@@ -320,6 +321,7 @@ public class EmailService {
         }
         if (prepared.isEmpty()) return;
 
+        // 2. 발송기 미설정 환경에서는 Mock 로그만 출력하고 종료
         if (!emailSender.isConfigured()) {
             for (EmailSender.EmailBatchItem item : prepared) {
                 log.info("[MOCK BATCH EMAIL] To: {}, Subject: {}", item.to(), item.subject());
@@ -327,6 +329,7 @@ public class EmailService {
             return;
         }
 
+        // 3. 전용 메일 스레드풀(mailTaskExecutor)에서 일괄 발송 실행 및 실패 시 장애 리포트 기록
         java.util.concurrent.Executor executor = mailTaskExecutor != null ? mailTaskExecutor : mailExecutor;
         executor.execute(() -> {
             try {
@@ -346,9 +349,11 @@ public class EmailService {
      * @return Mock 저장 시 true, 실제 비동기 발송 위임 시 false
      */
     public boolean sendCustomEmail(String toEmail, String subject, String body) {
+        // 1. 본문 HTML 래핑 및 제목 접두어 정규화
         String htmlBody = normalizeHtmlBody(body);
         subject = normalizeSubject(subject);
 
+        // 2. 발송기 미설정(개발/로컬) 환경에서는 mock_emails 디렉터리에 HTML 파일로 대체 저장
         if (!emailSender.isConfigured()) {
             log.info("==== [MOCK CUSTOM EMAIL SEND (EmailSender not configured)] ====");
             log.info("To: {}", toEmail);
@@ -368,6 +373,7 @@ public class EmailService {
             return true;
         }
 
+        // 3. 비동기 메일 스레드풀에서 실제 단건 전송 실행
         final String finalSubject = subject;
         final String finalHtmlBody = htmlBody;
         java.util.concurrent.Executor executor = mailTaskExecutor != null ? mailTaskExecutor : mailExecutor;
@@ -391,6 +397,7 @@ public class EmailService {
     public String processClaimTemplate(String content, com.example.ims.entity.Claim claim) {
         if (content == null || claim == null) return content;
         
+        // 1. 클레임 첨부 사진 목록을 HTML <img> 태그 블록으로 변환 (상대 경로는 backendUrl 보완)
         StringBuilder photosHtml = new StringBuilder();
         if (claim.getClaimPhotos() != null && !claim.getClaimPhotos().isEmpty()) {
             for (String photoUrl : claim.getClaimPhotos()) {
@@ -404,6 +411,7 @@ public class EmailService {
             photosHtml.append("<p style=\"color: #94a3b8; font-style: italic;\">첨부된 사진이 없습니다.</p>");
         }
 
+        // 2. 이메일 내 클레임 상세 딥링크 버튼 및 기본 회신 기한(+7일) 계산
         String claimLinkUrl = frontendUrl + "/?claimId=" + claim.getId() + "&fromEmail=true";
         String linkHtml = "<a href=\"" + claimLinkUrl + "\" style=\"display: inline-block; padding: 12px 24px; color: #ffffff; background-color: #4f46e5; text-decoration: none; border-radius: 6px; font-weight: bold; box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.2); margin: 15px 0;\">🔍 클레임 상세 내용 확인하기</a>";
 
@@ -411,6 +419,7 @@ public class EmailService {
         java.time.format.DateTimeFormatter formatter = java.time.format.DateTimeFormatter.ofPattern("yyyy.MM.dd");
         String replyDeadline = deadline.format(formatter);
 
+        // 3. 템플릿 플레이스홀더 일괄 치환
         return content.replace("${claimNumber}", claim.getClaimNumber() != null ? claim.getClaimNumber() : "")
                      .replace("${itemCode}", claim.getItemCode() != null ? claim.getItemCode() : "")
                      .replace("${productName}", claim.getProductName() != null ? claim.getProductName() : "")

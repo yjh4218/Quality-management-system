@@ -69,13 +69,16 @@ public class SalesChannelService {
     @org.springframework.cache.annotation.CacheEvict(value = "salesChannels", allEntries = true)
     @Transactional
     public SalesChannel saveChannel(SalesChannel channel, String username) {
+        // 1. 신규 등록 시 채널명 중복 검사
         boolean isNew = channel.getId() == null;
         if (isNew && repository.existsByName(channel.getName())) {
             throw new RuntimeException("이미 존재하는 채널명입니다: " + channel.getName());
         }
+        // 2. 수정자 기록 후 엔티티 저장 및 캐시 무효화
         channel.setUpdatedBy(username);
         SalesChannel saved = repository.save(channel);
 
+        // 3. 감사 로그 기록
         auditLogService.logAction(username, isNew ? "SALES_CHANNEL_CREATE" : "SALES_CHANNEL_UPDATE", 
                 "유통채널 " + (isNew ? "신규 등록" : "정보 수정"), 
                 String.format("유통채널 [ID: %d, 채널명: %s]", saved.getId(), saved.getName()));
@@ -90,6 +93,7 @@ public class SalesChannelService {
     @org.springframework.cache.annotation.CacheEvict(value = "salesChannels", allEntries = true)
     @Transactional
     public void deleteChannel(Long id) {
+        // 대상 채널 존재 시 논리 삭제 플래그(isDeleted = true) 설정 및 감사 로그 기록
         repository.findById(id).ifPresent(ch -> {
             ch.setIsDeleted(true);
             repository.save(ch);
@@ -106,6 +110,7 @@ public class SalesChannelService {
     @org.springframework.cache.annotation.CacheEvict(value = "salesChannels", allEntries = true)
     @Transactional
     public void toggleActive(Long id) {
+        // 활성 상태 반전 저장 후 변경 이력 기록
         repository.findById(id).ifPresent(ch -> {
             ch.setActive(!ch.isActive());
             SalesChannel saved = repository.save(ch);

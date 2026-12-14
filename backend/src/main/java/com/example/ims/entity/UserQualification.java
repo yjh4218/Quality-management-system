@@ -9,8 +9,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * 🏅 직무 자격 적격성 엔티티 (UserQualification - Competence Matrix).
- * ISO 13485 §6.2 / 화장품법 제3조·제7조에 따른 법정 및 사내 품질 전문 직무 자격 관리.
+ * [기능 정의] 임직원 직무 자격 적격성(Competence Matrix) 엔티티
+ * [매핑 테이블명] user_qualifications
+ * [주요 연관관계(FK)] User(user_id), TrainingCourse(required_course_code)
+ * [감사/동시성 정책] @Version 낙관적 락 및 자격 만료일 추적 (ISO 13485 §6.2 / 화장품법 제3조·제7조)
  */
 @Entity
 @Table(name = "user_qualifications", indexes = {

@@ -4,7 +4,10 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 /**
- * 제조사 메일 발송 건별 추적 및 파일 제출 연동 로그 (DocumentRequestLog) 엔티티.
+ * [기능 정의] 협력사 필수서류 요청 메일 발송 건별 추적 및 비회원 업로드 토큰 로그 엔티티입니다.
+ * [매핑 테이블명] `document_request_logs`
+ * [주요 연관관계(FK)] `requirement_id` -> `document_requirements.id` (`@ManyToOne`, 읽기 전용)
+ * [감사/동시성 정책] `upload_token` 유니크 제약, 토큰 만료시각(`token_expires_at`) 및 리마인드 횟수 추적
  */
 @Entity
 @Table(name = "document_request_logs")

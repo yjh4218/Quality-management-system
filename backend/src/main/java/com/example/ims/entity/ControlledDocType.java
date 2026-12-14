@@ -1,8 +1,10 @@
 package com.example.ims.entity;
 
 /**
- * 통제문서 유형 (Document Type).
- * ISO 9001, ISO 13485, ISO 22716에 따른 문서화 계층 구조를 정의합니다.
+ * [기능 정의] 통제문서(DMS) 계층 유형(ISO 9001 / ISO 13485 / ISO 22716) 열거형입니다.
+ * [매핑 테이블명] Enum (`controlled_documents.doc_type`)
+ * [주요 연관관계(FK)] 없음
+ * [감사/동시성 정책] 1~4단계 문서 계층 및 문서번호 접두사(QM/SOP/WI/FORM/DHF/DMR/VR/EXT) 정의
  */
 public enum ControlledDocType {
     QUALITY_MANUAL("품질매뉴얼", "QM", 1),

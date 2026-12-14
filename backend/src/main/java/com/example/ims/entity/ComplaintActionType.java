@@ -4,8 +4,10 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
 /**
- * 불만 및 이상사례 후속 조치 과제 유형
- * ISO 13485:2016 §8.2.2 / 21 CFR 820.198
+ * [기능 정의] 불만 및 이상사례 후속 조치 과제 유형(ISO 13485:2016 §8.2.2 / 21 CFR 820.198) 열거형입니다.
+ * [매핑 테이블명] Enum (`complaint_action_items.action_type`)
+ * [주요 연관관계(FK)] 없음
+ * [감사/동시성 정책] 고객안내·검체시험·제조사통보·규제보고·표시개정·회수심의·CAPA발의 구분
  */
 @Getter
 @RequiredArgsConstructor

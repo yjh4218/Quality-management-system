@@ -16,6 +16,11 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * [기능 정의] 원료·반제품·완제품 LOT 추적 배치({@link TraceabilityBatch}) 데이터 접근 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link TraceabilityBatch} (`traceability_batches`)
+ * [주요 조회 패턴] 배치번호 조회, 키워드(`CAST(:keyword AS string)` 적용)·단계·품질상태·제조일 기간별 페이징 검색 및 집계
+ */
 @Repository
 public interface TraceabilityBatchRepository extends JpaRepository<TraceabilityBatch, Long>, JpaSpecificationExecutor<TraceabilityBatch> {
 

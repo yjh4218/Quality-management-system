@@ -13,8 +13,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * 🏭 품질협약서 마스터 엔티티 (Quality Assurance Agreement - QAA)
- * ISO 13485:2016 §4.1.5, §7.4 / ISO 22716:2007 §12
+ * [기능 정의] 협력 제조사 품질협약서(QAA) 마스터 엔티티
+ * [매핑 테이블명] quality_agreements
+ * [주요 연관관계(FK)] Manufacturer(manufacturer_id), SupplierQualification(qualification_id)
+ * [감사/동시성 정책] @Version 낙관적 락, @SQLRestriction 소프트 삭제, AuditingEntityListener 적용 (ISO 13485 / ISO 22716)
  */
 @Entity
 @Table(name = "quality_agreements", indexes = {

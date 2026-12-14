@@ -9,9 +9,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * 클레임(Claim) 엔티티.
- * 품질 사고 및 제조사 피드백 정보를 관리하며, 접수부터 종결까지의 0~5단계 워크플로우를 처리합니다.
- * [데이터 무결성] 필드별 Bean Validation(@NotBlank, @NotNull)을 통해 데이터 일관성을 유지합니다.
+ * [기능 정의] 고객 클레임 접수·원인분석·대책수립·종결(0~5단계) 워크플로우 마스터 엔티티입니다.
+ * [매핑 테이블명] `claims`
+ * [주요 연관관계(FK)] `claimPhotos` (`@ElementCollection`), `safetyEvaluationId` (불만 안전성 평가 논리 연계)
+ * [감사/동시성 정책] `@SQLRestriction` 기반 `is_deleted` 소프트 삭제, `claim_number` 유니크 제약, Bean Validation 적용
  */
 @Entity
 @Table(name = "claims", indexes = {

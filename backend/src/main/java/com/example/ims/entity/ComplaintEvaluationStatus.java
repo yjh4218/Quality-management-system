@@ -4,8 +4,10 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
 /**
- * 불만 및 이상사례 처리 상태 수명주기
- * ISO 13485:2016 §8.2.2 / 21 CFR 820.198
+ * [기능 정의] 불만 안전성 평가 처리 상태 수명주기(ISO 13485:2016 §8.2.2 / 21 CFR 820.198) 열거형입니다.
+ * [매핑 테이블명] Enum (`complaint_safety_evaluations.evaluation_status`)
+ * [주요 연관관계(FK)] 없음
+ * [감사/동시성 정책] 접수완료 → 조사·검토 → 평가판정 → 규제보고 → 최종종결 전이
  */
 @Getter
 @RequiredArgsConstructor

@@ -47,13 +47,16 @@ public class StorageConfig {
      */
     @Bean
     public AmazonS3 amazonS3() {
+        // 1. 로컬 스토리지 모드일 때는 S3 클라이언트를 생성하지 않음
         if (!"s3".equalsIgnoreCase(storageType)) {
             return null; // Local mode
         }
 
+        // 2. S3 자격 증명 기반 빌더 초기화
         AmazonS3ClientBuilder builder = AmazonS3ClientBuilder.standard()
                 .withCredentials(new AWSStaticCredentialsProvider(new BasicAWSCredentials(accessKey, secretKey)));
 
+        // 3. 커스텀 S3 호환 엔드포인트(Supabase/MinIO 등) 또는 표준 AWS 리전 분기 설정
         if (endpoint != null && !endpoint.isEmpty()) {
             builder.withEndpointConfiguration(new AwsClientBuilder.EndpointConfiguration(endpoint, region));
         } else {

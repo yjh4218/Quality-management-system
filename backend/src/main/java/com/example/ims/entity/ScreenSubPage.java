@@ -6,6 +6,12 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/**
+ * [기능 정의] 동적 화면 하위 모달/드로어 서브페이지 정의 엔티티
+ * [매핑 테이블명] screen_sub_page
+ * [주요 연관관계(FK)] DynamicScreen(parent_screen_id)
+ * [감사/동시성 정책] 부모 동적 화면 구성 메타데이터
+ */
 @Entity
 @Table(name = "screen_sub_page")
 @Data

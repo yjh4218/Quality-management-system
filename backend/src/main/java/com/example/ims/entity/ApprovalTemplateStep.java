@@ -7,6 +7,12 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
 
+/**
+ * [기능 정의] 전자결재 템플릿에 정의된 개별 결재선 단계 엔티티입니다.
+ * [매핑 테이블명] `approval_template_steps`
+ * [주요 연관관계(FK)] `template_id` -> `approval_templates.id`
+ * [감사/동시성 정책] 결재자 지정 방식(`assignee_type`: 역할·부서·지정사용자) 및 조건식(`condition_json`) 보관
+ */
 @Entity
 @Table(name = "approval_template_steps", indexes = {
     @Index(name = "idx_tpl_steps_template_id", columnList = "template_id")

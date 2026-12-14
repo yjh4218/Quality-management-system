@@ -3,7 +3,10 @@ package com.example.ims.entity;
 import lombok.Getter;
 
 /**
- * 외부 연계 인터페이스 업무 유형 (DEC-02)
+ * [기능 정의] 외부 연계 인터페이스 업무 유형(DEC-02) 열거형입니다.
+ * [매핑 테이블명] Enum (`external_integration_logs.interface_type`)
+ * [주요 연관관계(FK)] 없음
+ * [감사/동시성 정책] 입고 LOT / 생산 실적 / 출하 실적 / 재고 수기 대사 구분
  */
 @Getter
 public enum InterfaceType {

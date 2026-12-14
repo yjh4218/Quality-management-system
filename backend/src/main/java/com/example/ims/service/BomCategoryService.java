@@ -72,12 +72,15 @@ public class BomCategoryService {
     @org.springframework.cache.annotation.CacheEvict(value = "bomCategories", allEntries = true)
     @Transactional
     public BomCategory saveCategory(BomCategory category, String username) {
+        // 1. 작업자 정보 조회 및 감사 로그용 변경자 표기 생성
         com.example.ims.entity.User user = userRepository.findByUsername(username).orElseThrow();
         String modifierName = user.getName() + " (" + (user.getCompanyName() != null ? user.getCompanyName() : "시스템") + ")";
         
+        // 2. 신규 등록 여부 판별 및 수정 전 스냅샷 확보
         boolean isNew = category.getId() == null;
         Object oldState = isNew ? null : repository.findById(category.getId()).orElse(null);
         
+        // 3. BOM 카테고리 저장 및 변경 감사 이벤트 발행
         category.setUpdatedBy(username);
         BomCategory saved = repository.save(category);
         
@@ -103,6 +106,7 @@ public class BomCategoryService {
     @org.springframework.cache.annotation.CacheEvict(value = "bomCategories", allEntries = true)
     @Transactional
     public void softDelete(Long id, String username) {
+        // 대상 카테고리가 존재하는 경우에만 비활성화(active = false) 및 DELETE 감사 이벤트 발행
         repository.findById(id).ifPresent(cat -> {
             com.example.ims.entity.User user = userRepository.findByUsername(username).orElseThrow();
             String modifierName = user.getName() + " (" + (user.getCompanyName() != null ? user.getCompanyName() : "시스템") + ")";
@@ -134,9 +138,11 @@ public class BomCategoryService {
     @org.springframework.cache.annotation.CacheEvict(value = "bomCategories", allEntries = true)
     @Transactional
     public void hardDelete(Long id, String username) {
+        // 1. 작업자 정보 조회
         com.example.ims.entity.User user = userRepository.findByUsername(username).orElseThrow();
         String modifierName = user.getName() + " (" + (user.getCompanyName() != null ? user.getCompanyName() : "시스템") + ")";
         
+        // 2. 대상 존재 시 물리 삭제 및 HARD_DELETE 감사 이벤트 발행
         BomCategory category = repository.findById(id).orElse(null);
         if (category != null) {
             repository.delete(category);

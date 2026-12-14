@@ -16,6 +16,12 @@ import org.springframework.data.domain.Persistable;
 
 import java.time.LocalDateTime;
 
+/**
+ * [기능 정의] 시스템 전역 환경 설정(Key-Value) 엔티티
+ * [매핑 테이블명] system_settings
+ * [주요 연관관계(FK)] 독립 설정 테이블 (setting_key PK)
+ * [감사/동시성 정책] Persistable 구현으로 신규/기존 엔티티 INSERT/UPDATE 분기 최적화
+ */
 @Entity
 @Table(name = "system_settings")
 @Data

@@ -8,6 +8,11 @@ import java.util.List;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
+/**
+ * [기능 정의] 사용자/시스템 자동 버그 리포트 및 개선 제안({@link BugReport}) 데이터 접근 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link BugReport} (`bug_reports`)
+ * [주요 조회 패턴] 수정·생성 시각 최신순 정렬, 리포트 유형·기간별 조회, 중복 장애 감지를 위한 최근 이력 조회, 미확인 건수 집계
+ */
 public interface BugReportRepository extends JpaRepository<BugReport, Long> {
     @Query("SELECT b FROM BugReport b ORDER BY COALESCE(b.updatedAt, b.createdAt) DESC, b.id DESC")
     List<BugReport> findAllCustomOrdered();

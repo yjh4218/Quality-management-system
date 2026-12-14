@@ -9,6 +9,12 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 import java.time.LocalDateTime;
 
+/**
+ * [기능 정의] 포장사양서 내 포장방법·적재 예시 이미지 및 캔버스 주석 데이터 엔티티입니다.
+ * [매핑 테이블명] `packaging_method_images`
+ * [주요 연관관계(FK)] `packaging_spec_id` (`packaging_specifications.id` 논리 참조)
+ * [감사/동시성 정책] `deleted_at` 기반 소프트 삭제, 표시 순서(`display_order`) 및 주석 JSON(`annotations_json`) 보관
+ */
 @Entity
 @Table(name = "packaging_method_images")
 @Data

@@ -70,12 +70,14 @@ public class SmtpEmailSender implements EmailSender {
      */
     @Override
     public void send(String to, String subject, String body) throws Exception {
+        // 1. DB 시스템 설정 기반 JavaMailSender 및 발신 주소 결정
         JavaMailSenderImpl mailSender = getMailSender();
         String fromEmail = systemSettingService.getSettingValue(SystemSettingService.SMTP_FROM_ADDRESS);
         if (fromEmail == null || fromEmail.trim().isEmpty()) {
             fromEmail = systemSettingService.getSettingValue(SystemSettingService.SMTP_USERNAME);
         }
 
+        // 2. UTF-8 HTML MimeMessage 구성 및 발송
         MimeMessage message = mailSender.createMimeMessage();
         MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
 
@@ -96,6 +98,7 @@ public class SmtpEmailSender implements EmailSender {
     private JavaMailSenderImpl getMailSender() {
         JavaMailSenderImpl mailSender = new JavaMailSenderImpl();
 
+        // 1. DB 시스템 설정에서 SMTP 접속 정보 및 복호화된 비밀번호 조회
         String host = systemSettingService.getSettingValue(SystemSettingService.SMTP_HOST);
         String portStr = systemSettingService.getSettingValue(SystemSettingService.SMTP_PORT);
         String username = systemSettingService.getSettingValue(SystemSettingService.SMTP_USERNAME);
@@ -105,6 +108,7 @@ public class SmtpEmailSender implements EmailSender {
             throw new RuntimeException("이메일 발송 서버(SMTP Host)가 구성되어 있지 않습니다. [사용자 관리 및 승인] 화면 하단 시스템 설정에서 SMTP 서버 주소 및 포트를 정확히 등록해 주세요.");
         }
 
+        // 2. 호스트·포트(파싱 실패 시 587 기본값)·인증 정보 바인딩
         mailSender.setHost(host);
         
         try {
@@ -116,6 +120,7 @@ public class SmtpEmailSender implements EmailSender {
         mailSender.setUsername(username);
         mailSender.setPassword(password);
 
+        // 3. 타임아웃(연결 5초/읽기 8초/쓰기 5초) 및 포트별 보안 소켓(465 SSL / 그 외 STARTTLS) 구성
         Properties props = mailSender.getJavaMailProperties();
         props.put("mail.transport.protocol", "smtp");
         props.put("mail.smtp.auth", "true");

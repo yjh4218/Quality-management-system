@@ -10,6 +10,11 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * [기능 정의] 내부심사 지적사항({@link AuditFinding}) 데이터 접근 및 KPI 집계 리포지토리입니다.
+ * [대상 엔티티/테이블] {@link AuditFinding} (`audit_findings`)
+ * [주요 조회 패턴] 소프트 삭제(`isDeleted = false`) 제외 조회, 등급(`CRITICAL`/`MAJOR`)·상태별 조회 및 CAPA 연계 건수 통계
+ */
 @Repository
 public interface AuditFindingRepository extends JpaRepository<AuditFinding, Long> {
 

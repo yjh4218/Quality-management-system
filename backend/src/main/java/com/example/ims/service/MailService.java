@@ -48,6 +48,7 @@ public class MailService {
     public void sendApprovalEmail(String toEmail, String name) {
         log.info("[MAIL] Sending Approval Email to: {} (Enabled: {})", toEmail, mailEnabled);
         
+        // 메일 발송 활성화 및 JavaMailSender 빈 존재 시에만 실제 SMTP 전송 수행
         if (mailEnabled && mailSender != null) {
             try {
                 org.springframework.mail.SimpleMailMessage message = new org.springframework.mail.SimpleMailMessage();
@@ -104,6 +105,7 @@ public class MailService {
     public void sendVerificationCode(String toEmail, String name, String code) {
         log.info("[MAIL] Sending Verification Code to: {} (Code: [{}])", toEmail, code);
         
+        // 메일 발송 활성화 및 JavaMailSender 빈 존재 시에만 본인확인 6자리 인증번호 SMTP 발송
         if (mailEnabled && mailSender != null) {
             try {
                 org.springframework.mail.SimpleMailMessage message = new org.springframework.mail.SimpleMailMessage();

@@ -12,8 +12,10 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 import java.time.LocalDateTime;
 
 /**
- * 🏷️ 바코드 및 UDI 식별 기록 엔티티 (BarcodeRecord)
- * ISO 13485:2016 §7.5.8 / 21 CFR 820.120
+ * [기능 정의] 바코드 및 의료기기 UDI 식별 기록(ISO 13485:2016 §7.5.8 / 21 CFR 820.120) 엔티티입니다.
+ * [매핑 테이블명] `barcode_records`
+ * [주요 연관관계(FK)] 없음 (`batch_number`, `gtin`, `serial_number` 기반 추적)
+ * [감사/동시성 정책] `@Version` 낙관적 락, `@SQLRestriction` 기반 `is_deleted` 소프트 삭제, Spring Data JPA 감사(`@CreatedBy`, `@LastModifiedBy`)
  */
 @Entity
 @Table(name = "barcode_records", indexes = {
