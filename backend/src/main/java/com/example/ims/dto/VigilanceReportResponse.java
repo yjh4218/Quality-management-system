@@ -13,6 +13,11 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 
+/**
+ * [기능 정의] 규제당국 이상사례/부작용 보고(Vigilance / MDR) 조회 응답 DTO
+ * [사용 위치] VigilanceRecallController 및 이상사례 보고 목록·상세 화면
+ * [주의사항] fromEntity()에서 오늘 날짜 기준 법정 마감일 잔여 일수(daysRemaining) 및 지연(isOverdue) 산출
+ */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -69,7 +74,13 @@ public class VigilanceReportResponse {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
+    /**
+     * VigilanceReport 엔티티를 응답 DTO로 변환하고 법정 기한 잔여 일수(D-Day)를 계산합니다.
+     * @param entity 이상사례 보고 엔티티
+     * @return 변환된 응답 DTO
+     */
     public static VigilanceReportResponse fromEntity(VigilanceReport entity) {
+        // 1. 오늘 날짜 기준으로 마감일까지의 잔여 일수 및 미제출 지연 여부 산출
         LocalDate today = LocalDate.now();
         Long daysRemaining = null;
         boolean isOverdue = false;
@@ -81,6 +92,7 @@ public class VigilanceReportResponse {
             }
         }
 
+        // 2. 보고서 기본 정보 및 Enum 설명·D-Day 지표 매핑
         return VigilanceReportResponse.builder()
                 .id(entity.getId())
                 .reportNumber(entity.getReportNumber())

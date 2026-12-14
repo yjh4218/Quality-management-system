@@ -10,6 +10,11 @@ import lombok.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+/**
+ * [기능 정의] 제품 회수(Product Recall) 및 수량 대사(Reconciliation) 조회 응답 DTO
+ * [사용 위치] VigilanceRecallController 및 제품 회수 상세 화면·그리드
+ * [주의사항] fromEntity()에서 출고 수량 대비 파악 수량 합계(accountedQuantity) 및 차이(discrepancyQuantity) 산출
+ */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -68,17 +73,25 @@ public class ProductRecallResponse {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
+    /**
+     * ProductRecall 엔티티를 응답 DTO로 변환하고 수량 대사 지표를 계산합니다.
+     * @param entity 제품 회수 엔티티
+     * @return 변환된 응답 DTO
+     */
     public static ProductRecallResponse fromEntity(ProductRecall entity) {
+        // 1. 출고·회수·격리·폐기·미회수 수량 null-safe 추출
         int shipped = entity.getShippedQuantity() != null ? entity.getShippedQuantity() : 0;
         int recalled = entity.getRecalledQuantity() != null ? entity.getRecalledQuantity() : 0;
         int quarantined = entity.getQuarantinedQuantity() != null ? entity.getQuarantinedQuantity() : 0;
         int disposed = entity.getDisposedQuantity() != null ? entity.getDisposedQuantity() : 0;
         int unretrieved = entity.getUnretrievedQuantity() != null ? entity.getUnretrievedQuantity() : 0;
 
+        // 2. 파악 총 수량, 차이 수량 및 수량 대사 일치 여부 산출
         int accounted = recalled + quarantined + disposed + unretrieved;
         int discrepancy = shipped - accounted;
         boolean balanced = (shipped > 0 && discrepancy == 0);
 
+        // 3. 기본 정보, Enum 설명 및 대사 결과 매핑
         return ProductRecallResponse.builder()
                 .id(entity.getId())
                 .recallNumber(entity.getRecallNumber())

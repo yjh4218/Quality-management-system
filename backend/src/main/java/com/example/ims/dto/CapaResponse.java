@@ -9,6 +9,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * [기능 정의] CAPA(시정 및 예방조치) 상세 조회 응답 DTO
+ * [사용 위치] CapaController 및 CAPA 상세 드로어·그리드
+ * [주의사항] fromEntity()에서 지연 여부(isOverdue), 조치과제 완료 건수 및 상태/위험도 배지 색상을 산출
+ */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -98,14 +103,21 @@ public class CapaResponse {
     private LocalDateTime updatedAt;
     private Long version;
 
+    /**
+     * CapaRecord 엔티티를 상세 응답 DTO로 변환합니다.
+     * @param record CAPA 마스터 엔티티
+     * @return 변환된 응답 DTO (입력이 null이면 null 반환)
+     */
     public static CapaResponse fromEntity(CapaRecord record) {
         if (record == null) return null;
 
+        // 1. 미종결/미무효 건 중 목표완료일이 경과한 지연 여부 판별
         boolean overdue = record.getStatus() != CapaStatus.CLOSED 
                 && record.getStatus() != CapaStatus.VOID 
                 && record.getTargetCompletionDate() != null 
                 && record.getTargetCompletionDate().isBefore(LocalDate.now());
 
+        // 2. 하위 조치과제 목록 변환 및 완료 건수 집계
         List<CapaActionItemResponse> items = record.getActionItems() != null
                 ? record.getActionItems().stream()
                         .map(CapaActionItemResponse::fromEntity)
@@ -116,6 +128,7 @@ public class CapaResponse {
                 .filter(i -> "COMPLETED".equalsIgnoreCase(i.getStatus()))
                 .count();
 
+        // 3. 기본 정보, 원인분석, 효과성 검증, 종결 정보 및 Enum 설명/색상 매핑
         return CapaResponse.builder()
                 .id(record.getId())
                 .capaNumber(record.getCapaNumber())

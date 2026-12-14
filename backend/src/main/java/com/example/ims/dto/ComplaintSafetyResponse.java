@@ -9,6 +9,11 @@ import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * [기능 정의] 고객 불만 안전성·이상사례 평가서 상세 조회 응답 DTO
+ * [사용 위치] ComplaintSafetyController 및 불만 안전성 평가 상세 화면·그리드
+ * [주의사항] from()에서 조치과제 목록 변환 및 Enum 라벨·설명 null-safe 매핑 수행
+ */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -92,11 +97,18 @@ public class ComplaintSafetyResponse {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
+    /**
+     * ComplaintSafetyEvaluation 엔티티를 상세 응답 DTO로 변환합니다.
+     * @param e 불만 안전성 평가 엔티티
+     * @return 변환된 응답 DTO (입력이 null이면 null 반환)
+     */
     public static ComplaintSafetyResponse from(ComplaintSafetyEvaluation e) {
         if (e == null) return null;
+        // 1. 하위 조치과제 목록 DTO 변환
         List<ComplaintActionItemResponse> items = e.getActionItems() == null ? Collections.emptyList() :
                 e.getActionItems().stream().map(ComplaintActionItemResponse::from).collect(Collectors.toList());
 
+        // 2. 평가 기본정보, 환자/증상, 인과관계, 규제보고, CAPA 및 Enum 라벨 매핑
         return ComplaintSafetyResponse.builder()
                 .id(e.getId())
                 .version(e.getVersion())

@@ -3,7 +3,9 @@ package com.example.ims.dto;
 import lombok.*;
 
 /**
- * 🎓 교육훈련 및 자격관리 대시보드 KPI 지표 응답 DTO.
+ * [기능 정의] 교육훈련 및 직무 자격관리 대시보드 KPI 지표 응답 DTO
+ * [사용 위치] TrainingController (/api/eqms/training/metrics) 및 교육훈련 대시보드 카드
+ * [주의사항] completionRate는 백분율(%) 단위
  */
 @Getter
 @Setter

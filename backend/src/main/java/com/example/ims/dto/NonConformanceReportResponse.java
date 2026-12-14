@@ -10,6 +10,11 @@ import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * [기능 정의] NCR(부적합품 보고서) 상세 조회 응답 DTO
+ * [사용 위치] NonConformanceController 및 NCR 상세 드로어·그리드
+ * [주의사항] from()에서 하위 조치과제 목록 변환 및 각 Enum 한글 설명을 null-safe 매핑
+ */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -65,12 +70,19 @@ public class NonConformanceReportResponse {
     private LocalDateTime updatedAt;
     private String updatedBy;
 
+    /**
+     * NonConformanceReport 엔티티를 상세 응답 DTO로 변환합니다.
+     * @param entity 부적합품 보고서 엔티티
+     * @return 변환된 응답 DTO (입력이 null이면 null 반환)
+     */
     public static NonConformanceReportResponse from(NonConformanceReport entity) {
         if (entity == null) return null;
+        // 1. 하위 조치과제 목록을 응답 DTO로 변환
         List<NcrActionItemResponse> actions = entity.getActionItems() != null
                 ? entity.getActionItems().stream().map(NcrActionItemResponse::from).collect(Collectors.toList())
                 : Collections.emptyList();
 
+        // 2. NCR 기본 정보, 격리/원인/처리/CAPA/종결 정보 및 Enum 설명 매핑
         return NonConformanceReportResponse.builder()
                 .id(entity.getId())
                 .version(entity.getVersion())
