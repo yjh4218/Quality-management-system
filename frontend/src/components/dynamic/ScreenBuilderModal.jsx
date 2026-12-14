@@ -1,3 +1,9 @@
+/**
+ * @fileoverview [기능 정의] 3단계 동적 화면 빌더 위자드 모달 컴포넌트
+ * @description [주요 역할] Portal(`createPortal`) 기반 기본정보·그리드 컬럼·검색필드/메뉴배치 3단계 설정 및 `DOMAIN_PRESETS` 원클릭 생성/수정 지원. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @api [연동 API] `createDynamicScreen`, `updateDynamicScreen`, `fetchDynamicSearchCatalogs`, `fetchDynamicMasterDataSources`, `fetchDynamicMenusTree`
+ * @related [연관 모듈] `ScreenMenuManagementPage.jsx`, `DynamicScreenRenderer.jsx`
+ */
 import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { 

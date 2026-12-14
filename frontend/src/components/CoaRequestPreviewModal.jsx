@@ -1,8 +1,28 @@
+/**
+ * @fileoverview 제조사별 시험성적서(COA) 요청 이메일 일괄 발송 미리보기 모달
+ * @description 선택된 기간(`startDate` ~ `endDate`) 내 COA 누락 품목을 제조사별로 그룹핑하여 수신 이메일 편집,
+ * 타사 도메인(Cross-Vendor) 경고 감지 차단, 발송 대상 체크박스 선택 및 이메일 본문 미리보기를 제공합니다.
+ * (Tailwind 미사용 — MUI Dialog + 순수 인라인 스타일 기반)
+ * @api GET /api/recipients/directory (`fetchRecipientDirectory`)
+ * @related ../api.jsx, ./CoaRequestHistoryModal.jsx, ./common/ManufacturerRecipientAutocomplete.jsx
+ */
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Dialog, CircularProgress, useMediaQuery } from '@mui/material';
 import ManufacturerRecipientAutocomplete from './common/ManufacturerRecipientAutocomplete';
 import { fetchRecipientDirectory } from '../api';
 
+/**
+ * 제조사별 시험성적서(COA) 요청 이메일 일괄 발송 미리보기 모달 컴포넌트입니다.
+ *
+ * @param {Object} props 컴포넌트 props
+ * @param {boolean} props.isOpen 모달 열림 여부
+ * @param {Function} props.onClose 모달 닫기 콜백
+ * @param {Array<Object>|null} props.previewData 제조사별 누락 품목 및 기본 수신 이메일 목록
+ * @param {Function} props.onSend 확정된 제조사-이메일 매핑 객체를 받아 발송을 실행하는 비동기 콜백
+ * @param {string} props.startDate 조회 시작일 (`YYYY-MM-DD`)
+ * @param {string} props.endDate 조회 종료일 (`YYYY-MM-DD`)
+ * @returns {JSX.Element|null} 미리보기 다이얼로그 또는 `null`
+ */
 const CoaRequestPreviewModal = ({ isOpen, onClose, previewData, onSend, startDate, endDate }) => {
     const isMobile = useMediaQuery('(max-width:768px)');
     const [selectedIdx, setSelectedIdx] = useState(0);

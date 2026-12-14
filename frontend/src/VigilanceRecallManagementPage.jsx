@@ -1,3 +1,12 @@
+/**
+ * @fileoverview 규제보고(Vigilance / MDR) 및 제품 회수(Product Recall) 통합 관리 페이지 컴포넌트
+ * @description 3개 탭(규제보고 현황 및 마감일 추적 VIGILANCE, 제품 회수 및 수량 대사 RECALL, 규제기관별 보고 기한/회수 등급 시뮬레이터 및 표준 가이드 SIMULATOR_STANDARDS)으로 구성된 시판 후 안전성·회수 관리 화면입니다.
+ * 기간 조회 정책: useDateRangePreset 기본 프리셋(3개월, DEFAULT_RANGE_MONTHS)을 적용하여 시작일/종료일 필터를 제공합니다.
+ * MDI 멀티탭 환경에서 props({ user, onNavigate })로 전달받아 동작하며, 스타일은 Tailwind CSS 미사용 정책에 따라 index.css(.modal-overlay 등) 및 인라인 style만 사용합니다.
+ * @api fetchVigilanceRecallKpis(/api/vigilance-recall/kpi), fetchVigilanceReports(/api/vigilance), createVigilanceReport(/api/vigilance), updateVigilanceReport(/api/vigilance/{id}), submitVigilanceReport(/api/vigilance/{id}/submit), transitionVigilanceStatus(/api/vigilance/{id}/status), deleteVigilanceReport(/api/vigilance/{id}), fetchProductRecalls(/api/recalls), createProductRecall(/api/recalls), updateProductRecall(/api/recalls/{id}), updateRecallReconciliation(/api/recalls/{id}/reconciliation), transitionProductRecallStatus(/api/recalls/{id}/status), deleteProductRecall(/api/recalls/{id})
+ * @related RegulatoryManualBanner, useDateRangePreset, VigilanceEditModal, RecallEditModal, ReconciliationModal, PrintReportModal, AgGridReact
+ * @compliance MFDS 의료기기법 제31조·제34조 / 화장품법, FDA 21 CFR Part 803(MDR) & Part 7(Recall), EU MDR 2017/745 Art. 87-89, ISO 13485 §8.2.3·§8.3.3, ISO 22716
+ */
 import { createPortal } from 'react-dom';
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { AgGridReact } from 'ag-grid-react';
@@ -147,6 +156,10 @@ export default function VigilanceRecallManagementPage({ user, onNavigate }) {
     // -------------------------------------------------------------------------
     // 데이터 로드
     // -------------------------------------------------------------------------
+    /**
+     * 규제보고(Vigilance) 및 제품 회수(Product Recall) KPI·목록 데이터를 병렬로 조회합니다.
+     * dateRange(startDate, endDate)를 쿼리 파라미터로 전달합니다.
+     */
     const loadAllData = useCallback(async () => {
         setLoading(true);
         try {
@@ -169,6 +182,7 @@ export default function VigilanceRecallManagementPage({ user, onNavigate }) {
         }
     }, [dateRange.startDate, dateRange.endDate]);
 
+    /** 조회 조건(날짜 범위) 변경 시 전체 데이터를 재조회하는 초기화 훅 */
     useEffect(() => {
         loadAllData();
     }, [loadAllData]);
@@ -602,6 +616,10 @@ export default function VigilanceRecallManagementPage({ user, onNavigate }) {
     // -------------------------------------------------------------------------
     // 핸들러 함수
     // -------------------------------------------------------------------------
+    /**
+     * 규제보고서(Vigilance)를 삭제하고 목록을 갱신합니다. (감사추적 이력 보존)
+     * @param {number|string} id - 삭제할 규제보고서 ID
+     */
     const handleDeleteVigilance = async (id) => {
         if (!window.confirm('정말 이 보고서를 삭제하시겠습니까? (감사추적 이력 보존)')) return;
         try {
@@ -613,6 +631,10 @@ export default function VigilanceRecallManagementPage({ user, onNavigate }) {
         }
     };
 
+    /**
+     * 제품 회수(Product Recall) 건을 삭제하고 목록을 갱신합니다. (감사추적 이력 보존)
+     * @param {number|string} id - 삭제할 제품 회수 ID
+     */
     const handleDeleteRecall = async (id) => {
         if (!window.confirm('정말 이 회수 건을 삭제하시겠습니까? (감사추적 이력 보존)')) return;
         try {
@@ -624,6 +646,9 @@ export default function VigilanceRecallManagementPage({ user, onNavigate }) {
         }
     };
 
+    /**
+     * 규제기관 접수/보고 번호 및 제출일을 검증 후 규제보고서 공식 제출 처리를 수행합니다.
+     */
     const handleConfirmSubmit = async () => {
         if (!authoritySubmissionNumber.trim()) {
             toast.warning('규제기관 접수/보고 번호를 입력해주세요.');
@@ -1309,7 +1334,7 @@ function VigilanceEditModal({ editingItem, onClose, onSaveSuccess }) {
         capaNumber: editingItem?.capaNumber || ''
     });
 
-    // 분류 변경 시 법정 마감일 자동 계산
+    /** 보고 분류(reportClassification) 및 인지일(awarenessDate) 변경 시 법정 보고 마감일(dueDate)을 자동 계산합니다. */
     useEffect(() => {
         if (!formData.awarenessDate) return;
         const opt = CLASSIFICATION_OPTIONS.find(o => o.value === formData.reportClassification);
@@ -1320,6 +1345,7 @@ function VigilanceEditModal({ editingItem, onClose, onSaveSuccess }) {
         }
     }, [formData.reportClassification, formData.awarenessDate]);
 
+    /** 규제보고서 신규 등록 또는 수정 내용을 검증 후 API로 저장합니다. */
     const handleSave = async () => {
         if (!formData.title.trim()) {
             toast.warning('보고서 제목을 입력해주세요.');
@@ -1665,6 +1691,7 @@ function RecallEditModal({ editingItem, onClose, onSaveSuccess }) {
         capaNumber: editingItem?.capaNumber || ''
     });
 
+    /** 제품 회수 건 신규 등록 또는 수정 내용을 검증 후 API로 저장합니다. */
     const handleSave = async () => {
         if (!formData.title.trim()) {
             toast.warning('회수 건명을 입력해주세요.');
@@ -1901,6 +1928,7 @@ function ReconciliationModal({ recall, onClose, onSaveSuccess }) {
         : 0.0;
     const isBalanced = recon.shippedQuantity > 0 && discrepancy === 0;
 
+    /** 출고/회수/격리/폐기/미회수 수량 대사 정보를 저장합니다. */
     const handleSaveReconciliation = async () => {
         try {
             await updateRecallReconciliation(recall.id, recon);
@@ -1911,6 +1939,7 @@ function ReconciliationModal({ recall, onClose, onSaveSuccess }) {
         }
     };
 
+    /** 100% 수량 대사 일치 여부 및 종결 요약 작성 여부를 검증한 뒤 회수를 COMPLETED 상태로 종결합니다. */
     const handleCompleteRecall = async () => {
         if (!isBalanced) {
             toast.error(`회수 수량 대사가 불일치합니다! (오차: ${discrepancy}개). 21 CFR Part 7 / 의료기기법 제34조에 따라 100% 대사가 완료되어야 종결할 수 있습니다.`);
@@ -2136,6 +2165,7 @@ function ReconciliationModal({ recall, onClose, onSaveSuccess }) {
 // 모달 4 컴포넌트: 공식 A4 인쇄 프리뷰 모달 (식약처/FDA 표준 양식)
 // =============================================================================
 function PrintReportModal({ doc, type, onClose }) {
+    /** 브라우저 인쇄 다이얼로그를 호출하여 A4 규제보고/회수 리포트를 출력합니다. */
     const handlePrint = () => {
         window.print();
     };

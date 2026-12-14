@@ -1,3 +1,9 @@
+/**
+ * @fileoverview [기능 정의] 대시보드 공통 Recharts 차트 카드 컴포넌트
+ * @description [주요 역할] `ResizeObserver` 기반 `SafeResponsiveContainer`로 컨테이너 크기 0 렌더링 오류를 방지하며 Bar/Pie/Line 차트 카드 렌더링. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @api [연동 API] 직접 호출 없음 (상위 대시보드에서 차트 데이터 및 설정 전달)
+ * @related [연관 모듈] `AnalyticsDashboardShell.jsx`, `SummaryCardRow.jsx`
+ */
 import React, { useState, useEffect } from 'react';
 import { 
      ResponsiveContainer, 

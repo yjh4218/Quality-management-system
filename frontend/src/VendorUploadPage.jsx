@@ -1,3 +1,19 @@
+/**
+ * @fileoverview 외부 제조사(협력사)가 로그인 없이 이메일 보안 토큰을 통해 필수 품질서류를 직접 업로드·갱신할 수 있는 격리형 웹 제출 포털 페이지입니다.
+ * @description
+ * - 주요 역할 및 워크플로우: URL 쿼리 파라미터(`?token=...`) 또는 `token` prop으로 보안 토큰을 검증하고, 대상 마스터 품목 및 연동 하위 SKU 목록을 표시하며, 확장자/용량(최대 20MB) 검증 후 서류 파일을 업로드하고 제출 이력을 갱신합니다.
+ * - 날짜 범위 정책: 날짜 범위 필터 미사용(none — 토큰 기반 단건/이력 제출 포털).
+ * - MDI 및 권한 정책: 비로그인 외부 협력사용 보안 토큰 격리 포털로, MDI 탭 복구 대상에서 제외되며 토큰 유효성 검증 실패 또는 업로드 오류 시 `submitBugReport`로 자동 알림을 전송합니다.
+ * - 스타일링 정책: Tailwind CSS 미사용 — MUI(`@mui/material`) `sx` prop 및 인라인 `style` 전용으로 구성되어 있습니다.
+ * @api
+ * - `api.get('/api/document-requests/vendor-portal?token=...')` : 보안 토큰 기반 포털 대상 품목·요구서류·제출 이력 조회
+ * - `api.post('/api/document-requests/vendor-upload')` : 제조사 품질서류 업로드 및 제출 완료 처리
+ * - `submitBugReport` (`POST /api/bug-reports` 등 `api.jsx` 버그리포트 엔드포인트) : 포털 접속/업로드 오류 자동 및 수동 신고
+ * @related
+ * - 연관 페이지: `DocumentRequestManagementPage` (이메일 재발송 및 토큰 발급 주체)
+ * - UI 라이브러리: `@mui/material` (`Box`, `Button`, `TextField`, `Typography`, `Card`, `CardContent`, `Divider`, `CircularProgress`)
+ * @compliance ISO 22716(화장품 GMP) 협력사 문서 수발신 추적성 및 업로드 파일 보안 정책(실행/스크립트 확장자 차단, 20MB 제한)을 준수합니다.
+ */
 import React, { useState, useEffect } from 'react';
 import api, { submitBugReport } from './api';
 import { toast } from 'react-toastify';
@@ -20,6 +36,9 @@ export default function VendorUploadPage({ token: propToken }) {
     const [uploading, setUploading] = useState(false);
     const [uploadSuccess, setUploadSuccess] = useState(false);
 
+    /**
+     * 보안 토큰(`activeToken`) 유무를 확인하고 유효한 경우 제조사 포털 데이터를 조회합니다.
+     */
     useEffect(() => {
         if (!activeToken) {
             setErrorMsg("유효한 보안 인증 토큰이 제공되지 않았습니다. 이메일 안의 제출 링크를 다시 확인해 주세요.");
@@ -29,6 +48,10 @@ export default function VendorUploadPage({ token: propToken }) {
         fetchPortalData();
     }, [activeToken]);
 
+    /**
+     * 보안 토큰을 이용해 포털 대상 마스터 품목, 하위 SKU 및 기존 제출 이력을 조회합니다.
+     * @returns {Promise<void>}
+     */
     const fetchPortalData = async () => {
         setLoading(true);
         try {
@@ -50,6 +73,10 @@ export default function VendorUploadPage({ token: propToken }) {
         }
     };
 
+    /**
+     * 선택된 서류 파일의 확장자(위험 실행 파일 차단) 및 크기(20MB 이하)를 검증하여 상태에 반영합니다.
+     * @param {React.ChangeEvent<HTMLInputElement>} e - 파일 선택 이벤트
+     */
     const handleFileChange = (e) => {
         if (e.target.files && e.target.files[0]) {
             const file = e.target.files[0];
@@ -69,6 +96,11 @@ export default function VendorUploadPage({ token: propToken }) {
         }
     };
 
+    /**
+     * 검증된 품질서류 파일과 제출자 정보·변경 사유를 서버에 업로드하고 포털 이력을 갱신합니다.
+     * @param {React.FormEvent<HTMLFormElement>} e - 폼 제출 이벤트
+     * @returns {Promise<void>}
+     */
     const handleSubmitUpload = async (e) => {
         e.preventDefault();
         if (!selectedFile) {

@@ -1,3 +1,19 @@
+/**
+ * @fileoverview 필수 품질서류(MSDS, 제조공정도, 제품표준서, 안정성테스트보고서, COA 및 커스텀 서류) 요구사항 현황을 마스터 품목/제조처 단위로 조회·추적하고 일괄 재발송을 관리하는 대시보드 페이지입니다.
+ * @description
+ * - 주요 역할 및 워크플로우: 상단 요약 카드(SummaryCardRow), 필터 바(품목코드, 품목명, 제조처, 상태, 적용범위), 마스터 품목별 아코디언 그룹 테이블, 하위 상속 품목 조회, 선택 서류 일괄 재발송 모달 및 서류 주기 설정 페이지(`onNavigateToConfig`) 이동을 제공합니다.
+ * - 날짜 범위 정책: 기간 제한 없음(none / status-filter — 만료일·제출 상태 중심 전체 조회).
+ * - MDI 및 권한 정책: `window.__QMS_ACTIVE_PAGE__`를 설정하여 활성 화면을 식별하며, `user.role`이 `ROLE_MANUFACTURER`/`MANUFACTURER`인 경우 제조사 필터를 숨기고 본인 제조처 데이터만 조회합니다.
+ * - 스타일링 정책: Tailwind CSS 미사용 — MUI(`@mui/material`) `sx` prop, 대시보드 공통 컴포넌트 및 인라인 `style` 전용으로 구성되어 있습니다.
+ * @api
+ * - `api.get('/api/document-requests')` : 품목코드·품목명·제조사·상태·범위 조건별 품질서류 요구사항 목록 조회
+ * - `api.get('/api/products?size=1000')` : 마스터 행 확장 시 하위 상속 SKU 품목 매핑용 전체 품목 조회
+ * - `api.post('/api/document-requests/batch-re-request')` : 선택된 서류 요구사항 일괄 이메일 재발송 요청
+ * @related
+ * - 대시보드 공통 컴포넌트: `AnalyticsDashboardShell`, `SummaryCardRow`, `DashboardFilterBar`, `StatusBadgeRenderer`, `DashboardDataTable`, `EmptyState`, `CommonLoadingView`
+ * - 팝업/모달 및 연관 페이지: `ProductSearchPopup`, `DocumentCycleConfigPage` (`onNavigateToConfig`)
+ * @compliance ISO 22716(화장품 GMP), ISO 13485 및 식약처(MFDS) 기준 품목별·제조처별 필수 품질서류(COA, MSDS, 제조공정도, 제품표준서, 안정성테스트보고서) 구비 및 만료 갱신 추적 기준을 준수합니다.
+ */
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import CommonLoadingView from './components/common/CommonLoadingView';
 import api from './api';
@@ -40,11 +56,18 @@ export default function DocumentRequestManagementPage({ user, onNavigateToConfig
 
     const isManufacturerRole = user?.role === 'ROLE_MANUFACTURER' || user?.role === 'MANUFACTURER';
 
+    /**
+     * 초기 마운트 시 활성 페이지 식별자를 설정하고 품질서류 요구사항 목록을 조회합니다.
+     */
     useEffect(() => {
         window.__QMS_ACTIVE_PAGE__ = '📋 필수 품질서류 관리 대시보드';
         fetchRequirements();
     }, []);
 
+    /**
+     * 마스터 행 확장 시 하위 상속 품목을 매핑하기 위해 전체 품목 목록을 조회합니다.
+     * @returns {Promise<void>}
+     */
     const fetchProducts = async () => {
         try {
             const res = await api.get('/api/products?size=1000');
@@ -58,6 +81,10 @@ export default function DocumentRequestManagementPage({ user, onNavigateToConfig
         }
     };
 
+    /**
+     * 검색 필터 조건(품목코드, 품목명, 제조사, 상태, 적용범위)에 따라 품질서류 요구사항 목록을 조회합니다.
+     * @returns {Promise<void>}
+     */
     const fetchRequirements = useCallback(async () => {
         setLoading(true);
         try {
@@ -87,10 +114,16 @@ export default function DocumentRequestManagementPage({ user, onNavigateToConfig
         }
     }, [itemCode, productName, manufacturer, status, scope, isManufacturerRole]);
 
+    /**
+     * 검색 폼 제출 시 현재 필터 조건으로 요구사항 목록을 재조회합니다.
+     */
     const handleSearchSubmit = () => {
         fetchRequirements();
     };
 
+    /**
+     * 모든 검색 필터를 초기화하고 전체 요구사항 목록을 재조회합니다.
+     */
     const handleReset = () => {
         setItemCode('');
         setProductName('');
@@ -227,6 +260,10 @@ export default function DocumentRequestManagementPage({ user, onNavigateToConfig
         setShowPreviewModal(true);
     };
 
+    /**
+     * 선택된 서류 요구사항 ID 목록에 대해 수신자 이메일로 일괄 재발송 요청을 전송합니다.
+     * @returns {Promise<void>}
+     */
     // 일괄 이메일 전송 API 호출
     const handleSendBatchRequest = async () => {
         if (!recipientEmail || !recipientEmail.includes('@')) {

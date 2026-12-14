@@ -1,3 +1,21 @@
+/**
+ * @fileoverview 기본 필수 품질서류 4종(MSDS, 제조공정도, 제품표준서, 안정성테스트보고서)의 정기 갱신 주기·사전 D-Day 알림 설정 및 커스텀 서류 종류를 관리하는 페이지 컴포넌트입니다.
+ * @description
+ * - 주요 역할 및 워크플로우: 좌측 카드에서 기본 필수서류별 자동 갱신 주기(`periodMonths`)와 사전 자동독촉 D-Day(`reminderDDay`)를 설정·저장하고, 우측 카드에서 커스텀 추가 품질서류 유형 등록 및 활성/비활성 상태를 관리합니다.
+ * - 날짜 범위 정책: 날짜 범위 필터 미사용(none — 서류 갱신 주기 및 D-Day 규칙 설정 화면).
+ * - MDI 및 권한 정책: `useEffect`에서 `window.__QMS_ACTIVE_PAGE__`를 설정하여 버그 리포트/활성 화면 식별을 지원하며, `onBack` 콜백으로 서류 관리 대시보드로 복귀합니다.
+ * - 스타일링 정책: Tailwind CSS 미사용 — MUI(`@mui/material`) `sx` prop 및 인라인 `style` 전용으로 구성되어 있습니다.
+ * @api
+ * - `api.get('/api/document-requests/cycle-configs')` : 기본 필수서류 갱신 주기 및 D-Day 알림 설정 조회
+ * - `api.post('/api/document-requests/cycle-configs')` : 기본 필수서류 갱신 주기 및 D-Day 알림 설정 저장
+ * - `api.get('/api/document-requests/custom-types')` : 커스텀 추가서류 유형 목록 조회
+ * - `api.post('/api/document-requests/custom-types')` : 신규 커스텀 서류 유형 등록 및 배포
+ * - `api.put('/api/document-requests/custom-types/{id}')` : 커스텀 서류 유형 활성/비활성 상태 변경
+ * @related
+ * - 연관 페이지: `DocumentRequestManagementPage`, `DocumentTypeConfigPage`
+ * - UI 라이브러리: `@mui/material` (`Box`, `Button`, `TextField`, `Select`, `MenuItem`, `FormControl`, `InputLabel`, `Typography`, `Card`, `CardContent`, `Divider`, `Switch`, `FormControlLabel`)
+ * @compliance ISO 22716(화장품 GMP), ISO 13485 및 식약처(MFDS) 기준 MSDS·제품표준서·제조공정도·안정성테스트보고서 최신성 유지 및 자동 독촉 기준을 지원합니다.
+ */
 import React, { useState, useEffect } from 'react';
 import api from './api';
 import { toast } from 'react-toastify';
@@ -25,12 +43,19 @@ export default function DocumentCycleConfigPage({ user, onBack }) {
     const [recurrenceType, setRecurrenceType] = useState('ONE_TIME');
     const [periodMonths, setPeriodMonths] = useState(12);
 
+    /**
+     * 초기 마운트 시 활성 페이지 식별자를 설정하고 기본 서류 주기 설정과 커스텀 서류 목록을 로드합니다.
+     */
     useEffect(() => {
         window.__QMS_ACTIVE_PAGE__ = '⚙️ 품질서류 갱신 주기 및 종류 설정';
         fetchConfigs();
         fetchCustomTypes();
     }, []);
 
+    /**
+     * 서버에서 기본 필수서류 4종 및 COA의 갱신 주기·사전 D-Day 알림 설정을 조회합니다.
+     * @returns {Promise<void>}
+     */
     const fetchConfigs = async () => {
         setLoading(true);
         try {
@@ -47,6 +72,10 @@ export default function DocumentCycleConfigPage({ user, onBack }) {
         }
     };
 
+    /**
+     * 등록된 커스텀 추가 품질서류 목록을 조회합니다.
+     * @returns {Promise<void>}
+     */
     const fetchCustomTypes = async () => {
         try {
             const res = await api.get('/api/document-requests/custom-types');
@@ -66,6 +95,10 @@ export default function DocumentCycleConfigPage({ user, onBack }) {
         }));
     };
 
+    /**
+     * 변경된 기본 필수서류 갱신 주기 및 D-Day 알림 규칙을 서버에 저장합니다.
+     * @returns {Promise<void>}
+     */
     const handleSaveCycleConfigs = async () => {
         setSaving(true);
         try {
@@ -79,6 +112,11 @@ export default function DocumentCycleConfigPage({ user, onBack }) {
         }
     };
 
+    /**
+     * 신규 커스텀 서류 유형을 검증 후 등록·전체 배포하고 목록을 갱신합니다.
+     * @param {React.FormEvent<HTMLFormElement>} e - 폼 제출 이벤트
+     * @returns {Promise<void>}
+     */
     const handleCreateCustomType = async (e) => {
         e.preventDefault();
         if (!name.trim()) {
@@ -107,6 +145,12 @@ export default function DocumentCycleConfigPage({ user, onBack }) {
         }
     };
 
+    /**
+     * 커스텀 서류 유형의 활성/비활성 상태를 토글하여 저장합니다.
+     * @param {number|string} id - 커스텀 서류 유형 ID
+     * @param {boolean} currentActive - 현재 활성 상태
+     * @returns {Promise<void>}
+     */
     const handleToggleActiveCustomType = async (id, currentActive) => {
         try {
             await api.put(`/api/document-requests/custom-types/${id}`, { isActive: !currentActive });

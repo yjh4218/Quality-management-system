@@ -1,3 +1,25 @@
+/**
+ * @fileoverview 사용자 수신 알림 확인 및 딥링크 이동 페이지 컴포넌트
+ * @description
+ * - 기능: 전체/미확인/확인완료 탭 필터, 다중 키워드 AND 검색, 개별/선택 일괄/전체 읽음 처리, 개별/선택 일괄 삭제 및 알림 클릭 시 관련 업무 화면 딥링크 이동을 제공합니다.
+ * - 날짜 범위 정책: `useDateRangePreset` 훅을 사용하여 기본 `DEFAULT_RANGE_MONTHS` 개월 날짜 범위로 초기 조회하며, 시작일/종료일 모두 비어있을 경우 전체(`all: true`) 조회합니다.
+ * - 권한: 별도의 리소스 권한 체크 없이 로그인한 `user` 본인의 알림 목록을 조회/관리합니다.
+ * - MDI 탭 연동: 메인 MDI 탭 시스템 내 독립 페이지로 렌더링되며 알림 클릭 시 `onNavigate` 콜백을 통해 `claims`, `qualityPhotoAudit`, `users`, `announcements` 등 연관 탭으로 이동합니다.
+ * - 스타일링: Tailwind CSS 미사용 — index.css/MUI sx/인라인 style 전용 (본 컴포넌트는 `index.css` 클래스 및 인라인 `style` 속성 전용).
+ * @api
+ * - `getMyNotifications({ startDate, endDate, all })` (GET): 내 알림 목록 조회
+ * - `readNotification(id)` (POST/PUT): 단일 알림 읽음 처리
+ * - `readBatchNotifications(ids)` (POST/PUT): 선택 알림 일괄 읽음 처리
+ * - `readAllNotifications()` (POST/PUT): 전체 알림 읽음 처리
+ * - `deleteNotification(id)` (DELETE): 단일 알림 삭제
+ * - `deleteBatchNotifications(ids)` (DELETE): 선택 알림 일괄 삭제
+ * - `getClaimById(claimId, false)` (GET): 클레임 딥링크 이동용 상세 데이터 조회
+ * @related
+ * - `./api.js`: 알림 및 클레임 조회 API 함수
+ * - `./hooks/useDateRangePreset.jsx`: 날짜 범위 프리셋 훅
+ * - `./utils/searchUtils.js`: 다중 키워드 AND 검색 유틸
+ * - `./ApprovalNotificationRulesPage.jsx`: 결재 알림 발송 규칙 설정 페이지
+ */
 import React, { useState, useEffect, useMemo } from 'react';
 import { 
     getMyNotifications, 
@@ -48,6 +70,9 @@ const NotificationListPage = ({ user, onNavigate }) => {
         }
     };
 
+    /**
+     * 날짜 범위(`dateRange.startDate`, `dateRange.endDate`) 변경 시 내 알림 목록을 재조회합니다.
+     */
     useEffect(() => {
         fetchNotifications();
     }, [dateRange.startDate, dateRange.endDate]);
@@ -92,6 +117,9 @@ const NotificationListPage = ({ user, onNavigate }) => {
     };
 
     // 선택 항목 일괄 읽음 처리
+    /**
+     * 체크박스로 선택된 알림들을 일괄 읽음 처리하고 목록을 갱신합니다.
+     */
     const handleReadSelected = async () => {
         const ids = Array.from(selectedIds);
         if (ids.length === 0) return;
@@ -108,6 +136,9 @@ const NotificationListPage = ({ user, onNavigate }) => {
     };
 
     // 선택 항목 일괄 삭제
+    /**
+     * 확인창 이후 체크박스로 선택된 알림들을 일괄 삭제하고 목록을 갱신합니다.
+     */
     const handleDeleteSelected = async () => {
         const ids = Array.from(selectedIds);
         if (ids.length === 0) return;
@@ -124,6 +155,11 @@ const NotificationListPage = ({ user, onNavigate }) => {
         }
     };
 
+    /**
+     * 단일 알림을 읽음 처리하고 `linkUrl`이 포함된 경우 연관 업무 화면(클레임, 생산감리, 사용자관리 등)으로 딥링크 이동합니다.
+     * @param {number} id - 알림 ID
+     * @param {string} [linkUrl] - 이동할 대상 URL 경로 및 쿼리 파라미터
+     */
     const handleRead = async (id, linkUrl) => {
         try {
             await readNotification(id);
@@ -163,6 +199,10 @@ const NotificationListPage = ({ user, onNavigate }) => {
         }
     };
 
+    /**
+     * 확인창 이후 단일 알림을 삭제하고 목록을 갱신합니다.
+     * @param {number} id - 삭제할 알림 ID
+     */
     const handleDelete = async (id) => {
         if (!window.confirm("이 알림을 삭제하시겠습니까?")) return;
         try {
@@ -175,6 +215,9 @@ const NotificationListPage = ({ user, onNavigate }) => {
         }
     };
 
+    /**
+     * 현재 목록 내 모든 미확인 알림을 일괄 읽음 처리합니다.
+     */
     const handleReadAll = async () => {
         const hasUnread = notifications.some(n => !n.read);
         if (!hasUnread) {

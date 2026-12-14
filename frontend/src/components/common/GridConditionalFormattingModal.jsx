@@ -52,10 +52,25 @@ const normalizeRawLegends = (rawLegends) => {
 };
 
 /**
- * ⚙️ 그리드 맞춤형 조건부 서식 관리자 설정 모달
- * 
- * - 시스템 기본 색상 범례: 권한(GRID_SYSTEM_LEGEND_VIEW / MANAGE)에 따른 노출/숨김 및 수정/저장/복원
- * - 사용자 정의 조건부 서식 규칙 추가 / 항목별 수정 / 삭제 / 취소
+ * @fileoverview 그리드 맞춤형 조건부 서식 관리자 설정 모달 컴포넌트
+ * @description `usePermissions` 기반(`canViewSystemLegend`, `canManageSystemLegend`)으로 시스템 기본 색상 범례를 조회·편집·복원하고,
+ *              사용자 정의 조건부 서식 규칙(`equals`, `contains`, `startsWith`, `endsWith`)을 추가·수정·삭제하여 `localStorage` 및 부모 콜백에 반영합니다.
+ *              모달은 `ModalPortal`을 통해 `document.body`에 렌더링됩니다.
+ *              Tailwind CSS 미사용 (`index.css` 모달 클래스 및 인라인 `style` 전용).
+ * @api getSystemSetting, saveSystemSetting, deleteSystemSetting (`GRID_SYSTEM_LEGENDS_${effectiveGridId}` 키 연동)
+ * @related ModalPortal, GridColorLegendPopover, usePermissions
+ * @param {Object} props
+ * @param {boolean} props.isOpen - 모달 열림 여부
+ * @param {Function} props.onClose - 모달 닫기 콜백
+ * @param {Array<{field: string, headerName?: string}>} [props.columns=[]] - 서식 대상 컬럼 목록
+ * @param {Array<Object>} [props.rules=[]] - 현재 적용 중인 조건부 서식 규칙 배열
+ * @param {Function} [props.onSave] - 저장 시 규칙 배열을 전달하는 콜백
+ * @param {Function} [props.onApplyRules] - 규칙 적용 시 호출되는 콜백
+ * @param {Array<Object>} [props.legends=[]] - 시스템 기본 범례 데이터(단일 평탄 배열 또는 그룹 배열)
+ * @param {string} [props.gridId='default_grid'] - 그리드 식별자 (스토리지 및 시스템 설정 키 생성용)
+ * @param {Object|null} [props.user=null] - 사용자 정보 객체 (미전달 시 `localStorage.user_info` 참조)
+ * @param {Function|null} [props.onLegendsChange=null] - 시스템 범례 변경 시 호출되는 콜백
+ * @returns {JSX.Element|null} 조건부 서식 설정 모달 또는 null
  */
 const GridConditionalFormattingModal = ({
     isOpen,

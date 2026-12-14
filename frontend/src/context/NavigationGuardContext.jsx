@@ -1,8 +1,21 @@
+/**
+ * @fileoverview 미저장 변경사항 이탈 방지 전역 내비게이션 가드 컨텍스트
+ * @description 모달/드로어 내 입력 요소 변경(`data-dirty`) 및 등록된 가드의 `isDirty` 상태를 2계층(등록 가드 + DOM 폴백)으로 감지하여
+ * 메뉴 이동·탭 닫기·ESC 닫기 시 3-Way 확인 모달(`저장 후 이동` / `저장하지 않고 이동` / `취소`)을 제공합니다.
+ * @related ../App.jsx, ../main.jsx, ../components/common/UnsavedChangesModal.jsx
+ */
 import React, { createContext, useContext, useState, useRef, useCallback, useEffect } from 'react';
 import UnsavedChangesModal from '../components/common/UnsavedChangesModal';
 
 const NavigationGuardContext = createContext(null);
 
+/**
+ * 하위 트리에 미저장 변경사항 감시 및 확인 모달(`UnsavedChangesModal`)을 제공하는 컨텍스트 프로바이더입니다.
+ *
+ * @param {Object} props 컴포넌트 props
+ * @param {React.ReactNode} props.children 보호할 하위 React 노드
+ * @returns {JSX.Element} NavigationGuardContext.Provider 및 전역 UnsavedChangesModal
+ */
 export const NavigationGuardProvider = ({ children }) => {
     const guardsRef = useRef([]);
     const [pendingModal, setPendingModal] = useState({
@@ -46,6 +59,10 @@ export const NavigationGuardProvider = ({ children }) => {
 
     /**
      * 내비게이션(메뉴 이동, 탭 닫기/전환 등)을 요청할 때 가로채어 수정사항을 검사합니다.
+     * 등록된 가드(Layer 1)와 DOM 입력 변경(Layer 2)을 순차 확인하고, 미저장 변경이 있으면 확인 모달을 엽니다.
+     *
+     * @param {Function} [navigateAction] 변경사항이 없거나 사용자가 이동을 확정했을 때 실행할 콜백
+     * @returns {boolean} 즉시 이동이 허용되었으면 `true`, 확인 모달로 보류되었으면 `false`
      */
     const requestNavigation = useCallback((navigateAction) => {
         // [Layer 1]: 등록된 가드가 있는 경우
@@ -263,6 +280,12 @@ export const NavigationGuardProvider = ({ children }) => {
     );
 };
 
+/**
+ * `NavigationGuardContext`에 접근하는 커스텀 훅입니다.
+ * Provider 외부에서 호출되더라도 앱이 중단되지 않도록 안전한 기본 no-op 구현을 반환합니다.
+ *
+ * @returns {{ registerGuard: Function, unregisterGuard: Function, requestNavigation: Function }} 가드 등록/해제 및 내비게이션 요청 함수 객체
+ */
 export const useNavigationGuard = () => {
     const ctx = useContext(NavigationGuardContext);
     if (!ctx) {

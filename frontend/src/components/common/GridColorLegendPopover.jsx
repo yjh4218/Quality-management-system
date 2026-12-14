@@ -1,14 +1,17 @@
 import React, { useState, useRef, useEffect } from 'react';
 
 /**
- * 🎨 그리드 색상 범례 (Legend) 팝오버 컴포넌트
- * - 시스템 기본 색상 규칙(행/셀 스타일, 상태별 색상 등)과
- * - 현재 그리드에 활성화된 관리자 커스텀 서식 규칙(customRules)을 함께 실시간 안내합니다.
- * 
- * @param {string} title 그리드 이름 (예: "제품코드 마스터", "CX 클레임 관리")
- * @param {Array<{ color: string, bg: string, label: string, desc: string, icon?: string, scope?: string }>} legends 시스템 기본 색상 범례 항목 목록
- * @param {Array<{ id: string, column: string, condition: string, value: string, color: string }>} customRules 현재 그리드에 적용된 관리자 커스텀 서식 목록
- * @param {Array<{ field: string, headerName: string }>} formattableColumns 서식 설정 가능한 컬럼 매핑 정보
+ * @fileoverview 그리드 색상 범례(Legend) 팝오버 컴포넌트
+ * @description 시스템 기본 색상 규칙(`legends`)과 현재 그리드에 활성화된 관리자 커스텀 조건부 서식 규칙(`customRules`)을 탭(전체/시스템 기본/커스텀 서식)으로 구분하여 실시간 안내합니다.
+ *              Tailwind CSS 미사용 (`index.css`의 `.outline` 및 인라인 `style` 전용).
+ * @api 없음
+ * @related GridConditionalFormattingModal, DataGrid
+ * @param {Object} props
+ * @param {string} [props.title='그리드'] - 그리드 이름 (예: "제품코드 마스터", "CX 클레임 관리")
+ * @param {Array<{ color: string, bg: string, label: string, desc: string, icon?: string, scope?: string }>} [props.legends=[]] - 시스템 기본 색상 범례 항목 목록
+ * @param {Array<{ id: string, column: string, condition: string, value: string, color: string }>} [props.customRules=[]] - 현재 그리드에 적용된 관리자 커스텀 서식 목록
+ * @param {Array<{ field: string, headerName: string }>} [props.formattableColumns=[]] - 서식 설정 가능한 컬럼 매핑 정보
+ * @returns {JSX.Element} 색상 범례 버튼 및 팝오버
  */
 const GridColorLegendPopover = ({
     title = '그리드',

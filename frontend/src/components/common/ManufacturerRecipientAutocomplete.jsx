@@ -2,6 +2,17 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Autocomplete, TextField, Chip } from '@mui/material';
 import { fetchRecipientDirectory } from '../../api';
 
+/**
+ * @fileoverview 제조사 수신자 자동완성 및 타 제조사 오발송 차단 컴포넌트
+ * @description 선택된 제조사(`manufacturerName`) 소속 담당자와 선택적 사내 담당자(`allowInternal`)만 자동완성 후보로 노출하여 타 제조사 연락처 노출을 원천 차단합니다.
+ *              이미 입력·선택된 이메일 중 타 제조사 소속 이메일이 감지되면 빨간색 `Chip` 경고 및 `role="alert"` 경고 배너를 표시하고 `onCrossVendorChange` 콜백으로 상위에 알립니다.
+ *              콤마(`,`), 세미콜론(`;`), Enter, 포커스 아웃(이메일 형식 검증 시)을 통한 다중 이메일 토큰 입력을 지원합니다.
+ *              Tailwind CSS 미사용 (MUI `Autocomplete`/`TextField`/`Chip` `sx` 및 인라인 `style` 전용).
+ * @api fetchRecipientDirectory (`recipients` prop 미전달 시 수신자 디렉토리 조회)
+ * @related DocumentRequestModal
+ */
+
+// 회사명 정규화 헬퍼
 const normalizeCompany = (name) => (name || '').trim().toLowerCase();
 
 const isInternalCompany = (item) => {
@@ -23,6 +34,20 @@ const parseEmailList = (val) => {
     return [];
 };
 
+/**
+ * 제조사 수신자 자동완성 및 타 제조사 오발송 방지 입력 컴포넌트
+ * @param {Object} props
+ * @param {string} [props.manufacturerName=''] - 기준 제조사명
+ * @param {string|Array<string>} [props.value=''] - 선택된 이메일 문자열(콤마 구분) 또는 배열
+ * @param {Function} [props.onChange] - 변경된 이메일 목록 콜백
+ * @param {Array<Object>|null} [props.recipients=null] - 외부 주입 수신자 디렉토리 (미전달 시 API 조회)
+ * @param {boolean} [props.allowInternal=true] - 사내 담당자 후보 포함 여부
+ * @param {string} [props.placeholder] - 입력 필드 placeholder
+ * @param {Function} [props.onCrossVendorChange] - 타 제조사 충돌 상태 콜백 `(hasConflict, conflicts) => void`
+ * @param {boolean} [props.disabled=false] - 비활성화 여부
+ * @param {'small'|'medium'} [props.size='small'] - MUI Autocomplete 크기
+ * @returns {JSX.Element} 자동완성 입력 및 오발송 경고 UI
+ */
 const ManufacturerRecipientAutocomplete = ({
     manufacturerName = '',
     value = '',

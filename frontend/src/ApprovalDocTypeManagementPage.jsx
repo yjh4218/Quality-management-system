@@ -1,3 +1,19 @@
+/**
+ * @fileoverview 전자결재 문서유형 마스터 관리 페이지 컴포넌트
+ * @description
+ * - 기능: 결재 대상 비즈니스 문서 유형(코드, 명칭, 연동 화면, 원본 테이블, 활성화 여부)의 조회, 신규 등록, 수정 및 활성/비활성 토글을 제공합니다.
+ * - 날짜 범위 정책: 별도의 날짜 범위 필터 없이 전체 문서유형 마스터 목록을 조회합니다.
+ * - 권한: `usePermissions(user)`를 통해 `approvalDocTypes` 리소스의 조회(`canView`) 및 편집(`canEdit`), 관리자(`isAdmin`) 권한을 검사합니다.
+ * - MDI 탭 연동: 메인 MDI 탭 시스템 내 독립 페이지로 렌더링되며 `showAlert`, `showConfirm` 콜백을 통해 사용자 피드백을 처리합니다.
+ * - 스타일링: Tailwind CSS 미사용 — index.css/MUI sx/인라인 style 전용 (본 컴포넌트는 인라인 `style` 속성 및 AG Grid 기본 스타일 사용).
+ * @api
+ * - `fetchApprovalDocTypes(false)` (GET): 전체 결재 문서유형 목록 조회
+ * - `saveApprovalDocType(payload)` (POST/PUT): 결재 문서유형 등록/수정 및 활성 상태 변경
+ * @related
+ * - `./api.js`: 결재 문서유형 API 함수
+ * - `./usePermissions.js`: 권한 체크 훅
+ * - `./ApprovalTemplateBuilderPage.jsx`: 문서유형별 결재선 템플릿 구성 페이지
+ */
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import { fetchApprovalDocTypes, saveApprovalDocType } from './api';
@@ -38,6 +54,9 @@ const ApprovalDocTypeManagementPage = ({
         );
     }
 
+    /**
+     * 전체 결재 문서유형 목록을 서버에서 조회하여 상태에 반영합니다.
+     */
     const loadDocTypes = useCallback(async () => {
         try {
             const res = await fetchApprovalDocTypes(false);
@@ -47,10 +66,17 @@ const ApprovalDocTypeManagementPage = ({
         }
     }, [showAlert]);
 
+    /**
+     * 컴포넌트 마운트 시 결재 문서유형 목록을 초기 로드합니다.
+     */
     useEffect(() => {
         loadDocTypes();
     }, [loadDocTypes]);
 
+    /**
+     * 연동 화면 프리셋 선택 변경 시 원본 화면, 테이블명, 기본 코드/명칭을 폼에 자동 채웁니다.
+     * @param {string} presetValue - 선택된 프리셋 값
+     */
     const handleScreenPresetChange = (presetValue) => {
         setSelectedScreenPreset(presetValue);
         const preset = SCREEN_PRESETS.find(p => p.value === presetValue);
@@ -72,6 +98,10 @@ const ApprovalDocTypeManagementPage = ({
         }
     };
 
+    /**
+     * 결재 문서유형 등록/수정 폼 제출을 검증하고 서버에 저장합니다.
+     * @param {React.FormEvent} e - 폼 제출 이벤트
+     */
     const handleSave = async (e) => {
         e.preventDefault();
         if (!form.name?.trim()) {
@@ -98,6 +128,10 @@ const ApprovalDocTypeManagementPage = ({
         }
     };
 
+    /**
+     * 문서유형의 활성화/비활성화 상태를 확인창 이후 토글 저장합니다.
+     * @param {Object} docType - 상태를 변경할 문서유형 객체
+     */
     const handleToggleActive = (docType) => {
         const nextState = !docType.isActive;
         showConfirm?.(`'${docType.name}' 문서유형을 ${nextState ? '활성화' : '비활성화'}하시겠습니까?`, async () => {
@@ -114,6 +148,10 @@ const ApprovalDocTypeManagementPage = ({
         });
     };
 
+    /**
+     * 선택한 문서유형 항목을 편집 모달 폼에 바인딩하여 모달을 엽니다.
+     * @param {Object} item - 선택된 문서유형 객체
+     */
     const handleOpenDocType = (item) => {
         if (!item) return;
         setEditingDocType(item);

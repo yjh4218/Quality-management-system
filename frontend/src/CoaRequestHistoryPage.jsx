@@ -1,3 +1,13 @@
+/**
+ * @fileoverview 성적서(COA) 요청 및 회신 이력 관리 페이지 컴포넌트
+ * @description 제조사별 성적서 요청 요약 KPI, 기간/상태/제조사 필터 검색,
+ * 미회신(PENDING) 건 일괄 선택 및 독촉 메일 발송 기능을 제공합니다.
+ * MDI 환경에서 `tabStateStore('coaHistory')`를 통해 탭 전환 시 필터, 요약, 이력 목록, 페이지를 유지합니다.
+ * 스타일은 Tailwind 미사용 정책에 따라 인라인 스타일을 사용합니다.
+ * @api getCoaRequestHistory, sendCoaReminders
+ * @related tabStateStore, CommonLoadingView, useDateRangePreset
+ */
+
 import React, { useState, useEffect, useCallback } from 'react';
 import CommonLoadingView from './components/common/CommonLoadingView';
 import { finishLoadingAfterPaint } from './hooks/useDataLoading';
@@ -7,6 +17,12 @@ import { getTabState, setTabState } from './utils/tabStateStore';
 
 const PAGE_SIZE = 20;
 
+/**
+ * 성적서(COA) 요청 이력 관리 페이지 컴포넌트
+ * @param {Object} props
+ * @param {Object} props.currentUser - 현재 로그인한 사용자 정보 (제조사 계정 여부 판별)
+ * @returns {JSX.Element} 성적서 요청 요약 카드, 필터, 이력 테이블 및 페이지네이션 UI
+ */
 const CoaRequestHistoryPage = ({ currentUser }) => {
     const savedHistoryState = React.useMemo(() => getTabState('coaHistory'), []);
     const [loading, setLoading] = useState(false);
@@ -37,6 +53,10 @@ const CoaRequestHistoryPage = ({ currentUser }) => {
 
     const isManufacturer = currentUser?.role?.includes('MANUFACTURER');
 
+    /**
+     * 필터 조건으로 성적서 요청 이력 및 요약 통계를 조회하고 `tabStateStore('coaHistory')`에 저장합니다.
+     * @param {Object|null} [overrideParams=null] - 필터 초기화 등 즉시 적용할 조회 파라미터
+     */
     const fetchHistory = useCallback(async (overrideParams = null) => {
         setLoading(true);
         setErrorMessage('');
@@ -89,6 +109,9 @@ const CoaRequestHistoryPage = ({ currentUser }) => {
         }
     }, [fetchHistory, savedHistoryState]);
 
+    /**
+     * 검색 필터를 기본 기간(최근 3개월)으로 초기화하고 재조회합니다.
+     */
     const handleResetFilters = () => {
         const nextRange = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
         setManufacturerFilter('');
@@ -115,6 +138,9 @@ const CoaRequestHistoryPage = ({ currentUser }) => {
         }
     };
 
+    /**
+     * 선택된 미회신 요청 건들에 대해 제조사 독촉 메일을 일괄 발송합니다.
+     */
     const handleSendReminders = async () => {
         if (selectedIds.length === 0) return;
         setReminding(true);

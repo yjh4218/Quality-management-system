@@ -1,9 +1,17 @@
+/**
+ * @fileoverview 동적 RBAC(역할 기반 접근 제어) 권한 검사 커스텀 훅
+ * @description 로그인 사용자의 `roles` 및 `allowedMenus` / `allowedPermissions` JSON 명세를 파싱하여
+ * 메뉴별 조회·편집·삭제 권한(`VIEW`, `EDIT`, `DELETE`)과 기능 단위 권한(`VIEW_CHANGE_HISTORY`, 결재 승인 권한 등)을 제공합니다.
+ * @related ./App.jsx, ./config/menuRegistry.js
+ */
 import { useMemo } from 'react';
 
 /**
- * Hook to manage and check user permissions based on Dynamic RBAC roles.
- * @param {Object} user The user object from App.jsx state
- * @returns {Object} Permission utility functions
+ * 동적 RBAC 역할 기반으로 사용자 권한 유틸리티 함수를 반환하는 커스텀 훅입니다.
+ *
+ * @param {Object|null} user App.jsx 상태에서 전달받은 현재 로그인 사용자 객체
+ * @returns {Object} 관리자 여부(`isAdmin`), 메뉴 권한 검사(`canView`, `canEdit`, `canDelete`),
+ * 기능 권한 검사(`hasPerm` 및 개별 `canApprove*` 플래그), UI 비활성화 헬퍼(`getAccessProps`)를 포함한 객체
  */
 export const usePermissions = (user) => {
     
@@ -13,7 +21,12 @@ export const usePermissions = (user) => {
     [user]);
 
     /**
-     * core permission check logic
+     * 특정 메뉴 키에 대해 지정된 액션(`VIEW`, `EDIT`, `DELETE`) 권한 보유 여부를 검사합니다.
+     * 레거시 CSV 문자열 형태의 `allowedMenus`도 하위 호환(`VIEW` 한정)으로 지원합니다.
+     *
+     * @param {string} menuKey 메뉴 식별 키 (예: `products`, `claims`)
+     * @param {string} [action='VIEW'] 검사할 권한 액션 (`VIEW` | `EDIT` | `DELETE`)
+     * @returns {boolean} 권한 보유 여부
      */
     const hasPermission = (menuKey, action = 'VIEW') => {
         if (isAdmin) return true;
@@ -36,7 +49,10 @@ export const usePermissions = (user) => {
     };
 
     /**
-     * helper for functional permissions (e.g. SENSITIVE_DATA_VIEW)
+     * 기능 단위 세부 권한 키(예: `VIEW_CHANGE_HISTORY`, `APPROVAL_CLAIM_ENABLE`) 보유 여부를 검사합니다.
+     *
+     * @param {string} permKey 기능 권한 식별 키
+     * @returns {boolean} 기능 권한 보유 여부
      */
     const hasFunctionalPermission = (permKey) => {
         if (isAdmin) return true;

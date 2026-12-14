@@ -1,3 +1,13 @@
+/**
+ * @fileoverview 의료기기 품목 마스터 및 UDI(고유식별코드) 관리 페이지 컴포넌트
+ * @description 의료기기 품목 마스터 목록(`master` 탭)과 UDI 관리 및 바코드 표시 가이드(`guide` 탭) 2개 탭으로 구성되며,
+ * 전체 품목, 1·2등급/3·4등급(고위험) 건수, UDI 등록률 KPI 배너와 품목 등록/수정 드로어 모달, 상세 제원 및 가상 UDI 라벨 열람 모달, Audit Trail 보존 소프트 삭제를 제공합니다.
+ * 별도 날짜 범위 프리셋(none) 없이 키워드·등급·특수속성(SaMD/멸균)·운영상태 기반 페이지네이션 검색을 수행하며, `usePermissions`로 등록/수정/삭제 권한을 제어합니다.
+ * 스타일은 Tailwind CSS 미사용 정책에 따라 `index.css` 공통 클래스(`page-container`, `drawer-overlay`, `drawer`) 및 인라인 `style`만 사용합니다.
+ * @api fetchMedicalDevices, fetchMedicalDeviceMetrics, createMedicalDevice, updateMedicalDevice, deleteMedicalDevice, checkMedicalDeviceDuplicate
+ * @related CommonLoadingView, RegulatoryManualBanner, usePermissions, useDataLoading
+ * @compliance ISO 13485:2016 §7.3(설계·개발), ISO 14971(위험관리), 의료기기법 제6조·제31조의2·제31조의3, UDI(GS1 GTIN-14/GS1-128) 및 식약처 IMDS 연동·Audit Trail(소프트 삭제) 기준 준수
+ */
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import CommonLoadingView from './components/common/CommonLoadingView';
 import { finishLoadingAfterPaint } from './hooks/useDataLoading';
@@ -122,6 +132,10 @@ const MedicalDeviceManagementPage = ({ user, onNavigate }) => {
     // 상세 보기 Modal
     const [viewDevice, setViewDevice] = useState(null);
 
+    /**
+     * 전체 의료기기 품목 수, 등급별 분포 및 UDI 등록률 KPI 지표를 조회합니다.
+     * @returns {Promise<void>}
+     */
     // 요약 통계 로드
     const loadMetrics = useCallback(async () => {
         try {
@@ -132,6 +146,10 @@ const MedicalDeviceManagementPage = ({ user, onNavigate }) => {
         }
     }, []);
 
+    /**
+     * 적용된 검색 필터와 페이지네이션 조건으로 의료기기 품목 목록을 조회하고, 특수 속성(SaMD/멸균/일반) 및 활성 상태를 클라이언트 필터링합니다.
+     * @returns {Promise<void>}
+     */
     // 목록 로드
     const loadDevices = useCallback(async () => {
         try {
@@ -171,14 +189,24 @@ const MedicalDeviceManagementPage = ({ user, onNavigate }) => {
         }
     }, [appliedFilters, currentPage, pageSize]);
 
+    /**
+     * 마운트 시 의료기기 요약 통계 지표를 로드합니다.
+     */
     useEffect(() => {
         loadMetrics();
     }, [loadMetrics]);
 
+    /**
+     * 검색 필터, 페이지 번호 또는 페이지 크기 변경 시 의료기기 품목 목록을 재조회합니다.
+     */
     useEffect(() => {
         loadDevices();
     }, [loadDevices]);
 
+    /**
+     * 검색 폼 제출 시 페이지를 0으로 초기화하고 입력 필터를 조회 파라미터로 확정합니다.
+     * @param {React.FormEvent} [e] - 폼 제출 이벤트
+     */
     // 검색 실행 핸들러
     const handleSearch = (e) => {
         if (e) e.preventDefault();
@@ -186,6 +214,9 @@ const MedicalDeviceManagementPage = ({ user, onNavigate }) => {
         setAppliedFilters({ ...filters });
     };
 
+    /**
+     * 검색 필터 및 적용된 필터 상태를 초기화하고 첫 페이지로 이동합니다.
+     */
     // 필터 초기화 핸들러 (규칙: 초기화 버튼은 좌측 아웃라인)
     const handleResetFilters = () => {
         const resetState = {
@@ -199,6 +230,9 @@ const MedicalDeviceManagementPage = ({ user, onNavigate }) => {
         setCurrentPage(0);
     };
 
+    /**
+     * 신규 의료기기 품목 등록 모달을 초기 폼 상태로 엽니다.
+     */
     // 신규 등록 모달 열기
     const handleOpenCreateModal = () => {
         setFormData(INITIAL_FORM_STATE);
@@ -207,6 +241,10 @@ const MedicalDeviceManagementPage = ({ user, onNavigate }) => {
         setIsModalOpen(true);
     };
 
+    /**
+     * 선택한 의료기기 품목 데이터를 폼 상태에 바인딩하여 수정 모달을 엽니다.
+     * @param {Object} device - 수정 대상 의료기기 품목 객체
+     */
     // 수정 모달 열기
     const handleOpenEditModal = (device) => {
         setFormData({
@@ -234,6 +272,10 @@ const MedicalDeviceManagementPage = ({ user, onNavigate }) => {
         setIsModalOpen(true);
     };
 
+    /**
+     * 입력된 품목코드(SKU)의 중복 여부를 백엔드 API로 검증합니다.
+     * @returns {Promise<void>}
+     */
     // 품목코드 중복 검사
     const handleCheckDuplicate = async () => {
         if (!formData.itemCode || !formData.itemCode.trim()) {
@@ -257,6 +299,11 @@ const MedicalDeviceManagementPage = ({ user, onNavigate }) => {
         }
     };
 
+    /**
+     * 필수값 및 신규 등록 시 중복 확인 통과 여부를 검증한 뒤 의료기기 품목을 생성 또는 수정합니다.
+     * @param {React.FormEvent} e - 폼 제출 이벤트
+     * @returns {Promise<void>}
+     */
     // 저장 처리
     const handleSaveDevice = async (e) => {
         e.preventDefault();
@@ -296,6 +343,10 @@ const MedicalDeviceManagementPage = ({ user, onNavigate }) => {
         }
     };
 
+    /**
+     * 감사추적(Audit Trail) 보존 정책에 따라 선택된 의료기기 품목을 소프트 삭제 처리하고 목록·통계를 갱신합니다.
+     * @returns {Promise<void>}
+     */
     // 삭제 실행 (Audit Trail 보존 소프트 삭제)
     const handleConfirmDelete = async () => {
         if (!deleteTarget) return;
@@ -316,6 +367,11 @@ const MedicalDeviceManagementPage = ({ user, onNavigate }) => {
         }
     };
 
+    /**
+     * 의료기기 등급 코드(`CLASS_I`~`CLASS_IV`)에 대응하는 색상 배지 JSX를 반환합니다.
+     * @param {string} classKey - 의료기기 등급 코드
+     * @returns {JSX.Element} 등급 배지 요소
+     */
     // 등급 뱃지 렌더러
     const renderClassBadge = (classKey) => {
         const opt = CLASSIFICATION_OPTIONS.find(o => o.value === classKey) || {

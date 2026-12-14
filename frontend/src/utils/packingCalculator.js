@@ -1,18 +1,28 @@
 /**
- * 포장 및 적재 최적화 계산 엔진 (Packaging & Pallet Loading Calculator)
- * outbox_calculator_v3.html 알고리즘 기반 이식 및 확장
+ * @fileoverview 포장 및 팔레트 적재 최적화 계산 엔진 (Packaging & Pallet Loading Calculator)
+ * @description 아웃박스·인박스 규격 한계 상수(`LIMITS`), 팔레트 PI 한계 계산,
+ * 핀휠(4/8/N방)·격자·벽돌형·혼합 길로틴 팔레트 적재 패턴 탐색 및
+ * 입수량별 (열 × 행 × 단) 배열 생성·물리적 적합성 검증 함수를 제공합니다.
  */
 
+/** 박스 유형별 최대 규격 한계(mm) 및 최소 모서리 여유 */
 export const LIMITS = {
   standard: { wMax: 460, dMax: 600, hMax: 400, me: 130 },
   oyus: { wMax: 300, dMax: 460, hMax: 380, me: 130 }
 };
 
+/** 아웃박스 최대 허용 중량 (g = 12kg) */
 export const MAX_WT = 12000; // 최대 중량 (g = 12kg)
+/** 인박스 최대 가로/세로 규격 (mm) */
 export const IB_MAX = 300;   // 인박스 최대 가로/세로 (mm)
 
 /**
- * 팔레트 치수에 따른 PI(적재 허용 한계) 및 경고 한계 계산
+ * 팔레트 치수에 따른 PI(적재 허용 한계) 및 경고 한계 값을 계산합니다.
+ *
+ * @param {number} palW - 팔레트 가로 너비(mm)
+ * @param {number} palD - 팔레트 세로 깊이(mm)
+ * @returns {{ pi: number, warn: number, piL: number, warnL: number, piS: number, warnS: number }}
+ * 장변/단변별 허용 한계 및 경고 한계 객체
  */
 export function getPIValues(palW, palD) {
   const is1100 = palW === 1100 && palD === 1100;
@@ -405,7 +415,13 @@ export function checkGuillotine(bw, bd, palW = 1100, palD = 1100) {
 }
 
 /**
- * 모든 가능한 팔레트 적재 패턴 계산 및 적합도 판정
+ * 모든 가능한 팔레트 적재 패턴(핀휠·격자·벽돌·길로틴)을 계산하고 적합/경고/초과 판정을 수행합니다.
+ *
+ * @param {number} bw - 박스 가로(mm)
+ * @param {number} bd - 박스 세로(mm)
+ * @param {number} [palW=1100] - 팔레트 가로(mm)
+ * @param {number} [palD=1100] - 팔레트 세로(mm)
+ * @returns {Array<Object>} 적재 개수 내림차순·풋프린트 오름차순으로 정렬된 패턴 결과 배열
  */
 export function calcAllPalletPatterns(bw, bd, palW = 1100, palD = 1100) {
   if (!bw || !bd || bw <= 0 || bd <= 0) return [];
@@ -450,7 +466,14 @@ export function calcAllPalletPatterns(bw, bd, palW = 1100, palD = 1100) {
 }
 
 /**
- * 주어진 입수량(qty)에 대해 가능한 모든 (열 × 행 × 단) 분해 목록 생성 및 컨테이너 적합성 사전 판정
+ * 주어진 목표 입수량(`targetQty`)에 대해 가능한 모든 (열 × 행 × 단) 분해 목록을 생성하고
+ * 단위 박스·컨테이너 치수가 주어진 경우 적합성 사전 판정을 수행합니다.
+ *
+ * @param {number} targetQty - 목표 입수량
+ * @param {number} [maxLayers=5] - 최대 적재 단수
+ * @param {Object|null} [unitBox=null] - 단위 박스 치수 (`{ w, d, h }`)
+ * @param {Object|null} [containerBox=null] - 외부 컨테이너(아웃박스/인박스) 내경 (`{ w, d, h }`)
+ * @returns {Array<Object>} 적합도·단수·정방형 순으로 정렬된 배열 옵션 목록
  */
 export function generateArrangementOptions(targetQty, maxLayers = 5, unitBox = null, containerBox = null) {
   if (!targetQty || targetQty <= 0) return [];
@@ -500,8 +523,16 @@ export function generateArrangementOptions(targetQty, maxLayers = 5, unitBox = n
 }
 
 /**
- * 단상자 크기와 아웃박스/인박스 크기 대비 사용자 지정 배열(cols × rows × layers)의 물리적 적합성 검증
- * 정방향 및 90도 회전 배치를 모두 자동 검사하여 판정
+ * 단위 박스 크기와 아웃박스/인박스 크기 대비 지정 배열(`cols × rows × layers`)의 물리적 적합성을 검증합니다.
+ *
+ * @description 정방향, 90도 수평 회전, 측면 눕힘 및 90도 회전 배치를 모두 자동 검사하여 판정하며,
+ * 경계 공차(10mm 이내) 초과 시 경고(`warn`) 상태를 반환합니다.
+ * @param {Object} unitBox - 단위 박스 치수 (`{ w, d, h }`)
+ * @param {Object} containerBox - 컨테이너 내경 (`{ w, d, h }`)
+ * @param {Object} arrangement - 배열 정보 (`{ cols, rows, layers }`)
+ * @param {Object} [gap={ w: 0, d: 0, h: 0 }] - 여유 공차(mm)
+ * @returns {{ valid: boolean, status: string, statusLabel: string, fitsRotated?: boolean, actualNeeded?: Object, reason: string|null }}
+ * 적합성 판정 결과 객체
  */
 export function validateArrangement(unitBox, containerBox, arrangement, gap = { w: 0, d: 0, h: 0 }) {
   if (!unitBox || !containerBox || !arrangement) {
@@ -595,7 +626,13 @@ export function validateArrangement(unitBox, containerBox, arrangement, gap = { 
 }
 
 /**
- * 인박스 내 단상자 배열 검증
+ * 인박스 내 단상자 배열 적합성을 검증합니다. (`validateArrangement` 래퍼)
+ *
+ * @param {Object} unitBox - 단상자 치수 (`{ w, d, h }`)
+ * @param {Object} inbox - 인박스 내경 (`{ w, d, h }`)
+ * @param {Object} arrangement - 배열 정보 (`{ cols, rows, layers }`)
+ * @param {Object} [gap={ w: 0, d: 0, h: 0 }] - 여유 공차(mm)
+ * @returns {Object} `validateArrangement` 판정 결과 객체
  */
 export function validateInboxArrangement(unitBox, inbox, arrangement, gap = { w: 0, d: 0, h: 0 }) {
   return validateArrangement(unitBox, inbox, arrangement, gap);

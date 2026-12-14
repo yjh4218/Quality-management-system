@@ -1,3 +1,9 @@
+/**
+ * @fileoverview [기능 정의] 대시보드용 클레임 내역 드릴다운 리스트 모달
+ * @description [주요 역할] 대시보드 KPI/차트 클릭 시 필터링된 클레임 목록을 모달로 표시하고 행 클릭 시 `ClaimDrawer` 상세 연동. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @api [연동 API] 직접 호출 없음 (상위 대시보드에서 `claims` 목록 전달)
+ * @related [연관 모듈] `ClaimDrawer.jsx`, `ClaimDetailModal.jsx`, `ClaimDashboardPage.jsx`
+ */
 import React, { useState } from 'react';
 import ClaimDrawer from '../../ClaimDrawer';
 

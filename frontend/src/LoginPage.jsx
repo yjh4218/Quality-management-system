@@ -1,3 +1,12 @@
+/**
+ * @fileoverview QMS 시스템 로그인 페이지 컴포넌트
+ * @description 사용자 아이디/비밀번호 인증, 로그인 실패 횟수 추적 및 계정 잠금 안내,
+ * 회원가입·아이디 찾기·비밀번호 재설정·강제 비밀번호 변경 모달 연동을 담당합니다.
+ * 스타일은 Tailwind 미사용 정책에 따라 인라인 스타일 객체 및 전역 CSS 클래스를 사용합니다.
+ * @api login, getCurrentUser
+ * @related SignUpModal, FindPasswordModal, ChangePasswordModal, PasswordResetModal
+ */
+
 import React, { useState } from 'react';
 import { login, getCurrentUser } from './api';
 import SignUpModal from './SignUpModal';
@@ -5,6 +14,12 @@ import FindPasswordModal from './FindPasswordModal';
 import ChangePasswordModal from './ChangePasswordModal';
 import PasswordResetModal from './PasswordResetModal';
 
+/**
+ * 로그인 화면 컴포넌트
+ * @param {Object} props
+ * @param {Function} props.onLoginSuccess - 로그인(및 필요 시 강제 비밀번호 변경) 완료 후 호출되는 콜백
+ * @returns {JSX.Element} 로그인 폼 및 인증 관련 모달 UI
+ */
 const LoginPage = ({ onLoginSuccess }) => {
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
@@ -16,10 +31,19 @@ const LoginPage = ({ onLoginSuccess }) => {
     const [isPasswordResetOpen, setIsPasswordResetOpen] = useState(false);
     const [resetSuccessMessage, setResetSuccessMessage] = useState('');
 
+    /**
+     * 알림 모달을 표시합니다.
+     * @param {string} message - 사용자에게 표시할 안내/오류 메시지
+     * @param {boolean} [isPasswordError=false] - 비밀번호 오류 여부 (재설정 버튼 노출 제어)
+     */
     const showAlert = (message, isPasswordError = false) => {
         setAlertModal({ isOpen: true, message, isPasswordError });
     };
 
+    /**
+     * 로그인 폼 제출 핸들러: 인증 후 사용자 정보를 조회하여 세션/로컬 스토리지에 저장합니다.
+     * @param {React.FormEvent} e - 폼 제출 이벤트
+     */
     const handleSubmit = async (e) => {
         e.preventDefault();
         try {

@@ -1,3 +1,13 @@
+/**
+ * @fileoverview 품목코드 마스터 종합 분석 및 공통 스펙 관리 대시보드 페이지 컴포넌트
+ * @description 전체 현황(`overview`)과 마스터 공통 스펙 관리(`masterSpecs`) 서브 뷰 전환을 제공하며,
+ * 전체 등록 품목, 미분류 브랜드/채널 수, 활성 품목 수 KPI와 브랜드별 바 차트, 유통 채널별 도넛 차트, 최근 등록 품목 위젯, 상세 AG-Grid를 렌더링합니다.
+ * 조회 기간은 `DEFAULT_RANGE_MONTHS` 기반 기본 3개월(`getDefaultDateRangeMonths`) 정책을 적용하며, `ROLE_MANUFACTURER` 권한 시 소속 제조사 데이터만 조회합니다.
+ * 스타일은 Tailwind CSS 미사용 정책에 따라 `index.css` 및 인라인 `style`만 사용합니다.
+ * @api searchProducts, getBrands, getManufacturers
+ * @related AnalyticsDashboardShell, DashboardFilterBar, SummaryCardRow, ChartCard, DashboardDataTable, MasterCommonSpecSplitView, useDataLoading, useDateRangePreset
+ * @compliance ISO 22716 / ERP-QMS 품목 마스터 기준정보 정합성(브랜드·유통채널 분류) 및 변경 이력 관리 기준 준수
+ */
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { searchProducts, getBrands, getManufacturers } from './api';
 import AnalyticsDashboardShell from './components/dashboard/AnalyticsDashboardShell';
@@ -37,6 +47,9 @@ const ProductDashboardPage = ({ user, onNavigate }) => {
 
     const isManufacturer = user?.roles?.some(r => r.authority === 'ROLE_MANUFACTURER');
 
+    /**
+     * 마운트 시 브랜드 및 제조사 필터 드롭다운 옵션을 병렬 조회합니다.
+     */
     // Load Filter Options
     useEffect(() => {
         const fetchFilters = async () => {
@@ -51,6 +64,10 @@ const ProductDashboardPage = ({ user, onNavigate }) => {
         fetchFilters();
     }, []);
 
+    /**
+     * 기간 필터링된 품목 목록에서 논리 삭제(`isDeleted`) 건을 제외하고 단품/기획세트 수, 브랜드 분포, 채널 분포 KPI를 집계합니다.
+     * @param {Array<Object>} productList - 집계 대상 품목 배열
+     */
     const calculateStats = (productList) => {
         const total = productList.length;
         let normalCount = 0;
@@ -100,6 +117,10 @@ const ProductDashboardPage = ({ user, onNavigate }) => {
         });
     };
 
+    /**
+     * 검색 필터 조건과 제조사 권한(`ROLE_MANUFACTURER`)을 반영하여 품목 마스터 목록을 비동기 조회합니다.
+     * @returns {Promise<void>}
+     */
     const loadData = useCallback(async () => {
         setLoading(true);
         try {
@@ -121,10 +142,16 @@ const ProductDashboardPage = ({ user, onNavigate }) => {
         }
     }, [itemCode, productName, selectedBrand, selectedManufacturer, isManufacturer, user]);
 
+    /**
+     * `loadData` 콜백 갱신 시 품목 마스터 데이터를 자동으로 재조회합니다.
+     */
     useEffect(() => {
         loadData();
     }, [loadData]);
 
+    /**
+     * 등록일(`createdAt`) 기준으로 시작일~종료일 범위 내의 품목만 클라이언트 단에서 1차 필터링합니다.
+     */
     const periodProducts = useMemo(() => {
         if (!startDate && !endDate) return products;
         return products.filter(p => {
@@ -136,11 +163,20 @@ const ProductDashboardPage = ({ user, onNavigate }) => {
         });
     }, [products, startDate, endDate]);
 
+    /**
+     * 기간 필터링된 품목 목록이 변경될 때마다 대시보드 KPI 및 차트 통계를 재계산합니다.
+     */
     useEffect(() => {
         calculateStats(periodProducts);
     }, [periodProducts]);
 
+    /**
+     * 현재 필터 조건으로 품목 마스터 재조회를 실행합니다.
+     */
     const handleSearch = () => loadData();
+    /**
+     * 조회 기간(기본 3개월) 및 검색 필터, AG-Grid 컬럼 필터 모델을 초기 상태로 리셋합니다.
+     */
     const handleReset = () => {
         const range = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
         setStartDate(range.startDate);

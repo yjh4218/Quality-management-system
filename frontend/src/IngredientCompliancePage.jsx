@@ -1,3 +1,22 @@
+/**
+ * @fileoverview 전성분 엑셀 처방서 분석, 글로벌(KR/EU/US/CN/JP) 화장품 규제 성분 DB 조회·수정, 규제 데이터 동기화 및 변경 이력을 관리하는 페이지 컴포넌트입니다.
+ * @description
+ * - 주요 역할 및 워크플로우: 3개 탭(`analysis` 전성분 엑셀 분석, `lookup` 글로벌 규제 성분 DB 조회/수정/엑셀 내보내기, `history` 규제 변경 이력 조회)으로 구성되며, 백그라운드 규제 데이터 동기화 상태를 3초 주기로 폴링하여 동기화 중 화면 락아웃 및 완료 시 자동 새로고침을 수행합니다.
+ * - 날짜 범위 정책: 날짜 범위 필터 미사용(none — 성분명/INCI/CAS 기반 페이지네이션 검색 및 이력 조회).
+ * - MDI 및 권한 정책: `usePermissions` 훅(`canEdit('ingredientCompliance')`, `hasPerm('INGREDIENT_SAFETY_SYNC')`, `isAdmin`)을 통해 글로벌 규제 데이터 동기화 및 성분 정보 수정 권한을 제어합니다.
+ * - 스타일링 정책: Tailwind CSS 미사용 — `index.css` 클래스, `AgGridReact` 테마 및 인라인 `style` 전용으로 구성되어 있습니다.
+ * @api
+ * - `api.get('/api/quality/ingredients/sync-status')` : 글로벌 규제 데이터 동기화 진행 상태 폴링
+ * - `api.get('/api/quality/ingredients/list')` : 글로벌 규제 성분 DB 페이징·검색 조회
+ * - `api.get('/api/quality/ingredients/history')` : 성분 규제 변경 이력 페이징·검색 조회
+ * - `api.put('/api/quality/ingredients/{id}')` : 개별 성분 규제 상태·배합한도·상세 비고 수정
+ * - `api.post('/api/quality/ingredients/sync?countries=...')` : 국가별(KR, EU, US, CN, JP) 규제 데이터 백그라운드 동기화 실행
+ * - `api.get('/api/quality/ingredients/export')` : 글로벌 규제 성분 전체 Excel(`.xlsx`) 다운로드
+ * - `api.post('/api/quality/ingredients/analyze')` : 전성분 엑셀 파일 업로드 및 다국가 안전성 분석
+ * @related
+ * - 공통 컴포넌트/훅: `CommonLoadingView`, `usePermissions`, `AgGridReact`
+ * @compliance 식약처(MFDS, KR), EU(EC No 1223/2009), 미국(US FDA/MoCRA), 중국(CN NMPA), 일본(JP 후생노동성) 화장품 원료 배합금지·배합한도 규제 기준을 반영합니다.
+ */
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import CommonLoadingView from './components/common/CommonLoadingView';
 import { toast } from 'react-toastify';
@@ -43,12 +62,18 @@ const IngredientCompliancePage = ({ user }) => {
 
     const prevSyncingRef = useRef(false);
 
+    /**
+     * 마운트 시 규제 데이터 동기화 상태를 즉시 확인하고 3초 간격 폴링 타이머를 등록합니다.
+     */
     useEffect(() => {
         checkSyncStatus();
         const interval = setInterval(checkSyncStatus, 3000); // Check every 3s for faster detection
         return () => clearInterval(interval);
     }, []);
 
+    /**
+     * 활성 탭(`lookup` 또는 `history`), 동기화 상태, 페이지 및 검색어 변경에 따라 해당 탭 데이터를 로드합니다.
+     */
     useEffect(() => {
         if (activeTab === 'lookup' && !globalSyncing) {
             fetchDbIngredients(page, searchKeyword);
@@ -57,6 +82,9 @@ const IngredientCompliancePage = ({ user }) => {
         }
     }, [activeTab, globalSyncing, page, searchKeyword, historyPage, historySearch]);
 
+    /**
+     * 백그라운드 동기화가 진행 중(`true`)에서 완료(`false`)로 전환될 때 토스트 알림과 함께 목록을 자동 새로고침합니다.
+     */
     // [FIX] 동기화 완료 감지 → 자동 데이터 새로고침 + 토스트 알림
     useEffect(() => {
         if (prevSyncingRef.current === true && globalSyncing === false) {
@@ -67,6 +95,10 @@ const IngredientCompliancePage = ({ user }) => {
         prevSyncingRef.current = globalSyncing;
     }, [globalSyncing, searchKeyword]);
 
+    /**
+     * 서버의 규제 성분 데이터 동기화 진행 여부를 조회하여 `globalSyncing` 상태를 갱신합니다.
+     * @returns {Promise<void>}
+     */
     const checkSyncStatus = async () => {
         try {
             const response = await api.get('/api/quality/ingredients/sync-status', { skipLoading: true, skipToast: true });
@@ -80,6 +112,12 @@ const IngredientCompliancePage = ({ user }) => {
         }
     };
 
+    /**
+     * 글로벌 규제 성분 DB 목록을 페이지 및 검색어 기준으로 조회합니다.
+     * @param {number} [currentPage=page] - 조회할 페이지 번호(0-based)
+     * @param {string} [currentSearch=searchKeyword] - 검색 키워드
+     * @returns {Promise<void>}
+     */
     const fetchDbIngredients = async (currentPage = page, currentSearch = searchKeyword) => {
         setLookupLoading(true);
         try {
@@ -98,6 +136,12 @@ const IngredientCompliancePage = ({ user }) => {
         }
     };
 
+    /**
+     * 성분 규제 변경 이력 목록을 페이지 및 검색어 기준으로 조회합니다.
+     * @param {number} [currentPage=historyPage] - 조회할 이력 페이지 번호(0-based)
+     * @param {string} [currentSearch=historySearch] - 이력 검색 키워드
+     * @returns {Promise<void>}
+     */
     const fetchHistoryData = async (currentPage = historyPage, currentSearch = historySearch) => {
         setHistoryLoading(true);
         try {
@@ -116,6 +160,10 @@ const IngredientCompliancePage = ({ user }) => {
         }
     };
 
+    /**
+     * 수정 모달에서 편집한 개별 성분의 국가별 규제 상태 및 세부 한도를 서버에 저장합니다.
+     * @returns {Promise<void>}
+     */
     const handleSaveIngredient = async () => {
         if (!editModal.data || !editModal.data.id) return;
         setSaving(true);
@@ -137,6 +185,11 @@ const IngredientCompliancePage = ({ user }) => {
         setShowConfirmModal(true);
     };
 
+    /**
+     * 선택된 국가 목록에 대해 글로벌 규제 데이터 백그라운드 동기화를 요청하고 화면 락아웃을 활성화합니다.
+     * @param {string[]} [countries=['KR', 'EU', 'US', 'CN', 'JP']] - 동기화 대상 국가 코드 배열
+     * @returns {Promise<void>}
+     */
     const executeManualSync = async (countries = ['KR', 'EU', 'US', 'CN', 'JP']) => {
         setShowConfirmModal(false);
         // [FIX] 즉시 화면 수정/조회 차단 락아웃 활성화 (3초 지연 제거)
@@ -156,6 +209,9 @@ const IngredientCompliancePage = ({ user }) => {
             setLookupLoading(false);
         }
     }; const handleExport = async () => {
+        /**
+         * 글로벌 규제 성분 DB 전체 데이터를 Excel(`.xlsx`) 파일로 다운로드합니다.
+         */
         try {
             const response = await api.get('/api/quality/ingredients/export', { responseType: 'blob' });
             const blob = new Blob([response.data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
@@ -328,6 +384,10 @@ const IngredientCompliancePage = ({ user }) => {
         else toast.success(msg);
     };
 
+    /**
+     * 전성분 분석용 엑셀 파일(`.xlsx`, `.xls`) 선택 시 확장자를 검증하고 파일 상태를 갱신합니다.
+     * @param {React.ChangeEvent<HTMLInputElement>} e - 파일 입력 변경 이벤트
+     */
     const handleFileChange = (e) => {
         const selectedFile = e.target.files[0];
         if (selectedFile && (selectedFile.name.endsWith('.xlsx') || selectedFile.name.endsWith('.xls'))) {
@@ -338,6 +398,10 @@ const IngredientCompliancePage = ({ user }) => {
         }
     };
 
+    /**
+     * 업로드된 전성분 엑셀 파일을 서버로 전송하여 다국가 규제 안전성 분석 결과를 수신합니다.
+     * @returns {Promise<void>}
+     */
     const handleUpload = async () => {
         if (!file) {
             showToast('업로드할 파일을 선택해주세요.', 'warning');

@@ -1,11 +1,21 @@
 import React from 'react';
 
 /**
- * DrawerCard
- * 
- * StandardWorkspaceDrawer 내부에서 사용하는 모듈형 정보 카드 컴포넌트
- * - 흰색 바탕(#ffffff), 섬세한 테두리(#e2e8f0), 부드러운 그림자
- * - 카드 상단 타이틀, 카테고리 아이콘, 우측 보조 액션 영역 제공
+ * @fileoverview 드로어 내부 모듈형 정보 카드 컴포넌트
+ * @description `StandardWorkspaceDrawer` 내부에서 사용하는 표준 카드 컨테이너입니다.
+ *              흰색 배경(`#ffffff`), 테두리(`#e2e8f0`), 상단 헤더(아이콘/제목/우측 액션)와 본문 영역을 제공합니다.
+ *              Tailwind CSS 미사용 (`index.css`의 `.drawer-card` 및 인라인 `style` 전용).
+ * @api 없음
+ * @related StandardWorkspaceDrawer
+ * @param {Object} props
+ * @param {string} [props.title] - 카드 상단 제목
+ * @param {React.ReactNode} [props.icon] - 제목 좌측 아이콘
+ * @param {React.ReactNode} [props.headerRight=null] - 헤더 우측 보조 액션 영역
+ * @param {React.ReactNode} props.children - 카드 본문 콘텐츠
+ * @param {Object} [props.style={}] - 카드 루트 인라인 스타일 오버라이드
+ * @param {string} [props.className=''] - 추가 CSS 클래스명
+ * @param {Object} [props.bodyStyle={}] - 카드 본문 인라인 스타일 오버라이드
+ * @returns {JSX.Element} 정보 카드 컨테이너
  */
 const DrawerCard = ({
     title,

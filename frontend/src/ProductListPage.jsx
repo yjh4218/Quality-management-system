@@ -1,3 +1,14 @@
+/**
+ * @fileoverview 제품코드 마스터 목록 조회 및 관리 페이지 컴포넌트
+ * @description AG-Grid 기반 제품 목록 조회, 다중 토큰 검색, 채널 필터링, 조건부 서식,
+ * 엑셀 내보내기, 포장공간비율 검증 모달 및 상세 등록/수정 드로어(ProductDrawer)를 제공합니다.
+ * MDI 환경에서 `tabStateStore('products')`와 `useGridTabRecovery`, `useGridStatePersistence`를 통해
+ * 탭 전환 시 검색 조건·목록 데이터·컬럼 상태를 유지 및 복구합니다.
+ * 스타일은 Tailwind 미사용 정책에 따라 인라인 스타일 및 공통 CSS를 사용합니다.
+ * @api searchProducts, getProductById, getActiveSalesChannels, exportProductsExcel, downloadBlob
+ * @related ProductDrawer, ProductSearchPopup, ProductSpaceRatioCheckModal, tabStateStore, useGridTabRecovery
+ */
+
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import ProductDrawer from './ProductDrawer';
@@ -36,6 +47,15 @@ const PRODUCT_FORMATTABLE_COLUMNS = [
     { field: 'dimensionsStatus', headerName: '체적 상태' }
 ];
 
+/**
+ * 제품코드 마스터 목록 페이지 컴포넌트
+ * @param {Object} props
+ * @param {Object} props.user - 현재 로그인한 사용자 정보
+ * @param {Object} [props.navigationData] - 타 화면에서 전달된 자동 오픈/브랜드 필터 네비게이션 파라미터
+ * @param {Function} [props.onNavigated] - 네비게이션 파라미터 처리 완료 콜백
+ * @param {boolean} [props.isActive=true] - MDI 탭 활성 여부 (그리드 레이아웃 복구 트리거)
+ * @returns {JSX.Element} 제품 마스터 검색/그리드/드로어 UI
+ */
 const ProductListPage = ({ user, navigationData, onNavigated, isActive = true }) => {
     const defaultPageSize = 20;
     const { canView, canEdit: canEditProduct, hasPerm, isAdmin } = usePermissions(user);
@@ -136,6 +156,10 @@ const ProductListPage = ({ user, navigationData, onNavigated, isActive = true })
         }
     }, [navigationData]);
 
+    /**
+     * 외부 네비게이션 요청 시 특정 제품 상세 드로어를 자동으로 엽니다.
+     * @param {number|string} id - 제품 ID
+     */
     const handleAutoOpen = async (id) => {
         try {
             const response = await api.getProductById(id);
@@ -146,6 +170,10 @@ const ProductListPage = ({ user, navigationData, onNavigated, isActive = true })
         }
     };
 
+    /**
+     * 검색 조건 및 채널 필터로 제품 목록을 서버에서 조회하고 `tabStateStore('products')`에 상태를 저장합니다.
+     * @param {number} [pageNum=0] - 조회할 페이지 번호 (0-based)
+     */
     const fetchProducts = async (pageNum = 0) => {
         setLoading(true);
         try {
@@ -222,6 +250,9 @@ const ProductListPage = ({ user, navigationData, onNavigated, isActive = true })
         return list;
     }, [rowData, showOnlyMaster, showOnlyPlanningSet, searchFields]);
 
+    /**
+     * 현재 검색 조건으로 조회된 제품 목록을 엑셀 파일로 다운로드합니다.
+     */
     const handleExportExcel = async () => {
         if (!rowData || rowData.length === 0) {
             alert("조회 내역이 없습니다.");

@@ -1,5 +1,14 @@
 /**
- * 전자결재 문서(referenceType, referenceId) -> 원본 업무 화면(MDI 탭 + 상세 모달) 딥링크 매퍼
+ * @fileoverview 전자결재 문서-원본 업무 화면 딥링크(Deep Link) 매퍼 유틸리티
+ * @description 결재 문서의 `referenceType`(또는 `docTypeCode`)과 `referenceId`(또는 `sourceRecordId`)를
+ * 해석하여 MDI 탭 키(`pageKey`)와 상세 모달 파라미터(`navData`)로 변환하고 화면 전환을 수행합니다.
+ */
+
+/**
+ * 전자결재 문서(referenceType, referenceId)를 원본 업무 화면(MDI 탭 + 상세 모달) 딥링크 대상으로 매핑합니다.
+ *
+ * @param {Object|null} doc - 전자결재 문서 객체 (`referenceType`, `docTypeCode`, `referenceId`, `sourceRecordId` 포함)
+ * @returns {{ pageKey: string, navData: Object }|null} 매핑된 화면 키 및 내비게이션 데이터 (미지원 유형이면 `null`)
  */
 export function resolveApprovalReferenceTarget(doc) {
     if (!doc) return null;
@@ -41,10 +50,23 @@ export function resolveApprovalReferenceTarget(doc) {
     }
 }
 
+/**
+ * 전자결재 문서에 연결된 원본 업무 화면 참조가 유효한지 여부를 반환합니다.
+ *
+ * @param {Object|null} doc - 전자결재 문서 객체
+ * @returns {boolean} 유효한 참조 대상이 존재하면 `true`
+ */
 export function hasApprovalReference(doc) {
     return resolveApprovalReferenceTarget(doc) !== null;
 }
 
+/**
+ * 전자결재 문서의 원본 업무 화면으로 즉시 MDI 탭 전환 및 상세 모달 오픈을 실행합니다.
+ *
+ * @description 전역 `window.__QMS_NAVIGATE__` 함수를 호출하여 대상 화면으로 이동합니다.
+ * @param {Object|null} doc - 전자결재 문서 객체
+ * @returns {boolean} 내비게이션 실행 성공 여부
+ */
 export function openApprovalReferenceDocument(doc) {
     const target = resolveApprovalReferenceTarget(doc);
     if (!target) return false;

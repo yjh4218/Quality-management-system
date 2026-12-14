@@ -1,8 +1,23 @@
+/**
+ * @fileoverview 조회 화면 공용 날짜 범위 계산 및 빠른 기간 프리셋 버튼 훅
+ * @description 로컬 타임존 기준 `YYYY-MM-DD` 포맷 변환, 기본 조회 기간(3개월/1년) 산출,
+ * 및 전체/월/분기/반년/년 단위 빠른 기간 선택 UI 버튼을 제공합니다.
+ * @related useQualityManagement.js
+ */
+
 import React from 'react';
 
+/** 기본 조회 기간(개월 수: 3개월) */
 export const DEFAULT_RANGE_MONTHS = 3;
+/** 감사/이력 화면 기본 조회 기간(연 수: 1년) */
 export const AUDIT_RANGE_YEARS = 1;
 
+/**
+ * Date 객체 또는 날짜 문자열을 로컬 타임존 기준 `YYYY-MM-DD` 문자열로 변환합니다.
+ *
+ * @param {Date|string|number} [date=new Date()] - 변환할 날짜 값
+ * @returns {string} `YYYY-MM-DD` 형식 문자열 (유효하지 않은 날짜인 경우 빈 문자열)
+ */
 export function formatLocalDate(date = new Date()) {
     const d = date instanceof Date ? date : new Date(date);
     if (Number.isNaN(d.getTime())) return '';
@@ -12,6 +27,12 @@ export function formatLocalDate(date = new Date()) {
     return `${y}-${m}-${day}`;
 }
 
+/**
+ * 현재 날짜 기준으로 지정된 개월 수만큼 이전부터 오늘까지의 기본 조회 기간을 반환합니다.
+ *
+ * @param {number} [months=DEFAULT_RANGE_MONTHS] - 과거로 거슬러 올라갈 개월 수
+ * @returns {{ startDate: string, endDate: string }} 시작일/종료일(`YYYY-MM-DD`) 객체
+ */
 export function getDefaultDateRangeMonths(months = DEFAULT_RANGE_MONTHS) {
     const end = new Date();
     const start = new Date();
@@ -22,6 +43,12 @@ export function getDefaultDateRangeMonths(months = DEFAULT_RANGE_MONTHS) {
     };
 }
 
+/**
+ * 현재 날짜 기준으로 지정된 연 수만큼 이전부터 오늘까지의 기본 조회 기간을 반환합니다.
+ *
+ * @param {number} [years=AUDIT_RANGE_YEARS] - 과거로 거슬러 올라갈 연 수
+ * @returns {{ startDate: string, endDate: string }} 시작일/종료일(`YYYY-MM-DD`) 객체
+ */
 export function getDefaultDateRangeYears(years = AUDIT_RANGE_YEARS) {
     const end = new Date();
     const start = new Date();
@@ -33,7 +60,12 @@ export function getDefaultDateRangeYears(years = AUDIT_RANGE_YEARS) {
 }
 
 /**
- * 대시보드 및 조회 화면에서 월, 분기, 반년, 년 단위의 빠른 날짜 선택을 제공하는 재사용 훅입니다.
+ * 대시보드 및 조회 화면에서 전체, 월, 분기, 반년, 년 단위의 빠른 날짜 선택을 제공하는 재사용 훅입니다.
+ *
+ * @param {Function} setStartDate - 시작일 상태 업데이트 함수
+ * @param {Function} setEndDate - 종료일 상태 업데이트 함수
+ * @returns {{ applyPreset: Function, renderPresetButtons: Function }}
+ * 프리셋 적용 함수(`applyPreset`) 및 버튼 그룹 렌더러(`renderPresetButtons`)
  */
 export function useDateRangePreset(setStartDate, setEndDate) {
     const applyPreset = (type) => {

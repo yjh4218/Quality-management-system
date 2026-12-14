@@ -1,3 +1,9 @@
+/**
+ * @fileoverview [기능 정의] 동적 메뉴 트리 및 화면 빌더 통합 관리 페이지
+ * @description [주요 역할] 사이드바 동적 메뉴 CRUD, 드래그/순서 일괄 정렬, 화면-메뉴 매핑, `ScreenBuilderModal` 연동. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @api [연동 API] `fetchDynamicMenusTree`, `createDynamicMenu`, `updateDynamicMenu`, `deleteDynamicMenu`, `fetchScreenMenuMappings`, `linkScreenToMenu`, `batchReorderDynamicMenus`
+ * @related [연관 모듈] `ScreenBuilderModal.jsx`, `DynamicScreenRenderer.jsx`, `CommonLoadingView.jsx`
+ */
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import CommonLoadingView from './components/common/CommonLoadingView';
 import { toast } from 'react-toastify';

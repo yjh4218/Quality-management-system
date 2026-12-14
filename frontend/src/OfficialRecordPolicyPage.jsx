@@ -1,3 +1,12 @@
+/**
+ * @fileoverview 전자서명(Electronic Signature) · 공식 원본 보존 정책(DEC-01) 및 21 CFR Part 11 준수 관리 페이지 컴포넌트
+ * @description 4개 탭('signatures': 전자서명 감사대장, 'policies': 공식 원본 및 보존 정책, 'part11': 21 CFR Part 11 자가평가 매트릭스, 'manifest': 전자서명 Manifest 프리뷰)으로 구성되어 Part 11 재인증 전자서명 실행·폐기, 하이브리드/전자 원본 정책 관리, 자가평가 매트릭스 관리 및 CSV 내보내기를 제공합니다.
+ * 기간 조회 정책: 별도 날짜 범위 프리셋(none) 없이 검색어·기록분류·서명의미 필터로 전체 감사대장 및 정책을 조회합니다.
+ * MDI 멀티탭 환경에서 독립 탭으로 동작하며(별도 user/onNavigate props 미사용, 서버 세션/JWT 기반 인증), 스타일은 Tailwind CSS 미사용 정책에 따라 index.css 및 인라인 style만 사용합니다.
+ * @api fetchOfficialRecordsKpi(/api/official-records/kpi), fetchElectronicSignatures(/api/official-records/signatures), createElectronicSignature(/api/official-records/signatures), revokeElectronicSignature(/api/official-records/signatures/{id}/revoke), fetchPart11Assessments(/api/official-records/part11-assessments), createPart11Assessment(/api/official-records/part11-assessments), updatePart11Assessment(/api/official-records/part11-assessments/{id}), deletePart11Assessment(/api/official-records/part11-assessments/{id}), fetchOfficialRecordPolicies(/api/official-records/policies), createOfficialRecordPolicy(/api/official-records/policies), updateOfficialRecordPolicy(/api/official-records/policies/{id}), deleteOfficialRecordPolicy(/api/official-records/policies/{id})
+ * @related RegulatoryManualBanner, CreateSignatureModal, SignatureDetailModal, PolicyModal, Part11Modal, ManifestPreviewTab, AgGridReact
+ * @compliance FDA 21 CFR Part 11(§11.10·§11.50·§11.70·§11.200 전자기록/전자서명), DEC-01(하이브리드 공식 원본 정책), ISO 13485 §4.2.5(기록관리), ISO 22716 §17
+ */
 import { createPortal } from 'react-dom';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { AgGridReact } from 'ag-grid-react';
@@ -95,6 +104,9 @@ export default function OfficialRecordPolicyPage() {
     // =========================================================================
     // 데이터 로드
     // =========================================================================
+    /**
+     * 전자서명·공식 원본 정책·21 CFR Part 11 자가평가·KPI 데이터를 병렬로 조회합니다.
+     */
     const loadAllData = useCallback(async () => {
         setLoading(true);
         try {
@@ -117,6 +129,7 @@ export default function OfficialRecordPolicyPage() {
         }
     }, []);
 
+    /** 마운트 시 전체 전자서명·정책·Part 11 평가 데이터를 초기 조회합니다. */
     useEffect(() => {
         loadAllData();
     }, [loadAllData]);
@@ -394,6 +407,10 @@ export default function OfficialRecordPolicyPage() {
         }
     ], []);
 
+    /**
+     * 공식 원본 보존 정책(DEC-01) 항목을 삭제하고 데이터를 재조회합니다.
+     * @param {number|string} id - 삭제할 정책 ID
+     */
     // 정책 삭제
     const handleDeletePolicy = async (id) => {
         if (!window.confirm('선택한 공식 원본 정책 규정을 삭제하시겠습니까?')) return;
@@ -407,6 +424,10 @@ export default function OfficialRecordPolicyPage() {
         }
     };
 
+    /**
+     * 21 CFR Part 11 자가평가 매트릭스 항목을 삭제하고 데이터를 재조회합니다.
+     * @param {number|string} id - 삭제할 평가 항목 ID
+     */
     // Part11 항목 삭제
     const handleDeletePart11 = async (id) => {
         if (!window.confirm('선택한 21 CFR Part 11 평가 항목을 삭제하시겠습니까?')) return;
@@ -452,6 +473,7 @@ export default function OfficialRecordPolicyPage() {
         });
     }, [part11List, searchTerm]);
 
+    /** 현재 활성 탭의 AG Grid 데이터를 CSV 파일로 내보냅니다. */
     // CSV 내보내기
     const handleExportCsv = () => {
         if (gridApi) {
@@ -877,6 +899,7 @@ function CreateSignatureModal({ onClose, onSuccess }) {
     });
     const [submitting, setSubmitting] = useState(false);
 
+    /** 21 CFR Part 11 §11.200 비밀번호 재인증을 검증한 뒤 신규 전자서명을 실행·기록합니다. */
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (!form.password) {
@@ -1033,6 +1056,7 @@ function SignatureDetailModal({ signature, onClose, onRevoked }) {
     const [revoking, setRevoking] = useState(false);
     const [revocationReason, setRevocationReason] = useState('');
 
+    /** 전자서명 무효화(Revoke) 사유를 기록하고 서명 상태를 폐기 처리합니다. */
     const handleRevoke = async () => {
         if (!revocationReason.trim()) {
             toast.error('서명 철회 사유를 입력하십시오.');
@@ -1182,6 +1206,7 @@ function PolicyModal({ policy, onClose, onSaved }) {
     });
     const [saving, setSaving] = useState(false);
 
+    /** 공식 원본 보존 정책(DEC-01)을 신규 등록하거나 수정합니다. */
     const handleSubmit = async (e) => {
         e.preventDefault();
         setSaving(true);
@@ -1371,6 +1396,7 @@ function Part11Modal({ item, onClose, onSaved }) {
     });
     const [saving, setSaving] = useState(false);
 
+    /** 21 CFR Part 11 자가평가 매트릭스 항목을 신규 등록하거나 수정합니다. */
     const handleSubmit = async (e) => {
         e.preventDefault();
         setSaving(true);

@@ -1,3 +1,9 @@
+/**
+ * @fileoverview [기능 정의] 시스템 API 성능 벤치마크 및 진단 페이지
+ * @description [주요 역할] 18개 주요 엔드포인트(GET/POST/PUT/DELETE)의 응답 지연시간 및 상태 코드를 일괄 계측·표시. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @api [연동 API] `api.get`, `api.post`, `api.put`, `api.delete` (18개 대상 엔드포인트 벤치마크 호출)
+ * @related [연관 모듈] `api.jsx`, `LogManagementPage.jsx`
+ */
 import React, { useState, useEffect, useMemo } from 'react';
 import api from './api';
 import { toast } from 'react-toastify';

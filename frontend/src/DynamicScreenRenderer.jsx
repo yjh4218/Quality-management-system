@@ -1,3 +1,12 @@
+/**
+ * @fileoverview 메타데이터 기반 동적 화면(Notion형 그리드/대시보드/상세 드로어) 통합 렌더러
+ * @description 백엔드에서 조회한 화면 메타데이터(`screenCode`)를 바탕으로 동적 대시보드, 검색 필터바,
+ * AG Grid(`DynamicGrid`), 등록 모달(`DynamicFormModal`), 상세 드로어(`DynamicDetailDrawer`),
+ * 관리자용 화면 편집기(`ScreenBuilderModal`)를 조합해 렌더링합니다. (Tailwind 미사용 — 순수 인라인 스타일 사용)
+ * @api GET /api/dynamic/screens/by-code/{screenCode}/meta, GET /api/dynamic/dashboards/screen/{screenId},
+ * PUT /api/dynamic/screens/{screenId}/user-views, POST /api/dynamic/dashboards/screen/{screenId}/auto-generate
+ * @related ./App.jsx, ./api.jsx
+ */
 import React, { useState, useEffect, useCallback } from 'react';
 import api from './api';
 import DynamicFilterBar from './components/dynamic/DynamicFilterBar';
@@ -10,7 +19,12 @@ import ScreenBuilderModal from './components/dynamic/ScreenBuilderModal';
 import { toast } from 'react-toastify';
 import { reportGlobalError } from './utils/globalErrorListener';
 
-// API 엔드포인트 누락 시 컬럼 및 화면 정보로부터 유추하는 똑똑한 폴백 함수
+/**
+ * 메타데이터에 API 엔드포인트가 누락된 경우 그리드 컬럼 및 `targetTable` 정보로부터 기본 CRUD 엔드포인트를 추론합니다.
+ *
+ * @param {Object|null} metaData 화면 메타데이터 응답 객체 (`screen`, `gridColumns` 포함)
+ * @returns {string} 추론된 백엔드 REST API 기본 경로 (기본값: `/api/products`)
+ */
 const getFallbackEndpoint = (metaData) => {
     if (metaData?.screen?.apiEndpoint && metaData.screen.apiEndpoint.trim() !== '') {
         return metaData.screen.apiEndpoint.trim();
@@ -29,6 +43,14 @@ const getFallbackEndpoint = (metaData) => {
     return '/api/products'; // 기본 CRUD 폴백
 };
 
+/**
+ * 지정된 `screenCode`의 메타데이터와 데이터를 조회해 동적 화면 전체를 렌더링하는 컴포넌트입니다.
+ *
+ * @param {Object} props 컴포넌트 props
+ * @param {string} [props.screenCode='SCR_NOTION_PRODUCT'] 렌더링할 동적 화면 코드
+ * @param {Object|null} props.user 현재 로그인 사용자 객체 (관리자 편집기 노출 여부 판별에 사용)
+ * @returns {JSX.Element} 동적 화면 UI
+ */
 const DynamicScreenRenderer = ({ screenCode = 'SCR_NOTION_PRODUCT', user }) => {
     const [meta, setMeta] = useState(null);
     const [rowData, setRowData] = useState([]);

@@ -1,3 +1,9 @@
+/**
+ * @fileoverview [기능 정의] 포장공정 마스터 템플릿 관리 페이지
+ * @description [주요 역할] 용기 유형별(`PRODUCT_TYPE_LABELS`) 포장공정 표준 템플릿 목록 조회, 등록/수정 드로어 연동 및 MDI 탭 복귀 지원. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @api [연동 API] `api.getMasterTemplates`
+ * @related [연관 모듈] `TemplateRegistrationDrawer.jsx`, `usePermissions.js`, `useGridTabRecovery.js`
+ */
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import * as api from './api';

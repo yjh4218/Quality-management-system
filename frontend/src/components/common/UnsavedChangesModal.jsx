@@ -2,15 +2,20 @@ import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 
 /**
- * ⚠️ 수정사항 저장 확인 모달 (Unsaved Changes Guard Modal)
- * 사용자가 팝업을 닫거나 다른 메뉴로 이동하려 할 때 실제 수정된 항목(changedFields)이 있으면 3-Way 선택지를 제공합니다.
- * 
- * @param {boolean} isOpen - 모달 노출 여부
- * @param {string} targetName - 현재 편집 중인 항목 명칭 (예: '제품 마스터 [PRD-001]')
- * @param {Array<string>} changedFields - 실제 변경된 필드명 목록 (예: ['제품명(한글)', '단상자 가로 (W)'])
- * @param {Function} onSaveAndProceed - 저장 성공 후 이동 콜백
- * @param {Function} onDiscardAndProceed - 저장하지 않고 이동 콜백
- * @param {Function} onCancel - 이동 취소 및 편집 상태 유지 콜백
+ * @fileoverview 수정사항 저장 확인 모달(Unsaved Changes Guard Modal) 컴포넌트
+ * @description 사용자가 팝업을 닫거나 다른 메뉴로 이동하려 할 때 실제 수정된 항목(`changedFields`)이 있으면 취소 / 저장하지 않고 이동 / 저장 후 이동의 3-Way 선택지를 제공합니다.
+ *              `createPortal(..., document.body)`로 최상위 루트에 렌더링됩니다.
+ *              Tailwind CSS 미사용 (`index.css`의 `.modal-overlay` 및 인라인 `style` 전용).
+ * @api 없음
+ * @related StandardWorkspaceDrawer, NavigationGuardContext
+ * @param {Object} props
+ * @param {boolean} props.isOpen - 모달 노출 여부
+ * @param {string} [props.targetName='작성 중인 내용'] - 현재 편집 중인 항목 명칭 (예: `'제품 마스터 [PRD-001]'`)
+ * @param {Array<string>} [props.changedFields=[]] - 실제 변경된 필드명 목록 (예: `['제품명(한글)', '단상자 가로 (W)']`)
+ * @param {Function} [props.onSaveAndProceed] - 저장 성공 후 이동 콜백 (비동기 지원)
+ * @param {Function} [props.onDiscardAndProceed] - 저장하지 않고 이동 콜백
+ * @param {Function} [props.onCancel] - 이동 취소 및 편집 상태 유지 콜백
+ * @returns {React.ReactPortal|null} `document.body` 포털 확인 모달 또는 null
  */
 const UnsavedChangesModal = ({
     isOpen,

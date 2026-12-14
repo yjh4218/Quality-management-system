@@ -1,3 +1,14 @@
+/**
+ * @fileoverview 품질 클레임 종합 분석 및 드릴다운 대시보드 페이지 컴포넌트
+ * @description 기간 내 발생 건수, SLA 임박(접수 후 4일 이상 미종결) 건수, 전분기·최근 1년 발생 KPI와
+ * 브랜드별 최다 발생 품목, 최다 클레임 유형, 월간 접수 추이(바 차트), 국가별 비중(파이 차트), 상세 AG-Grid를 제공합니다.
+ * 차트·랭킹 클릭 시 `ClaimListModal` 드릴다운 팝업을 띄우며, 행 클릭 시 클레임 관리 화면 이동 또는 `ClaimDrawer` 상세 조회를 지원합니다.
+ * 조회 기간은 `DEFAULT_RANGE_MONTHS` 기반 기본 3개월(`getDefaultDateRangeMonths`) 프리셋을 사용하며, `ROLE_MANUFACTURER` 권한 시 제조사 필터가 숨김 처리됩니다.
+ * 스타일은 Tailwind CSS 미사용 정책에 따라 `index.css` 및 인라인 `style`만 사용합니다.
+ * @api getClaimDashboard, getActiveSalesChannels
+ * @related AnalyticsDashboardShell, DashboardFilterBar, SummaryCardRow, ChartCard, DashboardDataTable, StatusBadgeRenderer, ClaimDrawer, ClaimListModal, ProductSearchPopup, useDateRangePreset
+ * @compliance ISO 22716 / ISO 13485 고객 불만(클레임) 접수·SLA(4일 이내 처리) 모니터링 및 유형별·국가별 품질 추세 분석 기준 준수
+ */
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { getClaimDashboard, getActiveSalesChannels } from './api';
 import ClaimDrawer from './ClaimDrawer';
@@ -46,6 +57,9 @@ function ClaimDashboardPage({ user, onNavigate }) {
     const [selectedClaimDetail, setSelectedClaimDetail] = useState(null);
     const [detailRow, setDetailRow] = useState(null);
 
+    /**
+     * 마운트 시 활성 판매 채널 목록을 조회하여 채널 필터 드롭다운 옵션을 구성합니다(실패 시 기본 채널 목록 폴백).
+     */
     // 유통 채널 동적 수집
     useEffect(() => {
         const fetchChannels = async () => {
@@ -60,6 +74,11 @@ function ClaimDashboardPage({ user, onNavigate }) {
         fetchChannels();
     }, []);
 
+    /**
+     * 조회 조건 키 기반으로 중복 요청과 재마운트 재조회를 방지(`globalDashboardData` 캐시 및 진행 중 Promise 공유)하며 클레임 대시보드 데이터를 로드합니다.
+     * @param {boolean} [force=false] - 캐시를 무시하고 강제로 재조회할지 여부
+     * @returns {Promise<void>}
+     */
     const load = useCallback(async (force = false) => {
         const currentKey = `${startDate}-${endDate}-${itemCode}-${productName}-${channel}-${lotNumber}-${manufacturer}`;
         
@@ -100,13 +119,22 @@ function ClaimDashboardPage({ user, onNavigate }) {
         }
     }, [startDate, endDate, itemCode, productName, channel, lotNumber, manufacturer]);
 
+    /**
+     * 최초 마운트 시 1회만 대시보드 데이터를 로드합니다.
+     */
     useEffect(() => {
         if (hasEffectRun.current) return;
         load(false);
         hasEffectRun.current = true;
     }, [load]);
 
+    /**
+     * 캐시를 무시하고 현재 필터 조건으로 클레임 대시보드를 강제 재조회합니다.
+     */
     const handleSearch = () => load(true);
+    /**
+     * 조회 기간(기본 3개월) 및 품목·채널·LOT·제조사 필터 상태를 초기화합니다.
+     */
     const handleReset = () => {
         const range = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
         setStartDate(range.startDate);
@@ -132,6 +160,10 @@ function ClaimDashboardPage({ user, onNavigate }) {
     }, [claims, channel]);
 
     // --- Interaction Handlers (그래프/카드 클릭 시 팝업 모달 표출) ---
+    /**
+     * 월간 접수 추이 차트 막대 클릭 시 해당 월(`YYYY-MM`)에 접수된 클레임 목록 모달을 엽니다.
+     * @param {Object} data - Recharts 클릭 이벤트 payload
+     */
     const handleMonthClick = (data) => {
         const monthPrefix = data.activePayload?.[0]?.payload?.name || data.name;
         if (!monthPrefix) return;
@@ -141,6 +173,10 @@ function ClaimDashboardPage({ user, onNavigate }) {
         setIsListModalOpen(true);
     };
 
+    /**
+     * 국가별 비중 파이 차트 조각 클릭 시 해당 국가의 클레임 목록 모달을 엽니다.
+     * @param {Object} data - Recharts 파이 클릭 payload
+     */
     const handleCountryClick = (data) => {
         const country = data.name;
         if (!country) return;
@@ -150,6 +186,11 @@ function ClaimDashboardPage({ user, onNavigate }) {
         setIsListModalOpen(true);
     };
 
+    /**
+     * 최다 발생 품목 랭킹 항목 클릭 시 해당 품목의 클레임 목록 모달을 엽니다.
+     * @param {string} itemCode - 품목코드
+     * @param {string} prodName - 품목명
+     */
     const handleTopProductClick = (itemCode, prodName) => {
         const productClaims = filteredClaims.filter(c => c.itemCode === itemCode || (c.productName && c.productName.includes(prodName)));
         setListModalTitle(`품목별 상세 내역: ${prodName}`);
@@ -157,6 +198,10 @@ function ClaimDashboardPage({ user, onNavigate }) {
         setIsListModalOpen(true);
     };
 
+    /**
+     * 최다 발생 클레임 유형 항목 클릭 시 해당 대분류의 클레임 목록 모달을 엽니다.
+     * @param {string} catName - 대분류명
+     */
     const handleTopCategoryClick = (catName) => {
         const categoryClaims = filteredClaims.filter(c => (c.primaryCategory || '미분류') === catName);
         setListModalTitle(`대분류별 상세 내역: ${catName}`);
@@ -164,6 +209,10 @@ function ClaimDashboardPage({ user, onNavigate }) {
         setIsListModalOpen(true);
     };
 
+    /**
+     * AG-Grid 행 클릭 시 클레임 관리 페이지로 이동하거나(`onNavigate` 존재 시) 읽기 전용 `ClaimDrawer`를 엽니다.
+     * @param {Object} params - AG-Grid RowClickedEvent
+     */
     const handleRowClick = (params) => {
         if (params && params.data && onNavigate) {
             onNavigate('claims', params.data);
@@ -172,6 +221,10 @@ function ClaimDashboardPage({ user, onNavigate }) {
         }
     };
 
+    /**
+     * AG-Grid 행 더블클릭 시 클레임 관리 페이지 이동 또는 `ClaimDrawer` 상세 보기를 수행합니다.
+     * @param {Object} params - AG-Grid RowDoubleClickedEvent
+     */
     const handleRowDoubleClick = (params) => {
         if (params && params.data && onNavigate) {
             onNavigate('claims', params.data);

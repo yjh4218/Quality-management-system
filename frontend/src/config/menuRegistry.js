@@ -1,6 +1,8 @@
 /**
- * QMS Single Source of Truth Menu Registry
- * 메뉴 구조, 사이드바 라벨, 라우트 키, 권한(RBAC) 액션 통합 명세서
+ * @fileoverview QMS 단일 진실 공급원(Single Source of Truth) 메뉴 레지스트리
+ * @description 전체 시스템 메뉴의 키(`key`), 카테고리(`category`), 사이드바 라벨(`label`),
+ * 아이콘(`icon`), 라우트 경로(`path`), RBAC 허용 액션(`actions`) 통합 명세를 정의합니다.
+ * @related ../App.jsx, ../usePermissions.js
  */
 
 export const MENU_REGISTRY = [

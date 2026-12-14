@@ -1,3 +1,15 @@
+/**
+ * @fileoverview 시정 및 예방 조치(CAPA) 통합 관리 페이지 컴포넌트
+ * @description 고객 불만·NCR·공급업체 심사·변경관리·내부감사 등 5대 품질 소스에서 발의된 CAPA의
+ * 등록, 근본원인 분석(5-Why & Fishbone 6M), 조치과제 수립/이행/검증, 효과성 평가, 공식 종결 및
+ * 감사 리포트 출력, CSV 내보내기를 탭(전체, 조치실행중, 효과성검증대기, 기한초과지연 등)과 AG-Grid로 제공합니다.
+ * 날짜 범위 정책은 `DEFAULT_RANGE_MONTHS`(3m) 프리셋을 기본으로 적용하며, MDI 탭 환경에서 `user` prop으로
+ * 담당자·검증자 정보를 연동하고 `onNavigate` 콜백으로 연관 메뉴 이동을 지원합니다.
+ * 스타일은 Tailwind CSS 미사용 정책에 따라 index.css 및 인라인 style을 전용으로 사용합니다.
+ * @api fetchCapaKpis, fetchCapas, fetchCapaById, createCapa, recordCapaRootCause, addCapaActionItem, updateCapaActionItem, verifyCapaActionItem, deleteCapaActionItem, evaluateCapaEffectiveness, closeCapa, voidCapa
+ * @related RegulatoryManualBanner, useDateRangePreset (DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths), Create/RootCause/Actions/Effectiveness/AuditReport 포털 모달
+ * @compliance ISO 13485:2016 §8.5.2·§8.5.3 (시정조치 및 예방조치), 21 CFR 820.100 (CAPA), ISO 22716 (일탈/시정조치)
+ */
 import { createPortal } from 'react-dom';
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { AgGridReact } from 'ag-grid-react';
@@ -171,6 +183,9 @@ export default function CapaManagementPage({ user, onNavigate }) {
 
     const gridRef = useRef(null);
 
+    /**
+     * CAPA KPI 요약 지표와 활성 탭·검색 필터에 해당하는 CAPA 목록을 조회합니다.
+     */
     // 데이터 조회 (KPI & 목록)
     const loadData = useCallback(async () => {
         setLoading(true);
@@ -212,10 +227,16 @@ export default function CapaManagementPage({ user, onNavigate }) {
         }
     }, [searchFilter, activeTab]);
 
+    /**
+     * 검색 필터 또는 활성 탭 변경 시 CAPA KPI 및 목록을 재조회합니다.
+     */
     useEffect(() => {
         loadData();
     }, [loadData]);
 
+    /**
+     * 검색 필터를 기본 3개월 날짜 범위 프리셋과 전체 탭 상태로 초기화합니다.
+     */
     // 필터 초기화
     const handleResetFilter = () => {
         const range = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
@@ -235,6 +256,9 @@ export default function CapaManagementPage({ user, onNavigate }) {
         setActiveTab('ALL');
     };
 
+    /**
+     * 현재 AG-Grid에 표시된 CAPA 목록을 CSV 파일로 내보냅니다.
+     */
     // CSV 내보내기
     const handleExportCsv = () => {
         if (gridRef.current?.api) {
@@ -327,6 +351,9 @@ export default function CapaManagementPage({ user, onNavigate }) {
         }
     };
 
+    /**
+     * 신규 CAPA 발의 폼을 검증하고 서버에 등록합니다.
+     */
     // 신규 발의 제출
     const handleSubmitCreate = async (e) => {
         e.preventDefault();
@@ -346,6 +373,9 @@ export default function CapaManagementPage({ user, onNavigate }) {
         }
     };
 
+    /**
+     * 5-Why 및 Fishbone 근본원인 분석 결과를 저장합니다.
+     */
     // 근본원인 분석 저장
     const handleSubmitRootCause = async (e) => {
         e.preventDefault();
@@ -364,6 +394,9 @@ export default function CapaManagementPage({ user, onNavigate }) {
         }
     };
 
+    /**
+     * 선택된 CAPA에 시정/예방 조치과제를 추가합니다.
+     */
     // 조치과제 추가
     const handleAddAction = async (e) => {
         e.preventDefault();
@@ -390,6 +423,9 @@ export default function CapaManagementPage({ user, onNavigate }) {
         }
     };
 
+    /**
+     * 조치과제의 이행 완료 여부를 검증 의견과 함께 승인합니다.
+     */
     // 조치과제 완료 검증
     const handleVerifyAction = async (itemId) => {
         const notes = window.prompt('조치 완료 검증 의견을 입력하십시오 (선택사항):');
@@ -420,6 +456,9 @@ export default function CapaManagementPage({ user, onNavigate }) {
         }
     };
 
+    /**
+     * CAPA 효과성 검증 결과와 객관적 증빙을 저장합니다.
+     */
     // 효과성 검증 수행
     const handleSubmitEffectiveness = async (e) => {
         e.preventDefault();
@@ -442,6 +481,9 @@ export default function CapaManagementPage({ user, onNavigate }) {
         }
     };
 
+    /**
+     * 최종 종결 검토 의견을 입력받아 CAPA를 공식 종결(CLOSED) 처리합니다.
+     */
     // 공식 최종 종결
     const handleCloseCapa = async () => {
         if (!effectivenessForm.closureComment) {

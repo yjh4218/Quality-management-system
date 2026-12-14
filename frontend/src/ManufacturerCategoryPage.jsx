@@ -1,9 +1,25 @@
+/**
+ * @fileoverview 제조사 구분(카테고리) 관리 페이지 컴포넌트
+ * @description
+ * - 기능: 제조사(협력사) 업종 및 분류 체계의 조회, 신규 구분 추가, 삭제를 제공합니다.
+ * - 날짜 범위 정책: 별도의 날짜 범위 필터 없이 전체 제조사 구분 목록을 조회합니다.
+ * - 권한: 별도의 세분화된 `usePermissions` 체크 없이 메뉴 접근 권한이 있는 사용자가 조회/추가/삭제를 수행합니다.
+ * - MDI 탭 연동: 메인 MDI 탭 시스템 내 독립 페이지로 렌더링됩니다.
+ * - 스타일링: Tailwind CSS 미사용 — index.css/MUI sx/인라인 style 전용 (본 컴포넌트는 `index.css` 클래스 및 인라인 `style` 속성 전용).
+ * @api
+ * - `getManufacturerCategories()` (GET): 제조사 구분 목록 조회
+ * - `saveManufacturerCategory({ name })` (POST): 신규 제조사 구분 등록
+ * - `deleteManufacturerCategory(id)` (DELETE): 제조사 구분 삭제
+ * @related
+ * - `./api.js`: 제조사 구분 CRUD API 함수
+ * - `./ManufacturerManagementPage.jsx`: 제조사 정보 관리 페이지
+ */
 import React, { useState, useEffect } from 'react';
 import { getManufacturerCategories, saveManufacturerCategory, deleteManufacturerCategory } from './api';
 import { toast } from 'react-toastify';
 
 /**
- * 제조사 구분 관리 페이지
+ * 제조사 구분 관리 페이지 컴포넌트.
  * [디자인 표준화] 제품코드 마스터의 40px 여백 및 표준 헤더 레이아웃을 적용했습니다.
  * [UX 개선] 입력 폼을 상단 검색바 스타일로 재구성하고, 카테고리 리스트를 고해상도 테이블로 표현하여 가시성을 확보했습니다.
  */
@@ -12,6 +28,9 @@ const ManufacturerCategoryPage = () => {
     const [isLoading, setIsLoading] = useState(false);
     const [newCategoryName, setNewCategoryName] = useState('');
 
+    /**
+     * 컴포넌트 마운트 시 제조사 구분 목록을 초기 로드합니다.
+     */
     useEffect(() => {
         fetchCategories();
     }, []);
@@ -28,6 +47,9 @@ const ManufacturerCategoryPage = () => {
         }
     };
 
+    /**
+     * 입력된 신규 제조사 구분 명칭을 검증하고 서버에 등록합니다.
+     */
     const handleAdd = async () => {
         if (!newCategoryName.trim()) {
             toast.warn('카테고리 명칭을 입력해 주세요.');
@@ -43,6 +65,10 @@ const ManufacturerCategoryPage = () => {
         }
     };
 
+    /**
+     * 확인창 이후 선택한 제조사 구분을 삭제하고 목록을 새로고침합니다.
+     * @param {number} id - 삭제할 카테고리 ID
+     */
     const handleDelete = async (id) => {
         if (!window.confirm('정말 이 카테고리를 삭제하시겠습니까? (삭제 시 해당 구분은 더 이상 선택할 수 없습니다)')) return;
         try {

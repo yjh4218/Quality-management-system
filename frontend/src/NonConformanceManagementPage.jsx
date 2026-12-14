@@ -1,3 +1,15 @@
+/**
+ * @fileoverview 부적합 관리(Non-Conformance Report / NCR) 통합 관리 페이지 컴포넌트
+ * @description 입고·제조·완제품·보관·시판 후 불만 등 전 단계 부적합(NCR)의 등록/수정, 원인 조사(5-Why/어골도),
+ * 처리방안(폐기·반품·재작업·특채·등급하향·재시험) 심의, 물리적 격리(QUARANTINED/HOLD) 추적, 조치과제 검증 및
+ * LOT/입고 단위 출하 게이트 검증(Release Eligibility)을 4개 탭(전체 목록, 격리 보관 및 HOLD, 처리 및 특채 심의,
+ * 출하 게이트 검증)과 AG-Grid 기반으로 제공합니다.
+ * 날짜 범위 정책은 `DEFAULT_RANGE_MONTHS`(3m) 프리셋을 기본으로 적용하며, MDI 탭 환경에서 `user` prop을 통해
+ * 발견자/담당자 기본값을 연동합니다. 스타일은 Tailwind CSS 미사용 정책에 따라 index.css 및 인라인 style을 전용으로 사용합니다.
+ * @api fetchNcrKpis, fetchNcrs, fetchNcrById, createNcr, createNcrFromInbound, updateNcr, submitNcrInvestigation, decideNcrDisposition, updateNcrQuarantine, closeNcr, checkReleaseEligibility, addNcrActionItem, completeNcrActionItem, verifyNcrActionItem, deleteNcrActionItem
+ * @related RegulatoryManualBanner, useDateRangePreset (DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths), CREATE/EDIT/INVESTIGATION/DISPOSITION/QUARANTINE/CLOSE/ACTIONS/REPORT 포털 모달
+ * @compliance ISO 13485:2016 §8.3 (부적합품 관리), 21 CFR 820.90 (Nonconforming Product), ISO 22716 (화장품 GMP 부적합 및 격리)
+ */
 import { createPortal } from 'react-dom';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { AgGridReact } from 'ag-grid-react';
@@ -178,6 +190,9 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
     // 2. 데이터 로드 함수
     // =========================================================================
 
+    /**
+     * 부적합(NCR) KPI 요약 지표(전체/미결/격리/재작업·특채/CAPA 연계/종결률)를 조회합니다.
+     */
     const loadKpis = useCallback(async () => {
         try {
             const data = await fetchNcrKpis();
@@ -187,6 +202,9 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
         }
     }, []);
 
+    /**
+     * 검색 필터(키워드, 발생단계, 심각도, 상태, 격리상태, 조회기간)에 따라 NCR 목록을 조회합니다.
+     */
     const loadNcrs = useCallback(async () => {
         setLoading(true);
         try {
@@ -217,6 +235,9 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
         }
     }, [filters]);
 
+    /**
+     * 필터 변경 또는 마운트 시 KPI 지표와 NCR 목록을 동기화합니다.
+     */
     useEffect(() => {
         loadKpis();
         loadNcrs();
@@ -230,6 +251,9 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
         setFilters(prev => ({ ...prev, [field]: val }));
     };
 
+    /**
+     * 필터 상태를 기본 3개월 날짜 범위 프리셋으로 초기화합니다.
+     */
     const handleResetFilters = () => {
         const range = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
         setFilters({
@@ -362,6 +386,9 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
     // 5. 비즈니스 액션 핸들러
     // =========================================================================
 
+    /**
+     * 신규 부적합 보고서(NCR)를 등록하고 KPI 및 목록을 갱신합니다.
+     */
     const handleSaveCreate = async () => {
         if (!formData.title.trim()) return toast.warning('보고서 제목을 입력해주세요.');
         if (!formData.itemCode.trim()) return toast.warning('품목코드를 입력해주세요.');
@@ -380,6 +407,9 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
         }
     };
 
+    /**
+     * 기존 부적합 보고서(NCR) 수정 내역을 저장합니다.
+     */
     const handleSaveEdit = async () => {
         if (!selectedNcr) return;
         try {
@@ -393,6 +423,9 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
         }
     };
 
+    /**
+     * 근본 원인 분석(5-Why/어골도) 및 CAPA 연계 여부를 제출하여 심의 대기 상태로 전이합니다.
+     */
     const handleSaveInvestigation = async () => {
         if (!selectedNcr) return;
         if (!investigationData.rootCauseAnalysis.trim()) {
@@ -411,6 +444,9 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
         }
     };
 
+    /**
+     * 부적합품 처리방안(특채 타당성·재작업 지침 검증 포함)을 승인 처리합니다.
+     */
     const handleSaveDisposition = async () => {
         if (!selectedNcr) return;
         if (dispositionData.dispositionType === 'PENDING') {
@@ -435,6 +471,9 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
         }
     };
 
+    /**
+     * 부적합품의 물리적 격리 상태 및 격리 보관 위치를 갱신합니다.
+     */
     const handleSaveQuarantine = async () => {
         if (!selectedNcr) return;
         try {
@@ -449,6 +488,9 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
         }
     };
 
+    /**
+     * 최종 종결 검토 의견을 저장하고 NCR을 CLOSED 상태로 종결합니다.
+     */
     const handleSaveClose = async () => {
         if (!selectedNcr) return;
         if (!closureRemarks.trim()) {
@@ -534,6 +576,9 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
     };
 
     // 출하 적격성 진단기 실행
+    /**
+     * LOT 번호 또는 입고 ID 기준으로 미결 NCR 및 격리 상태를 점검하는 출하 적격성 게이트 진단을 실행합니다.
+     */
     const handleRunReleaseCheck = async () => {
         if (!releaseGateQuery.lotNumber.trim() && !releaseGateQuery.inboundId.trim()) {
             return toast.warning('진단할 LOT 번호 또는 입고 ID를 입력해주세요.');

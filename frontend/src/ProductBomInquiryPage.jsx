@@ -1,3 +1,9 @@
+/**
+ * @fileoverview [기능 정의] 제품별 포장재 BOM 통합 조회 페이지
+ * @description [주요 역할] EU PPWR 대응 포장재 유형별 분류 기준 안내, 제품별 아코디언 뷰/플랫 뷰 2-Way 전환 조회, 상세 모달 및 사진 미리보기 제공. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @api [연동 API] `api.*` (제품별 BOM 조회, 카테고리 조회)
+ * @related [연관 모듈] `ProductSearchPopup.jsx`, `ProductBomDetailModal.jsx`, `CommonFilePreviewModal.jsx`, `useGridTabRecovery.js`
+ */
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import * as api from './api';

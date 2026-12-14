@@ -1,3 +1,12 @@
+/**
+ * @fileoverview 변경관리(Change Control / CR) 통합 관리 페이지 컴포넌트
+ * @description 변경요청(CR) 등록/수정/삭제, 상태 워크플로우 전이, CCB(변경심의위원회) 심의,
+ * 영향평가 및 조치과제(Action Item) 관리, 효과성 평가, KPI 대시보드 및 AG-Grid 목록을 제공합니다.
+ * 스타일은 Tailwind 미사용 정책에 따라 인라인 스타일을 사용합니다.
+ * @api fetchChangeRequests, fetchChangeRequestById, createChangeRequest, updateChangeRequest, deleteChangeRequest, transitionChangeStatus, reviewCcbChange, evaluateChangeEffectiveness, fetchChangeActionItems, createChangeActionItem, updateChangeActionItem, deleteChangeActionItem, fetchChangeControlKpi
+ * @related RegulatoryManualBanner, useDateRangePreset
+ */
+
 import { createPortal } from 'react-dom';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { AgGridReact } from 'ag-grid-react';
@@ -56,6 +65,13 @@ const CCB_DECISIONS = [
     { value: 'MORE_INFO_REQUIRED', label: '보완 요구 (More Info Required)', color: '#0369a1' }
 ];
 
+/**
+ * 변경관리(Change Control) 페이지 컴포넌트
+ * @param {Object} props
+ * @param {Object} props.user - 현재 로그인한 사용자 정보
+ * @param {Function} [props.onNavigate] - 타 화면 이동 핸들러
+ * @returns {JSX.Element} 변경관리 KPI, CR 목록 그리드, CCB/효과성/조치과제 모달 UI
+ */
 export default function ChangeControlManagementPage({ user, onNavigate }) {
     // -------------------------------------------------------------------------
     // 상태 관리
@@ -99,6 +115,9 @@ export default function ChangeControlManagementPage({ user, onNavigate }) {
     // -------------------------------------------------------------------------
     // 데이터 조회 (KPI & CR 목록 & 조치과제)
     // -------------------------------------------------------------------------
+    /**
+     * 변경관리 KPI 통계를 서버에서 조회합니다.
+     */
     const loadKpis = useCallback(async () => {
         try {
             const data = await fetchChangeControlKpi();
@@ -108,6 +127,9 @@ export default function ChangeControlManagementPage({ user, onNavigate }) {
         }
     }, []);
 
+    /**
+     * 필터 및 기간 조건에 따라 변경요청(CR) 목록을 조회합니다.
+     */
     const loadChangeRequests = useCallback(async () => {
         setLoading(true);
         try {

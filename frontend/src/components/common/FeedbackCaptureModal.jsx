@@ -5,12 +5,30 @@ import { submitFeedback } from '../../api';
 import { compressImageToWebP } from '../../utils/imageCompressor';
 import ModalPortal from './ModalPortal';
 
+/**
+ * @fileoverview 화면 자동 캡처 및 개선 제안(피드백) 제출 모달 컴포넌트
+ * @description 버튼 클릭 시 `html2canvas`로 현재 화면(`document.body`, `data-feedback-ignore="true"` 제외)을 자동 캡처하고 WebP로 압축(`compressImageToWebP`)하여 미리보기하며, 클립보드 `Ctrl+V` 붙여넣기 및 파일 첨부도 지원합니다.
+ *              모달은 `ModalPortal`을 통해 `document.body`에 렌더링됩니다.
+ *              Tailwind CSS 미사용 (`index.css` 클래스 및 인라인 `style` 전용).
+ * @api submitFeedback (`POST /api/feedback` 계열 FormData 전송)
+ * @related ModalPortal, compressImageToWebP
+ */
+
+// 실행 환경(LOCAL/PROD) 판별 헬퍼
 const detectEnvironment = () => {
     if (typeof window === 'undefined') return 'PROD';
     const host = window.location.hostname || '';
     return (host === 'localhost' || host === '127.0.0.1' || host.startsWith('192.168.')) ? 'LOCAL' : 'PROD';
 };
 
+/**
+ * 화면 캡처 및 개선 제안 모달 컴포넌트
+ * @param {Object} props
+ * @param {string} [props.currentPageTitle=''] - 현재 활성 페이지 제목 (전송 시 `screenName`으로 사용)
+ * @param {boolean} [props.embeddedInStack=false] - 플로팅 스택 내부 임베드 여부 (`position: static` 적용)
+ * @param {boolean} [props.headerMode=false] - 탭 헤더 툴바 버튼 모드 여부
+ * @returns {JSX.Element} 개선 제안 트리거 버튼 및 캡처 모달
+ */
 const FeedbackCaptureModal = ({ currentPageTitle = '', embeddedInStack = false, headerMode = false }) => {
     const [isOpen, setIsOpen] = useState(false);
     const [capturing, setCapturing] = useState(false);

@@ -1,3 +1,15 @@
+/**
+ * @fileoverview 내부심사·자체점검 및 경영검토(Internal Audit & Management Review) 통합 관리 페이지 컴포넌트
+ * @description 연간·수시 내부심사 및 화장품 자체점검(CGMP) 계획 수립(AUDIT_PLAN), 심사 체크리스트 수행 및
+ * 적합/부적합 판정(AUDIT_EXECUTION), 심사 지적사항(Finding) 시정조치 및 CAPA 연계(AUDIT_FINDINGS),
+ * 정기/특별 경영검토(MANAGEMENT_REVIEW) 회의록 및 최고경영자 승인 관리, CSV 내보내기를 4개 탭과 AG-Grid로 제공합니다.
+ * 날짜 범위 정책은 `AUDIT_RANGE_YEARS`(1y) 프리셋을 기본으로 적용하며, MDI 탭 환경에서 `user` prop과
+ * `onNavigate` 콜백으로 연관 CAPA/문서 화면 이동을 지원합니다. 스타일은 Tailwind CSS 미사용 정책에 따라
+ * index.css 및 인라인 style을 전용으로 사용합니다.
+ * @api fetchInternalAuditKpi, fetchInternalAudits, createInternalAudit, updateInternalAudit, deleteInternalAudit, fetchAuditChecklists, createAuditChecklist, updateAuditChecklist, deleteAuditChecklist, fetchAllAuditFindings, fetchAuditFindings, createAuditFinding, updateAuditFinding, deleteAuditFinding, fetchAllManagementReviews, createManagementReview, updateManagementReview, deleteManagementReview
+ * @related RegulatoryManualBanner, useDateRangePreset (AUDIT_RANGE_YEARS, getDefaultDateRangeYears), AuditPlanModal, AuditChecklistModal, AuditFindingModal, ManagementReviewModal
+ * @compliance ISO 13485:2016 §8.2.4·§5.6 (내부심사 및 경영검토), ISO 22716 §17 (자체점검), 21 CFR 820.22·820.20 (Quality Audit / Management Review)
+ */
 import { createPortal } from 'react-dom';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { AgGridReact } from 'ag-grid-react';
@@ -142,6 +154,9 @@ export default function InternalAuditManagementPage({ user, onNavigate }) {
     // -------------------------------------------------------------------------
     // 데이터 로드
     // -------------------------------------------------------------------------
+    /**
+     * 내부심사 KPI, 심사 계획, 전체 지적사항, 경영검토 목록 및 선택된 심사의 체크리스트를 조회합니다.
+     */
     const loadAllData = useCallback(async () => {
         setLoading(true);
         try {
@@ -175,10 +190,16 @@ export default function InternalAuditManagementPage({ user, onNavigate }) {
         }
     }, [selectedAuditId, dateRange.startDate, dateRange.endDate]);
 
+    /**
+     * 날짜 범위 또는 선택된 심사 ID 변경 시 내부심사 통합 데이터를 재조회합니다.
+     */
     useEffect(() => {
         loadAllData();
     }, [loadAllData]);
 
+    /**
+     * 체크리스트 수행 탭에서 특정 내부심사 건을 선택하여 체크리스트 항목을 로드합니다.
+     */
     const handleSelectAuditForChecklist = async (auditId) => {
         setSelectedAuditId(auditId);
         try {
@@ -193,6 +214,9 @@ export default function InternalAuditManagementPage({ user, onNavigate }) {
     // -------------------------------------------------------------------------
     // CSV 내보내기 & 새로고침
     // -------------------------------------------------------------------------
+    /**
+     * 현재 활성 탭의 AG-Grid 데이터를 CSV 파일로 내보냅니다.
+     */
     const handleExportCsv = () => {
         if (gridApi) {
             gridApi.exportDataAsCsv({
@@ -201,6 +225,9 @@ export default function InternalAuditManagementPage({ user, onNavigate }) {
         }
     };
 
+    /**
+     * 현재 활성 탭에 맞는 신규 등록 모달(심사계획/체크리스트/지적사항/경영검토)을 엽니다.
+     */
     const handleOpenCreateModal = () => {
         if (activeTab === 'AUDIT_PLAN') {
             setSelectedAudit(null);
@@ -1047,6 +1074,9 @@ export default function InternalAuditManagementPage({ user, onNavigate }) {
 // =========================================================================
 // Modal 1: 심사 계획 등록/수정 모달 (심사원 독립성 가드 탑재)
 // =========================================================================
+/**
+ * 내부심사 계획 등록 및 수정 모달 컴포넌트
+ */
 function AuditPlanModal({ audit, onClose, onSaved }) {
     const isEdit = Boolean(audit && audit.id);
 
@@ -1359,6 +1389,9 @@ function AuditPlanModal({ audit, onClose, onSaved }) {
 // =========================================================================
 // Modal 2: 체크리스트 점검 항목 등록/수정 모달
 // =========================================================================
+/**
+ * 내부심사 체크리스트 항목 등록 및 적합성 판정 모달 컴포넌트
+ */
 function AuditChecklistModal({ checklist, defaultAuditId, audits, onClose, onSaved }) {
     const isEdit = Boolean(checklist && checklist.id);
 
@@ -1519,6 +1552,9 @@ function AuditChecklistModal({ checklist, defaultAuditId, audits, onClose, onSav
 // =========================================================================
 // Modal 3: 지적사항(Finding) 등록/수정 모달 (CAPA 의무 연계 가드 탑재)
 // =========================================================================
+/**
+ * 내부심사 지적사항(Finding) 등록, 시정조치 추적 및 CAPA 연계 모달 컴포넌트
+ */
 function AuditFindingModal({ finding, audits, checklists, onClose, onSaved, onNavigate }) {
     const isEdit = Boolean(finding && finding.id);
 
@@ -1782,6 +1818,9 @@ function AuditFindingModal({ finding, audits, checklists, onClose, onSaved, onNa
 // =========================================================================
 // Modal 4: 최고경영자 경영검토 회의록 모달 (12대 입력 & 3대 출력)
 // =========================================================================
+/**
+ * 경영검토(Management Review) 일정·안건·회의록 및 승인 관리 모달 컴포넌트
+ */
 function ManagementReviewModal({ review, onClose, onSaved }) {
     const isEdit = Boolean(review && review.id);
 

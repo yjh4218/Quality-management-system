@@ -1,3 +1,9 @@
+/**
+ * @fileoverview [기능 정의] 동적 화면 규칙 기반 대시보드 차트 뷰 컴포넌트
+ * @description [주요 역할] 동적 컬럼(수치·차원) 분석 위젯(`BarChart`, `PieChart`, `LineChart`) 렌더링 및 대시보드 재생성 트리거 제공. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @api [연동 API] 직접 호출 없음 (상위 `DynamicScreenRenderer`에서 데이터 및 `onRegenerate` 전달)
+ * @related [연관 모듈] `DynamicScreenRenderer.jsx`, `DynamicGrid.jsx`
+ */
 import React from 'react';
 import {
     ResponsiveContainer,

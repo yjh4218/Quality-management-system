@@ -1,3 +1,22 @@
+/**
+ * @fileoverview 전체 공지사항 및 공지 분류 관리 페이지 컴포넌트
+ * @description
+ * - 기능: 공지사항 목록 조회(AG Grid), 공지 작성/수정/복사/삭제, 일괄 삭제/메일 발송/CSV 엑셀 다운로드, 수신자 자동완성 및 이메일 발송 미리보기, 공지 분류(카테고리) CRUD를 제공합니다.
+ * - 날짜 범위 정책: 별도의 날짜 범위 필터 없이 전체 공지사항 및 분류 목록을 조회합니다.
+ * - 권한: `usePermissions(user)`를 통해 `announcements` 및 `announcementCategories`의 편집(`canEdit`) 및 삭제(`canDelete`) 권한을 검사합니다.
+ * - MDI 탭 연동: 메인 MDI 탭 시스템 내 독립 페이지로 렌더링되며 `navigationData.id` 전달 시 대시보드 등에서 클릭한 공지 상세 모달을 자동 오픈합니다.
+ * - 스타일링: Tailwind CSS 미사용 — index.css/MUI sx/인라인 style 전용 (본 컴포넌트는 인라인 `style`, `index.css` 클래스, `CircularProgress` 사용).
+ * @api
+ * - `getAnnouncements()`, `saveAnnouncement(payload)`, `deleteAnnouncement(id)`
+ * - `getAnnouncementCategories()`, `saveAnnouncementCategory(payload)`, `deleteAnnouncementCategory(id)`
+ * - `sendAnnouncementEmail(id, payload)`, `getAnnouncementRecipients(id)`, `previewAnnouncementRecipients(payload)`, `searchAnnouncementRecipients(keyword)`
+ * - `getManufacturerCategories()`, `getManufacturers()`, `getCompanyDepartmentsAndEmails(companyName)`
+ * @related
+ * - `./api.js`: 공지사항/분류/수신자 API 함수
+ * - `./usePermissions.js`: 권한 체크 훅
+ * - `./components/SaveConfirmModal.jsx`: 저장 확인 모달
+ * - `./utils/searchUtils.js`: 다중 키워드 AND 검색 유틸
+ */
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { CircularProgress } from '@mui/material';
 import CommonLoadingView from './components/common/CommonLoadingView';
@@ -23,9 +42,13 @@ import SaveConfirmModal from './components/SaveConfirmModal';
 import { matchesMultiFieldTokens } from './utils/searchUtils';
 
 /**
- * 전체공지사항 관리 페이지 V2.
+ * 전체공지사항 관리 페이지 V2 컴포넌트.
  * [디자인 표준] 3단계 표준 헤더 레이아웃, Ag-Grid 목록, 제품 마스터 수정 스타일 표준 Drawer 팝업 적용.
  * [권한 제어] announcements 및 announcementCategories VIEW/EDIT/DELETE 권한 준수.
+ * @param {Object} props
+ * @param {Object} props.user - 현재 로그인 사용자 객체
+ * @param {Function} [props.onNavigate] - 페이지 이동 콜백
+ * @param {Object} [props.navigationData] - 외부(대시보드 등)에서 전달된 초기 열람 공지 데이터
  */
 const AnnouncementManagementPage = ({ user, onNavigate, navigationData }) => {
     const gridRef = useRef(null);
@@ -94,6 +117,9 @@ const AnnouncementManagementPage = ({ user, onNavigate, navigationData }) => {
         sortOrder: 0
     });
 
+    /**
+     * 컴포넌트 마운트 시 공지사항, 공지 분류, 제조사 카테고리, 제조사 목록을 초기 로드합니다.
+     */
     useEffect(() => {
         fetchAnnouncements();
         fetchCategories();
@@ -103,6 +129,9 @@ const AnnouncementManagementPage = ({ user, onNavigate, navigationData }) => {
 
     // 대시보드 연동: navigationData.id 가 있는 경우 해당 공지 자동 보기
     const hasAutoOpened = useRef(false);
+    /**
+     * 대시보드 등에서 `navigationData.id`가 전달된 경우 목록 로드 후 해당 공지 상세 모달을 1회 자동 오픈합니다.
+     */
     useEffect(() => {
         if (rowData.length > 0 && navigationData?.id && !hasAutoOpened.current) {
             const matched = rowData.find(ann => ann.id === Number(navigationData.id) || ann.id === navigationData.id);
@@ -210,6 +239,9 @@ const AnnouncementManagementPage = ({ user, onNavigate, navigationData }) => {
     };
 
     // 수신자 자동완성 외부 클릭 감지
+    /**
+     * 수신자 검색 자동완성 드롭다운 외부 영역 클릭 시 드롭다운을 닫습니다.
+     */
     useEffect(() => {
         const handleClickOutside = (event) => {
             if (searchDropdownRef.current && !searchDropdownRef.current.contains(event.target)) {
@@ -221,6 +253,9 @@ const AnnouncementManagementPage = ({ user, onNavigate, navigationData }) => {
     }, []);
 
     // 수신자 검색 디바운스 (150ms)
+    /**
+     * 수신자 검색 키워드 입력 시 150ms 디바운스를 적용하여 수신자 후보를 비동기 검색합니다.
+     */
     useEffect(() => {
         if (!recipientSearchKeyword || recipientSearchKeyword.trim().length < 1) {
             setRecipientSearchResults([]);
@@ -317,6 +352,10 @@ const AnnouncementManagementPage = ({ user, onNavigate, navigationData }) => {
         toast.info("기본 타겟 수신자 목록으로 초기화되었습니다.");
     };
 
+    /**
+     * 이메일 발송 미리보기 모달을 열고 공지 대상에 따른 예상/저장된 수신자 목록을 로드합니다.
+     * @param {Object} announcement - 미리보기 대상 공지 객체
+     */
     const handleOpenEmailPreview = async (announcement) => {
         const cat = announcement.category || categoriesList.find(c => c.id === announcement.categoryId) || { name: '일반', color: '#475569', bold: false };
         setPreviewAnnouncement({ ...announcement, category: cat });
@@ -344,12 +383,20 @@ const AnnouncementManagementPage = ({ user, onNavigate, navigationData }) => {
         }
     };
 
+    /**
+     * 공지사항 상세 보기 모달을 엽니다.
+     * @param {Object} announcement - 상세 조회할 공지 객체
+     */
     const handleOpenDetail = (announcement) => {
         const cat = announcement.category || categoriesList.find(c => c.id === announcement.categoryId) || { name: '일반', color: '#475569', bold: false };
         setSelectedAnnouncement({ ...announcement, category: cat });
         setIsDetailModalOpen(true);
     };
 
+    /**
+     * 공지사항 등록 또는 수정용 Drawer를 열고 폼 상태를 초기화합니다.
+     * @param {Object|null} [announcement=null] - 수정할 공지 객체 (null이면 신규 등록 모드)
+     */
     const handleOpenDrawer = (announcement = null) => {
         if (announcement) {
             setSelectedAnnouncement({
@@ -391,6 +438,10 @@ const AnnouncementManagementPage = ({ user, onNavigate, navigationData }) => {
         setIsDrawerOpen(true);
     };
 
+    /**
+     * 공지사항 저장 폼 제출 시 필수 항목을 검증하고 저장 확인 모달을 엽니다.
+     * @param {React.FormEvent} e - 폼 제출 이벤트
+     */
     const handleSaveTrigger = (e) => {
         e.preventDefault();
 
@@ -410,6 +461,9 @@ const AnnouncementManagementPage = ({ user, onNavigate, navigationData }) => {
         setIsConfirmOpen(true);
     };
 
+    /**
+     * 공지사항 등록 또는 수정 내용을 서버에 저장하고 목록을 새로고침합니다.
+     */
     const handleSave = async () => {
         setIsConfirmOpen(false);
         if (!canEdit) {
@@ -442,6 +496,11 @@ const AnnouncementManagementPage = ({ user, onNavigate, navigationData }) => {
         }
     };
 
+    /**
+     * 단일 공지사항을 확인창 이후 삭제합니다.
+     * @param {number} id - 공지사항 ID
+     * @param {string} title - 공지 제목
+     */
     const handleDelete = async (id, title) => {
         if (!window.confirm(`[${title}] 공지사항을 삭제하시겠습니까?\n삭제 시 대시보드에서 즉시 제거됩니다.`)) {
             return;
@@ -458,6 +517,9 @@ const AnnouncementManagementPage = ({ user, onNavigate, navigationData }) => {
         }
     };
 
+    /**
+     * AG Grid에서 선택된 다건의 공지사항을 일괄 삭제합니다.
+     */
     const handleBulkDelete = async () => {
         if (!gridRef.current || !gridRef.current.api) return;
         const selectedNodes = gridRef.current.api.getSelectedNodes();
@@ -486,6 +548,9 @@ const AnnouncementManagementPage = ({ user, onNavigate, navigationData }) => {
         }
     };
 
+    /**
+     * AG Grid에서 선택된 다건의 공지사항에 대해 이메일 일괄 발송을 요청합니다.
+     */
     const handleBulkEmail = async () => {
         if (!gridRef.current || !gridRef.current.api) return;
         const selectedNodes = gridRef.current.api.getSelectedNodes();
@@ -514,6 +579,9 @@ const AnnouncementManagementPage = ({ user, onNavigate, navigationData }) => {
         }
     };
 
+    /**
+     * 선택된 공지사항 또는 전체 공지사항 목록을 UTF-8 BOM CSV 파일로 내보냅니다.
+     */
     const handleBulkExcel = () => {
         if (!gridRef.current || !gridRef.current.api) return;
         const selectedNodes = gridRef.current.api.getSelectedNodes();
@@ -550,6 +618,10 @@ const AnnouncementManagementPage = ({ user, onNavigate, navigationData }) => {
         document.body.removeChild(link);
     };
 
+    /**
+     * 이메일 미리보기에서 확정된 수신자 목록을 대상으로 공지 이메일을 발송합니다.
+     * @param {number} id - 공지사항 ID
+     */
     const handleSendEmail = async (id) => {
         if (!previewRecipientsList || previewRecipientsList.length === 0) {
             toast.error("수신 대상자가 0명입니다. 수신자를 1명 이상 지정해 주세요.");
@@ -573,6 +645,10 @@ const AnnouncementManagementPage = ({ user, onNavigate, navigationData }) => {
     };
 
     // --- Category Actions ---
+    /**
+     * 공지 분류(카테고리) 등록/수정 Drawer를 엽니다.
+     * @param {Object|null} [category=null] - 수정할 분류 객체 (null이면 신규 등록)
+     */
     const handleOpenCategoryDrawer = (category = null) => {
         if (category) {
             setSelectedCategory({
@@ -596,6 +672,10 @@ const AnnouncementManagementPage = ({ user, onNavigate, navigationData }) => {
         setIsCategoryDrawerOpen(true);
     };
 
+    /**
+     * 공지 분류 등록/수정 내용을 서버에 저장하고 분류 및 공지 목록을 갱신합니다.
+     * @param {React.FormEvent} e - 폼 제출 이벤트
+     */
     const handleSaveCategory = async (e) => {
         e.preventDefault();
         if (!selectedCategory.name.trim()) {
@@ -616,6 +696,11 @@ const AnnouncementManagementPage = ({ user, onNavigate, navigationData }) => {
         }
     };
 
+    /**
+     * 확인창 이후 공지 분류를 삭제하고 목록을 갱신합니다.
+     * @param {number} id - 분류 ID
+     * @param {string} name - 분류명
+     */
     const handleDeleteCategory = async (id, name) => {
         if (!window.confirm(`[${name}] 공지 분류를 삭제하시겠습니까?`)) {
             return;

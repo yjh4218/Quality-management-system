@@ -1,3 +1,12 @@
+/**
+ * @fileoverview 제품 추적성(Batch/LOT Genealogy) 및 바코드·UDI 통합 관리 페이지 컴포넌트
+ * @description 4개 탭(0: 양방향 추적성 매트릭스, 1: 배치/LOT 마스터, 2: 외부연계 및 수기 대사, 3: 바코드/UDI 식별)으로 구성되어 원자재→반제품→완제품→출하 간 정방향·역방향 계보(Genealogy) 추적, ERP/WMS/MES 연계 수기 대사 및 GS1 바코드 발행을 제공합니다.
+ * 기간 조회 정책: 배치/LOT 마스터 필터(batchFilter)에 getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS) 기본 3개월 프리셋(startDate/endDate)을 적용합니다.
+ * MDI 멀티탭 환경에서 props({ user, onNavigate })로 동작하며, 스타일은 Tailwind CSS 미사용 정책에 따라 index.css 및 인라인 style만 사용합니다.
+ * @api fetchTraceabilityKpis(/api/traceability/kpis), fetchTraceabilityBatches(/api/traceability/batches), createTraceabilityBatch(/api/traceability/batches), updateTraceabilityBatch(/api/traceability/batches/{id}), deleteTraceabilityBatch(/api/traceability/batches/{id}), fetchTraceabilityLinks(/api/traceability/links), createTraceabilityLink(/api/traceability/links), deleteTraceabilityLink(/api/traceability/links/{id}), fetchBidirectionalTraceability(/api/traceability/matrix), fetchExternalIntegrationLogs(/api/traceability/integrations), createExternalIntegrationLog(/api/traceability/integrations), reconcileIntegrationLog(/api/traceability/integrations/{id}/reconcile), fetchBarcodeRecords(/api/traceability/barcodes), issueBarcodeRecord(/api/traceability/barcodes), incrementBarcodePrint(/api/traceability/barcodes/{id}/print)
+ * @related RegulatoryManualBanner, useDateRangePreset, TraceTreeNodeView, BatchRegistrationModal, TraceabilityTreeModal, ExternalReconciliationModal, BarcodeIssuanceModal, ExternalSyncTriggerModal, AgGridReact
+ * @compliance ISO 13485 §7.5.8·§7.5.9(식별 및 추적성), FDA 21 CFR 820.65(Traceability) & UDI(21 CFR 830), EU MDR Art. 27(UDI), ISO 22716 §7·§9
+ */
 import { createPortal } from 'react-dom';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { AgGridReact } from 'ag-grid-react';
@@ -135,6 +144,7 @@ export default function TraceabilityManagementPage({ user, onNavigate }) {
     // 2. 데이터 조회 함수
     // =========================================================================
 
+    /** 추적성 대시보드 KPI 통계를 조회하여 상태를 갱신합니다. */
     const loadKpis = useCallback(async () => {
         try {
             const data = await fetchTraceabilityKpis();
@@ -144,6 +154,7 @@ export default function TraceabilityManagementPage({ user, onNavigate }) {
         }
     }, []);
 
+    /** 검색 필터(키워드, 공정단계, 품질상태, 시작일/종료일)를 적용해 배치/LOT 마스터 목록을 조회합니다. */
     const loadBatches = useCallback(async () => {
         setBatchesLoading(true);
         try {
@@ -172,6 +183,7 @@ export default function TraceabilityManagementPage({ user, onNavigate }) {
         }
     }, [batchFilter, selectedBatchNumber]);
 
+    /** 선택된 배치 번호와 추적 방향(FORWARD/BACKWARD/BOTH)에 대한 양방향 계보 매트릭스를 조회합니다. */
     const loadTraceMatrix = useCallback(async (batchNum, dir) => {
         if (!batchNum) return;
         setTraceLoading(true);
@@ -186,6 +198,7 @@ export default function TraceabilityManagementPage({ user, onNavigate }) {
         }
     }, []);
 
+    /** ERP/WMS/MES 등 외부 시스템 연계 및 수기 대사 로그 목록을 조회합니다. */
     const loadIntegrationLogs = useCallback(async () => {
         setIntegrationLoading(true);
         try {
@@ -205,6 +218,7 @@ export default function TraceabilityManagementPage({ user, onNavigate }) {
         }
     }, [integrationFilter]);
 
+    /** 발행된 바코드/UDI 레코드 목록을 조회합니다. */
     const loadBarcodes = useCallback(async () => {
         setBarcodesLoading(true);
         try {
@@ -224,17 +238,20 @@ export default function TraceabilityManagementPage({ user, onNavigate }) {
         }
     }, [barcodeFilter]);
 
+    /** 초기 마운트 및 필터 변경 시 KPI와 배치/LOT 마스터 목록을 조회합니다. */
     useEffect(() => {
         loadKpis();
         loadBatches();
     }, [loadKpis, loadBatches]);
 
+    /** 선택된 배치 번호 또는 추적 방향 변경 시 양방향 추적성 매트릭스를 재조회합니다. */
     useEffect(() => {
         if (selectedBatchNumber) {
             loadTraceMatrix(selectedBatchNumber, traceDirection);
         }
     }, [selectedBatchNumber, traceDirection, loadTraceMatrix]);
 
+    /** 탭 전환 시 외부연계 로그(탭 2) 또는 바코드/UDI 목록(탭 3)을 지연 조회합니다. */
     useEffect(() => {
         if (activeTab === 2) loadIntegrationLogs();
         if (activeTab === 3) loadBarcodes();
@@ -494,6 +511,11 @@ export default function TraceabilityManagementPage({ user, onNavigate }) {
     // 4. 이벤트 핸들러
     // =========================================================================
 
+    /**
+     * 배치를 소프트 삭제(Soft Delete)하고 목록과 KPI를 갱신합니다.
+     * @param {number|string} id - 삭제할 배치 ID
+     * @param {string} batchNumber - 확인 메시지에 표시할 배치(LOT) 번호
+     */
     const handleDeleteBatch = async (id, batchNumber) => {
         if (!window.confirm(`배치 [${batchNumber}]을(를) 정말 삭제(Soft Delete)하시겠습니까?`)) return;
         try {
@@ -506,6 +528,7 @@ export default function TraceabilityManagementPage({ user, onNavigate }) {
         }
     };
 
+    /** 배치 등록/수정 성공 후 모달을 닫고 배치 목록과 KPI를 갱신합니다. */
     const handleBatchSaveSuccess = () => {
         setBatchModalOpen(false);
         setEditingBatch(null);
@@ -513,6 +536,7 @@ export default function TraceabilityManagementPage({ user, onNavigate }) {
         loadKpis();
     };
 
+    /** 외부연계 수기 대사 완료 후 모달을 닫고 연계 로그와 KPI를 갱신합니다. */
     const handleReconcileSuccess = () => {
         setReconcileModalOpen(false);
         setSelectedReconcileLog(null);
@@ -520,6 +544,7 @@ export default function TraceabilityManagementPage({ user, onNavigate }) {
         loadKpis();
     };
 
+    /** 바코드/UDI 발행 성공 후 모달을 닫고 바코드 목록을 갱신합니다. */
     const handleBarcodeIssueSuccess = () => {
         setBarcodeModalOpen(false);
         setSelectedBarcodeForPrint(null);
@@ -1219,6 +1244,7 @@ function BatchRegistrationModal({ batch, batches, onClose, onSuccess }) {
 
     const [submitting, setSubmitting] = useState(false);
 
+    /** 배치(LOT) 신규 등록/수정 및 상위 배치 연계(Link) 정보를 저장합니다. */
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (!form.itemCode || !form.itemName || !form.quantity) {
@@ -1579,6 +1605,7 @@ function BatchRegistrationModal({ batch, batches, onClose, onSuccess }) {
 function TraceabilityTreeModal({ matrixData, onClose }) {
     if (!matrixData) return null;
 
+    /** 브라우저 인쇄 기능을 호출하여 양방향 추적성 리포트를 출력합니다. */
     const handlePrint = () => {
         window.print();
     };
@@ -1693,6 +1720,7 @@ function ExternalReconciliationModal({ log, onClose, onSuccess }) {
     const [notes, setNotes] = useState('');
     const [submitting, setSubmitting] = useState(false);
 
+    /** 외부연계 불일치 로그에 대한 수기 대사 사유를 기록하고 정합성 완료 처리를 수행합니다. */
     const handleReconcile = async () => {
         if (!notes.trim()) {
             toast.error('대사 검토 의견을 반드시 작성해주세요.');
@@ -1836,6 +1864,7 @@ function BarcodeIssuanceModal({ barcode, batches, onClose, onSuccess }) {
         return `${form.batchNumber}-${form.serialNumber}`;
     }, [isPrintMode, barcode, form]);
 
+    /** GS1/UDI 표준 바코드 레코드를 신규 발행합니다. */
     const handleIssue = async () => {
         if (!form.batchNumber) {
             toast.error('연계 배치(LOT) 번호를 선택해주세요.');
@@ -1854,6 +1883,7 @@ function BarcodeIssuanceModal({ barcode, batches, onClose, onSuccess }) {
         }
     };
 
+    /** 바코드 라벨 인쇄를 실행하고 출력 횟수(printCount)를 증가시킵니다. */
     const handlePrintAndIncrement = async () => {
         if (!barcode) return;
         try {
@@ -2069,6 +2099,7 @@ function ExternalSyncTriggerModal({ batches, onClose, onSuccess }) {
     const [reconciliationNotes, setReconciliationNotes] = useState('');
     const [submitting, setSubmitting] = useState(false);
 
+    /** 외부 시스템(ERP/WMS/MES) 동기화 시뮬레이션 및 연계 로그를 생성합니다. */
     const handleSync = async () => {
         setSubmitting(true);
         try {

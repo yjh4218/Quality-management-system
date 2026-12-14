@@ -1,3 +1,25 @@
+/**
+ * @fileoverview 부서 마스터 및 부서별 역할(부서장 등) 관리 탭 컴포넌트
+ * @description
+ * - 기능: 소속 회사별 부서 등록/수정/비활성화, 표준 6개 부서 일괄 등록, 부서별 역할(예: 부서장 `DEPT_HEAD`) 지정/해제 및 역할 변경 이력 조회를 제공합니다.
+ * - 날짜 범위 정책: 별도의 날짜 범위 필터 없이 선택된 회사의 부서 마스터 및 역할 이력을 조회합니다.
+ * - 권한: `currentUser`의 `ADMIN` / `ROLE_ADMIN` 여부를 판별하여 전체 제조사 조회(`selectedCompany` 전환) 또는 본인 소속 회사(`userCompany`) 제한 및 편집 기능을 제어합니다.
+ * - MDI 탭 연동: 조직/결재 관리 화면 내 탭 컴포넌트로 렌더링되며 `showAlert`, `showConfirm` 콜백을 통해 사용자 피드백을 처리합니다.
+ * - 스타일링: Tailwind CSS 미사용 — index.css/MUI sx/인라인 style 전용 (본 컴포넌트는 인라인 `style` 속성 및 AG Grid 기본 스타일 사용).
+ * @api
+ * - `fetchAdminDepartments(companyName, false)` (GET): 관리자용 부서 목록 조회
+ * - `getManufacturers()` (GET): 등록된 제조원 마스터 목록 조회 (회사 선택 옵션 구성용)
+ * - `initBatchDepartments(companyName)` (POST): 표준 6개 부서 일괄 등록
+ * - `saveDepartment(payload)` (POST/PUT): 부서 등록 및 수정
+ * - `deleteDepartment(id)` (DELETE): 부서 비활성화
+ * - `assignDepartmentRole(deptId, payload)` (POST): 부서 역할 지정
+ * - `removeDepartmentRole(deptId, roleCode)` (DELETE): 부서 역할 해제
+ * - `fetchDepartmentRoleHistory(deptId)` (GET): 부서 역할 변경 이력 조회
+ * - `fetchCompanyUsersForApproval(keyword, company)` (GET): 역할 지정용 회사 소속 사용자 검색
+ * @related
+ * - `./api.js`: 부서 및 역할 관리 API 함수
+ * - `./ApprovalTemplateBuilderPage.jsx`: 부서 역할 기반 결재선 템플릿 빌더
+ */
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import {
@@ -38,6 +60,9 @@ const DepartmentManagementTab = ({
     const [userSearchText, setUserSearchText] = useState('');
     const [companyUsers, setCompanyUsers] = useState([]);
 
+    /**
+     * 선택된 회사 기준 부서 목록을 조회하고 현재 선택된 부서 상세 정보를 동기화합니다.
+     */
     const loadDepartments = useCallback(async () => {
         try {
             const res = await fetchAdminDepartments(selectedCompany || undefined, false);
@@ -51,11 +76,17 @@ const DepartmentManagementTab = ({
         }
     }, [selectedCompany, selectedDept, showAlert]);
 
+    /**
+     * 선택된 회사(`selectedCompany`) 변경 시 부서 목록을 재조회합니다.
+     */
     useEffect(() => {
         loadDepartments();
     }, [selectedCompany]);
 
     // 등록된 제조원 마스터 동적 로드
+    /**
+     * 컴포넌트 마운트 시 회사 필터 옵션 구성을 위해 등록된 제조원 마스터 목록을 로드합니다.
+     */
     useEffect(() => {
         const loadMfrs = async () => {
             try {
@@ -83,6 +114,9 @@ const DepartmentManagementTab = ({
     }, [userCompany, manufacturers, departments]);
 
     // 표준 6개 부서 일괄 등록 핸들러
+    /**
+     * 선택된 회사 또는 전체 제조원에 표준 6개 부서(영업, 생산관리, QC, 구매/SCM, R&D, 경영지원)를 일괄 등록합니다.
+     */
     const handleBatchInitDepartments = async () => {
         const targetName = selectedCompany || "전체 제조사";
         const msg = selectedCompany 
@@ -103,11 +137,19 @@ const DepartmentManagementTab = ({
         });
     };
 
+    /**
+     * 부서 행 선택 시 상세 패널을 갱신하고 역할 이력 표시를 초기화합니다.
+     * @param {Object} dept - 선택된 부서 객체
+     */
     const handleSelectDept = useCallback((dept) => {
         setSelectedDept(dept);
         setShowHistory(false);
     }, []);
 
+    /**
+     * 특정 부서의 역할 지정/해제 이력을 서버에서 조회하여 표시합니다.
+     * @param {number} deptId - 부서 ID
+     */
     const loadRoleHistory = useCallback(async (deptId) => {
         try {
             const res = await fetchDepartmentRoleHistory(deptId);
@@ -129,6 +171,9 @@ const DepartmentManagementTab = ({
         }
     }, [selectedDept, userCompany]);
 
+    /**
+     * 역할 지정 모달이 열리거나 검색어가 변경될 때 대상 회사 사용자 목록을 재조회합니다.
+     */
     useEffect(() => {
         if (roleModalOpen) {
             searchUsers(userSearchText);
@@ -136,6 +181,10 @@ const DepartmentManagementTab = ({
     }, [roleModalOpen, userSearchText, searchUsers]);
 
     // 부서 저장 핸들러
+    /**
+     * 부서 등록/수정 폼 입력값을 검증하고 서버에 저장합니다.
+     * @param {React.FormEvent} e - 폼 제출 이벤트
+     */
     const handleSaveDept = async (e) => {
         e.preventDefault();
         if (!deptForm.name?.trim()) {
@@ -163,6 +212,10 @@ const DepartmentManagementTab = ({
     };
 
     // 부서 비활성화
+    /**
+     * 확인창 이후 선택한 부서를 비활성화 처리합니다.
+     * @param {Object} dept - 비활성화할 부서 객체
+     */
     const handleDeleteDept = (dept) => {
         showConfirm?.(`'${dept.name}' 부서를 비활성화하시겠습니까?`, async () => {
             try {
@@ -176,6 +229,10 @@ const DepartmentManagementTab = ({
     };
 
     // 역할 지정 핸들러
+    /**
+     * 선택된 부서에 특정 역할(예: `DEPT_HEAD`)과 사용자를 매핑하여 저장합니다.
+     * @param {React.FormEvent} e - 폼 제출 이벤트
+     */
     const handleAssignRole = async (e) => {
         e.preventDefault();
         if (!selectedDept) return;
@@ -199,6 +256,10 @@ const DepartmentManagementTab = ({
     };
 
     // 역할 해제 핸들러
+    /**
+     * 확인창 이후 선택된 부서에서 특정 역할을 해제합니다.
+     * @param {Object} role - 해제할 역할 정보 객체
+     */
     const handleRemoveRole = (role) => {
         showConfirm?.(`'${role.roleName}' 역할을 해제하시겠습니까?`, async () => {
             try {

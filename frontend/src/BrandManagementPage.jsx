@@ -1,12 +1,32 @@
+/**
+ * @fileoverview 브랜드 마스터 관리 페이지 컴포넌트
+ * @description
+ * - 기능: 브랜드(명칭, 유형)의 등록, 인라인 수정, 삭제 및 브랜드별 등록 제품 수 조회, 제품 관리 화면 이동을 제공합니다.
+ * - 날짜 범위 정책: 별도의 날짜 범위 필터 없이 전체 브랜드 마스터 목록을 조회합니다.
+ * - 권한: `usePermissions(user)`를 통해 `brands` 리소스의 편집(`canEdit`) 및 삭제(`canDelete`) 권한을 검사합니다.
+ * - MDI 탭 연동: 메인 MDI 탭 시스템 내 독립 페이지로 렌더링되며 브랜드 클릭 시 `onNavigate('products', { brandName })`를 통해 제품 관리 탭으로 이동합니다.
+ * - 스타일링: Tailwind CSS 미사용 — index.css/MUI sx/인라인 style 전용 (본 컴포넌트는 `index.css` 클래스 및 인라인 `style` 속성 전용).
+ * @api
+ * - `getBrands()` (GET): 브랜드 목록 조회
+ * - `createBrand({ name, type })` (POST): 신규 브랜드 등록
+ * - `updateBrand(id, { name, type })` (PUT): 브랜드 정보 수정
+ * - `deleteBrand(id)` (DELETE): 브랜드 삭제
+ * @related
+ * - `./api.js`: 브랜드 CRUD API 함수
+ * - `./usePermissions.js`: 권한 체크 훅
+ */
 import { useState, useEffect } from 'react';
 import { getBrands, createBrand, updateBrand, deleteBrand } from './api';
 import { usePermissions } from './usePermissions';
 import { toast } from 'react-toastify';
 
 /**
- * 브랜드 마스터 관리 페이지
+ * 브랜드 마스터 관리 페이지 컴포넌트.
  * [디자인 표준화] 제품코드 마스터의 40px 여백 및 표준 헤더 레이아웃을 적용했습니다.
  * [UX 개선] 입력 폼과 리스트의 시각적 분리를 명확히 하고, 프리미엄 카드 디자인을 적용하여 소규모 마스터 데이터의 관리 편의성을 높였습니다.
+ * @param {Object} props
+ * @param {Object} props.user - 현재 로그인 사용자 객체
+ * @param {Function} [props.onNavigate] - 타 페이지 이동 콜백
  */
 const BrandManagementPage = ({ user, onNavigate }) => {
     const [brands, setBrands] = useState([]);
@@ -22,6 +42,9 @@ const BrandManagementPage = ({ user, onNavigate }) => {
     const canEdit = checkEdit('brands');
     const canDelete = checkDelete('brands');
 
+    /**
+     * 컴포넌트 마운트 시 브랜드 마스터 목록을 초기 로드합니다.
+     */
     useEffect(() => {
         fetchBrands();
     }, []);
@@ -35,6 +58,10 @@ const BrandManagementPage = ({ user, onNavigate }) => {
         }
     };
 
+    /**
+     * 신규 브랜드 등록 폼 제출 시 유효성을 검사하고 서버에 등록합니다.
+     * @param {React.FormEvent} e - 폼 제출 이벤트
+     */
     const handleAdd = async (e) => {
         e.preventDefault();
         if (!newName.trim()) {
@@ -52,18 +79,29 @@ const BrandManagementPage = ({ user, onNavigate }) => {
         }
     };
 
+    /**
+     * 특정 브랜드 행을 인라인 수정 모드로 전환합니다.
+     * @param {Object} brand - 수정할 브랜드 객체
+     */
     const handleStartEdit = (brand) => {
         setEditingId(brand.id);
         setEditName(brand.name);
         setEditType(brand.type || '기타');
     };
 
+    /**
+     * 인라인 수정 모드를 취소하고 편집 상태를 초기화합니다.
+     */
     const handleCancelEdit = () => {
         setEditingId(null);
         setEditName('');
         setEditType('기타');
     };
 
+    /**
+     * 인라인 수정된 브랜드명과 유형을 서버에 저장합니다.
+     * @param {number} id - 수정할 브랜드 ID
+     */
     const handleSaveEdit = async (id) => {
         if (!editName.trim()) {
             toast.warn("브랜드명을 입력해 주세요.");
@@ -79,6 +117,10 @@ const BrandManagementPage = ({ user, onNavigate }) => {
         }
     };
 
+    /**
+     * 확인창 이후 브랜드를 삭제하고 목록을 새로고침합니다.
+     * @param {number} id - 삭제할 브랜드 ID
+     */
     const handleDelete = async (id) => {
         if (!window.confirm("정말로 이 브랜드를 삭제하시겠습니까? 관련 제품이 있을 경우 삭제가 불가능할 수 있습니다.")) return;
         try {
@@ -91,6 +133,10 @@ const BrandManagementPage = ({ user, onNavigate }) => {
         }
     };
 
+    /**
+     * 브랜드명 클릭 시 해당 브랜드로 필터링된 제품 관리 페이지로 이동합니다.
+     * @param {string} brandName - 선택된 브랜드명
+     */
     const handleBrandClick = (brandName) => {
         if (onNavigate) {
             onNavigate('products', { brandName });

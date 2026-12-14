@@ -1,3 +1,13 @@
+/**
+ * @fileoverview 신제품 초도 생산감리(Production Audit) 분석 대시보드 페이지 컴포넌트
+ * @description 신제품 초도 생산 감리 신청 총수, 사진 미제출 건수, 승인 대기 건수, 검토 반려 건수 KPI와
+ * 제조사별 평균 감리점수(바 차트), 진행상태별 분포 및 반려 사유 분포(도넛 차트), 상세 AG-Grid를 제공합니다.
+ * 조회 기간은 `useDateRangePreset`의 기본 3개월(`DEFAULT_RANGE_MONTHS`) 프리셋을 사용하며, `ROLE_MANUFACTURER` 권한 사용자는 자사 감리 이력만 조회합니다.
+ * 스타일은 Tailwind CSS 미사용 정책에 따라 `index.css` 및 인라인 `style`만 사용합니다.
+ * @api getProductionAudits
+ * @related AnalyticsDashboardShell, DashboardFilterBar, SummaryCardRow, ChartCard, DashboardDataTable, StatusBadgeRenderer, ProductSearchPopup, useDateRangePreset
+ * @compliance ISO 22716(화장품 GMP) 초도 생산 공정감리·현장 사진 증적 심사 및 부적합 반려 사유 추적 기준 준수
+ */
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { getProductionAudits } from './api';
 import AnalyticsDashboardShell from './components/dashboard/AnalyticsDashboardShell';
@@ -37,6 +47,10 @@ const ProductionAuditDashboardPage = ({ user, onNavigate }) => {
 
     const isManufacturer = user?.roles?.some(r => r.authority === 'ROLE_MANUFACTURER');
 
+    /**
+     * 필터링된 생산감리 목록으로부터 상태별 건수(대기/승인/반려), 전체 평균 점수 및 제조사별 평균 점수를 집계합니다.
+     * @param {Array<Object>} auditList - 생산감리 레코드 배열
+     */
     const calculateStats = (auditList) => {
         const total = auditList.length;
         if (total === 0) {
@@ -99,6 +113,10 @@ const ProductionAuditDashboardPage = ({ user, onNavigate }) => {
         });
     };
 
+    /**
+     * 제조사 권한 또는 입력 필터를 반영하여 생산감리 목록을 조회하고 날짜·품목코드·품목명 클라이언트 필터링 후 통계를 갱신합니다.
+     * @returns {Promise<void>}
+     */
     const loadData = useCallback(async () => {
         setLoading(true);
         try {
@@ -129,11 +147,20 @@ const ProductionAuditDashboardPage = ({ user, onNavigate }) => {
         }
     }, [startDate, endDate, manufacturerFilter, itemCodeFilter, productNameFilter, isManufacturer, user]);
 
+    /**
+     * `loadData` 콜백 변경 시 생산감리 데이터를 자동 조회합니다.
+     */
     useEffect(() => {
         loadData();
     }, [loadData]);
 
+    /**
+     * 현재 필터 조건으로 생산감리 데이터를 재조회합니다.
+     */
     const handleSearch = () => loadData();
+    /**
+     * 조회 기간(기본 3개월) 및 제조사·품목 필터 상태를 초기값으로 복원합니다.
+     */
     const handleReset = () => {
         const range = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
         setStartDate(range.startDate);

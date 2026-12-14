@@ -1,3 +1,10 @@
+/**
+ * @fileoverview 6개국(한국·중국·대만·일본·EU·미국) 포장공간비율 자동 법규 검증 모달
+ * @description 품목의 내용물 체적(`contentVolumeMl`)과 포장 치수를 기반으로 국가별 과대포장 규제 기준 적합 여부를 계산하고,
+ * 부적합(`FAIL`) 우선 순위로 정렬해 상세 산출 내역 아코디언을 표시합니다. (Tailwind 미사용 — `ModalPortal` + 순수 인라인 스타일 기반)
+ * @api GET /api/products/{productId}/space-ratio-check (`checkProductSpaceRatio`)
+ * @related ../api.jsx, ./common/ModalPortal.jsx, ../ProductListPage.jsx
+ */
 import React, { useState, useEffect } from 'react';
 import { checkProductSpaceRatio } from '../api';
 import CommonLoadingView from './common/CommonLoadingView';
@@ -21,7 +28,13 @@ const FLAG_MAP = {
 };
 
 /**
- * 6개국 포장공간비율 자동 검증 모달 컴포넌트 (인라인/표준 스타일)
+ * 6개국 포장공간비율 자동 검증 모달 컴포넌트입니다. (Tailwind 미사용 — 순수 인라인 스타일 기반)
+ *
+ * @param {Object} props 컴포넌트 props
+ * @param {Object|null} props.product 검증 대상 제품 객체 (`id`, `contentVolumeMl` 포함)
+ * @param {Function} props.onClose 모달 닫기 콜백
+ * @param {Function} props.onGoToEdit 제품체적 미입력 시 제품 수정 화면으로 이동하는 콜백
+ * @returns {JSX.Element|null} 검증 결과 모달 UI
  */
 const ProductSpaceRatioCheckModal = ({ product, onClose, onGoToEdit }) => {
     const [loading, setLoading] = useState(true);

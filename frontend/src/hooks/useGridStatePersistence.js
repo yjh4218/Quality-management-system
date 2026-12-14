@@ -1,13 +1,21 @@
+/**
+ * @fileoverview AG-Grid 컬럼 상태(너비, 순서, 숨김, 정렬 등) localStorage 영속화 훅
+ * @description 사용자가 조정한 AG-Grid 컬럼 레이아웃을 디바운스 저장하고 마운트/그리드 API 준비 시 복원합니다.
+ * @related useGridTabRecovery.js, useResponsiveGridColumns.js
+ */
+
 import { useEffect, useRef, useCallback } from 'react';
 
 /**
- * useGridStatePersistence
- * AG Grid의 컬럼 설정(컬럼 너비, 순서, 숨김 여부, 정렬 등)을 localStorage에 영속화하여,
- * 화면을 새로고침하거나 탭을 닫았다 다시 열어도 사용자가 조정한 컬럼 레이아웃을 100% 복원하는 훅.
+ * AG-Grid의 컬럼 설정(컬럼 너비, 순서, 숨김 여부, 정렬 등)을 `localStorage`에 영속화하여,
+ * 화면을 새로고침하거나 탭을 닫았다 다시 열어도 사용자가 조정한 컬럼 레이아웃을 복원하는 훅입니다.
  *
- * @param {React.RefObject} gridRef - AgGridReact ref
- * @param {string} storageKey - localStorage에 저장될 유니크 키 (예: 'qms_grid_product_master')
- * @returns {object} { resetColumnState }
+ * @description `isApplyingRef` 플래그로 상태 복원 중 발생하는 변경 이벤트의 재저장을 차단하며,
+ * 마운트 시 `gridRef.current.api`가 준비될 때까지 최대 20회(100ms 간격) 폴링 후 복원을 수행합니다.
+ * @param {React.RefObject} gridRef - AgGridReact ref 객체
+ * @param {string} storageKey - `localStorage`에 저장될 고유 키 (예: `'qms_grid_product_master'`)
+ * @returns {{ saveColumnState: Function, restoreColumnState: Function, resetColumnState: Function }}
+ * 컬럼 상태 저장/복원/초기화 함수 객체
  */
 export default function useGridStatePersistence(gridRef, storageKey) {
     const isApplyingRef = useRef(false);

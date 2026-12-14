@@ -1,3 +1,12 @@
+/**
+ * @fileoverview 컴퓨터 시스템 밸리데이션(CSV - Computer System Validation) 및 Go-Live 운영 승인 관리 페이지 컴포넌트
+ * @description 4개 탭('projects': CSV 밸리데이션 프로젝트, 'protocols': IQ/OQ/PQ 테스트 프로토콜, 'defects': 결함 및 잔여 리스크 관리, 'goLive': Go-Live 최종 운영 승인 헌장)으로 구성되어 GAMP 5 V-모델 기반 적격성평가, 3인 전자서명 Go-Live 인가 및 CSV 내보내기를 제공합니다.
+ * 기간 조회 정책: 별도 날짜 범위 프리셋(none) 없이 프로젝트 단위 선택 및 단계·결과·심각도·상태·검색어 필터로 전체 데이터를 조회합니다.
+ * MDI 멀티탭 환경에서 props({ user, onNavigate })로 전달받아 동작하며, 스타일은 Tailwind CSS 미사용 정책에 따라 index.css 및 인라인 style만 사용합니다.
+ * @api fetchCsvKpi(/api/csv-validation/kpi), fetchCsvProjects(/api/csv-validation/projects), createCsvProject(/api/csv-validation/projects), updateCsvProject(/api/csv-validation/projects/{id}), deleteCsvProject(/api/csv-validation/projects/{id}), fetchCsvProtocols(/api/csv-validation/projects/{projectId}/protocols), createCsvProtocol(/api/csv-validation/protocols), updateCsvProtocol(/api/csv-validation/protocols/{id}), deleteCsvProtocol(/api/csv-validation/protocols/{id}), fetchCsvDefects(/api/csv-validation/projects/{projectId}/defects), createCsvDefect(/api/csv-validation/defects), updateCsvDefect(/api/csv-validation/defects/{id}), deleteCsvDefect(/api/csv-validation/defects/{id}), fetchCsvGoLive(/api/csv-validation/projects/{projectId}/go-live), createOrUpdateCsvGoLive(/api/csv-validation/go-live)
+ * @related RegulatoryManualBanner, AgGridReact
+ * @compliance GAMP 5(V-Model Cat.3/4/5), FDA 21 CFR Part 11(전자서명·감사추적), ISO 13485:2016 §4.1.6(소프트웨어 밸리데이션), EU Annex 11
+ */
 import { createPortal } from 'react-dom';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { AgGridReact } from 'ag-grid-react';
@@ -159,6 +168,7 @@ export default function CsvValidationPage({ user, onNavigate }) {
         authorizedNotes: 'GAMP 5 V-모델 적격성평가 100% 완료 및 전사 Go-Live 승인 인가'
     });
 
+    /** CSV KPI, 프로젝트 목록 및 선택된 프로젝트의 IQ/OQ/PQ 프로토콜·결함·Go-Live 승인 정보를 조회합니다. */
     // 데이터 로드
     const loadData = useCallback(async () => {
         setLoading(true);
@@ -194,10 +204,12 @@ export default function CsvValidationPage({ user, onNavigate }) {
         }
     }, [selectedProject]);
 
+    /** 초기 마운트 시 CSV 밸리데이션 전체 데이터를 1회 조회합니다. */
     useEffect(() => {
         loadData();
     }, []);
 
+    /** 프로젝트 선택 전환 시 해당 프로젝트의 프로토콜·결함·Go-Live 승인 정보를 병렬 재조회합니다. */
     // 프로젝트 변경 시 하위 프로토콜/결함/Go-Live 다시 로드
     const handleSelectProject = async (proj) => {
         setSelectedProject(proj);
@@ -215,6 +227,7 @@ export default function CsvValidationPage({ user, onNavigate }) {
         }
     };
 
+    /** 전달받은 AG Grid 인스턴스의 데이터를 CSV 파일로 내보냅니다. */
     // CSV 내보내기 헬퍼
     const handleExportCsv = (gridApi, fileNamePrefix) => {
         if (!gridApi) return;
@@ -227,6 +240,7 @@ export default function CsvValidationPage({ user, onNavigate }) {
     // -------------------------------------------------------------------------
     // Project CRUD
     // -------------------------------------------------------------------------
+    /** CSV 프로젝트 등록 또는 수정 모달을 열고 폼 상태를 초기화합니다. */
     const handleOpenProjectModal = (proj = null) => {
         if (proj) {
             setEditingProject(proj);
@@ -266,6 +280,7 @@ export default function CsvValidationPage({ user, onNavigate }) {
         setProjectModalOpen(true);
     };
 
+    /** CSV 프로젝트 필수값 검증 후 신규 등록 또는 수정 저장합니다. */
     const handleSaveProject = async () => {
         if (!projectForm.projectCode || !projectForm.projectName || !projectForm.validationLead || !projectForm.qaManager) {
             toast.warning('필수 입력 항목(프로젝트 코드, 명칭, 책임자 등)을 입력해주세요.');
@@ -286,6 +301,7 @@ export default function CsvValidationPage({ user, onNavigate }) {
         }
     };
 
+    /** CSV 프로젝트 및 연관 프로토콜·결함을 삭제합니다. */
     const handleDeleteProject = async (id) => {
         if (!window.confirm('정말 이 CSV 프로젝트를 삭제하시겠습니까? (연관된 프로토콜 및 결함이 함께 정리됩니다)')) return;
         try {
@@ -300,6 +316,7 @@ export default function CsvValidationPage({ user, onNavigate }) {
     // -------------------------------------------------------------------------
     // Protocol CRUD
     // -------------------------------------------------------------------------
+    /** 선택된 프로젝트 기준으로 IQ/OQ/PQ 테스트 프로토콜 등록 또는 수정 모달을 엽니다. */
     const handleOpenProtocolModal = (proto = null) => {
         if (!selectedProject) {
             toast.warning('먼저 대상 CSV 프로젝트를 선택해주세요.');
@@ -346,6 +363,7 @@ export default function CsvValidationPage({ user, onNavigate }) {
         setProtocolModalOpen(true);
     };
 
+    /** 테스트 프로토콜 입력값을 검증 후 저장하고 데이터를 재조회합니다. */
     const handleSaveProtocol = async () => {
         if (!protocolForm.protocolNumber || !protocolForm.testTitle) {
             toast.warning('프로토콜 번호와 시험 항목 제목을 입력해주세요.');
@@ -366,6 +384,7 @@ export default function CsvValidationPage({ user, onNavigate }) {
         }
     };
 
+    /** 테스트 프로토콜을 삭제하고 데이터를 재조회합니다. */
     const handleDeleteProtocol = async (id) => {
         if (!window.confirm('정말 이 테스트 프로토콜을 삭제하시겠습니까?')) return;
         try {
@@ -380,6 +399,7 @@ export default function CsvValidationPage({ user, onNavigate }) {
     // -------------------------------------------------------------------------
     // Defect CRUD
     // -------------------------------------------------------------------------
+    /** 결함 및 잔여 리스크 등록 또는 수정 모달을 열고 폼 상태를 초기화합니다. */
     const handleOpenDefectModal = (def = null) => {
         if (!selectedProject) {
             toast.warning('먼저 대상 CSV 프로젝트를 선택해주세요.');
@@ -421,6 +441,7 @@ export default function CsvValidationPage({ user, onNavigate }) {
         setDefectModalOpen(true);
     };
 
+    /** 결함 정보 및 잔여 리스크 수용(ACCEPTED_RISK) 정당화 사유를 검증 후 저장합니다. */
     const handleSaveDefect = async () => {
         if (!defectForm.defectNumber || !defectForm.defectTitle || !defectForm.description) {
             toast.warning('결함 번호, 제목 및 상세 설명을 입력해주세요.');
@@ -445,6 +466,7 @@ export default function CsvValidationPage({ user, onNavigate }) {
         }
     };
 
+    /** 결함 기록을 삭제하고 데이터를 재조회합니다. */
     const handleDeleteDefect = async (id) => {
         if (!window.confirm('정말 이 결함 기록을 삭제하시겠습니까?')) return;
         try {
@@ -459,6 +481,7 @@ export default function CsvValidationPage({ user, onNavigate }) {
     // -------------------------------------------------------------------------
     // Go-Live Approval
     // -------------------------------------------------------------------------
+    /** Go-Live 최종 운영 승인 헌장 모달을 열고 기존 승인서 또는 기본 3인 서명 초안을 바인딩합니다. */
     const handleOpenGoLiveModal = () => {
         if (!selectedProject) {
             toast.warning('먼저 대상 CSV 프로젝트를 선택해주세요.');
@@ -506,6 +529,7 @@ export default function CsvValidationPage({ user, onNavigate }) {
         setGoLiveModalOpen(true);
     };
 
+    /** 시스템 관리자·품질관리 책임자·최고경영자 3인 전자서명 완료 여부를 검증한 뒤 Go-Live 운영 승인 헌장을 발행합니다. */
     const handleSaveGoLive = async () => {
         // [Guard 2 Check in Frontend]
         if (!goLiveForm.systemOwnerSigned || !goLiveForm.qaLeadSigned || !goLiveForm.executiveSigned) {

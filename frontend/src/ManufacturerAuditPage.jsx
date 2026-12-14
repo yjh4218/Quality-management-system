@@ -1,3 +1,24 @@
+/**
+ * @fileoverview 제조사 현장 Audit(품질 점검) 내역 조회, 등록, 수정, 사진 업로드, 엑셀 보고서 출력 및 전자결재 상신을 관리하는 페이지 컴포넌트입니다.
+ * @description
+ * - 주요 역할 및 워크플로우: 제조사별 Audit 목록 조회(AG-Grid), 신규/수정 모달 내 점검 양식(form) 탭 및 변경 이력(history) 탭 전환, 그룹/세부항목 점수 산정, 현장 증빙 사진(긍정/부적합) 최적화 업로드, 조건부 서식 규칙 관리 및 전자결재(MFR_AUDIT) 연동을 수행합니다.
+ * - 날짜 범위 정책: `useDateRangePreset` 훅(`AUDIT_RANGE_YEARS`)을 통해 기본 1년(오늘 - 1년 ~ 오늘) 기간을 초기값으로 적용합니다.
+ * - 권한 및 MDI 제어: `usePermissions` 훅(`canEdit`, `canDelete`, `canApproveMfgAudit`) 및 관리자 여부(`isAdmin`)로 수정/삭제/결재/조건부 서식 설정 권한을 제어하며, 조건부 서식 규칙은 `localStorage('mfr_audit_grid_custom_rules')`에 영속화됩니다.
+ * - 스타일링 정책: Tailwind CSS 미사용 — `index.css` 클래스 및 인라인 `style` 전용으로 구성되어 있습니다.
+ * @api
+ * - `searchManufacturerAudits` (`GET /api/manufacturer-audits`) : 조건별 제조사 Audit 목록 조회
+ * - `getAuditTemplates` / `getAuditTemplate` (`GET /api/audit-templates`, `GET /api/audit-templates/{id}`) : 점검 템플릿 목록 및 상세 항목 조회
+ * - `saveManufacturerAudit` (`POST /api/manufacturer-audits`, `PUT /api/manufacturer-audits/{id}`) : Audit 신규 등록 및 수정 저장
+ * - `deleteManufacturerAudit` (`DELETE /api/manufacturer-audits/{id}`) : Audit 내역 삭제(휴지통 이동)
+ * - `uploadAuditPhoto` (`POST /api/audit-templates/upload-photo` 등 `api.jsx` 업로드 엔드포인트) : WebP/압축 이미지 업로드
+ * - `exportAuditToExcel` (`GET /api/manufacturer-audits/{id}/export/excel`) : 개별 Audit 엑셀 보고서 다운로드
+ * - `getManufacturerAuditHistory` (`GET /api/manufacturer-audits/{id}/history`) : Audit 변경 이력 조회
+ * - `fetchApprovalDocTypes` (`GET /api/approval-doc-types`) : 전자결재 양식(`MFR_AUDIT`) 활성화 여부 확인
+ * @related
+ * - 모달/팝업: `ManufacturerSearchModal`, `ApprovalSubmitModal`, `GridConditionalFormattingModal`, `CommonFilePreviewModal`
+ * - 공통 컴포넌트/훅: `GridColorLegendPopover`, `usePermissions`, `useDateRangePreset` (`AUDIT_RANGE_YEARS`, `formatLocalDate`, `getDefaultDateRangeYears`), `imageCompressor` (`optimizeImage`, `runWithConcurrency`)
+ * @compliance ISO 22716(화장품 GMP), ISO 13485 및 식약처(MFDS) 제조업체 현장 품질 Audit·시정조치(CAPA) 증빙 관리 기준을 준수합니다.
+ */
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import {
@@ -111,6 +132,9 @@ const ManufacturerAuditPage = ({ user }) => {
     const [activeTab, setActiveTab] = useState('form');
     const [auditHistory, setAuditHistory] = useState([]);
 
+    /**
+     * 전자결재 문서 유형(`MFR_AUDIT`) 활성화 여부를 조회하여 결재 상신 버튼 노출을 제어합니다.
+     */
     useEffect(() => {
         fetchApprovalDocTypes(true)
             .then(res => {
@@ -151,11 +175,18 @@ const ManufacturerAuditPage = ({ user }) => {
     const [manufacturerCode, setManufacturerCode] = useState('');
     const [manufacturerNameSearch, setManufacturerNameSearch] = useState('');
 
+    /**
+     * 초기 마운트 시 제조사 Audit 목록과 점검 템플릿 목록을 병렬로 로드합니다.
+     */
     useEffect(() => {
         loadAudits();
         loadTemplates();
     }, []);
 
+    /**
+     * 검색 조건(`searchFields`)에 따라 제조사 Audit 목록을 조회하여 그리드 상태를 갱신합니다.
+     * @returns {Promise<void>}
+     */
     const loadAudits = async () => {
         try {
             const data = await searchManufacturerAudits(searchFields);
@@ -165,6 +196,10 @@ const ManufacturerAuditPage = ({ user }) => {
         }
     };
 
+    /**
+     * 등록된 제조사 Audit 점검 템플릿 목록을 조회합니다.
+     * @returns {Promise<void>}
+     */
     const loadTemplates = async () => {
         try {
             const data = await getAuditTemplates();
@@ -176,6 +211,9 @@ const ManufacturerAuditPage = ({ user }) => {
 
     const handleSearch = () => loadAudits();
 
+    /**
+     * 신규 Audit 등록 모달을 초기화하고 폼 상태로 엽니다.
+     */
     const handleCreateNew = () => {
         setSelectedAudit(null);
         setFullTemplate(null);
@@ -199,6 +237,11 @@ const ManufacturerAuditPage = ({ user }) => {
         setIsModalOpen(true);
     };
 
+    /**
+     * 선택한 Audit 건의 상세 정보, 템플릿 구조 및 변경 이력을 불러와 수정 모달을 엽니다.
+     * @param {Object} audit - 수정할 Audit 행 데이터
+     * @returns {Promise<void>}
+     */
     const handleEditAudit = async (audit) => {
         setSelectedAudit(audit);
         const mCode = audit.manufacturer?.manufacturerCode || audit.manufacturer?.identificationCode || '';
@@ -235,6 +278,10 @@ const ManufacturerAuditPage = ({ user }) => {
         setIsModalOpen(true);
     };
 
+    /**
+     * 제조사 검색 모달에서 선택된 제조사를 검색 필터 또는 등록/수정 폼에 반영하고, 분류에 맞는 템플릿을 자동 매핑합니다.
+     * @param {Object} m - 선택된 제조사 객체
+     */
     const handleSelectManufacturer = (m) => {
         const mCode = m.manufacturerCode || m.identificationCode || '';
 
@@ -319,6 +366,12 @@ const ManufacturerAuditPage = ({ user }) => {
         });
     };
 
+    /**
+     * 현장 점검 사진(긍정/부적합)을 이미지 최적화 후 동시성 제한을 적용해 서버에 업로드합니다.
+     * @param {React.ChangeEvent<HTMLInputElement>} e - 파일 입력 변경 이벤트
+     * @param {'positive'|'negative'} type - 사진 구분
+     * @returns {Promise<void>}
+     */
     const handleFileUpload = async (e, type) => {
         const files = Array.from(e.target.files);
         if (!files.length) return;
@@ -370,6 +423,10 @@ const ManufacturerAuditPage = ({ user }) => {
         });
     };
 
+    /**
+     * 작성 또는 수정한 제조사 Audit 폼 데이터를 검증 후 저장하고 목록을 새로고침합니다.
+     * @returns {Promise<void>}
+     */
     const handleSave = async () => {
         if (!formData.manufacturer) return toast.warning('제조사를 선택해주세요.');
         if (!formData.template) return toast.warning('분류(템플릿)를 선택해주세요.');
@@ -384,6 +441,11 @@ const ManufacturerAuditPage = ({ user }) => {
         }
     };
 
+    /**
+     * 선택한 제조사 Audit 내역을 사용자 확인 후 삭제(휴지통 이동) 처리합니다.
+     * @param {number|string} id - 삭제할 Audit ID
+     * @returns {Promise<void>}
+     */
     const handleDelete = async (id) => {
         if (window.confirm('정말 이 Audit 내역을 삭제하시겠습니까? 삭제된 데이터는 휴지통에서 확인 가능합니다.')) {
             try {
@@ -397,6 +459,11 @@ const ManufacturerAuditPage = ({ user }) => {
         }
     };
 
+    /**
+     * 특정 제조사 Audit 건의 상세 평가 결과를 Excel 파일(`.xlsx`)로 다운로드합니다.
+     * @param {number|string} id - 내보낼 Audit ID
+     * @returns {Promise<void>}
+     */
     const handleExportExcel = async (id) => {
         try {
             const res = await exportAuditToExcel(id);

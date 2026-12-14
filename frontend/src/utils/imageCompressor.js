@@ -1,19 +1,27 @@
 /**
- * 📦 Image Optimizer & Compressor Utility (스토리지 및 네트워크 전송 최적화)
- * 
- * 브라우저 Canvas API를 활용하여 고해상도 이미지를 최대 1600px 해상도 및
- * 고품질 WebP(0.82, 미지원 시 JPEG fallback) 포맷으로 무손실 수준 자동 압축합니다.
- * (5~10MB 원본 사진 -> 150~300KB로 95% 용량 절감)
+ * @fileoverview 브라우저 Canvas API 기반 이미지 WebP 자동 압축 및 병렬 업로드 동시성 제어 유틸리티
+ * @description 고해상도 이미지를 최대 1600px 해상도 및 WebP(0.82, 미지원 시 JPEG 폴백)로 압축하여
+ * 네트워크 전송량과 스토리지 비용을 절감하고, 다중 파일 비동기 작업의 동시 실행 수를 제한합니다.
+ * @related imageOptimizer.js
  */
 
+/** 이미지 최대 가로/세로 리사이징 한계(px) */
 export const MAX_IMAGE_DIMENSION = 1600;
+/** 기본 압축 품질 (0.0 ~ 1.0) */
 export const IMAGE_QUALITY = 0.82;
+/** 기본 최대 동시 업로드/작업 수 */
 export const MAX_CONCURRENT_UPLOADS = 3;
 
 /**
- * 이미지 압축 및 리사이징 함수
- * - 이미지 파일(jpeg, png, webp 등) 대상
- * - GIF 애니메이션, SVG 벡터, PDF, Excel 문서는 원본 유지
+ * 이미지 파일을 지정된 최대 해상도와 품질의 WebP(미지원 시 JPEG)로 리사이징·압축합니다.
+ *
+ * @description 비이미지 파일, 100KB 이하 소형 파일, SVG, GIF 애니메이션은 원본을 그대로 반환하며,
+ * 압축 결과가 원본보다 큰 경우에도 안전하게 원본 파일을 반환합니다.
+ * @param {File} file - 원본 파일 객체
+ * @param {number} [maxWidth=MAX_IMAGE_DIMENSION] - 최대 허용 너비(px)
+ * @param {number} [maxHeight=MAX_IMAGE_DIMENSION] - 최대 허용 높이(px)
+ * @param {number} [quality=IMAGE_QUALITY] - 압축 품질 (0~1)
+ * @returns {Promise<File>} 압축된 `File` 객체 또는 조건 미충족 시 원본 `File`
  */
 export const compressImageToWebP = async (
     file, 
@@ -117,14 +125,19 @@ export const compressImageToWebP = async (
     });
 };
 
+/**
+ * `compressImageToWebP`의 별칭(Alias) 함수입니다.
+ */
 export const optimizeImage = compressImageToWebP;
 
 /**
- * [동시성 제어 유틸] 최대 limit개의 비동기 작업 풀 실행 (기본 3개 병렬)
- * @param {Array} items 처리할 아이템 배열
- * @param {Function} fn (item, index) => Promise
- * @param {number} limit 최대 동시 실행 개수 (기본 MAX_CONCURRENT_UPLOADS = 3)
- * @param {Function} onProgress (completedCount, totalCount) => void
+ * 최대 `limit`개의 비동기 작업을 워커 풀로 병렬 실행하는 동시성 제어 유틸리티입니다.
+ *
+ * @param {Array} items - 처리할 아이템 배열
+ * @param {Function} fn - 각 아이템을 처리할 비동기 함수 `(item, index) => Promise<any>`
+ * @param {number} [limit=MAX_CONCURRENT_UPLOADS] - 최대 동시 실행 개수 (기본 3)
+ * @param {Function|null} [onProgress=null] - 진행률 콜백 `(completedCount, totalCount) => void`
+ * @returns {Promise<Array>} 입력 순서와 동일한 결과 배열 (개별 실패 시 `{ error }` 객체 저장)
  */
 export const runWithConcurrency = async (
     items, 

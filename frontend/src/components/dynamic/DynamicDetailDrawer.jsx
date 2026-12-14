@@ -1,3 +1,9 @@
+/**
+ * @fileoverview [기능 정의] 동적 화면 행 상세 조회·편집 드로어 컴포넌트
+ * @description [주요 역할] Portal(`createPortal`) 기반 우측 슬라이드 상세/수정 드로어 및 마스터 검색(`ProductSearchPopup`, `ManufacturerSearchModal`) 연동. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @api [연동 API] 직접 호출 없음 (상위 `onSave` 콜백 위임)
+ * @related [연관 모듈] `DynamicFormModal.jsx`, `DynamicScreenRenderer.jsx`, `ProductSearchPopup.jsx`, `ManufacturerSearchModal.jsx`
+ */
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import ProductSearchPopup from '../../ProductSearchPopup';

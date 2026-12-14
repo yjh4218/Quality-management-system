@@ -1,3 +1,12 @@
+/**
+ * @fileoverview 시스템 역할(Role) 및 메뉴·기능 권한 관리 페이지 컴포넌트
+ * @description AG-Grid 기반 역할 목록 조회, 메뉴별 접근/편집/삭제 권한 및 기능 권한(FUNCTIONAL_PERMISSIONS) 매트릭스 설정,
+ * 대시보드 레이아웃 매핑, 역할 변경 이력 조회 모달을 제공합니다.
+ * 스타일은 Tailwind 미사용 정책에 따라 인라인 스타일 및 공통 CSS를 사용합니다.
+ * @api getRoles, createRole, updateRole, deleteRole, getDashboardLayouts
+ * @related SaveConfirmModal, ModalPortal, usePermissions, MENU_REGISTRY
+ */
+
 import React, { useState, useEffect, useMemo } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import { getRoles, createRole, updateRole, deleteRole, getDashboardLayouts } from './api';
@@ -51,6 +60,12 @@ const FP_DEPENDENCIES = {
     'APPROVAL_MARKET_RELEASE_ENABLE': 'releaseRecord'
 };
 
+/**
+ * 시스템 권한 관리 페이지 컴포넌트
+ * @param {Object} props
+ * @param {Object} props.user - 현재 로그인한 사용자 정보
+ * @returns {JSX.Element} 역할 목록 그리드, 권한 설정 모달 및 변경이력 모달 UI
+ */
 const RoleManagementPage = ({ user }) => {
     const { canEdit: canEditRole, canDelete: canDeleteRole, isAdmin } = usePermissions(user);
     const canEdit = canEditRole('roles');
@@ -81,6 +96,9 @@ const RoleManagementPage = ({ user }) => {
         fetchLayouts();
     }, []);
 
+    /**
+     * 역할에 연결할 대시보드 레이아웃 목록을 조회합니다.
+     */
     const fetchLayouts = async () => {
         try {
             const data = await getDashboardLayouts();
@@ -90,6 +108,11 @@ const RoleManagementPage = ({ user }) => {
         }
     };
 
+    /**
+     * 시스템 역할 목록을 서버에서 조회합니다.
+     * @param {boolean} [forceRefresh=false] - 캐시 무시 강제 새로고침 여부
+     * @returns {Promise<Array|undefined>} 조회된 역할 목록
+     */
     const fetchRoles = async (forceRefresh = false) => {
         try {
             const response = await getRoles(forceRefresh);
@@ -100,6 +123,10 @@ const RoleManagementPage = ({ user }) => {
         }
     };
 
+    /**
+     * 역할 등록 또는 수정 모달을 엽니다.
+     * @param {Object|null} [role=null] - 수정할 역할 객체 (null이면 신규 등록 모드)
+     */
     const handleOpenModal = (role = null) => {
         if (role) {
             const targetRole = rowData.find(r => r.id === role.id) || role;

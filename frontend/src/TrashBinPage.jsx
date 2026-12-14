@@ -1,3 +1,9 @@
+/**
+ * @fileoverview [기능 정의] 소프트 삭제(`is_deleted = true`)된 품목·제조사·문서 등 시스템 데이터를 조회하고 복구하거나 영구 삭제하는 휴지통 관리 페이지입니다.
+ * @description [주요 역할] 휴지통 목록 조회, 단건 복구(`handleRestore`), 영구 삭제(`handleHardDelete`)를 제공하며 관리자(`isAdmin`) 권한이 필요합니다. Tailwind CSS 미사용(`index.css` 및 인라인 `style` 전용).
+ * @api [연동 API] `getTrashItems`, `restoreTrashItem`, `hardDeleteTrashItem` (`/api/admin/trash/**`)
+ * @related [연관 모듈] `usePermissions`, `AgGridReact`
+ */
 import React, { useState, useEffect, useMemo } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import { getTrashItems, restoreTrashItem, hardDeleteTrashItem } from './api';

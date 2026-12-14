@@ -1,3 +1,19 @@
+/**
+ * @fileoverview 유통 채널 포장 특이사항 항목(카테고리) 설정 페이지 컴포넌트
+ * @description
+ * - 기능: 유통 채널별 포장 특이사항 항목(카테고리 Key, 라벨, 정렬 순서, 사용 여부)의 조회, 신규 항목 추가, 정렬 순서 인라인 수정 및 활성/비활성 토글을 제공합니다.
+ * - 날짜 범위 정책: 별도의 날짜 범위 필터 없이 전체 특이사항 카테고리 목록(`all=true`)을 조회합니다.
+ * - 권한: 별도의 `usePermissions` 체크 없이 설정 메뉴 접근 권한이 있는 사용자가 관리합니다.
+ * - MDI 탭 연동: 메인 MDI 탭 시스템 내 독립 페이지로 렌더링됩니다.
+ * - 스타일링: Tailwind CSS 미사용 — index.css/MUI sx/인라인 style 전용 (본 컴포넌트는 MUI `sx` prop 및 인라인 `style` 속성 전용).
+ * @api
+ * - `api.get('/api/channel-note-categories?all=true')` (GET): 전체 특이사항 카테고리 목록 조회
+ * - `api.post('/api/channel-note-categories', payload)` (POST): 신규 특이사항 카테고리 추가
+ * - `api.put('/api/channel-note-categories/{id}', payload)` (PUT): 카테고리 사용 여부 및 정렬 순서 수정
+ * @related
+ * - `./api.js`: Axios 기본 인스턴스
+ * - `./SalesChannelManagement.jsx`: 유통 채널 관리 페이지 (본 카테고리를 채널별 특이사항 입력에 사용)
+ */
 import React, { useState, useEffect } from 'react';
 import api from './api';
 import { toast } from 'react-toastify';
@@ -16,6 +32,9 @@ export default function ChannelNoteCategoryConfigPage() {
     const [newLabel, setNewLabel] = useState('');
     const [newOrder, setNewOrder] = useState('');
 
+    /**
+     * 컴포넌트 마운트 시 전체 특이사항 카테고리 목록을 초기 로드합니다.
+     */
     useEffect(() => {
         fetchCategories();
     }, []);
@@ -33,6 +52,10 @@ export default function ChannelNoteCategoryConfigPage() {
         }
     };
 
+    /**
+     * 특정 특이사항 카테고리의 사용 여부(`isActive`)를 토글하여 서버에 반영합니다.
+     * @param {Object} cat - 상태를 변경할 카테고리 객체
+     */
     const handleToggleActive = async (cat) => {
         try {
             await api.put(`/api/channel-note-categories/${cat.id}`, {
@@ -46,6 +69,11 @@ export default function ChannelNoteCategoryConfigPage() {
         }
     };
 
+    /**
+     * 정렬 순서 입력 필드 포커스 아웃 시 변경된 `displayOrder`를 서버에 저장합니다.
+     * @param {Object} cat - 순서를 변경할 카테고리 객체
+     * @param {string|number} newOrd - 새로운 정렬 순서 값
+     */
     const handleUpdateOrder = async (cat, newOrd) => {
         try {
             await api.put(`/api/channel-note-categories/${cat.id}`, {
@@ -57,6 +85,9 @@ export default function ChannelNoteCategoryConfigPage() {
         }
     };
 
+    /**
+     * 신규 특이사항 관리 항목 입력값을 검증하고 서버에 등록합니다.
+     */
     const handleCreateCategory = async () => {
         if (!newKey.trim() || !newLabel.trim()) {
             toast.error("카테고리 Key와 라벨을 모두 입력해 주십시오.");

@@ -1,3 +1,9 @@
+/**
+ * @fileoverview [기능 정의] 동적 화면 AG-Grid 데이터 테이블 컴포넌트
+ * @description [주요 역할] 동적 컬럼 정의 및 사용자 뷰(`userViews`) 순서/표시 여부 반영, 행 선택 및 더블클릭 상세 연동. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @api [연동 API] 직접 호출 없음 (상위 `DynamicScreenRenderer`에서 `columns`, `rowData`, `userViews` 전달)
+ * @related [연관 모듈] `DynamicScreenRenderer.jsx`, `NotionPropertyMenu.jsx`
+ */
 import React, { useMemo, useRef } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import 'ag-grid-community/styles/ag-grid.css';

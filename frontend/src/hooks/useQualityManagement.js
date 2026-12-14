@@ -1,3 +1,14 @@
+/**
+ * @fileoverview 입고 품질 검사 관리(QualityManagement) 화면 비즈니스 로직 및 상태 통합 훅
+ * @description 입고 검사 목록 조회, 다중 토큰 정밀 필터링, AG-Grid 셀 편집 변경행(`changedRows`) 추적,
+ * COA 성적서 업로드/삭제 스테이징, 일괄 저장, WMS 동기화, 엑셀 입출력, 미제출 성적서 일괄 이메일 발송,
+ * 부적합 통계 조회 및 탭 상태(`tabStateStore`)·이탈 방지 가드(`NavigationGuard`)를 통합 관리합니다.
+ * @api getInboundData, updateInboundData, batchUpdateInboundData, getInboundHistory, uploadCoaFile,
+ * triggerWmsFetch, getManufacturers, importInboundExcel, downloadInboundTemplate,
+ * requestCoaEmails, getCoaRequestPreview, getNonConformingStats
+ * @related useDataLoading.js, useDateRangePreset.jsx, tabStateStore.js, searchUtils.js
+ */
+
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { toast } from 'react-toastify';
 import { usePermissions } from '../usePermissions';
@@ -21,6 +32,14 @@ import api, {
     getNonConformingStats
 } from '../api';
 
+/**
+ * 입고 품질 검사 관리 화면의 전체 상태와 핸들러를 제공하는 커스텀 훅입니다.
+ *
+ * @param {Object} user - 현재 로그인한 사용자 정보 객체
+ * @param {Object|null} navigationData - 딥링크/화면 전환 시 전달된 대상 입고건 정보 (`{ id }`)
+ * @param {Function|null} onNavigated - `navigationData` 처리 완료 후 호출되는 콜백
+ * @returns {Object} 그리드 참조, 조회 데이터, 필터 상태, 업로드/저장/메일/모달 제어 핸들러 일체
+ */
 export const useQualityManagement = (user, navigationData, onNavigated) => {
     const savedQualityState = useMemo(() => getTabState('quality'), []);
     const { registerGuard, unregisterGuard } = useNavigationGuard() || {};
@@ -75,6 +94,7 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
     const changedRowsRef = useRef(changedRows);
     changedRowsRef.current = changedRows;
 
+    // 변경된 행 Set 갱신 시 AG-Grid 행 스타일(변경 표시 등) 즉시 재렌더링
     useEffect(() => {
         if (gridRef.current?.api) {
             gridRef.current.api.redrawRows();
@@ -167,6 +187,12 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
         }
     }, [navigationData, rowData]);
 
+    /**
+     * 검색 조건을 기반으로 입고 품질 검사 목록을 서버에서 조회하고,
+     * 상태 필터 및 다중 토큰 AND 조건으로 정밀 필터링한 뒤 `tabStateStore`에 저장합니다.
+     *
+     * @returns {Promise<void>}
+     */
     const fetchInboundData = async () => {
         setIsLoading(true);
         try {
@@ -232,6 +258,12 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
         }
     };
 
+    /**
+     * AG-Grid 셀 값 변경 시 해당 행을 선택 처리하고 `changedRows`에 등록한 뒤 행을 재렌더링합니다.
+     *
+     * @param {Object} params - AG-Grid `onCellValueChanged` 이벤트 파라미터
+     * @returns {void}
+     */
     const onCellValueChanged = useCallback((params) => {
         if (params?.node && typeof params.node.setSelected === 'function') {
             params.node.setSelected(true);
@@ -248,6 +280,11 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
         }
     }, []);
 
+    /**
+     * `changedRows` 및 체크박스 선택된 행들을 모아 서버에 일괄 저장하고 변경 추적 상태를 초기화합니다.
+     *
+     * @returns {Promise<void>}
+     */
     const handleBatchSave = async () => {
         const selectedNodes = gridRef.current?.api?.getSelectedNodes?.() || [];
         const selectedIds = selectedNodes.map(n => n.data?.id).filter(Boolean);
@@ -296,6 +333,16 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
         }
     };
 
+    /**
+     * COA 성적서 파일을 업로드하고, 반환된 URL을 해당 행에 스테이징(추가/교체)한 뒤
+     * `changedRows`에 등록 및 대상 행만 선택·재렌더링(`redrawRows`)합니다. (최종 DB 반영은 [저장] 시 수행)
+     *
+     * @param {Event|File} e - 파일 input change 이벤트, drop 이벤트, 또는 File 객체
+     * @param {Object} record - 대상 입고 검사 행 데이터
+     * @param {string} [field='coaFileUrl'] - 업로드 URL을 저장할 행 필드명
+     * @param {Object} [options={}] - 추가 옵션 (`replaceIndex` 지정 시 기존 URL 인덱스를 교체)
+     * @returns {Promise<void>}
+     */
     const handleFileUpload = async (e, record, field = 'coaFileUrl', options = {}) => {
         const file = e?.target?.files?.[0] || e?.dataTransfer?.files?.[0] || (e instanceof File ? e : null);
         if (!file) return;
@@ -388,6 +435,14 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
         }
     };
 
+    /**
+     * 스테이징된 COA 성적서 URL 목록에서 지정 인덱스의 파일을 제거하고 `changedRows` 및 행을 재렌더링합니다.
+     *
+     * @param {Object} record - 대상 입고 검사 행 데이터
+     * @param {string} field - COA URL 필드명
+     * @param {number} [removeIndex=0] - 제거할 쉼표 구분 URL 인덱스
+     * @returns {void}
+     */
     const handleRemoveCoaFile = useCallback((record, field, removeIndex = 0) => {
         if (!record) return;
         const existingUrls = record[field] && typeof record[field] === 'string'

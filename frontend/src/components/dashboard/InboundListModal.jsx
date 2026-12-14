@@ -1,3 +1,9 @@
+/**
+ * @fileoverview [기능 정의] 입고 품질 대시보드 차트 드릴다운 목록 모달
+ * @description [주요 역할] 차트 클릭 시 해당 조건의 입고 품질 검사 목록을 모달로 표시하고 행 선택 시 상세 조회 연동. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @api [연동 API] 직접 호출 없음 (상위 대시보드에서 `inbounds` 목록 전달)
+ * @related [연관 모듈] `StatusBadgeRenderer.jsx`, `QualityInspectionDetailModal.jsx`, `InboundQualityDashboardPage.jsx`
+ */
 import React from 'react';
 import StatusBadgeRenderer from './StatusBadgeRenderer';
 

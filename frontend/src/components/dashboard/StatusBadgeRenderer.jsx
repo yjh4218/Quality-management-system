@@ -1,3 +1,9 @@
+/**
+ * @fileoverview [기능 정의] AG-Grid 공용 상태 배지 셀 렌더러 컴포넌트
+ * @description [주요 역할] 클레임·감리 단계, 적합/부적합(`PASS`/`FAIL`/`REFER`), 등급(A~D)에 따른 일관된 알약(pill) 배지 렌더링. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @api [연동 API] 없음 (AG-Grid `cellRenderer` 전용)
+ * @related [연관 모듈] `DashboardDataTable.jsx`, `InboundListModal.jsx`, `QualityInspectionDetailModal.jsx`
+ */
 import React from 'react';
 
 /**

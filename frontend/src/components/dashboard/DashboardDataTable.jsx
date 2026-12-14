@@ -1,3 +1,9 @@
+/**
+ * @fileoverview [기능 정의] 대시보드 공용 AG-Grid 데이터 테이블 컴포넌트
+ * @description [주요 역할] `ag-theme-quartz` 기반 페이징/컬럼 상태 영속화(`useGridStatePersistence`) 및 MDI 탭 복귀(`useGridTabRecovery`) 지원. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @api [연동 API] 직접 호출 없음 (상위 대시보드에서 `rowData`, `columnDefs` 전달)
+ * @related [연관 모듈] `AnalyticsDashboardShell.jsx`, `useGridTabRecovery.js`, `useGridStatePersistence.js`
+ */
 import React, { useState, useRef, useEffect } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import 'ag-grid-community/styles/ag-grid.css';

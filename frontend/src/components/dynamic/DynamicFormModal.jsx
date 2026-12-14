@@ -1,3 +1,9 @@
+/**
+ * @fileoverview [기능 정의] 동적 화면 신규 등록·수정 모달 및 마스터 필드 판별 유틸리티
+ * @description [주요 역할] Portal(`createPortal`) 기반 동적 폼 모달 렌더링, `isMasterField`/`getMasterFieldType` 제공 및 품목/제조사 검색 팝업 연동. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @api [연동 API] 직접 호출 없음 (상위 `onSave` 콜백 위임)
+ * @related [연관 모듈] `DynamicDetailDrawer.jsx`, `DynamicScreenRenderer.jsx`, `ProductSearchPopup.jsx`, `ManufacturerSearchModal.jsx`
+ */
 import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import ProductSearchPopup from '../../ProductSearchPopup';

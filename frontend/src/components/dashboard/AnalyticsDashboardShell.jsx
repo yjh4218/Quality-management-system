@@ -1,3 +1,9 @@
+/**
+ * @fileoverview [기능 정의] 분석 대시보드 표준 외곽 셸 및 헤더 컴포넌트
+ * @description [주요 역할] 밝은 테마(`#f1f5f9`) 기반 대시보드 공통 레이아웃, 상단 타이틀/뒤로가기/리포트 다운로드/조회 액션 바 제공. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @api [연동 API] 직접 호출 없음 (상위 대시보드 페이지에서 `onSearch`, `onReset`, `onDownloadReport`, `onNavigate` 전달)
+ * @related [연관 모듈] `DashboardFilterBar.jsx`, `SummaryCardRow.jsx`, `ChartCard.jsx`, `DashboardDataTable.jsx`
+ */
 import React from 'react';
 
 /**

@@ -1,3 +1,14 @@
+/**
+ * @fileoverview 입고 품질 검사 및 CoA 승인 현황 분석 대시보드 페이지 컴포넌트
+ * @description 총 입고 검사 건수, 적합 판정 건수, 검사 대기 건수(50% 초과 시 경고 강조), 부적합 판정 건수 KPI와
+ * 제조사별 입고 점검 분포(바 차트), 적격 판정 비중(도넛 차트), 부적합 주요 사유 Top 5, 상세 AG-Grid를 제공합니다.
+ * 차트 클릭 시 `InboundListModal` 드릴다운 팝업을 표시하고, 항목 선택 시 `QualityDetailDrawer`로 입고 이력 조회 및 판정 수정을 지원합니다.
+ * 조회 기간은 `DEFAULT_RANGE_MONTHS` 기반 기본 3개월(`getDefaultDateRangeMonths`) 프리셋을 사용하며, `ROLE_MANUFACTURER` 권한 시 자사 데이터만 조회합니다.
+ * 스타일은 Tailwind CSS 미사용 정책에 따라 `index.css` 및 인라인 `style`만 사용합니다.
+ * @api getInboundData, getManufacturers, updateInboundData, getInboundHistory
+ * @related AnalyticsDashboardShell, DashboardFilterBar, SummaryCardRow, ChartCard, DashboardDataTable, StatusBadgeRenderer, InboundListModal, QualityDetailDrawer, ProductSearchPopup, useDateRangePreset
+ * @compliance ISO 22716(화장품 GMP) 원자재·완제품 입고검사, 시험성적서(CoA) 검증 및 부적합 판정 사유 추적 기준 준수
+ */
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { getInboundData, getManufacturers, updateInboundData, getInboundHistory } from './api';
 import AnalyticsDashboardShell from './components/dashboard/AnalyticsDashboardShell';
@@ -35,6 +46,9 @@ const QualityDashboardPage = ({ user, onNavigate }) => {
         'REJECTED': '부적합'
     }), []);
 
+    /**
+     * 드릴다운 상세 모달에서 입고 건을 선택하면 해당 건의 입고 품질 변경 이력을 조회합니다.
+     */
     // Load Inbound History when a detail item is selected
     useEffect(() => {
         if (selectedInboundDetail?.id) {
@@ -67,6 +81,9 @@ const QualityDashboardPage = ({ user, onNavigate }) => {
 
     const isManufacturer = user?.roles?.some(r => r.authority === 'ROLE_MANUFACTURER');
 
+    /**
+     * 내부 품질 담당자 권한일 때 제조사 필터 드롭다운용 제조사 목록을 조회합니다.
+     */
     // Load Filter Options
     useEffect(() => {
         const fetchFilters = async () => {
@@ -82,6 +99,10 @@ const QualityDashboardPage = ({ user, onNavigate }) => {
         }
     }, [isManufacturer]);
 
+    /**
+     * 조회된 입고 검사 목록으로부터 적합·부적합·판정대기 건수와 제조사별/판정상태별 차트 분포 데이터를 집계합니다.
+     * @param {Array<Object>} list - 입고 검사 레코드 배열
+     */
     const calculateStats = (list) => {
         const total = list.length;
         let completedCount = 0;
@@ -123,6 +144,10 @@ const QualityDashboardPage = ({ user, onNavigate }) => {
         });
     };
 
+    /**
+     * 조회 기간, 품목, 제조사 조건으로 입고 품질 데이터를 조회하고 대시보드 통계를 갱신합니다.
+     * @returns {Promise<void>}
+     */
     const loadData = useCallback(async () => {
         setLoading(true);
         try {
@@ -144,11 +169,20 @@ const QualityDashboardPage = ({ user, onNavigate }) => {
         }
     }, [startDate, endDate, itemCode, productName, selectedManufacturer, isManufacturer, user]);
 
+    /**
+     * `loadData` 콜백 갱신 시 입고 품질 데이터를 자동 조회합니다.
+     */
     useEffect(() => {
         loadData();
     }, [loadData]);
 
+    /**
+     * 현재 필터 조건으로 입고 품질 데이터 재조회를 실행합니다.
+     */
     const handleSearch = () => loadData();
+    /**
+     * 조회 기간(기본 3개월) 및 품목·제조사 필터 상태를 초기값으로 되돌립니다.
+     */
     const handleReset = () => {
         const range = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
         setStartDate(range.startDate);

@@ -1,3 +1,13 @@
+/**
+ * @fileoverview 전자결재 문서함(결재 대기함/기안함/진행중/완료/반려/참조/결재내역) 페이지 컴포넌트
+ * @description AG-Grid 기반 결재 문서 목록 조회, 기간/미열람 필터링, 선택/전체 읽음 처리,
+ * 결재 기안 모달(ApprovalSubmitModal) 및 딥링크 문서 상세 연동을 제공합니다.
+ * MDI 환경에서 `useGridTabRecovery`를 통해 탭 전환 시 그리드 레이아웃을 복구합니다.
+ * 스타일은 Tailwind 미사용 정책에 따라 인라인 스타일을 사용합니다.
+ * @api fetchApprovalInbox, markApprovalDocumentAsRead, markApprovalDocumentsAsReadBatch, markAllApprovalDocumentsAsRead
+ * @related ApprovalSubmitModal, useGridTabRecovery, approvalDeepLink, CommonLoadingView
+ */
+
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import { fetchApprovalInbox, markApprovalDocumentAsRead, markApprovalDocumentsAsReadBatch, markAllApprovalDocumentsAsRead } from './api';
@@ -20,6 +30,19 @@ const TAB_CONFIG = {
     'PROCESSED': { label: '📑 내 결재 내역', desc: '내가 과거에 승인 또는 반려했던 문서 이력입니다.' }
 };
 
+/**
+ * 전자결재 문서함 페이지 컴포넌트
+ * @param {Object} props
+ * @param {Object} props.currentUser - 현재 로그인한 사용자 정보 (제조사 계정 기안 제한 판별)
+ * @param {Object} [props.navigationData] - 타 화면에서 전달된 documentId 딥링크 파라미터
+ * @param {Function} [props.onNavigated] - 딥링크 처리 완료 콜백
+ * @param {string|null} [props.fixedTab=null] - 고정된 결재함 탭 키 (지정 시 탭 전환 숨김)
+ * @param {Function} [props.onUnreadChanged] - 읽음 처리 후 미열람 배지 갱신 콜백
+ * @param {Function} [props.showAlert] - 알림 표시 핸들러
+ * @param {Function} [props.showConfirm] - 확인 다이얼로그 핸들러
+ * @param {boolean} [props.isActive=true] - MDI 탭 활성 여부 (그리드 복구 트리거)
+ * @returns {JSX.Element} 전자결재 문서함 및 상신 모달 UI
+ */
 const ApprovalInboxPage = ({
     currentUser,
     navigationData,
@@ -52,6 +75,9 @@ const ApprovalInboxPage = ({
         setSelectedCount(selected.length);
     }, []);
 
+    /**
+     * 그리드에서 선택된 미열람 결재 문서들을 일괄 읽음 처리합니다.
+     */
     const handleReadSelected = useCallback(async () => {
         const selected = gridRef.current?.api?.getSelectedRows() || [];
         const unreadDocs = selected.filter(d => !d.isRead);
@@ -76,6 +102,9 @@ const ApprovalInboxPage = ({
         return rowData.filter(d => !d.isRead).length;
     }, [rowData]);
 
+    /**
+     * 현재 활성 결재함의 모든 문서를 읽음 처리합니다.
+     */
     const handleReadAllCurrentBox = useCallback(async () => {
         if (unreadCount === 0) {
             showAlert?.("확인할 읽지 않은 문서가 없습니다.");

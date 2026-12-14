@@ -2,6 +2,14 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { pageGuides } from '../../guides/pageGuides';
 import SearchTipTooltip from './SearchTipTooltip';
 
+/**
+ * @fileoverview 전역 화면 빠른 이동(Command Palette) 모달 컴포넌트
+ * @description `Ctrl + K` 등으로 호출되어 접근 권한(`canAccess`)이 있는 메뉴를 화면명·한글 초성·키워드(쉼표/공백 AND 다중 검색)·가이드 본문으로 고속 검색하고, 즐겨찾기 및 최근 방문 페이지(`localStorage: qms_recent_pages`) 빠른 이동을 제공합니다.
+ *              Tailwind CSS 미사용 (`index.css` 모달 클래스 및 인라인 `style` 전용).
+ * @api 없음 (`pageGuides` 로컬 사전 및 `localStorage` 사용)
+ * @related SearchTipTooltip, pageGuides
+ */
+
 // 초성 추출 함수 (한글 고속 검색용)
 const CHO_HANGUL = [
     'ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'
@@ -65,6 +73,18 @@ const PAGE_CATEGORIES = {
     lotPpmDashboard: 'CX 클레임 관리'
 };
 
+/**
+ * 전역 화면 빠른 이동 모달
+ * @param {Object} props
+ * @param {boolean} props.isOpen - 모달 열림 여부
+ * @param {Function} props.onClose - 모달 닫기 콜백
+ * @param {Function} props.onNavigate - 페이지 이동 콜백 `(pageKey) => void`
+ * @param {Object} [props.pageInfo={}] - 페이지 키별 메타 정보 (`title` 등)
+ * @param {Array<string>} [props.favorites=[]] - 즐겨찾기 페이지 키 배열
+ * @param {Function} [props.onToggleFavorite] - 즐겨찾기 토글 콜백
+ * @param {Function} [props.canAccess] - 페이지 접근 권한 확인 함수 `(pageKey) => boolean`
+ * @returns {JSX.Element|null} 커맨드 팔레트 모달 또는 null
+ */
 const CommandPaletteModal = ({
     isOpen,
     onClose,

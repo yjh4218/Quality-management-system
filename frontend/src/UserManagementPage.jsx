@@ -1,3 +1,9 @@
+/**
+ * @fileoverview [기능 정의] 사내·제조사 사용자 계정 승인, 상태/역할/비밀번호 관리, 부서 조직도 및 메일(SMTP/Resend) 설정을 통합 관리하는 관리자 페이지입니다.
+ * @description [주요 역할] 사용자 목록 조회·승인·잠금해제·비밀번호 초기화(`MANUAL`/`TEMP`), 부서 관리 탭(`DepartmentManagementTab`), 메일 발송 테스트를 제공합니다. `ROLE_ADMIN` 중심의 관리 권한으로 동작하며, 기간 필터 없이 전체 사용자 목록을 조회합니다. Tailwind CSS 미사용(`index.css` 및 인라인 `style` 전용).
+ * @api [연동 API] `getUsers`, `getRoles`, `approveUser`, `toggleUserStatus`, `updateUserRole`, `unlockUser`, `resetUserPassword`, `getSystemSettings`, `saveSystemSettings`, `testSendEmail`, `getManufacturers`, `adminResendVerification`, `adminVerifyEmailManual` (`/api/admin/users/**`, `/api/admin/roles`, `/api/system-settings/**`)
+ * @related [연관 모듈] `DepartmentManagementTab`, `usePermissions`, `useGridTabRecovery`, `useGridStatePersistence`, `searchUtils`
+ */
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { AgGridReact } from 'ag-grid-react'; // React Grid Logic
 import { getUsers, getRoles, approveUser, toggleUserStatus, updateUserRole, unlockUser, resetUserPassword, getSystemSettings, saveSystemSettings, testSendEmail, getManufacturers, adminResendVerification, adminVerifyEmailManual } from './api';

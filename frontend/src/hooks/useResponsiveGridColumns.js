@@ -1,3 +1,10 @@
+/**
+ * @fileoverview 뷰포트 너비 기반 AG-Grid 열고정(Pinned) 자동 제어 및 폭 예산 관리 훅
+ * @description 1280px 미만 좁은 화면에서는 열고정을 자동 해제하여 가로 스크롤을 확보하고,
+ * 데스크톱(>=1280px)에서는 열고정 토글 및 전체 뷰포트 폭의 35% 상한 내에서 우측→좌측 순으로 고정을 배분합니다.
+ * @related useGridTabRecovery.js, useGridStatePersistence.js
+ */
+
 import { useState, useEffect, useMemo, useCallback } from 'react';
 
 const NARROW_VIEWPORT_BREAKPOINT = 1280;
@@ -6,6 +13,10 @@ const MAX_PINNED_WIDTH_RATIO = 0.35;
 /**
  * 뷰포트 폭에 따라 AG-Grid 열고정(pinned)을 자동 제어하고,
  * 데스크톱(>=1280px)에서는 열고정 ON/OFF 토글 및 전체 폭 35% 상한을 보장합니다.
+ *
+ * @param {Array<Object>} columnDefs - 원본 AG-Grid 컬럼 정의 배열
+ * @returns {{ processedColumnDefs: Array<Object>, pinEnabled: boolean, canTogglePin: boolean, togglePin: Function }}
+ * 가공된 컬럼 정의, 현재 고정 활성화 여부, 토글 가능 여부, 토글 함수
  */
 export default function useResponsiveGridColumns(columnDefs) {
     const [windowWidth, setWindowWidth] = useState(() =>

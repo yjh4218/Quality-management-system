@@ -1,9 +1,18 @@
+/**
+ * @fileoverview Three.js 기반 3D 포장 및 팔레트 적재 실시간 시뮬레이터 (`PackagingViewer3D`)
+ * @description 단상자·인박스·아웃박스 입수 배열, POP 높이, 에어캡 완충재, 코너 각대, 보호 패드,
+ * 현품표/유통채널 스티커 텍스처 및 팔레트 적재(교차/일반)를 WebGL로 렌더링합니다.
+ * 언마운트·재렌더링 시 geometry, material, texture(`map`, `bumpMap`) 및 `renderer.dispose()`를 호출해 GPU 메모리를 해제합니다.
+ * @related ../PackagingSpaceRatioCalculatorPage.jsx, ../OutboxSpecCalculatorPage.jsx
+ */
 import React, { useEffect, useRef, useState, useCallback, forwardRef, useImperativeHandle } from 'react';
 import * as THREE from 'three';
 
 /**
- * 3D 포장 및 팔레트 적재 뷰어 (PackagingViewer3D)
- * Three.js 기반 인박스/아웃박스 입수 및 팔레트 적재 실시간 3D 렌더러
+ * 저장된 카메라 시점 설정(객체 또는 JSON 문자열)을 파싱해 구면좌표(`theta`, `phi`, `dist`, `lookY`)로 정규화합니다.
+ *
+ * @param {Object|string|null} cfg 저장된 뷰 설정 객체 또는 JSON 문자열
+ * @returns {{ theta: number, phi: number, dist: number, lookY: number }|null} 정규화된 시점 설정 또는 `null`
  */
 const parseViewConfig = (cfg) => {
   if (!cfg) return null;
@@ -33,6 +42,13 @@ const parseViewConfig = (cfg) => {
   return null;
 };
 
+/**
+ * 인박스·아웃박스 입수 및 팔레트 적재 상태를 3D로 시각화하고 시점 저장/이미지 캡처 ref API를 제공하는 컴포넌트입니다.
+ *
+ * @param {Object} props 컴포넌트 props (`mode`, `unitBox`, `inbox`, `outbox`, `arrangement`, `palletConfig`, `savedViewConfig`, `onViewChange`, `onCapture`, `isPaused` 등)
+ * @param {React.Ref} ref 외부에서 캡처·시점 제어를 호출하기 위한 ref
+ * @returns {JSX.Element} 3D 캔버스 및 컨트롤 오버레이 UI
+ */
 const PackagingViewer3D = forwardRef(function PackagingViewer3D({
   mode = 'pallet-cross', // 'inbox' | 'outbox' | 'pallet-cross' | 'pallet-normal'
   unitBox = { w: 70, d: 40, h: 140 }, // 단상자 치수 (mm)

@@ -1,3 +1,21 @@
+/**
+ * @fileoverview 제조사 Audit에 사용되는 점검 양식(템플릿), 그룹/세부 점검항목 및 등급 산정 백분율(%) 기준을 설정·관리하는 페이지 컴포넌트입니다.
+ * @description
+ * - 주요 역할 및 워크플로우: 상단에서 등급 산정 기준(A/B/C/D 백분율)을 관리하고, 점검 양식(분류) 생성·선택 및 제조사 카테고리 자동 매핑(`targetCategory`), 점검항목 그룹 및 세부 점검항목 추가/수정/삭제 후 전체 저장을 수행합니다.
+ * - 날짜 범위 정책: 날짜 범위 필터 미사용(none — 마스터 기준정보 설정 화면).
+ * - MDI 및 권한 정책: 별도 MDI 탭 복구 로직 없이 기준정보 관리 화면으로 동작하며, 페이지 진입 시 템플릿·카테고리·등급 기준을 초기 로드합니다.
+ * - 스타일링 정책: Tailwind CSS 미사용 — `index.css` 클래스(`card`, `primary`, `danger`, `outline`) 및 인라인 `style` 전용으로 구성되어 있습니다.
+ * @api
+ * - `getAuditTemplates` (`GET /api/audit-templates`) : 점검 양식 템플릿 목록 조회
+ * - `saveAuditTemplate` (`POST /api/audit-templates`) : 선택된 점검 양식 및 그룹/세부항목 저장
+ * - `getManufacturerCategories` (`GET /api/manufacturer-categories`) : 자동 매핑용 제조사 분류 목록 조회
+ * - `getSystemSetting` (`GET /api/system-settings/AUDIT_GRADE_THRESHOLDS`) : Audit 등급 산정 기준 점수 조회
+ * - `saveSystemSetting` (`POST /api/system-settings`) : Audit 등급 산정 기준 점수 저장
+ * @related
+ * - 공통 컴포넌트: `CommonLoadingView`
+ * - 연관 페이지: `ManufacturerAuditPage` (본 화면에서 설정한 템플릿과 등급 기준을 실제 Audit 평가 시 사용)
+ * @compliance ISO 22716(화장품 GMP) 및 ISO 13485 기반 제조사 품질 평가 체크리스트·등급 산정 기준 표준화 요구사항을 지원합니다.
+ */
 import React, { useState, useEffect } from 'react';
 import CommonLoadingView from './components/common/CommonLoadingView';
 import { getAuditTemplates, saveAuditTemplate } from './api';
@@ -10,12 +28,19 @@ const ManufacturerAuditItemPage = () => {
     const [isLoading, setIsLoading] = useState(false);
     const [thresholds, setThresholds] = useState({ A: 90, B: 80, C: 70, D: 60 });
 
+    /**
+     * 초기 마운트 시 점검 양식 템플릿, 제조사 분류, 등급 산정 기준 점수를 조회합니다.
+     */
     useEffect(() => {
         loadTemplates();
         loadCategories();
         loadThresholds();
     }, []);
 
+    /**
+     * 자동 매핑 선택 박스에 표시할 제조사 분류(카테고리) 목록을 조회합니다.
+     * @returns {Promise<void>}
+     */
     const loadCategories = async () => {
         try {
             const data = await import('./api').then(api => api.getManufacturerCategories());
@@ -25,6 +50,10 @@ const ManufacturerAuditItemPage = () => {
         }
     };
 
+    /**
+     * 시스템 설정(`AUDIT_GRADE_THRESHOLDS`)에서 Audit 등급(A~D) 산정 기준 점수를 조회합니다.
+     * @returns {Promise<void>}
+     */
     const loadThresholds = async () => {
         try {
             const data = await import('./api').then(api => api.getSystemSetting('AUDIT_GRADE_THRESHOLDS'));
@@ -35,6 +64,10 @@ const ManufacturerAuditItemPage = () => {
         }
     };
 
+    /**
+     * 수정된 Audit 등급(A~D) 산정 기준 점수를 시스템 설정으로 저장합니다.
+     * @returns {Promise<void>}
+     */
     const handleSaveThresholds = async () => {
         try {
             await import('./api').then(api => api.saveSystemSetting({
@@ -48,6 +81,10 @@ const ManufacturerAuditItemPage = () => {
         }
     };
 
+    /**
+     * 서버에서 점검 양식 템플릿 목록을 불러와 목록 및 현재 선택된 템플릿 상태를 갱신합니다.
+     * @returns {Promise<void>}
+     */
     const loadTemplates = async () => {
         setIsLoading(true);
         try {
@@ -66,6 +103,10 @@ const ManufacturerAuditItemPage = () => {
         }
     };
 
+    /**
+     * 현재 선택된 점검 양식 템플릿과 하위 그룹/세부항목 구성을 서버에 저장합니다.
+     * @returns {Promise<void>}
+     */
     const handleSave = async () => {
         if (!selectedTemplate) return;
         if (!selectedTemplate.classificationName) {

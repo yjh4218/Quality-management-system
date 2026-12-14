@@ -1,8 +1,16 @@
 import React, { useState, useEffect, useRef } from 'react';
 
 /**
- * 🔍 검색 조건 / 필터 프리셋 관리기 (FilterPresetManager)
- * 자주 쓰는 복합 검색 조건을 이름으로 저장하고 1클릭으로 적용/삭제할 수 있습니다.
+ * @fileoverview 검색 조건 / 필터 프리셋 관리기 컴포넌트
+ * @description 자주 쓰는 복합 검색 조건(`currentFilters`)을 이름으로 저장(`localStorage: qms_presets_${storageKey}`)하고 1클릭으로 적용하거나 삭제할 수 있는 팝오버 UI입니다.
+ *              Tailwind CSS 미사용 (`index.css`의 `.cmd-quick-tag` 및 인라인 `style` 전용).
+ * @api 없음 (localStorage 연동)
+ * @related DataGrid
+ * @param {Object} props
+ * @param {Object} [props.currentFilters={}] - 현재 화면의 필터 상태 객체
+ * @param {Function} [props.onApplyPreset] - 저장된 프리셋 선택 시 호출되는 콜백 `(filters) => void`
+ * @param {string} [props.storageKey='filter_presets_default'] - localStorage 저장 키 접미사
+ * @returns {JSX.Element} 필터 프리셋 버튼 및 팝오버
  */
 const FilterPresetManager = ({
     currentFilters = {},

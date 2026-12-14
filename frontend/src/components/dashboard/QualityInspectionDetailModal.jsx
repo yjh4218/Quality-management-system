@@ -1,3 +1,9 @@
+/**
+ * @fileoverview [기능 정의] 대시보드용 입고 품질 검사 상세 현황 드로어 모달
+ * @description [주요 역할] 페이지 이동 없이 입고번호·품목·판정 결과 등 입고 품질 상세 정보를 드로어 오버레이로 표시. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @api [연동 API] 직접 호출 없음 (상위에서 `inbound` 객체 및 `onClose` 전달)
+ * @related [연관 모듈] `InboundListModal.jsx`, `StatusBadgeRenderer.jsx`, `InboundQualityDashboardPage.jsx`
+ */
 import React from 'react';
 import StatusBadgeRenderer from './StatusBadgeRenderer';
 

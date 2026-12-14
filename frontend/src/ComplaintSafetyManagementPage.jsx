@@ -1,3 +1,12 @@
+/**
+ * @fileoverview 고객 불만·이상사례 안전성 평가 및 규제보고 관리 페이지 컴포넌트
+ * @description 4개 탭(1: 전체 목록, 2: 중대유해사례 & 식약처 보고, 3: 인과관계 심의, 4: LOT 미상 분석)을 통해 불만·이상사례 접수, 인과관계 평가, 규제기관 보고, 원인조사(CAPA 연계), 후속 조치과제 검증 및 최종 종결 워크플로우를 제공합니다.
+ * 기간 조회 정책: getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS) 기본 3개월 프리셋을 searchFilters(startDate/endDate)에 적용합니다.
+ * MDI 멀티탭 환경에서 props({ user, onNavigate })로 동작하며, 스타일은 Tailwind CSS 미사용 정책에 따라 index.css 및 인라인 style만 사용합니다.
+ * @api fetchComplaintSafetyKpis(/api/complaints/safety/kpis), fetchComplaintSafetyEvaluations(/api/complaints/safety), fetchComplaintSafetyEvaluationById(/api/complaints/safety/{id}), createComplaintSafetyEvaluation(/api/complaints/safety), evaluateComplaintCausality(/api/complaints/safety/{id}/causality), submitComplaintRegulatoryReport(/api/complaints/safety/{id}/regulatory-report), recordComplaintInvestigation(/api/complaints/safety/{id}/investigation), closeComplaintSafetyEvaluation(/api/complaints/safety/{id}/close), addComplaintActionItem(/api/complaints/safety/{id}/actions), updateComplaintActionItem(/api/complaints/safety/actions/{itemId}), verifyComplaintActionItem(/api/complaints/safety/actions/{itemId}/verify), deleteComplaintActionItem(/api/complaints/safety/actions/{itemId}), getClaims(/api/claims)
+ * @related RegulatoryManualBanner, StandardWorkspaceDrawer, useDateRangePreset, AgGridReact
+ * @compliance MFDS 화장품법(안전성 정보 보고)·의료기기법, FDA 21 CFR 820.198(Complaint Files & 조사 미실시 사유 기록), ISO 13485 §8.2.2·§8.2.3, ISO 22716
+ */
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import 'ag-grid-community/styles/ag-grid.css';
@@ -203,6 +212,7 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
 
     const gridRef = useRef(null);
 
+    /** 마운트 시 KPI 요약, 불만·이상사례 평가 목록, 연계용 기존 클레임 목록을 초기 조회합니다. */
     // 초기 데이터 로딩
     useEffect(() => {
         loadKpis();
@@ -210,6 +220,7 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
         loadExistingClaims();
     }, []);
 
+    /** 불만·이상사례 대시보드 KPI 통계를 조회하여 상태를 갱신합니다. */
     const loadKpis = async () => {
         try {
             const data = await fetchComplaintSafetyKpis();
@@ -219,6 +230,7 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
         }
     };
 
+    /** 신규 평가 등록 시 연계 선택할 기존 클레임 목록(최대 50건)을 조회합니다. */
     const loadExistingClaims = async () => {
         try {
             const res = await getClaims();
@@ -229,6 +241,7 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
         }
     };
 
+    /** 검색 필터(키워드, 제품유형, 중대여부, 인과관계, 보고상태, LOT미상, 평가상태, 시작일/종료일)를 적용해 평가 목록을 조회합니다. */
     const loadEvaluations = async () => {
         setLoading(true);
         try {
@@ -257,11 +270,13 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
         }
     };
 
+    /** 검색 폼 제출 시 평가 목록을 재조회합니다. */
     const handleSearch = (e) => {
         if (e) e.preventDefault();
         loadEvaluations();
     };
 
+    /** 검색 필터 및 날짜 범위를 기본 3개월 프리셋으로 초기화하고 목록을 재조회합니다. */
     const handleResetFilters = () => {
         const range = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
         setSearchFilters({
@@ -280,6 +295,7 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
         }, 50);
     };
 
+    /** 연계 클레임 선택 시 품목코드·제품명·LOT번호(미상 여부 포함)·접수일·증상 등을 신규 등록 폼에 자동 채웁니다. */
     // 클레임 선택 시 폼 자동 채움
     const handleSelectClaim = (claimId) => {
         setSelectedClaimId(claimId);
@@ -305,6 +321,7 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
         }
     };
 
+    /** 신규 불만·이상사례 평가서 입력값(필수값, LOT 미상 체크, 21 CFR 820.198(b) 조사 미실시 사유)을 검증 후 등록합니다. */
     // 신규 등록 제출
     const handleCreateSubmit = async (e) => {
         e.preventDefault();
@@ -338,6 +355,7 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
         }
     };
 
+    /** 인과관계 등급, 중대성 여부, 보고대상 여부 및 CAPA 필요성 심의 결과를 저장합니다. */
     // 인과관계 심의 저장
     const handleCausalitySubmit = async (e) => {
         e.preventDefault();
@@ -354,6 +372,7 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
         }
     };
 
+    /** 규제기관(식약처/FDA) 보고 상태, 보고일자 및 접수번호를 저장합니다. */
     // 식약처 보고 저장
     const handleReportSubmit = async (e) => {
         e.preventDefault();
@@ -370,6 +389,7 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
         }
     };
 
+    /** 원인조사 수행 여부(미실시 시 사유 필수) 및 CAPA 연계 정보를 저장합니다. */
     // 원인조사 저장
     const handleInvestigationSubmit = async (e) => {
         e.preventDefault();
@@ -390,6 +410,7 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
         }
     };
 
+    /** 선택된 평가 건에 후속 조치과제(Action Item)를 추가하고 상세 정보를 재조회합니다. */
     // 조치과제 추가
     const handleAddActionItem = async (e) => {
         e.preventDefault();
@@ -417,6 +438,7 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
         }
     };
 
+    /** 후속 조치과제를 완료(COMPLETED) 상태로 전환하고 상세 정보를 갱신합니다. */
     // 조치과제 완료 처리
     const handleCompleteActionItem = async (actionId) => {
         try {
@@ -434,6 +456,7 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
         }
     };
 
+    /** 후속 조치과제에 대한 효과성 검증(PASS/FAIL) 판정을 기록합니다. */
     // 조치과제 검증
     const handleVerifyActionItem = async (actionId, pass) => {
         try {
@@ -447,6 +470,7 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
         }
     };
 
+    /** 최종 종결 종합 소견을 검증 후 불만·이상사례 평가를 CLOSED 상태로 종결합니다. */
     // 최종 종결
     const handleCloseSubmit = async (e) => {
         e.preventDefault();
@@ -467,6 +491,7 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
         }
     };
 
+    /** 인과관계 심의 모달을 열고 선택 항목의 기존 심의값을 초기화합니다. */
     // 모달 오픈 핸들러
     const openCausalityModal = (item) => {
         setSelectedItem(item);
@@ -483,6 +508,7 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
         setIsCausalityModalOpen(true);
     };
 
+    /** 규제기관 보고 등록 모달을 열고 선택 항목의 보고 정보를 초기화합니다. */
     const openReportModal = (item) => {
         setSelectedItem(item);
         setReportForm({
@@ -494,6 +520,7 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
         setIsReportModalOpen(true);
     };
 
+    /** 원인조사 및 CAPA 연계 모달을 열고 선택 항목의 조사 정보를 초기화합니다. */
     const openInvestigationModal = (item) => {
         setSelectedItem(item);
         setInvestigationForm({
@@ -507,6 +534,7 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
         setIsInvestigationModalOpen(true);
     };
 
+    /** 후속 조치과제 관리 및 최종 종결 모달을 열기 위해 단건 상세 정보를 조회합니다. */
     const openActionModal = async (item) => {
         try {
             const detail = await fetchComplaintSafetyEvaluationById(item.id);
@@ -521,6 +549,7 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
         }
     };
 
+    /** A4 인쇄 프리뷰 모달을 열기 위해 단건 상세 정보를 조회합니다. */
     const openPrintModal = async (item) => {
         try {
             const detail = await fetchComplaintSafetyEvaluationById(item.id);

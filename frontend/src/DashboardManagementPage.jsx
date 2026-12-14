@@ -1,3 +1,9 @@
+/**
+ * @fileoverview [기능 정의] 사용자/역할별 대시보드 레이아웃 관리 페이지
+ * @description [주요 역할] 대시보드 위젯(`WIDGET_OPTIONS`) 조합 레이아웃 생성·수정·삭제 및 권한(`dashboardLayouts`) 제어. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @api [연동 API] `getDashboardLayouts`, `createDashboardLayout`, `updateDashboardLayout`, `deleteDashboardLayout`
+ * @related [연관 모듈] `DashboardPage.jsx`, `usePermissions.js`
+ */
 import React, { useState, useEffect } from 'react';
 import { getDashboardLayouts, createDashboardLayout, updateDashboardLayout, deleteDashboardLayout } from './api';
 import { toast } from 'react-toastify';

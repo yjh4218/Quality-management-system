@@ -1,3 +1,13 @@
+/**
+ * @fileoverview 6개국(한국·중국·대만·유럽·미국·일본) 화장품 포장공간비율 계산기 페이지 컴포넌트
+ * @description 1차 용기(원기둥/직육면체/직접입력) 부피와 수량, 2차 단상자 치수 및 국가별 세부 옵션을
+ * 기반으로 6개국 포장공간비율·적합 여부를 실시간 계산하고 치수 최적화 역산 제안을 제공합니다.
+ * 권한 보유자는 DB 법규 기준(SpaceRatioRule)을 조회/수정할 수 있으며,
+ * 스타일은 Tailwind 미사용 정책에 따라 인라인 스타일 및 `AnalyticsDashboardShell`을 사용합니다.
+ * @api getSpaceRatioRules, updateSpaceRatioRule
+ * @related AnalyticsDashboardShell, NumericFormattedInput, packagingRatioCalculator
+ */
+
 import React, { useState, useMemo, useEffect } from 'react';
 import AnalyticsDashboardShell from './components/dashboard/AnalyticsDashboardShell';
 import NumericFormattedInput from './components/common/NumericFormattedInput';
@@ -13,6 +23,10 @@ import {
  * 6개국(한국, 중국, 대만, 유럽, 미국, 일본) 화장품 포장공간비율 계산기
  * - 1차 용기 형태별(원기둥/직육면체/직접입력) 부피 및 수량 곱연산
  * - 2차 단상자 외형 규격 기반 6개국 실시간 동시 연산 및 최적화 역산
+ * @param {Object} props
+ * @param {Object} props.user - 현재 로그인한 사용자 정보 (법규 기준 관리 권한 판별)
+ * @param {Function} [props.onNavigate] - 타 화면 이동 핸들러
+ * @returns {JSX.Element} 포장공간비율 계산기 및 법규 기준 관리 모달 UI
  */
 const PackagingSpaceRatioCalculatorPage = ({ user, onNavigate }) => {
     // 1. 2차 단상자 외형 규격 (mm)
@@ -60,6 +74,9 @@ const PackagingSpaceRatioCalculatorPage = ({ user, onNavigate }) => {
             || ['ADMIN', 'QUALITY', 'QUALITY_TEAM', 'ROLE_ADMIN', 'ROLE_QUALITY', 'ROLE_QUALITY_TEAM'].includes(user?.role);
     }, [user]);
 
+    /**
+     * 백엔드에서 6개국 포장공간비율 법규 기준 목록을 조회합니다.
+     */
     const loadRules = async () => {
         try {
             const res = await getSpaceRatioRules();

@@ -1,3 +1,13 @@
+/**
+ * @fileoverview 관리자 전용 OpenAPI 3 / Swagger API 명세 뷰어 페이지 컴포넌트
+ * @description 백엔드 `/v3/api-docs/swagger-config` 및 그룹별 OpenAPI JSON을 조회하여
+ * 엔드포인트 목록, 메서드/태그/키워드 필터링, 요청·응답 스키마 미리보기, Raw JSON 뷰를 제공합니다.
+ * `ROLE_ADMIN` 권한 검증 및 `specCacheRef` 메모리 캐싱을 사용하며,
+ * 스타일은 Tailwind 미사용 정책에 따라 인라인 스타일을 사용합니다.
+ * @api api.get('/v3/api-docs/swagger-config'), api.get('/v3/api-docs/:group')
+ * @related CommonLoadingView, useDataLoading
+ */
+
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { toast } from 'react-toastify';
 import api, { getBaseURL } from './api';
@@ -55,6 +65,14 @@ const METHOD_COLORS = {
     DELETE: { bg: '#fee2e2', color: '#b91c1c', border: '#fecaca' }
 };
 
+/**
+ * OpenAPI 스키마의 `$ref`, 배열, 객체 속성을 재귀적으로 요약 미리보기 형태로 변환합니다.
+ * @param {Object} schema - OpenAPI 스키마 객체
+ * @param {Object} schemas - `#/components/schemas` 맵
+ * @param {number} [depth=0] - 현재 순회 깊이 (최대 2단계 제한)
+ * @param {Set<string>} [seen=new Set()] - 순환 참조 방지용 스키마명 집합
+ * @returns {*|null} 요약된 스키마 구조 또는 타입 문자열
+ */
 function resolveSchemaPreview(schema, schemas, depth = 0, seen = new Set()) {
     if (!schema || typeof schema !== 'object') return null;
     if (schema.$ref) {
@@ -81,6 +99,15 @@ function resolveSchemaPreview(schema, schemas, depth = 0, seen = new Set()) {
     return schema.format ? `${schema.type || 'string'}(${schema.format})` : (schema.type || 'object');
 }
 
+/**
+ * 단일 API 엔드포인트 행 및 확장 시 파라미터·요청 바디·응답 스키마를 표시하는 메모이제이션 컴포넌트
+ * @param {Object} props
+ * @param {Object} props.op - 엔드포인트 메타데이터(method, path, summary, parameters, requestBody, responses)
+ * @param {boolean} props.isExpanded - 상세 펼침 여부
+ * @param {Function} props.onToggle - 행 클릭 시 펼침 토글 핸들러
+ * @param {Object} props.schemas - OpenAPI components.schemas 객체
+ * @returns {JSX.Element} 엔드포인트 아코디언 행 UI
+ */
 const EndpointRow = React.memo(function EndpointRow({ op, isExpanded, onToggle, schemas }) {
     const badgeStyle = METHOD_COLORS[op.method] || METHOD_COLORS.GET;
 
@@ -244,6 +271,12 @@ const EndpointRow = React.memo(function EndpointRow({ op, isExpanded, onToggle, 
     );
 });
 
+/**
+ * 관리자 전용 OpenAPI 3 명세 탐색 페이지 컴포넌트
+ * @param {Object} props
+ * @param {Object} props.user - 현재 로그인한 사용자 정보 (`ROLE_ADMIN` 여부 판별)
+ * @returns {JSX.Element} API 그룹 선택, 엔드포인트 필터링 및 상세/Raw JSON 뷰어 UI
+ */
 const ApiDocsPage = ({ user }) => {
     const isAdmin = Boolean(
         user?.roles?.some((r) => String(r?.authority || r || '').includes('ROLE_ADMIN'))

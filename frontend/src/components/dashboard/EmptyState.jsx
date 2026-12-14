@@ -1,3 +1,9 @@
+/**
+ * @fileoverview [기능 정의] 대시보드 공용 빈 상태(Empty State) 표시 컴포넌트
+ * @description [주요 역할] 조회 결과가 없을 때 아이콘, 제목, 안내 메시지를 중앙 정렬로 표시. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @api [연동 API] 없음 (순수 프레젠테이션 컴포넌트)
+ * @related [연관 모듈] `AnalyticsDashboardShell.jsx`, `DashboardDataTable.jsx`
+ */
 import React from 'react';
 
 export default function EmptyState({ icon = "📋", title = "데이터가 없습니다", message = "" }) {

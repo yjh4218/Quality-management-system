@@ -4,10 +4,18 @@ import { getPageGuide } from '../../api';
 import { pageGuides } from '../../guides/pageGuides';
 
 /**
- * 📖 규제 표준 및 업무 매뉴얼 안내 배너 (RegulatoryManualBanner)
- * - DEC-10: 신규 eQMS 규제 프로세스 화면 상단에 규제 기준(ISO 13485 / ISO 22716), 입력 가이드라인, 승인 절차 매뉴얼 뷰 연동
- * - 백엔드 SystemPageGuide 및 pageGuides 로컬 사전과 실시간 연동
- * - 접기/펼치기 상태 브라우저 세션 보존, 콤팩트 뷰 지원
+ * @fileoverview 규제 표준 및 업무 매뉴얼 안내 배너 컴포넌트
+ * @description eQMS 규제 프로세스 화면 상단에 규제 기준(`standardLabel`), 승인 절차, 입력 가이드를 표시합니다.
+ *              백엔드 `getPageGuide(pageKey)` 조회 실패 또는 빈 섹션 시 로컬 `pageGuides` 사전으로 폴백하며, 접기/펼치기 상태는 `localStorage`(`qms_guide_banner_collapsed_${pageKey}`)에 저장됩니다.
+ *              Tailwind CSS 미사용 (인라인 `style` 전용).
+ * @api getPageGuide (시스템 페이지 가이드 조회 API)
+ * @related CommonLoadingView, pageGuides
+ * @param {Object} props
+ * @param {string} [props.pageKey='medicalDevices'] - 가이드 조회용 페이지 키
+ * @param {string} [props.standardLabel='ISO 13485:2016 / 의료기기법 제6조 (품목허가 및 품질관리기준)'] - 규제 기준 배지 문구
+ * @param {Function|null} [props.onNavigate=null] - SOP 매뉴얼/규제 표준 비교 화면 이동 콜백
+ * @param {boolean} [props.defaultCollapsed=false] - 저장된 상태가 없을 때 초기 접힘 여부
+ * @returns {JSX.Element} 규제 매뉴얼 안내 배너
  */
 const RegulatoryManualBanner = ({ 
     pageKey = 'medicalDevices', 

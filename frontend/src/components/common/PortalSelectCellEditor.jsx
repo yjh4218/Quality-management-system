@@ -2,9 +2,15 @@ import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } f
 import ReactDOM from 'react-dom';
 
 /**
- * AG-Grid v35용 고정 좌표 Portal 셀렉트 에디터.
- * html { zoom: 0.8 } 환경에서도 클릭한 셀(eGridCell)의 getBoundingClientRect() 기준으로
- * 드롭다운이 항상 셀 바로 아래에 정확히 정렬되도록 좌표를 보정합니다.
+ * @fileoverview AG-Grid v35용 Zoom 보정 Portal 셀렉트 에디터 컴포넌트
+ * @description `html { zoom: 0.8 }` 등 루트/바디 CSS `zoom`이 적용된 환경에서도 클릭한 셀(`eGridCell`)의 `getBoundingClientRect()`를 `docZoom * bodyZoom`으로 나누어 보정하고,
+ *              `ReactDOM.createPortal(..., document.body)`로 드롭다운을 렌더링해 그리드 `overflow` 잘림 없이 셀 바로 아래에 정확히 정렬합니다.
+ *              Tailwind CSS 미사용 (`.portal-select-*` 클래스 및 인라인 `style` 전용).
+ * @api 없음 (AG-Grid `ICellEditor` 인터페이스 `getValue`, `isPopup` 구현)
+ * @related DataGrid
+ * @param {Object} props - AG-Grid 셀 에디터 props (`value`, `values`, `stopEditing`, `eGridCell`)
+ * @param {React.Ref} ref - AG-Grid 에디터 인스턴스 ref (`getValue`, `isPopup` 노출)
+ * @returns {React.ReactPortal|null} `document.body` 포털 드롭다운 또는 null
  */
 const PortalSelectCellEditor = forwardRef((props, ref) => {
     const { value: initialValue, values = [], stopEditing, eGridCell } = props;

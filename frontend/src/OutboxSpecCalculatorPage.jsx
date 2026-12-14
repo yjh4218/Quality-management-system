@@ -1,3 +1,14 @@
+/**
+ * @fileoverview 아웃박스 규격 및 팔레트 적재 최적화 계산기 페이지 컴포넌트
+ * @description 단상자 치수·중량, POP/에어캡/골판지 두께, 유통채널별 아웃박스 한도,
+ * 수동/자동 입수량 모드 및 핀휠·격자·벽돌·혼합 팔레트 적재 패턴을 실시간 연산하고
+ * 2D SVG 배치도 및 3D 뷰어(PackagingViewer3D)를 제공합니다.
+ * 계산 옵션 및 한도 프리셋은 `localStorage`에 영속화되며,
+ * 스타일은 Tailwind 미사용 정책에 따라 인라인 스타일 및 `AnalyticsDashboardShell`을 사용합니다.
+ * @api 없음 (순수 클라이언트 연산 및 localStorage 영속화)
+ * @related AnalyticsDashboardShell, NumericFormattedInput, PackagingViewer3D, packingCalculator
+ */
+
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import AnalyticsDashboardShell from './components/dashboard/AnalyticsDashboardShell';
 import NumericFormattedInput from './components/common/NumericFormattedInput';
@@ -119,6 +130,11 @@ const PATTERN_CATEGORIES = [
 
 /**
  * 2D SVG 배치도 렌더러 (QMS 블루 테마)
+ * @param {Object} props
+ * @param {Object} props.pattern - 팔레트 적재 패턴 및 박스 좌표 목록
+ * @param {number} [props.palletW=1100] - 팔레트 가로 길이(mm)
+ * @param {number} [props.palletD=1100] - 팔레트 세로 길이(mm)
+ * @returns {JSX.Element} 2D 팔레트 평면 배치도 SVG UI
  */
 const Pallet2DTopView = ({ pattern, palletW = 1100, palletD = 1100 }) => {
   if (!pattern || !pattern.positions || !pattern.positions.length) {
@@ -206,6 +222,13 @@ const Pallet2DTopView = ({ pattern, palletW = 1100, palletD = 1100 }) => {
 
 /**
  * 📦 QMS 엔터프라이즈 아웃박스 규격 및 팔레트 적재 계산기
+ */
+/**
+ * 📦 QMS 엔터프라이즈 아웃박스 규격 및 팔레트 적재 계산기 컴포넌트
+ * @param {Object} props
+ * @param {Object} props.user - 현재 로그인한 사용자 정보
+ * @param {Function} [props.onNavigate] - 타 화면 이동 핸들러
+ * @returns {JSX.Element} 아웃박스/인박스/팔레트 적재 시뮬레이션 및 설정 UI
  */
 const OutboxSpecCalculatorPage = ({ user, onNavigate }) => {
   const resultRef = useRef(null);

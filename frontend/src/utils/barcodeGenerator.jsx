@@ -1,3 +1,9 @@
+/**
+ * @fileoverview 외부 라이브러리 없이 순수 SVG로 Code128B 바코드를 생성하는 유틸리티
+ * @description ASCII 32~127 범위 문자열을 Code128B 심볼(Start B=104, Modulo 103 체크섬, Stop=106)로
+ * 인코딩하여 인쇄·라벨 모달용 반응형 `<svg>` JSX 엘리먼트를 반환합니다.
+ */
+
 // Code128B SVG Generator (Zero-Cost, No External Library)
 const CODE128_PATTERNS = [
     "212222", "222122", "222221", "121223", "121322", "131222", "122213", "122312", "132212", "221213", // 0-9
@@ -13,6 +19,16 @@ const CODE128_PATTERNS = [
     "114131", "311141", "411131", "211412", "211214", "211232", "2331112"                                // 100-106 (104=StartB, 106=Stop)
 ];
 
+/**
+ * 입력 문자열을 Code128B 바코드 SVG JSX 엘리먼트로 생성합니다.
+ *
+ * @param {string} text - 바코드로 인코딩할 문자열 (ASCII printable 문자)
+ * @param {Object} [options={}] - 바코드 렌더링 옵션
+ * @param {number} [options.height=40] - 바코드 막대 높이(px)
+ * @param {number} [options.barWidth=1.6] - 최소 모듈 막대 너비(px)
+ * @param {boolean} [options.showText=false] - 하단 사람이 읽을 수 있는 텍스트 표시 여부
+ * @returns {JSX.Element|null} 생성된 `<svg>` 엘리먼트 (유효하지 않은 입력 시 `null`)
+ */
 export function generateCode128Svg(text, { height = 40, barWidth = 1.6, showText = false } = {}) {
     if (!text || typeof text !== 'string') return null;
     const cleanText = text.trim();

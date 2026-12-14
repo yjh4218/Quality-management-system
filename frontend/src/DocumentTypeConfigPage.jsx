@@ -1,3 +1,18 @@
+/**
+ * @fileoverview 품질서류 커스텀 추가 유형(품목/제조사 단위, 일회성/정기 갱신 주기)을 등록하고 활성화 상태를 관리하는 설정 페이지 컴포넌트입니다.
+ * @description
+ * - 주요 역할 및 워크플로우: 좌측 폼에서 신규 추가 품질서류 유형(서류명, 적용 범위 `PRODUCT`/`MANUFACTURER`, 제출 주기 `ONE_TIME`/`PERIODIC`, 개월 수)을 등록·전체 배포하고, 우측 테이블에서 활성/비활성 상태를 전환합니다.
+ * - 날짜 범위 정책: 날짜 범위 필터 미사용(none — 마스터 서류 유형 설정 화면).
+ * - MDI 및 권한 정책: `onBack` 콜백을 통해 대시보드로 복귀하며, 별도 MDI 탭 복구 없이 단일 설정 뷰로 동작합니다.
+ * - 스타일링 정책: Tailwind CSS 미사용 — `index.css` 커스텀 클래스(`quality-audit-container`, `config-grid`, `qms-form`, `qms-table` 등) 및 인라인 `style` 전용으로 구성되어 있습니다.
+ * @api
+ * - `api.get('/api/document-requests/custom-types')` : 등록된 커스텀 추가 품질서류 유형 목록 조회
+ * - `api.post('/api/document-requests/custom-types')` : 신규 커스텀 품질서류 유형 등록 및 일제 배포
+ * - `api.put('/api/document-requests/custom-types/{id}')` : 커스텀 품질서류 유형 활성/비활성 상태 토글
+ * @related
+ * - 연관 페이지: `DocumentRequestManagementPage`, `DocumentCycleConfigPage`
+ * @compliance ISO 22716(화장품 GMP) 및 식약처(MFDS)/글로벌 협력사 품질서류(비건인증서, 잔류용제분석서 등) 요구 기준 관리를 지원합니다.
+ */
 import React, { useState, useEffect } from 'react';
 import api from './api';
 
@@ -19,6 +34,10 @@ export default function DocumentTypeConfigPage({ user, onBack }) {
         setTimeout(() => setToast(null), 3000);
     };
 
+    /**
+     * 서버에서 등록된 커스텀 추가 품질서류 유형 목록을 조회합니다.
+     * @returns {Promise<void>}
+     */
     const fetchCustomTypes = async () => {
         setLoading(true);
         try {
@@ -31,10 +50,18 @@ export default function DocumentTypeConfigPage({ user, onBack }) {
         }
     };
 
+    /**
+     * 컴포넌트 마운트 시 커스텀 품질서류 유형 목록을 초기 로드합니다.
+     */
     useEffect(() => {
         fetchCustomTypes();
     }, []);
 
+    /**
+     * 신규 커스텀 품질서류 유형을 검증 후 등록·전체 배포하고 목록을 새로고침합니다.
+     * @param {React.FormEvent<HTMLFormElement>} e - 폼 제출 이벤트
+     * @returns {Promise<void>}
+     */
     const handleCreateType = async (e) => {
         e.preventDefault();
         if (!name.trim()) {
@@ -66,6 +93,12 @@ export default function DocumentTypeConfigPage({ user, onBack }) {
         }
     };
 
+    /**
+     * 특정 커스텀 품질서류 유형의 활성/비활성 상태를 토글하여 서버에 반영합니다.
+     * @param {number|string} id - 대상 커스텀 서류 유형 ID
+     * @param {boolean} currentActive - 현재 활성 상태 여부
+     * @returns {Promise<void>}
+     */
     const handleToggleActive = async (id, currentActive) => {
         try {
             await api.put(`/api/document-requests/custom-types/${id}`, { isActive: !currentActive });

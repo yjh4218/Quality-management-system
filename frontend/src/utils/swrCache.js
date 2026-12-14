@@ -1,12 +1,16 @@
 /**
- * SWR (Stale-While-Revalidate) In-Memory Cache Manager for QMS
- * - LRU eviction with max size limit
- * - Time-To-Live (TTL) support
- * - Prefix-based batch invalidation
- * - Revalidation event listeners for seamless UI state updates
+ * @fileoverview QMS용 SWR(Stale-While-Revalidate) 인메모리 캐시 매니저
+ * @description 최대 엔트리 수 기반 LRU 제거, TTL(Time-To-Live) 만료 판정,
+ * 프리픽스 기반 일괄 무효화(`invalidateByPrefix`)를 지원합니다.
  */
 
+/**
+ * 인메모리 LRU + TTL 기반 SWR 캐시 관리 클래스
+ */
 class SwrCache {
+    /**
+     * @param {number} [maxEntries=120] - 캐시에 보관할 최대 엔트리 수
+     */
     constructor(maxEntries = 120) {
         this.cache = new Map();
         this.maxEntries = maxEntries;
@@ -23,6 +27,12 @@ class SwrCache {
      * }
      */
 
+    /**
+     * 캐시에서 키에 해당하는 엔트리를 조회하고, 존재할 경우 LRU 순서를 최신으로 갱신합니다.
+     *
+     * @param {string} key - 캐시 키
+     * @returns {{ data: any, timestamp: number, ttl: number, isRevalidating: boolean }|null} 캐시 엔트리 또는 `null`
+     */
     get(key) {
         const entry = this.cache.get(key);
         if (!entry) return null;
@@ -33,6 +43,14 @@ class SwrCache {
         return entry;
     }
 
+    /**
+     * 캐시에 데이터를 저장합니다. 용량 초과 시 가장 오래된(LRU) 엔트리를 제거합니다.
+     *
+     * @param {string} key - 캐시 키
+     * @param {any} data - 저장할 응답 데이터
+     * @param {number} [ttl=30000] - 유효 기간(ms, 기본 30초)
+     * @returns {{ data: any, timestamp: number, ttl: number, isRevalidating: boolean }} 저장된 캐시 엔트리
+     */
     set(key, data, ttl = 30000) {
         if (this.cache.has(key)) {
             this.cache.delete(key);
@@ -52,11 +70,24 @@ class SwrCache {
         return entry;
     }
 
+    /**
+     * 캐시 엔트리가 TTL을 초과하여 재검증(Stale)이 필요한 상태인지 확인합니다.
+     *
+     * @param {Object|null} entry - 캐시 엔트리 객체
+     * @returns {boolean} 만료되었거나 엔트리가 없으면 `true`
+     */
     isStale(entry) {
         if (!entry) return true;
         return Date.now() - entry.timestamp > entry.ttl;
     }
 
+    /**
+     * 특정 키의 백그라운드 재검증 진행 상태를 갱신합니다.
+     *
+     * @param {string} key - 캐시 키
+     * @param {boolean} isRevalidating - 재검증 진행 여부
+     * @returns {void}
+     */
     setRevalidating(key, isRevalidating) {
         const entry = this.cache.get(key);
         if (entry) {
@@ -64,13 +95,22 @@ class SwrCache {
         }
     }
 
+    /**
+     * 단일 캐시 키를 즉시 무효화(삭제)합니다.
+     *
+     * @param {string} key - 삭제할 캐시 키
+     * @returns {void}
+     */
     invalidate(key) {
         this.cache.delete(key);
     }
 
     /**
-     * Invalidate all cache keys matching a prefix or URL pattern
-     * e.g., invalidateByPrefix('/api/products') removes '/api/products', '/api/products?page=0', '/api/products/123'
+     * 지정한 URL/프리픽스와 일치하는 모든 캐시 키를 일괄 무효화합니다.
+     * 예: `invalidateByPrefix('/api/products')` → `'/api/products'`, `'/api/products?page=0'`, `'/api/products/123'` 제거
+     *
+     * @param {string} prefix - 무효화할 키 프리픽스
+     * @returns {void}
      */
     invalidateByPrefix(prefix) {
         if (!prefix) return;
@@ -87,6 +127,11 @@ class SwrCache {
         }
     }
 
+    /**
+     * 인메모리 캐시의 모든 엔트리를 비웁니다.
+     *
+     * @returns {void}
+     */
     invalidateAll() {
         this.cache.clear();
         console.debug('[SWR] Cleared all in-memory cache');

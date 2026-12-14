@@ -1,3 +1,12 @@
+/**
+ * @fileoverview 통제문서 및 개정관리(DMS - Document Management System) 통합 페이지 컴포넌트
+ * @description 품질매뉴얼(QM)·표준운영절차서(SOP)·설계이력파일(DHF)·제품표준서(DMR)·작업지침서(WI) 등 Level 1~4 통제문서의 제정, 개정(Revision) 생성, 상태 라이프사이클 전이(DRAFT → UNDER_REVIEW → APPROVED → EFFECTIVE → SUPERSEDED / OBSOLETE), 전문/개정이력 타임라인 조회 및 CSV 다운로드를 제공합니다.
+ * 기간 조회 정책: 문서 마스터 특성상 별도 날짜 범위 프리셋(none) 없이 검색어·문서유형·제품군·상태 필터로 전체 유효/이력 문서를 조회합니다.
+ * MDI 멀티탭 환경에서 props({ user, onNavigate }) 및 usePermissions(user) 기반 편집·삭제 권한(controlledDocuments/products/isAdmin)으로 동작하며, 스타일은 Tailwind CSS 미사용 정책에 따라 index.css 및 인라인 style만 사용합니다.
+ * @api fetchControlledDocuments(/api/controlled-documents), fetchControlledDocumentById(/api/controlled-documents/{id}), fetchControlledDocumentRevisionHistory(/api/controlled-documents/history/{docNo}), fetchControlledDocumentMetrics(/api/controlled-documents/metrics), createControlledDocument(/api/controlled-documents), updateControlledDocument(/api/controlled-documents/{id}), createControlledDocumentRevision(/api/controlled-documents/{id}/revision), updateControlledDocumentStatus(/api/controlled-documents/{id}/status), deleteControlledDocument(/api/controlled-documents/{id})
+ * @related RegulatoryManualBanner, StandardWorkspaceDrawer, DrawerCard, usePermissions, AgGridReact
+ * @compliance ISO 13485:2016 §4.2.4(문서관리)·§7.3(DHF), ISO 22716 §17(문서화), FDA 21 CFR 820.40(Document Controls)·21 CFR Part 11(전자기록 개정 추적성)
+ */
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import RegulatoryManualBanner from './components/common/RegulatoryManualBanner';
@@ -197,6 +206,7 @@ const ControlledDocumentManagementPage = ({ user, onNavigate }) => {
     const [deleteTargetDoc, setDeleteTargetDoc] = useState(null);
     const [deleting, setDeleting] = useState(false);
 
+    /** 통제문서 상태별 KPI 지표(전체/유효/검토중/초안/개정대체/폐기)를 조회합니다. */
     // 1. KPI 지표 로드
     const loadMetrics = useCallback(async () => {
         try {
@@ -207,6 +217,7 @@ const ControlledDocumentManagementPage = ({ user, onNavigate }) => {
         }
     }, []);
 
+    /** 검색어, 문서유형, 상태, 적용 제품군 필터를 적용해 통제문서 목록을 조회합니다. */
     // 2. 문서 목록 로드
     const loadDocuments = useCallback(async () => {
         setLoading(true);
@@ -231,11 +242,13 @@ const ControlledDocumentManagementPage = ({ user, onNavigate }) => {
         }
     }, [keyword, selectedDocType, selectedStatus, selectedFamily]);
 
+    /** 마운트 및 필터 변경 시 KPI 지표와 통제문서 목록을 재조회합니다. */
     useEffect(() => {
         loadMetrics();
         loadDocuments();
     }, [loadMetrics, loadDocuments]);
 
+    /** 검색어·유형·상태·제품군 필터를 초기 상태로 되돌립니다. */
     // 필터 초기화
     const handleReset = () => {
         setKeyword('');
@@ -245,6 +258,7 @@ const ControlledDocumentManagementPage = ({ user, onNavigate }) => {
         toast.info('검색 필터가 초기화되었습니다.');
     };
 
+    /** 선택된 통제문서의 상세 내용 및 동일 문서번호의 전체 개정 이력 타임라인을 조회해 상세 모달을 엽니다. */
     // 상세 조회 모달 열기
     const handleOpenDetail = async (doc) => {
         try {
@@ -263,6 +277,7 @@ const ControlledDocumentManagementPage = ({ user, onNavigate }) => {
         }
     };
 
+    /** 신규 통제문서 제정 모달을 기본 폼 상태로 엽니다. */
     // 신규 등록 모달 열기
     const handleOpenCreate = () => {
         setIsEditMode(false);
@@ -273,6 +288,7 @@ const ControlledDocumentManagementPage = ({ user, onNavigate }) => {
         setCreateModalOpen(true);
     };
 
+    /** 기존 통제문서 수정 모달을 열고 선택 문서의 필드를 폼에 바인딩합니다. */
     // 수정 모달 열기
     const handleOpenEdit = (doc) => {
         setIsEditMode(true);
@@ -295,6 +311,7 @@ const ControlledDocumentManagementPage = ({ user, onNavigate }) => {
         setCreateModalOpen(true);
     };
 
+    /** 선택한 표준 템플릿 프리셋(QM/SOP/DHF/DMR 등)을 제정 폼에 자동 채웁니다. */
     // 템플릿 프리셋 적용
     const handleApplyTemplate = (preset) => {
         const randomNum = Math.floor(100 + Math.random() * 900);
@@ -310,6 +327,7 @@ const ControlledDocumentManagementPage = ({ user, onNavigate }) => {
         toast.success(`[${preset.name}] 표준 서식이 폼에 적용되었습니다.`);
     };
 
+    /** 통제문서 신규 제정(DRAFT) 또는 수정을 검증 후 저장하고 목록과 지표를 갱신합니다. */
     // 제정/수정 저장
     const handleSaveDocument = async (e) => {
         e.preventDefault();
@@ -341,6 +359,7 @@ const ControlledDocumentManagementPage = ({ user, onNavigate }) => {
         }
     };
 
+    /** 차기 개정번호(Rev. N+1.0)를 계산해 개정판(Revision) 생성 모달을 엽니다. */
     // 개정(Revision) 모달 열기
     const handleOpenRevision = (doc) => {
         setSelectedDoc(doc);
@@ -357,6 +376,7 @@ const ControlledDocumentManagementPage = ({ user, onNavigate }) => {
         setRevisionModalOpen(true);
     };
 
+    /** 개정 사유(Change Rationale)를 검증 후 신규 개정판 초안을 생성합니다. */
     // 개정판 저장
     const handleSaveRevision = async (e) => {
         e.preventDefault();
@@ -379,6 +399,7 @@ const ControlledDocumentManagementPage = ({ user, onNavigate }) => {
         }
     };
 
+    /** 문서 라이프사이클 상태 전이(검토중/승인완료/배포유효/폐기) 모달을 엽니다. */
     // 상태 전이 모달 열기
     const handleOpenStatus = (doc) => {
         setSelectedDoc(doc);
@@ -389,6 +410,7 @@ const ControlledDocumentManagementPage = ({ user, onNavigate }) => {
         setStatusModalOpen(true);
     };
 
+    /** 선택된 통제문서의 상태 전이를 실행하고 목록과 KPI를 갱신합니다. */
     // 상태 전이 실행
     const handleSaveStatus = async (e) => {
         e.preventDefault();
@@ -408,12 +430,14 @@ const ControlledDocumentManagementPage = ({ user, onNavigate }) => {
         }
     };
 
+    /** 통제문서 삭제 확인 모달을 엽니다. */
     // 삭제 모달 열기
     const handleOpenDelete = (doc) => {
         setDeleteTargetDoc(doc);
         setDeleteModalOpen(true);
     };
 
+    /** 유효(EFFECTIVE) 상태 삭제 차단 가드를 적용한 뒤 통제문서를 소프트 삭제합니다. */
     // 삭제 실행 (안전 가드 적용)
     const handleConfirmDelete = async () => {
         if (!deleteTargetDoc) return;
@@ -438,6 +462,7 @@ const ControlledDocumentManagementPage = ({ user, onNavigate }) => {
         }
     };
 
+    /** 현재 조회된 통제문서 목록을 UTF-8 BOM 포함 CSV 파일로 내보냅니다. */
     // CSV 파일 다운로드
     const handleExportCsv = () => {
         if (!documents || documents.length === 0) {

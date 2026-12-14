@@ -1,3 +1,9 @@
+/**
+ * @fileoverview [기능 정의] 품목별 포장방법 및 주석 이미지 관리 탭 컴포넌트
+ * @description [주요 역할] 포장방법 카드 등록/수정, 이미지 압축(`optimizeImage`) 및 캔버스 주석(`annotationsJson`) 렌더링·편집 제공. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @api [연동 API] `api.*` (포장방법 이미지 업로드 및 저장)
+ * @related [연관 모듈] `ProductSearchPopup.jsx`, `ExcelColorPickerPopover.jsx`, `imageCompressor.js`
+ */
 import React, { useState, useEffect, useRef } from 'react';
 import { toast } from 'react-toastify';
 import apiDefault, * as api from '../../api';

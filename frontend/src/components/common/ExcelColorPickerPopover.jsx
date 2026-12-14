@@ -1,19 +1,20 @@
 import React, { useState, useRef, useEffect } from 'react';
 
 /**
- * 🎨 엑셀(Excel) 스타일 테마색 & 표준색 컬러 피커 팝오버 컴포넌트
- * 
- * - 테마 색 매트릭스 (10개 메인 테마색 x 6단계 명도 = 60색)
- * - 표준 색 (10개 기본 원색)
- * - 채우기 없음 / 투명 (No Fill / Transparent)
- * - 최근 사용한 색상 (최대 10개 자동 저장 및 복원)
- * - 사용자 지정 색상 (HTML5 Native Color Picker)
- * 
- * @param {string} value 현재 선택된 색상 (Hex or 'transparent')
- * @param {Function} onChange (color: string) => void
- * @param {string} title 버튼 및 팝오버 제목 (예: "선 색상", "내부 면 색상", "글자 색상")
- * @param {boolean} allowTransparent '채우기 없음' 버튼 허용 여부
- * @param {string} icon 버튼 아이콘 (예: "🖌️", "🎨", "🔤")
+ * @fileoverview 엑셀(Excel) 스타일 테마색 & 표준색 컬러 피커 팝오버 컴포넌트
+ * @description 테마 색 매트릭스(10개 메인 테마색 x 6단계 명도 = 60색), 표준 색 10종, 채우기 없음(`transparent`), 최근 사용 색상(`localStorage: qms_excel_recent_colors`, 최대 10개), HTML5 네이티브 컬러 피커를 제공합니다.
+ *              Tailwind CSS 미사용 (인라인 `style` 전용).
+ * @api 없음 (localStorage 연동)
+ * @related GridConditionalFormattingModal
+ * @param {Object} props
+ * @param {string} [props.value='#000000'] - 현재 선택된 색상 (Hex 또는 `'transparent'`)
+ * @param {Function} [props.onChange] - 색상 선택 콜백 `(color: string) => void`
+ * @param {string} [props.title='색상 선택'] - 버튼 툴팁 및 팝오버 제목
+ * @param {boolean} [props.allowTransparent=true] - '선택 없음 / 투명' 버튼 허용 여부
+ * @param {string} [props.icon='🎨'] - 트리거 버튼 아이콘
+ * @param {Object} [props.buttonStyle={}] - 트리거 버튼 추가 인라인 스타일
+ * @param {'left'|'right'} [props.align='left'] - 팝오버 수평 정렬 기준
+ * @returns {JSX.Element} 컬러 피커 버튼 및 팝오버
  */
 
 // 1. 엑셀 10대 메인 테마색 및 5단계 명도 쉐이드 매트릭스 (10열 x 6행)

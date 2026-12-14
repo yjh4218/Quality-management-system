@@ -1,8 +1,17 @@
 import React, { useEffect } from 'react';
 
 /**
- * 전사 공통 파일/이미지/PDF 고화질 뷰어 모달
- * - 기준 디자인: SalesChannelManagement.jsx의 [🏷️ 채널 스티커 첨부 규정 미리보기] 규격
+ * @fileoverview 전사 공통 파일/이미지/PDF 고화질 뷰어 모달 컴포넌트
+ * @description 이미지(`<img>`) 및 PDF(`<iframe>`) 파일을 전체 화면 오버레이 모달로 미리보기하고 원본 다운로드 링크를 제공합니다. `Escape` 키 및 배경 클릭 닫기를 지원합니다.
+ *              Tailwind CSS 미사용 (인라인 `style` 전용).
+ * @api 없음
+ * @related SalesChannelManagement
+ * @param {Object} props
+ * @param {boolean} [props.isOpen=true] - 모달 표시 여부
+ * @param {string|{url: string, title?: string, name?: string, type?: string}|null} [props.file=null] - 미리보기 대상 파일 URL 문자열 또는 파일 메타 객체
+ * @param {string} [props.title='미리보기'] - 기본 모달 제목
+ * @param {Function} [props.onClose] - 모달 닫기 콜백
+ * @returns {JSX.Element|null} 미리보기 모달 엘리먼트 또는 null
  */
 const CommonFilePreviewModal = ({
     isOpen = true,

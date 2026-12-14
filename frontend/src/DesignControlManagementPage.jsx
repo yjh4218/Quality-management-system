@@ -1,3 +1,16 @@
+/**
+ * @fileoverview 설계개발 및 DHF(Design Control & DHF) 통합 관리 페이지 컴포넌트
+ * @description 의료기기(Class I~III) 설계개발 프로젝트의 7단계 워크플로우(계획 수립→설계 입력→설계 출력→설계 검증→
+ * 유효성확인→설계 이관→개발 완료) 전이, DHF(설계이력파일) 동결/개방(FROZEN/OPEN) 통제, 설계통제 항목(DI/DO/DV/VAL/TRF)
+ * 및 요구사항 추적성 매트릭스(RTM) 관리, Stage-Gate 설계 심의(GO/CONDITIONAL_GO/HOLD/REJECT) 기록 및 CSV 내보내기를
+ * 프로젝트/추적성/심의 탭과 AG-Grid, 상세 드로어로 제공합니다.
+ * 날짜 범위 정책은 별도 기간 프리셋 미적용(`none`, 키워드·설계단계·진행상태·DHF상태 필터 기반 조회)이며,
+ * MDI 탭 환경에서 `user` prop으로 프로젝트 리더/담당자 기본값을 연동합니다. 스타일은 Tailwind CSS 미사용 정책에 따라
+ * index.css 및 인라인 style을 전용으로 사용합니다.
+ * @api fetchDesignProjects, fetchDesignProjectById, createDesignProject, updateDesignProject, deleteDesignProject, advanceDesignProjectPhase, updateDesignProjectDhfStatus, fetchDesignControlItems, createDesignControlItem, updateDesignControlItem, deleteDesignControlItem, fetchDesignReviewRecords, createDesignReviewRecord, updateDesignReviewRecord, deleteDesignReviewRecord, fetchDesignTraceabilityMatrix, fetchDesignKpiMetrics
+ * @related RegulatoryManualBanner, StandardWorkspaceDrawer, DrawerCard, 프로젝트/통제항목/설계심의 모달
+ * @compliance ISO 13485:2016 §7.3 (설계 및 개발), 21 CFR 820.30 (Design Controls & DHF)
+ */
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import { toast } from 'react-toastify';
@@ -198,6 +211,9 @@ export default function DesignControlManagementPage({ user, onNavigate }) {
     // 데이터 로드
     // =========================================================================
 
+    /**
+     * 설계개발 KPI 요약 지표를 조회합니다.
+     */
     const loadKpis = useCallback(async () => {
         try {
             const data = await fetchDesignKpiMetrics();
@@ -207,6 +223,9 @@ export default function DesignControlManagementPage({ user, onNavigate }) {
         }
     }, []);
 
+    /**
+     * 필터(검색어, 설계단계, 진행상태, DHF상태)에 따라 설계개발 프로젝트 목록을 조회합니다.
+     */
     const loadProjects = useCallback(async () => {
         setIsLoading(true);
         try {
@@ -236,6 +255,9 @@ export default function DesignControlManagementPage({ user, onNavigate }) {
         }
     }, [filterKeyword, filterPhase, filterStatus, filterDhfStatus, selectedProjectId]);
 
+    /**
+     * 선택된 프로젝트의 상세 정보, 설계통제 항목, 추적성 매트릭스(RTM), 설계 심의 기록을 병렬 조회합니다.
+     */
     const loadProjectDetails = useCallback(async (projectId) => {
         if (!projectId) return;
         try {
@@ -254,11 +276,17 @@ export default function DesignControlManagementPage({ user, onNavigate }) {
         }
     }, []);
 
+    /**
+     * 필터 변경 또는 마운트 시 설계개발 KPI와 프로젝트 목록을 재조회합니다.
+     */
     useEffect(() => {
         loadKpis();
         loadProjects();
     }, [loadKpis, loadProjects]);
 
+    /**
+     * 선택된 프로젝트 ID가 변경되면 해당 프로젝트의 DHF 세부 정보를 로드합니다.
+     */
     useEffect(() => {
         if (selectedProjectId) {
             loadProjectDetails(selectedProjectId);
@@ -308,6 +336,9 @@ export default function DesignControlManagementPage({ user, onNavigate }) {
         setIsProjectModalOpen(true);
     };
 
+    /**
+     * 설계개발 프로젝트 및 DHF 마스터를 신규 등록하거나 수정 저장합니다.
+     */
     const handleSaveProject = async (e) => {
         e.preventDefault();
         if (!projectFormData.projectName.trim()) {
@@ -336,6 +367,9 @@ export default function DesignControlManagementPage({ user, onNavigate }) {
         }
     };
 
+    /**
+     * 선택한 설계개발 프로젝트를 삭제 처리합니다.
+     */
     const handleDeleteProject = async (id, projectCode) => {
         if (!window.confirm(`[${projectCode}] 프로젝트를 삭제하시겠습니까?\n관련된 DHF 및 추적성 기록이 보존 처리됩니다.`)) return;
         try {
@@ -348,6 +382,9 @@ export default function DesignControlManagementPage({ user, onNavigate }) {
         }
     };
 
+    /**
+     * 설계개발 프로젝트의 현재 설계 단계(Phase)를 다음 단계로 전이합니다.
+     */
     const handleAdvancePhase = async (proj, nextPhase) => {
         if (!window.confirm(`[${proj.projectName}]의 설계 단계를 '${PHASE_CONFIG[nextPhase]?.label}'(으)로 전이하시겠습니까?`)) return;
         try {
@@ -363,6 +400,9 @@ export default function DesignControlManagementPage({ user, onNavigate }) {
         }
     };
 
+    /**
+     * 프로젝트의 DHF(설계이력파일) 상태를 동결(FROZEN) 또는 개방(OPEN)으로 전환합니다.
+     */
     const handleToggleDhfStatus = async (proj) => {
         const nextStatus = proj.dhfStatus === 'OPEN' ? 'FROZEN' : 'OPEN';
         const msg = nextStatus === 'FROZEN' 
@@ -427,6 +467,9 @@ export default function DesignControlManagementPage({ user, onNavigate }) {
         setIsItemModalOpen(true);
     };
 
+    /**
+     * 설계통제 항목(DI/DO/DV/VAL/TRF)을 등록하거나 수정 저장합니다.
+     */
     const handleSaveItem = async (e) => {
         e.preventDefault();
         if (!itemFormData.title.trim() || !itemFormData.specification.trim()) {
@@ -499,6 +542,9 @@ export default function DesignControlManagementPage({ user, onNavigate }) {
         setIsReviewModalOpen(true);
     };
 
+    /**
+     * Stage-Gate 설계 심의 기록을 등록하거나 수정 저장합니다.
+     */
     const handleSaveReview = async (e) => {
         e.preventDefault();
         if (!reviewFormData.reviewTitle.trim() || !reviewFormData.reviewSummary.trim()) {
@@ -778,6 +824,9 @@ export default function DesignControlManagementPage({ user, onNavigate }) {
         }
     ], [selectedProjectId]);
 
+    /**
+     * 현재 활성 탭(프로젝트/RTM/설계심의)의 AG-Grid 데이터를 CSV 파일로 내보냅니다.
+     */
     // CSV 내보내기
     const handleExportCsv = () => {
         if (activeTab === 'projects' && projectGridRef.current?.api) {

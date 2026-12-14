@@ -1,3 +1,9 @@
+/**
+ * @fileoverview 프론트엔드 애플리케이션 엔트리포인트 (`main.jsx`)
+ * @description 전역 에러 리스너 초기화, AG Grid 모듈 등록, MUI 테마(`Pretendard`/`Noto Sans KR`) 및
+ * `LocalizationProvider`·`GlobalErrorBoundary`·`NavigationGuardProvider` 래핑, PWA Service Worker(`/sw.js`) 등록을 수행합니다.
+ * @related ./App.jsx, ./context/NavigationGuardContext.jsx, ./components/common/GlobalErrorBoundary.jsx
+ */
 import './utils/globalErrorListener';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
@@ -24,6 +30,7 @@ provideGlobalGridOptions({
   theme: 'legacy',
 });
 
+// MUI 전역 테마 설정 (Tailwind 미사용 — MUI + 순수 CSS/인라인 스타일 기반)
 const theme = createTheme({
   palette: {
     primary: {

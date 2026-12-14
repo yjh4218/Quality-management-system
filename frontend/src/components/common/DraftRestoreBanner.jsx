@@ -1,8 +1,17 @@
 import React from 'react';
 
 /**
- * 💾 폼 임시저장 복원 안내 배너 (DraftRestoreBanner)
- * 이전에 입력 중이던 임시 저장본이 있을 때 상단에 안내 배너를 띄워 원클릭 복원 또는 삭제를 지원합니다.
+ * @fileoverview 폼 임시저장 복원 안내 배너 컴포넌트
+ * @description 작성 중이던 임시 저장본(`hasDraft`)이 존재할 때 상단에 안내 배너를 표시하여 원클릭 복원 또는 삭제를 지원합니다.
+ *              Tailwind CSS 미사용 (`index.css`의 `.draft-restore-*` 클래스 전용).
+ * @api 없음
+ * @related StandardWorkspaceDrawer
+ * @param {Object} props
+ * @param {boolean} props.hasDraft - 임시 저장본 존재 여부 (`false`이면 미렌더링)
+ * @param {string} [props.draftSavedAt] - 자동 저장 시각 표시 문자열
+ * @param {Function} [props.onRestore] - 복원 버튼 클릭 콜백
+ * @param {Function} [props.onClear] - 삭제 버튼 클릭 콜백
+ * @returns {JSX.Element|null} 임시저장 복원 배너 또는 null
  */
 const DraftRestoreBanner = ({
     hasDraft,

@@ -1,3 +1,9 @@
+/**
+ * @fileoverview [기능 정의] 대시보드 공용 상단 검색 필터 바 컴포넌트
+ * @description [주요 역할] 대시보드별 필터 필드(`fields`) 또는 커스텀 `children`을 균일한 카드 레이아웃으로 배치하고 조회/초기화 실행. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @api [연동 API] 직접 호출 없음 (상위 대시보드에서 `onSearch`, `onReset` 콜백 전달)
+ * @related [연관 모듈] `AnalyticsDashboardShell.jsx`, `DashboardDataTable.jsx`
+ */
 import React from 'react';
 
 /**

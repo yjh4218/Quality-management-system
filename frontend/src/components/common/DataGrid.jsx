@@ -6,12 +6,24 @@ import useResponsiveGridColumns from '../../hooks/useResponsiveGridColumns';
 import CommonLoadingView from './CommonLoadingView';
 
 /**
- * QMS 표준 DataGrid 컴포넌트
- * - rowHeight={54} 표준 준수
- * - 컬럼별 플로팅 필터 비활성화 (정렬, 리사이즈만 허용)
- * - 좌측 "전체 N건" 카운터 노출
- * - 하단 중앙 정렬 페이지네이션 바 내장
- * - 마우스 hover 시 bg-blue-50/50 및 cursor-pointer 적용을 위한 클래스 매핑
+ * @fileoverview QMS 표준 AG-Grid 래퍼(DataGrid) 컴포넌트
+ * @description `rowHeight={54}` 표준, 컬럼별 플로팅 필터 비활성화(정렬·리사이즈 허용), 상단 전체 건수 표시, 하단 페이지 크기 선택 및 커스텀 페이지네이션 바를 제공합니다.
+ *              `useGridTabRecovery`, `useGridStatePersistence`, `useResponsiveGridColumns` 훅과 연동하며, `popupParent={document.body}` 및 활성 탭 로딩 오버레이(`CommonLoadingView`)를 내장합니다.
+ *              Tailwind CSS 미사용 (`ag-theme-alpine` 및 인라인 `style` 전용).
+ * @api 없음 (전달받은 `rowData` 및 그리드 콜백 기반 동작)
+ * @related CommonLoadingView, useGridStatePersistence, useGridTabRecovery, useResponsiveGridColumns
+ * @param {Object} props
+ * @param {Array<Object>} [props.rowData=[]] - 그리드 행 데이터 배열
+ * @param {Array<Object>} [props.columnDefs=[]] - AG-Grid 컬럼 정의 배열
+ * @param {Function} [props.onRowDoubleClicked] - 행 더블클릭 이벤트 핸들러
+ * @param {number} [props.paginationPageSize=50] - 초기 페이지당 행 수
+ * @param {string} [props.className=''] - 루트 컨테이너 추가 클래스명
+ * @param {string|null} [props.storageKey=null] - 컬럼 상태 영속화 키
+ * @param {string|null} [props.gridKey=null] - `storageKey` 미지정 시 대체 영속화 키
+ * @param {boolean} [props.isActive=true] - MDI 탭 활성 여부 (로딩 오버레이 및 탭 복구 훅 제어)
+ * @param {boolean} [props.loading=false] - 데이터 로딩 상태
+ * @param {string} [props.loadingMessage='데이터를 조회하고 정리하는 중입니다...'] - 로딩 오버레이 문구
+ * @returns {JSX.Element} AG-Grid 테이블 및 페이지네이션 UI
  */
 const DataGrid = React.forwardRef(({
     rowData = [],

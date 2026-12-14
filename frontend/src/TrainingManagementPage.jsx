@@ -1,3 +1,15 @@
+/**
+ * @fileoverview 교육훈련 및 직무 자격 관리(Training & Competence) 통합 페이지 컴포넌트
+ * @description 교육이수 기록(records), 교육과정 마스터(courses), 직무 자격 매트릭스(qualifications)
+ * 3개 탭과 6개 KPI 서머리 카드, 교육 효과성 즉시 평가(EFFECTIVE / NEEDS_RETRAINING), 상세 드로어/모달 및
+ * 탭별 CSV 내보내기를 제공합니다.
+ * 날짜 범위 정책은 별도 기간 프리셋 미적용(`none`, 카테고리·제품군·상태·키워드 기반 조회)이며,
+ * MDI 탭 환경에서 `usePermissions(user)`를 통해 `trainingManagement`/`products` 편집·삭제 및 관리자 권한을 제어합니다.
+ * 스타일은 Tailwind CSS 미사용 정책에 따라 index.css 및 인라인 style을 전용으로 사용합니다.
+ * @api fetchTrainingCourses, fetchTrainingCourseById, createTrainingCourse, updateTrainingCourse, deleteTrainingCourse, fetchTrainingRecords, fetchTrainingRecordById, createTrainingRecord, updateTrainingRecord, deleteTrainingRecord, fetchUserQualifications, fetchUserQualificationById, createUserQualification, updateUserQualification, deleteUserQualification, fetchTrainingMetrics
+ * @related RegulatoryManualBanner, StandardWorkspaceDrawer, DrawerCard, usePermissions, 교육과정/이수기록/직무자격/상세 모달
+ * @compliance ISO 13485:2016 §6.2 (인적 자원 - 적격성, 교육훈련 및 효과성 평가), ISO 22716:2007 §3 (인력 및 교육훈련), 화장품법 제3조·제7조 (책임판매관리자 자격 및 법정의무교육)
+ */
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import RegulatoryManualBanner from './components/common/RegulatoryManualBanner';
@@ -201,6 +213,9 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
     // 데이터 로드
     // =========================================================================
 
+    /**
+     * 교육훈련 지표, 교육과정 마스터, 교육이수 기록, 직무 자격 매트릭스 데이터를 병렬 조회합니다.
+     */
     const loadData = useCallback(async () => {
         setLoading(true);
         try {
@@ -235,6 +250,9 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
         }
     }, [categoryFilter, familyFilter, statusFilter, keyword]);
 
+    /**
+     * 필터(카테고리, 제품군, 상태, 검색어) 변경 또는 마운트 시 교육훈련 데이터를 재조회합니다.
+     */
     useEffect(() => {
         loadData();
     }, [loadData]);
@@ -283,6 +301,9 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
         setCourseModalOpen(true);
     };
 
+    /**
+     * 교육과정 마스터를 신규 제정하거나 수정 저장합니다.
+     */
     const handleSaveCourse = async (e) => {
         e.preventDefault();
         if (!courseForm.courseCode.trim() || !courseForm.courseName.trim()) {
@@ -306,6 +327,9 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
         }
     };
 
+    /**
+     * 선택한 교육과정 마스터를 삭제합니다.
+     */
     const handleDeleteCourse = async (course) => {
         if (!window.confirm(`교육과정 [${course.courseCode} ${course.courseName}]을(를) 삭제하시겠습니까?`)) {
             return;
@@ -370,6 +394,9 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
         setRecordModalOpen(true);
     };
 
+    /**
+     * 교육이수 및 평가 기록을 신규 등록하거나 수정 저장합니다.
+     */
     const handleSaveRecord = async (e) => {
         e.preventDefault();
         if (!recordForm.courseId) {
@@ -397,6 +424,9 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
         }
     };
 
+    /**
+     * 선택한 교육이수 기록을 삭제합니다.
+     */
     const handleDeleteRecord = async (record) => {
         if (!window.confirm(`교육이수 기록 [${record.recordNo} - ${record.traineeName}]을(를) 삭제하시겠습니까?`)) {
             return;
@@ -455,6 +485,9 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
         setQualificationModalOpen(true);
     };
 
+    /**
+     * 임직원 직무 자격(법정필수/사내공인/내부심사원/핵심공정 작업자) 정보를 저장합니다.
+     */
     const handleSaveQualification = async (e) => {
         e.preventDefault();
         if (!qualificationForm.employeeName.trim() || !qualificationForm.qualificationName.trim()) {
@@ -478,6 +511,9 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
         }
     };
 
+    /**
+     * 선택한 직무 자격 레코드를 삭제합니다.
+     */
     const handleDeleteQualification = async (q) => {
         if (!window.confirm(`직무 자격 [${q.qualificationName} - ${q.employeeName || q.userName}]을(를) 삭제하시겠습니까?`)) {
             return;
@@ -501,6 +537,9 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
         setDetailModalOpen(true);
     };
 
+    /**
+     * 교육이수 기록의 현업 적용 효과성 평가(ISO 13485 §6.2(c))를 즉시 갱신합니다.
+     */
     // 효과성 평가 즉시 갱신 (ISO 13485:2016 §6.2(c))
     const handleQuickEvaluateEffectiveness = async (recordId, evalStatus) => {
         try {
@@ -1104,6 +1143,9 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
         }
     ], [hasEditPermission, hasDeletePermission]);
 
+    /**
+     * 현재 활성 탭(교육이수 기록/교육과정/직무자격)의 AG-Grid 데이터를 CSV로 내보냅니다.
+     */
     // CSV 내보내기 핸들러
     const handleExportCsv = () => {
         let gridRef = null;

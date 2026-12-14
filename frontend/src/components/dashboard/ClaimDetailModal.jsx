@@ -1,3 +1,9 @@
+/**
+ * @fileoverview [기능 정의] 대시보드용 클레임 상세 현황 드로어 모달
+ * @description [주요 역할] 클레임 번호, 접수일, 국가 및 상세 처리 내역을 드로어 오버레이로 표시. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @api [연동 API] 직접 호출 없음 (상위에서 `claim` 객체 및 `onClose` 전달)
+ * @related [연관 모듈] `ClaimListModal.jsx`, `ClaimDashboardPage.jsx`
+ */
 import React from 'react';
 
 export default function ClaimDetailModal({ isOpen = true, claim, onClose }) {

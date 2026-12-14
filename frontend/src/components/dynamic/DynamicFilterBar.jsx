@@ -1,3 +1,9 @@
+/**
+ * @fileoverview [기능 정의] 동적 화면 상단 검색 필터 바 컴포넌트
+ * @description [주요 역할] 검색 카탈로그 필드(`searchFields`) 기반 동적 입력 폼 및 품목 검색 팝업 연동, 조회/초기화 실행. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @api [연동 API] 직접 호출 없음 (상위 `onFilterChange`, `onSearch`, `onReset` 콜백 위임)
+ * @related [연관 모듈] `DynamicScreenRenderer.jsx`, `ProductSearchPopup.jsx`
+ */
 import React, { useState } from 'react';
 import ProductSearchPopup from '../../ProductSearchPopup';
 

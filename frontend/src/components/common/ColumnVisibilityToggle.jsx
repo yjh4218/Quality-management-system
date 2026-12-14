@@ -1,8 +1,18 @@
 import React, { useState, useEffect, useRef } from 'react';
 
 /**
- * 🎛️ 그리드 컬럼 표시/숨김 선택기 (ColumnVisibilityToggle)
- * 사용자가 필요한 컬럼만 체크하여 볼 수 있고, 설정은 localStorage에 자동 저장됩니다.
+ * @fileoverview 그리드 컬럼 표시/숨김 선택기 컴포넌트
+ * @description 사용자가 AG-Grid 등에서 표시할 컬럼을 개별 체크하거나 전체 초기화할 수 있는 팝오버 UI입니다.
+ *              숨김 처리된 컬럼 목록은 `localStorage`(`qms_cols_${storageKey}`)에 자동 저장·복원됩니다.
+ *              Tailwind CSS 미사용 (`index.css` 클래스 및 인라인 `style` 전용).
+ * @api 없음 (순수 프론트엔드 상태 및 localStorage 연동)
+ * @related DataGrid
+ * @param {Object} props
+ * @param {Array<Object>} [props.columnDefs=[]] - 컬럼 정의 배열 (`field`, `colId`, `headerName`, `hide` 등)
+ * @param {Function} [props.onColumnDefsChange] - 컬럼 표시/숨김 변경 시 갱신된 `columnDefs`를 전달하는 콜백
+ * @param {string} [props.storageKey='grid_columns_default'] - localStorage 저장용 고유 키 접미사
+ * @param {string} [props.buttonLabel='컬럼 설정 ⚙️'] - 트리거 버튼 라벨
+ * @returns {JSX.Element} 컬럼 설정 버튼 및 드롭다운 팝오버
  */
 const ColumnVisibilityToggle = ({
     columnDefs = [],

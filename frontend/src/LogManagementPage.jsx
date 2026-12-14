@@ -1,3 +1,9 @@
+/**
+ * @fileoverview [기능 정의] 주요 엔티티 변경 감사 로그(`AuditLog`)를 조회하고 조건부 서식·복구/롤백을 수행하는 관리자 감사 페이지입니다.
+ * @description [주요 역할] 기본 3개월(`DEFAULT_RANGE_MONTHS`) 기간 조회, 액션별 색상 범례(`GridColorLegendPopover`), 사용자 정의 조건부 서식(`GridConditionalFormattingModal`), 품목/제조사 복원·영구삭제 및 감사 로그 롤백 기능을 제공합니다. Tailwind CSS 미사용(`index.css` 및 인라인 `style` 전용).
+ * @api [연동 API] `getAdminLogs`, `restoreProduct`, `hardDeleteProduct`, `restoreManufacturer`, `hardDeleteManufacturer`, `rollbackAuditLog` (`/api/admin/logs/**`, `/api/admin/trash/**`)
+ * @related [연관 모듈] `usePermissions`, `GridColorLegendPopover`, `GridConditionalFormattingModal`, `useDateRangePreset`
+ */
 import React, { useState, useEffect, useMemo } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import { getAdminLogs, restoreProduct, hardDeleteProduct, restoreManufacturer, hardDeleteManufacturer, rollbackAuditLog } from './api';

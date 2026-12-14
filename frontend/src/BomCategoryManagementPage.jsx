@@ -1,3 +1,21 @@
+/**
+ * @fileoverview BOM 유형 및 세부유형 마스터 관리 페이지 컴포넌트
+ * @description
+ * - 기능: 구성품(BOM) 등록 시 사용되는 유형(`mainType`) 및 세부유형(`subType`)의 조회(AG Grid), 신규 등록, 숨김 처리(Soft Delete), 영구 삭제(Hard Delete)를 제공합니다.
+ * - 날짜 범위 정책: 별도의 날짜 범위 필터 없이 전체 BOM 카테고리 목록을 조회합니다.
+ * - 권한: `usePermissions(user)`를 통해 `bomCategories` 리소스의 편집(`canEdit`) 및 삭제(`canDelete`) 권한을 검사합니다.
+ * - MDI 탭 연동: 메인 MDI 탭 시스템 내 독립 페이지로 렌더링되며 `isActive` prop과 `useGridTabRecovery(gridRef, isActive)`를 통해 탭 전환 시 AG Grid 레이아웃을 복구합니다.
+ * - 스타일링: Tailwind CSS 미사용 — index.css/MUI sx/인라인 style 전용 (본 컴포넌트는 `index.css` 클래스, 인라인 `style` 속성, AG Grid 기본 스타일 사용).
+ * @api
+ * - `api.getAllBomCategories()` (GET): 전체 BOM 카테고리 목록 조회
+ * - `api.saveBomCategory(formData)` (POST): 신규 BOM 카테고리 등록
+ * - `api.softDeleteBomCategory(id)` (DELETE/PATCH): BOM 카테고리 숨김 처리(비활성화)
+ * - `api.hardDeleteBomCategory(id)` (DELETE): BOM 카테고리 영구 삭제
+ * @related
+ * - `./api.js`: BOM 카테고리 CRUD API 함수
+ * - `./usePermissions.js`: 권한 체크 훅
+ * - `./hooks/useGridTabRecovery.js`: MDI 탭 전환 시 그리드 복구 훅
+ */
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import * as api from './api';
@@ -19,6 +37,9 @@ const BomCategoryManagementPage = ({ user, isActive = true }) => {
         subType: ''
     });
 
+    /**
+     * 컴포넌트 마운트 시 전체 BOM 카테고리 목록을 초기 로드합니다.
+     */
     useEffect(() => {
         fetchCategories();
     }, []);
@@ -36,6 +57,10 @@ const BomCategoryManagementPage = ({ user, isActive = true }) => {
         }
     };
 
+    /**
+     * 신규 BOM 유형/세부유형 등록 폼 제출을 처리하고 로컬 목록 상태에 즉시 반영합니다.
+     * @param {React.FormEvent} e - 폼 제출 이벤트
+     */
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (!formData.mainType || !formData.subType || isSubmitting) return;
@@ -58,6 +83,10 @@ const BomCategoryManagementPage = ({ user, isActive = true }) => {
         }
     };
 
+    /**
+     * 확인창 이후 선택한 BOM 카테고리를 숨김 처리(`active: false`)하고 로컬 상태를 갱신합니다.
+     * @param {number} id - 숨김 처리할 카테고리 ID
+     */
     const handleSoftDelete = async (id) => {
         if (!window.confirm("이 항목을 목록에서 숨길까요?")) return;
         try {
@@ -70,6 +99,10 @@ const BomCategoryManagementPage = ({ user, isActive = true }) => {
         }
     };
 
+    /**
+     * 확인창 이후 선택한 BOM 카테고리를 영구 삭제하고 로컬 목록에서 제거합니다.
+     * @param {number} id - 영구 삭제할 카테고리 ID
+     */
     const handleHardDelete = async (id) => {
         if (!window.confirm("이 항목을 영구 삭제하시겠습니까? 복구가 불가능합니다.")) return;
         try {

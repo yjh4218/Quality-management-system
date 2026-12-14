@@ -2,9 +2,17 @@ import React from 'react';
 import { CircularProgress, LinearProgress } from '@mui/material';
 
 /**
- * QMS/IMS 공통 로딩 뷰 (Tailwind 미사용, 인라인/MUI 표준 스타일)
- * - variant="page": 탭/컨테이너 내부 전체를 덮는 상단 진행바 + 중앙 카드형 스피너 (position: absolute로 비활성 MDI 탭 간섭 차단)
- * - variant="inline": 테이블/드로어/섹션 내부용 컴팩트 스피너
+ * @fileoverview QMS/IMS 공통 로딩 뷰 컴포넌트
+ * @description `variant="page"`(상단 `LinearProgress` + 반투명 블러 카드형 스피너, `position: absolute`로 비활성 MDI 탭 간섭 차단)와 `variant="inline"`(컨테이너 내부용 컴팩트 스피너) 두 가지 로딩 UI를 제공합니다.
+ *              Tailwind CSS 미사용 (MUI `sx` 및 인라인 `style` 전용).
+ * @api 없음
+ * @related DataGrid, RegulatoryManualBanner
+ * @param {Object} props
+ * @param {'page'|'inline'} [props.variant='inline'] - 로딩 뷰 표시 형태
+ * @param {string} [props.message='데이터를 불러오는 중입니다...'] - 주 안내 문구
+ * @param {string} [props.subMessage=''] - 보조 안내 문구
+ * @param {string} [props.minHeight='140px'] - inline 모드 최소 높이
+ * @returns {JSX.Element} 로딩 상태 UI
  */
 const CommonLoadingView = ({
     variant = 'inline',

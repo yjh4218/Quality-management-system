@@ -1,3 +1,9 @@
+/**
+ * @fileoverview [기능 정의] 표준작업절차서(SOP) 매뉴얼 열람 페이지
+ * @description [주요 역할] `SOP_CATEGORIES` 기반 업무 영역별 SOP 문서 검색 및 상세 열람 제공. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @api [연동 API] 없음 (정적 SOP 매뉴얼 데이터)
+ * @related [연관 모듈] `RegulatoryManualBanner.jsx`, `RegulatoryGuidePage.jsx`
+ */
 import React, { useState, useMemo } from 'react';
 import RegulatoryManualBanner from './components/common/RegulatoryManualBanner';
 

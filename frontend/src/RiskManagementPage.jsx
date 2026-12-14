@@ -1,3 +1,15 @@
+/**
+ * @fileoverview 위험관리(Risk Management / ISO 14971) 통합 관리 페이지 컴포넌트
+ * @description 의료기기·체외진단·복합·미용의료기기 전 생애주기(설계·공정·사용적합성·시판 후) 위험성 평가 문서(RMF)의
+ * 등록/수정/삭제/전자승인, 위해요인(Hazard)·위해상황·위해(Harm) 식별 및 3단계 위험통제수단(본질적 안전/보호수단/안전정보)
+ * 관리, 5×5 위험 매트릭스(초기 위험 vs 잔여 위험: Acceptable/ALARP/Unacceptable) 비교 시각화, 이득-위험 분석 및
+ * CSV 내보내기를 AG-Grid와 상세 드로어/모달로 제공합니다.
+ * 날짜 범위 정책은 별도 기간 프리셋 미적용(`none`, 키워드·대상제품군·위험단계·상태 필터 기반 조회)이며,
+ * MDI 탭 환경에서 독립 상태를 유지합니다. 스타일은 Tailwind CSS 미사용 정책에 따라 index.css 및 인라인 style을 전용으로 사용합니다.
+ * @api fetchRiskAssessments, fetchRiskAssessmentById, createRiskAssessment, updateRiskAssessment, deleteRiskAssessment, approveRiskAssessment, createRiskHazardItem, updateRiskHazardItem, deleteRiskHazardItem, fetchRiskKpiMetrics
+ * @related RegulatoryManualBanner, StandardWorkspaceDrawer, DrawerCard, 위험성 평가 등록/수정 모달, 상세 드로어, 위해요인(Hazard) 모달
+ * @compliance ISO 14971:2019 (의료기기 위험관리 적용), ISO 13485:2016 §7.1·§7.3 (제품실현 및 설계개발 위험관리), IEC 62366 (사용적합성), IEC 62304 (소프트웨어 안전성)
+ */
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import { toast } from 'react-toastify';
@@ -184,6 +196,9 @@ export default function RiskManagementPage() {
     // Data Fetching
     // =========================================================================
 
+    /**
+     * 필터 조건에 따른 위험성 평가 목록과 KPI 지표를 병렬 조회합니다.
+     */
     const loadData = useCallback(async () => {
         try {
             setLoading(true);
@@ -211,6 +226,9 @@ export default function RiskManagementPage() {
         }
     }, [filters]);
 
+    /**
+     * 필터 변경 또는 마운트 시 위험성 평가 목록과 KPI를 재조회합니다.
+     */
     useEffect(() => {
         loadData();
     }, [loadData]);
@@ -263,6 +281,9 @@ export default function RiskManagementPage() {
         setIsFormOpen(true);
     };
 
+    /**
+     * 위험성 평가 문서(RMF)를 신규 등록하거나 수정 저장합니다.
+     */
     const handleSaveAssessment = async (e) => {
         e.preventDefault();
         try {
@@ -281,6 +302,9 @@ export default function RiskManagementPage() {
         }
     };
 
+    /**
+     * 위험성 평가 문서 및 하위 위해요인 항목을 삭제합니다.
+     */
     const handleDeleteAssessment = async (id, assessmentNo) => {
         if (!window.confirm(`[${assessmentNo}] 위험성 평가 문서를 삭제하시겠습니까?\n하위 위해요인 항목도 함께 삭제됩니다.`)) {
             return;
@@ -295,6 +319,9 @@ export default function RiskManagementPage() {
         }
     };
 
+    /**
+     * 승인자(품질책임자/RA본부장) 이름을 입력받아 위험관리 파일을 최종 전자 승인합니다.
+     */
     const handleApprove = async (id, assessmentNo) => {
         const approverName = window.prompt('승인자 이름을 입력하십시오 (품질책임자/RA본부장):', '품질책임자');
         if (!approverName) return;
@@ -316,6 +343,9 @@ export default function RiskManagementPage() {
     // Detail & Hazard CRUD Handlers
     // =========================================================================
 
+    /**
+     * 특정 위험성 평가 문서의 상세 정보 및 위해요인 목록을 조회합니다.
+     */
     const loadDetail = async (id) => {
         try {
             const data = await fetchRiskAssessmentById(id);
@@ -380,6 +410,9 @@ export default function RiskManagementPage() {
         setIsHazardModalOpen(true);
     };
 
+    /**
+     * 위해요인(Hazard) 항목 및 3순위 위험통제수단·잔여위험 평가를 저장합니다.
+     */
     const handleSaveHazard = async (e) => {
         e.preventDefault();
         if (!currentDetail) return;
@@ -401,6 +434,9 @@ export default function RiskManagementPage() {
         }
     };
 
+    /**
+     * 선택한 위해요인 항목을 삭제하고 상세 및 KPI를 갱신합니다.
+     */
     const handleDeleteHazard = async (hazardId, itemNo) => {
         if (!window.confirm(`[${itemNo}] 위해요인 항목을 삭제하시겠습니까?`)) return;
 
@@ -683,6 +719,9 @@ export default function RiskManagementPage() {
         }
     ], []);
 
+    /**
+     * 위험성 평가 목록을 ISO 14971 CSV 파일로 다운로드합니다.
+     */
     // CSV Download
     const handleExportCsv = () => {
         if (gridRef.current && gridRef.current.api) {

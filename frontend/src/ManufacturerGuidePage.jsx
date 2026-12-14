@@ -1,3 +1,9 @@
+/**
+ * @fileoverview [기능 정의] 협력 제조사 전용 업무 가이드 페이지
+ * @description [주요 역할] 생산감리 사진 업로드(`photoAudit`), 시험성적서 제출(`coaSubmit`), 클레임 대응(`claimResponse`) 탭별 안내 매뉴얼 제공. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @api [연동 API] `getPageGuide('manufacturerGuide')` (페이지 가이드 본문 조회)
+ * @related [연관 모듈] `GuideManagementPage.jsx`, `ProductionAuditPage.jsx`, `QualityManagementPage.jsx`
+ */
 import React, { useState, useEffect } from 'react';
 import { getPageGuide } from './api';
 import { toast } from 'react-toastify';

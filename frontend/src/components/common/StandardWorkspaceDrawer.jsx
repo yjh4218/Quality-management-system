@@ -3,14 +3,37 @@ import { createPortal } from 'react-dom';
 import { useNavigationGuard } from '../../context/NavigationGuardContext';
 
 /**
- * StandardWorkspaceDrawer
- * 
- * QMS 표준 워크스페이스 드로어 팝업 컴포넌트
- * - ProductDrawer.jsx의 고품질 UI/UX 표준을 100% 계승
- * - 좌측 LNB 사이드바는 가리지 않고 선명하게 보존 (left: var(--sidebar-width, 240px))
- * - 우측 메인 작업 영역 전체에 부드러운 블러(backdrop-filter: blur(6px)) 및 딤드 적용
- * - 캔버스를 100% 채운 초대형 카드 뷰로 시원한 작업 공간 제공
- * - 표준 헤더(식별번호/개정차수/상태 뱃지), 탭 바, 스크롤 본문, 규제 표준 푸터 일체화
+ * @fileoverview QMS 표준 워크스페이스 드로어 팝업 컴포넌트
+ * @description `createPortal(..., document.body)`로 렌더링되며 좌측 LNB 사이드바를 보존한 채 우측 메인 작업 영역에 블러·딤드 오버레이를 적용합니다.
+ *              `useNavigationGuard`를 자동 등록하여 `isDirty` 또는 `onInput`/`onChange` 기반 `autoDirty` 상태 시 닫기/이동 전 저장 확인 가드를 연동합니다.
+ *              Tailwind CSS 미사용 (`index.css`의 `.drawer-*` 클래스 및 인라인 `style` 전용).
+ * @api 없음 (`NavigationGuardContext` 연동)
+ * @related DrawerCard, UnsavedChangesModal, NavigationGuardContext
+ * @param {Object} props
+ * @param {boolean} [props.isOpen=false] - 드로어 열림 여부
+ * @param {Function} [props.onClose] - 드로어 닫기 콜백
+ * @param {string} [props.title] - 드로어 제목
+ * @param {string} [props.subtitle] - 드로어 부제목
+ * @param {string} [props.docNumber] - 문서/식별번호 배지
+ * @param {string} [props.revision] - 개정차수 배지
+ * @param {React.ReactNode} [props.statusBadge] - 상태 배지 엘리먼트
+ * @param {Array<React.ReactNode>} [props.badges=[]] - 추가 배지 배열
+ * @param {React.ReactNode} [props.headerRight=null] - 헤더 우측 액션 영역
+ * @param {Array<string|{id: string, label?: string, title?: string, icon?: React.ReactNode}>} [props.tabs=[]] - 상단 탭 목록
+ * @param {string} [props.activeTab] - 현재 활성 탭 ID
+ * @param {Function} [props.onTabChange] - 탭 전환 콜백
+ * @param {string} [props.complianceText] - 하단 푸터 규제 표준 문구
+ * @param {React.ReactNode} [props.footerLeft=null] - 푸터 좌측 커스텀 영역
+ * @param {React.ReactNode} [props.footerRight=null] - 푸터 우측 액션 영역
+ * @param {React.ReactNode} [props.children] - 드로어 본문 콘텐츠
+ * @param {string} [props.className=''] - 오버레이 추가 클래스
+ * @param {string} [props.bodyClassName=''] - 본문 추가 클래스
+ * @param {boolean} [props.closeOnBackdrop=true] - 백드롭 클릭 닫기 허용 여부
+ * @param {boolean} [props.closeOnEsc=true] - Escape 키 닫기 허용 여부
+ * @param {boolean|Function} [props.isDirty] - 미저장 변경 여부 또는 판별 함수
+ * @param {Function|null} [props.onSave=null] - 가드 저장 후 진행 콜백
+ * @param {Function|null} [props.onDiscard=null] - 가드 변경 폐기 콜백
+ * @returns {React.ReactPortal|null} `document.body` 포털 드로어 또는 null
  */
 const StandardWorkspaceDrawer = ({
     isOpen = false,

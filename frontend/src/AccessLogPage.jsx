@@ -1,3 +1,9 @@
+/**
+ * @fileoverview [기능 정의] 사용자 로그인·로그아웃 및 메뉴 접근 이력을 기간별로 조회하는 시스템 보안 감사 페이지입니다.
+ * @description [주요 역할] 기본 3개월(`DEFAULT_RANGE_MONTHS`) 기간 프리셋과 빠른 검색 필터를 제공하며, 관리자(`ROLE_ADMIN`) 보안 모니터링에 사용됩니다. Tailwind CSS 미사용(`index.css` 및 인라인 `style` 전용).
+ * @api [연동 API] `api.getAccessLogs` (`GET /api/logs/access`)
+ * @related [연관 모듈] `useDateRangePreset`, `AgGridReact`
+ */
 import React, { useState, useEffect, useMemo } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import * as api from './api';

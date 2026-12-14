@@ -1,3 +1,12 @@
+/**
+ * @fileoverview QMS 전역 대시보드 페이지 컴포넌트
+ * @description 사용자 권한 및 서버의 위젯 설정(widgetConfig)에 따라 공지사항, 긴급 처리,
+ * 현황 요약, 통계 차트(Recharts) 위젯을 동적으로 구성하여 렌더링합니다.
+ * 스타일은 Tailwind 미사용 정책에 따라 `DashboardPage.css` 및 인라인 스타일을 사용합니다.
+ * @api getDashboard, getActiveAnnouncements, getDashboardStats
+ * @related usePermissions, CommonLoadingView, EmptyState
+ */
+
 import React, { useState, useEffect, useRef } from 'react';
 import { getDashboard, getActiveAnnouncements, getDashboardStats } from './api';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from 'recharts';
@@ -6,6 +15,14 @@ import { usePermissions } from './usePermissions';
 import EmptyState from './components/EmptyState';
 import CommonLoadingView from './components/common/CommonLoadingView';
 
+/**
+ * ResizeObserver 기반으로 부모 컨테이너 크기를 측정하여 Recharts ResponsiveContainer를 안전하게 렌더링하는 래퍼
+ * @param {Object} props
+ * @param {React.ReactNode} props.children - Recharts 차트 요소
+ * @param {number|string} [props.height=220] - 컨테이너 높이
+ * @param {number} [props.minHeight=150] - 최소 높이(px)
+ * @returns {JSX.Element} 크기가 확정된 차트 컨테이너
+ */
 const SafeResponsiveContainer = ({ children, height = 220, minHeight = 150 }) => {
     const containerRef = useRef(null);
     const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
@@ -42,10 +59,11 @@ const SafeResponsiveContainer = ({ children, height = 220, minHeight = 150 }) =>
 /**
  * 전역 대시보드 화면 컴포넌트입니다.
  * 서버로부터 전달받은 위젯 설정(widgetConfig)에 따라 위젯들을 동적으로 렌더링합니다.
- * 
+ *
  * @param {Object} props
  * @param {Object} props.user - 현재 로그인한 사용자의 정보
  * @param {Function} props.onNavigate - 페이지 이동을 처리하는 핸들러 함수
+ * @returns {JSX.Element|null} 대시보드 섹터 및 위젯 UI
  */
 const DashboardPage = ({ user, onNavigate }) => {
     const { isAdmin, hasPerm } = usePermissions(user);

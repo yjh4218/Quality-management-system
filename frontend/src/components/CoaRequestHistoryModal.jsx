@@ -1,3 +1,10 @@
+/**
+ * @fileoverview 시험성적서(COA) 요청 이력 조회 및 미회신 리마인드 일괄 발송 모달
+ * @description 제조사·상태·기간 필터 기반 COA 요청 이력 및 KPI 요약(총 요청/회신완료/미회신/평균 리드타임)을 표시하고,
+ * 미회신 건 선택 시 리마인드 이메일을 일괄 발송합니다. (Tailwind 미사용 — `ModalPortal` + 순수 인라인 스타일 기반)
+ * @api GET /api/quality/inbound/coa-history (`getCoaRequestHistory`), POST /api/quality/inbound/coa-reminders (`sendCoaReminders`)
+ * @related ../api.jsx, ./CoaRequestPreviewModal.jsx, ./common/ModalPortal.jsx
+ */
 import React, { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
 import { getCoaRequestHistory, sendCoaReminders } from '../api';
@@ -5,6 +12,14 @@ import CommonLoadingView from './common/CommonLoadingView';
 import ModalPortal from './common/ModalPortal';
 import { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from '../hooks/useDateRangePreset';
 
+/**
+ * COA 요청 이력 목록과 요약 KPI를 조회하고 미회신 리마인드 발송을 지원하는 모달 컴포넌트입니다.
+ *
+ * @param {Object} props 컴포넌트 props
+ * @param {boolean} props.isOpen 모달 열림 여부
+ * @param {Function} props.onClose 모달 닫기 콜백
+ * @returns {JSX.Element|null} COA 요청 이력 모달 또는 `null`
+ */
 export default function CoaRequestHistoryModal({ isOpen, onClose }) {
     const [loading, setLoading] = useState(false);
     const [reminding, setReminding] = useState(false);

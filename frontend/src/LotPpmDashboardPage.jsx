@@ -1,3 +1,14 @@
+/**
+ * @fileoverview 입고-클레임 연동 PPM 분석 및 LOT 근본원인 판별 대시보드 페이지 컴포넌트
+ * @description 입고량 대비 클레임 수량 기반 불량률(PPM), Z-Score 기반 통계적 이상 판정(`Z-Score ≥ 1.645`), 샘플 부족(30개 미만) 건수, 분석 대상 LOT 수 KPI를 집계하고,
+ * 월별 입고 대비 클레임율 추이(복합 차트+요약 표), 제품별 PPM Top 5(가로 바 차트), 클레임 유형별·판매 채널별 비중(도넛 차트), LOT별 근본원인 AG-Grid를 제공합니다.
+ * 차트·표 항목 클릭 시 `ClaimListModal` 드릴다운 팝업을 열며, 마스터 코드 정렬(`groupByMaster`) 토글을 지원합니다.
+ * 조회 기간은 `DEFAULT_RANGE_MONTHS` 기반 기본 3개월(`getDefaultDateRangeMonths`) 프리셋 정책을 따릅니다.
+ * 스타일은 Tailwind CSS 미사용 정책에 따라 `index.css` 및 인라인 `style`만 사용합니다.
+ * @api getActiveSalesChannels, axios.get('/api/quality-analytics/lot-ppm'), axios.get('/api/quality-analytics/summary'), axios.get('/api/claims')
+ * @related AnalyticsDashboardShell, DashboardFilterBar, SummaryCardRow, ChartCard, DashboardDataTable, StatusBadgeRenderer, ClaimListModal, ProductSearchPopup, useDateRangePreset
+ * @compliance ISO 22716 / ISO 13485 품질 KPI(PPM 불량률) 관리, 통계적 공정 이상(Z-Score) 조기 경보 및 LOT 단위 추적성(Traceability) 기준 준수
+ */
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import axios from './api';
 import AnalyticsDashboardShell from './components/dashboard/AnalyticsDashboardShell';
@@ -16,6 +27,14 @@ import {
 import { getActiveSalesChannels } from './api';
 import useDateRangePreset, { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
 
+/**
+ * ResizeObserver로 부모 컨테이너 크기를 측정하여 Recharts `ResponsiveContainer`의 0px 렌더링 오류를 방지하는 래퍼 컴포넌트
+ * @param {Object} props
+ * @param {React.ReactNode} props.children - Recharts 차트 컴포넌트
+ * @param {number|string} [props.height=220] - 차트 높이
+ * @param {number} [props.minHeight=150] - 최소 높이(px)
+ * @returns {JSX.Element} 크기가 확정된 차트 컨테이너
+ */
 const SafeResponsiveContainer = ({ children, height = 220, minHeight = 150 }) => {
     const containerRef = React.useRef(null);
     const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
@@ -84,6 +103,9 @@ export default function LotPpmDashboardPage({ user, onNavigate }) {
     const [listModalClaims, setListModalClaims] = useState([]);
     const [selectedClaimDetail, setSelectedClaimDetail] = useState(null);
 
+    /**
+     * 마운트 시 활성 판매 채널 목록을 조회하여 채널 필터 드롭다운 옵션을 설정합니다(실패 시 기본 채널 목록 폴백).
+     */
     // 등록된 유통 채널 동적 수집
     useEffect(() => {
         const fetchChannels = async () => {
@@ -99,6 +121,10 @@ export default function LotPpmDashboardPage({ user, onNavigate }) {
         fetchChannels();
     }, []);
 
+    /**
+     * LOT PPM 상세 데이터, 월별/제품별/유형별/채널별 요약 통계, 원시 클레임 목록을 병렬 조회합니다.
+     * @returns {Promise<void>}
+     */
     const fetchData = useCallback(async () => {
         setLoading(true);
         try {
@@ -131,10 +157,19 @@ export default function LotPpmDashboardPage({ user, onNavigate }) {
         }
     }, [itemCode, productName, lotNumber, startDate, endDate, groupByMaster]);
 
+    /**
+     * 검색 조건 및 `groupByMaster` 상태 변경 시 LOT PPM 분석 데이터를 자동 재조회합니다.
+     */
     useEffect(() => {
         fetchData();
     }, [fetchData]);
 
+    /**
+     * 차트 또는 테이블 항목 클릭 시 유형(`month`, `product`, `category`, `channel`)에 따라 원시 클레임을 필터링하여 드릴다운 모달을 엽니다.
+     * @param {'month'|'product'|'category'|'channel'} type - 드릴다운 필터 기준 유형
+     * @param {string} value - 필터 비교 값
+     * @param {string} titleLabel - 모달 상단 제목
+     */
     // 차트/표 항목 클릭 시 팝업 모달으로 클레임 목록 표시
     const handleOpenClaimModal = (type, value, titleLabel) => {
         let filtered = [];
@@ -161,6 +196,9 @@ export default function LotPpmDashboardPage({ user, onNavigate }) {
         setIsListModalOpen(true);
     };
 
+    /**
+     * 조회된 LOT 데이터로부터 평균 불량률(PPM), 통계적 이상 건수(Z-Score ≥ 1.645), 샘플 부족 건수, 분석 대상 LOT 수 KPI를 산출합니다.
+     */
     // 요약 지표 계산 (명확한 수식 및 근거 명시)
     const summaryCards = useMemo(() => {
         const totalLots = data.filter(d => d.lotNumber !== 'LOT 미확인').length;

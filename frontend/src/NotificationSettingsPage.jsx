@@ -1,3 +1,9 @@
+/**
+ * @fileoverview [기능 정의] 이벤트 유형별 실시간 알림 수신 대상 역할(`Role`) 매트릭스를 설정하고 신규 알림 규칙을 등록하는 관리자 페이지입니다.
+ * @description [주요 역할] 시스템 권한 목록(`getRoles`)과 알림 규칙을 매핑해 체크박스 매트릭스로 제어하며, 도메인/액션별 신규 이벤트 유형 등록 모달을 제공합니다. Tailwind CSS 미사용(`index.css` 및 인라인 `style` 전용).
+ * @api [연동 API] `getNotificationSettings`, `updateNotificationSetting`, `createNotificationSetting`, `getRoles` (`/api/notifications/settings/**`, `/api/admin/roles`)
+ * @related [연관 모듈] `react-toastify`
+ */
 import React, { useState, useEffect } from 'react';
 import { getNotificationSettings, updateNotificationSetting, createNotificationSetting, getRoles } from './api';
 import { toast } from 'react-toastify';

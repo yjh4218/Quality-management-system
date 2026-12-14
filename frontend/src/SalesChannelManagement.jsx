@@ -1,3 +1,26 @@
+/**
+ * @fileoverview 유통 채널 마스터 및 포장/착인/특이사항 기준 관리 페이지 컴포넌트
+ * @description
+ * - 기능: 유통 채널 목록 조회(AG Grid), 단품/기획세트별 착인·현품표·팔레트 규격·완충재·스티커 기준 설정, 카테고리별 포장 특이사항 편집 및 스티커 규정 파일 첨부, 채널 활성/비활성 토글 및 삭제를 제공합니다.
+ * - 날짜 범위 정책: 별도의 날짜 범위 필터 없이 전체 유통 채널 마스터 목록을 조회합니다.
+ * - 권한: `usePermissions(user)`를 통해 `salesChannels` 리소스의 편집(`canEdit`) 및 삭제(`canDelete`) 권한을 검사합니다.
+ * - MDI 탭 연동: 메인 MDI 탭 시스템 내 독립 페이지로 렌더링됩니다.
+ * - 스타일링: Tailwind CSS 미사용 — index.css/MUI sx/인라인 style 전용 (본 컴포넌트는 `index.css` 클래스, 인라인 `style` 속성, AG Grid 기본 스타일 사용).
+ * @api
+ * - `api.getSalesChannels()` (GET): 유통 채널 목록 조회
+ * - `api.saveSalesChannel(channelData)` (POST/PUT): 유통 채널 기본 정보 및 포장 기준 저장
+ * - `api.toggleSalesChannel(id)` (PATCH/PUT): 유통 채널 활성 상태 토글
+ * - `api.deleteSalesChannel(id)` (DELETE): 유통 채널 삭제
+ * - `apiDefault.get('/api/sales-channels/{channelId}/special-notes')` (GET): 채널별 포장 특이사항 조회
+ * - `apiDefault.post('/api/sales-channels/{savedChannelId}/special-notes', syncedNotes)` (POST): 채널별 포장 특이사항 저장
+ * - `apiDefault.get('/api/channel-note-categories')` (GET): 채널 특이사항 카테고리 목록 조회
+ * - `apiDefault.post('/api/sales-channels/upload-sticker-file', formData)` (POST): 채널 스티커 규정 파일 업로드
+ * @related
+ * - `./api.js`: 유통 채널 CRUD 및 파일 URL 헬퍼
+ * - `./ChannelNoteCategoryConfigPage.jsx`: 유통 채널 특이사항 카테고리 설정 페이지
+ * - `./components/SaveConfirmModal.jsx`: 저장 확인 모달
+ * - `./usePermissions.js`: 권한 체크 훅
+ */
 import React, { useState, useEffect, useMemo } from 'react';
 import CommonLoadingView from './components/common/CommonLoadingView';
 import { AgGridReact } from 'ag-grid-react';
@@ -116,6 +139,9 @@ const SalesChannelManagement = ({ user }) => {
         return '';
     };
 
+    /**
+     * 컴포넌트 마운트 시 유통 채널 마스터 목록을 초기 로드합니다.
+     */
     useEffect(() => {
         fetchChannels();
     }, []);
@@ -138,6 +164,11 @@ const SalesChannelManagement = ({ user }) => {
         }));
     };
 
+    /**
+     * 특정 특이사항 카테고리에 채널 스티커 규정 파일을 업로드하고 파일 URL을 상태에 반영합니다.
+     * @param {number} itemCatId - 특이사항 카테고리 ID
+     * @param {File} file - 업로드할 파일 객체
+     */
     const handleFileUpload = async (itemCatId, file) => {
         if (!file) return;
         const formData = new FormData();
@@ -207,6 +238,10 @@ const SalesChannelManagement = ({ user }) => {
         }
     };
 
+    /**
+     * 유통 채널 등록 또는 수정 Drawer를 열고 단품/기획세트 폼 상태 및 특이사항 목록을 초기화합니다.
+     * @param {Object|null} [channel=null] - 수정할 채널 객체 (null이면 신규 등록 모드)
+     */
     const handleOpenDrawer = (channel = null) => {
         setActiveDrawerTab('unit');
         if (channel) {
@@ -274,11 +309,18 @@ const SalesChannelManagement = ({ user }) => {
         setShowDrawer(true);
     };
 
+    /**
+     * 채널 저장 폼 제출 시 저장 확인 모달을 엽니다.
+     * @param {React.FormEvent} [e] - 폼 제출 이벤트
+     */
     const handleSave = (e) => {
         if (e) e.preventDefault();
         setIsConfirmOpen(true);
     };
 
+    /**
+     * 확인 모달 승인 후 채널 기본 정보와 카테고리별 포장 특이사항을 순차 저장합니다.
+     */
     const handleConfirmSave = async () => {
         setIsConfirmOpen(false);
         try {
@@ -306,6 +348,10 @@ const SalesChannelManagement = ({ user }) => {
         }
     };
 
+    /**
+     * 유통 채널의 활성/비활성 상태를 토글하고 목록을 새로고침합니다.
+     * @param {number} id - 유통 채널 ID
+     */
     const handleToggle = async (id) => {
         try {
             await api.toggleSalesChannel(id);
@@ -316,6 +362,10 @@ const SalesChannelManagement = ({ user }) => {
         }
     };
 
+    /**
+     * 확인창 이후 유통 채널을 삭제하고 목록을 새로고침합니다.
+     * @param {number} id - 삭제할 유통 채널 ID
+     */
     const handleDelete = async (id) => {
         if (window.confirm("정말로 이 채널을 삭제하시겠습니까? 관련 데이터가 있을 경우 오류가 발생할 수 있습니다.")) {
             try {

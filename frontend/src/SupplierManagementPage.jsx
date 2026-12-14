@@ -1,3 +1,12 @@
+/**
+ * @fileoverview 공급업체(협력사) 자격승인(ASL)·정기평가·품질협약(QAA) 통합 관리 페이지 컴포넌트
+ * @description ISO 13485 / GMP 기준 공급업체 자격 심사 및 상태 전이, 분기/연간 정기평가 및 등급 산정,
+ * 품질협약(QAA) 만료 관리, KPI 요약 및 AG-Grid 기반 목록/상세 모달을 제공합니다.
+ * 스타일은 Tailwind 미사용 정책에 따라 인라인 스타일을 사용합니다.
+ * @api fetchSupplierQualifications, createSupplierQualification, updateSupplierQualification, deleteSupplierQualification, transitionSupplierStatus, fetchSupplierEvaluations, createSupplierEvaluation, updateSupplierEvaluation, deleteSupplierEvaluation, fetchQualityAgreements, createQualityAgreement, updateQualityAgreement, deleteQualityAgreement, fetchSupplierKpi, getManufacturers
+ * @related RegulatoryManualBanner, StandardWorkspaceDrawer
+ */
+
 import { createPortal } from 'react-dom';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { AgGridReact } from 'ag-grid-react';
@@ -78,6 +87,13 @@ const EVAL_PERIODS = [
     { value: 'SPECIAL', label: '수시 특별평가' }
 ];
 
+/**
+ * 공급업체 통합 관리 페이지 컴포넌트
+ * @param {Object} props
+ * @param {Object} props.user - 현재 로그인한 사용자 정보
+ * @param {Function} [props.onNavigate] - 타 화면 이동 핸들러
+ * @returns {JSX.Element} 공급업체 KPI, ASL/정기평가/QAA 탭 및 모달 UI
+ */
 export default function SupplierManagementPage({ user, onNavigate }) {
     // 탭 상태: 1 = 자격승인(ASL), 2 = 정기평가, 3 = 품질협약(QAA)
     const [activeTab, setActiveTab] = useState(1);

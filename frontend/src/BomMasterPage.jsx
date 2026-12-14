@@ -1,3 +1,9 @@
+/**
+ * @fileoverview [기능 정의] 포장 구성품 BOM 마스터 관리 페이지
+ * @description [주요 역할] 용기·캡/펌프·단상자/라벨·인/아웃박스 등 BOM 마스터 조회/등록/수정, 조건부 서식 및 MDI 탭 복귀 지원. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @api [연동 API] `api.*` (BOM 마스터 CRUD 및 카테고리/제조사 조회)
+ * @related [연관 모듈] `BomRegistrationDrawer.jsx`, `ProductSearchPopup.jsx`, `CommonFilePreviewModal.jsx`, `useGridTabRecovery.js`
+ */
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import * as api from './api';

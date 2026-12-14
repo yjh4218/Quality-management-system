@@ -1,3 +1,14 @@
+/**
+ * @fileoverview 고객 클레임 관리 메인 페이지 컴포넌트
+ * @description AG-Grid 기반 클레임 목록 페이징 조회, 다중 토큰 정밀 검색, 조건부 서식,
+ * 엑셀 내보내기, 제품 검색 연동 및 클레임 상세/등록 드로어(ClaimDrawer)를 제공합니다.
+ * MDI 환경에서 `tabStateStore('claims')`, `useGridTabRecovery`, `useGridStatePersistence`를 통해
+ * 탭 전환 시 검색 조건·클레임 목록·페이지·컬럼 상태를 유지 및 복구합니다.
+ * 스타일은 Tailwind 미사용 정책에 따라 인라인 스타일을 사용합니다.
+ * @api getClaims, getClaimsPaged, getClaimDashboard, getClaimById
+ * @related ClaimDrawer, ProductSearchPopup, tabStateStore, useGridTabRecovery
+ */
+
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import { toast } from 'react-toastify';
@@ -36,6 +47,16 @@ const CLAIM_FORMATTABLE_COLUMNS = [
     { field: 'mfrStatus', headerName: '제조사 처리 상태' }
 ];
 
+/**
+ * 클레임 관리 페이지 컴포넌트
+ * @param {Object} props
+ * @param {Object} props.user - 현재 로그인한 사용자 정보
+ * @param {Function} [props.onNavigate] - 타 화면 이동 핸들러
+ * @param {Object} [props.navigationData] - 대시보드 등에서 전달된 자동 오픈/필터 파라미터
+ * @param {Function} [props.onNavigated] - 네비게이션 파라미터 처리 완료 콜백
+ * @param {boolean} [props.isActive=true] - MDI 탭 활성 여부 (그리드 복구 트리거)
+ * @returns {JSX.Element} 클레임 검색/그리드/드로어 UI
+ */
 const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, isActive = true }) => {
     const { canView, isAdmin } = usePermissions(user);
     const isMobile = useIsMobile(768);
@@ -100,6 +121,11 @@ const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, is
     const isInternal = user?.role === 'ROLE_ADMIN' || user?.role === 'ROLE_QUALITY' || user?.role === 'ADMIN' || user?.role === 'QUALITY' ||
         user?.roles?.some(r => ['ROLE_ADMIN', 'ROLE_QUALITY', 'ADMIN', 'QUALITY'].includes(r.authority));
 
+    /**
+     * 검색 파라미터와 페이지 번호로 클레임 목록을 서버에서 조회하고 `tabStateStore('claims')`에 저장합니다.
+     * @param {boolean} [force=false] - 동일 검색 키 중복 방지 캐시를 무시하고 강제 조회할지 여부
+     * @param {number} [pageNum=0] - 조회할 페이지 번호 (0-based)
+     */
     const loadData = React.useCallback(async (force = false, pageNum = 0) => {
         const currentSearchKey = `${searchParams.startDate}-${searchParams.endDate}-${searchParams.sharedWithManufacturer}-${searchParams.qualityStatus}-${searchParams.consumerReplyNeeded}-${searchParams.isCriticalClaim}-${pageNum}`;
         if (!force && lastSearchRef.current === currentSearchKey) return;
@@ -310,6 +336,9 @@ const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, is
     const canCreate = canEditClaim('claims');
     const canViewDashboard = canView('claimDashboard');
 
+    /**
+     * 현재 필터링된 클레임 목록을 엑셀 파일로 내보냅니다.
+     */
     const handleExportExcel = async () => {
         if (!actualClaims || actualClaims.length === 0) {
             alert("조회 내역이 없습니다.");

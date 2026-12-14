@@ -1,12 +1,14 @@
 /**
- * 6개국(한국, 중국, 대만, 유럽, 미국, 일본) 화장품 포장공간비율 계산 유틸리티
- * - 순수 함수로 작성되어 프론트엔드 및 단위 테스트에서 독립적으로 실행 가능
+ * @fileoverview 6개국(한국·중국·대만·유럽·미국·일본) 화장품 포장공간비율 및 과대포장 규제 판정 엔진
+ * @description 1차 용기·2차 단상자 치수 기반 부피 계산, 국가별 법적 기준(한국 환경부 고시, 중국 GB 23350-2021,
+ * 대만 PVR, EU PPWR 2025/40, 미국 Slack-Fill, 일본 자율규약) 판정 및 단상자 축소 시뮬레이션을 수행하는 순수 함수 모듈입니다.
  */
 
 /**
- * 1차 용기 개별 부피 계산 (mm³)
- * @param {Object} container - { shape, width, depth, height, diameter, capacity_ml }
- * @returns {number} 부피 (mm³)
+ * 1차 용기 개별 외형 부피를 계산합니다. (mm³)
+ *
+ * @param {Object|null} container - 용기 정보 (`{ shape, width, depth, height, diameter, capacity_ml }`)
+ * @returns {number} 산출된 부피 (mm³)
  */
 export const calculateSingleContainerVolume = (container) => {
     if (!container) return 0;
@@ -72,7 +74,14 @@ export const calculateBoxVolume = (box) => {
 };
 
 /**
- * 한국 기준 합격치 역산 권장 치수 생성
+ * 한국 기준 합격치(`targetRatio`)를 만족하도록 단상자 치수를 등비율 역산하여 권장 치수를 생성합니다.
+ *
+ * @param {Object} params - 역산 파라미터
+ * @param {Object} params.secondaryBox - 기존 단상자 치수 (`{ width, depth, height }`)
+ * @param {number} params.totalContentVolume - 1차 용기 총 부피 (mm³)
+ * @param {number} [params.targetRatio=10.0] - 목표 포장공간비율 상한 (%)
+ * @returns {{ recommendedWidth: number, recommendedLength: number, recommendedHeight: number, targetOuterVolume: number }|null}
+ * 권장 치수 객체 (이미 합격이거나 입력이 유효하지 않으면 `null`)
  */
 export const shrinkBoxToFit = ({ secondaryBox, totalContentVolume, targetRatio = 10.0 }) => {
     const w = parseFloat(secondaryBox?.width) || 0;
@@ -420,7 +429,14 @@ export const calculateAllCountrySpaceRatios = ({
 };
 
 /**
- * 단상자 축소 시뮬레이션 제안 옵션 생성
+ * 단상자 가로·세로·높이 각각 10% 축소 및 전체 5% 균일 축소 시뮬레이션 옵션을 생성합니다.
+ *
+ * @param {Object} params - 시뮬레이션 파라미터
+ * @param {Object} params.secondaryBox - 기존 단상자 치수 (`{ width, depth, height }`)
+ * @param {Array<Object>} params.primaryContainers - 1차 용기 배열
+ * @param {string} [params.productCategory] - 제품 카테고리 (`'CLEANSING'`, `'GENERAL'`, `'SET'`)
+ * @param {boolean} [params.isCleansingProduct] - 세정류 제품 여부
+ * @returns {Array<Object>} 축소 시뮬레이션 결과 배열
  */
 export const generateOptimizationSuggestions = ({ secondaryBox, primaryContainers, productCategory, isCleansingProduct }) => {
     const w = parseFloat(secondaryBox.width) || 0;

@@ -1,3 +1,11 @@
+/**
+ * @fileoverview QMS 전역 Axios HTTP 클라이언트 및 도메인 API 모듈
+ * @description 동일 출처 프록시(`getBaseURL`) 우선 정책, CSRF(`X-XSRF-TOKEN`) 자동 주입,
+ * Hugging Face 프록시 CORS Preflight 우회(`PUT`/`PATCH`/`DELETE` -> `POST + _method` 및 `text/plain` 변환),
+ * CUD 성공 시 도메인별 SWR 캐시 자동 무효화(`swrCache.invalidateByPrefix`), 전역 로딩/프로그레스 바 제어 및 도메인 API 함수군을 제공합니다.
+ * @api 프록시 경로 `/api/*`, `/uploads/*` (로컬 개발 시 `http://localhost:8080` 또는 `VITE_API_BASE_URL`)
+ * @related ../lib/cfProxy.js, ./App.jsx, ./utils/swrCache.js
+ */
 import React from 'react';
 import axios from 'axios';
 import { toast } from 'react-toastify';
@@ -7,7 +15,10 @@ import { swrCache } from './utils/swrCache';
 export { swrCache };
 
 /**
- * CUD 작업 시 캐시를 무효화할 도메인 prefix 추출
+ * CUD(생성/수정/삭제) 요청 성공 시 SWR 캐시를 무효화할 도메인 prefix를 URL에서 추출합니다.
+ *
+ * @param {string} url 요청 URL 또는 절대 경로
+ * @returns {string} 무효화 대상 도메인 prefix (예: `/api/products`, `/api/claims`)
  */
 export const extractDomainPrefix = (url) => {
     if (!url) return '';
@@ -56,7 +67,13 @@ export const extractDomainPrefix = (url) => {
     return clean;
 };
 
-// [고도화 1] 환경 변수(.env) 기반 주소 관리
+/**
+ * 실행 환경에 따른 API 기본 Base URL을 반환합니다.
+ * - 로컬 개발(`localhost` / `127.0.0.1`): `VITE_API_BASE_URL` 또는 `http://localhost:8080`
+ * - 운영 배포(Cloudflare Pages): 명시적 비활성화가 없는 한 동일 출처 프록시(`''`) 최우선 사용
+ *
+ * @returns {string} Axios `baseURL`로 사용할 기준 URL (동일 출처 프록시 사용 시 빈 문자열 `''`)
+ */
 export const getBaseURL = () => {
     const isLocalhost = typeof window !== 'undefined' &&
         (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
@@ -77,9 +94,11 @@ export const getBaseURL = () => {
 };
 
 /**
- * [공통 유틸] 파일/이미지 경로를 백엔드 BaseURL 포함 풀 URL로 변환합니다.
- * - 배포 환경(HTTPS)에서 HTTP/localhost URL 자동 보정
- * - 누락된 /uploads/ 프리픽스 자동 보정
+ * 파일/이미지 경로를 백엔드 BaseURL 포함 전체 URL로 변환합니다.
+ * 배포 환경(HTTPS)에서의 HTTP/localhost URL 자동 보정, `/uploads/` 프리픽스 보정, 한글·특수문자 URI 인코딩을 수행합니다.
+ *
+ * @param {string} path 원본 파일 경로 또는 URL
+ * @returns {string} 정규화된 접근 가능 URL (입력이 비어 있으면 `''`)
  */
 export const getFileUrl = (path) => {
     if (!path) return '';
@@ -177,7 +196,13 @@ const setGlobalProgress = (isLoading) => {
 };
 
 /**
- * [공통 유틸] Blob 데이터를 파일로 다운로드합니다.
+ * Axios Blob 응답 데이터를 브라우저 파일 다운로드로 트리거합니다.
+ * 서버 에러 JSON이 Blob으로 내려온 경우를 감지하여 토스트 에러로 안내하며, `Content-Disposition` 헤더에서 파일명을 추출합니다.
+ *
+ * @param {Object} response Axios 응답 객체 (`responseType: 'blob'`)
+ * @param {string} defaultFileName 헤더에 파일명이 없을 때 사용할 기본 파일명
+ * @param {string|null} [customMimeType=null] 강제 지정할 MIME 타입
+ * @returns {Promise<void>}
  */
 export const downloadBlob = async (response, defaultFileName, customMimeType = null) => {
     if (!response || !response.data) {

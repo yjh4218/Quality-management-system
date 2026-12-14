@@ -1,3 +1,19 @@
+/**
+ * @fileoverview 전자결재 알림 발송 규칙 설정 페이지 컴포넌트
+ * @description
+ * - 기능: 전자결재 이벤트(내 결재 차례, 참조자 지정, 반려, 최종 완료, 상신 회수)별로 인앱 알림(SSE) 및 이메일 발송 활성화 여부를 조회하고 토글합니다.
+ * - 날짜 범위 정책: 별도의 날짜 범위 필터 없이 전체 결재 알림 발송 규칙을 조회합니다.
+ * - 권한: `usePermissions(user)`를 통해 `approvalNotificationRules` 리소스의 조회(`canView`) 및 편집(`canEdit`), 관리자(`isAdmin`) 권한을 검사합니다.
+ * - MDI 탭 연동: 메인 MDI 탭 시스템 내 독립 페이지로 렌더링되며 `showAlert` 콜백을 통해 오류 알림을 표시합니다.
+ * - 스타일링: Tailwind CSS 미사용 — index.css/MUI sx/인라인 style 전용 (본 컴포넌트는 인라인 `style` 속성 전용).
+ * @api
+ * - `fetchNotificationRules()` (GET): 결재 알림 발송 규칙 목록 조회
+ * - `updateNotificationRule(id, isActive)` (PUT/PATCH): 특정 알림 규칙 활성화 여부 변경
+ * @related
+ * - `./api.js`: 결재 알림 규칙 API 함수
+ * - `./usePermissions.js`: 권한 체크 훅
+ * - `./NotificationListPage.jsx`: 사용자 알림 목록 페이지
+ */
 import React, { useState, useEffect, useCallback } from 'react';
 import { fetchNotificationRules, updateNotificationRule } from './api';
 import { usePermissions } from './usePermissions';
@@ -23,6 +39,9 @@ const ApprovalNotificationRulesPage = ({
         );
     }
 
+    /**
+     * 결재 알림 발송 규칙 목록을 서버에서 조회합니다.
+     */
     const loadRules = useCallback(async () => {
         try {
             setLoading(true);
@@ -35,10 +54,18 @@ const ApprovalNotificationRulesPage = ({
         }
     }, [showAlert]);
 
+    /**
+     * 컴포넌트 마운트 시 결재 알림 발송 규칙을 초기 로드합니다.
+     */
     useEffect(() => {
         loadRules();
     }, [loadRules]);
 
+    /**
+     * 특정 알림 규칙(인앱 SSE 또는 이메일)의 활성화 상태를 토글하여 서버에 반영합니다.
+     * @param {number} id - 알림 규칙 ID
+     * @param {boolean} currentVal - 현재 활성화 상태
+     */
     const handleToggle = async (id, currentVal) => {
         try {
             const nextVal = !currentVal;

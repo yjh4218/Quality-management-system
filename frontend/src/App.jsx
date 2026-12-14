@@ -1,3 +1,10 @@
+/**
+ * @fileoverview QMS 메인 애플리케이션 셸 및 멀티탭 MDI 워크스페이스
+ * @description 로그인 인증 상태 관리, RBAC 기반 사이드바/메뉴 필터링, 동적 메뉴 트리 로딩,
+ * 멀티탭 상태 유지(비활성 탭 `inert` + `aria-hidden` + `tab-hidden` CSS로 DOM/입력 상태 보존 및 탭별 `Suspense`·`TabErrorBoundary` 격리),
+ * 전역 커맨드 팔레트/알림/SSE 스트림/피드백 캡처 모달을 통합 조율합니다.
+ * @related ./main.jsx, ./api.jsx, ./usePermissions.js, ./config/menuRegistry.js
+ */
 import React, { useState, useEffect, lazy, Suspense, useCallback, useRef } from 'react';
 import { LinearProgress } from '@mui/material';
 import { toast } from 'react-toastify';
@@ -12,6 +19,13 @@ import { clearTabState, clearAllTabStates } from './utils/tabStateStore';
 const CHUNK_RETRY_DELAYS_MS = [500, 1000];
 const CHUNK_RELOAD_COOLDOWN_MS = 15000;
 
+/**
+ * 동적 청크 로드 실패 시 지수 백오프 재시도 후 쿨다운(15초)을 적용해 페이지를 1회 새로고침하는 `React.lazy` 래퍼입니다.
+ * 배포 직후 구버전 청크 해시 불일치로 인한 흰 화면 오류를 방지합니다.
+ *
+ * @param {Function} componentImport 동적 `import()`를 반환하는 팩토리 함수
+ * @returns {React.LazyExoticComponent} 재시도 로직이 내장된 지연 로드 컴포넌트
+ */
 function lazyRetry(componentImport) {
     return lazy(async () => {
         for (let attempt = 0; attempt <= CHUNK_RETRY_DELAYS_MS.length; attempt++) {
@@ -119,6 +133,13 @@ const ApprovalDocTypeManagementPage = lazyRetry(() => import('./ApprovalDocTypeM
 const ApprovalTemplateBuilderPage = lazyRetry(() => import('./ApprovalTemplateBuilderPage.jsx'));
 const ApprovalNotificationRulesPage = lazyRetry(() => import('./ApprovalNotificationRulesPage.jsx'));
 
+/**
+ * 메뉴 접근 권한이 없을 때 탭 본문에 표시하는 안내 뷰 컴포넌트입니다.
+ *
+ * @param {Object} props 컴포넌트 props
+ * @param {string} [props.pageName] 접근이 거부된 화면 표시명
+ * @returns {JSX.Element} 권한 없음 안내 UI
+ */
 const AccessDeniedView = ({ pageName }) => (
     <div style={{ padding: '48px 24px', textAlign: 'center', color: '#475569' }}>
         <div style={{ fontSize: '40px', marginBottom: '12px' }}>🔒</div>
@@ -332,6 +353,11 @@ class ErrorBoundary extends React.Component {
 
 const WINDOW_FOCUS_THROTTLE_MS = 60000; // 60초 포커스 재검증 쿨다운
 
+/**
+ * QMS 최상위 루트 컴포넌트: 인증 상태에 따라 로그인 화면 또는 멀티탭 메인 워크스페이스를 렌더링합니다.
+ *
+ * @returns {JSX.Element} 애플리케이션 루트 UI
+ */
 const App = () => {
     const lastWindowFocusTimeRef = useRef(0);
     // [비인증 라우트] 제조사 업로드 우회 검출
@@ -2692,6 +2718,7 @@ const App = () => {
                     </div>
                 </div>
 
+                {/* 멀티탭 컨텐츠 영역: 비활성 탭은 언마운트하지 않고 inert + tab-hidden으로 상태를 보존하며 탭별 Suspense/ErrorBoundary로 격리 */}
                 <div className="tab-content-container">
                     {tabs.map(tab => (
                         <div 

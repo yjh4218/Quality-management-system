@@ -1,8 +1,15 @@
 import React, { useState } from 'react';
 
 /**
- * 💡 다중 키워드 교집합(AND) 고속 검색 안내 툴팁 컴포넌트
- * 마우스 호버 시 쉼표(,) 및 공백(Space) 구분 검색 가이드를 제공합니다.
+ * @fileoverview 다중 키워드 교집합(AND) 고속 검색 안내 툴팁 컴포넌트
+ * @description 마우스 호버 시 쉼표(`,`) 및 공백(`Space`) 구분 AND 검색 가이드를 팝오버로 표시합니다.
+ *              Tailwind CSS 미사용 (`.search-tip-*` 클래스 및 인라인 `style` 전용).
+ * @api 없음
+ * @related CommandPaletteModal
+ * @param {Object} props
+ * @param {'top'|'bottom'} [props.position='bottom'] - 툴팁 팝오버 표시 방향
+ * @param {Object} [props.style={}] - 컨테이너 추가 인라인 스타일
+ * @returns {JSX.Element} 검색 팁 아이콘 및 호버 툴팁
  */
 const SearchTipTooltip = ({ position = 'bottom', style = {} }) => {
     const [isVisible, setIsVisible] = useState(false);

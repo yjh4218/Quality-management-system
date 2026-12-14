@@ -1,3 +1,14 @@
+/**
+ * @fileoverview 시설·설비·교정·환경 모니터링(Facility & Calibration Management) 통합 관리 페이지 컴포넌트
+ * @description 계측기·제조설비·유틸리티·보관설비 마스터 관리, KOLAS/OEM/사내 교정 성적서 및 OOS 영향평가,
+ * 예방보전(PM)·고장수리(BM)·적격성평가(IQ/OQ/PQ) 이력, 청정실(Grade C/D)·칭량실·보관소 온습도/차압/미립자/미생물
+ * 환경 모니터링 및 CSV 내보내기를 4개 탭(EQUIPMENT, CALIBRATION, MAINTENANCE, ENVIRONMENT)과 AG-Grid로 제공합니다.
+ * 날짜 범위 정책은 별도 기간 프리셋 미적용(`none`, 키워드 및 탭별 전체 이력 조회)이며, MDI 탭 환경에서
+ * `user` prop으로 담당자·검증자 기본값을 연동합니다. 스타일은 Tailwind CSS 미사용 정책에 따라 index.css 및 인라인 style을 전용으로 사용합니다.
+ * @api fetchFacilityKpi, fetchEquipments, createEquipment, updateEquipment, deleteEquipment, fetchCalibrationRecords, createCalibrationRecord, updateCalibrationRecord, deleteCalibrationRecord, fetchMaintenanceRecords, createMaintenanceRecord, updateMaintenanceRecord, deleteMaintenanceRecord, fetchEnvironmentalMonitorings, createEnvironmentalMonitoring, updateEnvironmentalMonitoring, deleteEnvironmentalMonitoring
+ * @related RegulatoryManualBanner, Equipment/Calibration/Maintenance/Environment 등록·수정 포털 모달
+ * @compliance ISO 13485:2016 §6.3·§6.4·§7.6 (기반구조, 작업환경, 모니터링 및 측정장비 관리), 21 CFR 820.70·820.72 (Production & Process Controls / Inspection, Measuring, and Test Equipment), ISO 22716 (화장품 GMP 시설/설비/교정)
+ */
 import { createPortal } from 'react-dom';
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { AgGridReact } from 'ag-grid-react';
@@ -139,6 +150,9 @@ export default function FacilityManagementPage({ user, onNavigate }) {
     // 데이터 로드
     // =========================================================================
 
+    /**
+     * 시설·설비 KPI, 장비 마스터, 교정 기록, 유지보수 이력, 환경 모니터링 데이터를 병렬 조회합니다.
+     */
     const loadData = useCallback(async () => {
         setLoading(true);
         try {
@@ -163,6 +177,9 @@ export default function FacilityManagementPage({ user, onNavigate }) {
         }
     }, []);
 
+    /**
+     * 컴포넌트 마운트 시 시설·설비 통합 데이터를 초기 로드합니다.
+     */
     useEffect(() => {
         loadData();
     }, [loadData]);
@@ -383,6 +400,9 @@ export default function FacilityManagementPage({ user, onNavigate }) {
     // 저장 및 삭제 액션
     // =========================================================================
 
+    /**
+     * 장비 마스터 정보를 신규 등록하거나 수정 저장합니다.
+     */
     const handleSaveEquipment = async (e) => {
         e.preventDefault();
         try {
@@ -401,6 +421,9 @@ export default function FacilityManagementPage({ user, onNavigate }) {
         }
     };
 
+    /**
+     * 선택한 장비 마스터 레코드를 삭제 처리합니다.
+     */
     const handleDeleteEquipment = async (id) => {
         if (!window.confirm('정말 이 장비를 삭제 처리하시겠습니까?')) return;
         try {
@@ -412,6 +435,9 @@ export default function FacilityManagementPage({ user, onNavigate }) {
         }
     };
 
+    /**
+     * 교정 성적서(KOLAS/OEM/사내) 및 OOS 영향평가 기록을 등록 또는 수정합니다.
+     */
     const handleSaveCalibration = async (e) => {
         e.preventDefault();
         try {
@@ -430,6 +456,9 @@ export default function FacilityManagementPage({ user, onNavigate }) {
         }
     };
 
+    /**
+     * 선택한 교정 성적서 기록을 삭제합니다.
+     */
     const handleDeleteCalibration = async (id) => {
         if (!window.confirm('정말 이 교정 기록을 삭제하시겠습니까?')) return;
         try {
@@ -441,6 +470,9 @@ export default function FacilityManagementPage({ user, onNavigate }) {
         }
     };
 
+    /**
+     * 예방보전(PM)·고장수리(BM)·적격성평가(IQ/OQ/PQ) 유지보수 기록을 저장합니다.
+     */
     const handleSaveMaintenance = async (e) => {
         e.preventDefault();
         try {
@@ -459,6 +491,9 @@ export default function FacilityManagementPage({ user, onNavigate }) {
         }
     };
 
+    /**
+     * 선택한 유지보수 기록을 삭제합니다.
+     */
     const handleDeleteMaintenance = async (id) => {
         if (!window.confirm('정말 이 유지보수 기록을 삭제하시겠습니까?')) return;
         try {
@@ -470,6 +505,9 @@ export default function FacilityManagementPage({ user, onNavigate }) {
         }
     };
 
+    /**
+     * 청정실·칭량실·보관소 환경 모니터링 측정값(온습도·차압·부유입자·미생물)을 저장합니다.
+     */
     const handleSaveEnvironment = async (e) => {
         e.preventDefault();
         try {
@@ -488,6 +526,9 @@ export default function FacilityManagementPage({ user, onNavigate }) {
         }
     };
 
+    /**
+     * 선택한 환경 모니터링 기록을 삭제합니다.
+     */
     const handleDeleteEnvironment = async (id) => {
         if (!window.confirm('정말 이 환경 모니터링 기록을 삭제하시겠습니까?')) return;
         try {
@@ -503,6 +544,9 @@ export default function FacilityManagementPage({ user, onNavigate }) {
     // CSV 내보내기
     // =========================================================================
 
+    /**
+     * 현재 활성 탭의 AG-Grid 데이터를 CSV 파일로 내보냅니다.
+     */
     const handleExportCsv = () => {
         if (gridApi) {
             const todayStr = new Date().toISOString().slice(0, 10);

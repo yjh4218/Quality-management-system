@@ -1,3 +1,13 @@
+/**
+ * @fileoverview 제조사 Audit 종합 분석 대시보드 컴포넌트
+ * @description 제조사별 품질 점검(Audit) 이력을 조회하고 총 점검 건수, 전체 평균 점수, 최근 1개월 점검 건수 KPI와
+ * 월별 점검 추이(라인 차트), 등급별 비중(도넛 차트), D-7 이내 점검 도래 제조사 및 등급 하락 제조사 위젯, 상세 AG-Grid 테이블을 제공합니다.
+ * 조회 기간은 `AUDIT_RANGE_YEARS` 기반 기본 1년(`getDefaultDateRangeYears`) 정책을 따르며,
+ * 스타일은 Tailwind CSS 미사용 정책에 따라 `index.css` 및 인라인 `style`만 사용합니다.
+ * @api searchManufacturerAudits
+ * @related AnalyticsDashboardShell, DashboardFilterBar, SummaryCardRow, ChartCard, DashboardDataTable, StatusBadgeRenderer, ManufacturerSearchModal, useDateRangePreset
+ * @compliance ISO 22716 / ISO 13485 공급자(제조사) 정기 품질평가·등급 관리 및 주기적 재평가(D-7 모니터링) 기준 준수
+ */
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { searchManufacturerAudits } from './api';
 import { toast } from 'react-toastify';
@@ -33,6 +43,10 @@ const ManufacturerAuditDashboard = ({ user, onNavigate }) => {
         trendData: []
     });
 
+    /**
+     * 필터 조건(시작일, 종료일, 제조사명, 등급)에 따라 제조사 Audit 목록을 조회하고 대시보드 통계(`calculateStats`)를 갱신합니다.
+     * @returns {Promise<void>}
+     */
     const loadData = useCallback(async () => {
         setLoading(true);
         try {
@@ -53,10 +67,16 @@ const ManufacturerAuditDashboard = ({ user, onNavigate }) => {
         }
     }, [startDate, endDate, manufacturerName, grade]);
 
+    /**
+     * `loadData` 콜백 변경(필터 상태 초기화 및 갱신) 시 제조사 Audit 데이터를 자동 로드합니다.
+     */
     useEffect(() => {
         loadData();
     }, [loadData]);
 
+    /**
+     * 최근 점검일 기준 1년 후 만료일이 오늘로부터 0~7일 이내로 임박한 제조사 목록(D-7)을 산출합니다.
+     */
     // 예정일 도래 D-7 제조사 목록 산출 (최근 점검일 기준 1년 뒤가 7일 이내 도래)
     const upcomingAudits = useMemo(() => {
         const today = new Date();
@@ -89,6 +109,9 @@ const ManufacturerAuditDashboard = ({ user, onNavigate }) => {
         }).filter(item => item.dDay >= 0 && item.dDay <= 7);
     }, [audits]);
 
+    /**
+     * 제조사별 점검 이력을 날짜순으로 비교하여 직전 점검 대비 등급이 하락한 제조사 목록을 추출합니다.
+     */
     // 등급 변동 이력 (등급 하락 제조사 감지)
     const downgradedMfrs = useMemo(() => {
         const mfrAudits = {};
@@ -121,6 +144,10 @@ const ManufacturerAuditDashboard = ({ user, onNavigate }) => {
         return downgrades.reverse(); // 최신순 정렬
     }, [audits]);
 
+    /**
+     * 조회된 제조사 Audit 목록으로부터 총 건수, 전체 평균 점수, 등급별 분포 및 월별 평균 점수 추이를 집계합니다.
+     * @param {Array<Object>} data - 제조사 Audit 레코드 배열
+     */
     const calculateStats = (data) => {
         let total = data.length;
         if (total === 0) {
@@ -162,15 +189,25 @@ const ManufacturerAuditDashboard = ({ user, onNavigate }) => {
         });
     };
 
+    /**
+     * 현재 필터 조건으로 제조사 Audit 데이터 조회를 실행합니다.
+     */
     const handleSearch = () => {
         loadData();
     };
 
+    /**
+     * 제조사 검색 모달에서 선택한 제조사명과 코드를 필터 상태에 반영합니다.
+     * @param {{name: string, manufacturerCode?: string}} m - 선택된 제조사 객체
+     */
     const handleSelectManufacturer = (m) => {
         setManufacturerName(m.name);
         setManufacturerCode(m.manufacturerCode || '');
         setShowSearchModal(false);
     };
+    /**
+     * 조회 기간(기본 1년) 및 제조사·등급 필터 상태를 초기값으로 되돌립니다.
+     */
     const handleReset = () => {
         const range = getDefaultDateRangeYears(AUDIT_RANGE_YEARS);
         setStartDate(range.startDate);

@@ -1,3 +1,9 @@
+/**
+ * @fileoverview [기능 정의] 제조사 안내 메일 템플릿, 카테고리 변수, 메일 발송 이력 및 리드타임 통계를 통합 관리하는 페이지입니다.
+ * @description [주요 역할] 템플릿/카테고리/이력 탭 전환, 자동 독촉 주기 설정, 발송 이력(기본 3개월 `DEFAULT_RANGE_MONTHS`) 및 본문 미리보기를 제공하며 관리자(`isAdmin`) 권한으로 제어됩니다. Tailwind CSS 미사용(`index.css` 및 인라인 `style` 전용).
+ * @api [연동 API] `api.getMailTemplates`, `api.saveMailTemplate`, `api.getMailCategories`, `api.getMailHistories` (`/api/mail-templates/**`, `/api/mail-categories/**`, `/api/mail-histories/**`)
+ * @related [연관 모듈] `usePermissions`, `useDateRangePreset`, `AgGridReact`
+ */
 import React, { useState, useEffect, useMemo } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import * as api from './api';

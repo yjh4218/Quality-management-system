@@ -1,3 +1,14 @@
+/**
+ * @fileoverview 입고 품질 관리 메인 페이지 컴포넌트
+ * @description WMS 입고 건별 성적서(COA) 업로드/삭제, 일괄 저장, 검사 기준 설정,
+ * 보관검체 라벨 출력, COA 일괄 요청 미리보기 및 상세 드로어(QualityDetailDrawer)를 제공합니다.
+ * 핵심 비즈니스 상태 및 API 호출은 `useQualityManagement` 훅에 위임하며,
+ * MDI 환경에서 `useGridTabRecovery` 및 `useGridStatePersistence`로 탭 전환 시 그리드 레이아웃과 컬럼 상태를 유지합니다.
+ * 스타일은 Tailwind 미사용 정책에 따라 인라인 스타일 및 MUI Backdrop/AG-Grid 테마를 사용합니다.
+ * @api getInboundData, updateInboundData, getInboundHistory, uploadCoaFile, triggerWmsFetch, getManufacturers
+ * @related useQualityManagement, QualitySearchFilter, QualityDetailDrawer, CoaRequestPreviewModal, InspectionGradeCriteriaModal, useGridTabRecovery
+ */
+
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import { Backdrop, CircularProgress } from '@mui/material';
@@ -48,6 +59,16 @@ const QUALITY_FORMATTABLE_COLUMNS = [
     { field: 'inboundInspectionResult', headerName: '입고 검사 결과' }
 ];
 
+/**
+ * 입고 품질 관리 페이지 컴포넌트
+ * @param {Object} props
+ * @param {Object} props.user - 현재 로그인한 사용자 정보
+ * @param {Object} [props.navigationData] - 타 화면에서 전달된 네비게이션 파라미터
+ * @param {Function} [props.onNavigated] - 네비게이션 처리 완료 콜백
+ * @param {Function} [props.onNavigate] - 타 페이지 이동 핸들러
+ * @param {boolean} [props.isActive=true] - MDI 탭 활성 여부 (그리드 복구 트리거)
+ * @returns {JSX.Element} 입고 품질 관리 검색/그리드/드로어/모달 UI
+ */
 const QualityManagementPage = ({ user, navigationData, onNavigated, onNavigate, isActive = true }) => {
     const [isFormattingModalOpen, setIsFormattingModalOpen] = useState(false);
     const [customRules, setCustomRules] = useState(() => {
@@ -59,11 +80,22 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, onNavigate, 
         }
     });
 
+    /**
+     * 사용자 정의 조건부 서식 규칙을 상태와 localStorage에 저장합니다.
+     * @param {Array<Object>} newRules - 저장할 조건부 서식 규칙 배열
+     */
     const handleSaveCustomRules = (newRules) => {
         setCustomRules(newRules);
         localStorage.setItem('quality_grid_custom_rules', JSON.stringify(newRules));
     };
 
+    /**
+     * 특정 필드 값에 매칭되는 사용자 정의 조건부 서식 스타일을 반환합니다.
+     * @param {string} field - 그리드 컬럼 필드명
+     * @param {*} value - 셀 값
+     * @param {Object|null} [fallbackStyle=null] - 기본 스타일 객체
+     * @returns {Object|null} 병합된 셀 스타일 객체
+     */
     const getCellStyle = (field, value, fallbackStyle = null) => {
         if (!customRules || customRules.length === 0) return fallbackStyle;
         const matchedRule = customRules.find(rule => {
@@ -162,6 +194,13 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, onNavigate, 
     }, [fetchInboundData]);
 
 
+    /**
+     * 그리드 내 성적서(COA) 첨부 셀 렌더러 (드래그&드롭 업로드 및 파일 목록/삭제 지원)
+     * @param {Object} p - AG-Grid 셀 렌더러 파라미터
+     * @param {string} field - 성적서 URL 필드명
+     * @param {string} labelKr - 성적서 항목 한글명
+     * @returns {JSX.Element} COA 파일 업로드/미리보기 셀 UI
+     */
     const renderCoaCell = (p, field, labelKr) => {
         const urls = p.data[field] && typeof p.data[field] === 'string'
             ? p.data[field].split(',').map(u => u.trim()).filter(Boolean)

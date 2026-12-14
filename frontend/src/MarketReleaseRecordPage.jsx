@@ -1,3 +1,12 @@
+/**
+ * @fileoverview 시장출하 적부판정 기록([서식13]) 조회, 인쇄 및 전자결재 상신 페이지 컴포넌트
+ * @description 입고·품질 판정 데이터를 기반으로 제품명 기준 그룹화된 시장출하 적부판정 서식(최소 27행 패딩)을 생성하고 A4 인쇄 및 전자결재 상신 워크플로우를 제공합니다.
+ * 조회 기간은 `useDateRangePreset`의 기본 3개월(`DEFAULT_RANGE_MONTHS`) 프리셋 정책과 적부판정 기준일(`releaseDate`)을 병행 사용하며, `usePermissions`로 출하 승인 및 편집 권한을 제어합니다.
+ * 스타일은 Tailwind CSS 미사용 정책에 따라 `index.css` 공통 클래스, 인라인 `style` 및 `@media print` 전용 스타일을 사용합니다.
+ * @api fetchApprovalDocTypes, api.get('/api/quality/inbound/release-record'), api.get('/api/quality/inbound')
+ * @related ApprovalSubmitModal, usePermissions, useDateRangePreset
+ * @compliance ISO 22716(화장품 GMP) 완제품 시장출하 적부판정 및 출하 승인 기록([서식13]) 관리 기준 준수
+ */
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import api, { fetchApprovalDocTypes } from './api';
 import ApprovalSubmitModal from './ApprovalSubmitModal';
@@ -10,6 +19,9 @@ const MarketReleaseRecordPage = ({ user }) => {
     const [isApprovalModalOpen, setIsApprovalModalOpen] = useState(false);
     const [isMarketReleaseDocTypeActive, setIsMarketReleaseDocTypeActive] = useState(false);
 
+    /**
+     * 전자결재 문서 유형(`MARKET_RELEASE`) 활성화 여부를 조회하여 결재 상신 버튼 노출을 제어합니다.
+     */
     useEffect(() => {
         fetchApprovalDocTypes(true)
             .then(res => {
@@ -27,6 +39,12 @@ const MarketReleaseRecordPage = ({ user }) => {
     );
     const [records, setRecords] = useState([]);
 
+    /**
+     * 조회 기간(`startDate`~`endDate`) 또는 기준일(`releaseDate`) 조건으로 시장출하 적부판정 기록을 조회합니다.
+     * 해당 기간 데이터가 없으면 전체 입고검사 데이터(`/api/quality/inbound`)를 폴백 조회하여 기준일 일치 건 또는 최근 내역을 표시합니다.
+     * @param {{startDate?: string, endDate?: string}|null} [overrideRange=null] - 초기화 시 즉시 적용할 대체 조회 기간
+     * @returns {Promise<void>}
+     */
     const fetchRecords = async (overrideRange = null) => {
         const range = overrideRange || dateRange;
         try {
@@ -59,6 +77,9 @@ const MarketReleaseRecordPage = ({ user }) => {
     };
 
     const lastFetchedDate = useRef(null);
+    /**
+     * 조회 기간 또는 기준일 변경 시 중복 호출을 방지하며 시장출하 기록을 자동 재조회합니다.
+     */
     useEffect(() => {
         const rangeKey = `${dateRange.startDate}-${dateRange.endDate}-${releaseDate}`;
         if (lastFetchedDate.current === rangeKey) return;
@@ -69,10 +90,16 @@ const MarketReleaseRecordPage = ({ user }) => {
     // formatting date for print: YYYY 년 MM 월 DD 일
     const dateParts = releaseDate.split('-');
 
+    /**
+     * 브라우저 인쇄 대화상자를 호출하여 `[서식13]` 시장출하 적부판정 기록 영역만 A4 규격으로 출력합니다.
+     */
     const handlePrint = () => {
         window.print();
     };
 
+    /**
+     * 원시 입고·판정 레코드를 제품명(또는 품목코드) 기준으로 그룹화하고 LOT, 총 수량, 판정결과, 판정일, 시험성적서 번호를 집계합니다.
+     */
     // Group records by productName (or itemCode)
     const groupedRecords = useMemo(() => {
         if (!records || records.length === 0) return [];

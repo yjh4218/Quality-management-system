@@ -1,3 +1,13 @@
+/**
+ * @fileoverview 신제품 생산감리(사진감리) 관리 페이지 컴포넌트
+ * @description 진행 대상(PENDING), 검토 대기, 완료 내역 뷰 모드 전환, 기간/품목/제조사/공개 여부 필터,
+ * AG-Grid 조건부 서식, 엑셀 다운로드, 제품 검색 팝업 및 감리 상세 드로어(ProductionAuditDrawer)를 제공합니다.
+ * MDI 환경에서 `tabStateStore('qualityPhotoAudit')` 및 `useGridTabRecovery`로 탭 전환 시 상태를 복구합니다.
+ * 스타일은 Tailwind 미사용 정책에 따라 인라인 스타일을 사용합니다.
+ * @api api.getPendingProductionAudits, api.getProductionAudits, api.exportProductionAuditsExcel
+ * @related ProductionAuditDrawer, ProductSearchPopup, tabStateStore, useGridTabRecovery
+ */
+
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import { toast } from 'react-toastify';
@@ -44,6 +54,10 @@ const PROD_AUDIT_FORMATTABLE_COLUMNS = [
  * 
  * @param {Object} props
  * @param {Object} props.user - 현재 로그인한 사용자의 정보
+ * @param {Object} [props.navigationData] - 타 화면에서 전달된 auditId 또는 itemCode 딥링크 파라미터
+ * @param {Function} [props.onNavigated] - 딥링크 처리 완료 콜백
+ * @param {boolean} [props.isActive=true] - MDI 탭 활성 여부 (그리드 복구 트리거)
+ * @returns {JSX.Element} 생산감리 목록 및 드로어 UI
  */
 const ProductionAuditPage = ({ user, navigationData, onNavigated, isActive = true }) => {
     const { canView, canEdit } = usePermissions(user);
@@ -212,6 +226,10 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated, isActive = tru
         fetchData();
     }, [viewMode]);
 
+    /**
+     * 현재 뷰 모드(미진행/검토대기/완료/전체)와 검색 조건에 따라 생산감리 데이터를 조회하고
+     * `tabStateStore('qualityPhotoAudit')`에 상태를 저장합니다.
+     */
     const fetchData = async () => {
         setLoading(true);
         try {
@@ -356,6 +374,9 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated, isActive = tru
         setIsDrawerOpen(true);
     };
 
+    /**
+     * 현재 필터 조건으로 생산감리 내역을 엑셀 파일로 다운로드합니다.
+     */
     const handleExportExcel = async () => {
         if (!rowData || rowData.length === 0) {
             alert("조회 내역이 없습니다.");

@@ -1,3 +1,9 @@
+/**
+ * @fileoverview [기능 정의] 대시보드 상단 KPI 요약 카드 행 컴포넌트
+ * @description [주요 역할] 대시보드 요약 카드 목록을 반응형 가로 배치(`flex-wrap`)로 렌더링하고 호버 애니메이션 및 클릭 드릴다운 지원. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @api [연동 API] 없음 (상위 대시보드에서 `cards` 배열 전달)
+ * @related [연관 모듈] `AnalyticsDashboardShell.jsx`, `ChartCard.jsx`
+ */
 import React from 'react';
 
 /**

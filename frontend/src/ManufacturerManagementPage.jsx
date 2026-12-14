@@ -1,3 +1,22 @@
+/**
+ * @fileoverview 제조사(협력사) 정보 관리 페이지 컴포넌트
+ * @description
+ * - 기능: 제조사 마스터 목록 조회(AG Grid), 다중 키워드 통합 검색, 신규 등록 및 수정 Drawer 연동, 삭제, 제조사 품질 등급 스코어카드 모달 조회를 제공합니다.
+ * - 날짜 범위 정책: 별도의 날짜 범위 필터 없이 전체 제조사 마스터 목록을 조회합니다.
+ * - 권한: `usePermissions(user)`를 통해 `manufacturers` 리소스의 편집(`canEdit`) 및 삭제(`canDelete`) 권한을 검사합니다.
+ * - MDI 탭 연동: 메인 MDI 탭 시스템 내 독립 페이지로 렌더링되며 `isActive` prop과 `useGridTabRecovery(gridRef, isActive)`를 통해 탭 전환 시 AG Grid 레이아웃을 복구합니다.
+ * - 스타일링: Tailwind CSS 미사용 — index.css/MUI sx/인라인 style 전용 (본 컴포넌트는 `index.css` 클래스, 인라인 `style` 속성, AG Grid 기본 스타일 사용).
+ * @api
+ * - `getManufacturers()` (GET): 제조사 목록 조회
+ * - `deleteManufacturer(id)` (DELETE): 제조사 삭제
+ * - `getManufacturerScorecard(id)` (GET): 제조사 품질 등급 스코어카드 조회
+ * @related
+ * - `./api.js`: 제조사 및 스코어카드 API 함수
+ * - `./ManufacturerDrawer.jsx`: 제조사 등록/수정 Drawer 컴포넌트
+ * - `./ManufacturerCategoryPage.jsx`: 제조사 구분 관리 페이지
+ * - `./usePermissions.js`: 권한 체크 훅
+ * - `./hooks/useGridTabRecovery.js`: MDI 탭 전환 시 그리드 복구 훅
+ */
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import { getManufacturers, deleteManufacturer, getManufacturerScorecard } from './api';
@@ -10,9 +29,12 @@ import CommonLoadingView from './components/common/CommonLoadingView';
 import { finishLoadingAfterPaint } from './hooks/useDataLoading';
 
 /**
- * 제조사 정보 관리 페이지
+ * 제조사 정보 관리 페이지 컴포넌트.
  * [디자인 표준화] 제품코드 마스터의 20px 여백 및 표준 그리드 레이아웃을 적용했습니다.
  * [UX 개선] 기존 카드 형태에서 Ag-Grid 기반의 데이터 중심 레이아웃으로 전환하여 대량의 협력사 정보를 효율적으로 관리합니다.
+ * @param {Object} props
+ * @param {Object} props.user - 현재 로그인 사용자 객체
+ * @param {boolean} [props.isActive=true] - MDI 탭 활성화 여부
  */
 const ManufacturerManagementPage = ({ user, isActive = true }) => {
     const gridRef = useRef(null);
@@ -28,6 +50,10 @@ const ManufacturerManagementPage = ({ user, isActive = true }) => {
     const [scorecardData, setScorecardData] = useState(null);
     const [isScorecardOpen, setIsScorecardOpen] = useState(false);
 
+    /**
+     * 선택한 제조사의 품질 등급 스코어카드 데이터를 조회하여 모달을 엽니다.
+     * @param {Object} mfr - 선택된 제조사 객체
+     */
     const handleShowScorecard = async (mfr) => {
         try {
             const res = await getManufacturerScorecard(mfr.id);
@@ -60,20 +86,34 @@ const ManufacturerManagementPage = ({ user, isActive = true }) => {
         );
     }, [rowData, quickFilterText]);
 
+    /**
+     * 컴포넌트 마운트 시 제조사 마스터 목록을 초기 로드합니다.
+     */
     useEffect(() => {
         fetchManufacturers();
     }, [fetchManufacturers]);
 
+    /**
+     * AG Grid 행 더블클릭 시 해당 제조사 상세 수정 Drawer를 엽니다.
+     * @param {Object} params - AG Grid 행 더블클릭 이벤트 파라미터
+     */
     const handleRowDoubleClicked = (params) => {
         setSelectedManufacturer(params.data);
         setIsDrawerOpen(true);
     };
 
+    /**
+     * 신규 제조사 등록을 위해 빈 상태로 Drawer를 엽니다.
+     */
     const handleAddClick = () => {
         setSelectedManufacturer(null);
         setIsDrawerOpen(true);
     };
 
+    /**
+     * 확인창 이후 제조사 정보를 삭제하고 목록을 새로고침합니다.
+     * @param {number} id - 삭제할 제조사 ID
+     */
     const handleDelete = async (id) => {
         if (!window.confirm("정말 이 제조사 정보를 삭제하시겠습니까? 관련 데이터가 존재할 경우 오류가 발생할 수 있습니다.")) return;
         try {

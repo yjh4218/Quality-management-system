@@ -1,11 +1,24 @@
+/**
+ * @fileoverview 폼 입력 데이터 자동 임시저장(Autosave) 및 복원 훅
+ * @description 사용자 입력 폼 데이터를 `localStorage`(`qms_draft_<draftKey>`)에 디바운스 저장하고,
+ * 재진입 시 이전 작성본 존재 여부 확인·복원·삭제 기능을 제공합니다.
+ */
+
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 
 /**
  * 폼 자동 임시저장(Autosave) 및 복원 훅
- * @param {string} draftKey - 고유 임시저장 키 (예: 'draft_product_new', 'draft_claim_new')
+ *
+ * @description 초기 마운트 및 복원 직후의 불필요한 재저장을 건너뛰며, `debounceMs` 간격으로
+ * `localStorage`에 `{ savedAt, data }` 페이로드를 기록합니다.
+ * @param {string} draftKey - 고유 임시저장 키 (예: `'draft_product_new'`, `'draft_claim_new'`)
  * @param {Object} formData - 현재 폼 상태 객체
  * @param {Function} setFormData - 상태 갱신 함수
- * @param {Object} options - { debounceMs: 1500, enabled: true }
+ * @param {Object} [options={}] - 추가 옵션
+ * @param {number} [options.debounceMs=1500] - 자동 저장 디바운스 지연 시간(ms)
+ * @param {boolean} [options.enabled=true] - 임시저장 활성화 여부
+ * @returns {{ hasDraft: boolean, draftSavedAt: string|null, restoreDraft: Function, clearDraft: Function }}
+ * 임시저장 존재 여부, 마지막 저장 시각, 복원 함수, 삭제 함수
  */
 export const useFormDraft = (draftKey, formData, setFormData, options = {}) => {
     const { debounceMs = 1500, enabled = true } = options;

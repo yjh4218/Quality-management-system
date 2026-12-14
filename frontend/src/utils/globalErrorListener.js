@@ -1,9 +1,10 @@
 /**
- * QMS Global JavaScript Error & Unhandled Promise Rejection Listener
- * - Catches uncaught runtime errors before/outside React lifecycle
- * - Records lightweight user action breadcrumbs for debugging
- * - Filters noisy browser extensions
- * - Automatically dispatches bug reports to /api/bug-reports with 30s debouncing
+ * @fileoverview QMS 전역 JavaScript 런타임 오류 및 미처리 Promise 거부 자동 수집 리스너
+ * @description React 생명주기 외부/이전에서 발생하는 전역 예외(`error`, `unhandledrejection`)를 포착하고,
+ * 사용자 클릭/내비게이션 브레드크럼(최대 10건)과 함께 `/api/bug-reports`로 자동 전송합니다.
+ * 브라우저 확장 프로그램 노이즈를 필터링하고 15초 쿨다운으로 중복 전송을 방지하며,
+ * 전송 실패 시 `localStorage`(`qms_pending_bug_reports`) 오프라인 큐에 최대 50건까지 보관합니다.
+ * @api submitBugReport, getFormattedReporterInfo
  */
 
 import { submitBugReport, getFormattedReporterInfo } from '../api';
@@ -20,6 +21,13 @@ const detectEnvironment = () => {
     return (host === 'localhost' || host === '127.0.0.1' || host.startsWith('192.168.')) ? 'LOCAL' : 'PROD';
 };
 
+/**
+ * 사용자 인터랙션(클릭, 페이지 이동 등)을 디버깅용 브레드크럼 버퍼(최대 `MAX_BREADCRUMBS`개)에 기록합니다.
+ *
+ * @param {string} action - 기록할 사용자 행동 설명
+ * @param {string} [category='UI'] - 행동 분류 태그 (`'UI'`, `'CLICK'`, `'NAV'` 등)
+ * @returns {void}
+ */
 export const addBreadcrumb = (action, category = 'UI') => {
     try {
         const time = new Date().toTimeString().split(' ')[0];
@@ -45,6 +53,17 @@ const isExtensionOrNoise = (errorMsg = '', stackTrace = '') => {
     );
 };
 
+/**
+ * 전역 오류 정보를 가공하여 서버 버그 리포트 API로 자동 전송하고 사용자에게 알림 토스트를 표시합니다.
+ *
+ * @description 동일 오류(`errorMsg:url:category`)는 `ERROR_COOLDOWN_MS`(15초) 동안 중복 전송하지 않으며,
+ * 네트워크 실패 시 `localStorage` 오프라인 큐에 저장합니다.
+ * @param {string} errorMsg - 오류 메시지
+ * @param {string} [stackTrace] - 스택 트레이스 문자열
+ * @param {string} [source='Global JS Error'] - 오류 발생 원천 (`'Uncaught Exception'`, `'Unhandled Rejection'` 등)
+ * @param {string} [category='RUNTIME'] - 오류 분류 (`'RUNTIME'`, `'NETWORK'`, `'PROMISE'`)
+ * @returns {Promise<void>}
+ */
 export const reportGlobalError = async (errorMsg, stackTrace, source = 'Global JS Error', category = 'RUNTIME') => {
     if (!errorMsg || isExtensionOrNoise(errorMsg, stackTrace)) {
         return;
@@ -94,6 +113,11 @@ export const reportGlobalError = async (errorMsg, stackTrace, source = 'Global J
     }
 };
 
+/**
+ * 전역 `error`, `unhandledrejection` 리스너 및 클릭·`popstate` 브레드크럼 추적을 1회 초기화합니다.
+ *
+ * @returns {void}
+ */
 export const initGlobalErrorListener = () => {
     if (typeof window === 'undefined' || window.__QMS_ERROR_LISTENER_INITIALIZED__) {
         return;

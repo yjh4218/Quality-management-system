@@ -1,3 +1,9 @@
+/**
+ * @fileoverview [기능 정의] 사용자 제보 및 전역 Axios 인터셉터에서 수집된 시스템 버그 리포트를 조회·읽음 처리·상태 관리하는 페이지입니다.
+ * @description [주요 역할] 기본 3개월(`DEFAULT_RANGE_MONTHS`) 기간 조회, 리포트 유형 필터, 일괄 읽음 낙관적 업데이트(`handleBatchRead`), 첨부 스크린샷 라이트박스 보기를 제공합니다. Tailwind CSS 미사용(`index.css` 및 인라인 `style` 전용).
+ * @api [연동 API] `api.getBugReports`, `api.markBugReportsAsReadBatch`, `api.updateBugReportStatus` (`/api/bug-reports/**`)
+ * @related [연관 모듈] `useDateRangePreset`, `useIsMobile`, `AgGridReact`
+ */
 import React, { useState, useEffect, useMemo } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import * as api from './api';

@@ -3,6 +3,15 @@ import { Box, Typography, Button, Paper, Accordion, AccordionSummary, AccordionD
 import { reportGlobalError } from '../../utils/globalErrorListener';
 
 /**
+ * @fileoverview 전역 및 탭 단위 React 에러 바운더리 컴포넌트 모듈
+ * @description React 렌더링 중 발생하는 런타임 크래시를 격리하여 화면 백화를 방지하고, `reportGlobalError`로 오류 리포트를 자동 전송합니다.
+ *              `GlobalErrorBoundary`(루트 전체 격리)와 `TabErrorBoundary`(MDI 탭 단위 격리 및 탭 전환 시 오류 자동 리셋)를 제공합니다.
+ *              Tailwind CSS 미사용 (MUI `sx` 및 인라인 `style` 전용).
+ * @api reportGlobalError (프론트엔드 전역 에러 리포팅 유틸 연동)
+ * @related globalErrorListener
+ */
+
+/**
  * [전역 에러 바운더리]
  * React 렌더링 라이프사이클에서 발생하는 최상위 치명적 에러를 격리하고 화면 백화를 방지합니다.
  */

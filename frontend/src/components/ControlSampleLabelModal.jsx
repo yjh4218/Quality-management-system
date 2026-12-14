@@ -1,3 +1,11 @@
+/**
+ * @fileoverview 입고 관리품(보관용 표준품/검체) 라벨 편집 및 바코드 인쇄 모달
+ * @description 입고 건(`inboundId`)의 품목·LOT·제조/유통기한·유통채널 정보를 조회하고,
+ * Code128 SVG 바코드를 생성하여 프리셋 규격(80x50, 50x30, 100x60 mm 또는 사용자 지정)으로 인쇄용 `@media print` 시트를 출력합니다.
+ * (Tailwind 미사용 — `ModalPortal` + 순수 인라인 스타일 기반)
+ * @api GET /api/quality/inbound/{inboundId}/label-info (`getInboundLabelInfo`)
+ * @related ../api.jsx, ../utils/barcodeGenerator.js, ./common/ModalPortal.jsx
+ */
 import React, { useState, useEffect, useRef } from 'react';
 import { toast } from 'react-toastify';
 import { getInboundLabelInfo } from '../api';
@@ -12,6 +20,15 @@ const LABEL_PRESETS = [
     { id: 'custom', name: '사용자 직접 지정 (Custom)', width: 80, height: 50 }
 ];
 
+/**
+ * 입고 관리품 라벨 정보를 편집하고 지정된 용지 규격으로 인쇄를 실행하는 모달 컴포넌트입니다.
+ *
+ * @param {Object} props 컴포넌트 props
+ * @param {boolean} props.isOpen 모달 열림 여부
+ * @param {Function} props.onClose 모달 닫기 콜백
+ * @param {number|string|null} props.inboundId 라벨 정보를 조회할 입고 건 ID
+ * @returns {JSX.Element|null} 관리품 라벨 편집/인쇄 모달 또는 `null`
+ */
 export default function ControlSampleLabelModal({ isOpen, onClose, inboundId }) {
     const [loading, setLoading] = useState(false);
 

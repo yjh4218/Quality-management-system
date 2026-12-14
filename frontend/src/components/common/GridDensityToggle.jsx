@@ -1,8 +1,16 @@
 import React, { useState, useEffect } from 'react';
 
 /**
- * 📐 테이블 뷰 밀도 조절기 (GridDensityToggle)
- * '컴팩트(38px: 많은 데이터 한눈에)' vs '기본(54px: 여유 있는 터치)' 모드를 토글합니다.
+ * @fileoverview 테이블 뷰 밀도 조절기 컴포넌트
+ * @description 그리드 행 높이를 '컴팩트(`compact`, 38px)'와 '기본(`comfortable`, 54px)' 모드로 토글하고, 선택 상태를 `localStorage`(`qms_density_${storageKey}`)에 저장합니다.
+ *              Tailwind CSS 미사용 (인라인 `style` 전용).
+ * @api 없음 (localStorage 연동)
+ * @related DataGrid
+ * @param {Object} props
+ * @param {'compact'|'comfortable'} [props.density] - 제어 모드(controlled) 밀도 값
+ * @param {Function} [props.onDensityChange] - 밀도 변경 콜백 `(newDensity, rowHeightPx) => void`
+ * @param {string} [props.storageKey='grid_density_default'] - localStorage 저장 키 접미사
+ * @returns {JSX.Element} 밀도 전환 토글 버튼 그룹
  */
 const GridDensityToggle = ({
     density: controlledDensity,

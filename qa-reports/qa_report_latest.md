@@ -4,12 +4,12 @@
 
 | 항목 | 값 |
 | :--- | :--- |
-| **실행 일시** | 2026-12-12T14:24:05.555Z |
+| **실행 일시** | 2026-12-14T13:19:28.211Z |
 | **대상 URL** | http://localhost:4173 |
-| **커밋 해시** | `d6376e9` |
+| **커밋 해시** | `d2968d7` |
 | **총 테스트 수** | 7건 |
 | **PASS / FAIL / SKIP** | 7 PASS / 0 FAIL / 0 SKIP |
-| **총 소요 시간** | 67.80s |
+| **총 소요 시간** | 67.04s |
 
 ---
 
@@ -21,10 +21,10 @@
 
 ## 3. 정상 통과(PASS) 항목 목록
 
-- [x] `01-auth-and-security.spec.js` — 01-auth-and-security.spec.js › 01. Auth, Session Persistence, Signup & Security Isolation › unauthenticated /uploads and /api/manufacturers are blocked with 401 (0.21s)
-- [x] `01-auth-and-security.spec.js` — 01-auth-and-security.spec.js › 01. Auth, Session Persistence, Signup & Security Isolation › signup modal opens on login page, loads HQ depts, and verifies manufacturer code without leaking list (6.00s)
-- [x] `01-auth-and-security.spec.js` — 01-auth-and-security.spec.js › 01. Auth, Session Persistence, Signup & Security Isolation › incognito login persists across F5 reload and seeds manufacturer isolation check (6.10s)
-- [x] `02-all-menus-health.spec.js` — 02-all-menus-health.spec.js › 02. All Sidebar Menus Health & Responsive Layout › all visible sidebar menus load with 0 pageerror, 0 HTTP 400/500, 0 CORS errors (22.10s)
-- [x] `03-mdi-tab-persistence.spec.js` — 03-mdi-tab-persistence.spec.js › 03. MDI Tab Switching Data Persistence › switching across 4 tabs preserves period preset, filters, and rows without No Rows To Show (15.34s)
-- [x] `04-quality-and-modals.spec.js` — 04-quality-and-modals.spec.js › 04. Quality Dropdown Alignment, COA Staging, Role Modal & Packaging 409 › role modal renders inside viewport via Portal at 1366x768 and 1024x768 (3.57s)
-- [x] `04-quality-and-modals.spec.js` — 04-quality-and-modals.spec.js › 04. Quality Dropdown Alignment, COA Staging, Role Modal & Packaging 409 › inbound dropdown aligns within 20px, height delta <= 10px, COA upload stages yellow & clears on save (11.10s)
+- [x] `01-auth-and-security.spec.js` — 01-auth-and-security.spec.js › 01. Auth, Session Persistence, Signup & Security Isolation › unauthenticated /uploads and /api/manufacturers are blocked with 401 (0.19s)
+- [x] `01-auth-and-security.spec.js` — 01-auth-and-security.spec.js › 01. Auth, Session Persistence, Signup & Security Isolation › signup modal opens on login page, loads HQ depts, and verifies manufacturer code without leaking list (6.10s)
+- [x] `01-auth-and-security.spec.js` — 01-auth-and-security.spec.js › 01. Auth, Session Persistence, Signup & Security Isolation › incognito login persists across F5 reload and seeds manufacturer isolation check (5.37s)
+- [x] `02-all-menus-health.spec.js` — 02-all-menus-health.spec.js › 02. All Sidebar Menus Health & Responsive Layout › all visible sidebar menus load with 0 pageerror, 0 HTTP 400/500, 0 CORS errors (23.36s)
+- [x] `03-mdi-tab-persistence.spec.js` — 03-mdi-tab-persistence.spec.js › 03. MDI Tab Switching Data Persistence › switching across 4 tabs preserves period preset, filters, and rows without No Rows To Show (15.04s)
+- [x] `04-quality-and-modals.spec.js` — 04-quality-and-modals.spec.js › 04. Quality Dropdown Alignment, COA Staging, Role Modal & Packaging 409 › role modal renders inside viewport via Portal at 1366x768 and 1024x768 (3.51s)
+- [x] `04-quality-and-modals.spec.js` — 04-quality-and-modals.spec.js › 04. Quality Dropdown Alignment, COA Staging, Role Modal & Packaging 409 › inbound dropdown aligns within 20px, height delta <= 10px, COA upload stages yellow & clears on save (10.45s)

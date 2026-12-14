@@ -1,3 +1,9 @@
+/**
+ * @fileoverview [기능 정의] 동적 그리드 컬럼 표시/숨김 속성 메뉴 컴포넌트
+ * @description [주요 역할] 컬럼 타입 배지(`RELATION`, `NUMBER`, `DATE`, `SELECT`, `TEXT`) 표시, 개별 컬럼 가시성 토글 및 기본값 초기화 제공. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @api [연동 API] 직접 호출 없음 (상위 `onVisibilityChange`, `onResetDefault` 콜백 위임)
+ * @related [연관 모듈] `DynamicGrid.jsx`, `DynamicScreenRenderer.jsx`
+ */
 import React, { useState, useRef, useEffect } from 'react';
 
 const NotionPropertyMenu = ({ columns = [], userViews = [], onVisibilityChange, onResetDefault }) => {

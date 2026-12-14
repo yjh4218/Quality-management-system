@@ -1,3 +1,9 @@
+/**
+ * @fileoverview [기능 정의] 화장품·의료기기 규제 비교 및 품질 기준 가이드 페이지
+ * @description [주요 역할] 화장품법/의료기기법/UDI/FDA/EU MDR 등 규제 비교 안내 및 검색·필터링 제공. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @api [연동 API] 없음 (정적 규제 가이드 데이터)
+ * @related [연관 모듈] `RegulatoryManualBanner.jsx`, `SopManualPage.jsx`, `MedicalDeviceManagementPage.jsx`
+ */
 import React, { useState, useMemo } from 'react';
 import RegulatoryManualBanner from './components/common/RegulatoryManualBanner';
 

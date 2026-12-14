@@ -1,3 +1,9 @@
+/**
+ * @fileoverview [기능 정의] 메뉴별 사용자 도움말 및 규제 안내 가이드를 관리하는 관리자 전용 페이지입니다.
+ * @description [주요 역할] 화면별 가이드 조회·등록·수정·삭제, 기본 가이드(`defaultPageGuides`) 동기화, 다중 키워드 AND 검색을 제공하며 `guideManagement` 권한으로 제어됩니다. Tailwind CSS 미사용(`index.css` 및 인라인 `style` 전용).
+ * @api [연동 API] `getPageGuides`, `savePageGuide`, `deletePageGuide` (`/api/guides/**`)
+ * @related [연관 모듈] `usePermissions`, `searchUtils`, `pageGuides`, `AgGridReact`
+ */
 import React, { useState, useEffect, useMemo } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import { getPageGuides, savePageGuide, deletePageGuide } from './api';

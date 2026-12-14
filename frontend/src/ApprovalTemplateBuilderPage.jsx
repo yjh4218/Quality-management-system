@@ -1,3 +1,23 @@
+/**
+ * @fileoverview 전자결재 결재선 템플릿 빌더 페이지 컴포넌트
+ * @description
+ * - 기능: 결재 문서유형별로 표준 결재선 단계(결재/합의/참조, 기안자 부서장/역할 기반/특정 사용자 지정, 순서 이동)를 구성하고 신규 버전으로 배포하며 버전 이력을 조회합니다.
+ * - 날짜 범위 정책: 별도의 날짜 범위 필터 없이 선택된 문서유형의 최신 템플릿 및 버전 이력을 조회합니다.
+ * - 권한: `usePermissions(currentUser)`를 통해 `approvalTemplates` 리소스의 조회(`canView`) 및 편집(`canEdit`), 관리자(`isAdmin`) 권한을 검사합니다.
+ * - MDI 탭 연동: 메인 MDI 탭 시스템 내 독립 페이지로 렌더링되며 `showAlert`, `showConfirm` 콜백을 통해 사용자 확인 및 알림을 처리합니다.
+ * - 스타일링: Tailwind CSS 미사용 — index.css/MUI sx/인라인 style 전용 (본 컴포넌트는 인라인 `style` 속성 전용).
+ * @api
+ * - `fetchApprovalDocTypes(true)` (GET): 활성화된 결재 문서유형 목록 조회
+ * - `fetchActiveDepartments(userCompany)` (GET): 활성 부서 목록 조회
+ * - `fetchCompanyUsersForApproval('', userCompany)` (GET): 회사 소속 결재 가능 사용자 목록 조회
+ * - `fetchAdminApprovalTemplateByDocTypeId(docTypeId)` (GET): 문서유형별 현재 결재선 템플릿 조회
+ * - `fetchApprovalTemplateHistory(docTypeId)` (GET): 문서유형별 템플릿 버전 이력 조회
+ * - `saveApprovalTemplate(payload)` (POST): 결재선 템플릿 신규 버전 배포 저장
+ * @related
+ * - `./api.js`: 결재 템플릿 및 조직/사용자 조회 API
+ * - `./usePermissions.js`: 권한 체크 훅
+ * - `./ApprovalDocTypeManagementPage.jsx`: 결재 문서유형 마스터 관리 페이지
+ */
 import React, { useState, useEffect, useCallback } from 'react';
 import {
     fetchApprovalDocTypes,
@@ -41,6 +61,9 @@ const ApprovalTemplateBuilderPage = ({
     const [steps, setSteps] = useState([]);
 
     // 1. 기초 데이터 로드
+    /**
+     * 컴포넌트 마운트 및 소속 회사 변경 시 문서유형, 활성 부서, 사용자 목록 등 기초 데이터를 병렬 로드합니다.
+     */
     useEffect(() => {
         const init = async () => {
             try {
@@ -64,6 +87,10 @@ const ApprovalTemplateBuilderPage = ({
     }, [userCompany, showAlert]);
 
     // 2. 문서 유형 변경 시 해당 템플릿 로드
+    /**
+     * 선택된 문서유형 ID에 해당하는 현재 결재선 템플릿을 조회하며, 미등록 시 기본 1단계 프리셋을 구성합니다.
+     * @param {string|number} docTypeId - 결재 문서유형 ID
+     */
     const loadTemplate = useCallback(async (docTypeId) => {
         if (!docTypeId) return;
         try {
@@ -92,6 +119,9 @@ const ApprovalTemplateBuilderPage = ({
         }
     }, []);
 
+    /**
+     * 선택된 문서유형 변경 시 해당 템플릿을 재조회하고 버전 이력 패널을 닫습니다.
+     */
     useEffect(() => {
         if (selectedDocTypeId) {
             loadTemplate(selectedDocTypeId);
@@ -99,6 +129,9 @@ const ApprovalTemplateBuilderPage = ({
         }
     }, [selectedDocTypeId, loadTemplate]);
 
+    /**
+     * 현재 선택된 문서유형의 결재선 템플릿 배포 버전 이력을 조회하여 표시합니다.
+     */
     const loadHistory = async () => {
         if (!selectedDocTypeId) return;
         try {
@@ -111,6 +144,10 @@ const ApprovalTemplateBuilderPage = ({
     };
 
     // 단계 조작 함수들
+    /**
+     * 결재선 목록 끝에 새 결재/합의/참조 단계를 추가합니다.
+     * @param {string} [stepType='APPROVAL'] - 단계 유형 ('APPROVAL' | 'AGREEMENT' | 'REFERENCE')
+     */
     const addStep = (stepType = 'APPROVAL') => {
         const nextOrder = steps.filter(s => s.stepType !== 'REFERENCE').length + 1;
         setSteps([
@@ -127,12 +164,22 @@ const ApprovalTemplateBuilderPage = ({
         ]);
     };
 
+    /**
+     * 특정 인덱스의 결재 단계 필드를 수정합니다.
+     * @param {number} index - 수정할 단계 인덱스
+     * @param {string} field - 변경할 필드명
+     * @param {*} value - 변경할 값
+     */
     const updateStep = (index, field, value) => {
         const updated = [...steps];
         updated[index] = { ...updated[index], [field]: value };
         setSteps(updated);
     };
 
+    /**
+     * 특정 인덱스의 결재 단계를 제거하고 결재/합의 순번(`stepOrder`)을 재정렬합니다.
+     * @param {number} index - 제거할 단계 인덱스
+     */
     const removeStep = (index) => {
         const updated = steps.filter((_, i) => i !== index);
         // re-index step orders
@@ -144,6 +191,11 @@ const ApprovalTemplateBuilderPage = ({
         setSteps(reordered);
     };
 
+    /**
+     * 특정 결재 단계를 위/아래로 이동하고 결재/합의 순번(`stepOrder`)을 재정렬합니다.
+     * @param {number} index - 이동할 단계 인덱스
+     * @param {number} direction - 이동 방향 (-1: 위로, 1: 아래로)
+     */
     const moveStep = (index, direction) => {
         const targetIndex = index + direction;
         if (targetIndex < 0 || targetIndex >= steps.length) return;
@@ -161,6 +213,9 @@ const ApprovalTemplateBuilderPage = ({
     };
 
     // 템플릿 저장 (새 버전 생성)
+    /**
+     * 구성된 결재선 단계를 검증하고 확인창 이후 신규 버전 템플릿으로 서버에 배포 저장합니다.
+     */
     const handleSaveTemplate = async () => {
         if (!selectedDocTypeId) return;
         if (steps.filter(s => s.stepType !== 'REFERENCE').length === 0) {
