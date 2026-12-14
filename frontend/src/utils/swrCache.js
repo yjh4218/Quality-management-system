@@ -52,14 +52,15 @@ class SwrCache {
      * @returns {{ data: any, timestamp: number, ttl: number, isRevalidating: boolean }} 저장된 캐시 엔트리
      */
     set(key, data, ttl = 30000) {
+        // 1. 기존 키 갱신 또는 최대 엔트리 초과 시 가장 오래된(LRU) 항목 제거
         if (this.cache.has(key)) {
             this.cache.delete(key);
         } else if (this.cache.size >= this.maxEntries) {
-            // Evict oldest (first inserted key in Map)
             const oldestKey = this.cache.keys().next().value;
             this.cache.delete(oldestKey);
         }
 
+        // 2. 타임스탬프·TTL과 함께 새 엔트리 저장
         const entry = {
             data,
             timestamp: Date.now(),
@@ -115,6 +116,7 @@ class SwrCache {
     invalidateByPrefix(prefix) {
         if (!prefix) return;
         let count = 0;
+        // URL 경계('', '?', '/', '_')를 기준으로 정확히 매칭되는 캐시만 일괄 삭제
         for (const key of Array.from(this.cache.keys())) {
             const rest = key.slice(prefix.length);
             if (key.startsWith(prefix) && (rest === '' || rest.startsWith('?') || rest.startsWith('/') || rest.startsWith('_'))) {

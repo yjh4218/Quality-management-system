@@ -19,6 +19,7 @@ const CommonFilePreviewModal = ({
     title = '미리보기',
     onClose
 }) => {
+    // ESC 키 입력 시 미리보기 모달 닫기
     useEffect(() => {
         const handleKeyDown = (e) => {
             if (e.key === 'Escape' && onClose) {
@@ -31,10 +32,11 @@ const CommonFilePreviewModal = ({
 
     if (!isOpen || !file) return null;
 
+    // 1. 문자열 URL 또는 파일 메타 객체에서 경로/제목 추출
     const fileUrl = typeof file === 'string' ? file : file.url;
     const fileTitle = (typeof file === 'object' && (file.title || file.name)) || title;
     
-    // PDF 여부 판별
+    // 2. 파일 타입 또는 확장자(.pdf)로 PDF 뷰어 vs 이미지 뷰어 분기
     const isPdf = (typeof file === 'object' && file.type?.toUpperCase() === 'PDF') ||
                   (fileUrl && fileUrl.toLowerCase().split('?')[0].endsWith('.pdf'));
     

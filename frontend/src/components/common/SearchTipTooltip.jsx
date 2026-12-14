@@ -12,6 +12,7 @@ import React, { useState } from 'react';
  * @returns {JSX.Element} 검색 팁 아이콘 및 호버 툴팁
  */
 const SearchTipTooltip = ({ position = 'bottom', style = {} }) => {
+    // 툴팁 팝오버 호버 노출 여부 상태
     const [isVisible, setIsVisible] = useState(false);
 
     return (

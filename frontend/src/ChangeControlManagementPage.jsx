@@ -131,6 +131,7 @@ export default function ChangeControlManagementPage({ user, onNavigate }) {
      * 필터 및 기간 조건에 따라 변경요청(CR) 목록을 조회합니다.
      */
     const loadChangeRequests = useCallback(async () => {
+        // 1. 로딩 시작 및 기간·카테고리·긴급도·상태 검색 파라미터 구성
         setLoading(true);
         try {
             const params = {
@@ -143,6 +144,7 @@ export default function ChangeControlManagementPage({ user, onNavigate }) {
                 startDate: dateRange.startDate || undefined,
                 endDate: dateRange.endDate || undefined
             };
+            // 2. 변경요청 목록 조회 및 선택 행 동기화(기존 선택 유지 또는 첫 행 선택)
             const res = await fetchChangeRequests(params);
             const content = res.data?.content || [];
             setChangeRequests(content);

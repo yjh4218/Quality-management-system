@@ -22,6 +22,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
  */
 export const useFormDraft = (draftKey, formData, setFormData, options = {}) => {
     const { debounceMs = 1500, enabled = true } = options;
+    // 임시저장 존재 여부, 저장 시각 및 초기 마운트/복원 직후 재저장 스킵 플래그
     const [hasDraft, setHasDraft] = useState(false);
     const [draftSavedAt, setDraftSavedAt] = useState(null);
     const isInitialMount = useRef(true);
@@ -78,13 +79,14 @@ export const useFormDraft = (draftKey, formData, setFormData, options = {}) => {
         return () => clearTimeout(timer);
     }, [formData, draftKey, enabled, storageKey, debounceMs]);
 
-    // 임시저장 데이터 복원
+    // 임시저장 데이터 복원 (복원 직후 auto-save 1회 스킵 플래그 활성화)
     const restoreDraft = useCallback(() => {
         try {
             const raw = localStorage.getItem(storageKey);
             if (raw) {
                 const parsed = JSON.parse(raw);
                 if (parsed && parsed.data) {
+                    // 복원 setFormData로 인한 불필요한 재저장 방지
                     isRestoring.current = true;
                     setFormData(prev => ({
                         ...prev,

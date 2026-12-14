@@ -152,6 +152,7 @@ export default function SupplierManagementPage({ user, onNavigate }) {
 
     const loadQualifications = useCallback(async () => {
         try {
+            // 1. 로딩 시작 및 자격승인 조회 파라미터 구성
             setLoading(true);
             const params = {
                 page: 0,
@@ -161,6 +162,7 @@ export default function SupplierManagementPage({ user, onNavigate }) {
                 type: filterType || undefined,
                 keyword: searchKeyword || undefined
             };
+            // 2. API 호출 및 페이징/배열 응답 정규화
             const res = await fetchSupplierQualifications(params);
             const list = Array.isArray(res) ? res : (Array.isArray(res?.content) ? res.content : (Array.isArray(res?.data) ? res.data : []));
             setQualifications(list);

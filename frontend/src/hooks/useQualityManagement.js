@@ -41,6 +41,7 @@ import api, {
  * @returns {Object} 그리드 참조, 조회 데이터, 필터 상태, 업로드/저장/메일/모달 제어 핸들러 일체
  */
 export const useQualityManagement = (user, navigationData, onNavigated) => {
+    // 1. MDI 탭 전환 복귀 시 저장된 입고품질 검색·페이지 상태 복원
     const savedQualityState = useMemo(() => getTabState('quality'), []);
     const { registerGuard, unregisterGuard } = useNavigationGuard() || {};
     const gridRef = useRef();
@@ -130,10 +131,12 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
         return fileName;
     };
 
+    // 2. 최초 마운트 시 복원된 검색 결과가 없을 때만 기본 목록 1회 조회
     const hasFetchedOnMount = useRef(false);
     useEffect(() => {
         if (hasFetchedOnMount.current) return;
         hasFetchedOnMount.current = true;
+        // [MDI 복귀 보호] 이미 조회한 탭으로 돌아온 경우 서버 재호출 생략
         if (!savedQualityState?.hasSearched) {
             fetchInboundData();
         }

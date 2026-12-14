@@ -15,6 +15,7 @@ import { useMemo } from 'react';
  */
 export const usePermissions = (user) => {
     
+    // 로그인 사용자 역할 목록에서 관리자(ROLE_ADMIN / ADMIN) 여부 메모이제이션
     const isAdmin = useMemo(() => 
         user?.roles?.some(r => (typeof r === 'string' && (r === 'ROLE_ADMIN' || r === 'ADMIN')) || r?.authority === 'ROLE_ADMIN' || r?.roleKey === 'ROLE_ADMIN') ||
         user?.role === 'ADMIN' || user?.role === 'ROLE_ADMIN', 
@@ -29,18 +30,22 @@ export const usePermissions = (user) => {
      * @returns {boolean} 권한 보유 여부
      */
     const hasPermission = (menuKey, action = 'VIEW') => {
+        // 1. 관리자는 모든 메뉴/액션 무조건 허용
         if (isAdmin) return true;
+        // 2. 미로그인 또는 역할 미할당 사용자는 차단
         if (!user || !user.roles) return false;
 
+        // 3. 보유 역할 중 하나라도 해당 메뉴·액션 권한을 포함하면 허용
         return user.roles.some(role => {
             if (!role.allowedMenus) return false;
             try {
                 const cleanData = role.allowedMenus.trim();
+                // JSON 객체 형태({ menuKey: ['VIEW', 'EDIT'] }) 우선 파싱
                 if (cleanData.startsWith('{')) {
                     const permissions = JSON.parse(cleanData);
                     return permissions[menuKey]?.includes(action);
                 }
-                // Legacy CSV support
+                // 레거시 CSV 문자열 하위 호환(VIEW 권한만 인정)
                 return action === 'VIEW' && cleanData.split(',').includes(menuKey);
             } catch (e) {
                 return false;
@@ -55,7 +60,9 @@ export const usePermissions = (user) => {
      * @returns {boolean} 기능 권한 보유 여부
      */
     const hasFunctionalPermission = (permKey) => {
+        // 1. 관리자는 모든 기능 권한 허용
         if (isAdmin) return true;
+        // 2. 각 역할의 allowedPermissions JSON 배열에서 기능 키 포함 여부 확인
         return user?.roles?.some(role => {
             if (!role.allowedPermissions) return false;
             try {
@@ -67,6 +74,7 @@ export const usePermissions = (user) => {
         });
     };
 
+    // 사용자 변경 시 권한 헬퍼 객체 메모이제이션 반환
     return useMemo(() => ({
         isAdmin,
         canView: (menuKey) => hasPermission(menuKey, 'VIEW'),

@@ -24,6 +24,7 @@ const PAGE_SIZE = 20;
  * @returns {JSX.Element} 성적서 요청 요약 카드, 필터, 이력 테이블 및 페이지네이션 UI
  */
 const CoaRequestHistoryPage = ({ currentUser }) => {
+    // MDI 탭 전환 복귀용 저장 상태 로드 및 로딩/독촉/요약/이력/선택 상태
     const savedHistoryState = React.useMemo(() => getTabState('coaHistory'), []);
     const [loading, setLoading] = useState(false);
     const [reminding, setReminding] = useState(false);
@@ -58,9 +59,11 @@ const CoaRequestHistoryPage = ({ currentUser }) => {
      * @param {Object|null} [overrideParams=null] - 필터 초기화 등 즉시 적용할 조회 파라미터
      */
     const fetchHistory = useCallback(async (overrideParams = null) => {
+        // 1. 로딩 시작 및 이전 오류 메시지 초기화
         setLoading(true);
         setErrorMessage('');
         try {
+            // 2. 조회 파라미터 조합 후 성적서 요청 이력 API 호출
             const params = overrideParams || {
                 manufacturer: manufacturerFilter,
                 status: statusFilter,
@@ -78,10 +81,12 @@ const CoaRequestHistoryPage = ({ currentUser }) => {
                 avgLeadTimeHours: 0
             };
             const nextLogs = Array.isArray(data.logs) ? data.logs : [];
+            // 3. 요약 KPI·목록 갱신 및 선택/페이지 초기화
             setSummary(nextSummary);
             setLogs(nextLogs);
             setSelectedIds([]);
             setCurrentPage(1);
+            // 4. MDI 탭 복귀 시 데이터 증발 방지를 위해 tabStateStore에 스냅샷 저장
             setTabState('coaHistory', {
                 filters: params,
                 summary: nextSummary,
@@ -96,6 +101,7 @@ const CoaRequestHistoryPage = ({ currentUser }) => {
             setErrorMessage(msg);
             setLogs([]);
         } finally {
+            // 5. 2-프레임 페인트 완료 후 로딩 해제
             finishLoadingAfterPaint(setLoading);
         }
     }, [manufacturerFilter, statusFilter, startDate, endDate]);

@@ -13,6 +13,7 @@ const tabStateMap = new Map();
  * @returns {Object|null} 저장된 탭 상태 객체 (없거나 키가 유효하지 않으면 `null`)
  */
 export function getTabState(tabKey) {
+    // 1. 유효하지 않은 키 방어 후 문자열 키로 인메모리 상태 조회
     if (!tabKey) return null;
     return tabStateMap.get(String(tabKey)) || null;
 }
@@ -25,6 +26,7 @@ export function getTabState(tabKey) {
  * @returns {void}
  */
 export function setTabState(tabKey, patch) {
+    // 1. 유효성 검증 후 기존 상태와 병합(shallow merge)하여 저장
     if (!tabKey || !patch || typeof patch !== 'object') return;
     const key = String(tabKey);
     const prev = tabStateMap.get(key) || {};

@@ -19,8 +19,10 @@ export const AUDIT_RANGE_YEARS = 1;
  * @returns {string} `YYYY-MM-DD` 형식 문자열 (유효하지 않은 날짜인 경우 빈 문자열)
  */
 export function formatLocalDate(date = new Date()) {
+    // 1. Date 인스턴스 정규화 및 유효성 검증
     const d = date instanceof Date ? date : new Date(date);
     if (Number.isNaN(d.getTime())) return '';
+    // 2. UTC 시차 왜곡을 피하기 위해 로컬 연/월/일 추출 후 YYYY-MM-DD 조합
     const y = d.getFullYear();
     const m = String(d.getMonth() + 1).padStart(2, '0');
     const day = String(d.getDate()).padStart(2, '0');
@@ -68,11 +70,16 @@ export function getDefaultDateRangeYears(years = AUDIT_RANGE_YEARS) {
  * 프리셋 적용 함수(`applyPreset`) 및 버튼 그룹 렌더러(`renderPresetButtons`)
  */
 export function useDateRangePreset(setStartDate, setEndDate) {
+    /**
+     * 선택한 프리셋 키('전체'|'월'|'분기'|'반년'|'년')에 따라 시작일과 종료일을 계산·반영합니다.
+     * @param {string} type - 프리셋 구분 키
+     */
     const applyPreset = (type) => {
         const today = new Date();
         const endStr = formatLocalDate(today);
         let startObj = new Date();
 
+        // 1. 프리셋 종류별 시작 날짜 역산 ('전체'는 null로 무제한 조회)
         switch (type) {
             case '전체':
             case 'all':
@@ -99,12 +106,14 @@ export function useDateRangePreset(setStartDate, setEndDate) {
                 break;
         }
 
+        // 2. 전체 기간이면 빈 문자열, 아니면 YYYY-MM-DD 범위 반영
         const startStr = startObj ? formatLocalDate(startObj) : '';
         const finalEndStr = startObj ? endStr : '';
         if (setStartDate) setStartDate(startStr);
         if (setEndDate) setEndDate(finalEndStr);
     };
 
+    /** 빠른 기간 선택 버튼 그룹을 렌더링합니다. (인라인 스타일 전용) */
     const renderPresetButtons = () => (
         <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
             {[

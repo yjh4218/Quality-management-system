@@ -30,11 +30,12 @@ const CODE128_PATTERNS = [
  * @returns {JSX.Element|null} 생성된 `<svg>` 엘리먼트 (유효하지 않은 입력 시 `null`)
  */
 export function generateCode128Svg(text, { height = 40, barWidth = 1.6, showText = false } = {}) {
+    // 1. 입력 문자열 정규화 (빈 문자열이면 null 반환)
     if (!text || typeof text !== 'string') return null;
     const cleanText = text.trim();
     if (!cleanText) return null;
 
-    // Code128B start code is 104
+    // 2. Code128B Start B(104) 및 각 ASCII 문자(32~127) 심볼 코드와 가중치 합산
     const codes = [104];
     let checkSum = 104;
 
@@ -47,17 +48,18 @@ export function generateCode128Svg(text, { height = 40, barWidth = 1.6, showText
         }
     }
 
-    // Check code
+    // 3. Modulo 103 체크 디지트 및 Stop(106) 심볼 추가
     const checkDigit = checkSum % 103;
     codes.push(checkDigit);
-    // Stop code is 106
     codes.push(106);
 
+    // 4. 심볼 코드를 막대/공백 폭 패턴 문자열로 직렬화
     let patternString = "";
     for (const code of codes) {
         patternString += CODE128_PATTERNS[code] || "";
     }
 
+    // 5. 막대(isBar=true) 구간만 SVG <rect> 좌표/너비 목록으로 변환
     let isBar = true;
     let currentX = 0;
     const rects = [];

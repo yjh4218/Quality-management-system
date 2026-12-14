@@ -60,6 +60,7 @@ const StandardWorkspaceDrawer = ({
     onSave = null,
     onDiscard = null
 }) => {
+    // NavigationGuardContext 등록 훅 및 자동 입력 감지 상태
     const { registerGuard, unregisterGuard } = useNavigationGuard();
     const [autoDirty, setAutoDirty] = useState(false);
     const drawerRef = useRef(null);
@@ -96,6 +97,7 @@ const StandardWorkspaceDrawer = ({
 
         return () => unregisterGuard(guardId);
     }, [isOpen, title, docNumber, isDirty, autoDirty, onClose, onSave, onDiscard, registerGuard, unregisterGuard]);
+    // ESC 키 입력 시 드로어 닫기
     useEffect(() => {
         if (!isOpen || !closeOnEsc) return;
         const handleKeyDown = (e) => {
@@ -109,6 +111,7 @@ const StandardWorkspaceDrawer = ({
 
     if (!isOpen) return null;
 
+    /** 백드롭 영역 직접 클릭 시 closeOnBackdrop 옵션에 따라 드로어를 닫습니다. */
     const handleBackdropClick = (e) => {
         if (closeOnBackdrop && e.target === e.currentTarget) {
             onClose?.();

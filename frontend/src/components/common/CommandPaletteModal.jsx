@@ -15,8 +15,14 @@ const CHO_HANGUL = [
     'ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'
 ];
 
+/**
+ * 한글 문자열에서 초성만 추출하여 소문자 문자열로 반환합니다.
+ * @param {string} [str=''] - 변환할 문자열
+ * @returns {string} 초성 추출 문자열
+ */
 const getChosung = (str = '') => {
     let result = '';
+    // 한글 음절(가~힣: 0xAC00~0xD7A3) 범위면 초성 인덱스(588 간격)로 치환
     for (let i = 0; i < str.length; i++) {
         const code = str.charCodeAt(i) - 44032;
         if (code >= 0 && code <= 11171) {
@@ -94,6 +100,7 @@ const CommandPaletteModal = ({
     onToggleFavorite,
     canAccess = () => true
 }) => {
+    // 검색어 상태, 키보드 탐색 인덱스, 입력창/결과 리스트 ref
     const [query, setQuery] = useState('');
     const [selectedIndex, setSelectedIndex] = useState(0);
     const inputRef = useRef(null);
@@ -104,6 +111,7 @@ const CommandPaletteModal = ({
         try {
             const saved = localStorage.getItem('qms_recent_pages');
             const parsed = saved ? JSON.parse(saved) : [];
+            // 접근 권한(canAccess)이 없는 메뉴는 최근 방문 목록에서 제외
             return parsed.filter(key => canAccess(key));
         } catch {
             return [];

@@ -18,11 +18,13 @@ import { useEffect, useRef, useCallback } from 'react';
  * 컬럼 상태 저장/복원/초기화 함수 객체
  */
 export default function useGridStatePersistence(gridRef, storageKey) {
+    // 상태 복원 중 재저장 방지 플래그 및 디바운스 타이머
     const isApplyingRef = useRef(false);
     const saveTimerRef = useRef(null);
 
     // 컬럼 상태 저장 (디바운스 300ms)
     const saveState = useCallback(() => {
+        // 복원 적용 중이거나 그리드 API 미준비 시 저장 차단
         if (!storageKey || !gridRef?.current?.api || isApplyingRef.current) return;
 
         if (saveTimerRef.current) {
@@ -49,12 +51,14 @@ export default function useGridStatePersistence(gridRef, storageKey) {
         if (!storageKey || !gridRef?.current?.api) return;
 
         try {
+            // 1. localStorage에서 저장된 컬럼 상태 배열 파싱
             const saved = localStorage.getItem(storageKey);
             if (!saved) return;
 
             const parsed = JSON.parse(saved);
             if (!Array.isArray(parsed) || parsed.length === 0) return;
 
+            // 2. 복원 중 변경 이벤트가 재저장되지 않도록 isApplyingRef 잠금 후 적용
             const api = gridRef.current.api;
             if (typeof api.applyColumnState === 'function') {
                 isApplyingRef.current = true;

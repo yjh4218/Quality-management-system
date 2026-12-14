@@ -126,7 +126,14 @@ const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, is
      * @param {boolean} [force=false] - 동일 검색 키 중복 방지 캐시를 무시하고 강제 조회할지 여부
      * @param {number} [pageNum=0] - 조회할 페이지 번호 (0-based)
      */
+    /**
+     * 클레임 목록을 서버에서 조회하고 중복 요청을 방지한다.
+     * @param {boolean} force - 동일 검색 조건이어도 강제 재조회할지 여부
+     * @param {number} pageNum - 조회할 페이지 번호(0-based)
+     * @returns {Promise<void>}
+     */
     const loadData = React.useCallback(async (force = false, pageNum = 0) => {
+        // 1. 검색 조건 키 생성 및 동일 조건 중복 호출 스킵
         const currentSearchKey = `${searchParams.startDate}-${searchParams.endDate}-${searchParams.sharedWithManufacturer}-${searchParams.qualityStatus}-${searchParams.consumerReplyNeeded}-${searchParams.isCriticalClaim}-${pageNum}`;
         if (!force && lastSearchRef.current === currentSearchKey) return;
 

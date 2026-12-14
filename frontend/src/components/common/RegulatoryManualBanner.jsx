@@ -23,6 +23,7 @@ const RegulatoryManualBanner = ({
     onNavigate = null,
     defaultCollapsed = false
 }) => {
+    // 배너 접힘 상태(localStorage 저장), 가이드 데이터, 로딩 상태
     const storageKey = `qms_guide_banner_collapsed_${pageKey}`;
     const [isCollapsed, setIsCollapsed] = useState(() => {
         try {
@@ -36,6 +37,7 @@ const RegulatoryManualBanner = ({
     const [guide, setGuide] = useState(null);
     const [loading, setLoading] = useState(true);
 
+    /** 배너 접힘/펼침 상태를 토글하고 localStorage에 저장합니다. */
     const toggleCollapse = () => {
         setIsCollapsed(prev => {
             const next = !prev;
@@ -48,13 +50,16 @@ const RegulatoryManualBanner = ({
         });
     };
 
+    // pageKey 변경 시 백엔드 가이드 API 조회 후 미등록/실패 시 로컬 pageGuides 사전으로 폴백
     useEffect(() => {
         let isMounted = true;
         const fetchGuideData = async () => {
             try {
                 setLoading(true);
+                // 1. 백엔드 페이지 가이드 조회
                 const data = await getPageGuide(pageKey);
                 if (!isMounted) return;
+                // 2. sectionsJson 문자열 파싱
                 if (data && data.sectionsJson) {
                     try {
                         data.sections = JSON.parse(data.sectionsJson);
@@ -62,12 +67,14 @@ const RegulatoryManualBanner = ({
                         data.sections = [];
                     }
                 }
+                // 3. 서버 섹션이 유효하면 채택, 비어 있으면 로컬 pageGuides 폴백
                 if (data && data.sections && data.sections.length > 0) {
                     setGuide(data);
                 } else {
                     setGuide(pageGuides[pageKey] || data);
                 }
             } catch (err) {
+                // 4. 네트워크/서버 오류 시 로컬 사전 또는 기본 안내 문구로 안전 폴백
                 if (!isMounted) return;
                 const fallback = pageGuides[pageKey] || {
                     title: "📖 표준 규제 및 프로세스 가이드",

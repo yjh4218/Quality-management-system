@@ -19,6 +19,7 @@ const GridColorLegendPopover = ({
     customRules = [],
     formattableColumns = []
 }) => {
+    // 팝오버 열림 여부, 활성 탭('all'|'system'|'custom'), 외부 클릭 감지 ref
     const [isOpen, setIsOpen] = useState(false);
     const [activeTab, setActiveTab] = useState('all'); // 'all' | 'system' | 'custom'
     const popoverRef = useRef(null);

@@ -14,23 +14,28 @@ import ReactDOM from 'react-dom';
  */
 const PortalSelectCellEditor = forwardRef((props, ref) => {
     const { value: initialValue, values = [], stopEditing, eGridCell } = props;
+    // 현재 선택 값 상태, 동기 반환용 ref, 포털 드롭다운 보정 좌표 상태
     const [selectedValue, setSelectedValue] = useState(initialValue ?? '');
     const valueRef = useRef(initialValue ?? '');
     const [coords, setCoords] = useState(null);
 
+    // AG-Grid ICellEditor 필수 메서드(getValue, isPopup) 노출
     useImperativeHandle(ref, () => ({
         getValue: () => valueRef.current,
         isPopup: () => false,
     }));
 
+    // 셀 위치(getBoundingClientRect)를 루트/바디 CSS zoom 배율로 나누어 포털 좌표 보정
     useEffect(() => {
         const updateCoords = () => {
             if (!eGridCell) return;
+            // 1. 클릭된 셀의 뷰포트 좌표 및 html/body zoom 배율 조회
             const rect = eGridCell.getBoundingClientRect();
             const docZoom = parseFloat(window.getComputedStyle(document.documentElement).zoom) || 1;
             const bodyZoom = parseFloat(window.getComputedStyle(document.body).zoom) || 1;
             const effectiveZoom = docZoom * bodyZoom;
 
+            // 2. zoom 보정된 fixed 좌표 및 최소 폭(140px) 계산
             setCoords({
                 left: rect.left / effectiveZoom,
                 top: (rect.bottom + 2) / effectiveZoom,
@@ -47,6 +52,7 @@ const PortalSelectCellEditor = forwardRef((props, ref) => {
         };
     }, [eGridCell]);
 
+    // ESC 키 입력 시 편집 취소(rollback) 처리
     useEffect(() => {
         const handleKeyDown = (e) => {
             if (e.key === 'Escape') {
@@ -57,6 +63,10 @@ const PortalSelectCellEditor = forwardRef((props, ref) => {
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, [stopEditing]);
 
+    /**
+     * 드롭다운 옵션 선택 시 ref·상태를 갱신하고 AG-Grid 편집을 확정 종료합니다.
+     * @param {string} val - 선택한 옵션 값
+     */
     const handleSelect = (val) => {
         valueRef.current = val;
         setSelectedValue(val);

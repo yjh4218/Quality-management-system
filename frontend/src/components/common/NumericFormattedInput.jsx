@@ -15,8 +15,10 @@ import React from 'react';
  */
 export const formatWithCommas = (val) => {
     if (val === null || val === undefined || val === '') return '';
+    // 1. 숫자·소수점 이외 문자 제거 후 정수부/소수부 분리
     const str = String(val).replace(/[^0-9.]/g, '');
     const parts = str.split('.');
+    // 2. 정수부에 3자리마다 콤마 삽입 후 재결합
     parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
     return parts.join('.');
 };
@@ -28,8 +30,10 @@ export const formatWithCommas = (val) => {
  */
 export const parsePureNumber = (formattedStr) => {
     if (!formattedStr) return '';
+    // 1. 콤마 등 비숫자 문자 제거
     const cleanStr = String(formattedStr).replace(/[^0-9.]/g, '');
     const parts = cleanStr.split('.');
+    // 2. 소수점이 2개 이상 입력된 경우 첫 번째 소수점만 유지
     if (parts.length > 2) {
         return parts[0] + '.' + parts.slice(1).join('');
     }
@@ -61,8 +65,13 @@ const NumericFormattedInput = ({
     step,
     className
 }) => {
+    // 화면 표시용 콤마 포맷 문자열 계산
     const displayValue = formatWithCommas(value);
 
+    /**
+     * 입력 변경 시 콤마를 제거한 순수 숫자 문자열을 부모 onChange로 전달합니다.
+     * @param {React.ChangeEvent<HTMLInputElement>} e - input 변경 이벤트
+     */
     const handleInputChange = (e) => {
         const rawVal = e.target.value;
         const cleanVal = parsePureNumber(rawVal);
@@ -74,6 +83,10 @@ const NumericFormattedInput = ({
         });
     };
 
+    /**
+     * 숫자·제어키·단축키 외 문자 입력을 사전 차단합니다.
+     * @param {React.KeyboardEvent<HTMLInputElement>} e - 키다운 이벤트
+     */
     const handleKeyDown = (e) => {
         const allowedKeys = ['Backspace', 'Tab', 'Delete', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'Enter', '.', 'Process'];
         if (allowedKeys.includes(e.key) || (e.ctrlKey || e.metaKey)) {
@@ -84,6 +97,10 @@ const NumericFormattedInput = ({
         }
     };
 
+    /**
+     * 한글 IME 조합 입력 중 비숫자 문자 혼입을 방지합니다.
+     * @param {React.CompositionEvent<HTMLInputElement>} e - IME 조합 이벤트
+     */
     const handleComposition = (e) => {
         e.preventDefault();
     };

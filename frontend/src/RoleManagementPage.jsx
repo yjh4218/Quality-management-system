@@ -67,6 +67,7 @@ const FP_DEPENDENCIES = {
  * @returns {JSX.Element} 역할 목록 그리드, 권한 설정 모달 및 변경이력 모달 UI
  */
 const RoleManagementPage = ({ user }) => {
+    // 역할 관리 메뉴 편집/삭제 권한 및 그리드·모달·선택 역할 상태
     const { canEdit: canEditRole, canDelete: canDeleteRole, isAdmin } = usePermissions(user);
     const canEdit = canEditRole('roles');
     const canDelete = canDeleteRole('roles');
@@ -129,6 +130,7 @@ const RoleManagementPage = ({ user }) => {
      */
     const handleOpenModal = (role = null) => {
         if (role) {
+            // 1. 수정 모드: 최신 rowData에서 대상 역할 조회 후 메뉴/기능 권한 JSON 문자열 보정
             const targetRole = rowData.find(r => r.id === role.id) || role;
             setSelectedRole({
                 ...targetRole,
@@ -138,6 +140,7 @@ const RoleManagementPage = ({ user }) => {
             setIsInitialSystemRole(targetRole.isSystemRole);
             setIsEditMode(true);
         } else {
+            // 2. 신규 등록 모드: dashboard VIEW 기본 권한으로 초기화
             setSelectedRole({
                 roleKey: '',
                 displayName: '',

@@ -30,10 +30,12 @@ export const splitSearchTokens = (query) => {
  * @returns {boolean}
  */
 export const matchesAllTokens = (target, query) => {
+    // 1. 검색어 토큰 분리 (토큰이 없으면 전체 허용)
     const tokens = splitSearchTokens(query);
     if (tokens.length === 0) return true;
     if (target === null || target === undefined) return false;
 
+    // 2. 대상 문자열 소문자 변환 후 모든 토큰 포함(AND) 여부 확인
     const targetStr = String(target).toLowerCase();
     return tokens.every(token => targetStr.includes(token));
 };
@@ -45,10 +47,12 @@ export const matchesAllTokens = (target, query) => {
  * @returns {boolean}
  */
 export const matchesMultiFieldTokens = (fieldsOrValues, query) => {
+    // 1. 검색어 토큰 분리
     const tokens = splitSearchTokens(query);
     if (tokens.length === 0) return true;
     if (!fieldsOrValues) return false;
 
+    // 2. 배열/객체/단일 값을 하나의 소문자 검색 문자열로 병합
     let combinedStr = '';
     if (Array.isArray(fieldsOrValues)) {
         combinedStr = fieldsOrValues
@@ -66,6 +70,7 @@ export const matchesMultiFieldTokens = (fieldsOrValues, query) => {
         combinedStr = String(fieldsOrValues).toLowerCase();
     }
 
+    // 3. 병합된 문자열에 모든 토큰이 포함되는지 AND 검사
     return tokens.every(token => combinedStr.includes(token));
 };
 

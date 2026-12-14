@@ -20,8 +20,10 @@ const CommonLoadingView = ({
     subMessage = '',
     minHeight = '140px'
 }) => {
+    // 1. 페이지 전체 오버레이 모드(position: absolute로 활성 MDI 탭 내부에만 격리)
     if (variant === 'page') {
-        return (
+        // 2. 드로어/카드 내부용 인라인 컴팩트 스피너 모드
+    return (
             <div
                 role="status"
                 aria-live="polite"
@@ -70,6 +72,7 @@ const CommonLoadingView = ({
         );
     }
 
+    // 2. 드로어/카드 내부용 인라인 컴팩트 스피너 모드
     return (
         <div
             role="status"

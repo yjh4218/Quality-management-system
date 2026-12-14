@@ -19,6 +19,7 @@ const DraftRestoreBanner = ({
     onRestore,
     onClear
 }) => {
+    // 임시 저장본이 없으면 배너를 렌더링하지 않음
     if (!hasDraft) return null;
 
     return (

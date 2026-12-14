@@ -1,3 +1,9 @@
+/**
+ * @fileoverview QMS 5단계 상태 및 판정 결과 배지 스타일 매핑 상수/유틸
+ * @description 적합/부적합/반려 및 0~5단계 진행 상태 문자열에 대응하는 배지 클래스 매핑을 제공합니다.
+ * @api 없음 (정적 상수 모듈)
+ * @related ../ClaimManagementPage.jsx, ../QualityManagementPage.jsx
+ */
 // QMS 상태 배지 색상 표준 및 확장 맵핑 정의
 export const STATUS_BADGE = {
   // 최우선 순위 판정 결과

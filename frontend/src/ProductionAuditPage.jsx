@@ -60,6 +60,7 @@ const PROD_AUDIT_FORMATTABLE_COLUMNS = [
  * @returns {JSX.Element} 생산감리 목록 및 드로어 UI
  */
 const ProductionAuditPage = ({ user, navigationData, onNavigated, isActive = true }) => {
+    // 1. 메뉴 권한 및 관리자 여부 판별
     const { canView, canEdit } = usePermissions(user);
     const isAdmin = user?.roles?.some(r => r.authority?.includes('ADMIN')) || user?.role === 'ADMIN';
     const isManufacturer = user?.roles?.some(r => r.authority?.includes('MANUFACTURER'));
@@ -102,6 +103,7 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated, isActive = tru
         }
         return fallbackStyle;
     };
+    // 2. MDI 탭 전환 복귀 시 이전 생산감리 검색 조건·행 데이터 복원
     const savedAuditState = useMemo(() => getTabState('qualityPhotoAudit'), []);
     const gridRef = useRef(null);
     const [rowData, setRowData] = useState(() => savedAuditState?.rowData || []);

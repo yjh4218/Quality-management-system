@@ -25,17 +25,23 @@ const UnsavedChangesModal = ({
     onDiscardAndProceed,
     onCancel
 }) => {
+    // 비동기 저장 후 이동 처리 중 중복 클릭 방지 상태
     const [isSaving, setIsSaving] = useState(false);
 
     if (!isOpen) return null;
 
+    /**
+     * '저장 후 이동' 버튼 클릭 시 비동기 저장 콜백 완료까지 로딩 상태를 유지합니다.
+     */
     const handleSaveClick = async () => {
+        // 1. 저장 중 상태 활성화 후 부모 저장 콜백 실행
         setIsSaving(true);
         try {
             if (onSaveAndProceed) {
                 await onSaveAndProceed();
             }
         } finally {
+            // 2. 성공/실패 무관하게 버튼 잠금 해제
             setIsSaving(false);
         }
     };

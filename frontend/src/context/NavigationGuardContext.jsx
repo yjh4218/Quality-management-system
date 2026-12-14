@@ -48,7 +48,12 @@ export const NavigationGuardProvider = ({ children }) => {
         };
     }, []);
 
+    /**
+     * 페이지별 이탈 방지 가드를 등록/갱신한다.
+     * @param {object} guardConfig - 가드 ID, hasChanges 판별 함수, 저장 핸들러 등
+     */
     const registerGuard = useCallback((guardConfig) => {
+        // 1. 동일 ID 기존 가드 제거 후 최신 가드 등록
         guardsRef.current = guardsRef.current.filter(g => g.id !== guardConfig.id);
         guardsRef.current.push(guardConfig);
     }, []);
@@ -63,6 +68,10 @@ export const NavigationGuardProvider = ({ children }) => {
      *
      * @param {Function} [navigateAction] 변경사항이 없거나 사용자가 이동을 확정했을 때 실행할 콜백
      * @returns {boolean} 즉시 이동이 허용되었으면 `true`, 확인 모달로 보류되었으면 `false`
+     */
+    /**
+     * 화면 이동 전 미저장 변경사항 가드를 검사해 필요 시 확인 모달을 띄운다.
+     * @param {Function} navigateAction - 확인 후 실행할 실제 이동 콜백
      */
     const requestNavigation = useCallback((navigateAction) => {
         // [Layer 1]: 등록된 가드가 있는 경우

@@ -131,10 +131,12 @@ const DynamicScreenRenderer = ({ screenCode = 'SCR_NOTION_PRODUCT', user }) => {
     // 2. 그리드 데이터 로드
     const loadGridData = async (endpoint, filters) => {
         try {
+            // 1. 동적 화면 엔드포인트로 목록 조회 및 페이징 응답 정규화
             const res = await api.get(endpoint, { params: filters });
             const data = Array.isArray(res.data) ? res.data : (res.data?.content || []);
             setRowData(data);
         } catch (err) {
+            // 2. API 통신 오류 시 전역 에러 리포터 기록 및 사용자 알림
             console.error('[DYNAMIC] Failed to load data from', endpoint, err);
             reportGlobalError(err?.message || `동적 데이터 로드 실패 (${endpoint})`, err?.stack, `DynamicScreenRenderer:loadGridData`, 'API_COMMUNICATION');
             toast.warning('데이터를 불러오는 중 문제가 발생했습니다.');

@@ -24,13 +24,13 @@ import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
-// Register AG Grid modules
+// AG-Grid 커뮤니티 전체 모듈 및 레거시 테마 옵션 전역 등록
 ModuleRegistry.registerModules([AllCommunityModule]);
 provideGlobalGridOptions({
   theme: 'legacy',
 });
 
-// MUI 전역 테마 설정 (Tailwind 미사용 — MUI + 순수 CSS/인라인 스타일 기반)
+// MUI 전역 테마 설정 (Tailwind 미사용 — index.css / MUI sx / 인라인 style 전용)
 const theme = createTheme({
   palette: {
     primary: {
@@ -48,6 +48,7 @@ const theme = createTheme({
   }
 });
 
+// 루트 DOM에 MUI 테마·날짜 로캘·전역 에러 바운더리·이탈 방지 가드·토스트 컨테이너 마운트
 ReactDOM.createRoot(document.getElementById('root')).render(
     <React.StrictMode>
         <ThemeProvider theme={theme}>
@@ -64,6 +65,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     </React.StrictMode>,
 );
 
+// PWA 오프라인/캐시 지원을 위한 Service Worker 등록 (미지원·실패 시 조용히 무시)
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').catch(() => {});

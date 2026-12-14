@@ -25,10 +25,12 @@ export class GlobalErrorBoundary extends React.Component {
         };
     }
 
+    /** 렌더링 예외 발생 시 폴백 UI 표시 상태 전환 */
     static getDerivedStateFromError(error) {
         return { hasError: true, error };
     }
 
+    /** 포착된 React 컴포넌트 크래시를 전역 버그 리포터로 자동 전송 */
     componentDidCatch(error, errorInfo) {
         this.setState({ errorInfo });
         const stack = errorInfo?.componentStack || error?.stack || 'N/A';
@@ -36,10 +38,12 @@ export class GlobalErrorBoundary extends React.Component {
         reportGlobalError(msg, stack, 'GlobalErrorBoundary (Root)', 'REACT_RENDER_CRASH');
     }
 
+    /** 현재 페이지 새로고침으로 복구 시도 */
     handleReload = () => {
         window.location.reload();
     };
 
+    /** 세션 스토리지 초기화 후 루트 홈으로 이동 */
     handleResetHome = () => {
         try {
             sessionStorage.clear();

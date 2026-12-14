@@ -24,9 +24,11 @@ import CommonLoadingView from './components/common/CommonLoadingView';
  * @returns {JSX.Element} 크기가 확정된 차트 컨테이너
  */
 const SafeResponsiveContainer = ({ children, height = 220, minHeight = 150 }) => {
+    // 컨테이너 ref 및 측정된 차트 픽셀 크기(0이면 ResponsiveContainer 마운트 보류)
     const containerRef = useRef(null);
     const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
 
+    // ResizeObserver로 컨테이너 폭/높이 변화 감지 (Recharts -1px 경고 방지)
     useEffect(() => {
         if (!containerRef.current) return;
         const updateSize = () => {
@@ -66,6 +68,7 @@ const SafeResponsiveContainer = ({ children, height = 220, minHeight = 150 }) =>
  * @returns {JSX.Element|null} 대시보드 섹터 및 위젯 UI
  */
 const DashboardPage = ({ user, onNavigate }) => {
+    // 권한 훅, 대시보드 데이터/통계/공지 상태 및 2단계 로딩(서버조회 + 차트 가공) 상태
     const { isAdmin, hasPerm } = usePermissions(user);
     const [data, setData] = useState(null);
     const [stats, setStats] = useState(null);
@@ -74,6 +77,7 @@ const DashboardPage = ({ user, onNavigate }) => {
     const [isProcessing, setIsProcessing] = useState(false);
     const [error, setError] = useState(null);
 
+    // StrictMode 중복 호출 방지 ref 및 초기 대시보드 데이터 병렬 로드
     const hasFetched = useRef(false);
     useEffect(() => {
         if (hasFetched.current) return;
@@ -82,8 +86,10 @@ const DashboardPage = ({ user, onNavigate }) => {
         const fetchDashboardData = async () => {
             let rafId = null;
             try {
+                // 1. 서버 조회 및 프론트 가공 로딩 동시 활성화
                 setLoading(true);
                 setIsProcessing(true);
+                // 2. 대시보드 요약, 활성 공지, 품질 통계 3종 API 병렬 조회
                 const [result, annList, statsResult] = await Promise.all([
                     getDashboard(),
                     getActiveAnnouncements(),
@@ -95,6 +101,7 @@ const DashboardPage = ({ user, onNavigate }) => {
             } catch (err) {
                 setError("데이터를 불러오는 중 오류가 발생했습니다.");
             } finally {
+                // 3. 서버 로딩 종료 후 1프레임 페인트 완료 시점에 차트 가공 로딩 해제
                 setLoading(false);
                 rafId = window.requestAnimationFrame(() => {
                     setIsProcessing(false);

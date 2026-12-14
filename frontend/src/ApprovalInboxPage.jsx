@@ -53,6 +53,7 @@ const ApprovalInboxPage = ({
     showConfirm = (msg, fn) => { if (window.confirm(msg)) fn?.(); },
     isActive = true
 }) => {
+    // 활성 결재함 탭, 기본 3개월 기간 필터, 그리드/모달 상태 및 탭 복구 훅 연결
     const [activeTab, setActiveTab] = useState(fixedTab || 'PENDING');
     const [dateRange, setDateRange] = useState(() => getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS));
     const { renderPresetButtons } = useDateRangePreset(
@@ -79,6 +80,7 @@ const ApprovalInboxPage = ({
      * 그리드에서 선택된 미열람 결재 문서들을 일괄 읽음 처리합니다.
      */
     const handleReadSelected = useCallback(async () => {
+        // 1. 선택된 행 중 아직 미열람(!isRead) 상태인 문서만 필터링
         const selected = gridRef.current?.api?.getSelectedRows() || [];
         const unreadDocs = selected.filter(d => !d.isRead);
         if (unreadDocs.length === 0) {
@@ -87,6 +89,7 @@ const ApprovalInboxPage = ({
         }
         const ids = unreadDocs.map(d => d.id);
         try {
+            // 2. 일괄 읽음 API 호출 후 로컬 rowData 낙관적 갱신 및 미열람 배지 재조회
             await markApprovalDocumentsAsReadBatch(ids);
             setRowData(prev => prev.map(item => ids.includes(item.id) ? { ...item, isRead: true } : item));
             if (onUnreadChanged) onUnreadChanged();

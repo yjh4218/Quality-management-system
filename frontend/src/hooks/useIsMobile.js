@@ -12,10 +12,12 @@ import { useState, useEffect } from 'react';
  * @returns {boolean} 뷰포트 너비가 `breakpoint` 이하이면 `true`, 아니면 `false`
  */
 export default function useIsMobile(breakpoint = 768) {
+    // 초기 모바일 여부 상태(SSR 안전 처리)
     const [isMobile, setIsMobile] = useState(() =>
         typeof window !== 'undefined' ? window.innerWidth <= breakpoint : false
     );
 
+    // matchMedia 리스너 등록으로 브레이크포인트 교차 시에만 상태 갱신
     useEffect(() => {
         if (typeof window === 'undefined') return;
         const mq = window.matchMedia(`(max-width: ${breakpoint}px)`);

@@ -84,7 +84,12 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, onNavigate, 
      * 사용자 정의 조건부 서식 규칙을 상태와 localStorage에 저장합니다.
      * @param {Array<Object>} newRules - 저장할 조건부 서식 규칙 배열
      */
+    /**
+     * 사용자 지정 조건부 서식 규칙을 상태와 localStorage에 저장한다.
+     * @param {Array<object>} newRules - 저장할 서식 규칙 목록
+     */
     const handleSaveCustomRules = (newRules) => {
+        // 1. 상태 반영 및 브라우저 로컬 스토리지 영속화
         setCustomRules(newRules);
         localStorage.setItem('quality_grid_custom_rules', JSON.stringify(newRules));
     };
@@ -96,8 +101,17 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, onNavigate, 
      * @param {Object|null} [fallbackStyle=null] - 기본 스타일 객체
      * @returns {Object|null} 병합된 셀 스타일 객체
      */
+    /**
+     * 셀 필드와 값에 일치하는 조건부 서식 스타일을 반환한다.
+     * @param {string} field - 그리드 컬럼 필드명
+     * @param {*} value - 셀 현재 값
+     * @param {object|null} fallbackStyle - 매칭 규칙이 없을 때 사용할 기본 스타일
+     * @returns {object|null} 적용할 인라인 스타일 객체
+     */
     const getCellStyle = (field, value, fallbackStyle = null) => {
+        // 1. 사용자 규칙 미존재 시 기본 스타일 반환
         if (!customRules || customRules.length === 0) return fallbackStyle;
+        // 2. 필드명과 조건 연산자에 맞는 첫 번째 규칙 탐색
         const matchedRule = customRules.find(rule => {
             if (rule.field !== field) return false;
             const strVal = String(value ?? '').trim().toLowerCase();

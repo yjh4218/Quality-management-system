@@ -11,8 +11,10 @@ import { createPortal } from 'react-dom';
  * @returns {React.ReactPortal|React.ReactNode} `document.body` 포털 또는 children
  */
 export default function ModalPortal({ children }) {
+    // SSR/테스트 등 document 미존재 환경에서는 Portal 없이 그대로 반환
     if (typeof document === 'undefined') {
         return children;
     }
+    // 부모 overflow/z-index 스태킹 컨텍스트 탈출을 위해 document.body로 포털 렌더링
     return createPortal(children, document.body);
 }

@@ -1,3 +1,10 @@
+/**
+ * @fileoverview 신제품 생산감리 5대 사진·체크리스트·계측 카테고리 상수 정의
+ * @description 용기·단상자·인박스·아웃박스·팔레트별 필수 촬영 항목, 조건부 플래그(`hasInboxOrZipperBag`, `hasChannelSticker`, `hasCornerPost`) 및 계측 필드를 정의합니다.
+ * @api 없음 (정적 상수 모듈)
+ * @related ../ProductionAuditPage.jsx
+ */
+/** 신제품 생산감리 5대 점검 카테고리 정의 목록 */
 export const PRODUCTION_AUDIT_CATEGORIES = [
     {
         code: 'CONTAINER',

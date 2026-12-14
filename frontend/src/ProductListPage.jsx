@@ -57,6 +57,7 @@ const PRODUCT_FORMATTABLE_COLUMNS = [
  * @returns {JSX.Element} 제품 마스터 검색/그리드/드로어 UI
  */
 const ProductListPage = ({ user, navigationData, onNavigated, isActive = true }) => {
+    // 1. 페이지네이션·권한·반응형 뷰포트 및 AG-Grid 컬럼 상태 영속화 훅 초기화
     const defaultPageSize = 20;
     const { canView, canEdit: canEditProduct, hasPerm, isAdmin } = usePermissions(user);
     const isMobile = useIsMobile(768);
@@ -105,10 +106,12 @@ const ProductListPage = ({ user, navigationData, onNavigated, isActive = true })
     const [page, setPage] = useState(() => savedProductTabState?.page ?? 0);
     const [totalPages, setTotalPages] = useState(() => savedProductTabState?.totalPages ?? 1);
 
+    // 2. 최초 마운트 시 탭 상태 복구 여부에 따라 초기 품목 목록 1회 조회
     const hasFetchedOnMount = useRef(false);
     useEffect(() => {
         if (hasFetchedOnMount.current) return;
         hasFetchedOnMount.current = true;
+        // [MDI 복귀 보호] 이미 검색 이력이 복원된 탭은 재조회하지 않고 보존 데이터 유지
         if (!savedProductTabState?.hasSearched) {
             fetchProducts(0);
         }

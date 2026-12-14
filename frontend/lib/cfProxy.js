@@ -15,9 +15,11 @@ const DEFAULT_BACKEND_ORIGIN = 'https://yjh332123-qms.hf.space';
  * @returns {string[]} 추출된 `Set-Cookie` 문자열 목록
  */
 function extractSetCookies(headers) {
+  // 1. Cloudflare Workers 런타임의 getSetCookie() 다중 쿠키 배열 API 우선 사용
   if (typeof headers.getSetCookie === 'function') {
     return headers.getSetCookie();
   }
+  // 2. 미지원 런타임에서는 단일 set-cookie 헤더 문자열로 폴백
   const single = headers.get('set-cookie');
   if (!single) return [];
   return [single];
@@ -35,11 +37,13 @@ function extractSetCookies(headers) {
 export function rewriteSetCookieForFirstParty(rawCookie) {
   if (!rawCookie || typeof rawCookie !== 'string') return rawCookie;
 
+  // 1. 쿠키 이름/값 쌍과 속성(Attributes) 목록 분리
   const parts = rawCookie.split(';').map((p) => p.trim()).filter(Boolean);
   if (parts.length === 0) return rawCookie;
 
   const [nameValue, ...attrs] = parts;
   const cookieName = nameValue.split('=')[0]?.trim().toUpperCase() || '';
+  // CSRF 토큰 쿠키는 프론트엔드 JS가 읽어야 하므로 HttpOnly 제외 대상
   const isXsrfCookie = cookieName.includes('XSRF-TOKEN');
 
   const filteredAttrs = [];
@@ -48,10 +52,11 @@ export function rewriteSetCookieForFirstParty(rawCookie) {
   let hasHttpOnly = false;
   let hasPath = false;
 
+  // 2. 기존 속성을 순회하며 서드파티 Domain 제거 및 SameSite=None -> Lax 치환
   for (const attr of attrs) {
     const lower = attr.toLowerCase();
     if (lower.startsWith('domain=')) {
-      continue; // Strip backend Domain so cookie is issued as first-party
+      continue; // 백엔드 Domain 속성 제거로 현재 호스트 First-Party 쿠키 발급
     }
     if (lower.startsWith('samesite=')) {
       hasSameSite = true;
@@ -76,6 +81,7 @@ export function rewriteSetCookieForFirstParty(rawCookie) {
     filteredAttrs.push(attr);
   }
 
+  // 3. 누락된 필수 보안 속성(Path=/, Secure, HttpOnly, SameSite=Lax) 보강
   if (!hasPath) filteredAttrs.push('Path=/');
   if (!hasSecure) filteredAttrs.push('Secure');
   if (!hasHttpOnly && !isXsrfCookie) filteredAttrs.push('HttpOnly');
@@ -92,11 +98,13 @@ export function rewriteSetCookieForFirstParty(rawCookie) {
  * @returns {Promise<Response>} 백엔드 응답 본문/상태 코드와 재작성된 헤더를 포함한 Response 객체
  */
 export async function proxyToBackend(context) {
+  // 1. 환경변수(BACKEND_ORIGIN) 기반으로 대상 백엔드 URL 조합
   const { request, env } = context;
   const backendOrigin = (env?.BACKEND_ORIGIN || DEFAULT_BACKEND_ORIGIN).replace(/\/+$/, '');
   const incomingUrl = new URL(request.url);
   const targetUrl = `${backendOrigin}${incomingUrl.pathname}${incomingUrl.search}`;
 
+  // 2. Cloudflare 내부 헤더 제거 및 X-Forwarded-* / Origin 프록시 헤더 보강
   const forwardHeaders = new Headers(request.headers);
   forwardHeaders.delete('host');
   forwardHeaders.delete('cf-connecting-ip');
@@ -114,6 +122,7 @@ export async function proxyToBackend(context) {
     forwardHeaders.set('X-Forwarded-For', clientIp);
   }
 
+  // 3. 요청 메서드·본문(GET/HEAD 제외 스트리밍) 구성 후 백엔드 fetch 호출
   const method = request.method.toUpperCase();
   const hasBody = method !== 'GET' && method !== 'HEAD';
 
@@ -130,6 +139,7 @@ export async function proxyToBackend(context) {
   const backendRes = await fetch(targetUrl, init);
   const responseHeaders = new Headers(backendRes.headers);
 
+  // 4. 백엔드 Set-Cookie 헤더를 First-Party 쿠키로 재작성하여 다중 쿠키 모두 반영
   const cookies = extractSetCookies(backendRes.headers);
   if (cookies.length > 0) {
     responseHeaders.delete('set-cookie');
@@ -138,6 +148,7 @@ export async function proxyToBackend(context) {
     }
   }
 
+  // 5. SSE·파일 다운로드가 버퍼링 없이 통과되도록 응답 바디 스트림 그대로 반환
   return new Response(backendRes.body, {
     status: backendRes.status,
     statusText: backendRes.statusText,

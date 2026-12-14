@@ -16,6 +16,7 @@ import { useState, useCallback, useRef, useEffect } from 'react';
  * @returns {void}
  */
 export const finishLoadingAfterPaint = (setLoading) => {
+    // 1. 브라우저가 레이아웃 계산과 페인트를 모두 마친 2프레임 뒤 로딩 해제
     if (typeof requestAnimationFrame === 'function') {
         requestAnimationFrame(() => {
             requestAnimationFrame(() => {
@@ -23,6 +24,7 @@ export const finishLoadingAfterPaint = (setLoading) => {
             });
         });
     } else {
+        // 2. 비브라우저/SSR 테스트 환경에서는 즉시 해제
         setLoading(false);
     }
 };
@@ -37,9 +39,11 @@ export const finishLoadingAfterPaint = (setLoading) => {
  * 로딩 상태 및 제어 함수 객체
  */
 export const useDataLoading = (initialState = false) => {
+    // 로딩 상태 및 언마운트 안전 가드 ref
     const [loading, setLoadingState] = useState(initialState);
     const mountedRef = useRef(true);
 
+    // 마운트 상태 추적(언마운트 후 비동기 setState 경고 방지)
     useEffect(() => {
         mountedRef.current = true;
         return () => {
@@ -47,12 +51,14 @@ export const useDataLoading = (initialState = false) => {
         };
     }, []);
 
+    /** 로딩 오버레이를 즉시 활성화합니다. */
     const startLoading = useCallback(() => {
         if (mountedRef.current) {
             setLoadingState(true);
         }
     }, []);
 
+    /** 2-프레임 페인트 완료 후 언마운트 여부를 확인해 안전하게 로딩을 해제합니다. */
     const finishLoading = useCallback(() => {
         finishLoadingAfterPaint(() => {
             if (mountedRef.current) {

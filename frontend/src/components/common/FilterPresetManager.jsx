@@ -17,6 +17,7 @@ const FilterPresetManager = ({
     onApplyPreset,
     storageKey = 'filter_presets_default'
 }) => {
+    // 저장된 프리셋 목록, 팝오버 열림, 신규 프리셋명 입력 상태
     const [presets, setPresets] = useState([]);
     const [isOpen, setIsOpen] = useState(false);
     const [presetName, setPresetName] = useState('');
@@ -25,6 +26,7 @@ const FilterPresetManager = ({
 
     const fullStorageKey = `qms_presets_${storageKey}`;
 
+    // 초기 마운트 시 localStorage에서 프리셋 목록 로드
     useEffect(() => {
         try {
             const raw = localStorage.getItem(fullStorageKey);
@@ -34,6 +36,7 @@ const FilterPresetManager = ({
         }
     }, [fullStorageKey]);
 
+    // 외부 영역 클릭 시 팝오버 및 저장 입력폼 닫기
     useEffect(() => {
         const handleClickOutside = (e) => {
             if (popoverRef.current && !popoverRef.current.contains(e.target)) {
@@ -47,10 +50,12 @@ const FilterPresetManager = ({
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, [isOpen]);
 
+    /** 현재 필터 상태를 입력한 이름으로 localStorage에 저장(동일 이름 덮어쓰기)합니다. */
     const handleSavePreset = () => {
         const name = presetName.trim();
         if (!name) return;
 
+        // 1. 새 프리셋 객체 생성 및 동일 명칭 기존 항목 교체
         const newPreset = {
             id: Date.now(),
             name,
@@ -60,6 +65,7 @@ const FilterPresetManager = ({
 
         const updated = [newPreset, ...presets.filter(p => p.name !== name)];
         setPresets(updated);
+        // 2. localStorage 영속화 및 입력창 초기화
         try {
             localStorage.setItem(fullStorageKey, JSON.stringify(updated));
         } catch (e) {
@@ -70,6 +76,7 @@ const FilterPresetManager = ({
         setIsSaving(false);
     };
 
+    /** 특정 프리셋을 삭제하고 localStorage를 갱신합니다. */
     const handleDeletePreset = (id, e) => {
         e.stopPropagation();
         const updated = presets.filter(p => p.id !== id);
@@ -81,6 +88,7 @@ const FilterPresetManager = ({
         }
     };
 
+    /** 선택한 프리셋의 필터 조건을 부모 화면에 적용하고 팝오버를 닫습니다. */
     const handleSelectPreset = (preset) => {
         if (onApplyPreset) {
             onApplyPreset(preset.filters);

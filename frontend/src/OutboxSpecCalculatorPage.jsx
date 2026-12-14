@@ -145,12 +145,14 @@ const Pallet2DTopView = ({ pattern, palletW = 1100, palletD = 1100 }) => {
     );
   }
 
+  // 1. 2D 평면 SVG 스케일 및 팔레트 베이스 치수 계산
   const svgSize = 220;
   const padding = 10;
   const scale = (svgSize - padding * 2) / Math.max(palletW, palletD);
   const palDrawW = palletW * scale;
   const palDrawD = palletD * scale;
 
+  // 2. 적재 박스 군집의 바운딩 박스 기준 중앙 정렬 오프셋 계산
   const minX = Math.min(...pattern.positions.map(p => p[0]));
   const minZ = Math.min(...pattern.positions.map(p => p[1]));
   const maxX = Math.max(...pattern.positions.map(p => p[0] + p[2]));

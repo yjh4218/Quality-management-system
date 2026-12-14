@@ -43,18 +43,24 @@ const DataGrid = React.forwardRef(({
     onColumnPinned,
     ...props
 }, ref) => {
+    // 외부 ref 미전달 시 내부 ref 폴백 및 영속화 스토리지 키 결정
     const internalRef = useRef(null);
     const gridRef = ref || internalRef;
     const effectiveKey = storageKey || gridKey;
 
+    // 1. MDI 탭 전환 복귀 시 그리드 오버레이/셀 재계산 및 컬럼 상태 영속화·반응형 폭 훅 연결
     useGridTabRecovery(gridRef, isActive, { rowData });
     const { saveColumnState } = useGridStatePersistence(gridRef, effectiveKey);
     const { processedColumnDefs } = useResponsiveGridColumns(columnDefs);
 
+    // 현재 페이지(0-based), 총 페이지 수, 페이지당 행 수 상태
     const [currentPage, setCurrentPage] = useState(0);
     const [totalPages, setTotalPages] = useState(1);
     const [pageSize, setPageSize] = useState(initialPageSize);
 
+    /**
+     * AG-Grid 페이지네이션 변경 시 현재 페이지 및 총 페이지 수를 동기화합니다.
+     */
     const onPaginationChanged = useCallback(() => {
         if (gridRef.current && gridRef.current.api) {
             setCurrentPage(gridRef.current.api.paginationGetCurrentPage());
@@ -62,11 +68,16 @@ const DataGrid = React.forwardRef(({
         }
     }, [gridRef]);
 
+    /**
+     * 페이지당 표시 건수 드롭다운 변경 시 AG-Grid 옵션을 즉시 갱신합니다.
+     * @param {React.ChangeEvent<HTMLSelectElement>} e - select 변경 이벤트
+     */
     const handlePageSizeChange = (e) => {
         const newSize = Number(e.target.value);
         setPageSize(newSize);
         if (gridRef.current && gridRef.current.api) {
             const api = gridRef.current.api;
+            // AG-Grid v35(setGridOption) 및 구버전(paginationSetPageSize) API 호환 분기
             if (typeof api.setGridOption === 'function') {
                 api.setGridOption('paginationPageSize', newSize);
             } else if (typeof api.paginationSetPageSize === 'function') {

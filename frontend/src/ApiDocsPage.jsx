@@ -73,6 +73,14 @@ const METHOD_COLORS = {
  * @param {Set<string>} [seen=new Set()] - 순환 참조 방지용 스키마명 집합
  * @returns {*|null} 요약된 스키마 구조 또는 타입 문자열
  */
+/**
+ * OpenAPI 스키마($ref 포함)를 순환 참조 안전 깊이(depth<=2)까지 미리보기 JSON으로 풀어낸다.
+ * @param {object} schema - OpenAPI schema 객체
+ * @param {object} schemas - components.schemas 맵
+ * @param {number} depth - 현재 재귀 깊이
+ * @param {Set<string>} seen - 순환 참조 방지용 방문 집합
+ * @returns {*} 미리보기용 단순화 데이터
+ */
 function resolveSchemaPreview(schema, schemas, depth = 0, seen = new Set()) {
     if (!schema || typeof schema !== 'object') return null;
     if (schema.$ref) {
@@ -107,6 +115,9 @@ function resolveSchemaPreview(schema, schemas, depth = 0, seen = new Set()) {
  * @param {Function} props.onToggle - 행 클릭 시 펼침 토글 핸들러
  * @param {Object} props.schemas - OpenAPI components.schemas 객체
  * @returns {JSX.Element} 엔드포인트 아코디언 행 UI
+ */
+/**
+ * 개별 API 엔드포인트 행 컴포넌트(React.memo로 클릭 시 단일 행만 리렌더링).
  */
 const EndpointRow = React.memo(function EndpointRow({ op, isExpanded, onToggle, schemas }) {
     const badgeStyle = METHOD_COLORS[op.method] || METHOD_COLORS.GET;

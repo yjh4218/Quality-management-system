@@ -76,6 +76,7 @@ const ExcelColorPickerPopover = ({
     buttonStyle = {},
     align = 'left' // 'left' | 'right'
 }) => {
+    // 팝오버 열림 상태 및 외부 클릭·네이티브 컬러 입력 ref
     const [isOpen, setIsOpen] = useState(false);
     const popoverRef = useRef(null);
     const nativeColorInputRef = useRef(null);
@@ -90,6 +91,7 @@ const ExcelColorPickerPopover = ({
         }
     });
 
+    // 외부 클릭 감지 시 팝오버 자동 닫기
     useEffect(() => {
         const handleClickOutside = (e) => {
             if (popoverRef.current && !popoverRef.current.contains(e.target)) {
@@ -102,9 +104,15 @@ const ExcelColorPickerPopover = ({
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, [isOpen]);
 
+    /**
+     * 색상을 선택해 부모에 전달하고, 투명 색상이 아니면 최근 사용 색상(최대 10개)에 저장합니다.
+     * @param {string} hex - 선택된 Hex 색상 코드 또는 'transparent'
+     */
     const handleSelectColor = (hex) => {
+        // 1. 부모 컴포넌트에 선택 색상 전달
         if (onChange) onChange(hex);
 
+        // 2. 유효한 Hex 색상이면 중복 제거 후 최근 사용 색상 맨 앞에 저장
         if (hex && hex !== 'transparent' && hex !== 'none') {
             const normalized = hex.toLowerCase();
             setRecentColors(prev => {

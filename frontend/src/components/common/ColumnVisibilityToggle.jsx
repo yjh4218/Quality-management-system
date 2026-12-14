@@ -20,14 +20,16 @@ const ColumnVisibilityToggle = ({
     storageKey = 'grid_columns_default',
     buttonLabel = '컬럼 설정 ⚙️'
 }) => {
+    // 팝오버 열림 여부, 컬럼 목록 상태, 외부 클릭 감지 ref
     const [isOpen, setIsOpen] = useState(false);
     const [columns, setColumns] = useState([]);
     const popoverRef = useRef(null);
 
-    // 초기 컬럼 상태 로드
+    // 초기 컬럼 상태 로드 (localStorage 숨김 목록 반영)
     useEffect(() => {
         if (!columnDefs || columnDefs.length === 0) return;
 
+        // 1. localStorage에서 저장된 숨김 컬럼 필드 목록 로드
         let savedHiddenFields = [];
         try {
             const raw = localStorage.getItem(`qms_cols_${storageKey}`);
@@ -36,6 +38,7 @@ const ColumnVisibilityToggle = ({
             console.error('Failed to load hidden columns', e);
         }
 
+        // 2. columnDefs와 숨김 목록을 병합해 체크리스트 상태 구성
         const initialCols = columnDefs
             .filter(col => col.field || col.headerName)
             .map(col => {
@@ -76,11 +79,13 @@ const ColumnVisibilityToggle = ({
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, [isOpen]);
 
-    // 개별 컬럼 토글
+    // 개별 컬럼 토글 (체크 상태 반전 -> localStorage 저장 -> 부모 columnDefs 갱신)
     const handleToggle = (field) => {
+        // 1. 해당 필드의 hide 플래그 반전
         const nextCols = columns.map(c => c.field === field ? { ...c, hide: !c.hide } : c);
         setColumns(nextCols);
 
+        // 2. 숨김 처리된 필드 목록만 localStorage에 영속화
         const hiddenFields = nextCols.filter(c => c.hide).map(c => c.field);
         try {
             localStorage.setItem(`qms_cols_${storageKey}`, JSON.stringify(hiddenFields));
@@ -88,6 +93,7 @@ const ColumnVisibilityToggle = ({
             console.error('Save hidden columns failed', e);
         }
 
+        // 3. 부모 AG-Grid columnDefs에 변경 사항 전파
         if (onColumnDefsChange) {
             const updatedDefs = columnDefs.map(col => {
                 const f = col.field || col.colId || col.headerName;

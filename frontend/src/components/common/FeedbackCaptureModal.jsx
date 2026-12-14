@@ -30,6 +30,7 @@ const detectEnvironment = () => {
  * @returns {JSX.Element} 개선 제안 트리거 버튼 및 캡처 모달
  */
 const FeedbackCaptureModal = ({ currentPageTitle = '', embeddedInStack = false, headerMode = false }) => {
+    // 모달 열림·캡처중·제출중 상태 및 피드백 입력값/스크린샷/미리보기 URL 상태
     const [isOpen, setIsOpen] = useState(false);
     const [capturing, setCapturing] = useState(false);
     const [submitting, setSubmitting] = useState(false);
@@ -52,9 +53,14 @@ const FeedbackCaptureModal = ({ currentPageTitle = '', embeddedInStack = false, 
         };
     }, [previewUrl]);
 
+    /**
+     * 전달받은 이미지 파일을 WebP로 압축하고 기존 ObjectURL을 정리한 뒤 미리보기 URL을 갱신합니다.
+     * @param {File} rawFile - 원본 이미지 파일
+     */
     const applyImageFile = useCallback(async (rawFile) => {
         if (!rawFile || !rawFile.type?.startsWith('image/')) return;
         try {
+            // 1. WebP 압축 시도 후 기존 blob URL 해제 및 새 미리보기 생성
             const optimized = await compressImageToWebP(rawFile);
             setScreenshotFile(optimized);
             setPreviewUrl((prev) => {
@@ -63,6 +69,7 @@ const FeedbackCaptureModal = ({ currentPageTitle = '', embeddedInStack = false, 
             });
             setCaptureError('');
         } catch (err) {
+            // 2. 압축 실패 시 원본 파일 그대로 미리보기 연결
             setScreenshotFile(rawFile);
             setPreviewUrl((prev) => {
                 if (prev) URL.revokeObjectURL(prev);
@@ -71,16 +78,21 @@ const FeedbackCaptureModal = ({ currentPageTitle = '', embeddedInStack = false, 
         }
     }, []);
 
+    /**
+     * 현재 화면을 html2canvas로 캡처(피드백 모달/버튼 제외)한 뒤 모달을 엽니다.
+     */
     const handleOpenAndCapture = async () => {
         setCapturing(true);
         setCaptureError('');
         try {
+            // 1. data-feedback-ignore 요소 제외 후 document.body 캡처
             const canvas = await html2canvas(document.body, {
                 useCORS: true,
                 logging: false,
                 scale: Math.min(window.devicePixelRatio || 1, 1.5),
                 ignoreElements: (el) => el?.dataset?.feedbackIgnore === 'true'
             });
+            // 2. PNG Blob 변환 및 WebP 압축 적용
             const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
             if (blob) {
                 const rawFile = new File([blob], `feedback_${Date.now()}.png`, { type: 'image/png' });
@@ -89,6 +101,7 @@ const FeedbackCaptureModal = ({ currentPageTitle = '', embeddedInStack = false, 
                 setCaptureError('자동 화면 캡처 생성에 실패했습니다. Ctrl+V 또는 파일 첨부를 이용해 주세요.');
             }
         } catch (err) {
+            // 3. 캡처 실패 시에도 모달은 열어 수동 첨부(Ctrl+V/파일 선택) 가능하게 유지
             console.warn('html2canvas capture failed, opening modal with fallback:', err);
             setCaptureError('자동 화면 캡처를 건너뛰었습니다. Ctrl+V 붙여넣기 또는 파일 선택으로 이미지를 첨부할 수 있습니다.');
         } finally {

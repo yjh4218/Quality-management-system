@@ -17,6 +17,7 @@ const GridDensityToggle = ({
     onDensityChange,
     storageKey = 'grid_density_default'
 }) => {
+    // 초기 밀도 상태: 제어 prop 우선, 미지정 시 localStorage 저장값('comfortable' 기본) 로드
     const [density, setDensity] = useState(() => {
         if (controlledDensity) return controlledDensity;
         try {
@@ -26,19 +27,26 @@ const GridDensityToggle = ({
         }
     });
 
+    // 외부 제어(controlledDensity) 값 변경 시 내부 상태 동기화
     useEffect(() => {
         if (controlledDensity) {
             setDensity(controlledDensity);
         }
     }, [controlledDensity]);
 
+    /**
+     * 선택한 밀도 모드를 저장하고 부모 컴포넌트에 행 높이(38px / 54px)를 전달합니다.
+     * @param {'compact'|'comfortable'} newDensity - 선택한 밀도 모드
+     */
     const handleSelect = (newDensity) => {
+        // 1. 내부 상태 반영 및 localStorage 영속화
         setDensity(newDensity);
         try {
             localStorage.setItem(`qms_density_${storageKey}`, newDensity);
         } catch (e) {
             console.error('Save density failed', e);
         }
+        // 2. 콜백으로 밀도 키와 AG-Grid 표준 행 높이(px) 전달
         if (onDensityChange) {
             onDensityChange(newDensity, newDensity === 'compact' ? 38 : 54);
         }

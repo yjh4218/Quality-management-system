@@ -12,18 +12,29 @@ import { fetchRecipientDirectory } from '../../api';
  * @related DocumentRequestModal
  */
 
-// 회사명 정규화 헬퍼
+// 회사명 비교용 공백·대소문자 정규화 헬퍼
 const normalizeCompany = (name) => (name || '').trim().toLowerCase();
 
+/**
+ * 수신자 항목이 사내(본사) 담당자인지 판별합니다.
+ * @param {Object} item - 수신자 디렉토리 항목
+ * @returns {boolean} 사내 담당자 여부
+ */
 const isInternalCompany = (item) => {
     if (!item) return false;
     const role = (item.role || '').toUpperCase();
     const company = normalizeCompany(item.companyName);
+    // ROLE_MANUFACTURER는 무조건 외부 제조사로 분류
     if (role.includes('ROLE_MANUFACTURER')) return false;
     if (!company || company.includes('hq') || company.includes('본사') || company === '-') return true;
     return !role.includes('MANUFACTURER');
 };
 
+/**
+ * 콤마/세미콜론 구분 문자열 또는 배열을 정제된 이메일 문자열 배열로 파싱합니다.
+ * @param {string|Array<string>} val - 입력 값
+ * @returns {string[]} 이메일 배열
+ */
 const parseEmailList = (val) => {
     if (Array.isArray(val)) {
         return val.map(v => String(v || '').trim()).filter(Boolean);
@@ -59,9 +70,11 @@ const ManufacturerRecipientAutocomplete = ({
     disabled = false,
     size = 'small'
 }) => {
+    // 수신자 디렉토리 목록 및 자동완성 입력창 텍스트 상태
     const [directory, setDirectory] = useState(Array.isArray(recipients) ? recipients : []);
     const [inputValue, setInputValue] = useState('');
 
+    // 외부 recipients prop이 없으면 수신자 주소록 API를 비동기 로드
     useEffect(() => {
         if (Array.isArray(recipients)) {
             setDirectory(recipients);
@@ -78,6 +91,7 @@ const ManufacturerRecipientAutocomplete = ({
 
     const targetMfrNorm = normalizeCompany(manufacturerName);
 
+    // 이메일(소문자) -> 수신자 정보 빠른 조회용 Map 생성
     const emailDirectoryMap = useMemo(() => {
         const map = new Map();
         directory.forEach((item) => {
@@ -103,7 +117,7 @@ const ManufacturerRecipientAutocomplete = ({
 
     const selectedEmails = useMemo(() => parseEmailList(value), [value]);
 
-    // 타 제조사 소속 이메일 감지
+    // 타 제조사 소속 이메일 감지 (오발송 방지 핵심 로직)
     const crossVendorConflicts = useMemo(() => {
         if (!targetMfrNorm) return [];
         const conflicts = [];
@@ -111,6 +125,7 @@ const ManufacturerRecipientAutocomplete = ({
             const entry = emailDirectoryMap.get(email.toLowerCase());
             if (!entry) return;
             const entryCompanyNorm = normalizeCompany(entry.companyName);
+            // 사내 담당자가 아니면서 대상 제조사명과 다르면 타 제조사 오발송 충돌로 판정
             if (
                 entryCompanyNorm &&
                 entryCompanyNorm !== targetMfrNorm &&
@@ -125,12 +140,17 @@ const ManufacturerRecipientAutocomplete = ({
         return conflicts;
     }, [selectedEmails, emailDirectoryMap, targetMfrNorm]);
 
+    // 타 제조사 충돌 상태 변경 시 상위 모달에 전파(발송 버튼 비활성화 등 연동)
     useEffect(() => {
         if (typeof onCrossVendorChange === 'function') {
             onCrossVendorChange(crossVendorConflicts.length > 0, crossVendorConflicts);
         }
     }, [crossVendorConflicts, onCrossVendorChange]);
 
+    /**
+     * 대소문자 무시 중복 제거 후 부모 onChange 형식(배열 또는 콤마 문자열)에 맞춰 전달합니다.
+     * @param {Array<string>} nextEmails - 갱신할 이메일 목록
+     */
     const emitChange = (nextEmails) => {
         const deduped = [];
         const seen = new Set();

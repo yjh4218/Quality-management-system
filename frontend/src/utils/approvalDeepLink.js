@@ -12,13 +12,16 @@
  */
 export function resolveApprovalReferenceTarget(doc) {
     if (!doc) return null;
+    // 1. 참조 유형 코드 및 원본 레코드 ID 정규화
     const refType = String(doc.referenceType || doc.docTypeCode || '').trim().toUpperCase();
     const rawId = doc.referenceId ?? doc.sourceRecordId;
     if (!refType || rawId === null || rawId === undefined || rawId === '') return null;
 
+    // 2. 양의 정수 ID로 변환 가능하면 숫자 타입 유지
     const numericId = Number(rawId);
     const idVal = Number.isFinite(numericId) && numericId > 0 ? numericId : rawId;
 
+    // 3. 도메인 유형별 MDI 페이지 키와 상세 모달 파라미터 매핑
     switch (refType) {
         case 'PROD_AUDIT':
         case 'PRODUCTION_AUDIT':
@@ -68,8 +71,10 @@ export function hasApprovalReference(doc) {
  * @returns {boolean} 내비게이션 실행 성공 여부
  */
 export function openApprovalReferenceDocument(doc) {
+    // 1. 대상 화면 키 및 내비게이션 데이터 해석
     const target = resolveApprovalReferenceTarget(doc);
     if (!target) return false;
+    // 2. App.jsx에 등록된 전역 MDI 내비게이터(__QMS_NAVIGATE__) 호출
     if (typeof window !== 'undefined' && typeof window.__QMS_NAVIGATE__ === 'function') {
         window.__QMS_NAVIGATE__(target.pageKey, target.navData);
         return true;

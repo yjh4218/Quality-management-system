@@ -21,6 +21,7 @@ import PasswordResetModal from './PasswordResetModal';
  * @returns {JSX.Element} 로그인 폼 및 인증 관련 모달 UI
  */
 const LoginPage = ({ onLoginSuccess }) => {
+    // 로그인 입력값, 실패 카운트 및 인증 관련 모달 열림 상태
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
     const [failedCount, setFailedCount] = useState(0);
@@ -47,20 +48,24 @@ const LoginPage = ({ onLoginSuccess }) => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         try {
+            // 1. 세션 로그인 API 호출
             await login(username, password);
 
-            // Check if password reset is required
+            // 2. 로그인 직후 현재 사용자 프로필 및 강제 비밀번호 변경 필요 여부 조회
             const userRes = await getCurrentUser();
             if (userRes?.data) {
+                // App.jsx 세션 복구용 스토리지 저장
                 localStorage.setItem('user_info', JSON.stringify(userRes.data));
                 sessionStorage.setItem('qms_authenticated', 'true');
             }
+            // 3. 초기/임시 비밀번호 상태면 강제 변경 모달 오픈, 아니면 대시보드 진입
             if (userRes?.data?.passwordResetRequired) {
                 setIsForcedResetOpen(true);
             } else {
                 onLoginSuccess();
             }
         } catch (err) {
+            // 4. 실패 횟수 증가 및 서버 오류 메시지 추출 후 경고 모달 표시
             setFailedCount(prev => prev + 1);
 
             const serverMessage = err.response?.data;

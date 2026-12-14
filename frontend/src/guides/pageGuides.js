@@ -1,4 +1,10 @@
 /**
+ * @fileoverview QMS 전체 화면별 사용자 가이드(도움말) 정적 콘텐츠 저장소
+ * @description `App.jsx`의 화면 키(`PAGE_INFO` / `currentPage`)와 1:1 매핑되는 기본 가이드 제목 및 섹션 목록을 제공합니다.
+ * @api 없음 (정적 가이드 데이터, 백엔드 `SystemPageGuide`와 연동 폴백)
+ * @related ../App.jsx, ../components/common/RegulatoryManualBanner.jsx
+ */
+/**
  * QMS 시스템 각 화면별 사용자 가이드 콘텐츠 저장소 (39개 전체 화면 완비)
  * 
  * [규칙]

@@ -19,11 +19,13 @@ const MAX_PINNED_WIDTH_RATIO = 0.35;
  * 가공된 컬럼 정의, 현재 고정 활성화 여부, 토글 가능 여부, 토글 함수
  */
 export default function useResponsiveGridColumns(columnDefs) {
+    // 현재 뷰포트 너비 및 데스크톱 열고정 ON/OFF 상태
     const [windowWidth, setWindowWidth] = useState(() =>
         typeof window !== 'undefined' ? window.innerWidth : 1440
     );
     const [pinEnabled, setPinEnabled] = useState(true);
 
+    // 윈도우 리사이즈 이벤트 구독
     useEffect(() => {
         if (typeof window === 'undefined') return;
         const onResize = () => setWindowWidth(window.innerWidth);
@@ -31,13 +33,16 @@ export default function useResponsiveGridColumns(columnDefs) {
         return () => window.removeEventListener('resize', onResize);
     }, []);
 
+    // 1280px 미만에서는 열고정 자동 비활성화
     const isNarrowViewport = windowWidth < NARROW_VIEWPORT_BREAKPOINT;
     const effectivePinEnabled = !isNarrowViewport && pinEnabled;
 
+    /** 데스크톱 환경에서 열고정 ON/OFF를 전환합니다. */
     const togglePin = useCallback(() => {
         setPinEnabled((prev) => !prev);
     }, []);
 
+    // 뷰포트 폭과 35% 예산에 맞춰 열고정(pinned)을 재계산한 컬럼 정의 메모이제이션
     const processedColumnDefs = useMemo(() => {
         if (!Array.isArray(columnDefs)) return columnDefs;
 
