@@ -1,8 +1,12 @@
 /**
  * @fileoverview [기능 정의] 이벤트 유형별 실시간 알림 수신 대상 역할(`Role`) 매트릭스를 설정하고 신규 알림 규칙을 등록하는 관리자 페이지입니다.
- * @description [주요 역할] 시스템 권한 목록(`getRoles`)과 알림 규칙을 매핑해 체크박스 매트릭스로 제어하며, 도메인/액션별 신규 이벤트 유형 등록 모달을 제공합니다. Tailwind CSS 미사용(`index.css` 및 인라인 `style` 전용).
- * @api [연동 API] `getNotificationSettings`, `updateNotificationSetting`, `createNotificationSetting`, `getRoles` (`/api/notifications/settings/**`, `/api/admin/roles`)
- * @related [연관 모듈] `react-toastify`
+ * @description
+ * - 주요 역할: 시스템 권한 목록(`getRoles`)과 알림 설정을 매핑해 체크박스 매트릭스로 수신 대상을 제어하고, 도메인/액션별 신규 이벤트 유형 등록 모달을 제공합니다.
+ * - 날짜 범위 정책: 설정 마스터 데이터 페이지로 별도의 기간 필터가 없습니다 (기간없음).
+ * - 권한: 관리자 전용 설정 페이지로 시스템 권한 목록과 알림 규칙을 조회·수정·생성합니다.
+ * - 스타일링: Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용).
+ * @api `getNotificationSettings`, `updateNotificationSetting`, `createNotificationSetting`, `getRoles` (`/api/notifications/settings/**`, `/api/admin/roles`)
+ * @related `react-toastify`, `NotificationListPage.jsx`, `ApprovalNotificationRulesPage.jsx`
  */
 import React, { useState, useEffect } from 'react';
 import { getNotificationSettings, updateNotificationSetting, createNotificationSetting, getRoles } from './api';
@@ -17,12 +21,13 @@ import { toast } from 'react-toastify';
  */
 
 const NotificationSettingsPage = ({ user }) => {
+    // 알림 설정 목록, 시스템 역할 목록, 전체 로딩 및 개별 행 저장 중 상태
     const [settings, setSettings] = useState([]);
     const [roles, setRoles] = useState([]);
     const [loading, setLoading] = useState(false);
     const [updatingId, setUpdatingId] = useState(null);
 
-    // Modal state for adding a new event type
+    // 신규 알림 유형 추가 모달 및 입력 폼 상태
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [newSetting, setNewSetting] = useState({
         displayName: '',
@@ -50,11 +55,16 @@ const NotificationSettingsPage = ({ user }) => {
         { value: 'DELETE', label: '삭제 시 (DELETE)' }
     ];
 
+    // 마운트 시 알림 설정 목록 및 시스템 권한 목록 초기 로드
     useEffect(() => {
         loadPageData();
     }, []);
 
+    /**
+     * 알림 설정 목록과 시스템 권한(Role) 목록을 병렬로 로드합니다.
+     */
     const loadPageData = async () => {
+        // 1. 로딩 시작 및 알림 설정/권한 목록 병렬 요청
         setLoading(true);
         try {
             await Promise.all([
@@ -64,13 +74,19 @@ const NotificationSettingsPage = ({ user }) => {
         } catch (error) {
             console.error("Failed to load page data:", error);
         } finally {
+            // 2. 로딩 상태 해제
             setLoading(false);
         }
     };
 
+    /**
+     * 서버에서 알림 설정 전체 목록을 조회하여 상태에 반영합니다.
+     */
     const fetchSettings = async () => {
         try {
+            // 1. 알림 설정 목록 API 호출
             const data = await getNotificationSettings();
+            // 2. 배열 형태 검증 후 상태 업데이트
             if (Array.isArray(data)) {
                 setSettings(data);
             } else {
@@ -82,9 +98,14 @@ const NotificationSettingsPage = ({ user }) => {
         }
     };
 
+    /**
+     * 시스템 권한 마스터(`getRoles`) 목록을 조회합니다.
+     */
     const fetchRolesList = async () => {
         try {
+            // 1. 역할 목록 API 호출
             const res = await getRoles();
+            // 2. 응답 데이터 상태 반영
             if (res && res.data) {
                 setRoles(res.data);
             } else {
@@ -96,15 +117,22 @@ const NotificationSettingsPage = ({ user }) => {
         }
     };
 
+    /**
+     * 특정 알림 설정 행의 수신 대상 역할(`roleKey`) 체크 여부를 토글합니다.
+     * @param {number} settingId - 알림 설정 ID
+     * @param {string} roleKey - 토글할 역할 키
+     */
     const handleRoleToggle = (settingId, roleKey) => {
         setSettings(prevSettings =>
             prevSettings.map(setting => {
                 if (setting.id !== settingId) return setting;
 
+                // 1. 콤마 구분 문자열을 배열로 파싱
                 const currentRoles = setting.targetRoles
                     ? setting.targetRoles.split(',').map(r => r.trim()).filter(Boolean)
                     : [];
 
+                // 2. 선택된 역할 키 추가 또는 제거
                 let newRoles;
                 if (currentRoles.includes(roleKey)) {
                     newRoles = currentRoles.filter(r => r !== roleKey);
@@ -112,6 +140,7 @@ const NotificationSettingsPage = ({ user }) => {
                     newRoles = [...currentRoles, roleKey];
                 }
 
+                // 3. 다시 콤마 구분 문자열로 직렬화하여 반영
                 return {
                     ...setting,
                     targetRoles: newRoles.join(',')
@@ -120,10 +149,15 @@ const NotificationSettingsPage = ({ user }) => {
         );
     };
 
+    /**
+     * 변경된 알림 수신 설정(도메인, 액션, 설명, 대상 역할)을 서버에 저장합니다.
+     * @param {Object} setting - 저장할 알림 설정 객체
+     */
     const handleSaveSetting = async (setting) => {
+        // 1. 저장 대상 행 ID 표시
         setUpdatingId(setting.id);
         try {
-            // Send full payload including displayName, description, sourceDomain, sourceAction and targetRoles
+            // 2. 전체 수정 페이로드 전송 (표시명, 설명, 도메인, 액션, 수신 역할)
             const res = await updateNotificationSetting(setting.id, {
                 displayName: setting.displayName,
                 description: setting.description,
@@ -131,6 +165,7 @@ const NotificationSettingsPage = ({ user }) => {
                 sourceAction: setting.sourceAction,
                 targetRoles: setting.targetRoles
             });
+            // 3. 저장 성공 시 토스트 알림 및 목록 재조회
             if (res && res.id) {
                 toast.success(`'${setting.displayName}' 알림 수신 설정이 성공적으로 저장되었습니다.`);
                 fetchSettings();
@@ -141,11 +176,16 @@ const NotificationSettingsPage = ({ user }) => {
             console.error("Failed to save setting:", error);
             toast.error("알림 설정 저장 중 시스템 오류가 발생했습니다.");
         } finally {
+            // 4. 개별 행 저장 중 상태 해제
             setUpdatingId(null);
         }
     };
 
+    /**
+     * 신규 알림 유형 등록 모달을 초기화하고 엽니다.
+     */
     const handleOpenModal = () => {
+        // 1. 신규 알림 폼 기본값 초기화
         setNewSetting({
             displayName: '',
             eventType: '',
@@ -154,9 +194,14 @@ const NotificationSettingsPage = ({ user }) => {
             sourceAction: 'CREATE',
             targetRoles: []
         });
+        // 2. 모달 오픈
         setIsModalOpen(true);
     };
 
+    /**
+     * 신규 알림 등록 모달 내 수신 대상 역할 체크박스를 토글합니다.
+     * @param {string} roleKey - 토글할 역할 키
+     */
     const handleModalRoleToggle = (roleKey) => {
         setNewSetting(prev => {
             const current = prev.targetRoles;
@@ -167,21 +212,29 @@ const NotificationSettingsPage = ({ user }) => {
         });
     };
 
+    /**
+     * 신규 알림 유형 등록 폼 제출 시 유효성 검증 후 서버에 생성 요청을 보냅니다.
+     * @param {React.FormEvent} e - 폼 제출 이벤트
+     */
     const handleCreateSetting = async (e) => {
         e.preventDefault();
+        // 1. 필수 입력 항목(이벤트명, 코드) 검증
         if (!newSetting.displayName || !newSetting.eventType) {
             toast.warning("이벤트명과 코드는 필수 입력 항목입니다.");
             return;
         }
 
+        // 2. 저장 중 상태 설정 및 페이로드 직렬화
         setIsSavingNew(true);
         try {
             const payload = {
                 ...newSetting,
                 targetRoles: newSetting.targetRoles.join(',')
             };
+            // 3. 신규 알림 유형 생성 API 호출
             const res = await createNotificationSetting(payload);
             if (res && res.id) {
+                // 4. 성공 시 모달 닫기 및 설정 목록 갱신
                 toast.success(`신규 알림 유형 '${newSetting.displayName}'이 성공적으로 추가되었습니다.`);
                 setIsModalOpen(false);
                 fetchSettings();

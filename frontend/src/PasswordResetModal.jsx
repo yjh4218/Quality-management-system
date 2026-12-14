@@ -1,3 +1,13 @@
+/**
+ * @fileoverview 4단계 본인인증 기반 비밀번호 재설정 모달
+ * @description
+ * 1단계(계정 확인 및 이메일/SMS 수신 수단 선택) → 2단계(6자리 인증번호 및 3분 타이머 검증) → 3단계(비밀번호 보안 규칙 검증 및 재설정) → 4단계(완료 안내 및 잠금 해제)를 제공하는 모달입니다.
+ * - Props 계약: `isOpen`(표시 여부), `onClose`(닫기 콜백), `initialUsername`(초기 아이디, 전달 시 자동 계정 조회), `onSuccess`(재설정 완료 후 아이디 전달 콜백)
+ * - Portal / z-index 규칙: `createPortal(..., document.body)`로 루트 `body`에 마운트, `overlayStyle`에 `zIndex: 10000` 적용
+ * - 스타일 규칙: Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용)
+ * @api checkUserForPasswordReset, sendPasswordResetCode, verifyPasswordResetCode, confirmPasswordReset
+ * @related FindPasswordModal
+ */
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -7,7 +17,13 @@ import {
     confirmPasswordReset
 } from './api';
 
-const PasswordResetModal = ({ isOpen, onClose, initialUsername = '', onSuccess }) => {
+const PasswordResetModal = ({
+    // 모달 표시 여부, 닫기 콜백, 초기 아이디, 재설정 성공 콜백
+    isOpen,
+    onClose,
+    initialUsername = '',
+    onSuccess
+}) => {
     // Current active step: 1 (Account/Method), 2 (Verification Code), 3 (New Password), 4 (Completed)
     const [step, setStep] = useState(1);
     const [loading, setLoading] = useState(false);
@@ -103,8 +119,11 @@ const PasswordResetModal = ({ isOpen, onClose, initialUsername = '', onSuccess }
         return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
     };
 
-    // Step 1: Check user
+    /**
+     * 1단계: 입력된 아이디로 계정 존재 여부 및 인증 수단(이메일/SMS), 잠금 상태를 조회합니다.
+     */
     const handleCheckUser = async (targetUsername = username) => {
+        // 1. 아이디 공백 검증
         if (!targetUsername || !targetUsername.trim()) {
             setErrorMsg('아이디를 입력해주세요.');
             return;
@@ -112,10 +131,11 @@ const PasswordResetModal = ({ isOpen, onClose, initialUsername = '', onSuccess }
         setErrorMsg('');
         setLoading(true);
         try {
+            // 2. 계정 확인 API 호출 및 마스킹된 연락처 정보 저장
             const res = await checkUserForPasswordReset(targetUsername.trim());
             const data = res.data?.data || res.data;
             setAccountInfo(data);
-            // Default selected method
+            // 3. 사용 가능한 기본 인증 수단 자동 선택 (이메일 우선)
             if (data.hasEmail) {
                 setSelectedMethod('EMAIL');
             } else if (data.hasPhone) {
@@ -130,8 +150,11 @@ const PasswordResetModal = ({ isOpen, onClose, initialUsername = '', onSuccess }
         }
     };
 
-    // Step 1 -> Step 2: Send verification code
+    /**
+     * 1단계 → 2단계: 선택된 수단(EMAIL/SMS)으로 6자리 인증번호를 발송하고 인증 단계로 이동합니다.
+     */
     const handleSendCode = async () => {
+        // 1. 계정 조회 완료 및 수신 수단 선택 여부 검증
         if (!accountInfo) return;
         if (!selectedMethod) {
             setErrorMsg('인증번호를 수신할 수단을 선택해주세요.');
@@ -140,6 +163,7 @@ const PasswordResetModal = ({ isOpen, onClose, initialUsername = '', onSuccess }
         setErrorMsg('');
         setLoading(true);
         try {
+            // 2. 인증번호 발송 API 호출 후 2단계(인증번호 입력)로 전환
             await sendPasswordResetCode(accountInfo.username, selectedMethod);
             setCode('');
             setStep(2);
@@ -151,17 +175,21 @@ const PasswordResetModal = ({ isOpen, onClose, initialUsername = '', onSuccess }
         }
     };
 
-    // Step 2: Resend verification code
+    /**
+     * 2단계: 60초 쿨다운이 지난 후 인증번호를 재발송하고 3분 타이머를 초기화합니다.
+     */
     const handleResendCode = async () => {
+        // 1. 재발송 쿨다운 및 중복 요청 방지
         if (resendCooldown > 0 || loading) return;
         setErrorMsg('');
         setLoading(true);
         try {
+            // 2. 인증번호 재발송 API 호출 및 카운트다운 상태 초기화
             await sendPasswordResetCode(accountInfo.username, selectedMethod);
             setTimeLeft(180);
             setResendCooldown(60);
             setCode('');
-            // Reset timers
+            // 3. 유효시간(180초) 및 재발송 쿨다운(60초) 타이머 재시작
             clearInterval(timerRef.current);
             timerRef.current = setInterval(() => {
                 setTimeLeft((prev) => {
@@ -191,9 +219,12 @@ const PasswordResetModal = ({ isOpen, onClose, initialUsername = '', onSuccess }
         }
     };
 
-    // Step 2 -> Step 3: Verify Code
+    /**
+     * 2단계 → 3단계: 6자리 인증번호와 만료 시간을 검증하고 재설정 토큰(`resetToken`)을 발급받습니다.
+     */
     const handleVerifyCode = async (e) => {
         e?.preventDefault();
+        // 1. 6자리 입력 및 유효시간 만료 여부 검증
         if (!code || code.trim().length !== 6) {
             setErrorMsg('6자리 숫자 인증번호를 정확히 입력해주세요.');
             return;
@@ -205,8 +236,10 @@ const PasswordResetModal = ({ isOpen, onClose, initialUsername = '', onSuccess }
         setErrorMsg('');
         setLoading(true);
         try {
+            // 2. 인증번호 검증 API 호출 및 일회용 resetToken 추출
             const res = await verifyPasswordResetCode(accountInfo.username, code.trim());
             const data = res.data?.data || res.data;
+            // 3. 토큰 유효 시 3단계(새 비밀번호 설정)로 이동
             if (data?.resetToken) {
                 setResetToken(data.resetToken);
                 setStep(3);
@@ -221,7 +254,7 @@ const PasswordResetModal = ({ isOpen, onClose, initialUsername = '', onSuccess }
         }
     };
 
-    // Password validation rules
+    // 비밀번호 보안 규칙(8자 이상, 영문/숫자/특수문자 포함, 확인 일치) 실시간 검증
     const hasMinLength = newPassword.length >= 8;
     const hasLetter = /[a-zA-Z]/.test(newPassword);
     const hasNumber = /[0-9]/.test(newPassword);
@@ -229,9 +262,12 @@ const PasswordResetModal = ({ isOpen, onClose, initialUsername = '', onSuccess }
     const isMatching = newPassword && newPassword === confirmPasswordVal;
     const isPasswordValid = hasMinLength && hasLetter && hasNumber && hasSpecial && isMatching;
 
-    // Step 3 -> Finish: Confirm Password Reset
+    /**
+     * 3단계 → 4단계: 보안 규칙을 충족한 새 비밀번호와 토큰을 전송해 비밀번호 재설정을 완료합니다.
+     */
     const handleConfirmReset = async (e) => {
         e?.preventDefault();
+        // 1. 비밀번호 보안 규칙 및 일치 여부 최종 검증
         if (!isPasswordValid) {
             setErrorMsg('비밀번호 보안 규칙을 모두 충족하고 일치해야 합니다.');
             return;
@@ -239,6 +275,7 @@ const PasswordResetModal = ({ isOpen, onClose, initialUsername = '', onSuccess }
         setErrorMsg('');
         setLoading(true);
         try {
+            // 2. 비밀번호 재설정 확정 API 호출 후 4단계(완료)로 전환
             await confirmPasswordReset(accountInfo.username, resetToken, newPassword);
             setStep(4);
         } catch (err) {

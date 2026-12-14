@@ -5,8 +5,7 @@
  * 및 요구사항 추적성 매트릭스(RTM) 관리, Stage-Gate 설계 심의(GO/CONDITIONAL_GO/HOLD/REJECT) 기록 및 CSV 내보내기를
  * 프로젝트/추적성/심의 탭과 AG-Grid, 상세 드로어로 제공합니다.
  * 날짜 범위 정책은 별도 기간 프리셋 미적용(`none`, 키워드·설계단계·진행상태·DHF상태 필터 기반 조회)이며,
- * MDI 탭 환경에서 `user` prop으로 프로젝트 리더/담당자 기본값을 연동합니다. 스타일은 Tailwind CSS 미사용 정책에 따라
- * index.css 및 인라인 style을 전용으로 사용합니다.
+ * MDI 탭 환경에서 `user` prop으로 프로젝트 리더/담당자 기본값을 연동합니다. 스타일은 Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용) 정책을 따릅니다.
  * @api fetchDesignProjects, fetchDesignProjectById, createDesignProject, updateDesignProject, deleteDesignProject, advanceDesignProjectPhase, updateDesignProjectDhfStatus, fetchDesignControlItems, createDesignControlItem, updateDesignControlItem, deleteDesignControlItem, fetchDesignReviewRecords, createDesignReviewRecord, updateDesignReviewRecord, deleteDesignReviewRecord, fetchDesignTraceabilityMatrix, fetchDesignKpiMetrics
  * @related RegulatoryManualBanner, StandardWorkspaceDrawer, DrawerCard, 프로젝트/통제항목/설계심의 모달
  * @compliance ISO 13485:2016 §7.3 (설계 및 개발), 21 CFR 820.30 (Design Controls & DHF)
@@ -229,6 +228,7 @@ export default function DesignControlManagementPage({ user, onNavigate }) {
     const loadProjects = useCallback(async () => {
         setIsLoading(true);
         try {
+            // 1. 검색어·설계단계·진행상태·DHF상태 기반 조회 파라미터 구성
             const params = {
                 keyword: filterKeyword || undefined,
                 phase: filterPhase || undefined,
@@ -237,12 +237,13 @@ export default function DesignControlManagementPage({ user, onNavigate }) {
                 page: 0,
                 size: 100
             };
+            // 2. 프로젝트 목록 API 호출 및 페이지/배열 응답 정규화
             const res = await fetchDesignProjects(params);
             const content = res?.data?.content || res?.content || [];
             setProjects(content);
             setTotalProjectsCount(res?.data?.totalElements || res?.totalElements || content.length);
 
-            // 첫 번째 프로젝트 자동 선택
+            // 3. 선택된 프로젝트가 없으면 첫 번째 프로젝트 자동 선택
             if (content.length > 0 && !selectedProjectId) {
                 setSelectedProjectId(content[0].id);
                 setSelectedProject(content[0]);
@@ -261,12 +262,14 @@ export default function DesignControlManagementPage({ user, onNavigate }) {
     const loadProjectDetails = useCallback(async (projectId) => {
         if (!projectId) return;
         try {
+            // 1. 프로젝트 상세·설계통제 항목·추적성 매트릭스(RTM)·설계 심의 기록 병렬 조회
             const [proj, items, rtm, revs] = await Promise.all([
                 fetchDesignProjectById(projectId),
                 fetchDesignControlItems(projectId),
                 fetchDesignTraceabilityMatrix(projectId),
                 fetchDesignReviewRecords(projectId)
             ]);
+            // 2. 각 DHF 세부 상태 일괄 반영
             setSelectedProject(proj);
             setControlItems(items || []);
             setTraceabilityMatrix(rtm || []);
@@ -341,6 +344,7 @@ export default function DesignControlManagementPage({ user, onNavigate }) {
      */
     const handleSaveProject = async (e) => {
         e.preventDefault();
+        // 1. 필수 입력 항목(프로젝트 명칭, 대상 의료기기 명칭) 검증
         if (!projectFormData.projectName.trim()) {
             toast.warning('프로젝트 명칭을 입력해주세요.');
             return;
@@ -351,6 +355,7 @@ export default function DesignControlManagementPage({ user, onNavigate }) {
         }
 
         try {
+            // 2. 수정/신규 모드 분기하여 API 호출 후 모달 닫기·목록·KPI 재조회
             if (projectFormData.id) {
                 await updateDesignProject(projectFormData.id, projectFormData);
                 toast.success('설계 프로젝트가 성공적으로 수정되었습니다.');
@@ -371,8 +376,10 @@ export default function DesignControlManagementPage({ user, onNavigate }) {
      * 선택한 설계개발 프로젝트를 삭제 처리합니다.
      */
     const handleDeleteProject = async (id, projectCode) => {
+        // 1. 삭제 확인 대화상자
         if (!window.confirm(`[${projectCode}] 프로젝트를 삭제하시겠습니까?\n관련된 DHF 및 추적성 기록이 보존 처리됩니다.`)) return;
         try {
+            // 2. 프로젝트 삭제 API 호출 및 목록·KPI 재조회
             await deleteDesignProject(id);
             toast.success('프로젝트가 삭제되었습니다.');
             loadProjects();
@@ -386,8 +393,10 @@ export default function DesignControlManagementPage({ user, onNavigate }) {
      * 설계개발 프로젝트의 현재 설계 단계(Phase)를 다음 단계로 전이합니다.
      */
     const handleAdvancePhase = async (proj, nextPhase) => {
+        // 1. 설계 단계 전이 확인 대화상자
         if (!window.confirm(`[${proj.projectName}]의 설계 단계를 '${PHASE_CONFIG[nextPhase]?.label}'(으)로 전이하시겠습니까?`)) return;
         try {
+            // 2. 단계 전이 API 호출 및 목록·KPI·상세 DHF 재조회
             await advanceDesignProjectPhase(proj.id, nextPhase);
             toast.success(`설계 단계가 [${PHASE_CONFIG[nextPhase]?.label}]로 성공적으로 전이되었습니다.`);
             loadProjects();
@@ -404,6 +413,7 @@ export default function DesignControlManagementPage({ user, onNavigate }) {
      * 프로젝트의 DHF(설계이력파일) 상태를 동결(FROZEN) 또는 개방(OPEN)으로 전환합니다.
      */
     const handleToggleDhfStatus = async (proj) => {
+        // 1. 목표 DHF 상태(FROZEN/OPEN) 산정 및 확인 대화상자
         const nextStatus = proj.dhfStatus === 'OPEN' ? 'FROZEN' : 'OPEN';
         const msg = nextStatus === 'FROZEN' 
             ? 'DHF(설계이력파일)를 동결(FROZEN) 처리하시겠습니까?\n동결 후에는 변경관리(Change Control) 승인 없이 임의 수정이 제한됩니다.'
@@ -411,6 +421,7 @@ export default function DesignControlManagementPage({ user, onNavigate }) {
         if (!window.confirm(msg)) return;
 
         try {
+            // 2. DHF 상태 변경 API 호출 및 목록·KPI 재조회
             await updateDesignProjectDhfStatus(proj.id, nextStatus);
             toast.success(`DHF 상태가 [${nextStatus}]로 변경되었습니다.`);
             loadProjects();
@@ -472,12 +483,14 @@ export default function DesignControlManagementPage({ user, onNavigate }) {
      */
     const handleSaveItem = async (e) => {
         e.preventDefault();
+        // 1. 항목명·상세 사양 필수 입력 검증
         if (!itemFormData.title.trim() || !itemFormData.specification.trim()) {
             toast.warning('항목명과 상세 사양을 입력해주세요.');
             return;
         }
 
         try {
+            // 2. 수정/신규 모드 분기 저장 후 모달 닫기·DHF 상세·KPI 재조회
             if (itemFormData.id) {
                 await updateDesignControlItem(selectedProjectId, itemFormData.id, itemFormData);
                 toast.success('설계통제 항목이 수정되었습니다.');
@@ -493,9 +506,14 @@ export default function DesignControlManagementPage({ user, onNavigate }) {
         }
     };
 
+    /**
+     * 선택된 설계통제 항목(DI/DO/DV/VAL/TRF)을 삭제합니다.
+     */
     const handleDeleteItem = async (itemId, itemCode) => {
+        // 1. 삭제 확인 대화상자
         if (!window.confirm(`[${itemCode}] 통제 항목을 삭제하시겠습니까?`)) return;
         try {
+            // 2. 통제 항목 삭제 API 호출 및 DHF 상세·KPI 재조회
             await deleteDesignControlItem(selectedProjectId, itemId);
             toast.success('통제 항목이 삭제되었습니다.');
             loadProjectDetails(selectedProjectId);
@@ -547,12 +565,14 @@ export default function DesignControlManagementPage({ user, onNavigate }) {
      */
     const handleSaveReview = async (e) => {
         e.preventDefault();
+        // 1. 심의 제목·내용 필수 입력 검증
         if (!reviewFormData.reviewTitle.trim() || !reviewFormData.reviewSummary.trim()) {
             toast.warning('심의 제목과 내용을 입력해주세요.');
             return;
         }
 
         try {
+            // 2. 수정/신규 모드 분기 저장 후 모달 닫기·DHF 상세·KPI 재조회
             if (reviewFormData.id) {
                 await updateDesignReviewRecord(selectedProjectId, reviewFormData.id, reviewFormData);
                 toast.success('설계 심의 기록이 수정되었습니다.');
@@ -568,9 +588,14 @@ export default function DesignControlManagementPage({ user, onNavigate }) {
         }
     };
 
+    /**
+     * 선택된 Stage-Gate 설계 심의 기록을 삭제합니다.
+     */
     const handleDeleteReview = async (recordId, reviewNumber) => {
+        // 1. 삭제 확인 대화상자
         if (!window.confirm(`[${reviewNumber}] 심의 기록을 삭제하시겠습니까?`)) return;
         try {
+            // 2. 심의 기록 삭제 API 호출 및 DHF 상세·KPI 재조회
             await deleteDesignReviewRecord(selectedProjectId, recordId);
             toast.success('심의 기록이 삭제되었습니다.');
             loadProjectDetails(selectedProjectId);
@@ -829,6 +854,7 @@ export default function DesignControlManagementPage({ user, onNavigate }) {
      */
     // CSV 내보내기
     const handleExportCsv = () => {
+        // 1. 현재 활성 탭에 맞는 AG-Grid API를 선택해 CSV 내보내기 실행
         if (activeTab === 'projects' && projectGridRef.current?.api) {
             projectGridRef.current.api.exportDataAsCsv({ fileName: `Design_Projects_${new Date().toISOString().split('T')[0]}.csv` });
         } else if (activeTab === 'traceability' && rtmGridRef.current?.api) {

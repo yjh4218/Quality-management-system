@@ -1,6 +1,8 @@
 /**
  * @fileoverview [기능 정의] 분석 대시보드 표준 외곽 셸 및 헤더 컴포넌트
- * @description [주요 역할] 밝은 테마(`#f1f5f9`) 기반 대시보드 공통 레이아웃, 상단 타이틀/뒤로가기/리포트 다운로드/조회 액션 바 제공. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @description [주요 역할] 밝은 테마(`#f1f5f9`) 기반 대시보드 공통 레이아웃, 상단 타이틀/뒤로가기/리포트 다운로드/조회 액션 바 제공.
+ * - Props 계약: `icon`, `title`, `subtitle`, `backTo`, `backLabel`(기본값 `'이전으로'`), `onDownloadReport`, `onSearch`, `onReset`, `extraHeaderActions`, `children`, `onNavigate`
+ * - Portal/스타일 정책: Portal 미사용(일반 DOM 트리 렌더링). Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
  * @api [연동 API] 직접 호출 없음 (상위 대시보드 페이지에서 `onSearch`, `onReset`, `onDownloadReport`, `onNavigate` 전달)
  * @related [연관 모듈] `DashboardFilterBar.jsx`, `SummaryCardRow.jsx`, `ChartCard.jsx`, `DashboardDataTable.jsx`
  */
@@ -11,11 +13,13 @@ import React from 'react';
  * 밝은 테마(#f1f5f9) 배경에 세련된 디자인이 유지됩니다.
  */
 const AnalyticsDashboardShell = ({ 
+    // 헤더 타이틀 및 네비게이션 Props
     icon, 
     title, 
     subtitle, 
     backTo, 
     backLabel = '이전으로', 
+    // 상단 액션 콜백 및 확장 슬롯 Props
     onDownloadReport, 
     onSearch, 
     onReset, 
@@ -23,6 +27,7 @@ const AnalyticsDashboardShell = ({
     children,
     onNavigate
 }) => {
+    // 1. 표준 외곽 셸(밝은 테마 #f1f5f9) 및 상단 헤더/메인 콘텐츠 영역 렌더링
     return (
         <div
             className="analytics-dashboard-shell"
@@ -99,11 +104,13 @@ const AnalyticsDashboardShell = ({
                                 transition: 'all 0.2s ease-in-out'
                             }}
                             onMouseEnter={e => {
+                                // 호버 시 밝은 배경 및 테두리 강조
                                 e.currentTarget.style.background = '#f8fafc';
                                 e.currentTarget.style.color = '#0f172a';
                                 e.currentTarget.style.borderColor = '#94a3b8';
                             }}
                             onMouseLeave={e => {
+                                // 호버 해제 시 기본 스타일 복원
                                 e.currentTarget.style.background = '#ffffff';
                                 e.currentTarget.style.color = '#475569';
                                 e.currentTarget.style.borderColor = '#cbd5e1';
@@ -131,10 +138,12 @@ const AnalyticsDashboardShell = ({
                                 transition: 'all 0.2s ease-in-out'
                             }}
                             onMouseEnter={e => {
+                                // 호버 시 버튼 부상 효과 및 그림자 강조
                                 e.currentTarget.style.transform = 'translateY(-1px)';
                                 e.currentTarget.style.boxShadow = '0 6px 16px rgba(16, 185, 129, 0.25)';
                             }}
                             onMouseLeave={e => {
+                                // 호버 해제 시 기본 위치 및 그림자 복원
                                 e.currentTarget.style.transform = 'none';
                                 e.currentTarget.style.boxShadow = '0 4px 12px rgba(16, 185, 129, 0.15)';
                             }}

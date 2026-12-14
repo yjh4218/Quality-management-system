@@ -15,6 +15,7 @@ import { toast } from 'react-toastify';
 import useDateRangePreset, { DEFAULT_RANGE_MONTHS, formatLocalDate, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
 
 const MarketReleaseRecordPage = ({ user }) => {
+    // 권한 확인, 전자결재 모달 및 결재 양식(MARKET_RELEASE) 활성화 여부 상태
     const { canApproveMarketRelease, canEdit } = usePermissions(user);
     const [isApprovalModalOpen, setIsApprovalModalOpen] = useState(false);
     const [isMarketReleaseDocTypeActive, setIsMarketReleaseDocTypeActive] = useState(false);
@@ -37,6 +38,7 @@ const MarketReleaseRecordPage = ({ user }) => {
         (start) => setDateRange(prev => ({ ...prev, startDate: start })),
         (end) => setDateRange(prev => ({ ...prev, endDate: end }))
     );
+    // 조회된 원시 입고·품질 판정 레코드 목록
     const [records, setRecords] = useState([]);
 
     /**
@@ -46,6 +48,7 @@ const MarketReleaseRecordPage = ({ user }) => {
      * @returns {Promise<void>}
      */
     const fetchRecords = async (overrideRange = null) => {
+        // 1. 대체 조회 기간이 전달되면 우선 적용하고 쿼리 파라미터 구성
         const range = overrideRange || dateRange;
         try {
             const params = new URLSearchParams();
@@ -54,10 +57,11 @@ const MarketReleaseRecordPage = ({ user }) => {
             if (!range?.startDate && !range?.endDate && releaseDate) {
                 params.append('date', releaseDate);
             }
+            // 2. 시장출하 적부판정 기록 API 호출
             const response = await api.get(`/api/quality/inbound/release-record?${params.toString()}`);
             let list = response.data || [];
             
-            // 만약 선택 일자에 입고 데이터가 없는 경우, 입고검사 전체 데이터를 폴백으로 가져옵니다.
+            // 3. 선택 기간/일자에 데이터가 없으면 전체 입고검사 데이터를 폴백 조회해 기준일 일치 건 또는 전체 내역 표시
             if (list.length === 0) {
                 const fallbackRes = await api.get('/api/quality/inbound');
                 const allInbounds = fallbackRes.data || [];
@@ -70,6 +74,7 @@ const MarketReleaseRecordPage = ({ user }) => {
                     list = allInbounds; // 여전히 없으면 전체 최근 입고 데이터 표시
                 }
             }
+            // 4. 최종 레코드 목록 상태 반영
             setRecords(list);
         } catch (e) {
             console.error("데이터 로드 실패", e);

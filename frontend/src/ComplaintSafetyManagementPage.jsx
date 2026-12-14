@@ -2,7 +2,7 @@
  * @fileoverview 고객 불만·이상사례 안전성 평가 및 규제보고 관리 페이지 컴포넌트
  * @description 4개 탭(1: 전체 목록, 2: 중대유해사례 & 식약처 보고, 3: 인과관계 심의, 4: LOT 미상 분석)을 통해 불만·이상사례 접수, 인과관계 평가, 규제기관 보고, 원인조사(CAPA 연계), 후속 조치과제 검증 및 최종 종결 워크플로우를 제공합니다.
  * 기간 조회 정책: getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS) 기본 3개월 프리셋을 searchFilters(startDate/endDate)에 적용합니다.
- * MDI 멀티탭 환경에서 props({ user, onNavigate })로 동작하며, 스타일은 Tailwind CSS 미사용 정책에 따라 index.css 및 인라인 style만 사용합니다.
+ * MDI 멀티탭 환경에서 props({ user, onNavigate })로 동작하며, 스타일은 Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용) 정책을 따릅니다.
  * @api fetchComplaintSafetyKpis(/api/complaints/safety/kpis), fetchComplaintSafetyEvaluations(/api/complaints/safety), fetchComplaintSafetyEvaluationById(/api/complaints/safety/{id}), createComplaintSafetyEvaluation(/api/complaints/safety), evaluateComplaintCausality(/api/complaints/safety/{id}/causality), submitComplaintRegulatoryReport(/api/complaints/safety/{id}/regulatory-report), recordComplaintInvestigation(/api/complaints/safety/{id}/investigation), closeComplaintSafetyEvaluation(/api/complaints/safety/{id}/close), addComplaintActionItem(/api/complaints/safety/{id}/actions), updateComplaintActionItem(/api/complaints/safety/actions/{itemId}), verifyComplaintActionItem(/api/complaints/safety/actions/{itemId}/verify), deleteComplaintActionItem(/api/complaints/safety/actions/{itemId}), getClaims(/api/claims)
  * @related RegulatoryManualBanner, StandardWorkspaceDrawer, useDateRangePreset, AgGridReact
  * @compliance MFDS 화장품법(안전성 정보 보고)·의료기기법, FDA 21 CFR 820.198(Complaint Files & 조사 미실시 사유 기록), ISO 13485 §8.2.2·§8.2.3, ISO 22716
@@ -210,6 +210,7 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
     const [existingClaims, setExistingClaims] = useState([]);
     const [selectedClaimId, setSelectedClaimId] = useState('');
 
+    // AG-Grid API 접근용 참조 (CSV 내보내기 등)
     const gridRef = useRef(null);
 
     /** 마운트 시 KPI 요약, 불만·이상사례 평가 목록, 연계용 기존 클레임 목록을 초기 조회합니다. */
@@ -245,6 +246,7 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
     const loadEvaluations = async () => {
         setLoading(true);
         try {
+            // 1. 검색 필터 및 기간 조건 기반 조회 파라미터 구성
             const params = {
                 page: 0,
                 size: 200,
@@ -258,6 +260,7 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
                 startDate: searchFilters.startDate || undefined,
                 endDate: searchFilters.endDate || undefined
             };
+            // 2. 불만·이상사례 목록 API 호출 및 페이지/배열 형태 응답 정규화
             const data = await fetchComplaintSafetyEvaluations(params);
             const content = data.content || (Array.isArray(data) ? data : []);
             setEvaluations(content);
@@ -278,6 +281,7 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
 
     /** 검색 필터 및 날짜 범위를 기본 3개월 프리셋으로 초기화하고 목록을 재조회합니다. */
     const handleResetFilters = () => {
+        // 1. 기본 3개월 날짜 범위 프리셋 산출 및 필터 상태 초기화
         const range = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
         setSearchFilters({
             keyword: '',
@@ -290,6 +294,7 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
             startDate: range.startDate,
             endDate: range.endDate
         });
+        // 2. 상태 반영 직후 목록 재조회 트리거
         setTimeout(() => {
             loadEvaluations();
         }, 50);
@@ -325,26 +330,31 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
     // 신규 등록 제출
     const handleCreateSubmit = async (e) => {
         e.preventDefault();
+        // 1. 필수 기본 정보(제목, 품목코드, 제품명) 검증
         if (!formData.title.trim() || !formData.itemCode.trim() || !formData.productName.trim()) {
             toast.warn('제목, 품목코드, 제품명은 필수 입력 항목입니다.');
             return;
         }
+        // 2. LOT 번호 또는 LOT 미상 체크 여부 검증
         if (!formData.isLotUnknown && !formData.lotNumber.trim()) {
             toast.warn('LOT 번호를 입력하거나 "LOT 번호 미상"을 체크해주세요.');
             return;
         }
+        // 3. 21 CFR 820.198(b) 기준 원인조사 미실시 사유 필수 입력 검증
         if (!formData.investigationRequired && !formData.noInvestigationReason.trim()) {
             toast.warn('21 CFR 820.198(b) 규정에 따라 원인조사 미실시 시 사유를 반드시 입력해야 합니다.');
             return;
         }
 
         try {
+            // 4. LOT 미상·나이 숫자형 정제 후 등록 API 호출
             const payload = {
                 ...formData,
                 lotNumber: formData.isLotUnknown ? null : formData.lotNumber.trim(),
                 patientAge: formData.patientAge ? parseInt(formData.patientAge, 10) : null
             };
             await createComplaintSafetyEvaluation(payload);
+            // 5. 모달 닫기 및 KPI·목록 재조회
             toast.success('신규 불만·이상사례 평가서가 성공적으로 접수되었습니다.');
             setIsCreateModalOpen(false);
             loadKpis();
@@ -361,7 +371,9 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
         e.preventDefault();
         if (!selectedItem) return;
         try {
+            // 1. 인과관계 심의 결과 저장 API 호출
             await evaluateComplaintCausality(selectedItem.id, causalityForm);
+            // 2. 모달 닫기 및 KPI·목록 재조회
             toast.success('인과관계 평가 및 심의 의결이 완료되었습니다.');
             setIsCausalityModalOpen(false);
             loadKpis();
@@ -378,7 +390,9 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
         e.preventDefault();
         if (!selectedItem) return;
         try {
+            // 1. 규제기관 보고 정보 등록 API 호출
             await submitComplaintRegulatoryReport(selectedItem.id, reportForm);
+            // 2. 모달 닫기 및 KPI·목록 재조회
             toast.success('규제기관(식약처/FDA) 보고 정보가 정식 등록되었습니다.');
             setIsReportModalOpen(false);
             loadKpis();
@@ -394,11 +408,13 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
     const handleInvestigationSubmit = async (e) => {
         e.preventDefault();
         if (!selectedItem) return;
+        // 1. 원인조사 미실시 시 사유 입력 검증
         if (!investigationForm.investigationRequired && !investigationForm.noInvestigationReason.trim()) {
             toast.warn('원인조사 미실시 시 사유를 입력해야 합니다.');
             return;
         }
         try {
+            // 2. 원인조사 및 CAPA 연계 정보 저장 API 호출 후 KPI·목록 재조회
             await recordComplaintInvestigation(selectedItem.id, investigationForm);
             toast.success('원인조사 및 CAPA 연계 정보가 저장되었습니다.');
             setIsInvestigationModalOpen(false);
@@ -414,13 +430,16 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
     // 조치과제 추가
     const handleAddActionItem = async (e) => {
         e.preventDefault();
+        // 1. 조치 제목·담당자 필수 입력 검증
         if (!selectedItem || !newActionForm.title.trim() || !newActionForm.assigneeName.trim()) {
             toast.warn('조치 제목과 담당자 성명을 입력해주세요.');
             return;
         }
         try {
+            // 2. 후속 조치과제 추가 API 호출
             await addComplaintActionItem(selectedItem.id, newActionForm);
             toast.success('후속 조치과제가 추가되었습니다.');
+            // 3. 상세 정보 재조회, 입력 폼 초기화 및 목록 갱신
             const refreshed = await fetchComplaintSafetyEvaluationById(selectedItem.id);
             setSelectedItem(refreshed);
             setNewActionForm({
@@ -442,11 +461,13 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
     // 조치과제 완료 처리
     const handleCompleteActionItem = async (actionId) => {
         try {
+            // 1. 조치과제 상태를 COMPLETED로 갱신
             await updateComplaintActionItem(actionId, {
                 status: 'COMPLETED',
                 completedDate: new Date().toISOString().split('T')[0],
                 actionResult: '조치 완료 보고'
             });
+            // 2. 상세 및 목록 재조회
             toast.success('조치과제가 완료 처리되었습니다.');
             const refreshed = await fetchComplaintSafetyEvaluationById(selectedItem.id);
             setSelectedItem(refreshed);
@@ -460,7 +481,9 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
     // 조치과제 검증
     const handleVerifyActionItem = async (actionId, pass) => {
         try {
+            // 1. 검증자 정보와 PASS/FAIL 판정 결과 전송
             await verifyComplaintActionItem(actionId, user?.name || user?.username || '품질관리자', pass ? 'PASS' : 'FAIL');
+            // 2. 상세 및 목록 재조회
             toast.success(`조치과제 효과성 검증이 ${pass ? '적합(PASS)' : '불합격(FAIL)'} 처리되었습니다.`);
             const refreshed = await fetchComplaintSafetyEvaluationById(selectedItem.id);
             setSelectedItem(refreshed);
@@ -475,11 +498,13 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
     const handleCloseSubmit = async (e) => {
         e.preventDefault();
         if (!selectedItem) return;
+        // 1. 최종 종결 종합 소견 필수 입력 검증
         if (!closeForm.closureRemarks.trim()) {
             toast.warn('최종 종결 종합 소견을 입력해주세요.');
             return;
         }
         try {
+            // 2. 평가 종결(CLOSED) API 호출 후 모달 닫기·KPI·목록 갱신
             await closeComplaintSafetyEvaluation(selectedItem.id, closeForm);
             toast.success('불만·이상사례 평가가 최종 완료 종결되었습니다.');
             setIsActionModalOpen(false);

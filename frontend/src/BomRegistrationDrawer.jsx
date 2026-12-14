@@ -1,3 +1,27 @@
+/**
+ * @fileoverview 구성품(자재) BOM 마스터 등록 및 수정 드로어
+ * @description
+ * - Props 계약: `{ material, onClose, user }`
+ *   - `material`: 수정 대상 BOM 자재 객체 (신규 등록 시 null/undefined)
+ *   - `onClose(saved)`: 드로어 닫기 콜백 (저장 완료 시 `true` 전달)
+ *   - `user`: 현재 로그인 사용자 객체 (`usePermissions`로 `bomMaster` 편집 권한 판별)
+ * - 부모 페이지와의 데이터 동기화 및 미저장 이탈 경고 흐름:
+ *   - `material` prop 변경 시 `formData`를 동기화하며, `useNavigationGuard()`로 `bom_registration_drawer` 가드를 등록합니다.
+ *   - 최초 진입 후 300ms 안정화 딜레이로 `baselineBomSnapshotRef`를 캡처하고, 사용자 입력(`isUserInteractedRef`) 이후 8개 핵심 필드의 변경 여부를 `isDirty`로 판정해 이탈 시 경고를 띄웁니다.
+ *   - 저장 확정 시 `api.saveMasterMaterial(formData)` 호출 후 `onClose(true)`로 부모 목록을 갱신합니다.
+ * - 스타일링: Tailwind CSS 미사용 (`index.css`의 `.drawer-overlay`, `.drawer`, `.card`, `.form-group` 및 인라인 `style` 전용)
+ * @api
+ * - `api.getActiveBomCategories()`: 활성 자재 대/중분류 카테고리 목록 조회
+ * - `api.generateBomCode(selectedType)`: 대분류 기반 BOM 코드 자동 채번
+ * - `api.checkBomCodeExists(bomCode)`: BOM 코드 중복 여부 확인
+ * - `api.uploadMasterFile(file, 'BOM')`: 구성품 패키지 이미지 업로드
+ * - `api.saveMasterMaterial(formData)`: 구성품 BOM 마스터 저장(생성/수정)
+ * @related
+ * - `BomMasterPage.jsx` (구성품 BOM 목록 및 드로어 호출)
+ * - `context/NavigationGuardContext.jsx` (미저장 이탈 경고 가드)
+ * - `ManufacturerSearchModal.jsx` (제조사 마스터 검색 모달)
+ * - `components/SaveConfirmModal.jsx` (저장 확인 모달)
+ */
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigationGuard } from './context/NavigationGuardContext.jsx';
@@ -30,10 +54,12 @@ const BomRegistrationDrawer = ({ material, onClose, user }) => {
 
     const [categories, setCategories] = useState([]);
     const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
+    // 전역 내비게이션 가드 및 미저장 변경 감지용 기준 스냅샷/사용자 조작 플래그
     const { registerGuard, unregisterGuard, requestNavigation } = useNavigationGuard();
     const baselineBomSnapshotRef = useRef(null);
     const isUserInteractedRef = useRef(false);
 
+    // 초기 진입 후 300ms 안정화 딜레이를 거쳐 비교 기준 스냅샷 캡처
     useEffect(() => {
         if (!baselineBomSnapshotRef.current && (material || formData.componentName)) {
             const timer = setTimeout(() => {
@@ -58,15 +84,18 @@ const BomRegistrationDrawer = ({ material, onClose, user }) => {
         }
     }, [material, formData.componentName]);
 
+    // 전역 내비게이션 가드 등록 (이탈 시 변경 필드 목록 계산 및 저장/폐기 핸들링)
     useEffect(() => {
         registerGuard({
             id: 'bom_registration_drawer',
             targetName: `구성품 BOM [${formData.componentName || formData.bomCode || '신규'}]`,
             isDirty: () => {
+                // 1. 사용자 조작 이력 또는 기준 스냅샷 미존재 시 미변경 처리
                 if (!isUserInteractedRef.current || !baselineBomSnapshotRef.current) {
                     return { isDirty: false, changedFields: [] };
                 }
 
+                // 2. 기준 스냅샷과 현재 폼 주요 필드 비교
                 const base = baselineBomSnapshotRef.current;
                 const cur = formData;
                 const changedFields = [];
@@ -86,6 +115,7 @@ const BomRegistrationDrawer = ({ material, onClose, user }) => {
                 };
             },
             onSave: async () => {
+                // 3. 가드에서 저장 요청 시 필수값 검증 후 저장 확인 모달 오픈
                 if (!formData.componentName || !formData.componentName.trim()) {
                     toast.warning("구성품명은 필수 항목입니다.");
                     return false;
@@ -106,6 +136,9 @@ const BomRegistrationDrawer = ({ material, onClose, user }) => {
         };
     }, [formData, registerGuard, unregisterGuard, onClose]);
 
+    /**
+     * 미저장 이탈 가드를 경유한 드로어 닫기 요청 핸들러
+     */
     const handleRequestClose = () => {
         requestNavigation(() => {
             if (onClose) onClose();
@@ -251,10 +284,15 @@ const BomRegistrationDrawer = ({ material, onClose, user }) => {
         }));
     };
 
+    /**
+     * 구성품 패키지 이미지 업로드 핸들러
+     */
     const handleImageUpload = async (e) => {
+        // 1. 선택된 파일 존재 여부 확인
         const file = e.target.files?.[0];
         if (!file) return;
 
+        // 2. 이미지 MIME 타입 및 최대 용량(10MB) 검증
         if (!file.type.startsWith('image/')) {
             return toast.error("이미지 파일만 업로드 가능합니다 (JPG, PNG, GIF, WEBP 등).");
         }
@@ -263,10 +301,12 @@ const BomRegistrationDrawer = ({ material, onClose, user }) => {
             return toast.error("파일 크기는 최대 10MB까지 가능합니다.");
         }
 
+        // 3. 업로드 진행 상태 잠금 후 마스터 이미지 업로드 API 호출
         setUploadingImage(true);
         try {
             const res = await api.uploadMasterFile(file, 'BOM');
             const imageUrl = typeof res.data === 'string' ? res.data : (res.data?.url || res.data?.data || '');
+            // 4. 반환 URL을 formData.imagePath에 반영
             if (imageUrl) {
                 setFormData(prev => ({ ...prev, imagePath: imageUrl }));
                 toast.success("패키지 사진이 성공적으로 업로드되었습니다.");
@@ -275,6 +315,7 @@ const BomRegistrationDrawer = ({ material, onClose, user }) => {
             console.error("Image upload failed:", err);
             toast.error("사진 업로드 중 오류가 발생했습니다.");
         } finally {
+            // 5. 업로드 잠금 해제 및 input value 초기화
             setUploadingImage(false);
             e.target.value = '';
         }
@@ -285,25 +326,39 @@ const BomRegistrationDrawer = ({ material, onClose, user }) => {
         toast.info("패키지 사진이 삭제되었습니다.");
     };
 
+    /**
+     * 폼 제출 시 다층 구조/중량/BOM 코드 중복 여부 사전 검증 후 저장 확인 모달 오픈
+     */
     const handleSubmit = (e) => {
+        // 1. 기본 submit 동작 차단
         if (e) e.preventDefault();
+        // 2. 다층 구조 선택 시 레이어 최소 1개 이상 검증
         if (formData.isMultiLayer && formData.layers.length === 0) {
             return toast.error("다층 구조 선택 시 최소 1개 이상의 레이어를 입력해야 합니다.");
         }
+        // 3. 중량 양수 입력 검증
         if (!formData.weight || formData.weight <= 0) {
             return toast.error("중량 정보를 입력해주세요.");
         }
+        // 4. BOM 코드 중복 체크 실패 상태 차단
         if (bomCodeAvailable === false) {
             return toast.error("BOM 코드 중복 확인이 필요합니다.");
         }
+        // 5. 저장 최종 확인 모달 표시
         setIsConfirmOpen(true);
     };
 
+    /**
+     * 저장 확인 모달 승인 시 구성품 BOM 마스터 저장 API 호출
+     */
     const handleConfirmSave = async () => {
+        // 1. 확인 모달 닫기
         setIsConfirmOpen(false);
         try {
+            // 2. 마스터 저장 API 호출 및 완료 알림
             await api.saveMasterMaterial(formData);
             toast.success("저장되었습니다.");
+            // 3. 저장 성공 플래그(true)와 함께 드로어 닫기
             onClose(true);
         } catch (error) {
             toast.error(error.response?.data?.message || "저장 실패");

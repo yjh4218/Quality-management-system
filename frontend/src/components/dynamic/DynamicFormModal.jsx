@@ -1,6 +1,9 @@
 /**
  * @fileoverview [기능 정의] 동적 화면 신규 등록·수정 모달 및 마스터 필드 판별 유틸리티
- * @description [주요 역할] Portal(`createPortal`) 기반 동적 폼 모달 렌더링, `isMasterField`/`getMasterFieldType` 제공 및 품목/제조사 검색 팝업 연동. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @description [주요 역할] Portal(`createPortal`) 기반 동적 폼 모달 렌더링, `isMasterField`/`getMasterFieldType` 제공 및 품목/제조사 검색 팝업 연동.
+ *   - Props 계약: `{ isOpen, onClose, columns = [], subPage = null, initialData = null, isEdit = false, onSave, loading = false }`
+ *   - Portal / `z-index`: `createPortal(..., document.body)`로 최상위 DOM에 마운트하며 `drawer-overlay`에 `zIndex: 999999` 적용
+ *   - 스타일 규칙: Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용)
  * @api [연동 API] 직접 호출 없음 (상위 `onSave` 콜백 위임)
  * @related [연관 모듈] `DynamicDetailDrawer.jsx`, `DynamicScreenRenderer.jsx`, `ProductSearchPopup.jsx`, `ManufacturerSearchModal.jsx`
  */
@@ -10,7 +13,7 @@ import ProductSearchPopup from '../../ProductSearchPopup';
 import ManufacturerSearchModal from '../../ManufacturerSearchModal';
 import { toast } from 'react-toastify';
 
-// 마스터 기준정보(품목, 제품명, 제조사, 브랜드 등) 판별 유틸
+// 마스터 기준정보(품목, 제품명, 제조사, 브랜드, 클레임번호 등) 판별 유틸 — 직접 입력 차단 대상
 export const isMasterField = (key = '') => {
     const lk = String(key).toLowerCase().replace(/[-_]/g, '');
     return lk.includes('productcode') || lk.includes('itemcode') 
@@ -19,16 +22,19 @@ export const isMasterField = (key = '') => {
         || lk.includes('brand') || lk.includes('claimnumber') || lk.includes('claimno');
 };
 
+// 품목/아이템 코드 필드 여부 판별 (복합 품목 컨트롤의 좌측 코드 슬롯 매칭)
 export const isProductCodeField = (key = '') => {
     const lk = String(key).toLowerCase().replace(/[-_]/g, '');
     return lk.includes('productcode') || lk.includes('itemcode');
 };
 
+// 제품/아이템 명칭 필드 여부 판별 (복합 품목 컨트롤의 우측 제품명 슬롯 매칭)
 export const isProductNameField = (key = '') => {
     const lk = String(key).toLowerCase().replace(/[-_]/g, '');
     return lk.includes('productname') || lk.includes('itemname');
 };
 
+// 마스터 필드 키에 대응하는 조회 팝업 유형('MANUFACTURER' | 'PRODUCT') 결정
 export const getMasterFieldType = (key = '') => {
     const lk = String(key).toLowerCase().replace(/[-_]/g, '');
     if (lk.includes('manufacturer') || lk.includes('companyname')) {
@@ -52,7 +58,7 @@ const DynamicFormModal = ({
     const [isManufacturerSearchOpen, setIsManufacturerSearchOpen] = useState(false);
     const [activeRelationField, setActiveRelationField] = useState(null);
 
-    // 폼 필드 도출: subPage.formFields가 있으면 우선 사용, 없으면 gridColumns로부터 자동 파생
+    // 1. 폼 필드 도출: subPage.formFields가 있으면 우선 사용, 없으면 gridColumns에서 시스템 키를 제외해 자동 파생
     const formFields = useMemo(() => {
         if (subPage?.formFields && subPage.formFields.length > 0) {
             return subPage.formFields;
@@ -76,6 +82,7 @@ const DynamicFormModal = ({
     const productCodeField = useMemo(() => formFields.find(f => isProductCodeField(f.fieldKey)), [formFields]);
     const productNameField = useMemo(() => formFields.find(f => isProductNameField(f.fieldKey)), [formFields]);
 
+    // 2. 모달 오픈 시 수정 모드(initialData)면 기존 값 복제, 신규 모드면 빈 폼 상태로 초기화
     useEffect(() => {
         if (isOpen) {
             if (initialData && typeof initialData === 'object') {
@@ -86,8 +93,10 @@ const DynamicFormModal = ({
         }
     }, [isOpen, initialData]);
 
+    // 비활성 상태에서는 Portal 마운트 자체를 생략
     if (!isOpen) return null;
 
+    // 3. 단일 필드 값 변경 핸들러
     const handleChange = (key, value) => {
         setFormData(prev => ({ ...prev, [key]: value }));
     };
@@ -161,6 +170,7 @@ const DynamicFormModal = ({
         });
     };
 
+    // 7. 폼 제출 시 기본 새로고침을 막고 상위 저장 콜백(onSave)으로 현재 formData 전달
     const handleSubmit = (e) => {
         e.preventDefault();
         onSave(formData);
@@ -470,9 +480,11 @@ const DynamicFormModal = ({
         </div>
     );
 
+    // 상위 레이아웃 overflow/z-index 간섭을 피하기 위해 document.body에 Portal로 직접 렌더링
     return createPortal(modalElement, document.body);
 };
 
+// 필드 속성(마스터/관계형 여부 및 fieldType)에 따른 폼 입력 컨트롤 렌더러
 const renderInput = (field, value, onChange, onOpenMasterSearch) => {
     const inputStyle = {
         padding: '8px 12px',
@@ -558,6 +570,7 @@ const renderInput = (field, value, onChange, onOpenMasterSearch) => {
         );
     }
 
+    // 2. 일반 데이터 타입별 표준 HTML 입력 컨트롤 분기
     switch (field.fieldType) {
         case 'NUMBER':
             return (

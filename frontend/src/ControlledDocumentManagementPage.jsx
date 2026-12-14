@@ -2,7 +2,7 @@
  * @fileoverview 통제문서 및 개정관리(DMS - Document Management System) 통합 페이지 컴포넌트
  * @description 품질매뉴얼(QM)·표준운영절차서(SOP)·설계이력파일(DHF)·제품표준서(DMR)·작업지침서(WI) 등 Level 1~4 통제문서의 제정, 개정(Revision) 생성, 상태 라이프사이클 전이(DRAFT → UNDER_REVIEW → APPROVED → EFFECTIVE → SUPERSEDED / OBSOLETE), 전문/개정이력 타임라인 조회 및 CSV 다운로드를 제공합니다.
  * 기간 조회 정책: 문서 마스터 특성상 별도 날짜 범위 프리셋(none) 없이 검색어·문서유형·제품군·상태 필터로 전체 유효/이력 문서를 조회합니다.
- * MDI 멀티탭 환경에서 props({ user, onNavigate }) 및 usePermissions(user) 기반 편집·삭제 권한(controlledDocuments/products/isAdmin)으로 동작하며, 스타일은 Tailwind CSS 미사용 정책에 따라 index.css 및 인라인 style만 사용합니다.
+ * MDI 멀티탭 환경에서 props({ user, onNavigate }) 및 usePermissions(user) 기반 편집·삭제 권한(controlledDocuments/products/isAdmin)으로 동작하며, 스타일은 Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용) 정책을 따릅니다.
  * @api fetchControlledDocuments(/api/controlled-documents), fetchControlledDocumentById(/api/controlled-documents/{id}), fetchControlledDocumentRevisionHistory(/api/controlled-documents/history/{docNo}), fetchControlledDocumentMetrics(/api/controlled-documents/metrics), createControlledDocument(/api/controlled-documents), updateControlledDocument(/api/controlled-documents/{id}), createControlledDocumentRevision(/api/controlled-documents/{id}/revision), updateControlledDocumentStatus(/api/controlled-documents/{id}/status), deleteControlledDocument(/api/controlled-documents/{id})
  * @related RegulatoryManualBanner, StandardWorkspaceDrawer, DrawerCard, usePermissions, AgGridReact
  * @compliance ISO 13485:2016 §4.2.4(문서관리)·§7.3(DHF), ISO 22716 §17(문서화), FDA 21 CFR 820.40(Document Controls)·21 CFR Part 11(전자기록 개정 추적성)
@@ -141,6 +141,7 @@ const INITIAL_FORM_STATE = {
 };
 
 const ControlledDocumentManagementPage = ({ user, onNavigate }) => {
+    // AG-Grid API 참조 및 사용자 권한(편집·삭제) 확인
     const gridRef = useRef(null);
     const { canEdit: checkEdit, canDelete: checkDelete, isAdmin } = usePermissions(user);
     const hasEditPermission = isAdmin || checkEdit('controlledDocuments') || checkEdit('products');
@@ -222,6 +223,7 @@ const ControlledDocumentManagementPage = ({ user, onNavigate }) => {
     const loadDocuments = useCallback(async () => {
         setLoading(true);
         try {
+            // 1. 검색어·문서유형·상태·제품군 기반 조회 파라미터 구성
             const params = {
                 page: 0,
                 size: 500, // 그리드 클라이언트 페이징용
@@ -230,6 +232,7 @@ const ControlledDocumentManagementPage = ({ user, onNavigate }) => {
                 status: selectedStatus || undefined,
                 targetFamily: selectedFamily || undefined
             };
+            // 2. 통제문서 목록 조회 API 호출 및 상태 반영
             const res = await fetchControlledDocuments(params);
             const pageData = res?.data || res;
             setDocuments(pageData?.content || []);
@@ -262,12 +265,13 @@ const ControlledDocumentManagementPage = ({ user, onNavigate }) => {
     // 상세 조회 모달 열기
     const handleOpenDetail = async (doc) => {
         try {
+            // 1. 단건 통제문서 상세 조회 및 상세 모달 열기
             const fullDoc = await fetchControlledDocumentById(doc.id);
             setSelectedDoc(fullDoc || doc);
             setActiveDetailTab('content');
             setDetailModalOpen(true);
 
-            // 개정 이력 로드
+            // 2. 동일 문서번호의 전체 개정 이력 타임라인 조회
             const history = await fetchControlledDocumentRevisionHistory(doc.docNo);
             setRevisionHistory(history || []);
         } catch (err) {
@@ -331,6 +335,7 @@ const ControlledDocumentManagementPage = ({ user, onNavigate }) => {
     // 제정/수정 저장
     const handleSaveDocument = async (e) => {
         e.preventDefault();
+        // 1. 필수 입력 항목(문서번호, 문서제목) 검증
         if (!formData.docNo.trim()) {
             toast.warning('문서 번호를 입력해 주세요.');
             return;
@@ -342,6 +347,7 @@ const ControlledDocumentManagementPage = ({ user, onNavigate }) => {
 
         try {
             setSaving(true);
+            // 2. 수정/신규 모드 분기하여 API 호출
             if (isEditMode && selectedDoc) {
                 await updateControlledDocument(selectedDoc.id, formData);
                 toast.success(`통제문서 [${formData.docNo}]가 수정되었습니다.`);
@@ -349,6 +355,7 @@ const ControlledDocumentManagementPage = ({ user, onNavigate }) => {
                 await createControlledDocument(formData);
                 toast.success(`신규 통제문서 [${formData.docNo}]가 등록되었습니다 (상태: DRAFT).`);
             }
+            // 3. 모달 닫기 및 문서 목록·KPI 지표 재조회
             setCreateModalOpen(false);
             loadDocuments();
             loadMetrics();
@@ -380,6 +387,7 @@ const ControlledDocumentManagementPage = ({ user, onNavigate }) => {
     // 개정판 저장
     const handleSaveRevision = async (e) => {
         e.preventDefault();
+        // 1. 개정 사유(Change Rationale) 필수 입력 검증
         if (!revisionFormData.changeRationale.trim()) {
             toast.warning('개정 사유(Change Rationale)는 규제 감사를 위한 필수 입력 항목입니다.');
             return;
@@ -387,6 +395,7 @@ const ControlledDocumentManagementPage = ({ user, onNavigate }) => {
 
         try {
             setSaving(true);
+            // 2. 신규 개정판(Revision) 초안 생성 API 호출 후 목록·KPI 갱신
             await createControlledDocumentRevision(selectedDoc.id, revisionFormData);
             toast.success(`신규 개정판 [${revisionFormData.revisionNo}] 초안이 생성되었습니다.`);
             setRevisionModalOpen(false);
@@ -417,7 +426,9 @@ const ControlledDocumentManagementPage = ({ user, onNavigate }) => {
         if (!selectedDoc) return;
         try {
             setSaving(true);
+            // 1. 통제문서 상태 전이 API 호출
             await updateControlledDocumentStatus(selectedDoc.id, statusFormData);
+            // 2. 상태 라벨 안내 및 모달 닫기·목록·KPI 갱신
             const statusLabel = STATUS_CONFIG[statusFormData.status]?.label || statusFormData.status;
             toast.success(`문서 [${selectedDoc.docNo}]의 상태가 '${statusLabel}'(으)로 갱신되었습니다.`);
             setStatusModalOpen(false);
@@ -441,6 +452,7 @@ const ControlledDocumentManagementPage = ({ user, onNavigate }) => {
     // 삭제 실행 (안전 가드 적용)
     const handleConfirmDelete = async () => {
         if (!deleteTargetDoc) return;
+        // 1. 배포/유효(EFFECTIVE) 상태 문서 직접 삭제 차단 가드
         if (deleteTargetDoc.status === 'EFFECTIVE') {
             toast.error('현재 배포/유효(EFFECTIVE) 상태인 통제문서는 직접 삭제할 수 없습니다. 먼저 폐기(OBSOLETE) 처리를 진행하십시오.');
             setDeleteModalOpen(false);
@@ -449,6 +461,7 @@ const ControlledDocumentManagementPage = ({ user, onNavigate }) => {
 
         try {
             setDeleting(true);
+            // 2. 통제문서 소프트 삭제 API 호출 및 모달 닫기·목록·KPI 갱신
             await deleteControlledDocument(deleteTargetDoc.id);
             toast.success(`통제문서 [${deleteTargetDoc.docNo} (${deleteTargetDoc?.revisionNo})]이(가) 안전하게 소프트 삭제되었습니다.`);
             setDeleteModalOpen(false);
@@ -465,11 +478,13 @@ const ControlledDocumentManagementPage = ({ user, onNavigate }) => {
     /** 현재 조회된 통제문서 목록을 UTF-8 BOM 포함 CSV 파일로 내보냅니다. */
     // CSV 파일 다운로드
     const handleExportCsv = () => {
+        // 1. 내보낼 문서 목록 존재 여부 확인
         if (!documents || documents.length === 0) {
             toast.warning('내보낼 데이터가 없습니다.');
             return;
         }
 
+        // 2. CSV 헤더 및 이스케이프된 행 데이터 구성
         const headers = ['문서번호', '개정번호', '문서제목', '문서유형', '제품군', '상태', '주관부서', '작성자', '효력발생일'];
         const rows = documents.map(d => [
             d.docNo,

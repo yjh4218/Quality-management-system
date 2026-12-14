@@ -69,6 +69,7 @@ const COMPLIANCE_STATUS_OPTIONS = [
 ];
 
 export default function OfficialRecordPolicyPage() {
+    // 활성 탭('signatures' | 'policies' | 'part11' | 'manifest') 및 전체 로딩 상태
     const [activeTab, setActiveTab] = useState('signatures'); // 'signatures' | 'policies' | 'part11' | 'manifest'
     const [loading, setLoading] = useState(false);
 
@@ -108,6 +109,7 @@ export default function OfficialRecordPolicyPage() {
      * 전자서명·공식 원본 정책·21 CFR Part 11 자가평가·KPI 데이터를 병렬로 조회합니다.
      */
     const loadAllData = useCallback(async () => {
+        // 1. 전체 로딩 활성화 및 KPI·전자서명·정책·Part11 평가 목록 병렬 조회
         setLoading(true);
         try {
             const [kpiRes, sigRes, polRes, p11Res] = await Promise.all([
@@ -117,6 +119,7 @@ export default function OfficialRecordPolicyPage() {
                 fetchPart11Assessments().catch(() => [])
             ]);
 
+            // 2. 조회된 응답 데이터를 각 상태에 반영
             if (kpiRes) setKpi(kpiRes);
             setSignatures(sigRes || []);
             setPolicies(polRes || []);
@@ -125,6 +128,7 @@ export default function OfficialRecordPolicyPage() {
             console.error('Failed to load official records data', err);
             toast.error('데이터 조회 중 오류가 발생했습니다.');
         } finally {
+            // 3. 로딩 상태 해제
             setLoading(false);
         }
     }, []);
@@ -901,12 +905,14 @@ function CreateSignatureModal({ onClose, onSuccess }) {
 
     /** 21 CFR Part 11 §11.200 비밀번호 재인증을 검증한 뒤 신규 전자서명을 실행·기록합니다. */
     const handleSubmit = async (e) => {
+        // 1. 기본 폼 제출 차단 및 비밀번호 재인증 필수 입력 검증
         e.preventDefault();
         if (!form.password) {
             toast.error('21 CFR Part 11 §11.200 규정에 따라 비밀번호 재인증은 필수입니다.');
             return;
         }
 
+        // 2. 전자서명 발행 API 호출 및 성공 콜백 실행
         setSubmitting(true);
         try {
             await createElectronicSignature(form);
@@ -917,6 +923,7 @@ function CreateSignatureModal({ onClose, onSuccess }) {
             const msg = err.response?.data?.message || err.message || '전자서명 실패';
             toast.error(msg);
         } finally {
+            // 3. 제출 상태 해제
             setSubmitting(false);
         }
     };
@@ -1058,12 +1065,14 @@ function SignatureDetailModal({ signature, onClose, onRevoked }) {
 
     /** 전자서명 무효화(Revoke) 사유를 기록하고 서명 상태를 폐기 처리합니다. */
     const handleRevoke = async () => {
+        // 1. 서명 철회 사유 입력 검증 및 사용자 최종 확인
         if (!revocationReason.trim()) {
             toast.error('서명 철회 사유를 입력하십시오.');
             return;
         }
         if (!window.confirm('경고: 서명을 철회하면 해당 승인 효력이 무효화됩니다. 진행하시겠습니까?')) return;
 
+        // 2. 전자서명 철회 API 호출 및 부모 목록 갱신
         setRevoking(true);
         try {
             await revokeElectronicSignature(signature.id, revocationReason);
@@ -1073,6 +1082,7 @@ function SignatureDetailModal({ signature, onClose, onRevoked }) {
             console.error(err);
             toast.error('서명 철회 실패');
         } finally {
+            // 3. 철회 진행 상태 해제
             setRevoking(false);
         }
     };

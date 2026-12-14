@@ -1,8 +1,24 @@
 /**
- * @fileoverview [기능 정의] 동적 화면 행 상세 조회·편집 드로어 컴포넌트
- * @description [주요 역할] Portal(`createPortal`) 기반 우측 슬라이드 상세/수정 드로어 및 마스터 검색(`ProductSearchPopup`, `ManufacturerSearchModal`) 연동. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
- * @api [연동 API] 직접 호출 없음 (상위 `onSave` 콜백 위임)
- * @related [연관 모듈] `DynamicFormModal.jsx`, `DynamicScreenRenderer.jsx`, `ProductSearchPopup.jsx`, `ManufacturerSearchModal.jsx`
+ * @fileoverview 동적 화면 행 상세 조회 및 인라인 편집 드로어 컴포넌트
+ * @description
+ * - Props 계약: `{ isOpen, onClose, rowData, columns, screenName, onSave, loading }`
+ *   - `isOpen` / `onClose`: 드로어 표시 여부 및 닫기 콜백
+ *   - `rowData`: 선택된 동적 테이블 행 데이터 객체
+ *   - `columns`: 동적 화면 컬럼 스키마 배열 (`fieldKey`, `label`, `type` 등)
+ *   - `screenName`: 헤더 배지에 표시할 동적 화면명
+ *   - `onSave(editData)`: 편집된 행 데이터를 상위 페이지로 전달해 저장을 위임하는 콜백
+ *   - `loading`: 저장 처리 중 버튼 비활성화/로딩 표시 플래그
+ * - 부모 페이지와의 데이터 동기화 및 미저장 이탈 경고 흐름:
+ *   - `isOpen && rowData` 변경 시 `editData`를 복사 초기화하고 보기 모드(`isEditMode = false`)로 리셋합니다.
+ *   - 저장 시 `onSave(editData)`를 통해 부모의 동적 CRUD 저장 로직과 동기화하며, 별도 미저장 이탈 가드 없이 보기/편집 전환으로 동작합니다.
+ * - 스타일링: Tailwind CSS 미사용 (`index.css`의 `.drawer-overlay` 및 인라인 `style` 전용)
+ * @api
+ * - 직접 API 호출 없음 (상위 페이지 `onSave` 콜백 위임)
+ * @related
+ * - `DynamicFormModal.jsx` (`isMasterField`, `getMasterFieldType` 마스터 필드 판별 유틸 공유)
+ * - `DynamicScreenRenderer.jsx` (동적 화면 테이블 및 드로어 호출)
+ * - `ProductSearchPopup.jsx` (기준정보 품목 조회 팝업)
+ * - `ManufacturerSearchModal.jsx` (기준정보 제조사 조회 팝업)
  */
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
@@ -20,12 +36,14 @@ const DynamicDetailDrawer = ({
     onSave,
     loading = false
 }) => {
+    // 보기/편집 모드, 편집 데이터 복사본 및 마스터 검색 팝업 상태
     const [isEditMode, setIsEditMode] = useState(false);
     const [editData, setEditData] = useState({});
     const [isProductSearchOpen, setIsProductSearchOpen] = useState(false);
     const [isManufacturerSearchOpen, setIsManufacturerSearchOpen] = useState(false);
     const [activeRelationField, setActiveRelationField] = useState(null);
 
+    // 드로어 오픈 또는 선택 행(rowData) 변경 시 편집 상태 초기화
     useEffect(() => {
         if (isOpen && rowData) {
             setEditData({ ...rowData });
@@ -35,11 +53,16 @@ const DynamicDetailDrawer = ({
 
     if (!isOpen || !rowData) return null;
 
+    /**
+     * 동적 컬럼 필드 값 변경 핸들러
+     */
     const handleChange = (fieldKey, value) => {
         setEditData(prev => ({ ...prev, [fieldKey]: value }));
     };
 
-    // 마스터 검색 팝업 열기 (품목 또는 제조사)
+    /**
+     * 마스터 필드 유형에 따른 기준정보 검색 팝업(품목/제조사) 오픈
+     */
     const handleOpenMasterSearch = (col) => {
         setActiveRelationField(col);
         const type = getMasterFieldType(col.fieldKey);
@@ -50,9 +73,14 @@ const DynamicDetailDrawer = ({
         }
     };
 
+    /**
+     * 품목 검색 팝업에서 선택된 기준정보를 연관 컬럼들에 일괄 매핑
+     */
     const handleProductSelect = (product) => {
+        // 1. 선택 객체 유효성 확인
         if (!product) return;
 
+        // 2. columns 스키마를 순회하며 품목코드/제품명/브랜드/제조사/규격 컬럼 자동 채움
         setEditData(prev => {
             const next = { ...prev };
             columns.forEach(c => {
@@ -72,14 +100,20 @@ const DynamicDetailDrawer = ({
             return next;
         });
 
+        // 3. 팝업 닫기 및 적용 안내 토스트 표시
         setIsProductSearchOpen(false);
         setActiveRelationField(null);
         toast.info(`[${product.productName || product.itemCode}] 기준정보가 적용되었습니다.`);
     };
 
+    /**
+     * 제조사 검색 팝업에서 선택된 제조사명을 연관 컬럼에 매핑
+     */
     const handleManufacturerSelect = (mfr) => {
+        // 1. 선택 객체 유효성 확인
         if (!mfr) return;
 
+        // 2. 제조사/회사명 계열 컬럼에 제조사명 반영
         setEditData(prev => {
             const next = { ...prev };
             columns.forEach(c => {
@@ -91,11 +125,15 @@ const DynamicDetailDrawer = ({
             return next;
         });
 
+        // 3. 팝업 닫기 및 적용 안내 토스트 표시
         setIsManufacturerSearchOpen(false);
         setActiveRelationField(null);
         toast.info(`[${mfr.companyName || mfr.name}] 제조사가 적용되었습니다.`);
     };
 
+    /**
+     * 편집 폼 제출 시 상위 onSave 콜백으로 editData 전달
+     */
     const handleSaveSubmit = (e) => {
         e?.preventDefault();
         if (onSave) {

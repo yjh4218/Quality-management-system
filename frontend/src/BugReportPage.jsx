@@ -1,8 +1,12 @@
 /**
  * @fileoverview [기능 정의] 사용자 제보 및 전역 Axios 인터셉터에서 수집된 시스템 버그 리포트를 조회·읽음 처리·상태 관리하는 페이지입니다.
- * @description [주요 역할] 기본 3개월(`DEFAULT_RANGE_MONTHS`) 기간 조회, 리포트 유형 필터, 일괄 읽음 낙관적 업데이트(`handleBatchRead`), 첨부 스크린샷 라이트박스 보기를 제공합니다. Tailwind CSS 미사용(`index.css` 및 인라인 `style` 전용).
- * @api [연동 API] `api.getBugReports`, `api.markBugReportsAsReadBatch`, `api.updateBugReportStatus` (`/api/bug-reports/**`)
- * @related [연관 모듈] `useDateRangePreset`, `useIsMobile`, `AgGridReact`
+ * @description
+ * - 주요 역할: 리포트 유형별 필터, 일괄 읽음/상태 변경 낙관적 업데이트(`handleBatchRead`, `handleBatchStatus`), 상세 열람 시 자동 읽음 처리, 첨부 스크린샷 라이트박스 및 클립보드 복사를 제공합니다.
+ * - 날짜 범위 정책: `useDateRangePreset` 훅으로 기본 3개월(`DEFAULT_RANGE_MONTHS`) 기간을 조회하며, 시작/종료일이 모두 비어있으면 전체(`all: true`) 조회합니다.
+ * - 권한: 관리자/품질 담당자가 리포트 상태를 변경하고 읽음 처리합니다.
+ * - 스타일링: Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용).
+ * @api `api.getBugReports`, `api.markBugReportsAsReadBatch`, `api.updateBugReportsBatchStatus`, `api.markAllBugReportsAsRead`, `api.updateBugReportStatus` (`/api/bug-reports/**`)
+ * @related `useDateRangePreset`, `useIsMobile`, `AgGridReact`
  */
 import React, { useState, useEffect, useMemo } from 'react';
 import { AgGridReact } from 'ag-grid-react';
@@ -12,6 +16,7 @@ import useDateRangePreset, { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } f
 import useIsMobile from './hooks/useIsMobile';
 
 const BugReportPage = ({ user }) => {
+    // 반응형 여부, 리포트 목록/상세, 유형·키워드·기간 필터 및 라이트박스 상태
     const isMobile = useIsMobile();
     const [rowData, setRowData] = useState([]);
     const [selectedReport, setSelectedReport] = useState(null);
@@ -26,21 +31,30 @@ const BugReportPage = ({ user }) => {
     const [selectedCount, setSelectedCount] = useState(0);
     const gridRef = React.useRef(null);
 
+    /**
+     * AG Grid 행 선택 변경 시 선택된 리포트 건수를 갱신합니다.
+     */
     const onSelectionChanged = () => {
         const selected = gridRef.current?.api?.getSelectedRows() || [];
         setSelectedCount(selected.length);
     };
 
+    /**
+     * 선택된 버그 리포트들을 일괄 읽음 확인 처리합니다. (낙관적 UI 업데이트 적용)
+     */
     const handleBatchRead = async () => {
+        // 1. 선택된 행 추출 및 빈 선택 방어
         const selected = gridRef.current?.api?.getSelectedRows() || [];
         if (selected.length === 0) return;
         const ids = selected.map(r => r.id);
         try {
-            // 즉시 로컬 낙관적 업데이트
+            // 2. 즉시 로컬 낙관적 업데이트
             setRowData(prev => prev.map(r => ids.includes(r.id) ? { ...r, isRead: true } : r));
+            // 3. 서버 일괄 읽음 처리 API 호출 및 전역 배지 갱신 이벤트 발행
             await api.markBugReportsAsReadBatch(ids);
             toast.success(`선택한 ${ids.length}건의 리포트를 읽음 확인 처리했습니다.`);
             window.dispatchEvent(new CustomEvent('bug-reports-updated'));
+            // 4. 목록 재조회 및 체크박스 선택 해제
             await fetchReports();
             gridRef.current?.api?.deselectAll();
         } catch (e) {
@@ -49,16 +63,23 @@ const BugReportPage = ({ user }) => {
         }
     };
 
+    /**
+     * 선택된 버그 리포트들의 처리 상태를 일괄 변경합니다.
+     * @param {string} status - 변경할 상태 ('OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED')
+     */
     const handleBatchStatus = async (status) => {
+        // 1. 선택된 행 추출 및 빈 선택 방어
         const selected = gridRef.current?.api?.getSelectedRows() || [];
         if (selected.length === 0) return;
         const ids = selected.map(r => r.id);
         try {
-            // 즉시 로컬 낙관적 업데이트
+            // 2. 즉시 로컬 낙관적 업데이트
             setRowData(prev => prev.map(r => ids.includes(r.id) ? { ...r, status, isRead: true } : r));
+            // 3. 일괄 상태 변경 API 호출 및 전역 배지 갱신
             await api.updateBugReportsBatchStatus(ids, status);
             toast.success(`선택한 ${ids.length}건의 상태를 ${status}로 변경했습니다.`);
             window.dispatchEvent(new CustomEvent('bug-reports-updated'));
+            // 4. 목록 재조회 및 체크박스 선택 해제
             await fetchReports();
             gridRef.current?.api?.deselectAll();
         } catch (e) {
@@ -67,13 +88,18 @@ const BugReportPage = ({ user }) => {
         }
     };
 
+    /**
+     * 전체 미확인 버그 리포트를 일괄 읽음 처리합니다.
+     */
     const handleReadAll = async () => {
         try {
-            // 즉시 로컬 낙관적 업데이트
+            // 1. 즉시 로컬 낙관적 업데이트
             setRowData(prev => prev.map(r => ({ ...r, isRead: true })));
+            // 2. 전체 읽음 API 호출 및 전역 배지 갱신
             await api.markAllBugReportsAsRead();
             toast.success("모든 리포트를 읽음 확인 처리했습니다.");
             window.dispatchEvent(new CustomEvent('bug-reports-updated'));
+            // 3. 목록 재조회 및 선택 초기화
             await fetchReports();
             gridRef.current?.api?.deselectAll();
         } catch (e) {
@@ -82,17 +108,23 @@ const BugReportPage = ({ user }) => {
         }
     };
 
+    /**
+     * 버그 리포트 상세 모달을 열고 미확인 상태일 경우 자동으로 읽음 처리합니다.
+     * @param {Object} report - 선택한 버그 리포트 객체
+     */
     const handleOpenDetail = async (report) => {
         if (!report) return;
+        // 1. 미확인 리포트 여부 판별 및 상세 상태 반영
         const willMarkAsRead = !report.isRead;
         const updatedReport = willMarkAsRead ? { ...report, isRead: true, readAt: new Date().toISOString() } : report;
 
         setSelectedReport(updatedReport);
 
         if (willMarkAsRead) {
-            // 상세 열람 시 즉시 로컬 읽음 처리 (낙관적 UI 반영)
+            // 2. 상세 열람 시 즉시 로컬 읽음 처리 (낙관적 UI 반영)
             setRowData(prev => prev.map(r => r.id === report.id ? { ...r, isRead: true, readAt: updatedReport.readAt } : r));
             try {
+                // 3. 서버 읽음 처리 API 호출 및 전역 배지 갱신
                 await api.markBugReportsAsReadBatch([report.id]);
                 window.dispatchEvent(new CustomEvent('bug-reports-updated'));
             } catch (e) {
@@ -101,28 +133,42 @@ const BugReportPage = ({ user }) => {
         }
     };
 
+    // 리포트 유형 및 조회 기간 변경 시 버그 리포트 목록 자동 재조회
     useEffect(() => {
         fetchReports(reportTypeFilter);
     }, [reportTypeFilter, dateRange.startDate, dateRange.endDate]);
 
+    /**
+     * 유형 필터와 날짜 범위를 기준으로 버그 리포트 목록을 서버에서 조회합니다.
+     * @param {string} [typeFilter=reportTypeFilter] - 리포트 유형 필터
+     */
     const fetchReports = async (typeFilter = reportTypeFilter) => {
         try {
+            // 1. 시작/종료일이 모두 비어있으면 전체 조회(all: true) 파라미터 전달
             const data = await api.getBugReports(typeFilter, {
                 startDate: dateRange.startDate,
                 endDate: dateRange.endDate,
                 all: !dateRange.startDate && !dateRange.endDate
             });
+            // 2. 그리드 데이터 상태 갱신
             setRowData(data);
         } catch (error) {
             toast.error("버그 리포트를 불러오는데 실패했습니다.");
         }
     };
 
+    /**
+     * 상세 모달에서 단일 버그 리포트의 처리 상태를 변경합니다.
+     * @param {number} id - 리포트 ID
+     * @param {string} newStatus - 변경할 상태
+     */
     const handleUpdateStatus = async (id, newStatus) => {
         try {
+            // 1. 상태 변경 API 호출 및 전역 배지 갱신
             await api.updateBugReportStatus(id, newStatus);
             toast.success(`상태가 ${newStatus}로 변경되었습니다.`);
             window.dispatchEvent(new CustomEvent('bug-reports-updated'));
+            // 2. 그리드 목록 및 현재 열린 상세 모달 상태 동기화
             fetchReports();
             if (selectedReport?.id === id) {
                 setSelectedReport(prev => ({ ...prev, status: newStatus }));
@@ -132,9 +178,13 @@ const BugReportPage = ({ user }) => {
         }
     };
 
+    /**
+     * 현재 선택된 버그 리포트 요약·재현 경로·서버 오류 정보를 클립보드에 복사합니다.
+     */
     const handleCopy = () => {
         if (!selectedReport) return;
 
+        // 1. 포맷된 리포트 텍스트 생성
         const textToCopy = `
 [버그 리포트 #${selectedReport.id}]
 상태: ${selectedReport.status}
@@ -153,6 +203,7 @@ ${selectedReport.steps || '기록 없음'}
 ${selectedReport.serverError || '없음'}
         `.trim();
 
+        // 2. 클립보드 복사 실행
         navigator.clipboard.writeText(textToCopy)
             .then(() => toast.success("리포트 내용이 클립보드에 복사되었습니다."))
             .catch(() => toast.error("복사에 실패했습니다."));

@@ -1,9 +1,20 @@
+/**
+ * @fileoverview 입고검사 등급(집중·일반·간소화 점검) 자동 판정 기준 설정 모달
+ * @description
+ * - Props 계약: `isOpen`(boolean), `onClose`(Function), `onSaved`(Function, 저장 완료 후 재계산/목록 갱신 콜백)
+ * - Portal / z-index 규칙: `ReactDOM.createPortal(..., document.body)`를 통해 `document.body` 직하위에 포탈 렌더링하며, 백드롭 오버레이는 `zIndex: 10020`을 사용합니다.
+ * - 스타일링 규칙: Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용 — 본 파일은 index.css `.modal-overlay` + 인라인 style 전용)
+ * - 주요 기능: 최근 부적합 판단 기간(`lookbackDays`), 집중 점검 전환 건수(`tightenedDefectCount`), 해제/간소화 연속 적합 기준을 조회·검증·저장합니다.
+ * @api GET /api/quality/inbound/inspection-grade-criteria (`getInspectionGradeCriteria`), PUT /api/quality/inbound/inspection-grade-criteria (`updateInspectionGradeCriteria`)
+ * @related ../api.jsx, ./common/CommonLoadingView.jsx
+ */
 import React, { useState, useEffect } from 'react';
 import CommonLoadingView from './common/CommonLoadingView';
 import { createPortal } from 'react-dom';
 import { toast } from 'react-toastify';
 import { getInspectionGradeCriteria, updateInspectionGradeCriteria } from '../api';
 
+// 서버 조회 실패 또는 초기 마운트 시 사용할 기본 검수 등급 기준값
 const DEFAULT_CRITERIA = {
     lookbackDays: 180,
     tightenedDefectCount: 1,
@@ -11,11 +22,22 @@ const DEFAULT_CRITERIA = {
     reducedConsecutivePass: 5
 };
 
+/**
+ * 입고검사 등급 자동 판정 기준을 조회하고 실시간으로 수정·적용하는 모달 컴포넌트입니다.
+ *
+ * @param {Object} props 컴포넌트 props
+ * @param {boolean} props.isOpen 모달 열림 여부
+ * @param {Function} props.onClose 모달 닫기 콜백
+ * @param {Function} [props.onSaved] 저장 완료 후 호출되는 콜백 (갱신된 기준 데이터 전달)
+ * @returns {JSX.Element|null} 검수 등급 기준 설정 모달 또는 `null`
+ */
 const InspectionGradeCriteriaModal = ({ isOpen, onClose, onSaved }) => {
+    // 기준 폼 입력 상태, 조회 로딩 상태, 저장 중 상태
     const [form, setForm] = useState(DEFAULT_CRITERIA);
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
 
+    // 모달이 열릴 때마다 현재 서버의 검수 등급 기준을 조회해 폼에 채웁니다. (언마운트/닫힘 시 cancelled 플래그로 race condition 방지)
     useEffect(() => {
         if (!isOpen) return;
         let cancelled = false;
@@ -42,6 +64,11 @@ const InspectionGradeCriteriaModal = ({ isOpen, onClose, onSaved }) => {
 
     if (!isOpen) return null;
 
+    /**
+     * 숫자 입력 필드의 값을 폼 상태에 반영합니다. (빈 문자열 입력 허용)
+     * @param {string} field 폼 필드명
+     * @returns {Function} input onChange 핸들러
+     */
     const handleNumberChange = (field) => (e) => {
         const val = e.target.value;
         setForm(prev => ({
@@ -50,7 +77,13 @@ const InspectionGradeCriteriaModal = ({ isOpen, onClose, onSaved }) => {
         }));
     };
 
+    /**
+     * 입력된 검수 등급 기준을 검증한 뒤 서버에 저장하고 부모 목록/통계 재계산을 트리거합니다.
+     * @param {React.FormEvent} e 폼 제출 이벤트
+     * @returns {Promise<void>}
+     */
     const handleSave = async (e) => {
+        // 1. 기본 폼 제출 새로고침 차단 및 숫자형 payload 정규화
         e.preventDefault();
         const payload = {
             lookbackDays: Number(form.lookbackDays),
@@ -59,15 +92,18 @@ const InspectionGradeCriteriaModal = ({ isOpen, onClose, onSaved }) => {
             reducedConsecutivePass: Number(form.reducedConsecutivePass)
         };
 
+        // 2. 모든 기준값이 1 이상의 정수인지 검증
         if (Object.values(payload).some(v => !Number.isInteger(v) || v < 1)) {
             toast.warning('모든 기준 수치는 1 이상의 정수여야 합니다.');
             return;
         }
+        // 3. 간소화 점검 기준이 집중 점검 해제 기준 이상인지 논리 정합성 검증
         if (payload.reducedConsecutivePass < payload.releaseConsecutivePass) {
             toast.warning('간소화 점검 연속 적합 기준은 집중 점검 해제 기준 이상이어야 합니다.');
             return;
         }
 
+        // 4. 저장 요청 실행 및 완료 후 부모 콜백(onSaved) 호출 후 모달 닫기
         setSaving(true);
         try {
             const res = await updateInspectionGradeCriteria(payload);
@@ -75,9 +111,11 @@ const InspectionGradeCriteriaModal = ({ isOpen, onClose, onSaved }) => {
             if (onSaved) await onSaved(res.data);
             onClose();
         } catch (err) {
+            // 5. 서버 오류 메시지 우선 추출 후 에러 토스트 표시
             const msg = err?.response?.data?.message || '검수 등급 기준 저장에 실패했습니다.';
             toast.error(msg);
         } finally {
+            // 6. 저장 상태 해제
             setSaving(false);
         }
     };

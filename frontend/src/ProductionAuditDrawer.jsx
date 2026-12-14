@@ -1,3 +1,30 @@
+/**
+ * @fileoverview 생산감리 사진 업로드, 규격 확인, 승인/반려, 메일 발송 및 전자결재 상신 드로어
+ * @description
+ * - Props 계약: `{ audit, onClose, user, onSaveSuccess }`
+ *   - `audit`: 수정/조회 대상 생산감리 객체 (신규/미진행 품목이면 null 또는 id 없음)
+ *   - `onClose`: 드로어 닫기 콜백
+ *   - `user`: 현재 로그인 사용자 객체 (`usePermissions` 및 역할 기반 상태 결정에 사용)
+ *   - `onSaveSuccess`: 저장/승인/반려/삭제/메일발송 완료 후 부모 목록 동기화 콜백
+ * - 부모 페이지와의 데이터 동기화 및 미저장 이탈 경고 흐름:
+ *   - `audit` prop 변경 시 `formData`를 동기화하고 `api.getProductionAuditPackagingContext(audit.itemCode)`로 포장/채널 가이드를 병합합니다.
+ *   - 저장/메일 발송/상태 변경 시 `onSaveSuccess()`를 호출해 부모 목록을 재조회합니다.
+ *   - 저장 버튼은 `SaveConfirmModal`로 최종 확인을 거치며, 별도 미저장 이탈 경고 가드는 사용하지 않습니다.
+ * - 스타일링: Tailwind CSS 미사용 (`index.css`의 `.drawer-overlay`, `.drawer`, `.badge` 및 인라인 `style` 전용)
+ * @api
+ * - `createProductionAudit` / `updateProductionAudit` / `deleteProductionAudit`: 생산감리 생성/수정/삭제
+ * - `toggleProductDisclosure(itemCode, isDisclosed)`: 감리 데이터 없이 제조사 공개 여부만 단독 토글
+ * - `uploadFile(optimized, prefix)`: 이미지 압축(`optimizeImage`) 후 동시성 제어(`runWithConcurrency`) 업로드
+ * - `getProductionAuditHistory(id)`: 감리 변경 이력 조회
+ * - `api.getProductionAuditPackagingContext(itemCode)`: 품목별 포장/채널 가이드 컨텍스트 조회
+ * - `api.getProductionAuditEmailPreview(targetId)` / `api.sendProductionAuditEmail(targetId, emailForm)`: 메일 미리보기 및 발송
+ * - `api.getCompanyDepartmentsAndEmails(companyName)` / `api.getActiveMailTemplates('PRODUCTION_AUDIT')` / `fetchApprovalDocTypes(true)`
+ * @related
+ * - `ProductionAuditPage.jsx` (생산감리 목록 및 드로어 호출)
+ * - `ProductSearchPopup.jsx` (품목 검색 팝업)
+ * - `ApprovalSubmitModal.jsx` (생산감리 전자결재 상신 모달)
+ * - `components/common/ManufacturerRecipientAutocomplete.jsx` (제조사 수신자 자동완성)
+ */
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -47,6 +74,7 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
         isDisclosed: false
     });
 
+    // 모달/권한/이력/메일/업로드 진행 상태
     const [isSearchOpen, setIsSearchOpen] = useState(false);
     const [isConfirmOpen, setIsConfirmOpen] = useState(false);
     const [isQualityUser, setIsQualityUser] = useState(false);
@@ -58,7 +86,7 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
         canViewHistory: false
     });
 
-    // Email feature state
+    // 메일 발송 모달, 부서별 수신자 및 전자결재/파일 업로드 상태
     const [templates, setTemplates] = useState([]);
     const [selectedTemplate, setSelectedTemplate] = useState('');
     const [isSendingEmail, setIsSendingEmail] = useState(false);
@@ -80,6 +108,7 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
     const { canEdit, isAdmin, hasPerm, canDelete, canApproveProdAudit } = usePermissions(user);
     const canRegister = canEdit('qualityPhotoAudit');
 
+    // 마운트 시 전자결재 문서유형(PROD_AUDIT) 활성화 여부 확인
     useEffect(() => {
         fetchApprovalDocTypes(true)
             .then(res => {
@@ -89,6 +118,7 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
             .catch(() => setIsProdAuditDocTypeActive(false));
     }, []);
 
+    // audit 또는 user 변경 시 권한 플래그 계산, formData 동기화 및 포장 컨텍스트/이력 조회
     useEffect(() => {
         setIsQualityUser(isAdmin || user?.roles?.some(r => r.authority?.includes('QUALITY') || r.authority?.includes('RESPONSIBLE_SALES')));
         setIsManufacturer(user?.roles?.some(r => r.authority?.includes('MANUFACTURER')));
@@ -243,14 +273,20 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
         }
     };
 
+    /**
+     * 생산감리 카테고리별 사진 다중 압축 업로드 핸들러
+     */
     const handleFileUpload = async (e, field) => {
+        // 1. 선택된 파일 추출 및 빈 선택 조기 반환
         const files = Array.from(e.target.files);
         if (files.length === 0) return;
 
+        // 2. 업로드 진행 상태 및 프로그레스 초기화
         setIsUploading(true);
         setUploadProgress({ current: 0, total: files.length });
 
         try {
+            // 3. 동시성 제한(MAX_CONCURRENT_UPLOADS) 하에 이미지 최적화 후 서버 업로드 실행
             const results = await runWithConcurrency(
                 files,
                 async (file) => {
@@ -264,6 +300,7 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
                 }
             );
 
+            // 4. 성공 경로를 기존 콤마 구분 문자열에 병합 및 실패 건 안내
             const successfulPaths = results.filter(r => r && !r.error);
             if (successfulPaths.length > 0) {
                 setFormData(prev => {
@@ -280,6 +317,7 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
         } catch (error) {
             toast.error("업로드 중 오류가 발생했습니다.");
         } finally {
+            // 5. 업로드 상태 해제 및 input value 초기화
             setIsUploading(false);
             setUploadProgress(null);
             e.target.value = '';
@@ -309,14 +347,18 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
         }
     };
 
+    /**
+     * 생산감리 저장(신규/수정/공개설정 단독 토글) 핸들러
+     */
     const handleSave = async () => {
+        // 1. 확인 모달 닫기 및 품목코드 필수 검증
         setIsConfirmOpen(false);
         if (!formData.itemCode) {
             toast.error("품목을 선택해주세요.");
             return;
         }
 
-        // 역할 및 상황에 따른 상태 결정
+        // 2. 사용자 역할(제조사/품질)에 따른 다음 진행 상태 결정
         let nextStatus = formData.status;
         if (isManufacturer) {
             nextStatus = 'SUBMITTED';
@@ -327,6 +369,7 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
             }
         }
 
+        // 3. 수치 필드(중량/파레트 높이) 파싱 및 저장 페이로드 구성
         const parsedNetWeight = formData.containerNetWeight !== '' && formData.containerNetWeight !== null
             ? Number(formData.containerNetWeight) : null;
         const parsedPalletHeight = formData.palletTotalHeightMm !== '' && formData.palletTotalHeightMm !== null
@@ -341,6 +384,7 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
         };
 
         try {
+            // 4. 기존 감리 수정 vs 신규(공개설정 단독 vs 감리 레코드 생성) 분기 저장
             if (audit?.id) {
                 await updateProductionAudit(audit.id, dataToSave);
                 toast.success(isQualityUser ? "내역이 저장 및 승인되었습니다." : "내역이 제출되었습니다.");
@@ -359,6 +403,7 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
                     toast.success(isQualityUser ? "신규 감리가 등록 및 승인되었습니다." : "신규 감리가 제출되었습니다.");
                 }
             }
+            // 5. 부모 목록 동기화 및 드로어 닫기
             onSaveSuccess();
             onClose();
         } catch (error) {
@@ -366,13 +411,18 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
         }
     };
 
+    /**
+     * 생산감리 승인/반려 상태 전환 핸들러
+     */
     const handleStatusUpdate = async (newStatus) => {
+        // 1. 반려 시 반려 사유 필수 검증
         if (newStatus === 'REJECTED' && !formData.rejectionReason) {
             toast.error("반려 사유를 입력해주세요.");
             return;
         }
 
         try {
+            // 2. 상태 업데이트 API 호출 후 부모 목록 갱신 및 드로어 닫기
             await updateProductionAudit(audit.id, { ...formData, status: newStatus });
             toast.success(`상태가 [${newStatus}]로 업데이트되었습니다.`);
             onSaveSuccess();
@@ -470,7 +520,11 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
         }));
     };
 
+    /**
+     * 메일 발송 모달 오픈 전 현재 감리 데이터 저장 후 제조사 메일 발송 핸들러
+     */
     const handleSendEmail = async () => {
+        // 1. 수신자 이메일 및 타 제조사 도메인 혼입 차단 검증
         if (!emailForm.toEmail.trim()) {
             toast.error("수신자 메일 주소를 입력해주세요.");
             return;
@@ -480,9 +534,10 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
             return;
         }
 
+        // 2. 발송 중 상태 잠금
         setIsSendingEmail(true);
         try {
-            // [추가] 메일 발송 전 현재 상태를 DB에 저장
+            // 3. 메일 발송 전 현재 감리 상태를 DB에 선저장 (기존 공개여부 유지로 중복 자동메일 방지)
             let savedAuditId = audit?.id;
 
             // 역할 및 상황에 따른 상태 결정
@@ -515,6 +570,7 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
                 }
             }
 
+            // 4. 생산감리 메일 발송 API 호출 및 Mock/실발송 결과 안내
             const targetId = savedAuditId || formData.itemCode;
             const res = await api.sendProductionAuditEmail(targetId, emailForm);
 
@@ -524,6 +580,7 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
             } else {
                 toast.success("메일이 성공적으로 발송되었습니다.");
             }
+            // 5. 모달 닫기 및 부모 목록 동기화
             setIsEmailModalOpen(false);
             if (onSaveSuccess) onSaveSuccess();
             onClose();

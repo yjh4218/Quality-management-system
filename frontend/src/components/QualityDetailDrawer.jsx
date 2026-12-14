@@ -1,3 +1,25 @@
+/**
+ * @fileoverview 입고 품질검사 상세 조회·편집, 파일 업로드, 전자결재 상신 및 이력 추적 드로어
+ * @description
+ * - Props 계약: `{ isOpen, onClose, user, selectedInbound, setSelectedInbound, activeTab, setActiveTab, history, manufacturers, isInternalQuality, isAdmin, isManufacturer, overallStatusMap, handleFileUpload, handleSave, getFullUrl, getCleanFileName, isLoading, onOpenLabelModal }`
+ *   - `selectedInbound` / `setSelectedInbound`: 부모 페이지가 보유한 선택 입고 건 상태 및 갱신 함수
+ *   - `handleFileUpload` / `handleSave`: 부모 페이지로부터 위임받은 첨부파일 업로드 및 저장 실행 콜백
+ *   - `isInternalQuality` / `isAdmin` / `isManufacturer`: 역할별 섹션 편집 권한 제어 플래그
+ *   - `onOpenLabelModal`: 라벨 출력 모달 오픈 콜백
+ * - 부모 페이지와의 데이터 동기화 및 미저장 이탈 경고 흐름:
+ *   - `selectedInbound` 상태를 부모와 직접 공유하며, 드로어 오픈 후 300ms 딜레이로 `baselineInboundRef` 스냅샷을 저장합니다.
+ *   - `useNavigationGuard()`로 `quality_detail_drawer` 가드를 등록하여 사용자 조작(`isUserInteractedRef`) 후 10개 주요 품질 필드의 변경 여부를 감지하고 이탈 시 경고를 띄웁니다.
+ * - 스타일링: Tailwind CSS 미사용 (`index.css`의 `.drawer-overlay`, `.drawer`, `.badge` 및 인라인 `style` 전용)
+ * @api
+ * - `getItemInspectionLevel(itemCode)`: 품목별 검사 수준(전수/샘플링/무검사) 가이드 조회
+ * - `getProductByItemCode(itemCode)`: 품목코드 기준 제품 마스터(썸네일 등) 조회
+ * - `deleteInbound(id)`: 입고 품질 내역 소프트 삭제(휴지통 이동)
+ * @related
+ * - `QualityManagementPage.jsx` (입고 품질 목록 및 드로어 호출)
+ * - `context/NavigationGuardContext.jsx` (미저장 이탈 경고 가드)
+ * - `components/SaveConfirmModal.jsx` (저장 확인 모달)
+ * - `ApprovalSubmitModal.jsx` (입고 품질 전자결재 상신 모달)
+ */
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigationGuard } from '../context/NavigationGuardContext.jsx';
@@ -29,15 +51,18 @@ const QualityDetailDrawer = ({
     isLoading,
     onOpenLabelModal
 }) => {
+    // 권한, 내비게이션 가드, 모달 및 연계 마스터/검사 가이드 상태
     const { canViewHistory } = usePermissions(user);
     const { registerGuard, unregisterGuard, requestNavigation } = useNavigationGuard();
     const [isConfirmOpen, setIsConfirmOpen] = useState(false);
     const [isApprovalModalOpen, setIsApprovalModalOpen] = useState(false);
     const [productInfo, setProductInfo] = useState(null);
     const [inspectionGuide, setInspectionGuide] = useState(null);
+    // 미저장 변경 감지용 초기 스냅샷 및 사용자 입력 여부 참조
     const baselineInboundRef = useRef(null);
     const isUserInteractedRef = useRef(false);
 
+    // 드로어 오픈 및 품목코드 변경 시 검사 수준 가이드(AQL/전수/무검사) 조회
     useEffect(() => {
         if (!isOpen || !selectedInbound?.itemCode) {
             setInspectionGuide(null);
@@ -136,12 +161,16 @@ const QualityDetailDrawer = ({
         };
     }, [isOpen, selectedInbound, registerGuard, unregisterGuard, handleSave, onClose]);
 
+    /**
+     * 미저장 이탈 가드를 경유한 드로어 닫기 요청 핸들러
+     */
     const handleRequestClose = () => {
         requestNavigation(() => {
             if (onClose) onClose();
         });
     };
 
+    // 품목코드 변경 시 제품 마스터 정보(썸네일 이미지 등) 조회
     useEffect(() => {
         const fetchProduct = async () => {
             if (selectedInbound?.itemCode) {
@@ -232,7 +261,11 @@ const QualityDetailDrawer = ({
         setSelectedInbound(prev => ({ ...prev, [field]: e.target.value }));
     };
 
+    /**
+     * 필수 항목 및 수치 형식 검증 후 저장 확인 모달 오픈
+     */
     const validateAndSave = () => {
+        // 1. 필수 텍스트 필드(품목코드, 제품명, 제조사, LOT 번호) 공백 검증
         if (!selectedInbound.itemCode || !String(selectedInbound.itemCode).trim()) {
             toast.warning("품목코드 칸이 비어있습니다. 반드시 입력해주세요.");
             return;
@@ -250,12 +283,14 @@ const QualityDetailDrawer = ({
             return;
         }
 
+        // 2. 입고 수량 양수 숫자 검증
         const parsedQuantity = Number(selectedInbound.quantity);
         if (Number.isNaN(parsedQuantity) || parsedQuantity <= 0) {
             toast.warning("입고 수량은 문자가 아닌 0보다 큰 숫자만 허용됩니다.");
             return;
         }
 
+        // 3. 비중값 입력 시 숫자 형식 검증
         if (selectedInbound.specificGravity !== null && selectedInbound.specificGravity !== '') {
             const parsedGravity = Number(selectedInbound.specificGravity);
             if (Number.isNaN(parsedGravity)) {
@@ -264,20 +299,30 @@ const QualityDetailDrawer = ({
             }
         }
 
+        // 4. 검증 통과 시 최종 저장 확인 모달 표시
         setIsConfirmOpen(true);
     };
 
+    /**
+     * 저장 확인 모달 승인 시 부모의 handleSave 실행
+     */
     const handleConfirmFinalSave = () => {
         setIsConfirmOpen(false);
         handleSave();
     };
 
+    /**
+     * 입고 내역 삭제(휴지통 이동) 핸들러
+     */
     const handleDelete = async () => {
+        // 1. 삭제 확인 대화상자 표시
         if (window.confirm("정말 이 입고 내역을 삭제하시겠습니까? 삭제된 데이터는 휴지통에서 확인 가능합니다.")) {
             try {
+                // 2. 삭제 API 호출 후 완료 토스트 및 드로어 닫기
                 await deleteInbound(selectedInbound.id);
                 toast.success("삭제되었습니다.");
                 onClose();
+                // 3. 전역 목록 새로고침 훅이 존재하면 호출
                 if (window.__QMS_REFRESH_QUALITY__) window.__QMS_REFRESH_QUALITY__();
             } catch (e) {
                 toast.error("삭제에 실패했습니다.");

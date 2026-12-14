@@ -23,6 +23,7 @@ import { AUDIT_RANGE_YEARS, getDefaultDateRangeYears } from './hooks/useDateRang
 const COLORS = ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899'];
 
 const ManufacturerAuditDashboard = ({ user, onNavigate }) => {
+    // 그리드 참조, Audit 목록, 로딩 및 제조사 검색 모달 상태
     const gridRef = useRef();
     const [audits, setAudits] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -36,6 +37,7 @@ const ManufacturerAuditDashboard = ({ user, onNavigate }) => {
     const [manufacturerName, setManufacturerName] = useState('');
     const [grade, setGrade] = useState('');
 
+    // 대시보드 KPI 및 차트 집계 통계 상태
     const [stats, setStats] = useState({
         total: 0,
         avgScore: 0,
@@ -48,6 +50,7 @@ const ManufacturerAuditDashboard = ({ user, onNavigate }) => {
      * @returns {Promise<void>}
      */
     const loadData = useCallback(async () => {
+        // 1. 로딩 상태 활성화 및 조회 파라미터 구성
         setLoading(true);
         try {
             const params = {
@@ -56,6 +59,7 @@ const ManufacturerAuditDashboard = ({ user, onNavigate }) => {
                 manufacturerName,
                 grade
             };
+            // 2. 제조사 Audit 목록 조회 후 그리드 데이터 및 통계 지표 갱신
             const data = await searchManufacturerAudits(params);
             const auditList = data || [];
             setAudits(auditList);
@@ -63,6 +67,7 @@ const ManufacturerAuditDashboard = ({ user, onNavigate }) => {
         } catch (error) {
             toast.error('데이터를 불러오는데 실패했습니다.');
         } finally {
+            // 3. 로딩 상태 해제
             setLoading(false);
         }
     }, [startDate, endDate, manufacturerName, grade]);
@@ -149,12 +154,14 @@ const ManufacturerAuditDashboard = ({ user, onNavigate }) => {
      * @param {Array<Object>} data - 제조사 Audit 레코드 배열
      */
     const calculateStats = (data) => {
+        // 1. 조회 건수가 없으면 모든 통계 지표를 0/빈 배열로 초기화
         let total = data.length;
         if (total === 0) {
             setStats({ total: 0, avgScore: 0, gradeDist: [], trendData: [] });
             return;
         }
         
+        // 2. 건별 총점 합산, 등급 분포 카운트, 월별 평균 점수 집계
         let sumScore = 0;
         let distMap = { A: 0, B: 0, C: 0, D: 0 };
         let monthlyTrend = {};
@@ -174,6 +181,7 @@ const ManufacturerAuditDashboard = ({ user, onNavigate }) => {
             }
         });
         
+        // 3. 차트 렌더링용 배열 변환 및 대시보드 상태 업데이트
         const gradeDist = Object.entries(distMap).map(([name, value]) => ({ name, value }));
         const trendData = Object.keys(monthlyTrend).sort().map(month => ({
             name: month,

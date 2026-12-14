@@ -1,19 +1,34 @@
 /**
  * @fileoverview [기능 정의] 대시보드용 클레임 내역 드릴다운 리스트 모달
- * @description [주요 역할] 대시보드 KPI/차트 클릭 시 필터링된 클레임 목록을 모달로 표시하고 행 클릭 시 `ClaimDrawer` 상세 연동. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @description [주요 역할] 대시보드 KPI/차트 클릭 시 필터링된 클레임 목록을 모달로 표시하고 행 클릭 시 `ClaimDrawer` 상세 연동.
+ * - Props 계약: `isOpen`(기본값 `true`), `filterTitle`, `title`, `claims`(배열), `onClose`, `onSelectClaim`, `user`
+ * - Portal/스타일 정책: Portal 미사용(`position: fixed` 오버레이 모달). Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
  * @api [연동 API] 직접 호출 없음 (상위 대시보드에서 `claims` 목록 전달)
  * @related [연관 모듈] `ClaimDrawer.jsx`, `ClaimDetailModal.jsx`, `ClaimDashboardPage.jsx`
  */
 import React, { useState } from 'react';
 import ClaimDrawer from '../../ClaimDrawer';
 
-export default function ClaimListModal({ isOpen = true, filterTitle, title, claims = [], onClose, onSelectClaim, user }) {
+export default function ClaimListModal({
+    // 모달 표시 여부, 타이틀/필터명, 클레임 목록, 콜백 및 사용자 Props
+    isOpen = true,
+    filterTitle,
+    title,
+    claims = [],
+    onClose,
+    onSelectClaim,
+    user
+}) {
+    // 1. 행 클릭 시 정식 ClaimDrawer를 열기 위한 선택 클레임 상태
     const [selectedClaimForDrawer, setSelectedClaimForDrawer] = useState(null);
 
+    // 2. 닫힘 상태일 경우 렌더링 생략
     if (!isOpen) return null;
 
+    // 3. 헤더 표시용 제목 폴백 결정 (title > filterTitle > 기본 문구)
     const displayTitle = title || filterTitle || '클레임 내역 리스트';
 
+    // 4. 테이블 행 또는 상세 버튼 클릭 시 드로어 상태 갱신 및 상위 콜백 호출
     const handleRowClick = (claim) => {
         setSelectedClaimForDrawer(claim);
         if (onSelectClaim) {

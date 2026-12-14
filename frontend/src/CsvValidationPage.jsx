@@ -2,7 +2,7 @@
  * @fileoverview 컴퓨터 시스템 밸리데이션(CSV - Computer System Validation) 및 Go-Live 운영 승인 관리 페이지 컴포넌트
  * @description 4개 탭('projects': CSV 밸리데이션 프로젝트, 'protocols': IQ/OQ/PQ 테스트 프로토콜, 'defects': 결함 및 잔여 리스크 관리, 'goLive': Go-Live 최종 운영 승인 헌장)으로 구성되어 GAMP 5 V-모델 기반 적격성평가, 3인 전자서명 Go-Live 인가 및 CSV 내보내기를 제공합니다.
  * 기간 조회 정책: 별도 날짜 범위 프리셋(none) 없이 프로젝트 단위 선택 및 단계·결과·심각도·상태·검색어 필터로 전체 데이터를 조회합니다.
- * MDI 멀티탭 환경에서 props({ user, onNavigate })로 전달받아 동작하며, 스타일은 Tailwind CSS 미사용 정책에 따라 index.css 및 인라인 style만 사용합니다.
+ * MDI 멀티탭 환경에서 props({ user, onNavigate })로 전달받아 동작하며, 스타일은 Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용) 정책을 따릅니다.
  * @api fetchCsvKpi(/api/csv-validation/kpi), fetchCsvProjects(/api/csv-validation/projects), createCsvProject(/api/csv-validation/projects), updateCsvProject(/api/csv-validation/projects/{id}), deleteCsvProject(/api/csv-validation/projects/{id}), fetchCsvProtocols(/api/csv-validation/projects/{projectId}/protocols), createCsvProtocol(/api/csv-validation/protocols), updateCsvProtocol(/api/csv-validation/protocols/{id}), deleteCsvProtocol(/api/csv-validation/protocols/{id}), fetchCsvDefects(/api/csv-validation/projects/{projectId}/defects), createCsvDefect(/api/csv-validation/defects), updateCsvDefect(/api/csv-validation/defects/{id}), deleteCsvDefect(/api/csv-validation/defects/{id}), fetchCsvGoLive(/api/csv-validation/projects/{projectId}/go-live), createOrUpdateCsvGoLive(/api/csv-validation/go-live)
  * @related RegulatoryManualBanner, AgGridReact
  * @compliance GAMP 5(V-Model Cat.3/4/5), FDA 21 CFR Part 11(전자서명·감사추적), ISO 13485:2016 §4.1.6(소프트웨어 밸리데이션), EU Annex 11
@@ -173,6 +173,7 @@ export default function CsvValidationPage({ user, onNavigate }) {
     const loadData = useCallback(async () => {
         setLoading(true);
         try {
+            // 1. CSV 요약 KPI 및 프로젝트 목록 병렬 조회
             const [kpiData, projectsData] = await Promise.all([
                 fetchCsvKpi().catch(() => null),
                 fetchCsvProjects().catch(() => [])
@@ -180,12 +181,14 @@ export default function CsvValidationPage({ user, onNavigate }) {
             setKpi(kpiData);
             setProjects(projectsData || []);
 
+            // 2. 기존 선택 프로젝트 유지 또는 첫 번째 프로젝트 자동 선택
             const targetProject = (projectsData && projectsData.length > 0)
                 ? (selectedProject ? projectsData.find(p => p.id === selectedProject.id) || projectsData[0] : projectsData[0])
                 : null;
 
             setSelectedProject(targetProject);
 
+            // 3. 선택된 프로젝트의 프로토콜·결함·Go-Live 승인 데이터 병렬 조회
             if (targetProject) {
                 const [protoData, defectData, goLiveData] = await Promise.all([
                     fetchCsvProtocols(targetProject.id).catch(() => []),
@@ -212,8 +215,10 @@ export default function CsvValidationPage({ user, onNavigate }) {
     /** 프로젝트 선택 전환 시 해당 프로젝트의 프로토콜·결함·Go-Live 승인 정보를 병렬 재조회합니다. */
     // 프로젝트 변경 시 하위 프로토콜/결함/Go-Live 다시 로드
     const handleSelectProject = async (proj) => {
+        // 1. 선택 프로젝트 상태 즉시 반영
         setSelectedProject(proj);
         try {
+            // 2. 해당 프로젝트의 IQ/OQ/PQ 프로토콜·결함·Go-Live 승인 정보 병렬 조회
             const [protoData, defectData, goLiveData] = await Promise.all([
                 fetchCsvProtocols(proj.id).catch(() => []),
                 fetchCsvDefects(proj.id).catch(() => []),
@@ -230,6 +235,7 @@ export default function CsvValidationPage({ user, onNavigate }) {
     /** 전달받은 AG Grid 인스턴스의 데이터를 CSV 파일로 내보냅니다. */
     // CSV 내보내기 헬퍼
     const handleExportCsv = (gridApi, fileNamePrefix) => {
+        // 1. AG-Grid API 유효성 확인 후 날짜별 파일명으로 CSV 내보내기 실행
         if (!gridApi) return;
         gridApi.exportDataAsCsv({
             fileName: `${fileNamePrefix}_${new Date().toISOString().slice(0, 10)}.csv`
@@ -282,11 +288,13 @@ export default function CsvValidationPage({ user, onNavigate }) {
 
     /** CSV 프로젝트 필수값 검증 후 신규 등록 또는 수정 저장합니다. */
     const handleSaveProject = async () => {
+        // 1. 필수 입력 항목(프로젝트 코드, 명칭, 책임자 등) 검증
         if (!projectForm.projectCode || !projectForm.projectName || !projectForm.validationLead || !projectForm.qaManager) {
             toast.warning('필수 입력 항목(프로젝트 코드, 명칭, 책임자 등)을 입력해주세요.');
             return;
         }
         try {
+            // 2. 수정/신규 모드 분기하여 API 호출 후 모달 닫기·전체 데이터 재조회
             if (editingProject) {
                 await updateCsvProject(editingProject.id, projectForm);
                 toast.success('CSV 프로젝트가 성공적으로 수정되었습니다.');
@@ -303,8 +311,10 @@ export default function CsvValidationPage({ user, onNavigate }) {
 
     /** CSV 프로젝트 및 연관 프로토콜·결함을 삭제합니다. */
     const handleDeleteProject = async (id) => {
+        // 1. 삭제 확인 대화상자
         if (!window.confirm('정말 이 CSV 프로젝트를 삭제하시겠습니까? (연관된 프로토콜 및 결함이 함께 정리됩니다)')) return;
         try {
+            // 2. 프로젝트 삭제 API 호출 및 데이터 재조회
             await deleteCsvProject(id);
             toast.success('프로젝트가 삭제되었습니다.');
             loadData();
@@ -365,11 +375,13 @@ export default function CsvValidationPage({ user, onNavigate }) {
 
     /** 테스트 프로토콜 입력값을 검증 후 저장하고 데이터를 재조회합니다. */
     const handleSaveProtocol = async () => {
+        // 1. 프로토콜 번호·시험 제목 필수 입력 검증
         if (!protocolForm.protocolNumber || !protocolForm.testTitle) {
             toast.warning('프로토콜 번호와 시험 항목 제목을 입력해주세요.');
             return;
         }
         try {
+            // 2. 수정/신규 모드 분기 저장 후 모달 닫기·데이터 재조회
             if (editingProtocol) {
                 await updateCsvProtocol(editingProtocol.id, protocolForm);
                 toast.success('테스트 프로토콜이 성공적으로 수정되었습니다.');
@@ -386,8 +398,10 @@ export default function CsvValidationPage({ user, onNavigate }) {
 
     /** 테스트 프로토콜을 삭제하고 데이터를 재조회합니다. */
     const handleDeleteProtocol = async (id) => {
+        // 1. 삭제 확인 대화상자
         if (!window.confirm('정말 이 테스트 프로토콜을 삭제하시겠습니까?')) return;
         try {
+            // 2. 프로토콜 삭제 API 호출 및 데이터 재조회
             await deleteCsvProtocol(id);
             toast.success('프로토콜이 삭제되었습니다.');
             loadData();
@@ -443,15 +457,18 @@ export default function CsvValidationPage({ user, onNavigate }) {
 
     /** 결함 정보 및 잔여 리스크 수용(ACCEPTED_RISK) 정당화 사유를 검증 후 저장합니다. */
     const handleSaveDefect = async () => {
+        // 1. 결함 번호·제목·상세 설명 필수 입력 검증
         if (!defectForm.defectNumber || !defectForm.defectTitle || !defectForm.description) {
             toast.warning('결함 번호, 제목 및 상세 설명을 입력해주세요.');
             return;
         }
+        // 2. 잔여 리스크 수용(ACCEPTED_RISK) 선택 시 정당화 사유 필수 검증
         if (defectForm.status === 'ACCEPTED_RISK' && !defectForm.riskAcceptanceJustification) {
             toast.warning('잔여 리스크 수용(ACCEPTED_RISK) 판정 시 반드시 위험 수용 정당화 사유를 입력해야 합니다.');
             return;
         }
         try {
+            // 3. 수정/신규 모드 분기 저장 후 모달 닫기·데이터 재조회
             if (editingDefect) {
                 await updateCsvDefect(editingDefect.id, defectForm);
                 toast.success('결함 기록이 수정되었습니다.');
@@ -468,8 +485,10 @@ export default function CsvValidationPage({ user, onNavigate }) {
 
     /** 결함 기록을 삭제하고 데이터를 재조회합니다. */
     const handleDeleteDefect = async (id) => {
+        // 1. 삭제 확인 대화상자
         if (!window.confirm('정말 이 결함 기록을 삭제하시겠습니까?')) return;
         try {
+            // 2. 결함 삭제 API 호출 및 데이터 재조회
             await deleteCsvDefect(id);
             toast.success('결함이 삭제되었습니다.');
             loadData();
@@ -531,12 +550,13 @@ export default function CsvValidationPage({ user, onNavigate }) {
 
     /** 시스템 관리자·품질관리 책임자·최고경영자 3인 전자서명 완료 여부를 검증한 뒤 Go-Live 운영 승인 헌장을 발행합니다. */
     const handleSaveGoLive = async () => {
-        // [Guard 2 Check in Frontend]
+        // 1. 21 CFR Part 11 3인(시스템관리자·품질책임자·최고경영자) 전자서명 완료 여부 검증
         if (!goLiveForm.systemOwnerSigned || !goLiveForm.qaLeadSigned || !goLiveForm.executiveSigned) {
             toast.error('Go-Live 운영 승인 불가: 시스템 관리자, 품질관리 책임자, 최고경영자 3인의 필수 전자서명이 모두 완료되어야 합니다.');
             return;
         }
 
+        // 2. 각 서명자 타임스탬프 및 서명번호 포함 Go-Live 승인 페이로드 구성
         const payload = {
             projectId: selectedProject.id,
             releaseVersion: goLiveForm.releaseVersion,
@@ -557,6 +577,7 @@ export default function CsvValidationPage({ user, onNavigate }) {
         };
 
         try {
+            // 3. Go-Live 승인 헌장 발행 API 호출 및 전체 데이터 재조회
             await createOrUpdateCsvGoLive(payload);
             toast.success('🎉 Go-Live 운영 승인 헌장이 공식 발행되었습니다! 시스템이 OPERATIONAL 상태로 전환되었습니다.');
             setGoLiveModalOpen(false);

@@ -1,7 +1,9 @@
 /**
  * @fileoverview [기능 정의] 품목별 포장방법 및 주석 이미지 관리 탭 컴포넌트
- * @description [주요 역할] 포장방법 카드 등록/수정, 이미지 압축(`optimizeImage`) 및 캔버스 주석(`annotationsJson`) 렌더링·편집 제공. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
- * @api [연동 API] `api.*` (포장방법 이미지 업로드 및 저장)
+ * @description [주요 역할] 포장방법 카드 등록/수정, 이미지 압축(`optimizeImage`) 및 캔버스 주석(`annotationsJson`) 렌더링·편집 제공.
+ * - Props 계약: `specId`, `canEdit`, `masterMethodImages`, `specComponents`, `onRegisterSaveHandler`, `onRegisterReloadHandler`, `onRegisterInheritHandler`, `onRegisterChangesCheckHandler`, `onEnsureSpecCreated`, `onImagesChange`
+ * - Portal/스타일 정책: Portal 미사용(`position: fixed` Fabric.js 캔버스 편집 모달). Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @api [연동 API] `GET /api/packaging-specs/{specId}/method-images`, `POST /api/packaging-specs/{specId}/method-images/batch-upload`, `POST /api/packaging-specs/{specId}/method-images/copy-from/{masterSpecId}`, `PUT /api/packaging-specs/method-images/{id}`, `DELETE /api/packaging-specs/method-images/{id}`, `api.copyPackagingMethodImagesFromProduct`
  * @related [연관 모듈] `ProductSearchPopup.jsx`, `ExcelColorPickerPopover.jsx`, `imageCompressor.js`
  */
 import React, { useState, useEffect, useRef } from 'react';
@@ -15,11 +17,13 @@ import { optimizeImage } from '../../utils/imageCompressor';
  * 주석 데이터(annotationsJson)가 포함된 이미지를 카드 위에 렌더링하는 소형 캔버스 컴포넌트
  */
 const AnnotatedCardImage = ({ imageUrl, annotationsJson, altText }) => {
+    // 1. 카드 캔버스 DOM 참조 및 절대 이미지 URL 정규화 (blob: URL은 그대로 사용)
     const canvasRef = useRef(null);
     const fullImgUrl = imageUrl?.startsWith('blob:') 
         ? imageUrl 
         : (api.getBaseURL ? `${api.getBaseURL()}${imageUrl?.startsWith('/') ? '' : '/'}${imageUrl}` : imageUrl);
 
+    // 2. 이미지/주석 JSON 변경 시 배경 이미지와 도형·텍스트 주석을 캔버스에 합성 렌더링
     useEffect(() => {
         if (!canvasRef.current) return;
         const canvasEl = canvasRef.current;
@@ -152,7 +156,21 @@ const AnnotatedCardImage = ({ imageUrl, annotationsJson, altText }) => {
  * - 3줄 전용 캡션 textarea
  * - 주석(도형/글씨) 카드 이미지 위 실시간 합성 표시
  */
-const PackagingMethodTab = ({ specId, canEdit, masterMethodImages, specComponents = [], onRegisterSaveHandler, onRegisterReloadHandler, onRegisterInheritHandler, onRegisterChangesCheckHandler, onEnsureSpecCreated, onImagesChange }) => {
+const PackagingMethodTab = ({
+    // 포장사양서 식별자, 편집 권한, 마스터 승계/BOM 데이터 Props
+    specId,
+    canEdit,
+    masterMethodImages,
+    specComponents = [],
+    // 부모 저장/조회/승계/변경감지/사양서 자동생성/이미지 동기화 콜백 Props
+    onRegisterSaveHandler,
+    onRegisterReloadHandler,
+    onRegisterInheritHandler,
+    onRegisterChangesCheckHandler,
+    onEnsureSpecCreated,
+    onImagesChange
+}) => {
+    // 1. 포장방법 이미지 목록, 임시 업로드/삭제 대기열, 저장 필요 여부 및 로딩 상태
     const [images, setImages] = useState([]);
     const [pendingFiles, setPendingFiles] = useState([]); // 업로드 대기 신규 파일
     const [deletedIds, setDeletedIds] = useState([]); // 삭제 대기 ID 목록
@@ -279,6 +297,7 @@ const PackagingMethodTab = ({ specId, canEdit, masterMethodImages, specComponent
     const canvasRef = useRef(null);
     const fabricCanvasRef = useRef(null);
 
+    // 2. 반응형 모바일 여부 감지 (모바일에서는 캔버스 주석 편집 제한)
     useEffect(() => {
         const handleResize = () => setIsMobile(window.innerWidth < 768);
         window.addEventListener('resize', handleResize);
@@ -399,6 +418,7 @@ const PackagingMethodTab = ({ specId, canEdit, masterMethodImages, specComponent
     const lastInheritedMasterSpecIdRef = useRef(null);
     const lastLoadedSpecIdRef = useRef(null);
 
+    // 마스터 사양서 포장방법 사진이 전달되면 중복 승계를 방지하며 로컬 목록에 반영
     useEffect(() => {
         if (masterMethodImages && Array.isArray(masterMethodImages.images) && masterMethodImages.images.length > 0) {
             if (lastInheritedMasterSpecIdRef.current !== masterMethodImages.masterSpecId) {
@@ -1083,6 +1103,7 @@ const PackagingMethodTab = ({ specId, canEdit, masterMethodImages, specComponent
         setIsCanvasDirty(true);
     };
 
+    // 캔버스에서 현재 선택된 주석 객체 일괄 삭제
     const deleteSelectedObject = () => {
         const canvas = fabricCanvasRef.current;
         if (!canvas) return;
@@ -1093,6 +1114,7 @@ const PackagingMethodTab = ({ specId, canEdit, masterMethodImages, specComponent
         }
     };
 
+    // 주석 에디터 모달 닫기 (미저장 변경이 있으면 사용자 확인 요청)
     const handleCloseEditor = () => {
         if (isCanvasDirty) {
             if (window.confirm('저장하지 않은 변경 사항이 있습니다. 편집창을 닫으시겠습니까?')) {

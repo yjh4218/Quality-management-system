@@ -1,8 +1,10 @@
 /**
  * @fileoverview 입고 관리품(보관용 표준품/검체) 라벨 편집 및 바코드 인쇄 모달
- * @description 입고 건(`inboundId`)의 품목·LOT·제조/유통기한·유통채널 정보를 조회하고,
- * Code128 SVG 바코드를 생성하여 프리셋 규격(80x50, 50x30, 100x60 mm 또는 사용자 지정)으로 인쇄용 `@media print` 시트를 출력합니다.
- * (Tailwind 미사용 — `ModalPortal` + 순수 인라인 스타일 기반)
+ * @description
+ * - Props 계약: `isOpen`(boolean), `onClose`(Function), `inboundId`(number|string|null, 라벨 정보 조회 대상 입고 ID)
+ * - Portal / z-index 규칙: `ModalPortal`을 통해 `document.body` 직하위에 포탈 렌더링하며, 백드롭 오버레이는 `zIndex: 1300`을 사용합니다.
+ * - 스타일링 규칙: Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용 — 본 파일은 순수 인라인 style 전용)
+ * - 주요 기능: 입고 건의 품목·LOT·제조/유통기한·유통채널 정보를 조회하고, Code128 SVG 바코드를 생성하여 프리셋 규격(80x50, 50x30, 100x60 mm 또는 사용자 지정)으로 인쇄용 `@media print` 시트를 출력합니다.
  * @api GET /api/quality/inbound/{inboundId}/label-info (`getInboundLabelInfo`)
  * @related ../api.jsx, ../utils/barcodeGenerator.js, ./common/ModalPortal.jsx
  */
@@ -30,8 +32,10 @@ const LABEL_PRESETS = [
  * @returns {JSX.Element|null} 관리품 라벨 편집/인쇄 모달 또는 `null`
  */
 export default function ControlSampleLabelModal({ isOpen, onClose, inboundId }) {
+    // 라벨 정보 조회 로딩 상태
     const [loading, setLoading] = useState(false);
 
+    // 라벨 표기 6대 필수 정보 및 채널 목록 상태
     const [labelData, setLabelData] = useState({
         itemCode: '',
         productName: '',
@@ -43,24 +47,35 @@ export default function ControlSampleLabelModal({ isOpen, onClose, inboundId }) 
         channels: []
     });
 
+    // 용지 프리셋 규격(mm), 출력 매수, 사용자 직접 지정 모드 상태
     const [selectedPreset, setSelectedPreset] = useState('standard');
     const [widthMm, setWidthMm] = useState(80);
     const [heightMm, setHeightMm] = useState(50);
     const [printCopies, setPrintCopies] = useState(2);
     const [isCustomPreset, setIsCustomPreset] = useState(false);
 
+    // 인쇄 전용 숨김 컨테이너 DOM 참조
     const printContainerRef = useRef(null);
 
+    // 모달이 열리고 유효한 inboundId가 전달되면 서버에서 라벨 기본 정보를 불러옵니다.
     useEffect(() => {
         if (isOpen && inboundId) {
             loadLabelData(inboundId);
         }
     }, [isOpen, inboundId]);
 
+    /**
+     * 입고 건 ID를 기준으로 관리품 라벨 기본 데이터를 조회해 편집 폼 상태에 바인딩합니다.
+     * @param {number|string} id 입고 건 ID
+     * @returns {Promise<void>}
+     */
     const loadLabelData = async (id) => {
+        // 1. 로딩 상태 활성화
         setLoading(true);
         try {
+            // 2. 라벨 정보 조회 API 호출
             const res = await getInboundLabelInfo(id);
+            // 3. 응답 데이터를 폼 기본값과 병합하여 상태 반영
             if (res.data) {
                 const d = res.data;
                 setLabelData({
@@ -75,13 +90,19 @@ export default function ControlSampleLabelModal({ isOpen, onClose, inboundId }) 
                 });
             }
         } catch (err) {
+            // 4. 조회 실패 시 토스트 오류 안내
             toast.error('라벨 정보를 불러오는 중 오류가 발생했습니다.');
             console.error(err);
         } finally {
+            // 5. 로딩 상태 해제
             setLoading(false);
         }
     };
 
+    /**
+     * 라벨 용지 규격 프리셋 선택 시 가로/세로 mm 치수 및 커스텀 입력 모드를 전환합니다.
+     * @param {string} presetId 프리셋 식별자 (`standard` | `small` | `large` | `custom`)
+     */
     const handlePresetChange = (presetId) => {
         setSelectedPreset(presetId);
         if (presetId === 'custom') {
@@ -96,7 +117,11 @@ export default function ControlSampleLabelModal({ isOpen, onClose, inboundId }) 
         }
     };
 
+    /**
+     * 선택된 라벨 규격(`widthMm` × `heightMm`)에 맞춰 동적 `@media print` CSS를 주입하고 브라우저 인쇄를 실행합니다.
+     */
     const handlePrint = () => {
+        // 1. 동적 인쇄 스타일시트 엘리먼트 조회 또는 head에 신규 생성
         const printStyleId = 'label-print-dynamic-style';
         let styleEl = document.getElementById(printStyleId);
         if (!styleEl) {
@@ -105,6 +130,7 @@ export default function ControlSampleLabelModal({ isOpen, onClose, inboundId }) 
             document.head.appendChild(styleEl);
         }
 
+        // 2. @page 크기 및 인쇄 시 #control-sample-print-sheet 영역만 노출하는 @media print 규칙 주입
         styleEl.innerHTML = `
             @media print {
                 @page {
@@ -138,6 +164,7 @@ export default function ControlSampleLabelModal({ isOpen, onClose, inboundId }) 
             }
         `;
 
+        // 3. 브라우저 인쇄 다이얼로그 호출
         window.print();
     };
 

@@ -1,8 +1,18 @@
 /**
- * @fileoverview [기능 정의] 포장공정 마스터 템플릿 관리 페이지
- * @description [주요 역할] 용기 유형별(`PRODUCT_TYPE_LABELS`) 포장공정 표준 템플릿 목록 조회, 등록/수정 드로어 연동 및 MDI 탭 복귀 지원. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
- * @api [연동 API] `api.getMasterTemplates`
- * @related [연관 모듈] `TemplateRegistrationDrawer.jsx`, `usePermissions.js`, `useGridTabRecovery.js`
+ * @fileoverview 포장공정 마스터 템플릿 관리 페이지 컴포넌트
+ * @description
+ * - 기능: 포장 제형(`PRODUCT_TYPE_LABELS`)별 표준 포장 공정 및 단계별 작업 가이드 템플릿을 AG Grid로 조회하고, 신규 등록 및 수정/조회 Drawer(`TemplateRegistrationDrawer`)를 연동합니다.
+ * - 날짜 범위 정책: 별도의 날짜 범위 필터 없이 전체 포장공정 마스터 템플릿(기간없음)을 조회합니다.
+ * - 권한: `usePermissions(user)`를 통해 `packagingTemplates` 리소스의 편집(`canEdit` -> `canManageBatch`) 권한을 검사합니다.
+ * - MDI 탭 연동: 메인 MDI 탭 시스템 내 독립 페이지로 렌더링되며 `isActive` prop과 `useGridTabRecovery(gridRef, isActive)`를 통해 탭 전환 시 그리드 레이아웃을 복구합니다.
+ * - 스타일링: Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용).
+ * @api
+ * - `api.getMasterTemplates()` (GET): 포장공정 마스터 템플릿 목록 조회
+ * @related
+ * - `./api.js`: 포장공정 템플릿 조회 API 함수
+ * - `./TemplateRegistrationDrawer.jsx`: 포장공정 템플릿 등록/수정 Drawer 컴포넌트
+ * - `./usePermissions.js`: 권한 체크 훅
+ * - `./hooks/useGridTabRecovery.js`: MDI 탭 전환 시 그리드 복구 훅
  */
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { AgGridReact } from 'ag-grid-react';
@@ -25,34 +35,54 @@ const PRODUCT_TYPE_LABELS = {
 };
 
 const PackagingTemplatePage = ({ user, isActive = true }) => {
+    // 그리드 참조 및 MDI 탭 복구 훅
     const gridRef = useRef(null);
     useGridTabRecovery(gridRef, isActive);
+    // 포장공정 템플릿 편집 권한 확인
     const { canEdit: canEditFn } = usePermissions(user);
     const canManageBatch = canEditFn('packagingTemplates');
     
+    // 템플릿 목록, Drawer 오픈 여부 및 선택된 템플릿 상태
     const [templates, setTemplates] = useState([]);
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
     const [selectedTemplate, setSelectedTemplate] = useState(null);
 
+    /**
+     * 컴포넌트 마운트 시 포장공정 마스터 템플릿 목록을 초기 로드합니다.
+     */
     useEffect(() => {
         fetchTemplates();
     }, []);
 
+    /**
+     * 전체 포장공정 마스터 템플릿 목록을 서버에서 조회합니다.
+     */
     const fetchTemplates = async () => {
         try {
+            // 1. 마스터 템플릿 조회 API 호출 및 상태 반영
             const res = await api.getMasterTemplates();
             setTemplates(res.data);
         } catch (error) {
+            // 2. 조회 실패 시 에러 토스트 표시
             toast.error("템플릿 데이터를 불러오지 못했습니다.");
         }
     };
 
+    /**
+     * 신규 포장공정 템플릿 등록을 위해 빈 상태로 Drawer를 엽니다.
+     */
     const handleCreateNew = () => {
+        // 1. 선택 템플릿 초기화 후 Drawer 오픈
         setSelectedTemplate(null);
         setIsDrawerOpen(true);
     };
 
+    /**
+     * 선택한 포장공정 템플릿을 수정하거나 조회하기 위해 Drawer를 엽니다.
+     * @param {Object} template - 선택된 템플릿 객체
+     */
     const handleEdit = (template) => {
+        // 1. 선택 템플릿 바인딩 후 Drawer 오픈
         setSelectedTemplate(template);
         setIsDrawerOpen(true);
     };

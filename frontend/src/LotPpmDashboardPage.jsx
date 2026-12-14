@@ -71,6 +71,7 @@ const SafeResponsiveContainer = ({ children, height = 220, minHeight = 150 }) =>
 const PIE_COLORS = ['#ef4444', '#f59e0b', '#3b82f6', '#10b981', '#8b5cf6', '#ec4899', '#06b6d4'];
 
 export default function LotPpmDashboardPage({ user, onNavigate }) {
+    // LOT PPM 목록, 요약 통계, 원시 클레임, 채널 옵션 및 로딩 상태
     const [data, setData] = useState([]);
     const [summary, setSummary] = useState({ 
         monthlyPpmList: [], 
@@ -128,6 +129,7 @@ export default function LotPpmDashboardPage({ user, onNavigate }) {
     const fetchData = useCallback(async () => {
         setLoading(true);
         try {
+            // 1. LOT 상세 조회용 파라미터 및 요약/클레임 조회용 파라미터 구성
             const params = {};
             if (itemCode) params.itemCode = itemCode;
             if (productName) params.productName = productName;
@@ -141,12 +143,14 @@ export default function LotPpmDashboardPage({ user, onNavigate }) {
             if (endDate) summaryParams.endDate = endDate;
             if (groupByMaster) summaryParams.groupByMaster = true;
 
+            // 2. LOT PPM, 요약 통계, 원시 클레임 목록 3종 API 병렬 호출
             const [resData, resSummary, resClaims] = await Promise.all([
                 axios.get('/api/quality-analytics/lot-ppm', { params }),
                 axios.get('/api/quality-analytics/summary', { params: summaryParams }),
                 axios.get('/api/claims', { params: summaryParams })
             ]);
 
+            // 3. 응답 데이터 상태 반영
             setData(resData.data || []);
             setSummary(resSummary.data || { monthlyPpmList: [], topProductPpmList: [], claimCategoryList: [], channelClaimList: [] });
             setRawClaims(resClaims.data || []);
@@ -172,6 +176,7 @@ export default function LotPpmDashboardPage({ user, onNavigate }) {
      */
     // 차트/표 항목 클릭 시 팝업 모달으로 클레임 목록 표시
     const handleOpenClaimModal = (type, value, titleLabel) => {
+        // 1. 드릴다운 유형(month/product/category/channel)별 원시 클레임 필터링
         let filtered = [];
         if (type === 'month') {
             filtered = rawClaims.filter(c => c.receiptDate && c.receiptDate.startsWith(value));
@@ -191,6 +196,7 @@ export default function LotPpmDashboardPage({ user, onNavigate }) {
             });
         }
 
+        // 2. 모달 제목 및 필터링된 클레임 목록 바인딩 후 열기
         setListModalTitle(titleLabel);
         setListModalClaims(filtered);
         setIsListModalOpen(true);

@@ -5,7 +5,7 @@
  * 감사 리포트 출력, CSV 내보내기를 탭(전체, 조치실행중, 효과성검증대기, 기한초과지연 등)과 AG-Grid로 제공합니다.
  * 날짜 범위 정책은 `DEFAULT_RANGE_MONTHS`(3m) 프리셋을 기본으로 적용하며, MDI 탭 환경에서 `user` prop으로
  * 담당자·검증자 정보를 연동하고 `onNavigate` 콜백으로 연관 메뉴 이동을 지원합니다.
- * 스타일은 Tailwind CSS 미사용 정책에 따라 index.css 및 인라인 style을 전용으로 사용합니다.
+ * 스타일은 Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용) 정책을 따릅니다.
  * @api fetchCapaKpis, fetchCapas, fetchCapaById, createCapa, recordCapaRootCause, addCapaActionItem, updateCapaActionItem, verifyCapaActionItem, deleteCapaActionItem, evaluateCapaEffectiveness, closeCapa, voidCapa
  * @related RegulatoryManualBanner, useDateRangePreset (DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths), Create/RootCause/Actions/Effectiveness/AuditReport 포털 모달
  * @compliance ISO 13485:2016 §8.5.2·§8.5.3 (시정조치 및 예방조치), 21 CFR 820.100 (CAPA), ISO 22716 (일탈/시정조치)
@@ -151,6 +151,7 @@ export default function CapaManagementPage({ user, onNavigate }) {
         effectivenessTargetDate: ''
     });
 
+    // 근본원인 분석(5-Why & Fishbone 6M) 입력 폼 상태
     const [rootCauseForm, setRootCauseForm] = useState({
         rootCauseAnalysis: '',
         why1: '',
@@ -166,6 +167,7 @@ export default function CapaManagementPage({ user, onNavigate }) {
         fishboneEnvironment: ''
     });
 
+    // 개별 시정/예방 조치과제 추가 폼 상태
     const [actionItemForm, setActionItemForm] = useState({
         actionType: 'CORRECTIVE',
         title: '',
@@ -174,6 +176,7 @@ export default function CapaManagementPage({ user, onNavigate }) {
         targetDate: ''
     });
 
+    // 효과성 검증 및 공식 종결 의견 폼 상태
     const [effectivenessForm, setEffectivenessForm] = useState({
         effectivenessResult: 'EFFECTIVE',
         effectivenessEvidence: '',
@@ -181,6 +184,7 @@ export default function CapaManagementPage({ user, onNavigate }) {
         closureComment: ''
     });
 
+    // AG-Grid API 접근용 참조 (CSV 내보내기 등)
     const gridRef = useRef(null);
 
     /**
@@ -190,9 +194,11 @@ export default function CapaManagementPage({ user, onNavigate }) {
     const loadData = useCallback(async () => {
         setLoading(true);
         try {
+            // 1. CAPA 요약 KPI 지표 조회 및 반영
             const kpiData = await fetchCapaKpis();
             setKpis(kpiData || {});
 
+            // 2. 검색 필터 기반 API 조회 파라미터 구성
             const params = {
                 keyword: searchFilter.keyword || undefined,
                 sourceType: searchFilter.sourceType || undefined,
@@ -207,7 +213,7 @@ export default function CapaManagementPage({ user, onNavigate }) {
                 size: searchFilter.size
             };
 
-            // 탭별 자동 필터링 파라미터 보정
+            // 3. 탭별 자동 필터링 파라미터 보정
             if (activeTab === 'IN_PROGRESS') {
                 params.status = 'IMPLEMENTATION';
             } else if (activeTab === 'PENDING_EFF') {
@@ -216,6 +222,7 @@ export default function CapaManagementPage({ user, onNavigate }) {
                 params.overdueOnly = true;
             }
 
+            // 4. 페이지네이션 CAPA 목록 조회 및 상태 반영
             const pageData = await fetchCapas(params);
             setCapaList(pageData.content || []);
             setTotalElements(pageData.totalElements || 0);
@@ -239,7 +246,9 @@ export default function CapaManagementPage({ user, onNavigate }) {
      */
     // 필터 초기화
     const handleResetFilter = () => {
+        // 1. 기본 3개월 날짜 범위 프리셋 산출
         const range = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
+        // 2. 검색 필터 및 활성 탭 초기화
         setSearchFilter({
             keyword: '',
             sourceType: '',
@@ -261,6 +270,7 @@ export default function CapaManagementPage({ user, onNavigate }) {
      */
     // CSV 내보내기
     const handleExportCsv = () => {
+        // 1. AG-Grid API 인스턴스 확인 후 날짜별 파일명으로 CSV 내보내기 실행
         if (gridRef.current?.api) {
             gridRef.current.api.exportDataAsCsv({
                 fileName: `QMS_CAPA_Management_${new Date().toISOString().slice(0, 10)}.csv`
@@ -357,12 +367,14 @@ export default function CapaManagementPage({ user, onNavigate }) {
     // 신규 발의 제출
     const handleSubmitCreate = async (e) => {
         e.preventDefault();
+        // 1. 필수 입력 항목(제목, 문제설명, 담당자, 완료목표일) 유효성 검증
         if (!createForm.title || !createForm.problemDescription || !createForm.assignedTo || !createForm.targetCompletionDate) {
             toast.warning('필수 입력 항목(제목, 문제설명, 담당자, 완료목표일)을 작성해 주십시오.');
             return;
         }
 
         try {
+            // 2. 신규 CAPA 생성 API 호출 및 모달 닫기·목록 재조회
             await createCapa(createForm);
             toast.success('신규 CAPA가 성공적으로 발의되었습니다.');
             setIsCreateModalOpen(false);
@@ -379,12 +391,14 @@ export default function CapaManagementPage({ user, onNavigate }) {
     // 근본원인 분석 저장
     const handleSubmitRootCause = async (e) => {
         e.preventDefault();
+        // 1. 근본원인 종합 분석 필수 입력 검증
         if (!rootCauseForm.rootCauseAnalysis) {
             toast.warning('근본원인 종합 분석 내용은 필수입니다.');
             return;
         }
 
         try {
+            // 2. 5-Why 및 Fishbone 분석 결과 저장 API 호출 후 모달 닫기·목록 갱신
             await recordCapaRootCause(selectedCapa.id, rootCauseForm);
             toast.success('근본원인 분석(5-Why & Fishbone)이 저장되었습니다.');
             setIsRootCauseModalOpen(false);
@@ -400,14 +414,17 @@ export default function CapaManagementPage({ user, onNavigate }) {
     // 조치과제 추가
     const handleAddAction = async (e) => {
         e.preventDefault();
+        // 1. 조치과제 필수 입력 항목 검증
         if (!actionItemForm.title || !actionItemForm.description || !actionItemForm.assignedTo || !actionItemForm.targetDate) {
             toast.warning('조치과제 필수 입력 항목을 채워주십시오.');
             return;
         }
 
         try {
+            // 2. 조치과제 추가 API 호출
             await addCapaActionItem(selectedCapa.id, actionItemForm);
             toast.success('새 조치과제가 추가되었습니다.');
+            // 3. 선택된 CAPA 상세 재조회 및 입력 폼 초기화·목록 갱신
             const updated = await fetchCapaById(selectedCapa.id);
             setSelectedCapa(updated);
             setActionItemForm({
@@ -428,10 +445,12 @@ export default function CapaManagementPage({ user, onNavigate }) {
      */
     // 조치과제 완료 검증
     const handleVerifyAction = async (itemId) => {
+        // 1. 검증자 의견 입력 프롬프트 확인 (취소 시 중단)
         const notes = window.prompt('조치 완료 검증 의견을 입력하십시오 (선택사항):');
         if (notes === null) return;
 
         try {
+            // 2. 조치과제 검증 승인 API 호출 및 상세·목록 재조회
             await verifyCapaActionItem(itemId, user?.name, notes);
             toast.success('조치과제가 완료 및 검증되었습니다.');
             const updated = await fetchCapaById(selectedCapa.id);
@@ -442,10 +461,15 @@ export default function CapaManagementPage({ user, onNavigate }) {
         }
     };
 
+    /**
+     * 선택된 CAPA의 조치과제를 삭제합니다.
+     */
     // 조치과제 삭제
     const handleDeleteAction = async (itemId) => {
+        // 1. 삭제 확인 대화상자
         if (!window.confirm('해당 조치과제를 삭제하시겠습니까?')) return;
         try {
+            // 2. 조치과제 삭제 API 호출 및 상세·목록 갱신
             await deleteCapaActionItem(itemId);
             toast.info('조치과제가 삭제되었습니다.');
             const updated = await fetchCapaById(selectedCapa.id);
@@ -462,12 +486,14 @@ export default function CapaManagementPage({ user, onNavigate }) {
     // 효과성 검증 수행
     const handleSubmitEffectiveness = async (e) => {
         e.preventDefault();
+        // 1. 효과성 입증 객관적 데이터 필수 검증
         if (!effectivenessForm.effectivenessEvidence) {
             toast.warning('효과성을 입증할 객관적 데이터 및 증거는 필수입니다.');
             return;
         }
 
         try {
+            // 2. 효과성 검증 결과 저장 API 호출 후 모달 닫기·목록 갱신
             await evaluateCapaEffectiveness(selectedCapa.id, {
                 effectivenessResult: effectivenessForm.effectivenessResult,
                 effectivenessEvidence: effectivenessForm.effectivenessEvidence,
@@ -486,12 +512,14 @@ export default function CapaManagementPage({ user, onNavigate }) {
      */
     // 공식 최종 종결
     const handleCloseCapa = async () => {
+        // 1. 최종 종결 검토 의견 필수 입력 검증
         if (!effectivenessForm.closureComment) {
             toast.warning('최종 종결 검토 의견을 입력해주십시오.');
             return;
         }
 
         try {
+            // 2. CAPA 공식 종결(CLOSED) API 호출 후 모달 닫기·목록 갱신
             await closeCapa(selectedCapa.id, {
                 closureComment: effectivenessForm.closureComment
             });

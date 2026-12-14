@@ -156,6 +156,7 @@ export default function TraceabilityManagementPage({ user, onNavigate }) {
 
     /** 검색 필터(키워드, 공정단계, 품질상태, 시작일/종료일)를 적용해 배치/LOT 마스터 목록을 조회합니다. */
     const loadBatches = useCallback(async () => {
+        // 1. 로딩 활성화 및 필터 기반 조회 파라미터 구성
         setBatchesLoading(true);
         try {
             const params = {
@@ -167,11 +168,12 @@ export default function TraceabilityManagementPage({ user, onNavigate }) {
                 startDate: batchFilter.startDate || undefined,
                 endDate: batchFilter.endDate || undefined
             };
+            // 2. 배치/LOT 마스터 목록 조회 및 상태 반영
             const res = await fetchTraceabilityBatches(params);
             const content = res?.content || res || [];
             setBatches(content);
 
-            // 초기 선택 배치가 없으면 첫 번째 완제품 또는 첫 번째 배치 자동 선택
+            // 3. 초기 선택 배치가 없으면 첫 번째 완제품 또는 첫 번째 배치 자동 선택
             if (!selectedBatchNumber && content.length > 0) {
                 const fg = content.find(b => b.batchStage === 'FINISHED_GOODS') || content[0];
                 setSelectedBatchNumber(fg.batchNumber);
@@ -179,6 +181,7 @@ export default function TraceabilityManagementPage({ user, onNavigate }) {
         } catch (err) {
             toast.error('배치 목록을 불러오지 못했습니다.');
         } finally {
+            // 4. 로딩 상태 해제
             setBatchesLoading(false);
         }
     }, [batchFilter, selectedBatchNumber]);
@@ -1246,12 +1249,14 @@ function BatchRegistrationModal({ batch, batches, onClose, onSuccess }) {
 
     /** 배치(LOT) 신규 등록/수정 및 상위 배치 연계(Link) 정보를 저장합니다. */
     const handleSubmit = async (e) => {
+        // 1. 기본 폼 제출 차단 및 필수 입력(품목코드, 품목명, 수량) 검증
         e.preventDefault();
         if (!form.itemCode || !form.itemName || !form.quantity) {
             toast.error('품목코드, 품목명, 수량은 필수 입력 항목입니다.');
             return;
         }
 
+        // 2. 수정/신규 여부에 따라 배치 저장 API 호출
         setSubmitting(true);
         try {
             let savedBatch;
@@ -1262,7 +1267,7 @@ function BatchRegistrationModal({ batch, batches, onClose, onSuccess }) {
                 savedBatch = await createTraceabilityBatch(form);
                 toast.success(`신규 배치 [${savedBatch.batchNumber}]이(가) 등록되었습니다.`);
 
-                // 부모 LOT 연결 관계가 선택되었으면 링크 생성
+                // 3. 신규 등록 시 부모 LOT 연결 관계가 선택되었으면 계보 링크 자동 생성
                 if (addParentLink && parentLink.parentBatchNumber) {
                     await createTraceabilityLink({
                         parentBatchNumber: parentLink.parentBatchNumber,
@@ -1276,6 +1281,7 @@ function BatchRegistrationModal({ batch, batches, onClose, onSuccess }) {
                     toast.info(`부모 LOT [${parentLink.parentBatchNumber}]과의 투입 연결이 생성되었습니다.`);
                 }
             }
+            // 4. 부모 목록/KPI 갱신 콜백 호출
             onSuccess();
         } catch (err) {
             console.error('Batch save error:', err);
@@ -1722,11 +1728,13 @@ function ExternalReconciliationModal({ log, onClose, onSuccess }) {
 
     /** 외부연계 불일치 로그에 대한 수기 대사 사유를 기록하고 정합성 완료 처리를 수행합니다. */
     const handleReconcile = async () => {
+        // 1. 수기 대사 검토 의견 필수 입력 검증
         if (!notes.trim()) {
             toast.error('대사 검토 의견을 반드시 작성해주세요.');
             return;
         }
 
+        // 2. 수기 대사 승인 API 호출 및 부모 로그/KPI 갱신
         setSubmitting(true);
         try {
             await reconcileIntegrationLog(log.id, { reconciliationNotes: notes.trim() });
@@ -1735,6 +1743,7 @@ function ExternalReconciliationModal({ log, onClose, onSuccess }) {
         } catch (err) {
             toast.error('대사 승인에 실패했습니다.');
         } finally {
+            // 3. 제출 상태 해제
             setSubmitting(false);
         }
     };
@@ -1866,11 +1875,13 @@ function BarcodeIssuanceModal({ barcode, batches, onClose, onSuccess }) {
 
     /** GS1/UDI 표준 바코드 레코드를 신규 발행합니다. */
     const handleIssue = async () => {
+        // 1. 연계 배치(LOT) 번호 선택 여부 검증
         if (!form.batchNumber) {
             toast.error('연계 배치(LOT) 번호를 선택해주세요.');
             return;
         }
 
+        // 2. 바코드 레코드 발행 API 호출 및 목록 갱신
         setSubmitting(true);
         try {
             await issueBarcodeRecord(form);
@@ -1879,14 +1890,17 @@ function BarcodeIssuanceModal({ barcode, batches, onClose, onSuccess }) {
         } catch (err) {
             toast.error('바코드 발행에 실패했습니다.');
         } finally {
+            // 3. 제출 상태 해제
             setSubmitting(false);
         }
     };
 
     /** 바코드 라벨 인쇄를 실행하고 출력 횟수(printCount)를 증가시킵니다. */
     const handlePrintAndIncrement = async () => {
+        // 1. 인쇄 대상 바코드 존재 여부 확인
         if (!barcode) return;
         try {
+            // 2. 출력 횟수 증가 API 호출 후 브라우저 인쇄 실행 및 목록 갱신
             await incrementBarcodePrint(barcode.id);
             toast.success(`라벨 인쇄가 실행되었습니다. (누적 인쇄: ${(barcode.printCount || 0) + 1}회)`);
             window.print();

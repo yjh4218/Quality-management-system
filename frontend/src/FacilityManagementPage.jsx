@@ -4,7 +4,7 @@
  * 예방보전(PM)·고장수리(BM)·적격성평가(IQ/OQ/PQ) 이력, 청정실(Grade C/D)·칭량실·보관소 온습도/차압/미립자/미생물
  * 환경 모니터링 및 CSV 내보내기를 4개 탭(EQUIPMENT, CALIBRATION, MAINTENANCE, ENVIRONMENT)과 AG-Grid로 제공합니다.
  * 날짜 범위 정책은 별도 기간 프리셋 미적용(`none`, 키워드 및 탭별 전체 이력 조회)이며, MDI 탭 환경에서
- * `user` prop으로 담당자·검증자 기본값을 연동합니다. 스타일은 Tailwind CSS 미사용 정책에 따라 index.css 및 인라인 style을 전용으로 사용합니다.
+ * `user` prop으로 담당자·검증자 기본값을 연동합니다. 스타일은 Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용) 정책을 따릅니다.
  * @api fetchFacilityKpi, fetchEquipments, createEquipment, updateEquipment, deleteEquipment, fetchCalibrationRecords, createCalibrationRecord, updateCalibrationRecord, deleteCalibrationRecord, fetchMaintenanceRecords, createMaintenanceRecord, updateMaintenanceRecord, deleteMaintenanceRecord, fetchEnvironmentalMonitorings, createEnvironmentalMonitoring, updateEnvironmentalMonitoring, deleteEnvironmentalMonitoring
  * @related RegulatoryManualBanner, Equipment/Calibration/Maintenance/Environment 등록·수정 포털 모달
  * @compliance ISO 13485:2016 §6.3·§6.4·§7.6 (기반구조, 작업환경, 모니터링 및 측정장비 관리), 21 CFR 820.70·820.72 (Production & Process Controls / Inspection, Measuring, and Test Equipment), ISO 22716 (화장품 GMP 시설/설비/교정)
@@ -156,6 +156,7 @@ export default function FacilityManagementPage({ user, onNavigate }) {
     const loadData = useCallback(async () => {
         setLoading(true);
         try {
+            // 1. 시설·설비 KPI 및 4개 도메인(장비·교정·유지보수·환경모니터링) 목록 병렬 조회
             const [kpiRes, eqRes, calRes, mntRes, envRes] = await Promise.all([
                 fetchFacilityKpi().catch(() => null),
                 fetchEquipments().catch(() => []),
@@ -164,6 +165,7 @@ export default function FacilityManagementPage({ user, onNavigate }) {
                 fetchEnvironmentalMonitorings().catch(() => [])
             ]);
 
+            // 2. 조회 성공 데이터별 상태 일괄 반영
             if (kpiRes) setKpi(kpiRes);
             if (eqRes) setEquipments(eqRes);
             if (calRes) setCalibrations(calRes);
@@ -406,6 +408,7 @@ export default function FacilityManagementPage({ user, onNavigate }) {
     const handleSaveEquipment = async (e) => {
         e.preventDefault();
         try {
+            // 1. 수정/신규 모드 분기하여 장비 마스터 API 호출
             if (editingEquipmentId) {
                 await updateEquipment(editingEquipmentId, equipmentForm);
                 toast.success('장비 정보가 성공적으로 수정되었습니다.');
@@ -413,6 +416,7 @@ export default function FacilityManagementPage({ user, onNavigate }) {
                 await createEquipment(equipmentForm);
                 toast.success('새 장비가 성공적으로 등록되었습니다.');
             }
+            // 2. 모달 닫기 및 전체 시설 데이터 재조회
             setShowEquipmentModal(false);
             loadData();
         } catch (error) {
@@ -425,8 +429,10 @@ export default function FacilityManagementPage({ user, onNavigate }) {
      * 선택한 장비 마스터 레코드를 삭제 처리합니다.
      */
     const handleDeleteEquipment = async (id) => {
+        // 1. 삭제 확인 대화상자
         if (!window.confirm('정말 이 장비를 삭제 처리하시겠습니까?')) return;
         try {
+            // 2. 장비 삭제 API 호출 및 데이터 재조회
             await deleteEquipment(id);
             toast.success('장비가 삭제되었습니다.');
             loadData();
@@ -441,6 +447,7 @@ export default function FacilityManagementPage({ user, onNavigate }) {
     const handleSaveCalibration = async (e) => {
         e.preventDefault();
         try {
+            // 1. 수정/신규 모드 분기하여 교정 성적서 API 호출
             if (editingCalibrationId) {
                 await updateCalibrationRecord(editingCalibrationId, calibrationForm);
                 toast.success('교정 성적서 정보가 수정되었습니다.');
@@ -448,6 +455,7 @@ export default function FacilityManagementPage({ user, onNavigate }) {
                 await createCalibrationRecord(calibrationForm);
                 toast.success('교정 성적서가 성공적으로 등록되었습니다.');
             }
+            // 2. 모달 닫기 및 전체 시설 데이터 재조회
             setShowCalibrationModal(false);
             loadData();
         } catch (error) {
@@ -460,8 +468,10 @@ export default function FacilityManagementPage({ user, onNavigate }) {
      * 선택한 교정 성적서 기록을 삭제합니다.
      */
     const handleDeleteCalibration = async (id) => {
+        // 1. 삭제 확인 대화상자
         if (!window.confirm('정말 이 교정 기록을 삭제하시겠습니까?')) return;
         try {
+            // 2. 교정 기록 삭제 API 호출 및 데이터 재조회
             await deleteCalibrationRecord(id);
             toast.success('교정 기록이 삭제되었습니다.');
             loadData();
@@ -476,6 +486,7 @@ export default function FacilityManagementPage({ user, onNavigate }) {
     const handleSaveMaintenance = async (e) => {
         e.preventDefault();
         try {
+            // 1. 수정/신규 모드 분기하여 유지보수 기록 API 호출
             if (editingMaintenanceId) {
                 await updateMaintenanceRecord(editingMaintenanceId, maintenanceForm);
                 toast.success('유지보수 기록이 수정되었습니다.');
@@ -483,6 +494,7 @@ export default function FacilityManagementPage({ user, onNavigate }) {
                 await createMaintenanceRecord(maintenanceForm);
                 toast.success('유지보수 기록이 등록되었습니다.');
             }
+            // 2. 모달 닫기 및 전체 시설 데이터 재조회
             setShowMaintenanceModal(false);
             loadData();
         } catch (error) {
@@ -495,8 +507,10 @@ export default function FacilityManagementPage({ user, onNavigate }) {
      * 선택한 유지보수 기록을 삭제합니다.
      */
     const handleDeleteMaintenance = async (id) => {
+        // 1. 삭제 확인 대화상자
         if (!window.confirm('정말 이 유지보수 기록을 삭제하시겠습니까?')) return;
         try {
+            // 2. 유지보수 기록 삭제 API 호출 및 데이터 재조회
             await deleteMaintenanceRecord(id);
             toast.success('유지보수 기록이 삭제되었습니다.');
             loadData();
@@ -511,6 +525,7 @@ export default function FacilityManagementPage({ user, onNavigate }) {
     const handleSaveEnvironment = async (e) => {
         e.preventDefault();
         try {
+            // 1. 수정/신규 모드 분기하여 환경 모니터링 측정값 API 호출
             if (editingEnvironmentId) {
                 await updateEnvironmentalMonitoring(editingEnvironmentId, environmentForm);
                 toast.success('환경 모니터링 기록이 수정되었습니다.');
@@ -518,6 +533,7 @@ export default function FacilityManagementPage({ user, onNavigate }) {
                 await createEnvironmentalMonitoring(environmentForm);
                 toast.success('환경 모니터링 측정값이 등록되었습니다.');
             }
+            // 2. 모달 닫기 및 전체 시설 데이터 재조회
             setShowEnvironmentModal(false);
             loadData();
         } catch (error) {
@@ -530,8 +546,10 @@ export default function FacilityManagementPage({ user, onNavigate }) {
      * 선택한 환경 모니터링 기록을 삭제합니다.
      */
     const handleDeleteEnvironment = async (id) => {
+        // 1. 삭제 확인 대화상자
         if (!window.confirm('정말 이 환경 모니터링 기록을 삭제하시겠습니까?')) return;
         try {
+            // 2. 환경 모니터링 기록 삭제 API 호출 및 데이터 재조회
             await deleteEnvironmentalMonitoring(id);
             toast.success('환경 모니터링 기록이 삭제되었습니다.');
             loadData();
@@ -548,6 +566,7 @@ export default function FacilityManagementPage({ user, onNavigate }) {
      * 현재 활성 탭의 AG-Grid 데이터를 CSV 파일로 내보냅니다.
      */
     const handleExportCsv = () => {
+        // 1. AG-Grid API 확인 후 활성 탭명·날짜 기준 CSV 내보내기 실행
         if (gridApi) {
             const todayStr = new Date().toISOString().slice(0, 10);
             gridApi.exportDataAsCsv({

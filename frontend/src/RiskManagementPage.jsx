@@ -5,7 +5,7 @@
  * 관리, 5×5 위험 매트릭스(초기 위험 vs 잔여 위험: Acceptable/ALARP/Unacceptable) 비교 시각화, 이득-위험 분석 및
  * CSV 내보내기를 AG-Grid와 상세 드로어/모달로 제공합니다.
  * 날짜 범위 정책은 별도 기간 프리셋 미적용(`none`, 키워드·대상제품군·위험단계·상태 필터 기반 조회)이며,
- * MDI 탭 환경에서 독립 상태를 유지합니다. 스타일은 Tailwind CSS 미사용 정책에 따라 index.css 및 인라인 style을 전용으로 사용합니다.
+ * MDI 탭 환경에서 독립 상태를 유지합니다. 스타일은 Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용) 정책을 따릅니다.
  * @api fetchRiskAssessments, fetchRiskAssessmentById, createRiskAssessment, updateRiskAssessment, deleteRiskAssessment, approveRiskAssessment, createRiskHazardItem, updateRiskHazardItem, deleteRiskHazardItem, fetchRiskKpiMetrics
  * @related RegulatoryManualBanner, StandardWorkspaceDrawer, DrawerCard, 위험성 평가 등록/수정 모달, 상세 드로어, 위해요인(Hazard) 모달
  * @compliance ISO 14971:2019 (의료기기 위험관리 적용), ISO 13485:2016 §7.1·§7.3 (제품실현 및 설계개발 위험관리), IEC 62366 (사용적합성), IEC 62304 (소프트웨어 안전성)
@@ -202,6 +202,7 @@ export default function RiskManagementPage() {
     const loadData = useCallback(async () => {
         try {
             setLoading(true);
+            // 1. 필터 기반 위험성 평가 목록과 KPI 지표 병렬 조회
             const [listRes, kpiRes] = await Promise.all([
                 fetchRiskAssessments({
                     keyword: filters.keyword,
@@ -212,6 +213,7 @@ export default function RiskManagementPage() {
                 fetchRiskKpiMetrics()
             ]);
 
+            // 2. 페이지/배열 응답 정규화 및 목록·KPI 상태 반영
             const items = listRes?.data?.content || listRes?.content || listRes || [];
             setAssessments(Array.isArray(items) ? items : []);
 
@@ -287,6 +289,7 @@ export default function RiskManagementPage() {
     const handleSaveAssessment = async (e) => {
         e.preventDefault();
         try {
+            // 1. 수정/신규 모드 분기하여 위험성 평가 문서(RMF) API 호출
             if (isEditing && selectedAssessmentId) {
                 await updateRiskAssessment(selectedAssessmentId, formData);
                 toast.success('위험성 평가 정보가 수정되었습니다.');
@@ -294,6 +297,7 @@ export default function RiskManagementPage() {
                 await createRiskAssessment(formData);
                 toast.success('신규 위험성 평가가 등록되었습니다.');
             }
+            // 2. 모달 닫기 및 목록·KPI 재조회
             setIsFormOpen(false);
             loadData();
         } catch (error) {
@@ -306,10 +310,12 @@ export default function RiskManagementPage() {
      * 위험성 평가 문서 및 하위 위해요인 항목을 삭제합니다.
      */
     const handleDeleteAssessment = async (id, assessmentNo) => {
+        // 1. 삭제 확인 대화상자
         if (!window.confirm(`[${assessmentNo}] 위험성 평가 문서를 삭제하시겠습니까?\n하위 위해요인 항목도 함께 삭제됩니다.`)) {
             return;
         }
         try {
+            // 2. 문서 삭제 API 호출 및 목록·KPI 재조회
             await deleteRiskAssessment(id);
             toast.success(`[${assessmentNo}] 위험성 평가 문서가 삭제되었습니다.`);
             loadData();
@@ -323,10 +329,12 @@ export default function RiskManagementPage() {
      * 승인자(품질책임자/RA본부장) 이름을 입력받아 위험관리 파일을 최종 전자 승인합니다.
      */
     const handleApprove = async (id, assessmentNo) => {
+        // 1. 승인자(품질책임자/RA본부장) 성명 입력 프롬프트 확인
         const approverName = window.prompt('승인자 이름을 입력하십시오 (품질책임자/RA본부장):', '품질책임자');
         if (!approverName) return;
 
         try {
+            // 2. 최종 전자 승인 API 호출 후 목록 재조회 및 열려있는 상세 드로어 동기화
             await approveRiskAssessment(id, approverName);
             toast.success(`[${assessmentNo}] 위험관리 파일이 최종 전자 승인되었습니다.`);
             loadData();
@@ -348,6 +356,7 @@ export default function RiskManagementPage() {
      */
     const loadDetail = async (id) => {
         try {
+            // 1. 위험성 평가 단건 상세 및 하위 위해요인 목록 조회
             const data = await fetchRiskAssessmentById(id);
             setCurrentDetail(data);
         } catch (error) {
@@ -418,6 +427,7 @@ export default function RiskManagementPage() {
         if (!currentDetail) return;
 
         try {
+            // 1. 수정/신규 모드 분기하여 위해요인(Hazard) API 호출
             if (editingHazard) {
                 await updateRiskHazardItem(currentDetail.id, editingHazard.id, hazardForm);
                 toast.success('위해요인 및 통제조치가 수정되었습니다.');
@@ -425,6 +435,7 @@ export default function RiskManagementPage() {
                 await createRiskHazardItem(currentDetail.id, hazardForm);
                 toast.success('위해요인이 신규 추가되었습니다.');
             }
+            // 2. 모달 닫기 및 상세·목록·KPI 재조회
             setIsHazardModalOpen(false);
             await loadDetail(currentDetail.id);
             loadData();
@@ -438,9 +449,11 @@ export default function RiskManagementPage() {
      * 선택한 위해요인 항목을 삭제하고 상세 및 KPI를 갱신합니다.
      */
     const handleDeleteHazard = async (hazardId, itemNo) => {
+        // 1. 삭제 확인 대화상자
         if (!window.confirm(`[${itemNo}] 위해요인 항목을 삭제하시겠습니까?`)) return;
 
         try {
+            // 2. 위해요인 삭제 API 호출 및 상세·목록·KPI 재조회
             await deleteRiskHazardItem(currentDetail.id, hazardId);
             toast.success(`[${itemNo}] 위해요인이 삭제되었습니다.`);
             await loadDetail(currentDetail.id);
@@ -724,6 +737,7 @@ export default function RiskManagementPage() {
      */
     // CSV Download
     const handleExportCsv = () => {
+        // 1. AG-Grid API 확인 후 ISO 14971 파일명으로 CSV 내보내기 실행
         if (gridRef.current && gridRef.current.api) {
             gridRef.current.api.exportDataAsCsv({
                 fileName: `ISO14971_Risk_Assessments_${new Date().toISOString().substring(0, 10)}.csv`

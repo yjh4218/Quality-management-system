@@ -1,8 +1,12 @@
 /**
  * @fileoverview [기능 정의] 시스템 API 성능 벤치마크 및 진단 페이지
- * @description [주요 역할] 18개 주요 엔드포인트(GET/POST/PUT/DELETE)의 응답 지연시간 및 상태 코드를 일괄 계측·표시. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
- * @api [연동 API] `api.get`, `api.post`, `api.put`, `api.delete` (18개 대상 엔드포인트 벤치마크 호출)
- * @related [연관 모듈] `api.jsx`, `LogManagementPage.jsx`
+ * @description
+ * - 주요 역할: 18개 주요 엔드포인트(GET/POST/PUT/DELETE)의 왕복 응답시간(RTT), 서버 처리시간(`X-Response-Time-Millis`), 페이로드 크기 및 병목 진단을 일괄 계측·표시하고 샌드박스 CUD 레코드의 자동 클린업을 수행합니다.
+ * - 날짜 범위 정책: 실시간 API 진단 페이지로 별도의 기간 필터가 없습니다 (기간없음).
+ * - 권한: 관리자/개발 진단용 화면으로 CUD 테스트를 포함한 전체 API 계측을 실행합니다.
+ * - 스타일링: Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용).
+ * @api `api.get`, `api.post`, `api.put`, `api.delete` (18개 대상 엔드포인트 벤치마크 호출)
+ * @related `api.jsx`, `LogManagementPage.jsx`
  */
 import React, { useState, useEffect, useMemo } from 'react';
 import api from './api';
@@ -285,6 +289,7 @@ const emergencyCleanup = async (queue) => {
 };
 
 const SystemBenchmarkPage = () => {
+    // 현재 측정 결과, 이전 측정 이력(sessionStorage), 실행 진행률 및 필터/캐시 우회 상태
     const [results, setResults] = useState([]);
     const [prevResults, setPrevResults] = useState(() => {
         try {
@@ -301,13 +306,22 @@ const SystemBenchmarkPage = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [bypassCache, setBypassCache] = useState(false);
 
+    // 이전 측정 결과의 ID별 응답시간 비교 맵
     const prevMap = useMemo(() => {
         const map = {};
         prevResults.forEach(r => { map[r.id] = r.duration; });
         return map;
     }, [prevResults]);
 
+    /**
+     * 단일 API 벤치마크 대상에 대해 요청을 실행하고 RTT·서버시간·등급·병목 진단을 산출합니다.
+     * @param {Object} target - `BENCHMARK_TARGETS` 항목
+     * @param {Object} [context={}] - CUD 체이닝용 컨텍스트(생성된 ID 등)
+     * @param {Array<Object>} [cleanupQueue=[]] - 예외 시 강제 삭제할 테스트 레코드 큐
+     * @returns {Promise<Object>} 계측 결과 객체
+     */
     const runSingleTest = async (target, context = {}, cleanupQueue = []) => {
+        // 1. 동적 URL 해석 및 시작 타이머 기록
         const url = target.dynamicUrl ? await target.dynamicUrl(context) : target.url;
         const t0 = performance.now();
         let status = 0;
@@ -315,6 +329,7 @@ const SystemBenchmarkPage = () => {
         let serverMs = null;
 
         try {
+            // 2. HTTP 메서드별 요청 실행 (GET은 캐시 우회 옵션 반영)
             let response;
             const payload = typeof target.payload === 'function' ? target.payload(context) : target.payload;
 
@@ -330,6 +345,7 @@ const SystemBenchmarkPage = () => {
                 response = await api.get(finalUrl, { skipLoading: true, skipToast: true, skipCache: bypassCache });
             }
 
+            // 3. 왕복 소요시간(RTT) 및 응답 콜백(컨텍스트/클린업 큐 갱신) 처리
             const t1 = performance.now();
             const totalDuration = Math.round(t1 - t0);
             status = response.status;
@@ -338,6 +354,7 @@ const SystemBenchmarkPage = () => {
                 target.onResponse(response, context, cleanupQueue);
             }
 
+            // 4. 페이로드 크기(KB) 및 서버 처리시간 헤더(`X-Response-Time-Millis`) 추출
             try {
                 const str = JSON.stringify(response.data || '');
                 sizeKb = (str.length / 1024).toFixed(1);
@@ -356,6 +373,7 @@ const SystemBenchmarkPage = () => {
             const durationVal = Math.max(1, totalDuration);
             const numSize = parseFloat(sizeKb);
 
+            // 5. READ/CUD 기준에 따른 성능 등급 판정
             let grade = 'SLOW';
             const isCud = target.method !== 'GET';
             if (isCud) {
@@ -402,16 +420,23 @@ const SystemBenchmarkPage = () => {
         }
     };
 
+    /**
+     * 지정된 모드('ALL' | 'GET' | 'CUD')에 따라 벤치마크 대상 API들을 순차 계측합니다.
+     * @param {string} [mode='ALL'] - 벤치마크 실행 모드
+     */
     const runBenchmarkMode = async (mode = 'ALL') => {
+        // 1. 중복 실행 방지 및 진행률 초기화
         if (isRunning) return;
         setIsRunning(true);
         setProgress(0);
 
+        // 2. 기존 측정 결과를 이전 비교용 이력으로 백업
         if (results.length > 0) {
             setPrevResults(results);
             sessionStorage.setItem('qms_benchmark_history', JSON.stringify(results));
         }
 
+        // 3. 모드별 테스트 대상 필터링
         const targetsToRun = mode === 'GET' 
             ? BENCHMARK_TARGETS.filter(t => t.method === 'GET')
             : mode === 'CUD' 
@@ -423,6 +448,7 @@ const SystemBenchmarkPage = () => {
         const newResultsMap = new Map(results.map(r => [r.id, r]));
 
         try {
+            // 4. 대상 API 순차 측정 및 실시간 진행률/결과 반영
             for (let i = 0; i < targetsToRun.length; i++) {
                 const target = targetsToRun[i];
                 setCurrentTestingId(target.id);
@@ -432,6 +458,7 @@ const SystemBenchmarkPage = () => {
                 setProgress(Math.round(((i + 1) / targetsToRun.length) * 100));
             }
         } finally {
+            // 5. 미삭제 테스트 데이터 비상 클린업 및 완료 알림
             if (cleanupQueue.length > 0) {
                 await emergencyCleanup(cleanupQueue);
             }

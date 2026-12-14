@@ -23,10 +23,11 @@ import {
 } from '@mui/material';
 
 export default function ChannelNoteCategoryConfigPage() {
+    // 특이사항 카테고리 목록 및 로딩 상태
     const [categories, setCategories] = useState([]);
     const [loading, setLoading] = useState(true);
 
-    // 모달 상태
+    // 신규 관리 항목 추가 모달 상태
     const [openAddModal, setOpenAddModal] = useState(false);
     const [newKey, setNewKey] = useState('');
     const [newLabel, setNewLabel] = useState('');
@@ -39,15 +40,22 @@ export default function ChannelNoteCategoryConfigPage() {
         fetchCategories();
     }, []);
 
+    /**
+     * 전체 특이사항 카테고리 목록을 서버에서 조회합니다.
+     */
     const fetchCategories = async () => {
+        // 1. 로딩 상태 활성화
         setLoading(true);
         try {
+            // 2. 전체 카테고리 조회 API 호출
             const res = await api.get('/api/channel-note-categories?all=true');
             setCategories(res.data || []);
         } catch (err) {
+            // 3. 조회 실패 시 에러 로그 및 토스트 표시
             console.error("카테고리 로드 실패:", err);
             toast.error("특이사항 카테고리 항목을 불러오지 못했습니다.");
         } finally {
+            // 4. 로딩 상태 해제
             setLoading(false);
         }
     };
@@ -58,9 +66,11 @@ export default function ChannelNoteCategoryConfigPage() {
      */
     const handleToggleActive = async (cat) => {
         try {
+            // 1. 활성 상태 반전 요청 전송
             await api.put(`/api/channel-note-categories/${cat.id}`, {
                 isActive: !cat.isActive
             });
+            // 2. 성공 알림 및 최신 목록 재조회
             toast.success(`[${cat.categoryLabel}] 상태가 변경되었습니다.`);
             fetchCategories();
         } catch (err) {
@@ -76,9 +86,11 @@ export default function ChannelNoteCategoryConfigPage() {
      */
     const handleUpdateOrder = async (cat, newOrd) => {
         try {
+            // 1. 정수형 정렬 순서 정규화 및 수정 API 호출
             await api.put(`/api/channel-note-categories/${cat.id}`, {
                 displayOrder: parseInt(newOrd, 10) || 1
             });
+            // 2. 정렬 순서 반영을 위해 목록 재조회
             fetchCategories();
         } catch (err) {
             console.error("순서 변경 실패:", err);
@@ -89,17 +101,20 @@ export default function ChannelNoteCategoryConfigPage() {
      * 신규 특이사항 관리 항목 입력값을 검증하고 서버에 등록합니다.
      */
     const handleCreateCategory = async () => {
+        // 1. 카테고리 Key 및 라벨 필수 입력 검증
         if (!newKey.trim() || !newLabel.trim()) {
             toast.error("카테고리 Key와 라벨을 모두 입력해 주십시오.");
             return;
         }
 
         try {
+            // 2. 대문자 Key 정규화 및 기본 정렬 순서 계산 후 생성 API 호출
             await api.post('/api/channel-note-categories', {
                 categoryKey: newKey.trim().toUpperCase(),
                 categoryLabel: newLabel.trim(),
                 displayOrder: newOrder ? parseInt(newOrder, 10) : categories.length + 1
             });
+            // 3. 성공 알림, 모달/입력 상태 초기화 및 목록 재조회
             toast.success("신규 특이사항 관리 항목이 추가되었습니다.");
             setOpenAddModal(false);
             setNewKey('');

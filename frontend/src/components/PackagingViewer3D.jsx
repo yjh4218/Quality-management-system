@@ -1,9 +1,13 @@
 /**
- * @fileoverview Three.js 기반 3D 포장 및 팔레트 적재 실시간 시뮬레이터 (`PackagingViewer3D`)
- * @description 단상자·인박스·아웃박스 입수 배열, POP 높이, 에어캡 완충재, 코너 각대, 보호 패드,
- * 현품표/유통채널 스티커 텍스처 및 팔레트 적재(교차/일반)를 WebGL로 렌더링합니다.
- * 언마운트·재렌더링 시 geometry, material, texture(`map`, `bumpMap`) 및 `renderer.dispose()`를 호출해 GPU 메모리를 해제합니다.
- * @related ../PackagingSpaceRatioCalculatorPage.jsx, ../OutboxSpecCalculatorPage.jsx
+ * @fileoverview [기능 정의] Three.js 기반 3D 포장 및 팔레트 적재 실시간 시뮬레이터 (`PackagingViewer3D`)
+ * @description [주요 역할] 단상자·인박스·아웃박스 입수 배열, POP 높이, 에어캡 완충재, 코너 각대, 보호 패드,
+ *   현품표/유통채널 스티커 텍스처 및 팔레트 적재(교차/일반)를 WebGL로 렌더링하고 시점 저장/이미지 캡처 `ref` API를 제공합니다.
+ *   - Props 계약: `{ mode, unitBox, inbox, outbox, arrangement, inboxArrangement, useInbox, hasPop, popHeight, useAirCap, useCornerPost, usePad, palletConfig, savedViewConfig, onViewChange, onCapture, height, labelInfo, showShippingLabel, showChannelSticker, onToggleOption, isPaused, style }`
+ *   - Portal / `z-index`: Portal 미사용 (컨테이너 내 WebGL Canvas 렌더링; 전체화면 활성 시 래퍼 `zIndex: 9999`, 컨트롤 오버레이 `zIndex: 10`)
+ *   - 스타일 규칙: Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용)
+ *   - WebGL 리소스 관리: 재렌더링(`buildScene`) 및 언마운트 시 `geometry`, `material`, `texture`(`map`, `bumpMap`) 및 `renderer.dispose()`를 호출해 GPU 메모리를 해제합니다.
+ * @api [연동 API] 직접 호출 없음 (상위 페이지에서 제원/옵션 전달, `customImageUrl` 텍스처는 `TextureLoader`로 비동기 로드)
+ * @related [연관 모듈] `../PackagingSpaceRatioCalculatorPage.jsx`, `../OutboxSpecCalculatorPage.jsx`
  */
 import React, { useEffect, useRef, useState, useCallback, forwardRef, useImperativeHandle } from 'react';
 import * as THREE from 'three';
@@ -574,6 +578,7 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
     mat.polygonOffsetFactor = -1;
     mat.polygonOffsetUnits = -1;
 
+    // 커스텀 라벨/스티커 이미지가 지정된 경우 비동기 TextureLoader로 로드 후 재질 텍스처 교체
     if (customImageUrl) {
       try {
         const fullUrl = resolveTextureUrl(customImageUrl);
@@ -582,11 +587,13 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
         loader.load(
           fullUrl,
           (loadedTex) => {
+            // 언마운트 이후 뒤늦게 완료된 비동기 로드는 즉시 dispose하여 GPU 누수 차단
             if (stateRef.current?.isDisposed) {
               loadedTex.dispose();
               return;
             }
             loadedTex.colorSpace = THREE.SRGBColorSpace;
+            // 기존 기본 캔버스 텍스처를 먼저 해제한 뒤 새 텍스처 바인딩
             if (mat.map && mat.map !== loadedTex) {
               mat.map.dispose();
             }
@@ -930,12 +937,12 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
     return positions.map(([px, py, bw, bd]) => [px * sx, py * sz, bw * sx, bd * sz]);
   };
 
-  // ── Build Scene Contents ──
+  // ── 씬 콘텐츠 동적 재구성 (기존 스튜디오 조명·바닥 유지 + 동적 메시 교체) ──
   const buildScene = useCallback(() => {
     const s = stateRef.current;
     if (!s.scene) return;
 
-    // Clear previous meshes except lights & ground (traverse nested Groups + textures)
+    // 1. 중첩 Group 포함 하위 노드의 geometry, material, map/bumpMap 텍스처를 재귀적으로 GPU 메모리 해제
     const disposeObject3D = (root) => {
       root.traverse((child) => {
         if (child.geometry) child.geometry.dispose();
@@ -949,6 +956,7 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
         }
       });
     };
+    // 2. 초기 스튜디오 고정 오브젝트 7개(5-Point 조명 5개 + 바닥 평면 + 그리드 헬퍼)만 남기고 동적 포장 메시 일괄 제거 및 dispose
     while (s.scene.children.length > 7) {
       const obj = s.scene.children[7];
       s.scene.remove(obj);
@@ -1563,22 +1571,25 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
     }
   }, [mode, inbox, outbox, unitBox, arrangement, palletConfig, useInbox, hasPop, popHeight, useAirCap, localUseCornerPost, usePad, labelInfo, localShowShippingLabel, localShowChannelSticker]);
 
-  // ── Render Loop & Pause Control (저장/다운로드 중 메인 스레드 1000ms+ 블로킹 방지) ──
+  // ── WebGL 렌더 루프 및 일시정지 제어 (저장/다운로드 중 메인 스레드 블로킹 방지) ──
   useEffect(() => {
     isPausedRef.current = isPaused;
     const s = stateRef.current;
     if (isPaused) {
+      // 일시정지 시 예약된 애니메이션 프레임을 즉시 취소
       if (s.animFrame) {
         cancelAnimationFrame(s.animFrame);
         s.animFrame = null;
       }
     } else {
+      // 재개 시 렌더러/씬/카메라가 준비되어 있으면 루프 재시작
       if (!s.animFrame && s.renderer && s.scene && s.camera) {
         s.animFrame = requestAnimationFrame(renderLoop);
       }
     }
   }, [isPaused]);
 
+  // 60fps 구면좌표 보간(lerp) 및 WebGL 프레임 렌더링 루프
   const renderLoop = useCallback(() => {
     const s = stateRef.current;
     if (!s.renderer || !s.scene || !s.camera) return;
@@ -1588,12 +1599,13 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
       return;
     }
 
-    // Smooth lerp to target angles
+    // 1. 목표 카메라 각도/거리로 부드럽게 보간(lerp 0.15)
     s.theta += (s.tgtTheta - s.theta) * 0.15;
     s.phi += (s.tgtPhi - s.phi) * 0.15;
     s.dist += (s.tgtDist - s.dist) * 0.15;
     s.lookY += (s.tgtLookY - s.lookY) * 0.15;
 
+    // 2. 구면좌표(dist, phi, theta) -> 직교좌표(x, y, z) 변환 후 바닥 관통 방지(y >= 0.08)
     const x = s.dist * Math.sin(s.phi) * Math.cos(s.theta);
     const y = s.dist * Math.cos(s.phi);
     const z = s.dist * Math.sin(s.phi) * Math.sin(s.theta);
@@ -1601,6 +1613,7 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
     s.camera.position.set(x, Math.max(y, 0.08), z);
     s.camera.lookAt(0, s.lookY, 0);
 
+    // 3. WebGL 프레임 드로우 및 다음 rAF 예약
     s.renderer.render(s.scene, s.camera);
 
     // Schedule next frame for continuous interactive 3D navigation
@@ -1902,11 +1915,13 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
   }), [mode, onCapture, inbox, outbox, unitBox, arrangement, palletConfig, onViewChange, labelInfo]);
 
   // ── Init Three.js ──
+  // ── WebGL/Three.js 씬 초기화, 스튜디오 조명·바닥 구성, 입력 이벤트 및 언마운트 리소스 정리 ──
   useEffect(() => {
     const canvas = canvasRef.current;
     const container = containerRef.current;
     if (!canvas || !container) return;
 
+    // 1. 컨테이너 실측 크기 및 디바이스 픽셀비(DPR) 계산
     const W = container.clientWidth || 480;
     const H = (typeof height === 'number' ? height : container.clientHeight) || 420;
     const pr = window.devicePixelRatio || 1;
@@ -1915,11 +1930,13 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
     canvas.style.height = '100%';
     canvas.style.display = 'block';
 
+    // 2. Three.js Scene & 원근 카메라(FOV 42°) 생성
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0xFFFFFF); // Pure studio white
 
     const camera = new THREE.PerspectiveCamera(42, W / H, 0.01, 200);
 
+    // 3. WebGLRenderer 생성 (스냅샷 캡처용 preserveDrawingBuffer 활성화, 그림자 및 ACES 톤매핑 설정)
     const renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: true,
@@ -1932,7 +1949,7 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.35; // Bright, crystal-clear studio look
 
-    // 5-Point Studio Bright Lighting
+    // 4. 5-Point 스튜디오 조명 배치 (인덱스 0~4, buildScene 시 유지됨)
     const hemi = new THREE.HemisphereLight(0xFFFFFF, 0xE2E8F0, 1.45);
     scene.add(hemi);
 
@@ -1955,7 +1972,7 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
     underBounce.position.set(0, -6, 0);
     scene.add(underBounce);
 
-    // Ground Plane & Clean Grid
+    // 5. 스튜디오 바닥 평면 및 그리드 헬퍼 추가 (인덱스 5~6, buildScene 시 유지됨)
     const gGeo = new THREE.PlaneGeometry(30, 30);
     const ground = new THREE.Mesh(gGeo, new THREE.MeshStandardMaterial({ color: 0xF8FAFC, roughness: 1, metalness: 0 }));
     ground.rotation.x = -Math.PI / 2;
@@ -1972,6 +1989,7 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
     stateRef.current.ground = ground;
     stateRef.current.grid = grid;
 
+    // 6. 초기 3D 포장 씬 빌드 및 렌더 루프 시작
     buildScene();
     renderLoop();
 
@@ -2117,8 +2135,11 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
     };
     document.addEventListener('fullscreenchange', onFullscreenChange);
 
+    // ── 언마운트 시 WebGL/DOM 리소스 완전 해제 (GPU 메모리 누수 방지) ──
     return () => {
+      // 1. 비동기 TextureLoader 콜백이 늦게 도착해도 텍스처를 바인딩하지 않도록 폐기 플래그 설정
       if (stateRef.current) stateRef.current.isDisposed = true;
+      // 2. 전체화면·리사이즈 옵저버·애니메이션 루프 및 모든 포인터 이벤트 리스너 해제
       document.removeEventListener('fullscreenchange', onFullscreenChange);
       ro.disconnect();
       cancelAnimationFrame(stateRef.current.animFrame);
@@ -2129,6 +2150,7 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
       canvas.removeEventListener('touchstart', onTouchStart);
       canvas.removeEventListener('touchmove', onTouchMove);
       canvas.removeEventListener('touchend', onTouchEnd);
+      // 3. 캐시된 프로시저럴 에어캡 텍스처(컬러맵 + 범프맵) GPU 메모리 해제
       if (airPillowTextureRef.current) {
         airPillowTextureRef.current.dispose();
         airPillowTextureRef.current = null;
@@ -2137,6 +2159,7 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
         airCapBumpTextureRef.current.dispose();
         airCapBumpTextureRef.current = null;
       }
+      // 4. 씬 내 모든 오브젝트(조명·바닥·박스·라벨 포함)를 제거하며 geometry/material/map 일괄 dispose
       if (stateRef.current.scene) {
         while (stateRef.current.scene.children.length > 0) {
           const child = stateRef.current.scene.children[0];
@@ -2153,6 +2176,7 @@ const PackagingViewer3D = forwardRef(function PackagingViewer3D({
           });
         }
       }
+      // 5. WebGLRenderer 인스턴스 및 WebGL 컨텍스트 리소스 최종 해제
       if (renderer) renderer.dispose();
     };
   }, [height, buildScene, renderLoop]);

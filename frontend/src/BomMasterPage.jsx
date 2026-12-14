@@ -1,8 +1,22 @@
 /**
- * @fileoverview [기능 정의] 포장 구성품 BOM 마스터 관리 페이지
- * @description [주요 역할] 용기·캡/펌프·단상자/라벨·인/아웃박스 등 BOM 마스터 조회/등록/수정, 조건부 서식 및 MDI 탭 복귀 지원. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
- * @api [연동 API] `api.*` (BOM 마스터 CRUD 및 카테고리/제조사 조회)
- * @related [연관 모듈] `BomRegistrationDrawer.jsx`, `ProductSearchPopup.jsx`, `CommonFilePreviewModal.jsx`, `useGridTabRecovery.js`
+ * @fileoverview 포장 구성품 BOM 마스터 관리 페이지 컴포넌트
+ * @description
+ * - 기능: 용기·캡/펌프·단상자/라벨·인/아웃박스 등 구성품 BOM 마스터의 다중 조건 검색(AG Grid), 신규 등록 및 수정 Drawer 연동, 사진 미리보기, 조건부 서식 규칙 설정을 제공합니다.
+ * - 날짜 범위 정책: 별도의 날짜 범위 필터 없이 전체 구성품 BOM 마스터 목록(기간없음)을 조회합니다.
+ * - 권한: `usePermissions(user)`를 통해 `bomMaster` 리소스의 편집(`canEdit`) 권한을 검사하며, 관리자(`ADMIN`)에게만 조건부 서식 설정 버튼을 노출합니다.
+ * - MDI 탭 연동: 메인 MDI 탭 시스템 내 독립 페이지로 렌더링되며 `useGridTabRecovery(gridRef, isActive)`와 `useGridStatePersistence`를 통해 탭 전환 시 그리드 레이아웃 및 컬럼 상태를 복구/저장합니다.
+ * - 스타일링: Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용).
+ * @api
+ * - `api.getActiveBomCategories()` (GET): 활성화된 BOM 유형/세부유형 카테고리 목록 조회
+ * - `api.getMasterMaterialsSearch(filters)` (GET): 필터 조건 기반 구성품 BOM 마스터 목록 조회
+ * @related
+ * - `./api.js`: BOM 마스터 및 카테고리 조회 API 함수
+ * - `./BomRegistrationDrawer.jsx`: 구성품 BOM 등록/수정 Drawer 컴포넌트
+ * - `./ProductSearchPopup.jsx`: 제품 검색 팝업 컴포넌트
+ * - `./components/common/GridColorLegendPopover.jsx`: 그리드 색상 범례 팝오버
+ * - `./components/common/GridConditionalFormattingModal.jsx`: 조건부 서식 규칙 설정 모달
+ * - `./components/common/CommonFilePreviewModal.jsx`: 구성품 사진 확대 미리보기 모달
+ * - `./hooks/useGridTabRecovery.js`, `./hooks/useGridStatePersistence.js`: MDI 탭 그리드 복구 및 상태 영속화 훅
  */
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { AgGridReact } from 'ag-grid-react';
@@ -53,10 +67,12 @@ const BOM_TYPE_MAP = {
 };
 
 const BomMasterPage = ({ user, isActive = true }) => {
+    // 그리드 참조, MDI 탭 복구 및 컬럼 상태 영속화
     const gridRef = useRef(null);
     useGridTabRecovery(gridRef, isActive);
     const { saveColumnState } = useGridStatePersistence(gridRef, 'qms_grid_col_state_bom_master');
     const isAdmin = user?.roles?.some(r => r.authority?.includes('ADMIN')) || user?.role === 'ADMIN';
+    // 조건부 서식 모달 및 로컬 스토리지 사용자 규칙 상태
     const [isFormattingModalOpen, setIsFormattingModalOpen] = useState(false);
     const [customRules, setCustomRules] = useState(() => {
         try {
@@ -67,13 +83,27 @@ const BomMasterPage = ({ user, isActive = true }) => {
         }
     });
 
+    /**
+     * 사용자 정의 조건부 서식 규칙을 상태와 로컬 스토리지에 저장합니다.
+     * @param {Array<Object>} newRules - 저장할 서식 규칙 배열
+     */
     const handleSaveCustomRules = (newRules) => {
+        // 1. 상태 갱신 및 localStorage 동기화
         setCustomRules(newRules);
         localStorage.setItem('bom_grid_custom_rules', JSON.stringify(newRules));
     };
 
+    /**
+     * 셀 값과 조건부 서식 규칙을 대조하여 일치하는 스타일 객체를 반환합니다.
+     * @param {string} field - 컬럼 필드명
+     * @param {*} value - 셀 데이터 값
+     * @param {Object|null} [fallbackStyle=null] - 미일치 시 기본 스타일
+     * @returns {Object|null} 계산된 셀 스타일
+     */
     const getCellStyle = (field, value, fallbackStyle = null) => {
+        // 1. 사용자 정의 규칙이 없으면 기본 스타일 반환
         if (!customRules || customRules.length === 0) return fallbackStyle;
+        // 2. 필드명 및 연산자(equals/contains/startsWith/endsWith) 기준 규칙 매칭
         const matchedRule = customRules.find(rule => {
             if (rule.field !== field) return false;
             const strVal = String(value ?? '').trim().toLowerCase();
@@ -85,6 +115,7 @@ const BomMasterPage = ({ user, isActive = true }) => {
             return false;
         });
 
+        // 3. 매칭된 규칙이 있으면 배경색/글자색/굵기 스타일 병합 반환
         if (matchedRule) {
             return {
                 ...(fallbackStyle || {}),
@@ -95,12 +126,14 @@ const BomMasterPage = ({ user, isActive = true }) => {
         }
         return fallbackStyle;
     };
+    // BOM 목록, 카테고리, 등록/수정 Drawer, 제품 검색 팝업 및 사진 미리보기 상태
     const [materials, setMaterials] = useState([]);
     const [categories, setCategories] = useState([]);
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
     const [selectedMaterial, setSelectedMaterial] = useState(null);
     const [isProductSearchOpen, setIsProductSearchOpen] = useState(false);
     const [previewPhoto, setPreviewPhoto] = useState(null);
+    // 다중 조건 검색 필터 및 로딩 상태
     const [filters, setFilters] = useState({
         bomCode: '',
         componentName: '',
@@ -112,6 +145,7 @@ const BomMasterPage = ({ user, isActive = true }) => {
 
     const [loading, setLoading] = useState(false);
 
+    // 초기 마운트 시 BOM 목록과 활성 카테고리를 1회만 조회
     const hasFetchedOnMount = useRef(false);
     useEffect(() => {
         if (hasFetchedOnMount.current) return;
@@ -120,8 +154,12 @@ const BomMasterPage = ({ user, isActive = true }) => {
         fetchCategories();
     }, []);
 
+    /**
+     * 활성화된 BOM 유형/세부유형 카테고리 목록을 서버에서 조회합니다.
+     */
     const fetchCategories = async () => {
         try {
+            // 1. 활성 BOM 카테고리 API 호출 및 배열 정규화
             const res = await api.getActiveBomCategories();
             const list = Array.isArray(res.data) ? res.data : (res.data?.data || []);
             setCategories(list);
@@ -145,18 +183,26 @@ const BomMasterPage = ({ user, isActive = true }) => {
         return BOM_TYPE_MAP[filters.type] || [];
     }, [filters.type, categories]);
 
+    /**
+     * 필터 조건을 기반으로 구성품 BOM 마스터 목록을 서버에서 조회합니다.
+     */
     const fetchMaterials = async () => {
+        // 1. 로딩 상태 활성화
         setLoading(true);
         try {
+            // 2. BOM 마스터 검색 API 호출 및 결과 배열 반영
             const res = await api.getMasterMaterialsSearch(filters);
             setMaterials(Array.isArray(res.data) ? res.data : (res.data?.data || []));
         } catch (error) {
+            // 3. 조회 실패 시 에러 토스트 표시
             toast.error("BOM 데이터를 불러오지 못했습니다.");
         } finally {
+            // 4. 로딩 상태 해제
             setLoading(false);
         }
     };
 
+    // 다중 토큰 검색어 기반 클라이언트 사이드 추가 필터링
     const filteredMaterials = useMemo(() => {
         return materials.filter(m => {
             if (filters.bomCode?.trim() && !matchesAllTokens(m.bomCode, filters.bomCode)) return false;
@@ -176,12 +222,20 @@ const BomMasterPage = ({ user, isActive = true }) => {
         });
     }, [materials, filters]);
 
+    /**
+     * 검색 폼 제출 시 BOM 목록을 재조회합니다.
+     * @param {React.FormEvent} [e] - 폼 제출 이벤트
+     */
     const handleSearch = (e) => {
         if (e) e.preventDefault();
         fetchMaterials();
     };
 
+    /**
+     * 모든 검색 필터를 초기화하고 전체 BOM 목록을 다시 조회합니다.
+     */
     const handleReset = () => {
+        // 1. 필터 상태 초기화
         setFilters({
             bomCode: '',
             componentName: '',
@@ -190,14 +244,22 @@ const BomMasterPage = ({ user, isActive = true }) => {
             detailedMaterial: '',
             manufacturer: ''
         });
+        // 2. 전체 목록 재조회
         fetchMaterials();
     };
 
+    /**
+     * 신규 구성품 BOM 등록을 위해 빈 상태로 Drawer를 엽니다.
+     */
     const handleCreateNew = () => {
         setSelectedMaterial(null);
         setIsDrawerOpen(true);
     };
 
+    /**
+     * 선택한 구성품 BOM 수정을 위해 해당 데이터를 채운 상태로 Drawer를 엽니다.
+     * @param {Object} material - 수정할 구성품 BOM 객체
+     */
     const handleEdit = (material) => {
         setSelectedMaterial(material);
         setIsDrawerOpen(true);

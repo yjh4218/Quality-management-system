@@ -1,7 +1,8 @@
 # QMS/IMS 코드베이스 아키텍처 맵 & API 문서 안내
 
-> **대상 커밋 기준**: `3a9389eb` 이후 (Spring Boot 3.4.13 + Java 17 + PostgreSQL 17 + React + Vite + AG-Grid + MUI)  
-> **문서 목적**: 신규 개발자 및 외부 유지보수 담당자가 백엔드 패키지 구조, 68개 REST 컨트롤러, 프론트엔드 화면/컴포넌트/API 연결 관계, 그리고 외부 접속용 Swagger UI 사용 절차를 즉시 파악할 수 있도록 정리한 기준 문서입니다.
+> **대상 커밋 기준**: `2d04443` 이후 (Spring Boot 3.4.13 + Java 17 + PostgreSQL 17 + React + Vite + AG-Grid + MUI + Cloudflare Pages)  
+> **문서 목적**: 신규 개발자 및 외부 유지보수 담당자가 백엔드 패키지 구조, 68개 REST 컨트롤러, 프론트엔드 화면/컴포넌트/API 연결 관계, 영구 자동 QA 체계(`qa:local` / `qa:prod`), 그리고 외부 접속용 Swagger UI 사용 절차를 즉시 파악할 수 있도록 정리한 기준 문서입니다.  
+> **주석 표준화 완료**: 백엔드 전 계층(`config`/`controller`/`service`/`repository`/`entity`/`dto` 등 100%) 및 프론트엔드 전 계층(`functions`/`lib`/`pages`/`modals`/`drawers`/`components`/`hooks`/`utils` 100%) 한국어 Javadoc/JSDoc 및 내부 `//` 로직 주석 표준화 완료.
 
 ---
 
@@ -204,3 +205,7 @@
 4. **백엔드 보안 불변 파일 (`CLAUDE.md` & `SECURITY.md`)**:
    - `PreflightBypassFilter.java`는 프록시 환경 CORS 프리플라이트 우회 복원(`POST + _method`, `text/plain`)을 담당하므로 절대 수정하지 마십시오.
    - 제조사(`ROLE_MANUFACTURER`) IDOR 격리 및 `/uploads/**` 인증 필수 정책은 `SecurityConfig.java`와 각 도메인 컨트롤러/서비스가 공동 보증합니다.
+5. **영구 자동 E2E QA 스위트 (`frontend/e2e/` & `frontend/scripts/`)**:
+   - `npm run qa:local`: 격리 로컬 H2 백엔드(`--spring.profiles.active=ci`)와 `vite preview`를 자동 기동한 뒤 5개 E2E 스위트(`01`~`05`)를 실행하고 `qa-reports/qa_report_latest.md`를 생성한 뒤 프로세스를 자동 정리합니다.
+   - `npm run qa:prod`: 실운영 사이트(`https://qms-test.kro.kr`) 대상 100% 읽기 전용 스모크 테스트를 실행합니다.
+   - `npm run qa:report`: `qa-reports/results.json`을 파싱해 Markdown 오류 리포트를 재생성합니다.

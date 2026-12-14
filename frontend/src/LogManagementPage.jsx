@@ -1,8 +1,12 @@
 /**
  * @fileoverview [기능 정의] 주요 엔티티 변경 감사 로그(`AuditLog`)를 조회하고 조건부 서식·복구/롤백을 수행하는 관리자 감사 페이지입니다.
- * @description [주요 역할] 기본 3개월(`DEFAULT_RANGE_MONTHS`) 기간 조회, 액션별 색상 범례(`GridColorLegendPopover`), 사용자 정의 조건부 서식(`GridConditionalFormattingModal`), 품목/제조사 복원·영구삭제 및 감사 로그 롤백 기능을 제공합니다. Tailwind CSS 미사용(`index.css` 및 인라인 `style` 전용).
- * @api [연동 API] `getAdminLogs`, `restoreProduct`, `hardDeleteProduct`, `restoreManufacturer`, `hardDeleteManufacturer`, `rollbackAuditLog` (`/api/admin/logs/**`, `/api/admin/trash/**`)
- * @related [연관 모듈] `usePermissions`, `GridColorLegendPopover`, `GridConditionalFormattingModal`, `useDateRangePreset`
+ * @description
+ * - 주요 역할: 감사 로그 목록 조회, 액션별 색상 범례(`GridColorLegendPopover`), 사용자 정의 조건부 서식(`GridConditionalFormattingModal`), JSON Diff 비교, 품목/제조사 복원·영구삭제 및 감사 로그 롤백을 제공합니다.
+ * - 날짜 범위 정책: `getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS)`를 통해 기본 3개월 기간 필터를 적용합니다.
+ * - 권한: `usePermissions(user)`의 `logs` 삭제 권한(`canDelete('logs')`) 및 관리자(`isAdmin`) 권한으로 복구/영구삭제/롤백 작업을 제어합니다.
+ * - 스타일링: Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용).
+ * @api `getAdminLogs`, `restoreProduct`, `hardDeleteProduct`, `restoreManufacturer`, `hardDeleteManufacturer`, `rollbackAuditLog` (`/api/admin/logs/**`, `/api/admin/trash/**`)
+ * @related `usePermissions`, `GridColorLegendPopover`, `GridConditionalFormattingModal`, `useDateRangePreset`
  */
 import React, { useState, useEffect, useMemo } from 'react';
 import { AgGridReact } from 'ag-grid-react';
@@ -36,6 +40,7 @@ const LOG_FORMATTABLE_COLUMNS = [
 ];
 
 const LogManagementPage = ({ user }) => {
+    // 권한 확인 및 조건부 서식 모달/사용자 정의 규칙(localStorage 영속화) 상태
     const { canEdit, canDelete } = usePermissions(user);
     const isAdmin = user?.roles?.some(r => r.authority?.includes('ADMIN')) || user?.role === 'ADMIN';
     const [isFormattingModalOpen, setIsFormattingModalOpen] = useState(false);
@@ -48,6 +53,10 @@ const LogManagementPage = ({ user }) => {
         }
     });
 
+    /**
+     * 사용자 정의 조건부 서식 규칙을 상태와 `localStorage`에 저장합니다.
+     * @param {Array<Object>} newRules - 저장할 서식 규칙 배열
+     */
     const handleSaveCustomRules = (newRules) => {
         setCustomRules(newRules);
         localStorage.setItem('log_grid_custom_rules', JSON.stringify(newRules));
@@ -76,6 +85,7 @@ const LogManagementPage = ({ user }) => {
         }
         return fallbackStyle;
     };
+    // 감사 로그 그리드 데이터, 선택된 상세 로그 및 상세 모달 오픈 상태
     const [rowData, setRowData] = useState([]);
     const [selectedLog, setSelectedLog] = useState(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -110,41 +120,62 @@ const LogManagementPage = ({ user }) => {
         };
     });
 
+    /**
+     * 현재 필터 조건(`filters`)으로 관리자 감사 로그를 최대 1000건까지 조회합니다.
+     */
     const fetchLogs = async () => {
         try {
+            // 1. 필터 조건 포함하여 감사 로그 API 호출
             const res = await getAdminLogs({ ...filters, size: 1000 });
+            // 2. 페이징 응답 content를 그리드 데이터에 반영
             setRowData(res.data.content || []);
         } catch (error) {
+            // 3. 조회 실패 시 경고 알림
             alert("로그 정보를 불러오지 못했습니다.");
         }
     };
 
+    // 엔티티 유형 필터 변경 시 감사 로그 자동 재조회 (기간/ID는 조회 버튼으로 수동 실행)
     useEffect(() => {
         fetchLogs();
     }, [filters.entityType]); // Refetch on type change or manually via button
 
+    /**
+     * 특정 감사 로그 시점의 이전 데이터 스냅샷으로 엔티티를 롤백(덮어쓰기)합니다.
+     * @param {number} logId - 롤백 대상 감사 로그 ID
+     */
     const handleRollback = async (logId) => {
+        // 1. 롤백 실행 여부 사용자 확인
         if (!window.confirm("선택하신 시점의 이전 데이터 내용으로 항목을 롤백(덮어쓰기)하시겠습니까?")) return;
         try {
+            // 2. 롤백 API 호출 및 모달 닫기
             await rollbackAuditLog(logId);
             alert("롤백 성공적으로 처리되었습니다.");
             setIsModalOpen(false);
+            // 3. 감사 로그 목록 재조회
             fetchLogs();
         } catch (err) {
             alert(err.response?.data?.message || "롤백 실패");
         }
     };
 
+    /**
+     * `DELETE` 액션 로그에 해당하는 소프트 삭제 품목/제조사를 복구합니다.
+     * @param {Object} params - AG Grid 셀 렌더러 파라미터 (`params.data`)
+     */
     const handleRestore = async (params) => {
         const { entityType, entityId, action } = params.data;
+        // 1. DELETE 액션 여부 검증
         if (action !== 'DELETE') {
             alert("복구는 '삭제(DELETE)' 항목에 대해서만 가능합니다.");
             return;
         }
 
+        // 2. 사용자 확인창 검증
         if (!window.confirm(`${entityType} [ID: ${entityId}] 항목을 복구하시겠습니까?`)) return;
 
         try {
+            // 3. 엔티티 유형별 복구 API 분기 호출
             if (entityType === 'PRODUCT') {
                 await restoreProduct(entityId);
             } else if (entityType === 'MANUFACTURER') {
@@ -153,6 +184,7 @@ const LogManagementPage = ({ user }) => {
                 alert("지원하지 않는 엔티티 타입입니다.");
                 return;
             }
+            // 4. 복구 완료 안내 및 로그 목록 갱신
             alert("복구되었습니다.");
             fetchLogs();
         } catch (err) {
@@ -160,11 +192,17 @@ const LogManagementPage = ({ user }) => {
         }
     };
 
+    /**
+     * 선택된 품목/제조사 엔티티를 DB에서 영구 삭제(Hard Delete)합니다.
+     * @param {Object} params - AG Grid 셀 렌더러 파라미터 (`params.data`)
+     */
     const handleHardDelete = async (params) => {
         const { entityType, entityId } = params.data;
+        // 1. 되돌릴 수 없는 영구 삭제 확인창 검증
         if (!window.confirm(`${entityType} [ID: ${entityId}] 항목을 시스템에서 영구적으로 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.`)) return;
 
         try {
+            // 2. 엔티티 유형별 영구 삭제 API 분기 호출
             if (entityType === 'PRODUCT') {
                 await hardDeleteProduct(entityId);
             } else if (entityType === 'MANUFACTURER') {
@@ -173,6 +211,7 @@ const LogManagementPage = ({ user }) => {
                 alert("지원하지 않는 엔티티 타입입니다.");
                 return;
             }
+            // 3. 영구 삭제 완료 안내 및 로그 목록 갱신
             alert("영구 삭제되었습니다.");
             fetchLogs();
         } catch (err) {

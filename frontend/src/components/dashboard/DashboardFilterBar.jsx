@@ -1,6 +1,8 @@
 /**
  * @fileoverview [기능 정의] 대시보드 공용 상단 검색 필터 바 컴포넌트
- * @description [주요 역할] 대시보드별 필터 필드(`fields`) 또는 커스텀 `children`을 균일한 카드 레이아웃으로 배치하고 조회/초기화 실행. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @description [주요 역할] 대시보드별 필터 필드(`fields`) 또는 커스텀 `children`을 균일한 카드 레이아웃으로 배치하고 조회/초기화 실행.
+ * - Props 계약: `fields`(필터 정의 배열: `type`, `label`, `icon`, `value`, `onChange`, `options`, `placeholder`), `onSearch`, `onReset`, `children`
+ * - Portal/스타일 정책: Portal 미사용(일반 카드 레이아웃). Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
  * @api [연동 API] 직접 호출 없음 (상위 대시보드에서 `onSearch`, `onReset` 콜백 전달)
  * @related [연관 모듈] `AnalyticsDashboardShell.jsx`, `DashboardDataTable.jsx`
  */
@@ -10,7 +12,14 @@ import React from 'react';
  * 대시보드 내 검색 조건을 균일하게 나열하고 배치하는 필터 바 컴포넌트입니다.
  * 다크 카드 테마에 맞춰 고주파 입력창 및 유리 질감 버튼이 적용되었습니다.
  */
-const DashboardFilterBar = ({ fields = [], onSearch, onReset, children }) => {
+const DashboardFilterBar = ({
+    // 필터 필드 정의 배열, 조회/초기화 콜백, 커스텀 필터 슬롯 Props
+    fields = [],
+    onSearch,
+    onReset,
+    children
+}) => {
+    // 1. children 우선 렌더링 또는 fields 배열 기반 select/input 동적 배치 후 우측 액션 버튼 렌더링
     return (
         <div
             className="dashboard-filter-bar"
@@ -112,10 +121,12 @@ const DashboardFilterBar = ({ fields = [], onSearch, onReset, children }) => {
                             whiteSpace: 'nowrap'
                         }}
                         onMouseEnter={e => {
+                            // 호버 시 초기화 버튼 배경 및 텍스트 강조
                             e.currentTarget.style.background = '#f8fafc';
                             e.currentTarget.style.color = '#0f172a';
                         }}
                         onMouseLeave={e => {
+                            // 호버 해제 시 초기화 버튼 기본 스타일 복원
                             e.currentTarget.style.background = '#ffffff';
                             e.currentTarget.style.color = '#475569';
                         }}
@@ -140,10 +151,12 @@ const DashboardFilterBar = ({ fields = [], onSearch, onReset, children }) => {
                             whiteSpace: 'nowrap'
                         }}
                         onMouseEnter={e => {
+                            // 호버 시 조회 버튼 부상 효과 및 그림자 강조
                             e.currentTarget.style.transform = 'translateY(-1px)';
                             e.currentTarget.style.boxShadow = '0 6px 16px rgba(99, 102, 241, 0.35)';
                         }}
                         onMouseLeave={e => {
+                            // 호버 해제 시 조회 버튼 기본 위치 및 그림자 복원
                             e.currentTarget.style.transform = 'none';
                             e.currentTarget.style.boxShadow = '0 4px 12px rgba(99, 102, 241, 0.2)';
                         }}

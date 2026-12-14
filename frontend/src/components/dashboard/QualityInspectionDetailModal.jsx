@@ -1,6 +1,8 @@
 /**
  * @fileoverview [기능 정의] 대시보드용 입고 품질 검사 상세 현황 드로어 모달
- * @description [주요 역할] 페이지 이동 없이 입고번호·품목·판정 결과 등 입고 품질 상세 정보를 드로어 오버레이로 표시. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @description [주요 역할] 페이지 이동 없이 입고번호·품목·판정 결과 등 입고 품질 상세 정보를 드로어 오버레이로 표시.
+ * - Props 계약: `inbound`(입고 품질 검사 상세 객체), `onClose`(드로어 닫기 콜백)
+ * - Portal/스타일 정책: Portal 미사용(`drawer-overlay`/`drawer` 고정 레이어). Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
  * @api [연동 API] 직접 호출 없음 (상위에서 `inbound` 객체 및 `onClose` 전달)
  * @related [연관 모듈] `InboundListModal.jsx`, `StatusBadgeRenderer.jsx`, `InboundQualityDashboardPage.jsx`
  */
@@ -10,11 +12,18 @@ import StatusBadgeRenderer from './StatusBadgeRenderer';
 /**
  * 대시보드 상에서 이동 없이 바로 표시되는 입고 품질 검사 상세 내용 오버레이 모달/드로어
  */
-const QualityInspectionDetailModal = ({ inbound, onClose }) => {
+const QualityInspectionDetailModal = ({
+    // 선택된 입고 검사 상세 객체 및 드로어 닫기 콜백 Props
+    inbound,
+    onClose
+}) => {
+    // 1. 입고 데이터가 없으면 드로어 미렌더링
     if (!inbound) return null;
 
+    // 2. 최종 검사 판정 결과 폴백 추출 (inspectionResult > inboundInspectionResult > '대기')
     const result = inbound.inspectionResult || inbound.inboundInspectionResult || '대기';
 
+    // 3. 드로어 오버레이 및 기본 검수·CoA 판정·비고·첨부파일 섹션 렌더링
     return (
         <div
             className="drawer-overlay"

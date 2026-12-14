@@ -1,8 +1,24 @@
+/**
+ * @fileoverview 로그인 사용자 개인정보(프로필) 수정 및 비밀번호 변경 진입 모달
+ * @description
+ * 현재 로그인한 사용자의 이름·소속 회사(제조사 계정은 드롭다운 선택)·부서·직책을 수정하고 비밀번호 변경 모달(`ChangePasswordModal`)을 호출하는 모달입니다.
+ * - Props 계약: `user`(현재 로그인 사용자 객체), `onClose`(닫기 콜백), `onUpdate`(프로필 저장 후 앱 사용자 정보 갱신 콜백)
+ * - Portal / z-index 규칙: Portal 미사용, `modal-overlay` 클래스 기본 z-index 규칙 준수
+ * - 스타일 규칙: Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용)
+ * @api updateProfile, getManufacturers
+ * @related ChangePasswordModal
+ */
 import React, { useState, useEffect } from 'react';
 import { updateProfile, getManufacturers } from './api';
 import ChangePasswordModal from './ChangePasswordModal';
 
-const ProfileModal = ({ user, onClose, onUpdate }) => {
+const ProfileModal = ({
+    // 현재 로그인 사용자 객체, 닫기 콜백, 프로필 갱신 콜백
+    user,
+    onClose,
+    onUpdate
+}) => {
+    // 사용자 프로필 편집 폼 상태
     const [formData, setFormData] = useState({
         name: user.name || '',
         companyName: user.companyName || '',
@@ -10,9 +26,11 @@ const ProfileModal = ({ user, onClose, onUpdate }) => {
         position: user.position || ''
     });
 
+    // 제조사 계정의 회사 선택용 제조사 목록 및 비밀번호 변경 모달 오픈 상태
     const [manufacturers, setManufacturers] = useState([]);
     const [isChangePwOpen, setIsChangePwOpen] = useState(false);
 
+    // 마운트 시 제조사 선택 드롭다운용 제조사 목록 로드
     useEffect(() => {
         const fetchMfrs = async () => {
             try {
@@ -25,15 +43,21 @@ const ProfileModal = ({ user, onClose, onUpdate }) => {
         fetchMfrs();
     }, []);
 
+    // 입력 필드 변경 시 폼 상태 갱신
     const handleChange = (e) => {
         const { name, value } = e.target;
         setFormData(prev => ({ ...prev, [name]: value }));
     };
 
+    /**
+     * 수정된 프로필 정보를 서버에 저장하고 상위 사용자 상태를 갱신합니다.
+     */
     const handleSubmit = async (e) => {
         e.preventDefault();
         try {
+            // 1. 프로필 수정 API 호출
             await updateProfile(formData);
+            // 2. 완료 알림, 상위 사용자 데이터 새로고침 및 모달 닫기
             alert("프로필이 성공적으로 업데이트되었습니다.");
             onUpdate(); // Refresh user data in App.jsx
             onClose();

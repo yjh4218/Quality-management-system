@@ -1,6 +1,9 @@
 /**
  * @fileoverview [기능 정의] 동적 화면 규칙 기반 대시보드 차트 뷰 컴포넌트
- * @description [주요 역할] 동적 컬럼(수치·차원) 분석 위젯(`BarChart`, `PieChart`, `LineChart`) 렌더링 및 대시보드 재생성 트리거 제공. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @description [주요 역할] 동적 컬럼(수치·차원) 분석 위젯(`KPI_CARD`, `BAR_CHART`, `PIE_CHART`, `LINE_CHART`) 렌더링 및 대시보드 재생성 트리거 제공.
+ *   - Props 계약: `{ dashboard, rowData = [], onRegenerate, isRegenerating = false }`
+ *   - Portal / `z-index`: 미사용 (문서 흐름 내 인라인 12-컬럼 그리드 섹션으로 렌더링)
+ *   - 스타일 규칙: Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용)
  * @api [연동 API] 직접 호출 없음 (상위 `DynamicScreenRenderer`에서 데이터 및 `onRegenerate` 전달)
  * @related [연관 모듈] `DynamicScreenRenderer.jsx`, `DynamicGrid.jsx`
  */
@@ -23,8 +26,10 @@ import {
 const COLORS = ['#2563eb', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4', '#f97316', '#64748b'];
 
 const DynamicDashboardView = ({ dashboard, rowData = [], onRegenerate, isRegenerating = false }) => {
+    // 1. 대시보드 메타데이터 또는 위젯 목록이 비어 있는 경우 자동 생성 유도 빈 상태(Empty State) 렌더링
     if (!dashboard || !dashboard.widgets || dashboard.widgets.length === 0) {
-        return (
+        // 2. 대시보드 상단 헤더(제목 + 재생성 버튼) 및 12-컬럼 CSS Grid 위젯 컨테이너 렌더링
+    return (
             <div style={{
                 background: '#ffffff',
                 padding: '24px',
@@ -62,6 +67,7 @@ const DynamicDashboardView = ({ dashboard, rowData = [], onRegenerate, isRegener
         );
     }
 
+    // 2. 대시보드 상단 헤더(제목 + 재생성 버튼) 및 12-컬럼 CSS Grid 위젯 컨테이너 렌더링
     return (
         <div style={{
             background: '#ffffff',
@@ -106,6 +112,7 @@ const DynamicDashboardView = ({ dashboard, rowData = [], onRegenerate, isRegener
                 gridTemplateColumns: 'repeat(12, 1fr)',
                 gap: '12px'
             }}>
+                {/* 위젯별 width(최대 12컬럼)에 맞춰 반응형 그리드 셀 배치 */}
                 {dashboard.widgets.map((w, idx) => (
                     <div
                         key={w.id || idx}
@@ -135,12 +142,14 @@ const DynamicDashboardView = ({ dashboard, rowData = [], onRegenerate, isRegener
     );
 };
 
-// 필드값 안전 추출 헬퍼 (대체 키 탐색)
+// 필드값 안전 추출 헬퍼 (도메인 간 상이한 API 응답 키를 대체 키로 폴백 탐색)
 const getRowFieldValue = (row, key) => {
     if (!row) return null;
     let val = row[key];
+    // 1차 직접 키 매칭에 유효한 값이 있으면 즉시 반환
     if (val !== undefined && val !== null && val !== '') return val;
 
+    // 2차 도메인별 호환 필드명 폴백 매핑 (클레임/제품/식별자)
     if (key === 'defectQuantity' || key === 'occurrenceQty' || key === 'quantity') {
         return row.occurrenceQty ?? row.defectQuantity ?? row.quantity;
     }
@@ -159,9 +168,11 @@ const getRowFieldValue = (row, key) => {
     return val;
 };
 
+// 위젯 유형별 데이터 집계 및 Recharts 차트 렌더링 분기
 const renderWidgetContent = (widget, data = []) => {
     switch (widget.widgetType) {
         case 'KPI_CARD': {
+            // 수치 합계 및 유효 행 수 누적 계산
             let sum = 0;
             let count = 0;
 
@@ -177,7 +188,8 @@ const renderWidgetContent = (widget, data = []) => {
             const displayValue = sum > 0 ? sum.toLocaleString() : (count > 0 ? count.toLocaleString() : data.length.toLocaleString());
             const unitLabel = sum > 0 ? '수치 합계' : '총 건수';
 
-            return (
+            // 2. 대시보드 상단 헤더(제목 + 재생성 버튼) 및 12-컬럼 CSS Grid 위젯 컨테이너 렌더링
+    return (
                 <div style={{
                     padding: '12px 14px',
                     borderRadius: '8px',
@@ -201,6 +213,7 @@ const renderWidgetContent = (widget, data = []) => {
         }
 
         case 'BAR_CHART': {
+            // 보조 차원 필드(`secondaryFieldKey`) 기준 그룹화 후 측정값(`boundFieldKey`) 합산
             const counts = {};
             data.forEach(row => {
                 let groupKey = getRowFieldValue(row, widget.secondaryFieldKey);
@@ -212,6 +225,7 @@ const renderWidgetContent = (widget, data = []) => {
                 counts[name] = (counts[name] || 0) + measureVal;
             });
 
+            // 내림차순 정렬 후 상위 8개 항목만 막대 차트로 표시
             const chartData = Object.entries(counts)
                 .map(([name, value]) => ({ name, value }))
                 .sort((a, b) => b.value - a.value)
@@ -221,7 +235,8 @@ const renderWidgetContent = (widget, data = []) => {
                 return <div style={{ color: '#94a3b8', fontSize: '12px', padding: '20px 0', textAlign: 'center' }}>집계할 데이터가 없습니다.</div>;
             }
 
-            return (
+            // 2. 대시보드 상단 헤더(제목 + 재생성 버튼) 및 12-컬럼 CSS Grid 위젯 컨테이너 렌더링
+    return (
                 <div style={{ width: '100%', height: '220px' }}>
                     <ResponsiveContainer width="100%" height="100%">
                         <BarChart data={chartData} margin={{ top: 10, right: 10, left: -15, bottom: 40 }}>
@@ -248,6 +263,7 @@ const renderWidgetContent = (widget, data = []) => {
         }
 
         case 'PIE_CHART': {
+            // 기준 필드(`boundFieldKey`)별 빈도 집계 및 백분율(%) 산출
             const counts = {};
             data.forEach(row => {
                 let key = getRowFieldValue(row, widget.boundFieldKey);
@@ -258,6 +274,7 @@ const renderWidgetContent = (widget, data = []) => {
                 counts[name] = (counts[name] || 0) + 1;
             });
 
+            // 전체 건수 대비 비율 계산 후 상위 6개 항목만 도넛 차트 렌더링
             const total = Object.values(counts).reduce((acc, c) => acc + c, 0) || 1;
             const chartData = Object.entries(counts)
                 .map(([name, value]) => ({ 
@@ -272,7 +289,8 @@ const renderWidgetContent = (widget, data = []) => {
                 return <div style={{ color: '#94a3b8', fontSize: '12px', padding: '20px 0', textAlign: 'center' }}>집계할 데이터가 없습니다.</div>;
             }
 
-            return (
+            // 2. 대시보드 상단 헤더(제목 + 재생성 버튼) 및 12-컬럼 CSS Grid 위젯 컨테이너 렌더링
+    return (
                 <div style={{ display: 'flex', flexDirection: 'column', height: '220px' }}>
                     <div style={{ flex: 1, minHeight: '140px' }}>
                         <ResponsiveContainer width="100%" height="100%">
@@ -355,6 +373,7 @@ const renderWidgetContent = (widget, data = []) => {
         }
 
         case 'LINE_CHART': {
+            // 일자(`YYYY-MM-DD`) 기준 시계열 버킷 집계
             const dateMap = {};
             data.forEach(row => {
                 const rawDate = getRowFieldValue(row, widget.secondaryFieldKey);
@@ -362,6 +381,7 @@ const renderWidgetContent = (widget, data = []) => {
                 const measureVal = Number(getRowFieldValue(row, widget.boundFieldKey)) || 1;
                 dateMap[dateKey] = (dateMap[dateKey] || 0) + measureVal;
             });
+            // 날짜 오름차순 정렬 후 최근 15개 구간만 선형 차트로 표시
             const chartData = Object.entries(dateMap)
                 .map(([date, value]) => ({ date, value }))
                 .sort((a, b) => a.date.localeCompare(b.date))
@@ -371,7 +391,8 @@ const renderWidgetContent = (widget, data = []) => {
                 return <div style={{ color: '#94a3b8', fontSize: '12px', padding: '20px 0', textAlign: 'center' }}>집계할 데이터가 없습니다.</div>;
             }
 
-            return (
+            // 2. 대시보드 상단 헤더(제목 + 재생성 버튼) 및 12-컬럼 CSS Grid 위젯 컨테이너 렌더링
+    return (
                 <div style={{ width: '100%', height: '220px' }}>
                     <ResponsiveContainer width="100%" height="100%">
                         <LineChart data={chartData} margin={{ top: 10, right: 10, left: -15, bottom: 25 }}>

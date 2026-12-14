@@ -1,6 +1,9 @@
 /**
  * @fileoverview [기능 정의] 동적 화면 상단 검색 필터 바 컴포넌트
- * @description [주요 역할] 검색 카탈로그 필드(`searchFields`) 기반 동적 입력 폼 및 품목 검색 팝업 연동, 조회/초기화 실행. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @description [주요 역할] 검색 카탈로그 필드(`searchFields`) 기반 동적 입력 폼 및 품목 검색 팝업 연동, 조회/초기화 실행.
+ *   - Props 계약: `{ searchFields = [], filterValues = {}, onFilterChange, onSearch, onReset }`
+ *   - Portal / `z-index`: 직접 Portal 미사용 (인라인 필터 바; 품목 검색 모달 레이어는 하위 `ProductSearchPopup`에 위임)
+ *   - 스타일 규칙: Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용)
  * @api [연동 API] 직접 호출 없음 (상위 `onFilterChange`, `onSearch`, `onReset` 콜백 위임)
  * @related [연관 모듈] `DynamicScreenRenderer.jsx`, `ProductSearchPopup.jsx`
  */
@@ -10,14 +13,17 @@ import ProductSearchPopup from '../../ProductSearchPopup';
 const DynamicFilterBar = ({ searchFields = [], filterValues = {}, onFilterChange, onSearch, onReset }) => {
     const [isProductSearchOpen, setIsProductSearchOpen] = useState(false);
 
+    // 1. 설정된 검색 필드가 없으면 필터 바 전체를 렌더링하지 않음
     if (!searchFields || searchFields.length === 0) {
         return null;
     }
 
+    // 2. 개별 필터 값 변경 시 기존 filterValues를 유지한 채 불변 객체로 상위 전달
     const handleChange = (key, value) => {
         onFilterChange({ ...filterValues, [key]: value });
     };
 
+    // 3. 품목 검색 팝업에서 선택된 품목코드/제품명을 복합 필터 값으로 반영 후 팝업 종료
     const handleProductSelect = (selectedProduct) => {
         if (!selectedProduct) return;
         handleChange('PRODUCT_NAME', {
@@ -114,6 +120,7 @@ const DynamicFilterBar = ({ searchFields = [], filterValues = {}, onFilterChange
     );
 };
 
+// 검색 카탈로그 속성(catalogKey / componentKey)에 따라 입력 위젯 분기 렌더링
 const renderFieldInput = (field, value, onChange, onSearch, onOpenProductSearch) => {
     const inputBaseStyle = {
         padding: '6px 10px',
@@ -193,6 +200,7 @@ const renderFieldInput = (field, value, onChange, onSearch, onOpenProductSearch)
         );
     }
 
+    // 2. componentKey 기반 표준 필터 위젯 분기 (기간 선택, 셀렉트, 관계 검색, 일반 텍스트)
     switch (field.componentKey) {
         case 'DateRangePicker': {
             const dateVal = typeof value === 'object' && value !== null ? value : {};

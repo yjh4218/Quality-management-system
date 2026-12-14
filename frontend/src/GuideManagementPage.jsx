@@ -1,8 +1,12 @@
 /**
  * @fileoverview [기능 정의] 메뉴별 사용자 도움말 및 규제 안내 가이드를 관리하는 관리자 전용 페이지입니다.
- * @description [주요 역할] 화면별 가이드 조회·등록·수정·삭제, 기본 가이드(`defaultPageGuides`) 동기화, 다중 키워드 AND 검색을 제공하며 `guideManagement` 권한으로 제어됩니다. Tailwind CSS 미사용(`index.css` 및 인라인 `style` 전용).
- * @api [연동 API] `getPageGuides`, `savePageGuide`, `deletePageGuide` (`/api/guides/**`)
- * @related [연관 모듈] `usePermissions`, `searchUtils`, `pageGuides`, `AgGridReact`
+ * @description
+ * - 주요 역할: 화면별 가이드 조회·등록·수정·삭제, 39개 시스템 표준 가이드(`defaultPageGuides`) 일괄 동기화, 다중 키워드 AND 검색을 제공합니다.
+ * - 날짜 범위 정책: 기준 마스터 데이터로 별도의 기간 필터가 없습니다 (기간없음).
+ * - 권한: `usePermissions(user)`를 통해 `guideManagement` 리소스의 편집(`canEdit`) 및 삭제(`canDelete`) 권한을 검사합니다.
+ * - 스타일링: Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용).
+ * @api `getPageGuides`, `savePageGuide`, `deletePageGuide` (`/api/guides/**`)
+ * @related `usePermissions`, `searchUtils`, `pageGuides`, `AgGridReact`
  */
 import React, { useState, useEffect, useMemo } from 'react';
 import { AgGridReact } from 'ag-grid-react';
@@ -18,6 +22,7 @@ import { pageGuides as defaultPageGuides } from './guides/pageGuides';
  * [UX 개선] 기존 카드 형태에서 Ag-Grid 기반의 데이터 중심 레이아웃으로 전환하여 대량의 가이드 데이터를 효율적으로 관리합니다.
  */
 const GuideManagementPage = ({ user }) => {
+    // 가이드 관리 편집/삭제 권한 및 그리드·편집·동기화 상태
     const { canEdit, canDelete } = usePermissions(user);
     const canEditGuide = canEdit('guideManagement');
     const canDeleteGuide = canDelete('guideManagement');
@@ -28,14 +33,20 @@ const GuideManagementPage = ({ user }) => {
     const [quickFilterText, setQuickFilterText] = useState('');
     const [syncing, setSyncing] = useState(false);
 
+    // 마운트 시 DB에 저장된 가이드 목록 초기 로드
     useEffect(() => {
         fetchGuides();
     }, []);
 
+    /**
+     * 서버에서 전체 페이지 가이드 목록을 조회합니다.
+     */
     const fetchGuides = async () => {
+        // 1. 로딩 상태 활성화 및 가이드 목록 API 호출
         try {
             setLoading(true);
             const data = await getPageGuides();
+            // 2. 조회 결과 상태 반영
             setGuides(data);
         } catch (error) {
             toast.error("가이드 목록 로딩 실패");
@@ -52,10 +63,14 @@ const GuideManagementPage = ({ user }) => {
         );
     }, [guides, quickFilterText]);
 
-    // 39개 시스템 표준 가이드 일괄 동기화/복원
+    /**
+     * 정적 정의(`defaultPageGuides`)의 39개 시스템 표준 가이드를 DB에 일괄 등록/동기화합니다.
+     */
     const handleSyncAllStandardGuides = async () => {
+        // 1. 사용자 확인창 검증
         if (!window.confirm("39개 시스템 표준 가이드 데이터를 DB와 일괄 동기화(추가/업데이트)하시겠습니까?")) return;
         try {
+            // 2. 동기화 진행 상태 활성화 후 각 표준 가이드를 순차 저장
             setSyncing(true);
             let count = 0;
             for (const [pageKey, data] of Object.entries(defaultPageGuides)) {
@@ -68,6 +83,7 @@ const GuideManagementPage = ({ user }) => {
                 await savePageGuide(dataToSave);
                 count++;
             }
+            // 3. 완료 토스트 알림 및 목록 재조회
             toast.success(`총 ${count}개 표준 가이드가 성공적으로 동기화되었습니다!`);
             fetchGuides();
         } catch (error) {
@@ -78,13 +94,22 @@ const GuideManagementPage = ({ user }) => {
         }
     };
 
+    /**
+     * 선택한 가이드의 JSON 섹션을 파싱하여 수정 모드로 전환합니다.
+     * @param {Object} guide - 수정할 가이드 객체
+     */
     const handleEdit = (guide) => {
+        // 1. sectionsJson 파싱 후 편집 폼 상태 설정
         const parsedSections = guide.sectionsJson ? JSON.parse(guide.sectionsJson) : [];
         setSelectedGuide({ ...guide, sections: parsedSections });
         setIsEditing(true);
     };
 
+    /**
+     * 신규 가이드 등록을 위한 빈 폼 상태로 편집 화면을 엽니다.
+     */
     const handleCreateNew = () => {
+        // 1. 기본 빈 섹션 1개를 포함한 신규 가이드 상태 초기화
         setSelectedGuide({
             pageKey: '',
             title: '',
@@ -93,20 +118,26 @@ const GuideManagementPage = ({ user }) => {
         setIsEditing(true);
     };
 
+    /**
+     * 가이드 입력값과 섹션 유효성을 검증한 뒤 서버에 저장합니다.
+     * (순수 프론트엔드 런타임 에러 발생 시 버그 리포트 전송 토스트를 제공합니다.)
+     */
     const handleSave = async () => {
         try {
+            // 1. 필수 입력(페이지 키, 제목) 검증
             if (!selectedGuide.pageKey || !selectedGuide.title) {
                 toast.error("페이지 키와 제목을 입력해 주세요.");
                 return;
             }
 
-            // s.subtitle 또는 s.content가 undefined/null 일 때 trim() 에러 방지 방어 코드 적용
+            // 2. 유효 섹션 필터링 (s.subtitle 또는 s.content가 undefined/null 일 때 trim() 에러 방지)
             const validSections = selectedGuide.sections.filter(s => (s.subtitle || '').trim() || (s.content || '').trim());
             if (validSections.length === 0) {
                 toast.error("최소 하나의 유효한 섹션 내용을 입력해 주세요.");
                 return;
             }
 
+            // 3. 저장 페이로드 구성 및 API 호출
             const dataToSave = {
                 ...selectedGuide,
                 sectionsJson: JSON.stringify(validSections)
@@ -114,6 +145,7 @@ const GuideManagementPage = ({ user }) => {
 
             await savePageGuide(dataToSave);
             toast.success("사용법 가이드가 안전하게 저장되었습니다.");
+            // 4. 편집 모드 종료 및 목록 재조회
             setIsEditing(false);
             fetchGuides();
         } catch (error) {
@@ -186,9 +218,15 @@ const GuideManagementPage = ({ user }) => {
         }
     };
 
+    /**
+     * 확인창 이후 특정 가이드를 삭제하고 목록을 갱신합니다.
+     * @param {number} id - 삭제할 가이드 ID
+     */
     const handleDelete = async (id) => {
+        // 1. 삭제 확인창 검증
         if (!window.confirm("정말 이 가이드를 삭제하시겠습니까?\n삭제된 데이터는 복구할 수 없습니다.")) return;
         try {
+            // 2. 삭제 API 호출 및 목록 재조회
             await deletePageGuide(id);
             toast.success("가이드가 삭제되었습니다.");
             fetchGuides();

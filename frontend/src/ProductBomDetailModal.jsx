@@ -1,3 +1,13 @@
+/**
+ * @fileoverview 제품별 포장재 세부 사양 관리 및 BOM 마스터 연동 모달
+ * @description
+ * 제품코드별 포장재 조회 화면에서 포장재를 선택(더블클릭)했을 때 물성 규격 및 가공 세부 사양(코팅/인쇄/접착제/후가공)을 편집하고 BOM 마스터에 저장·동기화하는 모달입니다.
+ * - Props 계약: `isOpen`(표시 여부), `onClose`(닫기 콜백), `bomItem`(선택된 포장재/연계 제품 데이터), `onSaved`(저장 완료 후 갱신 콜백), `user`(현재 로그인 사용자)
+ * - Portal / z-index 규칙: Portal 미사용, 고정 오버레이(`position: 'fixed'`)에 `zIndex: 9999` 적용
+ * - 스타일 규칙: Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용)
+ * @api saveMasterMaterial
+ * @related BomMasterSearchModal
+ */
 import React, { useState, useEffect } from 'react';
 import * as api from './api';
 import { toast } from 'react-toastify';
@@ -7,7 +17,15 @@ import { toast } from 'react-toastify';
  * 제품코드별 포장재 조회 화면에서 각 포장재를 더블클릭했을 때 나타나는 세부 사양 관리 및 마스터 연동 팝업 모달.
  * (규격: 96vw × 92vh 전면 최대화 표준 규격 준수)
  */
-const ProductBomDetailModal = ({ isOpen, onClose, bomItem, onSaved, user }) => {
+const ProductBomDetailModal = ({
+    // 모달 표시/닫기, 선택된 BOM 항목, 저장 완료 콜백, 사용자 정보
+    isOpen,
+    onClose,
+    bomItem,
+    onSaved,
+    user
+}) => {
+    // 포장재 물성 및 가공 세부 사양 입력 폼 상태
     const [formData, setFormData] = useState({
         masterMaterialId: null,
         bomCode: '',
@@ -27,8 +45,10 @@ const ProductBomDetailModal = ({ isOpen, onClose, bomItem, onSaved, user }) => {
         syncProductMaster: true
     });
 
+    // 저장 API 요청 진행 상태
     const [saving, setSaving] = useState(false);
 
+    // 선택된 포장재(`bomItem`) 변경 시 폼 초기값 동기화
     useEffect(() => {
         if (bomItem) {
             setFormData({
@@ -54,9 +74,13 @@ const ProductBomDetailModal = ({ isOpen, onClose, bomItem, onSaved, user }) => {
 
     if (!isOpen || !bomItem) return null;
 
+    /**
+     * 편집된 포장재 물성 및 가공 세부 사양을 검증 후 BOM 마스터에 저장합니다.
+     */
     const handleSave = async (e) => {
         if (e) e.preventDefault();
 
+        // 1. 필수 입력값(구성품명) 검증
         if (!formData.componentName?.trim()) {
             toast.error('구성품명을 입력해주세요.');
             return;
@@ -64,7 +88,7 @@ const ProductBomDetailModal = ({ isOpen, onClose, bomItem, onSaved, user }) => {
 
         setSaving(true);
         try {
-            // 1. 마스터 포장재 저장/수정 페이로드 구성
+            // 2. 마스터 포장재 저장/수정 페이로드 구성 (수치형 중량/두께 파싱 포함)
             const payload = {
                 id: formData.masterMaterialId || undefined,
                 bomCode: formData.bomCode,
@@ -82,6 +106,7 @@ const ProductBomDetailModal = ({ isOpen, onClose, bomItem, onSaved, user }) => {
                 postProcessingSpec: formData.postProcessingSpec
             };
 
+            // 3. 마스터 저장 API 호출 및 완료 후 부모 갱신/모달 닫기
             await api.saveMasterMaterial(payload);
 
             toast.success(`포장재 [${formData.bomCode || formData.componentName}] 세부 사양이 성공적으로 저장 및 연동되었습니다!`);

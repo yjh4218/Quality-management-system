@@ -29,6 +29,7 @@ import { toast } from 'react-toastify';
  * @param {Function} [props.onNavigate] - 타 페이지 이동 콜백
  */
 const BrandManagementPage = ({ user, onNavigate }) => {
+    // 브랜드 목록 및 신규 등록 입력 폼 상태
     const [brands, setBrands] = useState([]);
     const [newName, setNewName] = useState('');
     const [newType, setNewType] = useState('기타');
@@ -38,6 +39,7 @@ const BrandManagementPage = ({ user, onNavigate }) => {
     const [editName, setEditName] = useState('');
     const [editType, setEditType] = useState('기타');
 
+    // 리소스 권한(편집/삭제) 확인
     const { canEdit: checkEdit, canDelete: checkDelete } = usePermissions(user);
     const canEdit = checkEdit('brands');
     const canDelete = checkDelete('brands');
@@ -49,11 +51,16 @@ const BrandManagementPage = ({ user, onNavigate }) => {
         fetchBrands();
     }, []);
 
+    /**
+     * 전체 브랜드 마스터 목록을 서버에서 조회합니다.
+     */
     const fetchBrands = async () => {
         try {
+            // 1. 브랜드 목록 조회 API 호출 및 상태 반영
             const res = await getBrands();
             setBrands(res.data);
         } catch (error) {
+            // 2. 조회 실패 시 에러 토스트 표시
             toast.error("브랜드 목록 로딩 실패");
         }
     };
@@ -64,12 +71,15 @@ const BrandManagementPage = ({ user, onNavigate }) => {
      */
     const handleAdd = async (e) => {
         e.preventDefault();
+        // 1. 브랜드명 필수 입력 검증
         if (!newName.trim()) {
             toast.warn("브랜드명을 입력해 주세요.");
             return;
         }
         try {
+            // 2. 브랜드 생성 API 호출
             await createBrand({ name: newName, type: newType });
+            // 3. 입력 폼 초기화, 성공 알림 및 목록 새로고침
             setNewName('');
             setNewType('기타');
             toast.success("신규 브랜드가 등록되었습니다.");
@@ -84,6 +94,7 @@ const BrandManagementPage = ({ user, onNavigate }) => {
      * @param {Object} brand - 수정할 브랜드 객체
      */
     const handleStartEdit = (brand) => {
+        // 1. 수정 대상 ID 및 기존 이름/유형 상태 바인딩
         setEditingId(brand.id);
         setEditName(brand.name);
         setEditType(brand.type || '기타');
@@ -93,6 +104,7 @@ const BrandManagementPage = ({ user, onNavigate }) => {
      * 인라인 수정 모드를 취소하고 편집 상태를 초기화합니다.
      */
     const handleCancelEdit = () => {
+        // 1. 편집 대상 ID 및 입력값 초기화
         setEditingId(null);
         setEditName('');
         setEditType('기타');
@@ -103,14 +115,17 @@ const BrandManagementPage = ({ user, onNavigate }) => {
      * @param {number} id - 수정할 브랜드 ID
      */
     const handleSaveEdit = async (id) => {
+        // 1. 수정 브랜드명 필수 입력 검증
         if (!editName.trim()) {
             toast.warn("브랜드명을 입력해 주세요.");
             return;
         }
         try {
+            // 2. 브랜드 수정 API 호출 및 인라인 편집 종료
             await updateBrand(id, { name: editName, type: editType });
             toast.success("브랜드 정보가 수정되었습니다.");
             setEditingId(null);
+            // 3. 최신 목록 재조회
             fetchBrands();
         } catch (error) {
             toast.error("수정 실패: 이미 존재하는 브랜드명이거나 서버 오류입니다.");
@@ -122,12 +137,15 @@ const BrandManagementPage = ({ user, onNavigate }) => {
      * @param {number} id - 삭제할 브랜드 ID
      */
     const handleDelete = async (id) => {
+        // 1. 사용자 삭제 확인창 검증
         if (!window.confirm("정말로 이 브랜드를 삭제하시겠습니까? 관련 제품이 있을 경우 삭제가 불가능할 수 있습니다.")) return;
         try {
+            // 2. 브랜드 삭제 API 호출 및 목록 새로고침
             await deleteBrand(id);
             toast.success("브랜드가 삭제되었습니다.");
             fetchBrands();
         } catch (error) {
+            // 3. 서버 반환 오류 메시지 우선 추출 후 에러 토스트 표시
             const serverMsg = error.response?.data?.message || (typeof error.response?.data === 'string' ? error.response?.data : null);
             toast.error(serverMsg || "삭제 실패: 사용 중인 데이터가 존재할 수 있습니다.");
         }
@@ -138,11 +156,17 @@ const BrandManagementPage = ({ user, onNavigate }) => {
      * @param {string} brandName - 선택된 브랜드명
      */
     const handleBrandClick = (brandName) => {
+        // 1. MDI 네비게이션 콜백이 존재하면 제품 관리 탭으로 이동
         if (onNavigate) {
             onNavigate('products', { brandName });
         }
     };
 
+    /**
+     * 날짜 문자열을 `YYYY-MM-DD` 형식으로 포맷팅합니다.
+     * @param {string} dateString - 원본 날짜 문자열
+     * @returns {string} 포맷된 날짜 문자열 (실패 시 '-')
+     */
     const formatDate = (dateString) => {
         if (!dateString) return '-';
         try {

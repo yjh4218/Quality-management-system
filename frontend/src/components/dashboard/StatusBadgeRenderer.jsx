@@ -1,6 +1,8 @@
 /**
  * @fileoverview [기능 정의] AG-Grid 공용 상태 배지 셀 렌더러 컴포넌트
- * @description [주요 역할] 클레임·감리 단계, 적합/부적합(`PASS`/`FAIL`/`REFER`), 등급(A~D)에 따른 일관된 알약(pill) 배지 렌더링. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @description [주요 역할] 클레임·감리 단계, 적합/부적합(`PASS`/`FAIL`/`REFER`), 등급(A~D)에 따른 일관된 알약(pill) 배지 렌더링.
+ * - Props 계약: `props.value`(AG-Grid 셀 값 또는 상태/판정/등급 문자열)
+ * - Portal/스타일 정책: Portal 미사용(인라인 스타일 `<span>` 배지). Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
  * @api [연동 API] 없음 (AG-Grid `cellRenderer` 전용)
  * @related [연관 모듈] `DashboardDataTable.jsx`, `InboundListModal.jsx`, `QualityInspectionDetailModal.jsx`
  */
@@ -12,11 +14,13 @@ import React from 'react';
  * - 매칭 실패 시 기본 스타일(회색 배지)로 자동 폴백 보장
  */
 const StatusBadgeRenderer = (props) => {
+    // 0. AG-Grid 셀 값 추출 및 null/undefined 가드
     const value = props.value;
     if (value === undefined || value === null) {
         return null;
     }
 
+    // 공백 제거된 문자열 기준으로 색상 매트릭스 조회
     const valueStr = String(value).trim();
 
     // 1. 색상 매핑 매트릭스 정의

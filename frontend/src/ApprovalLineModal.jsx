@@ -1,3 +1,13 @@
+/**
+ * @fileoverview 조직도 기반 전자결재 결재라인 지정 모달
+ * @description
+ * 본사 조직도(회사 > 부서 > 사원)를 탐색하여 결재자·합의자·수신참조자를 다중 선택하고 순서를 조정하는 모달입니다.
+ * - Props 계약: `isOpen`(표시 여부), `onClose`(닫기 콜백), `currentUser`(기안자 정보), `initialApprovers`/`initialConsensus`/`initialReferences`(초기 결재선 목록), `onSave`(선택 결과 `{ approvers, consensus, references }` 반환 콜백)
+ * - Portal / z-index 규칙: Portal 미사용(인라인 오버레이 렌더링), `drawer-overlay modal-overlay`에 `zIndex: 10500` 적용 (`ApprovalSubmitModal` 상단 레이어)
+ * - 스타일 규칙: Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용)
+ * @api fetchActiveDepartments, fetchCompanyUsersForApproval
+ * @related ApprovalSubmitModal
+ */
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { fetchActiveDepartments, fetchCompanyUsersForApproval } from './api';
 
@@ -8,14 +18,18 @@ import { fetchActiveDepartments, fetchCompanyUsersForApproval } from './api';
  * - 순서 조정 (▲, ▼) 및 결재 단계 자동 번호 부여
  */
 const ApprovalLineModal = ({
+    // 모달 표시 여부 및 닫기 핸들러
     isOpen,
     onClose,
+    // 현재 로그인한 기안자 정보 및 초기 결재/합의/수신참조 목록
     currentUser,
     initialApprovers = [],
     initialConsensus = [],
     initialReferences = [],
+    // 결재선 저장 완료 콜백
     onSave
 }) => {
+    // 기안자 소속 회사명 (본사 기준)
     const userCompany = currentUser?.companyName || '';
 
     // 모달 탭: 'ORG' (조직도), 'PERSONAL' (개인결재라인)
@@ -36,7 +50,9 @@ const ApprovalLineModal = ({
     const [candidateUsers, setCandidateUsers] = useState([]);
     const [selectedCandidateIds, setSelectedCandidateIds] = useState(new Set());
 
-    // 300ms 검색 디바운스 적용 (불필요한 API 호출 방지)
+    /**
+     * 검색어 디바운스 처리: 300ms 동안 추가 입력이 없을 때만 API 조회 키워드를 갱신합니다.
+     */
     useEffect(() => {
         const timer = setTimeout(() => {
             setDebouncedKeyword(searchKeyword);
@@ -50,7 +66,7 @@ const ApprovalLineModal = ({
     const [consensusList, setConsensusList] = useState([]);
     const [referenceList, setReferenceList] = useState([]);
 
-    // 초기값 동기화
+    // 모달 오픈 시 전달받은 초기 결재/합의/수신참조 목록과 체크박스 선택 상태 동기화
     useEffect(() => {
         if (!isOpen) return;
         setApproverList(initialApprovers || []);
@@ -64,15 +80,17 @@ const ApprovalLineModal = ({
         if (!isOpen) return;
         const loadOrgData = async () => {
             try {
+                // 1. 기안자 소속 회사 기준 활성 부서 목록 조회
                 const deptRes = await fetchActiveDepartments(userCompany).catch(() => ({ data: [] }));
                 const deptList = deptRes.data || [];
 
-                // 기안자의 소속 회사(본사)를 우선하고, 없을 경우 부서 마스터의 회사명을 동적으로 결정
+                // 2. 기안자의 소속 회사(본사)를 우선하고, 없을 경우 부서 마스터의 회사명을 동적으로 결정
                 let targetCompany = userCompany;
                 if (!targetCompany && deptList.length > 0) {
                     targetCompany = deptList[0].companyName;
                 }
 
+                // 3. 회사 트리 및 부서 상태 초기화
                 const compList = targetCompany ? [targetCompany] : [];
                 setCompanies(compList);
                 setDepartments(deptList);
@@ -88,14 +106,17 @@ const ApprovalLineModal = ({
         loadOrgData();
     }, [isOpen, userCompany]);
 
-    // 부서별 또는 검색 사용자 로드
+    /**
+     * 선택된 회사/부서 및 검색어(디바운스 적용) 기준으로 결재 후보 임직원 목록을 조회합니다.
+     */
     const loadUsers = useCallback(async () => {
         try {
+            // 1. 선택 회사 및 디바운스된 검색어로 사내 임직원 조회
             const targetCompany = selectedCompany || userCompany;
             const res = await fetchCompanyUsersForApproval(debouncedKeyword.trim(), targetCompany);
             let users = res.data || [];
 
-            // 부서 필터링 (검색어가 없을 때)
+            // 2. 검색어가 없고 특정 부서가 선택된 경우 부서명/코드 일치 필터링 적용
             if (!debouncedKeyword.trim() && selectedDeptId) {
                 const dept = departments.find(d => d.id === selectedDeptId);
                 if (dept) {
@@ -103,12 +124,14 @@ const ApprovalLineModal = ({
                 }
             }
 
+            // 3. 후보 임직원 목록 상태 갱신
             setCandidateUsers(users);
         } catch (err) {
             console.error("Failed to load users for org tree", err);
         }
     }, [debouncedKeyword, selectedCompany, selectedDeptId, departments, userCompany]);
 
+    // 모달 오픈 상태 및 조회 조건 변경 시 임직원 목록 자동 재조회
     useEffect(() => {
         if (isOpen) {
             loadUsers();
@@ -144,11 +167,16 @@ const ApprovalLineModal = ({
         }
     };
 
-    // 배정 액션: [결재], [합의], [수신참조]
+    /**
+     * 체크된 후보 사원을 지정된 결재 구분(결재/합의/수신참조) 목록에 중복 없이 추가합니다.
+     * @param {'APPROVAL' | 'CONSENSUS' | 'REFERENCE'} type 배정할 결재 단계 유형
+     */
     const assignSelectedUsers = (type) => {
+        // 1. 선택된 후보 사용자 추출 및 빈 선택 조기 반환
         const usersToAdd = candidateUsers.filter(u => selectedCandidateIds.has(u.id));
         if (usersToAdd.length === 0) return;
 
+        // 2. 요청된 결재 유형별 기존 ID 중복 제거 후 목록 추가 및 하단 탭 전환
         if (type === 'APPROVAL') {
             setApproverList(prev => {
                 const existingIds = new Set(prev.map(p => p.id));
@@ -172,6 +200,7 @@ const ApprovalLineModal = ({
             setApprovalListTab('REF');
         }
 
+        // 3. 배정 완료 후 체크박스 선택 상태 초기화
         setSelectedCandidateIds(new Set());
     };
 
@@ -186,9 +215,12 @@ const ApprovalLineModal = ({
         }
     };
 
-    // 순서 조정 (결재선 이동 ▲, ▼)
+    /**
+     * 결재자 또는 합의자 목록 내 항목 순서를 위(-1)/아래(+1)로 이동합니다.
+     */
     const moveLineItem = (index, direction, type) => {
         if (type === 'APPROVAL') {
+            // 1. 범위 유효성 검사 후 인접 요소 스왑
             const list = [...approverList];
             const targetIndex = index + direction;
             if (targetIndex < 0 || targetIndex >= list.length) return;
@@ -197,6 +229,7 @@ const ApprovalLineModal = ({
             list[targetIndex] = temp;
             setApproverList(list);
         } else if (type === 'CONSENSUS') {
+            // 2. 합의자 목록 내 인접 요소 스왑
             const list = [...consensusList];
             const targetIndex = index + direction;
             if (targetIndex < 0 || targetIndex >= list.length) return;
@@ -207,13 +240,17 @@ const ApprovalLineModal = ({
         }
     };
 
-    // 저장 핸들러
+    /**
+     * 구성된 결재/합의/수신참조 목록을 부모 모달로 전달하고 모달을 닫습니다.
+     */
     const handleSave = () => {
+        // 1. 부모 콜백으로 최종 결재선 전달
         onSave?.({
             approvers: approverList,
             consensus: consensusList,
             references: referenceList
         });
+        // 2. 모달 닫기
         onClose?.();
     };
 

@@ -25,15 +25,19 @@ import api from './api';
 import { usePermissions } from './usePermissions';
 
 const IngredientCompliancePage = ({ user }) => {
+    // 권한 확인 (전성분 규제 데이터 동기화 및 편집 가능 여부)
     const { canEdit, hasPerm, isAdmin } = usePermissions(user);
     const hasSyncPermission = canEdit('ingredientCompliance') || hasPerm('INGREDIENT_SAFETY_SYNC') || isAdmin;
 
+    // 탭('analysis' | 'lookup' | 'history'), 업로드 파일, 분석 결과 및 규제 DB 상태
     const [activeTab, setActiveTab] = useState('analysis'); // 'analysis', 'lookup', or 'history'
     const [file, setFile] = useState(null);
     const [analysisResults, setAnalysisResults] = useState([]);
     const [dbIngredients, setDbIngredients] = useState([]);
     const [loading, setLoading] = useState(false);
     const [lookupLoading, setLookupLoading] = useState(false);
+
+    // 규제 DB 검색 조건, 페이징 및 백그라운드 동기화/수정 모달 상태
     const [searchFields, setSearchFields] = useState({
         inciName: '',
         status: ''
@@ -119,9 +123,11 @@ const IngredientCompliancePage = ({ user }) => {
      * @returns {Promise<void>}
      */
     const fetchDbIngredients = async (currentPage = page, currentSearch = searchKeyword) => {
+        // 1. 조회 로딩 활성화 및 페이징·검색 API 호출
         setLookupLoading(true);
         try {
             const response = await api.get(`/api/quality/ingredients/list?page=${currentPage}&size=${size}&search=${encodeURIComponent(currentSearch)}`, { skipLoading: true, skipToast: true });
+            // 2. 페이지 응답에서 성분 목록 및 전체 건수/페이지 수 반영
             const pageData = response.data;
             if (pageData) {
                 setDbIngredients(pageData.content || []);
@@ -132,6 +138,7 @@ const IngredientCompliancePage = ({ user }) => {
             console.error('Fetch error:', error);
             showToast('규제 성분 데이터를 불러오는 중 오류가 발생했습니다.', 'error');
         } finally {
+            // 3. 조회 로딩 상태 해제
             setLookupLoading(false);
         }
     };
@@ -165,11 +172,14 @@ const IngredientCompliancePage = ({ user }) => {
      * @returns {Promise<void>}
      */
     const handleSaveIngredient = async () => {
+        // 1. 수정 대상 ID 유효성 검증
         if (!editModal.data || !editModal.data.id) return;
         setSaving(true);
         try {
+            // 2. 성분 규제 정보 수정 API 호출 및 성공 알림
             await api.put(`/api/quality/ingredients/${editModal.data.id}`, editModal.data);
             showToast('성분 규제 정보가 수정되었습니다.', 'success');
+            // 3. 수정 모달 닫기 및 규제 DB 목록 재조회
             setEditModal({ isOpen: false, data: null });
             fetchDbIngredients();
         } catch (error) {
@@ -180,6 +190,9 @@ const IngredientCompliancePage = ({ user }) => {
         }
     };
 
+    /**
+     * 글로벌 규제 데이터 동기화 실행 확인 팝업을 엽니다.
+     */
     const handleManualSync = () => {
         // [FIX] 동기화 실행 시 즉시 컨펌 모달 오픈
         setShowConfirmModal(true);
@@ -191,11 +204,13 @@ const IngredientCompliancePage = ({ user }) => {
      * @returns {Promise<void>}
      */
     const executeManualSync = async (countries = ['KR', 'EU', 'US', 'CN', 'JP']) => {
+        // 1. 확인 모달 닫기 및 즉시 화면 락아웃 활성화
         setShowConfirmModal(false);
         // [FIX] 즉시 화면 수정/조회 차단 락아웃 활성화 (3초 지연 제거)
         setGlobalSyncing(true);
         setLookupLoading(true);
         try {
+            // 2. 국가별 백그라운드 동기화 API 요청 전송
             const countryParams = countries.join(',');
             await api.post(`/api/quality/ingredients/sync?countries=${countryParams}`);
             showToast('데이터 동기화가 백그라운드에서 성공적으로 시작되었습니다.', 'success');
@@ -203,7 +218,7 @@ const IngredientCompliancePage = ({ user }) => {
         } catch (error) {
             console.error('Sync error:', error);
             showToast('동기화 중 오류가 발생했습니다.', 'error');
-            // 에러 발생 시에만 락아웃 해제
+            // 3. 오류 발생 시에만 즉시 락아웃 해제 (정상 시작 시 폴링으로 완료 감지)
             setGlobalSyncing(false);
         } finally {
             setLookupLoading(false);
@@ -403,20 +418,24 @@ const IngredientCompliancePage = ({ user }) => {
      * @returns {Promise<void>}
      */
     const handleUpload = async () => {
+        // 1. 업로드 대상 엑셀 파일 선택 여부 검증
         if (!file) {
             showToast('업로드할 파일을 선택해주세요.', 'warning');
             return;
         }
 
+        // 2. FormData 구성 및 분석 로딩 활성화
         setLoading(true);
         const formData = new FormData();
         formData.append('file', file);
 
         try {
+            // 3. 다국가 규제 안전성 분석 API 호출
             const response = await api.post('/api/quality/ingredients/analyze', formData, {
                 headers: { 'Content-Type': 'multipart/form-data' }
             });
 
+            // 4. 응답 데이터 형식(Array 또는 { success, data })에 따라 분석 결과 상태 반영
             // [Fix] api utility unwraps data
             if (Array.isArray(response.data)) {
                 setAnalysisResults(response.data);
@@ -433,6 +452,9 @@ const IngredientCompliancePage = ({ user }) => {
         }
     };
 
+    /**
+     * 선택된 전성분 엑셀 파일과 분석 결과 및 파일 입력 필드를 초기화합니다.
+     */
     const reset = () => {
         setFile(null);
         setAnalysisResults([]);

@@ -1,7 +1,10 @@
 /**
  * @fileoverview 6개국(한국·중국·대만·일본·EU·미국) 포장공간비율 자동 법규 검증 모달
- * @description 품목의 내용물 체적(`contentVolumeMl`)과 포장 치수를 기반으로 국가별 과대포장 규제 기준 적합 여부를 계산하고,
- * 부적합(`FAIL`) 우선 순위로 정렬해 상세 산출 내역 아코디언을 표시합니다. (Tailwind 미사용 — `ModalPortal` + 순수 인라인 스타일 기반)
+ * @description
+ * - Props 계약: `product`(Object|null, `id`·`contentVolumeMl` 포함), `onClose`(Function), `onGoToEdit`(Function, 체적 미입력 시 수정 화면 이동 콜백)
+ * - Portal / z-index 규칙: `ModalPortal`을 통해 `document.body` 직하위에 포탈 렌더링하며, 백드롭 오버레이는 `zIndex: 1300`을 사용합니다.
+ * - 스타일링 규칙: Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용 — 본 파일은 순수 인라인 style 전용)
+ * - 주요 기능: 품목의 내용물 체적과 포장 치수를 기반으로 국가별 과대포장 규제 기준 적합 여부를 계산하고, 부적합(`FAIL`) 우선 순위로 정렬해 상세 산출 내역 아코디언을 표시합니다.
  * @api GET /api/products/{productId}/space-ratio-check (`checkProductSpaceRatio`)
  * @related ../api.jsx, ./common/ModalPortal.jsx, ../ProductListPage.jsx
  */
@@ -37,20 +40,25 @@ const FLAG_MAP = {
  * @returns {JSX.Element|null} 검증 결과 모달 UI
  */
 const ProductSpaceRatioCheckModal = ({ product, onClose, onGoToEdit }) => {
+    // 검증 API 로딩 상태, 국가별 산출 결과 배열, 오류 유형('volume_missing' | 'server_error'), 펼쳐진 국가 아코디언 키
     const [loading, setLoading] = useState(true);
     const [results, setResults] = useState([]);
     const [error, setError] = useState(null);
     const [expandedCountry, setExpandedCountry] = useState(null);
 
+    // product 변경 시 내용물 체적(mL) 필수 입력 여부를 선검증한 뒤 6개국 포장공간비율 계산 API를 실행합니다.
     useEffect(() => {
+        // 1. 대상 제품 객체가 없으면 실행 중단
         if (!product) return;
 
+        // 2. 내용물 체적(contentVolumeMl) 미입력·0 이하인 경우 API 호출 없이 안내 상태로 전환
         if (!product.contentVolumeMl || product.contentVolumeMl <= 0) {
             setError('volume_missing');
             setLoading(false);
             return;
         }
 
+        // 3. 6개국 포장공간비율 자동 계산 API 비동기 호출
         const runCheck = async () => {
             try {
                 const res = await checkProductSpaceRatio(product.id);
@@ -66,6 +74,11 @@ const ProductSpaceRatioCheckModal = ({ product, onClose, onGoToEdit }) => {
         runCheck();
     }, [product]);
 
+    /**
+     * 검증 결과 카드를 부적합(FAIL) 우선 순위로 정렬하기 위한 가중치 점수를 반환합니다.
+     * @param {string} status 판정 상태 코드
+     * @returns {number} 정렬 우선순위 점수 (작을수록 상단 노출)
+     */
     const getSortScore = (status) => {
         switch (status) {
             case 'FAIL': return 0;
@@ -77,8 +90,14 @@ const ProductSpaceRatioCheckModal = ({ product, onClose, onGoToEdit }) => {
         }
     };
 
+    // 부적합 -> 참고용 -> 계산불가 -> 합격 -> 해당없음 순으로 정렬된 결과 목록
     const sortedResults = [...results].sort((a, b) => getSortScore(a.status) - getSortScore(b.status));
 
+    /**
+     * 판정 상태 코드에 대응하는 색상 배지 요소를 렌더링합니다.
+     * @param {string} status 판정 상태 코드
+     * @returns {JSX.Element} 상태 배지 span
+     */
     const renderStatusBadge = (status) => {
         const cfg = STATUS_BADGE_STYLES[status] || STATUS_BADGE_STYLES.DEFAULT;
         return (

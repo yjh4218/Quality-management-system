@@ -1,21 +1,26 @@
 import React, { useState } from 'react';
 
 /**
- * 📦 Packing3DVisualizer 컴포넌트
- * 인박스, 아웃박스, 팔레트 제원(장x폭x고 mm) 및 적재 수량을 기반으로
- * 입체감 있는 3D 가상 물류 박스 및 팔레트 적재 형태를 실시간 렌더링합니다.
+ * @fileoverview [기능 정의] CSS 3D Transform 기반 경량 입체 포장 박스 시각화 컴포넌트 (`Packing3DVisualizer`)
+ * @description [주요 역할] 인박스·아웃박스·팔레트 제원(장×폭×고 mm)과 입수량을 바탕으로 드래그 회전 가능한 3D 직육면체를 렌더링합니다.
+ *   - Props 계약: `{ type = 'outbox', length = 300, width = 200, height = 150, qty = 1, title = '3D 입체 구조' }`
+ *   - Portal / `z-index`: 미사용 (문서 흐름 내 인라인 3D 뷰포트 카드로 렌더링)
+ *   - 스타일 규칙: Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용)
+ *   - 3D 엔진 참고: WebGL/Three.js를 사용하지 않고 순수 CSS 3D(`perspective: 800px`, `transformStyle: 'preserve-3d'`)로 동작하므로 별도의 `geometry`/`material`/`renderer.dispose()` 언마운트 정리가 필요하지 않습니다.
+ * @api [연동 API] 직접 호출 없음 (상위 계산기/모달에서 제원 props 전달)
+ * @related [연관 모듈] `PackagingViewer3D.jsx`, `OutboxSpecCalculatorPage.jsx`
  */
 export default function Packing3DVisualizer({ type = 'outbox', length = 300, width = 200, height = 150, qty = 1, title = '3D 입체 구조' }) {
     const [viewAngle, setViewAngle] = useState({ rx: -25, ry: 45 });
     const [isDragging, setIsDragging] = useState(false);
     const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
 
-    // 수치 안전 정제
+    // 1. 입력 치수(mm) 하한선 50mm 보정 (0/음수/NaN 방어)
     const l = Math.max(parseFloat(length) || 300, 50);
     const w = Math.max(parseFloat(width) || 200, 50);
     const h = Math.max(parseFloat(height) || 150, 50);
 
-    // 뷰포트 내 스케일 비율 계산
+    // 2. 220px 뷰포트 안에 안정적으로 수용되도록 최대 치수(최소 400mm 기준) 대비 160px 스케일 팩터 산출
     const maxDim = Math.max(l, w, h, 400);
     const scaleFactor = 160 / maxDim;
 
@@ -23,6 +28,7 @@ export default function Packing3DVisualizer({ type = 'outbox', length = 300, wid
     const scaledW = w * scaleFactor;
     const scaledH = h * scaleFactor;
 
+    // 3. 마우스 드래그 시작/이동/종료 핸들러 (상하 각도 rx는 -80°~10° 범위로 클램핑)
     const handleMouseDown = (e) => {
         setIsDragging(true);
         setDragStart({ x: e.clientX, y: e.clientY });
@@ -41,7 +47,7 @@ export default function Packing3DVisualizer({ type = 'outbox', length = 300, wid
 
     const handleMouseUp = () => setIsDragging(false);
 
-    // 박스 타입별 테마 색상
+    // 4. 포장 유형(pallet / inbox / outbox)별 3면 명암 테마 색상 정의
     const colors = type === 'pallet' ? {
         top: '#d97706',
         front: '#b45309',

@@ -1,7 +1,23 @@
+/**
+ * @fileoverview 사용자 비밀번호 변경 모달 (일반 변경 및 임시 비밀번호 강제 변경 공용)
+ * @description
+ * 로그인한 사용자가 현재 비밀번호를 확인하고 새 비밀번호로 변경하거나, 임시 비밀번호 로그인 시 강제 변경을 수행하는 모달입니다.
+ * - Props 계약: `isOpen`(표시 여부), `onClose`(닫기 콜백), `isForced`(임시 비밀번호 강제 변경 여부, true 시 현재 비밀번호 입력 및 닫기 버튼 숨김)
+ * - Portal / z-index 규칙: Portal 미사용, `modal-overlay` 클래스 기본 z-index 규칙 준수
+ * - 스타일 규칙: Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용)
+ * @api changePassword
+ * @related ProfileModal
+ */
 import React, { useState } from 'react';
 import { changePassword } from './api';
 
-const ChangePasswordModal = ({ isOpen, onClose, isForced = false }) => {
+const ChangePasswordModal = ({
+    // 모달 표시 여부, 닫기 콜백, 임시 비밀번호 강제 변경 모드 여부
+    isOpen,
+    onClose,
+    isForced = false
+}) => {
+    // 비밀번호 변경 입력 폼 상태 및 제출 로딩 상태
     const [formData, setFormData] = useState({
         currentPassword: '',
         newPassword: '',
@@ -9,20 +25,26 @@ const ChangePasswordModal = ({ isOpen, onClose, isForced = false }) => {
     });
     const [loading, setLoading] = useState(false);
 
+    /**
+     * 새 비밀번호 일치 여부를 검증하고 서버에 비밀번호 변경을 요청합니다.
+     */
     const handleSubmit = async (e) => {
         e.preventDefault();
         
+        // 1. 새 비밀번호와 확인 입력값 일치 여부 검증
         if (formData.newPassword !== formData.confirmNewPassword) {
             alert("새 비밀번호와 확인 입력이 일치하지 않습니다.");
             return;
         }
 
+        // 2. 비밀번호 변경 API 호출 (강제 변경 모드 시 currentPassword는 null 전송)
         setLoading(true);
         try {
             await changePassword({
                 currentPassword: isForced ? null : formData.currentPassword,
                 newPassword: formData.newPassword
             });
+            // 3. 변경 성공 안내 및 모달 닫기
             alert("비밀번호가 성공적으로 변경되었습니다.");
             onClose();
         } catch (err) {

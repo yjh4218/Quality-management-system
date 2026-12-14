@@ -1,8 +1,16 @@
 /**
- * @fileoverview [기능 정의] 표준작업절차서(SOP) 매뉴얼 열람 페이지
- * @description [주요 역할] `SOP_CATEGORIES` 기반 업무 영역별 SOP 문서 검색 및 상세 열람 제공. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
- * @api [연동 API] 없음 (정적 SOP 매뉴얼 데이터)
- * @related [연관 모듈] `RegulatoryManualBanner.jsx`, `RegulatoryGuidePage.jsx`
+ * @fileoverview 표준 품질경영 매뉴얼(Process Manual / SOP) 열람 페이지 컴포넌트
+ * @description
+ * - 기능: `SOP_CATEGORIES`에 정의된 품질경영 일반, 의료기기(ISO 13485), 화장품(ISO 22716), CAPA/변경관리 등 업무 영역별 표준작업절차서(SOP)의 카테고리·키워드 검색, 2단 마스터-디테일 상세 열람 및 관련 실무 화면 바로가기를 제공합니다.
+ * - 날짜 범위 정책: 별도의 날짜 범위 필터 없이 정적 SOP 매뉴얼 카탈로그(기간없음)를 조회합니다.
+ * - 권한: 별도의 `usePermissions` 체크 없이 전사 사용자가 표준 매뉴얼을 열람할 수 있습니다.
+ * - MDI 탭 연동: 메인 MDI 탭 시스템 내 독립 페이지로 렌더링되며 문서 내 `onNavigate(relatedPage)`를 통해 연관 실무 화면으로 이동합니다.
+ * - 스타일링: Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용).
+ * @api
+ * - 없음 (클라이언트 정적 `SOP_CATEGORIES` 매뉴얼 데이터 사용)
+ * @related
+ * - `./components/common/RegulatoryManualBanner.jsx`: 상단 규제 매뉴얼 안내 배너 컴포넌트
+ * - `./RegulatoryGuidePage.jsx`: 규제 가이드 페이지
  */
 import React, { useState, useMemo } from 'react';
 import RegulatoryManualBanner from './components/common/RegulatoryManualBanner';
@@ -395,11 +403,12 @@ const SOP_CATEGORIES = [
 ];
 
 const SopManualPage = ({ user, onNavigate }) => {
+    // 선택된 SOP 문서 ID, 카테고리 필터 및 검색 키워드 상태
     const [selectedDocId, setSelectedDocId] = useState('SOP-MD-01');
     const [selectedCategoryId, setSelectedCategoryId] = useState('ALL');
     const [searchKeyword, setSearchKeyword] = useState('');
 
-    // 현재 선택된 문서 검색
+    // 현재 선택된 SOP 문서 객체 탐색 (미일치 시 첫 번째 문서 폴백)
     const selectedDoc = useMemo(() => {
         for (const cat of SOP_CATEGORIES) {
             const found = cat.items.find(item => item.id === selectedDocId);
@@ -408,14 +417,17 @@ const SopManualPage = ({ user, onNavigate }) => {
         return SOP_CATEGORIES[0].items[0];
     }, [selectedDocId]);
 
-    // 검색 및 카테고리 필터링된 카테고리 목록
+    // 선택된 카테고리 및 키워드 기준 SOP 목록 필터링
     const filteredCategories = useMemo(() => {
+        // 1. 카테고리 필터 적용
         let baseCategories = SOP_CATEGORIES;
         if (selectedCategoryId !== 'ALL') {
             baseCategories = SOP_CATEGORIES.filter(c => c.id === selectedCategoryId);
         }
 
+        // 2. 검색어 미입력 시 카테고리 필터 결과 그대로 반환
         if (!searchKeyword.trim()) return baseCategories;
+        // 3. 제목/문서번호/표준/요약 대상 대소문자 무시 키워드 필터링
         const kw = searchKeyword.toLowerCase().trim();
         return baseCategories.map(cat => ({
             ...cat,
@@ -428,11 +440,16 @@ const SopManualPage = ({ user, onNavigate }) => {
         })).filter(cat => cat.items.length > 0);
     }, [selectedCategoryId, searchKeyword]);
 
+    // 필터링된 전체 SOP 문서 수 집계
     const totalDocCount = useMemo(() => {
         return filteredCategories.reduce((acc, cat) => acc + cat.items.length, 0);
     }, [filteredCategories]);
 
+    /**
+     * 카테고리/키워드 검색 조건과 선택 문서를 초기 상태로 되돌립니다.
+     */
     const handleReset = () => {
+        // 1. 카테고리, 검색어 및 기본 선택 문서 초기화
         setSelectedCategoryId('ALL');
         setSearchKeyword('');
         setSelectedDocId('SOP-MD-01');

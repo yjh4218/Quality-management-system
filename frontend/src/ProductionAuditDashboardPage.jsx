@@ -20,6 +20,7 @@ import ProductSearchPopup from './ProductSearchPopup';
 import useDateRangePreset, { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
 
 const ProductionAuditDashboardPage = ({ user, onNavigate }) => {
+    // AG-Grid 참조, 감리 목록, 로딩 및 품목 검색 팝업 상태
     const gridRef = useRef();
     const [audits, setAudits] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -35,6 +36,7 @@ const ProductionAuditDashboardPage = ({ user, onNavigate }) => {
 
     const { renderPresetButtons } = useDateRangePreset(setStartDate, setEndDate);
 
+    // 대시보드 KPI 및 차트 분포 상태
     const [stats, setStats] = useState({
         total: 0,
         pendingCount: 0,
@@ -52,6 +54,7 @@ const ProductionAuditDashboardPage = ({ user, onNavigate }) => {
      * @param {Array<Object>} auditList - 생산감리 레코드 배열
      */
     const calculateStats = (auditList) => {
+        // 1. 빈 목록인 경우 통계 상태 초기화 후 조기 종료
         const total = auditList.length;
         if (total === 0) {
             setStats({
@@ -60,6 +63,7 @@ const ProductionAuditDashboardPage = ({ user, onNavigate }) => {
             return;
         }
 
+        // 2. 상태별 건수 및 제조사별 총점 누적 변수 초기화
         let pendingCount = 0;
         let approvedCount = 0;
         let rejectedCount = 0;
@@ -69,6 +73,7 @@ const ProductionAuditDashboardPage = ({ user, onNavigate }) => {
         const manuMap = {};
         const statusMap = { '대기': 0, '승인': 0, '반려': 0 };
 
+        // 3. 감리 레코드 순회하며 진행상태 및 평가점수 집계
         auditList.forEach(a => {
             // 상태 집계
             const status = a.auditStatus || '대기';
@@ -95,6 +100,7 @@ const ProductionAuditDashboardPage = ({ user, onNavigate }) => {
             }
         });
 
+        // 4. 제조사별 평균점수 및 상태별 분포 차트 데이터 생성 후 상태 반영
         const manufacturerScores = Object.entries(manuMap).map(([name, data]) => ({
             name,
             평균점수: Math.round(data.sum / data.count)
@@ -120,11 +126,12 @@ const ProductionAuditDashboardPage = ({ user, onNavigate }) => {
     const loadData = useCallback(async () => {
         setLoading(true);
         try {
+            // 1. 제조사 권한(ROLE_MANUFACTURER) 여부에 따른 대상 제조사 결정 및 API 조회
             const targetManufacturer = isManufacturer ? user?.companyName : manufacturerFilter;
             const res = await getProductionAudits(targetManufacturer);
             let list = res.data || [];
 
-            // 클라이언트 단에서 추가 필터링 (날짜, 품목코드, 품목명)
+            // 2. 클라이언트 단에서 날짜, 품목코드, 품목명 조건 추가 필터링
             if (startDate) {
                 list = list.filter(a => !a.auditDate || a.auditDate.substring(0, 10) >= startDate);
             }
@@ -138,6 +145,7 @@ const ProductionAuditDashboardPage = ({ user, onNavigate }) => {
                 list = list.filter(a => a.productName?.toLowerCase().includes(productNameFilter.toLowerCase()));
             }
 
+            // 3. 필터링된 목록 반영 및 통계 재계산
             setAudits(list);
             calculateStats(list);
         } catch (error) {
@@ -162,9 +170,11 @@ const ProductionAuditDashboardPage = ({ user, onNavigate }) => {
      * 조회 기간(기본 3개월) 및 제조사·품목 필터 상태를 초기값으로 복원합니다.
      */
     const handleReset = () => {
+        // 1. 기본 3개월 날짜 범위 재계산
         const range = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
         setStartDate(range.startDate);
         setEndDate(range.endDate);
+        // 2. 제조사·품목코드·품목명 필터 초기화
         setManufacturerFilter('');
         setItemCodeFilter('');
         setProductNameFilter('');

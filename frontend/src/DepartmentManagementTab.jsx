@@ -39,9 +39,11 @@ const DepartmentManagementTab = ({
     showAlert = (msg) => console.info(msg), 
     showConfirm = (msg, fn) => { if (window.confirm(msg)) fn?.(); } 
 }) => {
+    // 관리자 여부 및 로그인 사용자 소속 회사 판별
     const isAdmin = currentUser?.role?.includes('ADMIN') || currentUser?.roles?.some(r => (r.authority || r).includes('ROLE_ADMIN'));
     const userCompany = currentUser?.companyName || '';
 
+    // 제조원, 부서 목록, 선택 부서 및 역할 이력 상태
     const [manufacturers, setManufacturers] = useState([]);
     const [isBatchRegistering, setIsBatchRegistering] = useState(false);
     const [selectedCompany, setSelectedCompany] = useState(isAdmin ? '' : userCompany);
@@ -118,6 +120,7 @@ const DepartmentManagementTab = ({
      * 선택된 회사 또는 전체 제조원에 표준 6개 부서(영업, 생산관리, QC, 구매/SCM, R&D, 경영지원)를 일괄 등록합니다.
      */
     const handleBatchInitDepartments = async () => {
+        // 1. 선택 회사 여부에 따른 확인 메시지 구성
         const targetName = selectedCompany || "전체 제조사";
         const msg = selectedCompany 
             ? `'${selectedCompany}'에 6개 표준 부서(영업, 생산관리, QC, 구매/SCM, R&D, 경영지원)를 일괄 등록하시겠습니까?`
@@ -125,6 +128,7 @@ const DepartmentManagementTab = ({
 
         showConfirm?.(msg, async () => {
             try {
+                // 2. 일괄 등록 API 호출 및 완료 후 부서 목록 재조회
                 setIsBatchRegistering(true);
                 await initBatchDepartments(selectedCompany || undefined);
                 showAlert?.(`${targetName}의 표준 부서가 성공적으로 일괄 등록되었습니다.`);
@@ -132,6 +136,7 @@ const DepartmentManagementTab = ({
             } catch (err) {
                 showAlert?.("부서 일괄 등록에 실패했습니다.");
             } finally {
+                // 3. 진행 상태 해제
                 setIsBatchRegistering(false);
             }
         });
@@ -161,6 +166,10 @@ const DepartmentManagementTab = ({
     }, [showAlert]);
 
     // 회사 사용자 검색
+    /**
+     * 역할 지정 대상 선택을 위해 선택 부서(또는 로그인 사용자) 소속 회사 사용자를 키워드로 검색합니다.
+     * @param {string} kw - 사용자 이름/계정 검색어
+     */
     const searchUsers = useCallback(async (kw) => {
         try {
             const targetCompany = selectedDept?.companyName || userCompany;
@@ -187,6 +196,7 @@ const DepartmentManagementTab = ({
      */
     const handleSaveDept = async (e) => {
         e.preventDefault();
+        // 1. 필수 입력값(부서명 및 신규 등록 시 부서 코드) 검증
         if (!deptForm.name?.trim()) {
             showAlert?.("부서명을 입력해 주세요.");
             return;
@@ -197,10 +207,12 @@ const DepartmentManagementTab = ({
         }
 
         try {
+            // 2. 부서 등록/수정 API 호출
             await saveDepartment({
                 ...deptForm,
                 id: editingDept?.id
             });
+            // 3. 완료 알림 및 모달 상태 초기화 후 목록 재조회
             showAlert?.(editingDept ? "부서 정보가 수정되었습니다." : "새 부서가 등록되었습니다.");
             setDeptModalOpen(false);
             setEditingDept(null);
@@ -235,6 +247,7 @@ const DepartmentManagementTab = ({
      */
     const handleAssignRole = async (e) => {
         e.preventDefault();
+        // 1. 선택 부서 및 대상 사용자 ID 유효성 검증
         if (!selectedDept) return;
         if (!roleForm.userId) {
             showAlert?.("대상 사용자를 선택해 주세요.");
@@ -242,10 +255,12 @@ const DepartmentManagementTab = ({
         }
 
         try {
+            // 2. 부서 역할 매핑 API 호출
             await assignDepartmentRole(selectedDept.id, {
                 roleCode: roleForm.roleCode,
                 userId: Number(roleForm.userId)
             });
+            // 3. 완료 알림, 모달/폼 초기화 및 부서 목록 재조회
             showAlert?.("부서 역할이 성공적으로 지정되었습니다.");
             setRoleModalOpen(false);
             setRoleForm({ roleCode: 'DEPT_HEAD', userId: '' });
@@ -261,8 +276,10 @@ const DepartmentManagementTab = ({
      * @param {Object} role - 해제할 역할 정보 객체
      */
     const handleRemoveRole = (role) => {
+        // 1. 역할 해제 확인창 표시
         showConfirm?.(`'${role.roleName}' 역할을 해제하시겠습니까?`, async () => {
             try {
+                // 2. 부서 역할 해제 API 호출 및 목록 재조회
                 await removeDepartmentRole(selectedDept.id, role.roleCode);
                 showAlert?.("역할이 해제되었습니다.");
                 loadDepartments();

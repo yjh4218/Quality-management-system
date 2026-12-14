@@ -1,9 +1,24 @@
+/**
+ * @fileoverview 제조사(협력사) 다중 조건 검색 및 선택 모달
+ * @description
+ * 제조사명·제조사 코드·카테고리·담당자/대표자 조건으로 활성 제조사를 조회하고 선택(클릭/더블클릭)하는 모달입니다.
+ * - Props 계약: `onClose`(닫기 콜백), `onSelect`(선택된 제조사 객체 전달 콜백)
+ * - Portal / z-index 규칙: Portal 미사용, `drawer-overlay`에 `zIndex: 11000` 적용
+ * - 스타일 규칙: Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용)
+ * @api getManufacturers, getManufacturerCategories
+ * @related utils/searchUtils
+ */
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import * as api from './api';
 import { toast } from 'react-toastify';
 import { matchesAllTokens } from './utils/searchUtils';
 
-const ManufacturerSearchModal = ({ onClose, onSelect }) => {
+const ManufacturerSearchModal = ({
+    // 모달 닫기 및 제조사 선택 콜백
+    onClose,
+    onSelect
+}) => {
+    // 제조사 목록, 카테고리 목록 및 로딩 상태
     const [manufacturers, setManufacturers] = useState([]);
     const [categories, setCategories] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -24,16 +39,22 @@ const ManufacturerSearchModal = ({ onClose, onSelect }) => {
         managerName: ''
     });
 
+    // 마운트 시 전체 활성 제조사 및 카테고리 마스터 초기 로드
     useEffect(() => {
         fetchManufacturers();
         fetchCategories();
     }, []);
 
+    /**
+     * 활성 상태이며 삭제되지 않은 제조사 목록을 서버에서 조회합니다.
+     */
     const fetchManufacturers = async () => {
         setLoading(true);
         try {
+            // 1. 제조사 목록 API 호출 및 배열 정규화
             const res = await api.getManufacturers();
             const list = Array.isArray(res.data) ? res.data : (res.data?.data || []);
+            // 2. 비활성/삭제 제외 필터링 후 상태 저장
             setManufacturers(list.filter(m => m.active !== false && !m.isDeleted));
         } catch (error) {
             toast.error("제조사 목록을 불러오지 못했습니다.");
@@ -42,6 +63,9 @@ const ManufacturerSearchModal = ({ onClose, onSelect }) => {
         }
     };
 
+    /**
+     * 제조사 카테고리 마스터 목록을 조회합니다. (실패 시 제조사 데이터 기반 폴백 사용)
+     */
     const fetchCategories = async () => {
         try {
             const res = await api.getManufacturerCategories();
@@ -52,21 +76,29 @@ const ManufacturerSearchModal = ({ onClose, onSelect }) => {
         }
     };
 
+    // 입력 필드 변경 시 입력용 필터 상태 갱신
     const handleInputChange = (field, value) => {
         setFilters(prev => ({ ...prev, [field]: value }));
     };
 
+    /**
+     * 입력된 검색 조건을 실제 필터링 상태(`appliedFilters`)에 반영하여 조회합니다.
+     */
     const handleSearch = (e) => {
         if (e) e.preventDefault();
         setAppliedFilters({ ...filters });
     };
 
+    /**
+     * 입력 필터와 적용된 필터를 모두 초기화합니다.
+     */
     const handleReset = () => {
         const empty = { name: '', code: '', category: '', managerName: '' };
         setFilters(empty);
         setAppliedFilters(empty);
     };
 
+    // 검색 입력창에서 Enter 키 입력 시 즉시 조회 실행
     const handleKeyDown = (e) => {
         if (e.key === 'Enter') {
             handleSearch(e);

@@ -28,26 +28,31 @@ let globalDashboardData = { stats: null, claims: [], key: '' };
 let globalDashboardPromise = null;
 
 function ClaimDashboardPage({ user, onNavigate }) {
+    // 중복 마운트 실행 방지 및 AG-Grid 참조
     const hasEffectRun = useRef(false);
     const gridRef = useRef();
     
+    // 대시보드 통계, 클레임 목록, 채널 옵션 및 로딩 상태
     const [stats, setStats] = useState(globalDashboardData.stats);
     const [claims, setClaims] = useState(globalDashboardData.claims);
     const [channelOptions, setChannelOptions] = useState([]);
     const [loading, setLoading] = useState(false);
     
+    // 조회 기간 (기본 3개월 프리셋) 및 날짜 프리셋 버튼 렌더러
     const initialRange = useMemo(() => getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS), []);
     const [startDate, setStartDate] = useState(initialRange.startDate);
     const [endDate, setEndDate] = useState(initialRange.endDate);
     
     const { renderPresetButtons } = useDateRangePreset(setStartDate, setEndDate);
 
+    // 검색 필터 상태 (품목코드, 품목명, 유통채널, LOT, 제조사)
     const [itemCode, setItemCode] = useState('');
     const [productName, setProductName] = useState('');
     const [channel, setChannel] = useState('');
     const [lotNumber, setLotNumber] = useState('');
     const [manufacturer, setManufacturer] = useState('');
 
+    // 품목 검색 팝업 열림 상태
     const [isProductSearchOpen, setIsProductSearchOpen] = useState(false);
 
     // 팝업 모달 상태
@@ -80,12 +85,14 @@ function ClaimDashboardPage({ user, onNavigate }) {
      * @returns {Promise<void>}
      */
     const load = useCallback(async (force = false) => {
+        // 1. 현재 조회 조건 키 생성 및 캐시 적중 시 재요청 생략
         const currentKey = `${startDate}-${endDate}-${itemCode}-${productName}-${channel}-${lotNumber}-${manufacturer}`;
         
         if (!force && globalDashboardData.key === currentKey && globalDashboardData.stats) {
             return;
         }
 
+        // 2. 동일 시점 진행 중인 Promise가 있으면 재사용하여 중복 API 호출 방지
         if (globalDashboardPromise && !force) {
             try {
                 const result = await globalDashboardPromise;
@@ -97,6 +104,7 @@ function ClaimDashboardPage({ user, onNavigate }) {
             }
         }
 
+        // 3. 신규 대시보드 API 요청 생성 및 공유 Promise 등록
         const fetchFunc = async () => {
             const params = { startDate, endDate, itemCode, productName, lotNumber, manufacturer };
             const response = await getClaimDashboard(params);
@@ -106,6 +114,7 @@ function ClaimDashboardPage({ user, onNavigate }) {
         globalDashboardPromise = fetchFunc();
         
         try {
+            // 4. 데이터 수신 후 전역 캐시 및 컴포넌트 상태 동기화
             setLoading(true);
             const result = await globalDashboardPromise;
             globalDashboardData = { stats: result, claims: result.allClaims || [], key: currentKey };
@@ -114,6 +123,7 @@ function ClaimDashboardPage({ user, onNavigate }) {
         } catch (e) {
             // Silently fail
         } finally {
+            // 5. 로딩 및 진행 중 Promise 초기화
             setLoading(false);
             globalDashboardPromise = null;
         }
@@ -136,9 +146,11 @@ function ClaimDashboardPage({ user, onNavigate }) {
      * 조회 기간(기본 3개월) 및 품목·채널·LOT·제조사 필터 상태를 초기화합니다.
      */
     const handleReset = () => {
+        // 1. 기본 3개월 날짜 범위 재계산 및 시작/종료일 복원
         const range = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
         setStartDate(range.startDate);
         setEndDate(range.endDate);
+        // 2. 품목·채널·LOT·제조사 검색 필터 초기화
         setItemCode('');
         setProductName('');
         setChannel('');
@@ -165,8 +177,10 @@ function ClaimDashboardPage({ user, onNavigate }) {
      * @param {Object} data - Recharts 클릭 이벤트 payload
      */
     const handleMonthClick = (data) => {
+        // 1. 클릭된 막대 payload에서 기준 월(YYYY-MM) 추출
         const monthPrefix = data.activePayload?.[0]?.payload?.name || data.name;
         if (!monthPrefix) return;
+        // 2. 해당 월 접수 클레임 필터링 후 드릴다운 모달 열기
         const filtered = filteredClaims.filter(c => c.receiptDate && c.receiptDate.startsWith(monthPrefix));
         setListModalTitle(`${monthPrefix} 접수 클레임 목록`);
         setListModalClaims(filtered);

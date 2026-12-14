@@ -1,3 +1,13 @@
+/**
+ * @fileoverview 전자결재 기안/조회/수정 및 승인·반려·회수 통합 모달
+ * @description
+ * 신규 결재 상신(`CREATE`), 문서 상세 조회 및 결재 처리(`VIEW`), 회수/반려 후 재상신(`EDIT`)을 지원하는 대화면 ERP 결의서 모달입니다.
+ * - Props 계약: `isOpen`, `onClose`, `onSubmitted`, `onActionCompleted`, `mode`(`'CREATE' | 'VIEW' | 'EDIT'`), `documentId`, `initialDocTypeCode`, `initialSourceRecordId`, `initialReferenceType`, `initialReferenceId`, `initialTitle`, `initialContent`, `currentUser`, `showAlert`, `showConfirm`
+ * - Portal / z-index 규칙: Portal 미사용, 메인 모달 `zIndex: 10050`, 승인/반려 코멘트 팝업 `zIndex: 10550`, 하위 `ApprovalLineModal` `zIndex: 10500`
+ * - 스타일 규칙: Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용)
+ * @api fetchApprovalDocTypes, fetchApprovalTemplate, submitApproval, resubmitApprovalDocument, fetchApprovalDocumentDetail, approveApprovalDocument, rejectApprovalDocument, recallApprovalDocument
+ * @related ApprovalLineModal, utils/approvalDeepLink
+ */
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { toast } from 'react-toastify';
 import {
@@ -48,18 +58,22 @@ export const stripHtmlToPlainText = (html) => {
  * - 회수(Recall) 및 수정 후 재상신(Resubmit) 완벽 지원
  */
 const ApprovalSubmitModal = ({
+    // 모달 표시/닫기 및 완료 콜백
     isOpen,
     onClose,
     onSubmitted,
     onActionCompleted,
+    // 초기 동작 모드('CREATE' | 'VIEW' | 'EDIT') 및 조회 대상 문서 ID
     mode: initialMode = 'CREATE',
     documentId = null,
+    // 외부 연동 문서(원본 레코드) 초기 메타데이터 및 본문
     initialDocTypeCode = '',
     initialSourceRecordId = null,
     initialReferenceType = '',
     initialReferenceId = null,
     initialTitle = '',
     initialContent = '',
+    // 현재 로그인 사용자 및 알림/확인 다이얼로그 핸들러
     currentUser,
     showAlert = (msg, type = 'info') => {
         if (type === 'error' || msg?.includes('실패') || msg?.includes('못했습니다') || msg?.includes('없습니다')) {
@@ -116,10 +130,13 @@ const ApprovalSubmitModal = ({
     const [commentModal, setCommentModal] = useState({ open: false, type: 'APPROVE', comment: '' });
     const [submitting, setSubmitting] = useState(false);
 
-    // 상세 데이터 로드 (VIEW / EDIT)
+    /**
+     * 문서 상세 정보 및 결재 단계(결재/합의/수신참조)를 서버에서 로드합니다. (VIEW / EDIT 모드)
+     */
     const loadDetail = useCallback(async (docId) => {
         if (!docId) return;
         try {
+            // 1. 문서 상세 API 호출 및 기본 필드 바인딩
             setDetailLoading(true);
             const res = await fetchApprovalDocumentDetail(docId);
             const d = res.data;
@@ -132,7 +149,7 @@ const ApprovalSubmitModal = ({
             setContent(stripHtmlToPlainText(d.content || ''));
             setRetentionPeriod(d.retentionPeriod || '5년');
 
-            // 결재 단계 분리
+            // 2. 결재 단계(steps)를 결재/합의/수신참조 배열로 분리
             if (d.steps) {
                 const apps = [];
                 const cons = [];
@@ -164,7 +181,7 @@ const ApprovalSubmitModal = ({
         }
     }, [showAlert]);
 
-    // 초기화 및 모드 설정
+    // 모달 오픈 시 활성 결재 문서 유형 로드 및 모드별(VIEW/EDIT vs CREATE) 초기 상태 설정
     useEffect(() => {
         if (!isOpen) return;
 
@@ -172,19 +189,22 @@ const ApprovalSubmitModal = ({
 
         const init = async () => {
             try {
+                // 1. 활성화된 결재 문서 유형 목록 조회
                 const dtRes = await fetchApprovalDocTypes(true);
                 const list = dtRes.data || [];
                 setDocTypes(list);
 
                 if (documentId) {
+                    // 2-A. 기존 문서 ID가 있으면 상세 조회 실행
                     await loadDetail(documentId);
                 } else {
-                    // 비활성화된 문서 유형으로 상신 진입 시도시 차단
+                    // 2-B. 비활성화된 문서 유형으로 상신 진입 시도시 차단
                     if (initialDocTypeCode && list.length > 0 && !list.some(dt => dt.code === initialDocTypeCode)) {
                         showAlert?.(`해당 결재 문서 유형('${initialDocTypeCode}')은 현재 비활성화(중지) 상태이므로 상신할 수 없습니다.`);
                         onClose?.();
                         return;
                     }
+                    // 2-C. 신규 기안 폼 초기값 설정
                     const targetCode = initialDocTypeCode || (list[0]?.code || '');
                     setDocTypeCode(targetCode);
                     setSourceRecordId(initialSourceRecordId || '');
@@ -238,6 +258,7 @@ const ApprovalSubmitModal = ({
         }
     }, [mode, currentUser, userCompany]);
 
+    // CREATE 모드에서 문서 유형 변경 시 기본 결재선 템플릿 및 기본 제목 자동 반영
     useEffect(() => {
         if (mode === 'CREATE' && docTypeCode) {
             loadPreview(docTypeCode);
@@ -263,8 +284,11 @@ const ApprovalSubmitModal = ({
         return dt ? dt.name : '전자 결의서';
     }, [detail, docTypes, docTypeCode]);
 
-    // 신규 상신 (CREATE)
+    /**
+     * 신규 전자결재 문서를 검증 후 서버에 상신합니다. (CREATE 모드)
+     */
     const handleCreateSubmit = async () => {
+        // 1. 기안 권한 및 필수 입력값(문서 유형, 제목, 최소 1명 이상의 결재자) 검증
         if (isManufacturer) {
             showAlert?.("협력업체(제조사) 계정은 사내 전자결재를 기안할 수 없습니다.", "error");
             return;
@@ -282,6 +306,7 @@ const ApprovalSubmitModal = ({
             return;
         }
 
+        // 2. 상신 페이로드 구성 및 API 호출
         try {
             setSubmitting(true);
             const res = await submitApproval({
@@ -298,6 +323,7 @@ const ApprovalSubmitModal = ({
                 adhocReferenceUserIds: referenceList.map(u => Number(u.id)).filter(id => id > 0)
             });
 
+            // 3. 상신 완료 알림 및 부모 콜백 실행 후 모달 닫기
             showAlert?.("결재가 성공적으로 상신되었습니다.");
             onSubmitted?.(res.data);
             onActionCompleted?.();
@@ -310,8 +336,11 @@ const ApprovalSubmitModal = ({
         }
     };
 
-    // 수정 후 재상신 (EDIT)
+    /**
+     * 회수/반려된 결재 문서를 수정한 뒤 재상신합니다. (EDIT 모드)
+     */
     const handleResubmit = async () => {
+        // 1. 제목, 결재선 및 문서 ID 유효성 검증
         if (!title?.trim()) {
             showAlert?.("결재 문서 제목을 입력해 주세요.");
             return;
@@ -322,6 +351,7 @@ const ApprovalSubmitModal = ({
         }
         if (!detail?.id) return;
 
+        // 2. 재상신 API 호출
         try {
             setSubmitting(true);
             await resubmitApprovalDocument(detail.id, {
@@ -337,6 +367,7 @@ const ApprovalSubmitModal = ({
                 adhocReferenceUserIds: referenceList.map(u => Number(u.id)).filter(id => id > 0)
             });
 
+            // 3. 재상신 완료 후 상세 정보 재조회 및 VIEW 모드 전환
             showAlert?.("결재 문서가 수정되어 성공적으로 재상신되었습니다.");
             onActionCompleted?.();
             await loadDetail(detail.id);
@@ -349,13 +380,17 @@ const ApprovalSubmitModal = ({
         }
     };
 
-    // 결재 회수 실행
+    /**
+     * 상신 중인 결재 문서를 기안자 권한으로 회수합니다.
+     */
     const handleRecall = () => {
         if (!detail?.id) return;
+        // 1. 사용자 확인 후 회수 API 실행
         showConfirm?.("상신한 결재 문서를 회수하시겠습니까?\n회수 후 내용을 수정하여 다시 상신할 수 있습니다.", async () => {
             try {
                 setSubmitting(true);
                 await recallApprovalDocument(detail.id);
+                // 2. 회수 완료 후 부모 목록 갱신 및 문서 상세 재조회
                 showAlert?.("결재 문서가 회수되었습니다.");
                 onActionCompleted?.();
                 await loadDetail(detail.id);
@@ -367,12 +402,16 @@ const ApprovalSubmitModal = ({
         });
     };
 
-    // 승인 실행
+    /**
+     * 현재 결재 단계의 문서를 승인 처리합니다.
+     */
     const handleApprove = async () => {
         if (!detail?.id) return;
         try {
+            // 1. 승인 API 호출 (선택 코멘트 포함)
             setSubmitting(true);
             await approveApprovalDocument(detail.id, commentModal.comment);
+            // 2. 코멘트 모달 닫기, 부모 갱신 및 문서 상세 재조회
             showAlert?.("결재가 승인되었습니다.");
             setCommentModal({ open: false, type: 'APPROVE', comment: '' });
             onActionCompleted?.();
@@ -384,16 +423,21 @@ const ApprovalSubmitModal = ({
         }
     };
 
-    // 반려 실행
+    /**
+     * 현재 결재 단계의 문서를 반려 처리합니다. (반려 사유 필수)
+     */
     const handleReject = async () => {
         if (!detail?.id) return;
+        // 1. 반려 사유 필수 입력 검증
         if (!commentModal.comment?.trim()) {
             showAlert?.("반려 사유를 필수로 입력해야 합니다.");
             return;
         }
         try {
+            // 2. 반려 API 호출
             setSubmitting(true);
             await rejectApprovalDocument(detail.id, commentModal.comment);
+            // 3. 코멘트 모달 닫기, 부모 갱신 및 문서 상세 재조회
             showAlert?.("결재가 반려되었습니다.");
             setCommentModal({ open: false, type: 'REJECT', comment: '' });
             onActionCompleted?.();

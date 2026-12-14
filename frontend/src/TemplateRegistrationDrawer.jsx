@@ -1,3 +1,22 @@
+/**
+ * @fileoverview 제형별 표준 포장/공정 마스터 템플릿 등록 및 수정 드로어
+ * @description
+ * - Props 계약: `{ template, onClose, user }`
+ *   - `template`: 수정 대상 템플릿 객체 (신규 등록 시 null/undefined)
+ *   - `onClose(saved)`: 드로어 닫기 콜백 (저장 완료 시 `true` 전달)
+ *   - `user`: 현재 로그인 사용자 객체 (`usePermissions`로 `packagingTemplates` 편집 권한 판별)
+ * - 부모 페이지와의 데이터 동기화 및 미저장 이탈 경고 흐름:
+ *   - `template` prop 변경 시 `formData`를 초기화/동기화하며, 저장 확정 시 `onClose(true)`로 부모 목록 재조회를 트리거합니다.
+ *   - 저장 시 `SaveConfirmModal`로 최종 확인을 받으며, 별도 미저장 이탈 경고는 두지 않습니다.
+ * - 스타일링: Tailwind CSS 미사용 (`index.css`의 `.drawer-overlay`, `.drawer`, `.modern-drawer`, `.card` 및 인라인 `style` 전용)
+ * @api
+ * - `api.uploadMasterFile(file, prefix)`: 공정 단계별 참고 이미지 업로드
+ * - `api.saveMasterTemplate(formData)`: 제형별 표준 공정 템플릿 저장(생성/수정)
+ * @related
+ * - `TemplateManagementPage.jsx` (공정 템플릿 목록 및 드로어 호출)
+ * - `components/SaveConfirmModal.jsx` (저장 확인 모달)
+ * - `usePermissions.js` (`packagingTemplates` 메뉴 편집 권한 체크)
+ */
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import * as api from './api';
@@ -18,6 +37,7 @@ const PRODUCT_TYPES = [
 ];
 
 const TemplateRegistrationDrawer = ({ template, onClose, user }) => {
+// 반응형 분기, 폼 상태, 저장 확인 및 이미지 업로드 중 상태
     const isMobile = window.innerWidth <= 768;
     const [formData, setFormData] = useState({
         productType: 'ETC',
@@ -25,9 +45,11 @@ const TemplateRegistrationDrawer = ({ template, onClose, user }) => {
     });
     const [isConfirmOpen, setIsConfirmOpen] = useState(false);
     const [isUploading, setIsUploading] = useState(false);
+    // 포장 템플릿 메뉴 편집 권한 확인
     const { canEdit: checkEdit } = usePermissions(user);
     const canEdit = checkEdit('packagingTemplates');
 
+    // template prop 변경 시 수정 모드 또는 신규 기본 1단계 폼 초기화
     useEffect(() => {
         if (template) {
             setFormData({
@@ -45,6 +67,9 @@ const TemplateRegistrationDrawer = ({ template, onClose, user }) => {
         }
     }, [template]);
 
+    /**
+     * 공정 단계 행 추가 핸들러
+     */
     const handleAddStep = () => {
         const nextStepNum = formData.steps.length + 1;
         setFormData({
@@ -53,42 +78,64 @@ const TemplateRegistrationDrawer = ({ template, onClose, user }) => {
         });
     };
 
+    /**
+     * 공정 단계 삭제 및 stepNumber 순번 재정렬 핸들러
+     */
     const handleRemoveStep = (index) => {
         const newSteps = formData.steps.filter((_, i) => i !== index)
             .map((s, i) => ({ ...s, stepNumber: i + 1 }));
         setFormData({ ...formData, steps: newSteps });
     };
 
+    /**
+     * 특정 공정 단계의 필드(지시 내용/이미지 URL) 갱신
+     */
     const handleStepChange = (index, field, value) => {
         const newSteps = [...formData.steps];
         newSteps[index][field] = value;
         setFormData({ ...formData, steps: newSteps });
     };
 
+    /**
+     * 공정 단계 참고 이미지 업로드 핸들러
+     */
     const handleImageUpload = async (index, file) => {
+        // 1. 파일 선택 여부 확인
         if (!file) return;
+        // 2. 업로드 상태 잠금 후 마스터 파일 업로드 API 호출
         setIsUploading(true);
         try {
             const res = await api.uploadMasterFile(file, `STEP_${formData.productType}`);
+            // 3. 반환된 URL을 해당 단계 imageUrl에 반영 및 성공 알림
             handleStepChange(index, 'imageUrl', res.data);
             toast.success("이미지가 업로드되었습니다.");
         } catch (error) {
             toast.error("이미지 업로드 실패");
         } finally {
+            // 4. 업로드 상태 잠금 해제
             setIsUploading(false);
         }
     };
 
+    /**
+     * 폼 제출 시 저장 확인 모달 오픈
+     */
     const handleSubmit = (e) => {
         if (e) e.preventDefault();
         setIsConfirmOpen(true);
     };
 
+    /**
+     * 저장 확인 모달 승인 시 템플릿 저장 API 호출
+     */
     const handleConfirmSave = async () => {
+        // 1. 확인 모달 닫기
         setIsConfirmOpen(false);
         try {
+            // 2. 템플릿 저장 API 호출 및 완료 알림
             await api.saveMasterTemplate(formData);
             toast.success("공정 템플릿이 저장되었습니다.");
+            // 3. 저장 완료 플래그(true)와 함께 드로어 닫기
             onClose(true);
         } catch (error) {
             toast.error("템플릿 저장 실패: " + (error.response?.data || error.message));

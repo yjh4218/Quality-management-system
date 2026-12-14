@@ -5,7 +5,7 @@
  * LOT/입고 단위 출하 게이트 검증(Release Eligibility)을 4개 탭(전체 목록, 격리 보관 및 HOLD, 처리 및 특채 심의,
  * 출하 게이트 검증)과 AG-Grid 기반으로 제공합니다.
  * 날짜 범위 정책은 `DEFAULT_RANGE_MONTHS`(3m) 프리셋을 기본으로 적용하며, MDI 탭 환경에서 `user` prop을 통해
- * 발견자/담당자 기본값을 연동합니다. 스타일은 Tailwind CSS 미사용 정책에 따라 index.css 및 인라인 style을 전용으로 사용합니다.
+ * 발견자/담당자 기본값을 연동합니다. 스타일은 Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용) 정책을 따릅니다.
  * @api fetchNcrKpis, fetchNcrs, fetchNcrById, createNcr, createNcrFromInbound, updateNcr, submitNcrInvestigation, decideNcrDisposition, updateNcrQuarantine, closeNcr, checkReleaseEligibility, addNcrActionItem, completeNcrActionItem, verifyNcrActionItem, deleteNcrActionItem
  * @related RegulatoryManualBanner, useDateRangePreset (DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths), CREATE/EDIT/INVESTIGATION/DISPOSITION/QUARANTINE/CLOSE/ACTIONS/REPORT 포털 모달
  * @compliance ISO 13485:2016 §8.3 (부적합품 관리), 21 CFR 820.90 (Nonconforming Product), ISO 22716 (화장품 GMP 부적합 및 격리)
@@ -208,6 +208,7 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
     const loadNcrs = useCallback(async () => {
         setLoading(true);
         try {
+            // 1. 검색 필터 및 기간 조건 기반 API 파라미터 구성
             const params = {
                 page: 0,
                 size: 50,
@@ -219,6 +220,7 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
                 startDate: filters.startDate || undefined,
                 endDate: filters.endDate || undefined
             };
+            // 2. NCR 목록 조회 및 페이지/배열 응답 정규화
             const res = await fetchNcrs(params);
             if (res && res.content) {
                 setNcrs(res.content);
@@ -390,12 +392,14 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
      * 신규 부적합 보고서(NCR)를 등록하고 KPI 및 목록을 갱신합니다.
      */
     const handleSaveCreate = async () => {
+        // 1. 필수 입력 항목(제목, 품목코드, 품목명, 부적합 내용) 검증
         if (!formData.title.trim()) return toast.warning('보고서 제목을 입력해주세요.');
         if (!formData.itemCode.trim()) return toast.warning('품목코드를 입력해주세요.');
         if (!formData.productName.trim()) return toast.warning('품목명을 입력해주세요.');
         if (!formData.defectDescription.trim()) return toast.warning('부적합 상세 내용을 입력해주세요.');
 
         try {
+            // 2. NCR 등록 API 호출 및 모달 닫기·KPI·목록 재조회
             await createNcr(formData);
             toast.success('부적합 보고서(NCR)가 성공적으로 등록되었습니다.');
             closeModal();
@@ -413,6 +417,7 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
     const handleSaveEdit = async () => {
         if (!selectedNcr) return;
         try {
+            // 1. NCR 수정 API 호출 후 모달 닫기·목록 재조회
             await updateNcr(selectedNcr.id, formData);
             toast.success('부적합 보고서가 수정되었습니다.');
             closeModal();
@@ -428,11 +433,13 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
      */
     const handleSaveInvestigation = async () => {
         if (!selectedNcr) return;
+        // 1. 근본 원인 분석 필수 입력 검증
         if (!investigationData.rootCauseAnalysis.trim()) {
             return toast.warning('근본 원인 분석(5-Why/어골도) 내용을 입력해주세요.');
         }
 
         try {
+            // 2. 원인 조사 제출 API 호출(심의 대기 상태 전이) 및 모달 닫기·KPI·목록 갱신
             await submitNcrInvestigation(selectedNcr.id, investigationData);
             toast.success('원인 조사가 제출되었으며 심의 대기 상태로 전이되었습니다.');
             closeModal();
@@ -449,6 +456,7 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
      */
     const handleSaveDisposition = async () => {
         if (!selectedNcr) return;
+        // 1. 처리방안 선택 및 특채(ISO 13485 §8.3)·재작업(21 CFR 820.90) 규제 필수 입력 검증
         if (dispositionData.dispositionType === 'PENDING') {
             return toast.warning('유효한 처리(Disposition) 방안을 선택해주세요.');
         }
@@ -460,6 +468,7 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
         }
 
         try {
+            // 2. 처리방안 승인 API 호출 후 모달 닫기·KPI·목록 갱신
             await decideNcrDisposition(selectedNcr.id, dispositionData);
             toast.success(`처리 방안(${dispositionData.dispositionType})이 승인 완료되었습니다.`);
             closeModal();
@@ -477,6 +486,7 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
     const handleSaveQuarantine = async () => {
         if (!selectedNcr) return;
         try {
+            // 1. 물리적 격리 상태·보관 위치 변경 API 호출 후 모달 닫기·KPI·목록 갱신
             await updateNcrQuarantine(selectedNcr.id, quarantineData);
             toast.success('격리 보관 상태가 변경되었습니다.');
             closeModal();
@@ -493,11 +503,13 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
      */
     const handleSaveClose = async () => {
         if (!selectedNcr) return;
+        // 1. 최종 종결 검토 의견 필수 입력 검증
         if (!closureRemarks.trim()) {
             return toast.warning('최종 종결 확인 및 검토 의견을 입력해주세요.');
         }
 
         try {
+            // 2. NCR 공식 종결(CLOSED) API 호출 후 모달 닫기·KPI·목록 갱신
             await closeNcr(selectedNcr.id, { closureRemarks });
             toast.success('부적합 보고서가 최종 종결 처리되었습니다.');
             closeModal();
@@ -509,13 +521,16 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
         }
     };
 
+    /** 선택된 NCR에 후속 조치 과제를 추가하고 상세 정보를 재조회합니다. */
     // 조치 과제 추가
     const handleAddActionItem = async () => {
         if (!selectedNcr) return;
+        // 1. 과제 내용·담당자 필수 입력 검증
         if (!newActionItem.description.trim()) return toast.warning('과제 내용을 입력해주세요.');
         if (!newActionItem.assignee.trim()) return toast.warning('담당자를 지정해주세요.');
 
         try {
+            // 2. 조치 과제 추가 API 호출 및 상세 재조회·입력 폼 초기화·목록 갱신
             await addNcrActionItem(selectedNcr.id, newActionItem);
             toast.success('조치 과제가 추가되었습니다.');
             const fresh = await fetchNcrById(selectedNcr.id);
@@ -533,8 +548,10 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
         }
     };
 
+    /** NCR 조치 과제를 완료 처리하고 상세 정보를 재조회합니다. */
     const handleCompleteActionItem = async (actionId) => {
         try {
+            // 1. 조치 과제 완료 API 호출 및 상세·목록 재조회
             await completeNcrActionItem(actionId);
             toast.success('과제가 완료 처리되었습니다.');
             const fresh = await fetchNcrById(selectedNcr.id);
@@ -546,10 +563,13 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
         }
     };
 
+    /** NCR 조치 과제의 효과성 검증 결과(PASS/FAIL)를 반영합니다. */
     const handleVerifyActionItem = async (actionId, result) => {
+        // 1. 검증 의견 입력 프롬프트 확인
         const notes = window.prompt('검증 확인 의견을 입력하십시오:', result === 'PASS' ? '조치 결과 적합 확인 완료' : '재조치 필요');
         if (notes === null) return;
         try {
+            // 2. 검증 판정 API 호출 및 상세·목록 재조회
             await verifyNcrActionItem(actionId, result, notes);
             toast.success(`과제 검증 결과(${result})가 반영되었습니다.`);
             const fresh = await fetchNcrById(selectedNcr.id);
@@ -561,9 +581,12 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
         }
     };
 
+    /** NCR 조치 과제를 삭제하고 상세 정보를 재조회합니다. */
     const handleDeleteAction = async (actionId) => {
+        // 1. 삭제 확인 대화상자
         if (!window.confirm('해당 조치 과제를 삭제하시겠습니까?')) return;
         try {
+            // 2. 조치 과제 삭제 API 호출 및 상세·목록 재조회
             await deleteNcrActionItem(actionId);
             toast.info('조치 과제가 삭제되었습니다.');
             const fresh = await fetchNcrById(selectedNcr.id);
@@ -580,6 +603,7 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
      * LOT 번호 또는 입고 ID 기준으로 미결 NCR 및 격리 상태를 점검하는 출하 적격성 게이트 진단을 실행합니다.
      */
     const handleRunReleaseCheck = async () => {
+        // 1. LOT 번호 또는 입고 ID 중 최소 1개 입력 검증
         if (!releaseGateQuery.lotNumber.trim() && !releaseGateQuery.inboundId.trim()) {
             return toast.warning('진단할 LOT 번호 또는 입고 ID를 입력해주세요.');
         }
@@ -587,6 +611,7 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
         setReleaseGateLoading(true);
         setReleaseGateResult(null);
         try {
+            // 2. 출하 적격성 게이트 API 조회 및 결과 반영
             const params = {
                 lotNumber: releaseGateQuery.lotNumber.trim() || undefined,
                 itemCode: releaseGateQuery.itemCode.trim() || undefined,

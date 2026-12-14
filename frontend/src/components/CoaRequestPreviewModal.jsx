@@ -1,8 +1,10 @@
 /**
  * @fileoverview 제조사별 시험성적서(COA) 요청 이메일 일괄 발송 미리보기 모달
- * @description 선택된 기간(`startDate` ~ `endDate`) 내 COA 누락 품목을 제조사별로 그룹핑하여 수신 이메일 편집,
- * 타사 도메인(Cross-Vendor) 경고 감지 차단, 발송 대상 체크박스 선택 및 이메일 본문 미리보기를 제공합니다.
- * (Tailwind 미사용 — MUI Dialog + 순수 인라인 스타일 기반)
+ * @description
+ * - Props 계약: `isOpen`(boolean), `onClose`(Function), `previewData`(Array<Object>|null), `onSend`(Function, 제조사-이메일 매핑 전달), `startDate`(string), `endDate`(string)
+ * - Portal / z-index 규칙: MUI `Dialog`가 내부적으로 `document.body` 포탈과 기본 `z-index`(1300)를 사용하여 최상위 레이어에 마운트됩니다.
+ * - 스타일링 규칙: Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용 — 본 파일은 MUI sx + 인라인 style 전용)
+ * - 주요 기능: 선택된 기간 내 COA 누락 품목을 제조사별로 그룹핑하여 수신 이메일 편집, 타사 도메인(Cross-Vendor) 경고 감지 차단, 발송 대상 체크박스 선택 및 이메일 본문 미리보기를 제공합니다.
  * @api GET /api/recipients/directory (`fetchRecipientDirectory`)
  * @related ../api.jsx, ./CoaRequestHistoryModal.jsx, ./common/ManufacturerRecipientAutocomplete.jsx
  */
@@ -24,15 +26,19 @@ import { fetchRecipientDirectory } from '../api';
  * @returns {JSX.Element|null} 미리보기 다이얼로그 또는 `null`
  */
 const CoaRequestPreviewModal = ({ isOpen, onClose, previewData, onSend, startDate, endDate }) => {
+    // 반응형 모바일 뷰포트 판별 및 선택된 제조사 인덱스
     const isMobile = useMediaQuery('(max-width:768px)');
     const [selectedIdx, setSelectedIdx] = useState(0);
+    // 제조사별 편집 이메일 맵, 발송 체크박스 맵, 타사 수신자 차단(Cross-Vendor) 맵
     const [editedEmails, setEditedEmails] = useState({});
     const [checkedMap, setCheckedMap] = useState({});
     const [crossVendorMap, setCrossVendorMap] = useState({});
+    // 수신자 자동완성용 사내/제조사 디렉터리 목록, 발송 중 상태, 모바일 탭 전환 상태
     const [directoryRecipients, setDirectoryRecipients] = useState(null);
     const [isSending, setIsSending] = useState(false);
     const [mobileTab, setMobileTab] = useState('list'); // 'list' | 'preview'
 
+    // 모달이 열리고 previewData가 전달되면 제조사별 초기 이메일·체크 상태·타사 차단 맵을 초기화하고 수신자 디렉터리를 조회합니다.
     useEffect(() => {
         if (isOpen && Array.isArray(previewData)) {
             const initialEmails = {};
@@ -54,11 +60,13 @@ const CoaRequestPreviewModal = ({ isOpen, onClose, previewData, onSend, startDat
         }
     }, [previewData, isOpen]);
 
+    // 전체 누락 품목(LOT) 합계 계산
     const totalMissingItems = useMemo(() => {
         if (!Array.isArray(previewData)) return 0;
         return previewData.reduce((sum, m) => sum + (m.items?.length || 0), 0);
     }, [previewData]);
 
+    // 체크됨 + 이메일 존재 + 타사 도메인 차단 미발생 조건을 모두 만족하는 유효 발송 대상 제조사 목록
     const selectedValidManufacturers = useMemo(() => {
         if (!Array.isArray(previewData)) return [];
         return previewData.filter(m => {
@@ -67,6 +75,11 @@ const CoaRequestPreviewModal = ({ isOpen, onClose, previewData, onSend, startDat
         });
     }, [previewData, editedEmails, checkedMap, crossVendorMap]);
 
+    /**
+     * 제조사별 수신 이메일 입력 시 타사(Cross-Vendor) 도메인/수신자 혼입 여부를 격리·기록합니다.
+     * @param {string} mfrName 제조사명
+     * @param {boolean} hasCross 타사 수신자 감지 여부
+     */
     const handleCrossVendorChange = useCallback((mfrName, hasCross) => {
         setCrossVendorMap(prev => {
             if (Boolean(prev[mfrName]) === Boolean(hasCross)) return prev;
@@ -85,6 +98,9 @@ const CoaRequestPreviewModal = ({ isOpen, onClose, previewData, onSend, startDat
         }) &&
         selectedValidManufacturers.length > 0;
 
+    /**
+     * 이메일이 입력된 모든 제조사의 발송 체크박스를 일괄 선택/해제합니다.
+     */
     const handleToggleAll = () => {
         const nextVal = !allValidSelected;
         const nextChecked = {};
@@ -95,6 +111,11 @@ const CoaRequestPreviewModal = ({ isOpen, onClose, previewData, onSend, startDat
         setCheckedMap(nextChecked);
     };
 
+    /**
+     * 특정 제조사의 수신 이메일 변경을 반영하고 입력 여부에 따라 체크 상태를 자동 동기화합니다.
+     * @param {string} mfrName 제조사명
+     * @param {string} val 입력된 수신 이메일 문자열
+     */
     const handleEmailChange = (mfrName, val) => {
         const trimmed = val.trim();
         setEditedEmails(prev => ({ ...prev, [mfrName]: val }));
@@ -104,24 +125,37 @@ const CoaRequestPreviewModal = ({ isOpen, onClose, previewData, onSend, startDat
         }));
     };
 
+    /**
+     * 개별 제조사의 발송 대상 체크박스 선택 상태를 토글합니다. (이메일 미입력 시 무시)
+     * @param {string} mfrName 제조사명
+     */
     const handleToggleCheck = (mfrName) => {
         const email = (editedEmails[mfrName] || '').trim();
         if (!email) return;
         setCheckedMap(prev => ({ ...prev, [mfrName]: !prev[mfrName] }));
     };
 
+    /**
+     * 유효한 제조사-이메일 매핑 payload를 조립하여 부모의 COA 일괄 발송 콜백(`onSend`)을 실행합니다.
+     * 타사 도메인 차단(`crossVendorMap`) 제조사는 발송 대상에서 빈 문자열로 격리 제외합니다.
+     * @returns {Promise<void>}
+     */
     const handleConfirmSend = async () => {
+        // 1. 중복 발송 방지 및 유효 대상 존재 여부 확인
         if (isSending || selectedValidManufacturers.length === 0) return;
         setIsSending(true);
         try {
+            // 2. 제조사별 수신 이메일 payload 구성 (체크 해제·미입력·타사 차단 건은 빈 문자열로 격리)
             const payload = {};
             previewData.forEach(m => {
                 const email = (editedEmails[m.manufacturerName] || '').trim();
                 const blocked = !!crossVendorMap[m.manufacturerName];
                 payload[m.manufacturerName] = (checkedMap[m.manufacturerName] && email && !blocked) ? email : '';
             });
+            // 3. 부모 컴포넌트의 실제 메일 일괄 발송 API 호출 대기
             await onSend(payload);
         } finally {
+            // 4. 발송 진행 상태 해제
             setIsSending(false);
         }
     };

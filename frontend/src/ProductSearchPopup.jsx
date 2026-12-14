@@ -1,15 +1,29 @@
+/**
+ * @fileoverview 품목 상세 검색 및 포장방법 사진 미리보기 팝업 모달
+ * @description
+ * 품목코드·제품명(국문/영문)·제조사·마스터 여부로 품목을 검색하고, 선택 품목의 최신 포장사양서 포장방법 사진 미리보기 및 선택(복사)을 지원하는 팝업입니다.
+ * - Props 계약: `isOpen`(기본 true), `onClose`(닫기 콜백), `onSelect`/`onSelectProduct`(품목 선택 콜백, `onSelectProduct` 우선), `initialIsMasterOnly`(마스터 전용 초기 검색 여부), `title`(헤더 제목)
+ * - Portal / z-index 규칙: Portal 미사용, `drawer-overlay`에 `zIndex: 10001` 적용
+ * - 스타일 규칙: Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용)
+ * @api searchProducts, getPackagingSpecs, getPackagingMethodImages, getBaseURL
+ * @related utils/searchUtils
+ */
 import React, { useState, useEffect, useMemo } from 'react';
 import { searchProducts, getPackagingSpecs, getPackagingMethodImages, getBaseURL } from './api';
 import { splitSearchTokens, matchesAllTokens } from './utils/searchUtils';
 
 const ProductSearchPopup = ({ 
+    // 모달 표시 여부 및 닫기 콜백
     isOpen = true,
     onClose, 
+    // 품목 선택 콜백 (onSelectProduct 우선, 미지정 시 onSelect 사용)
     onSelect, 
     onSelectProduct, 
+    // 초기 마스터 전용 조회 여부 및 모달 제목
     initialIsMasterOnly = false,
     title = "🔍 품목 상세 검색"
 }) => {
+    // 검색 조건 입력 상태
     const [searchFields, setSearchFields] = useState({
         itemCode: '',
         productName: '',
@@ -18,6 +32,7 @@ const ProductSearchPopup = ({
         ingredients: '',
         isMasterOnly: initialIsMasterOnly
     });
+    // 검색 결과 목록 및 로딩 상태
     const [results, setResults] = useState([]);
     const [loading, setLoading] = useState(false);
 
@@ -26,6 +41,7 @@ const ProductSearchPopup = ({
     const [previewImages, setPreviewImages] = useState([]);
     const [previewLoading, setPreviewLoading] = useState(false);
 
+    // 품목 선택 시 전달된 콜백(onSelectProduct 우선)으로 선택 항목 전달
     const handleItemSelect = (product) => {
         if (typeof onSelectProduct === 'function') {
             onSelectProduct(product);
@@ -41,12 +57,17 @@ const ProductSearchPopup = ({
         }
     }, [initialIsMasterOnly]);
 
+    /**
+     * 마스터 전용 모드 진입 시 마스터 품목 초기 목록을 서버에서 조회합니다.
+     */
     const fetchInitialMasterProducts = async () => {
         setLoading(true);
         try {
+            // 1. 마스터 상품 조회 API 호출 및 배열 정규화
             const res = await searchProducts({ isMaster: true, size: 50 });
             const rawData = res.data.content !== undefined ? res.data.content : res.data;
             const list = Array.isArray(rawData) ? rawData : [];
+            // 2. 마스터 플래그 필터링 후 결과 반영
             const filtered = list.filter(p => p.isMaster === true || p.isMaster === 'true' || p.isMaster === 1);
             setResults(filtered.length > 0 ? filtered : list);
         } catch (error) {
@@ -56,14 +77,18 @@ const ProductSearchPopup = ({
         }
     };
 
+    /**
+     * 입력된 검색 조건을 서버 1차 조회 + 클라이언트 다중 토큰 AND 필터링으로 검색합니다.
+     */
     const handleSearch = async (e) => {
         if (e) e.preventDefault();
 
+        // 1. 로딩 시작 및 기존 미리보기 패널 초기화
         setLoading(true);
         setPreviewProduct(null);
         setPreviewImages([]);
         try {
-            // 다중 키워드가 입력된 경우 백엔드에는 첫 번째 핵심 토큰을 전송하여 후보군을 넓게 수집
+            // 2. 다중 키워드가 입력된 경우 백엔드에는 첫 번째 핵심 토큰을 전송하여 후보군을 넓게 수집
             const itemCodeTokens = splitSearchTokens(searchFields.itemCode);
             const nameTokens = splitSearchTokens(searchFields.productName);
             const engTokens = splitSearchTokens(searchFields.englishProductName);
@@ -82,11 +107,12 @@ const ProductSearchPopup = ({
             const data = res.data.content !== undefined ? res.data.content : res.data;
             let list = Array.isArray(data) ? data : [];
 
+            // 3. 마스터 전용 체크 시 클라이언트에서도 마스터 여부 재확인
             if (searchFields.isMasterOnly) {
                 list = list.filter(p => p.isMaster === true || p.isMaster === 'true' || p.isMaster === 1);
             }
 
-            // 클라이언트 단에서 입력된 모든 다중 토큰(AND 조건) 정밀 필터링 적용
+            // 4. 클라이언트 단에서 입력된 모든 다중 토큰(AND 조건) 정밀 필터링 적용
             list = list.filter(p => {
                 if (searchFields.itemCode.trim() && !matchesAllTokens(p.itemCode, searchFields.itemCode)) return false;
                 if (searchFields.productName.trim() && !matchesAllTokens(p.productName, searchFields.productName)) return false;
@@ -96,6 +122,7 @@ const ProductSearchPopup = ({
                 return true;
             });
 
+            // 5. 최종 검색 결과 상태 반영
             setResults(list);
         } catch (error) {
             alert("검색에 실패했습니다.");
@@ -104,6 +131,7 @@ const ProductSearchPopup = ({
         }
     };
 
+    // 검색 입력 필드(텍스트/체크박스) 변경 핸들러
     const handleFieldChange = (e) => {
         const { name, value, type, checked } = e.target;
         setSearchFields(prev => ({ 
@@ -112,7 +140,9 @@ const ProductSearchPopup = ({
         }));
     };
 
-    // 품목의 포장방법 사진 미리보기 로드
+    /**
+     * 선택 품목의 최신 포장사양서를 찾아 포장방법 사진 목록을 우측 미리보기 패널에 로드합니다.
+     */
     const handleLoadPackagingImages = async (prod) => {
         setPreviewProduct(prod);
         setPreviewLoading(true);
@@ -122,7 +152,7 @@ const ProductSearchPopup = ({
             const specRes = await getPackagingSpecs(prod.id);
             const specs = Array.isArray(specRes.data) ? specRes.data : [];
             if (specs.length > 0) {
-                // 최신 사양서 ID 추출
+                // 2. 최신 버전 사양서 ID 추출 후 포장방법 이미지 목록 조회
                 const latestSpec = specs.reduce((max, s) => (s.version > (max.version || 0) ? s : max), specs[0]);
                 if (latestSpec && latestSpec.id) {
                     const imgRes = await getPackagingMethodImages(latestSpec.id);

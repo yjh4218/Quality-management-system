@@ -3,7 +3,7 @@
  * @description 의료기기 품목 마스터 목록(`master` 탭)과 UDI 관리 및 바코드 표시 가이드(`guide` 탭) 2개 탭으로 구성되며,
  * 전체 품목, 1·2등급/3·4등급(고위험) 건수, UDI 등록률 KPI 배너와 품목 등록/수정 드로어 모달, 상세 제원 및 가상 UDI 라벨 열람 모달, Audit Trail 보존 소프트 삭제를 제공합니다.
  * 별도 날짜 범위 프리셋(none) 없이 키워드·등급·특수속성(SaMD/멸균)·운영상태 기반 페이지네이션 검색을 수행하며, `usePermissions`로 등록/수정/삭제 권한을 제어합니다.
- * 스타일은 Tailwind CSS 미사용 정책에 따라 `index.css` 공통 클래스(`page-container`, `drawer-overlay`, `drawer`) 및 인라인 `style`만 사용합니다.
+ * 스타일은 Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용) 정책을 따릅니다.
  * @api fetchMedicalDevices, fetchMedicalDeviceMetrics, createMedicalDevice, updateMedicalDevice, deleteMedicalDevice, checkMedicalDeviceDuplicate
  * @related CommonLoadingView, RegulatoryManualBanner, usePermissions, useDataLoading
  * @compliance ISO 13485:2016 §7.3(설계·개발), ISO 14971(위험관리), 의료기기법 제6조·제31조의2·제31조의3, UDI(GS1 GTIN-14/GS1-128) 및 식약처 IMDS 연동·Audit Trail(소프트 삭제) 기준 준수
@@ -154,6 +154,7 @@ const MedicalDeviceManagementPage = ({ user, onNavigate }) => {
     const loadDevices = useCallback(async () => {
         try {
             setLoading(true);
+            // 1. 검색어·등급·페이지네이션 조건으로 의료기기 목록 API 조회
             const res = await fetchMedicalDevices({
                 keyword: appliedFilters.keyword,
                 deviceClass: appliedFilters.deviceClass,
@@ -163,7 +164,7 @@ const MedicalDeviceManagementPage = ({ user, onNavigate }) => {
             const pageData = res?.data || res;
             let items = pageData.content || [];
 
-            // 클라이언트 필터링 (특수 속성 및 활성 상태)
+            // 2. 특수 속성(SaMD/멸균/일반) 및 활성 상태 클라이언트 필터링
             if (appliedFilters.attributeType === 'software') {
                 items = items.filter(d => Boolean(d.isSoftware));
             } else if (appliedFilters.attributeType === 'sterile') {
@@ -178,6 +179,7 @@ const MedicalDeviceManagementPage = ({ user, onNavigate }) => {
                 items = items.filter(d => d.active === false);
             }
 
+            // 3. 목록 및 페이징 메타데이터 상태 반영
             setDevices(items);
             setTotalElements(pageData.totalElements || items.length);
             setTotalPages(pageData.totalPages || 1);
@@ -278,12 +280,14 @@ const MedicalDeviceManagementPage = ({ user, onNavigate }) => {
      */
     // 품목코드 중복 검사
     const handleCheckDuplicate = async () => {
+        // 1. 품목코드 공백 여부 검증
         if (!formData.itemCode || !formData.itemCode.trim()) {
             toast.warning('품목코드를 입력해주세요.');
             return;
         }
         try {
             setIsDuplicateChecking(true);
+            // 2. 백엔드 중복 검사 API 호출 및 통과 상태 갱신
             const isDup = await checkMedicalDeviceDuplicate(formData.itemCode.trim());
             if (isDup) {
                 toast.error(`이미 존재하는 품목코드입니다: ${formData.itemCode}`);
@@ -307,6 +311,7 @@ const MedicalDeviceManagementPage = ({ user, onNavigate }) => {
     // 저장 처리
     const handleSaveDevice = async (e) => {
         e.preventDefault();
+        // 1. 필수값(품목코드, 제품명) 및 신규 등록 시 중복 확인 통과 여부 검증
         if (!formData.itemCode.trim()) {
             toast.warning('품목코드는 필수 항목입니다.');
             return;
@@ -322,6 +327,7 @@ const MedicalDeviceManagementPage = ({ user, onNavigate }) => {
 
         try {
             setSaving(true);
+            // 2. 수정/신규 모드 분기하여 API 호출
             if (editingId) {
                 await updateMedicalDevice(editingId, formData);
                 toast.success('의료기기 품목 정보가 성공적으로 수정되었습니다.');
@@ -329,6 +335,7 @@ const MedicalDeviceManagementPage = ({ user, onNavigate }) => {
                 await createMedicalDevice(formData);
                 toast.success('신규 의료기기 품목이 성공적으로 등록되었습니다.');
             }
+            // 3. 모달 닫기, 상세 뷰 동기화 및 목록·KPI 통계 재조회
             setIsModalOpen(false);
             if (viewDevice && viewDevice.id === editingId) {
                 setViewDevice({ ...viewDevice, ...formData });
@@ -352,7 +359,9 @@ const MedicalDeviceManagementPage = ({ user, onNavigate }) => {
         if (!deleteTarget) return;
         try {
             setDeleting(true);
+            // 1. Audit Trail 보존 소프트 삭제 API 호출
             await deleteMedicalDevice(deleteTarget.id);
+            // 2. 삭제 대상 상태 초기화 및 목록·KPI 통계 재조회
             toast.success(`품목 (${deleteTarget.itemCode})이(가) 안전하게 삭제(소프트 삭제) 처리되었습니다.`);
             setDeleteTarget(null);
             if (viewDevice && viewDevice.id === deleteTarget.id) {

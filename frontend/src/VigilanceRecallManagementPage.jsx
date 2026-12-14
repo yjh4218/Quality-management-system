@@ -90,6 +90,7 @@ const RECALL_STATUS_OPTIONS = [
 ];
 
 export default function VigilanceRecallManagementPage({ user, onNavigate }) {
+    // 활성 탭('VIGILANCE' | 'RECALL' | 'SIMULATOR_STANDARDS') 상태
     const [activeTab, setActiveTab] = useState('VIGILANCE'); // VIGILANCE, RECALL, SIMULATOR_STANDARDS
 
     // KPI 상태
@@ -161,16 +162,19 @@ export default function VigilanceRecallManagementPage({ user, onNavigate }) {
      * dateRange(startDate, endDate)를 쿼리 파라미터로 전달합니다.
      */
     const loadAllData = useCallback(async () => {
+        // 1. 로딩 활성화 및 날짜 범위(startDate/endDate) 쿼리 파라미터 구성
         setLoading(true);
         try {
             const rangeParams = {};
             if (dateRange.startDate) rangeParams.startDate = dateRange.startDate;
             if (dateRange.endDate) rangeParams.endDate = dateRange.endDate;
+            // 2. KPI·규제보고 목록·제품회수 목록 병렬 조회
             const [kpiRes, vigRes, recRes] = await Promise.all([
                 fetchVigilanceRecallKpis(),
                 fetchVigilanceReports(rangeParams),
                 fetchProductRecalls(rangeParams)
             ]);
+            // 3. 조회된 데이터를 각 상태에 반영
             setKpis(kpiRes || {});
             setVigilanceList(Array.isArray(vigRes) ? vigRes : []);
             setRecallList(Array.isArray(recRes) ? recRes : []);
@@ -178,6 +182,7 @@ export default function VigilanceRecallManagementPage({ user, onNavigate }) {
             console.error('Failed to load vigilance/recall data:', error);
             toast.error('데이터를 불러오지 못했습니다.');
         } finally {
+            // 4. 로딩 상태 해제
             setLoading(false);
         }
     }, [dateRange.startDate, dateRange.endDate]);
@@ -650,11 +655,13 @@ export default function VigilanceRecallManagementPage({ user, onNavigate }) {
      * 규제기관 접수/보고 번호 및 제출일을 검증 후 규제보고서 공식 제출 처리를 수행합니다.
      */
     const handleConfirmSubmit = async () => {
+        // 1. 규제기관 접수/보고 번호 필수 입력 검증
         if (!authoritySubmissionNumber.trim()) {
             toast.warning('규제기관 접수/보고 번호를 입력해주세요.');
             return;
         }
         try {
+            // 2. 규제보고서 공식 제출 API 호출 후 모달 닫기 및 전체 데이터 재조회
             await submitVigilanceReport(submittingVig.id, authoritySubmissionNumber, submissionDate);
             toast.success('규제기관 제출 처리가 완료되었습니다.');
             setSubmitModalOpen(false);
@@ -1347,6 +1354,7 @@ function VigilanceEditModal({ editingItem, onClose, onSaveSuccess }) {
 
     /** 규제보고서 신규 등록 또는 수정 내용을 검증 후 API로 저장합니다. */
     const handleSave = async () => {
+        // 1. 필수 입력 항목(보고서 제목, 이상사례 상세 설명) 검증
         if (!formData.title.trim()) {
             toast.warning('보고서 제목을 입력해주세요.');
             return;
@@ -1357,6 +1365,7 @@ function VigilanceEditModal({ editingItem, onClose, onSaveSuccess }) {
         }
 
         try {
+            // 2. 신규/수정 여부에 따라 등록 또는 수정 API 호출 후 저장 콜백 실행
             if (isNew) {
                 await createVigilanceReport(formData);
                 toast.success('신규 규제보고서가 성공적으로 접수되었습니다.');
@@ -1693,6 +1702,7 @@ function RecallEditModal({ editingItem, onClose, onSaveSuccess }) {
 
     /** 제품 회수 건 신규 등록 또는 수정 내용을 검증 후 API로 저장합니다. */
     const handleSave = async () => {
+        // 1. 필수 입력 항목(건명, 품목코드/LOT, 전담 책임자, 회수 사유) 검증
         if (!formData.title.trim()) {
             toast.warning('회수 건명을 입력해주세요.');
             return;
@@ -1711,6 +1721,7 @@ function RecallEditModal({ editingItem, onClose, onSaveSuccess }) {
         }
 
         try {
+            // 2. 신규/수정 여부에 따라 회수 발의 또는 수정 API 호출 후 저장 콜백 실행
             if (isNew) {
                 await createProductRecall(formData);
                 toast.success('신규 제품 회수가 성공적으로 발의되었습니다.');
@@ -1941,6 +1952,7 @@ function ReconciliationModal({ recall, onClose, onSaveSuccess }) {
 
     /** 100% 수량 대사 일치 여부 및 종결 요약 작성 여부를 검증한 뒤 회수를 COMPLETED 상태로 종결합니다. */
     const handleCompleteRecall = async () => {
+        // 1. 출고 수량 대비 100% 수량 대사 일치 여부 및 종결 보고서 요약 필수 입력 검증
         if (!isBalanced) {
             toast.error(`회수 수량 대사가 불일치합니다! (오차: ${discrepancy}개). 21 CFR Part 7 / 의료기기법 제34조에 따라 100% 대사가 완료되어야 종결할 수 있습니다.`);
             return;
@@ -1951,6 +1963,7 @@ function ReconciliationModal({ recall, onClose, onSaveSuccess }) {
         }
 
         try {
+            // 2. 회수 상태를 COMPLETED로 전이하고 부모 목록 갱신
             await transitionProductRecallStatus(recall.id, 'COMPLETED', recon.closureSummary);
             toast.success('회수가 성공적으로 100% 대사 완료 및 공식 종결되었습니다.');
             onSaveSuccess();

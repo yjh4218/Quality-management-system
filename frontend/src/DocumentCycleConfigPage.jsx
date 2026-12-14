@@ -22,6 +22,7 @@ import { toast } from 'react-toastify';
 import { Box, Button, TextField, Select, MenuItem, FormControl, InputLabel, Typography, Card, CardContent, Divider, Switch, FormControlLabel } from '@mui/material';
 
 export default function DocumentCycleConfigPage({ user, onBack }) {
+    // 데이터 조회 및 주기 설정 저장 진행 상태
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
 
@@ -57,9 +58,11 @@ export default function DocumentCycleConfigPage({ user, onBack }) {
      * @returns {Promise<void>}
      */
     const fetchConfigs = async () => {
+        // 1. 로딩 상태 활성화 및 설정 조회 API 호출
         setLoading(true);
         try {
             const res = await api.get('/api/document-requests/cycle-configs');
+            // 2. 문자열 JSON 또는 객체 응답을 파싱하여 기본 설정에 병합
             if (res.data) {
                 const parsed = typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
                 setCycleConfigs(prev => ({ ...prev, ...parsed }));
@@ -68,6 +71,7 @@ export default function DocumentCycleConfigPage({ user, onBack }) {
             console.error("서류 주기 설정 로드 실패:", err);
             toast.error("서류 주기 설정 데이터를 불러오지 못했습니다.");
         } finally {
+            // 3. 로딩 상태 해제
             setLoading(false);
         }
     };
@@ -78,6 +82,7 @@ export default function DocumentCycleConfigPage({ user, onBack }) {
      */
     const fetchCustomTypes = async () => {
         try {
+            // 1. 커스텀 서류 유형 목록 조회 및 상태 반영
             const res = await api.get('/api/document-requests/custom-types');
             setCustomTypes(res.data || []);
         } catch (err) {
@@ -85,6 +90,12 @@ export default function DocumentCycleConfigPage({ user, onBack }) {
         }
     };
 
+    /**
+     * 특정 기본 필수서류 유형의 갱신 주기(`periodMonths`) 또는 사전 알림(`reminderDDay`) 값을 변경합니다.
+     * @param {string} docType - 서류 유형 키 (MSDS, PRODUCT_STANDARD 등)
+     * @param {'periodMonths'|'reminderDDay'} field - 변경할 설정 필드명
+     * @param {string|number} value - 선택된 정수 값
+     */
     const handleCycleChange = (docType, field, value) => {
         setCycleConfigs(prev => ({
             ...prev,
@@ -100,14 +111,17 @@ export default function DocumentCycleConfigPage({ user, onBack }) {
      * @returns {Promise<void>}
      */
     const handleSaveCycleConfigs = async () => {
+        // 1. 저장 상태 활성화 및 직렬화된 설정 JSON 전송
         setSaving(true);
         try {
             await api.post('/api/document-requests/cycle-configs', JSON.stringify(cycleConfigs));
+            // 2. 저장 완료 알림 표시
             toast.success("기본 필수서류 갱신 주기 및 D-Day 알림 설정이 저장되었습니다.");
         } catch (err) {
             console.error("설정 저장 실패:", err);
             toast.error("설정 저장 중 오류가 발생했습니다.");
         } finally {
+            // 3. 저장 상태 해제
             setSaving(false);
         }
     };
@@ -118,6 +132,7 @@ export default function DocumentCycleConfigPage({ user, onBack }) {
      * @returns {Promise<void>}
      */
     const handleCreateCustomType = async (e) => {
+        // 1. 기본 폼 제출 차단 및 서류명 공백 검증
         e.preventDefault();
         if (!name.trim()) {
             toast.error("서류 종류명을 입력해 주십시오.");
@@ -125,6 +140,7 @@ export default function DocumentCycleConfigPage({ user, onBack }) {
         }
 
         try {
+            // 2. 주기 구분(PERIODIC/ONE_TIME)에 따라 등록 페이로드 구성
             const payload = {
                 name: name.trim(),
                 scope,
@@ -133,6 +149,7 @@ export default function DocumentCycleConfigPage({ user, onBack }) {
                 isActive: true
             };
 
+            // 3. 신규 커스텀 서류 등록 후 입력 폼 초기화 및 목록 재조회
             await api.post('/api/document-requests/custom-types', payload);
             toast.success("신규 커스텀 서류 종류가 등록 및 전체 배포되었습니다.");
             setName('');
@@ -153,7 +170,9 @@ export default function DocumentCycleConfigPage({ user, onBack }) {
      */
     const handleToggleActiveCustomType = async (id, currentActive) => {
         try {
+            // 1. 활성 상태 반전 요청 전송
             await api.put(`/api/document-requests/custom-types/${id}`, { isActive: !currentActive });
+            // 2. 성공 알림 및 커스텀 서류 목록 재조회
             toast.success("커스텀 서류 상태 변경이 저장되었습니다.");
             fetchCustomTypes();
         } catch (err) {

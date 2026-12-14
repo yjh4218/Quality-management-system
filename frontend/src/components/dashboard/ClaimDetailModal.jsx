@@ -1,14 +1,23 @@
 /**
  * @fileoverview [기능 정의] 대시보드용 클레임 상세 현황 드로어 모달
- * @description [주요 역할] 클레임 번호, 접수일, 국가 및 상세 처리 내역을 드로어 오버레이로 표시. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @description [주요 역할] 클레임 번호, 접수일, 국가 및 상세 처리 내역을 드로어 오버레이로 표시.
+ * - Props 계약: `isOpen`(기본값 `true`), `claim`(클레임 상세 객체), `onClose`(닫기 콜백)
+ * - Portal/스타일 정책: Portal 미사용(`drawer-overlay`/`drawer` 고정 레이어). Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
  * @api [연동 API] 직접 호출 없음 (상위에서 `claim` 객체 및 `onClose` 전달)
  * @related [연관 모듈] `ClaimListModal.jsx`, `ClaimDashboardPage.jsx`
  */
 import React from 'react';
 
-export default function ClaimDetailModal({ isOpen = true, claim, onClose }) {
+export default function ClaimDetailModal({
+    // 모달 표시 여부, 선택된 클레임 데이터, 닫기 핸들러 Props
+    isOpen = true,
+    claim,
+    onClose
+}) {
+    // 1. 모달 비활성화 상태이거나 클레임 데이터가 없으면 렌더링 생략
     if (!isOpen || !claim) return null;
 
+    // 2. 드로어 오버레이 및 클레임 상세 정보(기본정보·유형분류·상세내용) 렌더링
     return (
         <div
             className="drawer-overlay"

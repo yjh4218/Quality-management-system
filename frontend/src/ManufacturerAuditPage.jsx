@@ -66,6 +66,7 @@ const MFR_AUDIT_FORMATTABLE_COLUMNS = [
 ];
 
 const ManufacturerAuditPage = ({ user }) => {
+    // 권한, 관리자 여부 및 그리드 조건부 서식 규칙 상태 (localStorage 영속화)
     const { canEdit, canDelete, canApproveMfgAudit } = usePermissions(user);
     const isAdmin = user?.roles?.some(r => r.authority?.includes('ADMIN')) || user?.role === 'ADMIN';
     const [isFormattingModalOpen, setIsFormattingModalOpen] = useState(false);
@@ -78,11 +79,22 @@ const ManufacturerAuditPage = ({ user }) => {
         }
     });
 
+    /**
+     * 사용자 지정 그리드 조건부 서식 규칙을 상태와 `localStorage`에 저장합니다.
+     * @param {Array<Object>} newRules - 저장할 조건부 서식 규칙 배열
+     */
     const handleSaveCustomRules = (newRules) => {
         setCustomRules(newRules);
         localStorage.setItem('mfr_audit_grid_custom_rules', JSON.stringify(newRules));
     };
 
+    /**
+     * 특정 셀의 필드명과 값에 일치하는 조건부 서식 규칙을 찾아 스타일 객체를 반환합니다.
+     * @param {string} field - AG-Grid 컬럼 필드명
+     * @param {*} value - 셀 데이터 값
+     * @param {Object|null} [fallbackStyle=null] - 일치 규칙이 없을 때 반환할 기본 스타일
+     * @returns {Object|null} 적용할 셀 스타일 객체
+     */
     const getCellStyle = (field, value, fallbackStyle = null) => {
         if (!customRules || customRules.length === 0) return fallbackStyle;
         const matchedRule = customRules.find(rule => {
@@ -106,6 +118,7 @@ const ManufacturerAuditPage = ({ user }) => {
         }
         return fallbackStyle;
     };
+    // 그리드 참조 및 조회된 Audit 목록 데이터
     const gridRef = useRef(null);
     const [rowData, setRowData] = useState([]);
     // 초기 검색 기간 설정 (기본 1년: 오늘 - 1년 ~ 오늘)
@@ -113,6 +126,7 @@ const ManufacturerAuditPage = ({ user }) => {
 
     const initialDates = getInitialSearchDates();
 
+    // 검색 필터 상태 (제조사명, 제조사코드, 점검기간, 등급)
     const [searchFields, setSearchFields] = useState({
         manufacturerName: '',
         manufacturerCode: '',
@@ -121,6 +135,7 @@ const ManufacturerAuditPage = ({ user }) => {
         grade: ''
     });
 
+    // 상세/등록 모달, 전자결재 모달, 템플릿 및 이미지 미리보기 상태
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedAudit, setSelectedAudit] = useState(null);
     const [isApprovalModalOpen, setIsApprovalModalOpen] = useState(false);
@@ -157,6 +172,7 @@ const ManufacturerAuditPage = ({ user }) => {
         'groupResults': '그룹 총평'
     };
 
+    // Audit 등록/수정 모달 폼 데이터 상태
     const [formData, setFormData] = useState({
         auditDate: formatLocalDate(),
         manufacturer: null,
@@ -172,6 +188,7 @@ const ManufacturerAuditPage = ({ user }) => {
         auditor: user?.name || ''
     });
 
+    // 제조사 코드/명칭 보조 입력 상태
     const [manufacturerCode, setManufacturerCode] = useState('');
     const [manufacturerNameSearch, setManufacturerNameSearch] = useState('');
 
@@ -209,14 +226,19 @@ const ManufacturerAuditPage = ({ user }) => {
         }
     };
 
+    /**
+     * 현재 검색 조건으로 제조사 Audit 목록 조회를 실행합니다.
+     */
     const handleSearch = () => loadAudits();
 
     /**
      * 신규 Audit 등록 모달을 초기화하고 폼 상태로 엽니다.
      */
     const handleCreateNew = () => {
+        // 1. 기존 선택 Audit 및 템플릿 구조 초기화
         setSelectedAudit(null);
         setFullTemplate(null);
+        // 2. 기본 입력 폼 상태 재설정 및 'form' 탭으로 모달 오픈
         setFormData({
             manufacturer: null,
             auditDate: new Date().toISOString().split('T')[0],
@@ -243,10 +265,12 @@ const ManufacturerAuditPage = ({ user }) => {
      * @returns {Promise<void>}
      */
     const handleEditAudit = async (audit) => {
+        // 1. 선택된 Audit 및 제조사 코드 설정
         setSelectedAudit(audit);
         const mCode = audit.manufacturer?.manufacturerCode || audit.manufacturer?.identificationCode || '';
         setManufacturerCode(mCode);
 
+        // 2. 사진 경로 정규화 및 그룹 총평 내 점수 태그 제거 후 폼 상태 반영
         setFormData({
             ...audit,
             template: audit.template || null,
@@ -258,6 +282,7 @@ const ManufacturerAuditPage = ({ user }) => {
             }))
         });
 
+        // 3. 연결된 점검 템플릿 상세 구조 조회
         if (audit.template && audit.template.id) {
             try {
                 const templateData = await getAuditTemplate(audit.template.id);
@@ -267,6 +292,7 @@ const ManufacturerAuditPage = ({ user }) => {
             }
         }
 
+        // 4. Audit 변경 이력 조회 후 모달 오픈
         try {
             const history = await getManufacturerAuditHistory(audit.id);
             setAuditHistory(history || []);
@@ -285,6 +311,7 @@ const ManufacturerAuditPage = ({ user }) => {
     const handleSelectManufacturer = (m) => {
         const mCode = m.manufacturerCode || m.identificationCode || '';
 
+        // 1. 모달이 열려 있으면 등록/수정 폼에 제조사 및 매칭 템플릿 반영
         if (selectedAudit || isModalOpen) {
             setManufacturerCode(mCode);
             let matchedTemplate = null;
@@ -307,6 +334,7 @@ const ManufacturerAuditPage = ({ user }) => {
                 handleTemplateChange(matchedTemplate.id);
             }
         } else {
+            // 2. 목록 검색 필터 모드에서는 제조사명/코드 검색 조건에 반영
             setSearchFields(prev => ({
                 ...prev,
                 manufacturerName: m.name,
@@ -316,7 +344,13 @@ const ManufacturerAuditPage = ({ user }) => {
         setShowSearchModal(false);
     };
 
+    /**
+     * 점검 템플릿 변경 시 상세 점검항목/그룹 구조를 조회하여 기본 점수(5점) 및 비고 입력 구조를 초기화합니다.
+     * @param {number|string} templateId - 선택한 점검 템플릿 ID
+     * @returns {Promise<void>}
+     */
     const handleTemplateChange = async (templateId) => {
+        // 1. 빈 템플릿 선택 시 구조 초기화
         if (!templateId) {
             setFullTemplate(null);
             setFormData(prev => ({ ...prev, template: null, results: [] }));
@@ -324,6 +358,7 @@ const ManufacturerAuditPage = ({ user }) => {
         }
 
         try {
+            // 2. 템플릿 상세 조회 및 세부항목별 기본 점수(5점) 배열 생성
             const templateData = await getAuditTemplate(templateId);
             setFullTemplate(templateData);
             const newResults = [];
@@ -337,6 +372,7 @@ const ManufacturerAuditPage = ({ user }) => {
                 });
             });
 
+            // 3. 폼 상태에 선택 템플릿, 세부항목 결과, 그룹 총평 슬롯 반영
             setFormData(prev => ({
                 ...prev,
                 template: { id: templateId, classificationName: templateData.classificationName },
@@ -348,6 +384,11 @@ const ManufacturerAuditPage = ({ user }) => {
         }
     };
 
+    /**
+     * 특정 세부 점검항목의 평가 점수를 갱신합니다.
+     * @param {number|string} itemId - 세부 점검항목 ID
+     * @param {number|string} score - 선택한 점수(1~5)
+     */
     const handleScoreChange = (itemId, score) => {
         setFormData(prev => {
             const updatedResults = prev.results.map(r =>
@@ -357,6 +398,11 @@ const ManufacturerAuditPage = ({ user }) => {
         });
     };
 
+    /**
+     * 특정 세부 점검항목의 비고/소견 텍스트를 갱신합니다.
+     * @param {number|string} itemId - 세부 점검항목 ID
+     * @param {string} remarks - 입력된 비고 내용
+     */
     const handleRemarksChange = (itemId, remarks) => {
         setFormData(prev => {
             const updatedResults = prev.results.map(r =>
@@ -373,6 +419,7 @@ const ManufacturerAuditPage = ({ user }) => {
      * @returns {Promise<void>}
      */
     const handleFileUpload = async (e, type) => {
+        // 1. 선택 파일 확인 및 최대 업로드 수량(20장) 검증
         const files = Array.from(e.target.files);
         if (!files.length) return;
 
@@ -383,6 +430,7 @@ const ManufacturerAuditPage = ({ user }) => {
         }
 
         try {
+            // 2. 동시성 제한(`MAX_CONCURRENT_UPLOADS`) 하에 이미지 압축 최적화 및 순차 업로드 실행
             const results = await runWithConcurrency(
                 files,
                 async (file) => {
@@ -396,6 +444,7 @@ const ManufacturerAuditPage = ({ user }) => {
                 }
             );
 
+            // 3. 업로드 성공 URL을 폼 사진 배열에 추가
             const newUrls = results.filter(r => r && !r.error);
             if (newUrls.length > 0) {
                 setFormData(prev => ({
@@ -414,6 +463,11 @@ const ManufacturerAuditPage = ({ user }) => {
         }
     };
 
+    /**
+     * 첨부된 현장 점검 사진 목록에서 특정 인덱스의 이미지를 제거합니다.
+     * @param {number} index - 삭제할 사진 인덱스
+     * @param {'positive'|'negative'} type - 사진 구분
+     */
     const removePhoto = (index, type) => {
         setFormData(prev => {
             const key = type === 'positive' ? 'positivePhotos' : 'negativePhotos';
@@ -428,10 +482,12 @@ const ManufacturerAuditPage = ({ user }) => {
      * @returns {Promise<void>}
      */
     const handleSave = async () => {
+        // 1. 필수 선택 항목(제조사, 점검 템플릿) 검증
         if (!formData.manufacturer) return toast.warning('제조사를 선택해주세요.');
         if (!formData.template) return toast.warning('분류(템플릿)를 선택해주세요.');
 
         try {
+            // 2. Audit 저장 API 호출 후 모달 닫기 및 목록 재조회
             await saveManufacturerAudit(formData);
             toast.success('저장되었습니다.');
             setIsModalOpen(false);
@@ -447,8 +503,10 @@ const ManufacturerAuditPage = ({ user }) => {
      * @returns {Promise<void>}
      */
     const handleDelete = async (id) => {
+        // 1. 삭제 확인 대화상자 승인 시 삭제 API 호출
         if (window.confirm('정말 이 Audit 내역을 삭제하시겠습니까? 삭제된 데이터는 휴지통에서 확인 가능합니다.')) {
             try {
+                // 2. 삭제 후 모달 닫기 및 목록 새로고침
                 await deleteManufacturerAudit(id);
                 toast.success('삭제되었습니다.');
                 setIsModalOpen(false);
@@ -466,8 +524,10 @@ const ManufacturerAuditPage = ({ user }) => {
      */
     const handleExportExcel = async (id) => {
         try {
+            // 1. 엑셀 바이너리 응답 조회 및 Blob URL 생성
             const res = await exportAuditToExcel(id);
             const url = window.URL.createObjectURL(new Blob([res]));
+            // 2. 임시 다운로드 링크 생성·클릭으로 파일 저장 트리거
             const link = document.createElement('a');
             link.href = url;
             link.setAttribute('download', `Audit_Report_${id}.xlsx`);

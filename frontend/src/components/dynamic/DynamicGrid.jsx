@@ -1,6 +1,9 @@
 /**
  * @fileoverview [기능 정의] 동적 화면 AG-Grid 데이터 테이블 컴포넌트
- * @description [주요 역할] 동적 컬럼 정의 및 사용자 뷰(`userViews`) 순서/표시 여부 반영, 행 선택 및 더블클릭 상세 연동. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @description [주요 역할] 동적 컬럼 정의 및 사용자 뷰(`userViews`) 순서/표시 여부 반영, 행 선택 및 더블클릭 상세 연동.
+ *   - Props 계약: `{ columns = [], userViews = [], rowData = [], loading = false, enableRowSelection = false, rowSelectionMode = 'MULTI', onRowSelected, onRowDoubleClicked }`
+ *   - Portal / `z-index`: 미사용 (문서 흐름 내 AG-Grid 컨테이너로 렌더링)
+ *   - 스타일 규칙: Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용)
  * @api [연동 API] 직접 호출 없음 (상위 `DynamicScreenRenderer`에서 `columns`, `rowData`, `userViews` 전달)
  * @related [연관 모듈] `DynamicScreenRenderer.jsx`, `NotionPropertyMenu.jsx`
  */
@@ -21,6 +24,7 @@ const DynamicGrid = ({
 }) => {
     const gridRef = useRef(null);
 
+    // 1. 사용자 개인화 뷰(표시 여부, 컬럼 순서)를 columnId 기준 O(1) 조회 맵으로 변환
     const viewMap = useMemo(() => {
         const map = {};
         userViews.forEach(uv => {
@@ -29,9 +33,11 @@ const DynamicGrid = ({
         return map;
     }, [userViews]);
 
+    // 2. 동적 컬럼 메타데이터 + 사용자 뷰를 병합해 AG-Grid columnDefs 생성
     const colDefs = useMemo(() => {
         if (!columns || columns.length === 0) return [];
 
+        // 사용자 지정 순서(viewMap.order) 우선, 미지정 시 기본 displayOrder 기준 오름차순 정렬
         const orderedCols = [...columns].sort((a, b) => {
             const orderA = viewMap[a.id]?.order ?? a.displayOrder;
             const orderB = viewMap[b.id]?.order ?? b.displayOrder;
@@ -40,6 +46,7 @@ const DynamicGrid = ({
 
         const defs = [];
 
+        // 행 선택 활성화 시 좌측 고정 체크박스 컬럼 선행 추가
         if (enableRowSelection) {
             defs.push({
                 headerCheckboxSelection: rowSelectionMode === 'MULTI',
@@ -51,6 +58,7 @@ const DynamicGrid = ({
             });
         }
 
+        // 숨김 처리된 컬럼을 제외하고 데이터 바인딩(valueGetter) 및 타입별 셀 렌더러 구성
         orderedCols.forEach(col => {
             const isVisible = viewMap[col.id]?.isVisible ?? true;
             if (!isVisible) return;
@@ -140,8 +148,10 @@ const DynamicGrid = ({
     );
 };
 
+// 컬럼 fieldType에 따른 셀 UI 포맷팅 렌더러 (숫자 우측정렬, 관계 칩, 상태 배지, 일자 절삭)
 const renderCell = (params, fieldType) => {
     const val = params.value;
+    // 빈 값은 대시(-) 플레이스홀더로 통일 표시
     if (val === null || val === undefined || val === '') {
         return <span style={{ color: '#cbd5e1' }}>-</span>;
     }
@@ -174,6 +184,7 @@ const renderCell = (params, fieldType) => {
 
         case 'SELECT':
         case 'BADGE': {
+            // 상태 키워드별 시맨틱 배지 색상(정상/진행/반려/주의) 자동 매핑
             const strVal = String(val).toUpperCase();
             let bg = '#f1f5f9';
             let color = '#475569';

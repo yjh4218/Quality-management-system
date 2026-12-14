@@ -1,24 +1,40 @@
+/**
+ * @fileoverview QMS 각 화면 상세 가이드 팝업 모달 컴포넌트
+ * @description
+ * - Props 계약: `currentPage`(string, 현재 화면 키), `onClose`(Function, 모달 닫기 콜백), `user`(Object, 권한/제조사 판별용 사용자 정보)
+ * - Portal / z-index 규칙: `ModalPortal`을 통해 `document.body` 직하위에 포탈 렌더링하며, 백드롭 오버레이는 `zIndex: 1350`을 사용합니다.
+ * - 스타일링 규칙: Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용 — 본 파일은 index.css 클래스 + 인라인 style 전용)
+ * - 주요 기능: 현재 화면 가이드 및 전체 화면 가이드 실시간 검색/탐색, 제조사 권한 안내 배너 표시, ESC 키 및 배경 클릭 닫기를 지원합니다.
+ * @api GET /api/guides/{pageKey} (`getPageGuide`)
+ * @related ../api.jsx, ../guides/pageGuides.js, ./common/ModalPortal.jsx, ./HelpCenterDrawer.jsx
+ */
 import React, { useState, useEffect } from 'react';
 import { getPageGuide } from '../api';
 import { pageGuides } from '../guides/pageGuides';
 import ModalPortal from './common/ModalPortal';
 
 /**
- * 💡 QMS 각 화면 상세 가이드 팝업 모달 컴포넌트
- * - 화면 중앙 팝업 모달로 띄워 기존 업무 화면(그리드, 폼)을 밀지 않고 오버레이 플로팅
- * - 현재 화면 가이드 및 전체 39개 화면 가이드 실시간 검색/탐색 지원
- * - ESC 키 및 배경 클릭으로 간편 닫기
+ * QMS 각 화면의 상세 사용자 가이드를 중앙 오버레이 모달로 표시합니다.
+ *
+ * @param {Object} props 컴포넌트 props
+ * @param {string} props.currentPage 현재 활성 화면 키
+ * @param {Function} props.onClose 모달 닫기 콜백
+ * @param {Object} [props.user] 로그인 사용자 정보 (제조사 권한 배너 노출 판단용)
+ * @returns {JSX.Element} 도움말 팝업 모달
  */
 const HelpCenterModal = ({ currentPage, onClose, user }) => {
+    // 현재 조회된 가이드 데이터 및 로딩 상태
     const [guide, setGuide] = useState(null);
     const [loading, setLoading] = useState(true);
+    // 전체 목차 검색어, 보기 모드('current' | 'all'), 선택된 화면 키
     const [searchQuery, setSearchQuery] = useState('');
     const [viewMode, setViewMode] = useState('current'); // 'current' | 'all'
     const [selectedPageKey, setSelectedPageKey] = useState(currentPage);
 
+    // 제조사 권한 여부 판별 (제조사 전용 협업 안내 배너 노출용)
     const isManufacturer = user?.roles?.some(r => r.authority?.includes('MANUFACTURER'));
 
-    // ESC 키로 닫기
+    // ESC 키 입력 시 모달을 닫도록 전역 키보드 리스너 등록
     useEffect(() => {
         const handleKeyDown = (e) => {
             if (e.key === 'Escape') {
@@ -29,23 +45,27 @@ const HelpCenterModal = ({ currentPage, onClose, user }) => {
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, [onClose]);
 
+    // 부모의 currentPage prop이 변경되면 선택된 가이드 키를 동기화합니다.
     useEffect(() => {
         if (currentPage) {
             setSelectedPageKey(currentPage);
         }
     }, [currentPage]);
 
+    // 선택된 화면 키(`selectedPageKey`)가 바뀔 때마다 서버 API 조회 후 실패 시 로컬 사전을 폴백으로 사용합니다.
     useEffect(() => {
         const fetchGuide = async () => {
+            // 1. 로딩 상태 활성화
             try {
                 setLoading(true);
+                // 2. 서버 가이드 API 호출 및 sectionsJson 파싱
                 const data = await getPageGuide(selectedPageKey);
                 if (data && data.sectionsJson) {
                     data.sections = JSON.parse(data.sectionsJson);
                 }
                 setGuide(data);
             } catch (error) {
-                // Fallback to local guide dictionary
+                // 3. 서버 조회 실패 시 로컬 pageGuides 사전 또는 기본 안내 문구로 폴백
                 const fallback = pageGuides[selectedPageKey] || {
                     title: "📄 이용 가이드",
                     sections: [
@@ -57,6 +77,7 @@ const HelpCenterModal = ({ currentPage, onClose, user }) => {
                 };
                 setGuide(fallback);
             } finally {
+                // 4. 로딩 상태 해제
                 setLoading(false);
             }
         };

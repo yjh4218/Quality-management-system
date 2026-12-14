@@ -28,6 +28,7 @@ import { toast } from 'react-toastify';
 import { Box, Button, TextField, Modal, Typography, IconButton, Checkbox, FormControlLabel } from '@mui/material';
 
 export default function DocumentRequestManagementPage({ user, onNavigateToConfig }) {
+    // 품질서류 요구사항 목록, 전체 품목 매핑 목록 및 로딩 상태
     const [requirements, setRequirements] = useState([]);
     const [allProducts, setAllProducts] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -86,6 +87,7 @@ export default function DocumentRequestManagementPage({ user, onNavigateToConfig
      * @returns {Promise<void>}
      */
     const fetchRequirements = useCallback(async () => {
+        // 1. 로딩 상태 활성화 및 검색 필터 기반 쿼리 파라미터 구성
         setLoading(true);
         try {
             const queryParams = new URLSearchParams();
@@ -97,6 +99,7 @@ export default function DocumentRequestManagementPage({ user, onNavigateToConfig
             queryParams.append('page', '0');
             queryParams.append('size', '500');
 
+            // 2. 요구사항 목록 API 호출 후 Page/Array 응답 형태에 맞춰 상태 반영
             const response = await api.get(`/api/document-requests?${queryParams.toString()}`);
             const data = response.data;
             if (data && data.content) {
@@ -110,6 +113,7 @@ export default function DocumentRequestManagementPage({ user, onNavigateToConfig
             console.error("품질서류 요구사항 조회 실패:", err);
             toast.error("데이터를 불러오지 못했습니다.");
         } finally {
+            // 3. 로딩 상태 해제
             setLoading(false);
         }
     }, [itemCode, productName, manufacturer, status, scope, isManufacturerRole]);
@@ -266,11 +270,13 @@ export default function DocumentRequestManagementPage({ user, onNavigateToConfig
      */
     // 일괄 이메일 전송 API 호출
     const handleSendBatchRequest = async () => {
+        // 1. 수신자 이메일 형식 검증
         if (!recipientEmail || !recipientEmail.includes('@')) {
             toast.error("올바른 이메일 주소를 입력해 주십시오.");
             return;
         }
 
+        // 2. 일괄 재발송 요청 전송 후 모달 닫기 및 목록 재조회
         setPreviewLoading(true);
         try {
             await api.post('/api/document-requests/batch-re-request', {
@@ -284,16 +290,23 @@ export default function DocumentRequestManagementPage({ user, onNavigateToConfig
             console.error("일괄 재발송 실패:", err);
             toast.error("일괄 재발송 요청 처리에 실패했습니다.");
         } finally {
+            // 3. 전송 로딩 상태 해제
             setPreviewLoading(false);
         }
     };
 
+    /**
+     * 전체 마스터 품목 및 제조사 기준 품질서류 요구조건을 서버와 동기화합니다.
+     * @returns {Promise<void>}
+     */
     // 마스터 서류 요구조건 전체 동기화 API 호출
     const handleSyncMasters = async () => {
+        // 1. 동기화 API 호출 및 성공 알림
         setLoading(true);
         try {
             const res = await api.post('/api/document-requests/sync-masters');
             toast.success(res.data?.message || "마스터 서류 요구사항 동기화가 완료되었습니다.");
+            // 2. 최신 요구사항 목록 재조회
             fetchRequirements();
         } catch (err) {
             console.error("마스터 서류 동기화 실패:", err);
@@ -303,11 +316,19 @@ export default function DocumentRequestManagementPage({ user, onNavigateToConfig
         }
     };
 
+    /**
+     * 개별 품질서류 요구사항의 제출 기한을 수동으로 변경하고 상세 모달 상태를 동기화합니다.
+     * @param {number|string} reqId - 요구사항 ID
+     * @param {string} newDueDate - 변경할 제출 기한(YYYY-MM-DD)
+     * @returns {Promise<void>}
+     */
     // 개별 서류 제출기한 수동 변경 API 호출
     const handleUpdateDueDate = async (reqId, newDueDate) => {
         try {
+            // 1. 제출 기한 변경 API 호출
             await api.put(`/api/document-requests/${reqId}/due-date`, { dueDate: newDueDate });
             toast.success("제출 기한이 수정되었습니다.");
+            // 2. 전체 목록 재조회 및 열려 있는 상세 모달 내 해당 항목 갱신
             fetchRequirements();
             if (selectedMasterDetail) {
                 setSelectedMasterDetail(prev => {
@@ -327,8 +348,15 @@ export default function DocumentRequestManagementPage({ user, onNavigateToConfig
     // 서류 변경 이력 팝업 모달 상태
     const [historyModalData, setHistoryModalData] = useState(null);
 
+    /**
+     * 특정 품질서류 요구사항의 제출/수정 변경 이력을 조회하여 모달로 표시합니다.
+     * @param {number|string} reqId - 요구사항 ID
+     * @param {string} reqTitle - 모달 제목으로 표시할 서류명
+     * @returns {Promise<void>}
+     */
     const handleViewHistory = async (reqId, reqTitle) => {
         try {
+            // 1. 이력 목록 조회 후 이력 모달 데이터 상태 설정
             const res = await api.get(`/api/document-requests/${reqId}/histories`);
             setHistoryModalData({
                 title: reqTitle,

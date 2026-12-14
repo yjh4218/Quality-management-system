@@ -20,6 +20,7 @@ import { finishLoadingAfterPaint } from './hooks/useDataLoading';
 import { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
 
 const ProductDashboardPage = ({ user, onNavigate }) => {
+    // 서브 뷰 전환('overview' | 'masterSpecs'), 마스터 목록 및 로딩 상태
     const [activeSubView, setActiveSubView] = useState('overview');
     const gridRef = useRef();
     const [products, setProducts] = useState([]);
@@ -36,6 +37,7 @@ const ProductDashboardPage = ({ user, onNavigate }) => {
     const [selectedBrand, setSelectedBrand] = useState('');
     const [selectedManufacturer, setSelectedManufacturer] = useState('');
 
+    // 집계 KPI 및 차트 분포 상태
     const [stats, setStats] = useState({
         total: 0,
         normalCount: 0,
@@ -69,6 +71,7 @@ const ProductDashboardPage = ({ user, onNavigate }) => {
      * @param {Array<Object>} productList - 집계 대상 품목 배열
      */
     const calculateStats = (productList) => {
+        // 1. 집계 누적 변수 및 분포 맵 초기화
         const total = productList.length;
         let normalCount = 0;
         let specialPackCount = 0;
@@ -77,6 +80,7 @@ const ProductDashboardPage = ({ user, onNavigate }) => {
         const brandMap = {};
         const channelMap = {};
 
+        // 2. 논리 삭제 건을 제외하고 단품/기획세트 및 브랜드·채널 분포 누적
         productList.forEach(p => {
             if (p.isDeleted) return; // Soft deleted 제외
             activeCount++;
@@ -104,6 +108,7 @@ const ProductDashboardPage = ({ user, onNavigate }) => {
             }
         });
 
+        // 3. 차트 데이터 배열 변환 및 상태 반영
         const brandDist = Object.entries(brandMap).map(([name, value]) => ({ name, value }));
         const channelDist = Object.entries(channelMap).map(([name, value]) => ({ name, value }));
 
@@ -124,6 +129,7 @@ const ProductDashboardPage = ({ user, onNavigate }) => {
     const loadData = useCallback(async () => {
         setLoading(true);
         try {
+            // 1. 검색 조건 및 제조사 권한(ROLE_MANUFACTURER) 반영 파라미터 구성
             const params = {
                 itemCode,
                 productName,
@@ -132,12 +138,14 @@ const ProductDashboardPage = ({ user, onNavigate }) => {
                 page: 0,
                 size: 1000
             };
+            // 2. 품목 마스터 검색 API 호출 및 목록 상태 반영
             const res = await searchProducts(params);
             const list = res.data?.content || [];
             setProducts(list);
         } catch (error) {
             console.error("Failed to load products dashboard", error);
         } finally {
+            // 3. 다음 페인트 이후 로딩 스피너 해제
             finishLoadingAfterPaint(setLoading);
         }
     }, [itemCode, productName, selectedBrand, selectedManufacturer, isManufacturer, user]);
@@ -178,6 +186,7 @@ const ProductDashboardPage = ({ user, onNavigate }) => {
      * 조회 기간(기본 3개월) 및 검색 필터, AG-Grid 컬럼 필터 모델을 초기 상태로 리셋합니다.
      */
     const handleReset = () => {
+        // 1. 기본 3개월 날짜 범위 및 검색 필터 상태 초기화
         const range = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
         setStartDate(range.startDate);
         setEndDate(range.endDate);
@@ -185,6 +194,7 @@ const ProductDashboardPage = ({ user, onNavigate }) => {
         setProductName('');
         setSelectedBrand('');
         setSelectedManufacturer('');
+        // 2. AG-Grid 컬럼 필터 모델 초기화
         if (gridRef.current && gridRef.current.api) {
             gridRef.current.api.setFilterModel(null);
             gridRef.current.api.onFilterChanged();

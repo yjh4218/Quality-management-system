@@ -24,11 +24,14 @@ import { usePermissions } from './usePermissions';
 import useGridTabRecovery from './hooks/useGridTabRecovery';
 
 const BomCategoryManagementPage = ({ user, isActive = true }) => {
+    // 그리드 참조 및 MDI 탭 복구 훅
     const gridRef = useRef(null);
     useGridTabRecovery(gridRef, isActive);
+    // 리소스 권한(편집/삭제) 확인
     const { canEdit: checkEdit, canDelete: checkDelete } = usePermissions(user);
     const canEdit = checkEdit('bomCategories');
     const canDelete = checkDelete('bomCategories');
+    // 카테고리 목록, 로딩, 중복 제출 방지 및 등록 폼 상태
     const [categories, setCategories] = useState([]);
     const [loading, setLoading] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -44,15 +47,22 @@ const BomCategoryManagementPage = ({ user, isActive = true }) => {
         fetchCategories();
     }, []);
 
+    /**
+     * 전체 BOM 카테고리 목록을 서버에서 조회하여 상태에 반영합니다.
+     */
     const fetchCategories = async () => {
+        // 1. 로딩 상태 활성화
         setLoading(true);
         try {
+            // 2. BOM 카테고리 전체 목록 API 호출 및 응답 배열 정규화
             const res = await api.getAllBomCategories();
             const list = Array.isArray(res.data) ? res.data : (res.data?.data || []);
             setCategories(list);
         } catch (error) {
+            // 3. 조회 실패 시 에러 토스트 표시
             toast.error("카테고리 목록을 불러오지 못했습니다.");
         } finally {
+            // 4. 로딩 상태 해제
             setLoading(false);
         }
     };
@@ -63,13 +73,15 @@ const BomCategoryManagementPage = ({ user, isActive = true }) => {
      */
     const handleSubmit = async (e) => {
         e.preventDefault();
+        // 1. 필수 입력값 및 중복 제출 여부 검증
         if (!formData.mainType || !formData.subType || isSubmitting) return;
         setIsSubmitting(true);
         try {
+            // 2. 신규 BOM 카테고리 등록 API 호출
             const res = await api.saveBomCategory(formData);
             toast.success("카테고리가 성공적으로 등록되었습니다.");
             setFormData({ mainType: '', subType: '' });
-            // [로컬 상태 즉각 반영] 전체 재조회 통신 생략
+            // 3. [로컬 상태 즉각 반영] 응답 데이터가 있으면 전체 재조회 없이 목록에 추가
             if (res.data) {
                 const newCat = res.data?.data || res.data;
                 setCategories(prev => [...prev, newCat]);
@@ -79,6 +91,7 @@ const BomCategoryManagementPage = ({ user, isActive = true }) => {
         } catch (error) {
             toast.error("저장 실패");
         } finally {
+            // 4. 제출 중 상태 해제
             setIsSubmitting(false);
         }
     };
@@ -88,11 +101,13 @@ const BomCategoryManagementPage = ({ user, isActive = true }) => {
      * @param {number} id - 숨김 처리할 카테고리 ID
      */
     const handleSoftDelete = async (id) => {
+        // 1. 사용자 숨김 확인창 검증
         if (!window.confirm("이 항목을 목록에서 숨길까요?")) return;
         try {
+            // 2. Soft Delete API 호출 및 안내 토스트 표시
             await api.softDeleteBomCategory(id);
             toast.info("항목이 숨겨졌습니다.");
-            // [로컬 상태 즉각 반영]
+            // 3. [로컬 상태 즉각 반영] 해당 항목의 active 플래그만 false로 갱신
             setCategories(prev => prev.map(c => c.id === id ? { ...c, active: false } : c));
         } catch (error) {
             toast.error("처리 실패");
@@ -104,11 +119,13 @@ const BomCategoryManagementPage = ({ user, isActive = true }) => {
      * @param {number} id - 영구 삭제할 카테고리 ID
      */
     const handleHardDelete = async (id) => {
+        // 1. 영구 삭제 확인창 검증
         if (!window.confirm("이 항목을 영구 삭제하시겠습니까? 복구가 불가능합니다.")) return;
         try {
+            // 2. Hard Delete API 호출 및 경고 토스트 표시
             await api.hardDeleteBomCategory(id);
             toast.warn("항목이 영구 삭제되었습니다.");
-            // [로컬 상태 즉각 반영]
+            // 3. [로컬 상태 즉각 반영] 삭제된 항목을 목록에서 제거
             setCategories(prev => prev.filter(c => c.id !== id));
         } catch (error) {
             toast.error("삭제 실패 (데이터 무결성 확인 필요)");

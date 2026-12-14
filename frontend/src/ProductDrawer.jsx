@@ -1,3 +1,27 @@
+/**
+ * @fileoverview 제품 마스터 등록/수정, 포장사양서(Sheet 1~2)·3D 적재 시뮬레이션·전성분/규제 분석·시험성적서 통합 드로어
+ * @description
+ * - Props 계약: `{ product, onClose, user }`
+ *   - `product`: 수정 대상 제품 마스터 객체 (신규 등록 시 null/undefined)
+ *   - `onClose(result)`: 드로어 닫기 콜백 (저장 시 저장된 객체, 삭제 시 `{ deletedId }` 전달해 부모 목록 동기화)
+ *   - `user`: 현재 로그인 사용자 객체 (`usePermissions` 및 포장사양서/공개설정 권한 판별)
+ * - 부모 페이지와의 데이터 동기화 및 미저장 이탈 경고 흐름:
+ *   - `useFormDraft`로 임시저장을 관리하며, `useNavigationGuard()`에 `product_drawer` 가드를 등록합니다.
+ *   - 최초 진입 후 600ms 안정화 딜레이로 `baselineProductSnapshotRef`를 캡처하고 `isUserInteractedRef` 이후 19개 핵심 항목(품목코드, 제품명, 규격, 사양서, BOM 등) 변경 여부를 `isDirty`로 판정해 이탈 경고를 띄웁니다.
+ *   - 저장 시 `executeSaveAll()`이 제품 마스터 + 포장사양서 + 포장방법 이미지를 일괄 저장하고 `clearDraft()` + `takeSnapshot()` 후 `onClose()`로 부모 목록을 갱신합니다.
+ * - 스타일링: Tailwind CSS 미사용 (`index.css`의 `.drawer-overlay`, `.drawer`, `.drawer-tabs` 및 MUI `sx` / 인라인 `style` 전용)
+ * @api
+ * - `createProduct` / `updateProduct` / `api.deleteProduct` / `checkDuplicateItemCode` / `loadMasterProduct`: 제품 마스터 CRUD 및 중복/마스터 승계
+ * - `getPackagingSpecs` / `savePackagingSpec` / `api.saveFullPackagingSpec` / `api.copyMasterPackagingSpec`: 포장사양서 조회·일괄저장·마스터 복제
+ * - `uploadFile` / `api.uploadIngredients` / `api.addProductTestReport` / `api.deleteProductTestReport`: 이미지·전성분 엑셀·시험성적서 업로드/삭제
+ * - `downloadPackagingSpecExcel` / `downloadPackagingSpecPdf` / `scanComplianceIngredients` / `evaluateIngredientPrecautions` / `api.aggregateBomByComponents`
+ * @related
+ * - `ProductManagementPage.jsx` (제품 마스터 목록 및 드로어 호출)
+ * - `context/NavigationGuardContext.jsx` (미저장 이탈 경고 가드)
+ * - `hooks/useFormDraft.js` / `components/common/DraftRestoreBanner.jsx` (임시저장/복원)
+ * - `components/PackagingViewer3D.jsx` / `components/dashboard/PackagingMethodTab.jsx` (3D 적재 및 포장방법 탭)
+ * - `ProductSearchPopup.jsx` / `BomMasterSearchModal.jsx` (마스터/구성품/BOM 검색 모달)
+ */
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigationGuard } from './context/NavigationGuardContext.jsx';
@@ -2047,7 +2071,7 @@ const ProductDrawer = ({ product, onClose, user }) => {
         };
     };
 
-    // 데이터 로드 완료 시 초기 기준점 캡처 (최초 1회 또는 loadData 직후)
+    // 데이터 로드 완료 후 600ms 안정화 딜레이를 거쳐 미저장 비교 기준점 스냅샷 캡처
     useEffect(() => {
         if (!baselineProductSnapshotRef.current && (formData.itemCode || product)) {
             // 비동기 fetch가 완료될 수 있도록 약간의 안정화 시간 부여
@@ -2060,7 +2084,7 @@ const ProductDrawer = ({ product, onClose, user }) => {
         }
     }, [formData.itemCode, product]);
 
-    // 전역 내비게이션 가드 등록
+    // 전역 내비게이션 가드 등록 (이탈 시 19개 핵심 항목 변경 감지 및 일괄 저장/임시저장 폐기)
     useEffect(() => {
         registerGuard({
             id: 'product_drawer',
@@ -2139,12 +2163,16 @@ const ProductDrawer = ({ product, onClose, user }) => {
         };
     }, [formData, currentSpec, specComponents, registerGuard, unregisterGuard, onClose, clearDraft]);
 
+    /**
+     * 미저장 이탈 가드를 경유한 드로어 닫기 요청 핸들러
+     */
     const handleRequestClose = () => {
         requestNavigation(() => {
             onClose();
         });
     };
 
+    // 최초 마운트 시 기준정보/제품/포장사양서 데이터 로드
     useEffect(() => {
         loadData();
     }, []);
@@ -2647,7 +2675,11 @@ const ProductDrawer = ({ product, onClose, user }) => {
         }
     };
 
+    /**
+     * 제품 시험성적서 파일 업로드 및 등록 핸들러
+     */
     const handleUploadTestReport = async (e) => {
+        // 1. 파일 선택 및 최대 용량(10MB) 검증
         const file = e.target.files[0];
         if (!file) return;
         if (file.size > 10 * 1024 * 1024) {
@@ -2655,6 +2687,7 @@ const ProductDrawer = ({ product, onClose, user }) => {
             return;
         }
         try {
+            // 2. 파일 서버 업로드 후 반환 경로 추출
             const uploadRes = await api.uploadFile(file, formData.productName || 'test-report');
             // uploadRes.data is expected to be a string containing the URL or file path.
             if (uploadRes && uploadRes.data) {
@@ -2662,6 +2695,7 @@ const ProductDrawer = ({ product, onClose, user }) => {
                 if (!filePath) {
                     throw new Error("Invalid response format from upload API");
                 }
+                // 3. 성적서 표시명 입력받아 제품 시험성적서 메타데이터 저장 및 목록 갱신
                 const reportName = prompt("성적서 이름을 입력하세요 (예: 유해물질 불검출 성적서)");
                 if (!reportName) return;
 
@@ -2839,16 +2873,22 @@ const ProductDrawer = ({ product, onClose, user }) => {
         setFormData(prev => ({ ...prev, [field]: { id } }));
     };
 
+    /**
+     * 전성분 엑셀, 다중 제품 이미지(최대 10장/3MB), 기타 인증 서류(10MB) 통합 업로드 핸들러
+     */
     const handleFileUpload = async (e, field) => {
+        // 1. 선택 파일 목록 추출 및 빈 선택 조기 반환
         const files = Array.from(e.target.files);
         if (files.length === 0) return;
 
+        // 2. 대상 필드별 용량 제한(제품 이미지 3MB / 일반 서류 10MB) 설정
         const isProductImage = field === 'imagePaths';
         const MAX_SIZE_IMG = 3 * 1024 * 1024;
         const MAX_SIZE_OTHER = 10 * 1024 * 1024;
         const limitLabel = isProductImage ? "3MB" : "10MB";
 
         try {
+            // 3. 필드 유형 분기: 전성분 엑셀 파싱 vs 다중 제품 이미지 vs 단일 서류 업로드
             if (field === 'ingredientsExcel') {
                 const res = await api.uploadIngredients(files[0]);
                 const parsedList = Array.isArray(res.data) ? res.data : [];
@@ -2860,7 +2900,7 @@ const ProductDrawer = ({ product, onClose, user }) => {
                 triggerEvaluatePrecautions(parsedList);
                 alert(`성공적으로 파싱되어 ${parsedList.length}건의 전성분이 불러와졌습니다. (함량별 법적 주의사항 자동 분석 완료)`);
             } else if (isProductImage) {
-                // 다중 이미지 처리
+                // 다중 이미지 처리 (최대 10슬롯 제한)
                 const currentCount = formData.imagePaths?.length || 0;
                 const remainingSlots = 10 - currentCount;
                 
@@ -2913,6 +2953,7 @@ const ProductDrawer = ({ product, onClose, user }) => {
         } catch (error) {
             toast.error("파일 처리 중 오류가 발생했습니다.");
         } finally {
+            // 4. input value 초기화
             e.target.value = '';
         }
     };
@@ -2932,8 +2973,14 @@ const ProductDrawer = ({ product, onClose, user }) => {
         }
     };
 
-    // 제품 마스터 및 포장사양서 일괄 저장 실행 함수 (silent: 성공 alert 생략 여부, options: 세부 도메인별 저장 건너뛰기 옵션)
+    /**
+     * 제품 마스터 + 포장사양서 + 포장방법 이미지 일괄 저장 실행 함수
+     * @param {boolean} silent 성공 알림 생략 여부
+     * @param {object} options 세부 도메인 저장 건너뛰기 옵션 (`skipProductUpdate`, `skipSpecSave`)
+     * @returns {Promise<boolean>} 저장 성공 여부
+     */
     const executeSaveAll = async (silent = false, options = {}) => {
+        // 1. 필수 입력 항목(품목코드, 제품명, 유통채널 1개 이상) 검증
         if (!formData.itemCode || !formData.itemCode.trim()) {
             alert("⚠️ 품목코드는 필수 입력 항목입니다.");
             return false;
@@ -2950,6 +2997,7 @@ const ProductDrawer = ({ product, onClose, user }) => {
             return false;
         }
 
+        // 2. 페이로드 정규화 (빈 연관객체 null 처리, 용량/중량 단위 접미사, 유통채널 ID/코드 정제)
         const payload = { ...formData };
         if (payload.brand && !payload.brand.id && !payload.brand.name) payload.brand = null;
         if (payload.manufacturerInfo && !payload.manufacturerInfo.id && !payload.manufacturerInfo.name) payload.manufacturerInfo = null;
@@ -2968,6 +3016,7 @@ const ProductDrawer = ({ product, onClose, user }) => {
 
         console.log(">>>> [FRONTEND SAVE PAYLOAD] Channels:", payload.channels);
 
+        // 3. 저장 중 잠금 후 수정(제품+사양서+포장방법 이미지) 또는 신규 제품 생성 실행
         setIsSaving(true);
         try {
             if (product) {
@@ -3021,10 +3070,12 @@ const ProductDrawer = ({ product, onClose, user }) => {
                     alert("신규 제품이 등록되었습니다.");
                 }
             }
+            // 4. 임시저장 폐기 및 기준 스냅샷 갱신
             clearDraft();
             takeSnapshot();
             return true;
         } catch (error) {
+            // 5. 409 동시 수정 충돌 안내 및 그 외 오류 자동 버그 리포트 적재
             console.error("Batch save error:", error);
             const isConflict = error.response?.status === 409;
             let serverMsg = error.response?.data?.message || (typeof error.response?.data === 'string' ? error.response.data : null);
@@ -3324,11 +3375,16 @@ const ProductDrawer = ({ product, onClose, user }) => {
         setIsMasterSearchOpen(true);
     };
 
+    /**
+     * 마스터 제품 선택 시 규격/전성분/포장사양서 일괄 승계 핸들러 (바코드 3종 제외)
+     */
     const handleMasterSelect = async (p) => {
+        // 1. 검색 팝업 닫기 및 품목코드 유효성 확인
         setIsMasterSearchOpen(false);
         if (!p || !p.itemCode) return;
 
         try {
+            // 2. 마스터 제품 상세 조회 후 바코드 3종을 제외한 규격/성분/이미지 승계
             const res = await loadMasterProduct(p.itemCode);
             if (res.data) {
                 // 바코드 3종(제품/인박스/아웃박스 바코드) 및 사양서 바코드는 승계 대상에서 제외하고 기존값 보존
@@ -3362,6 +3418,7 @@ const ProductDrawer = ({ product, onClose, user }) => {
                     imagePaths: res.data.imagePaths || []
                 }));
 
+                // 3. 마스터 포장사양서·개정이력·구성품·포장방법 이미지까지 함께 승계
                 // 마스터 포장사양서도 자동으로 함께 조회하여 사양서 탭에 승계 (바코드는 제외)
                 const masterProductId = res.data?.id || p?.id;
                 if (masterProductId) {
@@ -3404,6 +3461,7 @@ const ProductDrawer = ({ product, onClose, user }) => {
                     }
                 }
 
+                // 4. 승계 완료 토스트 알림
                 toast.success(`마스터 제품[${p.productName}]의 규격/사양 정보를 성공적으로 승계했습니다. (바코드 3종 제외)`);
             }
         } catch (error) {
@@ -3637,6 +3695,9 @@ const ProductDrawer = ({ product, onClose, user }) => {
         syncBomFromComponents(newComponents);
     };
 
+    /**
+     * 폼 제출 시 필수값(품목코드/제품명/유통채널) 검증 후 저장 확인 모달 오픈
+     */
     const handleSubmit = (e) => {
         if (e) e.preventDefault();
 
@@ -3659,6 +3720,9 @@ const ProductDrawer = ({ product, onClose, user }) => {
         setIsConfirmOpen(true);
     };
 
+    /**
+     * 저장 확인 모달 승인 시 일괄 저장 실행 및 부모 목록 동기화
+     */
     const handleConfirmSave = async () => {
         setIsConfirmOpen(false);
         const isSaved = await executeSaveAll(false);
@@ -3667,6 +3731,9 @@ const ProductDrawer = ({ product, onClose, user }) => {
         }
     };
 
+    /**
+     * 품목코드 중복 여부 서버 조회
+     */
     const handleDuplicateCheck = async () => {
         if (!formData.itemCode) return;
         try {
@@ -3678,6 +3745,9 @@ const ProductDrawer = ({ product, onClose, user }) => {
         }
     };
 
+    /**
+     * 제품 마스터 소프트 삭제(휴지통 이동) 핸들러
+     */
     const handleProductDelete = async () => {
         if (!product || !product.id) return;
         

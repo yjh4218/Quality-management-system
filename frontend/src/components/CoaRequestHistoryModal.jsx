@@ -1,7 +1,10 @@
 /**
  * @fileoverview 시험성적서(COA) 요청 이력 조회 및 미회신 리마인드 일괄 발송 모달
- * @description 제조사·상태·기간 필터 기반 COA 요청 이력 및 KPI 요약(총 요청/회신완료/미회신/평균 리드타임)을 표시하고,
- * 미회신 건 선택 시 리마인드 이메일을 일괄 발송합니다. (Tailwind 미사용 — `ModalPortal` + 순수 인라인 스타일 기반)
+ * @description
+ * - Props 계약: `isOpen`(boolean, 모달 열림 여부), `onClose`(Function, 닫기 콜백)
+ * - Portal / z-index 규칙: `ModalPortal`을 통해 `document.body` 직하위에 포탈 렌더링하며, 백드롭 오버레이는 `zIndex: 1300`을 사용합니다.
+ * - 스타일링 규칙: Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용 — 본 파일은 순수 인라인 style 전용)
+ * - 주요 기능: 제조사·상태·기간 필터 기반 COA 요청 이력 및 KPI 요약(총 요청/회신완료/미회신/평균 리드타임)을 표시하고, 미회신 건 선택 시 리마인드 이메일을 일괄 발송합니다.
  * @api GET /api/quality/inbound/coa-history (`getCoaRequestHistory`), POST /api/quality/inbound/coa-reminders (`sendCoaReminders`)
  * @related ../api.jsx, ./CoaRequestPreviewModal.jsx, ./common/ModalPortal.jsx
  */
@@ -21,8 +24,10 @@ import { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from '../hooks/useDat
  * @returns {JSX.Element|null} COA 요청 이력 모달 또는 `null`
  */
 export default function CoaRequestHistoryModal({ isOpen, onClose }) {
+    // 목록 조회 로딩 상태 및 리마인드 메일 발송 진행 상태
     const [loading, setLoading] = useState(false);
     const [reminding, setReminding] = useState(false);
+    // 상단 KPI 요약 카드 데이터 (총 요청, 회신 완료, 미회신, 리마인드, 회신율, 평균 리드타임)
     const [summary, setSummary] = useState({
         totalRequested: 0,
         fulfilledCount: 0,
@@ -31,15 +36,18 @@ export default function CoaRequestHistoryModal({ isOpen, onClose }) {
         fulfillmentRate: 0,
         avgLeadTimeHours: 0
     });
+    // 요청 이력 목록 및 리마인드 일괄 발송용 선택 ID 배열
     const [logs, setLogs] = useState([]);
     const [selectedIds, setSelectedIds] = useState([]);
 
+    // 기본 조회 기간 프리셋(최근 N개월) 및 필터 상태 (제조사명, 진행 상태, 시작일, 종료일)
     const initialRange = React.useMemo(() => getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS), []);
     const [manufacturerFilter, setManufacturerFilter] = useState('');
     const [statusFilter, setStatusFilter] = useState('');
     const [startDate, setStartDate] = useState(initialRange.startDate);
     const [endDate, setEndDate] = useState(initialRange.endDate);
 
+    // 모달이 열릴 때마다 최신 이력을 재조회하고 기존 체크박스 선택 상태를 초기화합니다.
     useEffect(() => {
         if (isOpen) {
             fetchHistory();
@@ -47,27 +55,40 @@ export default function CoaRequestHistoryModal({ isOpen, onClose }) {
         }
     }, [isOpen]);
 
+    /**
+     * 현재 필터 조건(제조사, 상태, 기간)으로 COA 요청 이력 및 요약 KPI를 서버에서 조회합니다.
+     * @returns {Promise<void>}
+     */
     const fetchHistory = async () => {
+        // 1. 로딩 상태 활성화
         setLoading(true);
         try {
+            // 2. 필터 파라미터를 담아 COA 요청 이력 API 호출
             const res = await getCoaRequestHistory({
                 manufacturer: manufacturerFilter,
                 status: statusFilter,
                 startDate,
                 endDate
             });
+            // 3. 응답 데이터에서 요약 KPI 및 이력 목록 상태 반영
             if (res.data) {
                 setSummary(res.data.summary || {});
                 setLogs(res.data.logs || []);
             }
         } catch (err) {
+            // 4. 조회 실패 시 사용자 알림 토스트 출력
             toast.error('성적서 요청 이력을 불러오는 중 오류가 발생했습니다.');
             console.error(err);
         } finally {
+            // 5. 로딩 상태 해제
             setLoading(false);
         }
     };
 
+    /**
+     * 미회신(`FULFILLED`가 아닌) 이력 건을 일괄 선택하거나 전체 해제합니다.
+     * @param {React.ChangeEvent<HTMLInputElement>} e 전체 선택 체크박스 변경 이벤트
+     */
     const handleSelectAllPending = (e) => {
         if (e.target.checked) {
             setSelectedIds(logs.filter(l => l.status !== 'FULFILLED').map(l => l.id));
@@ -76,24 +97,37 @@ export default function CoaRequestHistoryModal({ isOpen, onClose }) {
         }
     };
 
+    /**
+     * 개별 이력 행의 체크박스 선택 상태를 토글합니다.
+     * @param {number|string} id 이력 레코드 ID
+     */
     const handleToggleSelect = (id) => {
         setSelectedIds(prev => (prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]));
     };
 
+    /**
+     * 선택된 미회신 건에 대해 제조사 담당자 리마인드 이메일을 일괄 발송합니다.
+     * @returns {Promise<void>}
+     */
     const handleSendReminders = async () => {
+        // 1. 선택된 대상 존재 여부 검증
         if (selectedIds.length === 0) {
             toast.warning('리마인드를 발송할 대상을 먼저 선택해주세요.');
             return;
         }
+        // 2. 일괄 메일 발송 전 사용자 확인 다이얼로그 표시
         if (!window.confirm(`선택한 ${selectedIds.length}건에 대해 제조사 담당자에게 시험성적서 제출 리마인드 이메일을 발송하시겠습니까?`)) {
             return;
         }
 
+        // 3. 발송 진행 상태 및 로딩 토스트 시작
         setReminding(true);
         const toastId = toast.loading('🔔 리마인드 이메일을 발송 중입니다...');
         try {
+            // 4. 선택 ID 목록으로 리마인드 일괄 발송 API 요청
             const res = await sendCoaReminders(selectedIds);
             const { successCount, failureCount } = res.data;
+            // 5. 성공/실패 건수를 반영해 토스트 업데이트 후 선택 초기화 및 이력 재조회
             toast.update(toastId, {
                 render: `성공적으로 ${successCount}건의 리마인드 메일을 발송했습니다.${failureCount > 0 ? ` (실패 ${failureCount}건)` : ''}`,
                 type: 'success',
@@ -103,6 +137,7 @@ export default function CoaRequestHistoryModal({ isOpen, onClose }) {
             setSelectedIds([]);
             fetchHistory();
         } catch (err) {
+            // 6. 오류 발생 시 로딩 토스트를 에러 메시지로 전환
             toast.update(toastId, {
                 render: '리마인드 메일 발송 중 오류가 발생했습니다.',
                 type: 'error',
@@ -111,10 +146,16 @@ export default function CoaRequestHistoryModal({ isOpen, onClose }) {
             });
             console.error(err);
         } finally {
+            // 7. 발송 진행 상태 해제
             setReminding(false);
         }
     };
 
+    /**
+     * 이력 건의 회신 상태에 따라 소요시간 또는 미회신 경과시간 배지 문구를 포맷팅합니다.
+     * @param {Object} log COA 요청 이력 단건 객체
+     * @returns {string} 포맷팅된 리드타임/경과시간 문자열
+     */
     const formatLeadTime = (log) => {
         if (log.status === 'FULFILLED') {
             if (log.leadTimeHours == null) return '회신완료';

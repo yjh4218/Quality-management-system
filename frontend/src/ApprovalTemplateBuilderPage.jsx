@@ -34,12 +34,14 @@ const ApprovalTemplateBuilderPage = ({
     showAlert = (msg) => console.info(msg), 
     showConfirm = (msg, fn) => { if (window.confirm(msg)) fn?.(); } 
 }) => {
+    // 결재선 템플릿 권한 체크 및 소속 회사명
     const { canView, canEdit, isAdmin } = usePermissions(currentUser);
     const hasView = isAdmin || canView('approvalTemplates');
     const hasEdit = isAdmin || canEdit('approvalTemplates');
 
     const userCompany = currentUser?.companyName || '';
 
+    // 문서유형, 선택 템플릿 및 버전 이력 패널 상태
     const [docTypes, setDocTypes] = useState([]);
     const [selectedDocTypeId, setSelectedDocTypeId] = useState('');
     const [currentTemplate, setCurrentTemplate] = useState(null);
@@ -56,6 +58,7 @@ const ApprovalTemplateBuilderPage = ({
         );
     }
 
+    // 부서·회사 사용자 목록 및 편집 중인 결재선 단계 상태
     const [departments, setDepartments] = useState([]);
     const [companyUsers, setCompanyUsers] = useState([]);
     const [steps, setSteps] = useState([]);
@@ -94,13 +97,15 @@ const ApprovalTemplateBuilderPage = ({
     const loadTemplate = useCallback(async (docTypeId) => {
         if (!docTypeId) return;
         try {
+            // 1. 문서유형별 현재 배포 템플릿 조회
             const res = await fetchAdminApprovalTemplateByDocTypeId(docTypeId);
             if (res.data) {
+                // 2. 기존 템플릿이 존재하면 메타데이터와 단계 목록 반영
                 setCurrentTemplate(res.data);
                 setSteps(res.data.steps || []);
             } else {
+                // 3. 미등록 문서유형인 경우 기본 1단계(부서장 결재) 프리셋 제공
                 setCurrentTemplate(null);
-                // 기본 1단계(부서장 결재) 프리셋 제공
                 setSteps([
                     {
                         stepOrder: 1,
@@ -181,8 +186,9 @@ const ApprovalTemplateBuilderPage = ({
      * @param {number} index - 제거할 단계 인덱스
      */
     const removeStep = (index) => {
+        // 1. 해당 인덱스 단계 제거
         const updated = steps.filter((_, i) => i !== index);
-        // re-index step orders
+        // 2. 참조(REFERENCE)를 제외한 결재/합의 순번 재정렬
         let order = 1;
         const reordered = updated.map(s => {
             if (s.stepType === 'REFERENCE') return { ...s, stepOrder: 0 };
@@ -197,6 +203,7 @@ const ApprovalTemplateBuilderPage = ({
      * @param {number} direction - 이동 방향 (-1: 위로, 1: 아래로)
      */
     const moveStep = (index, direction) => {
+        // 1. 대상 인덱스 유효성 검증 및 두 단계 위치 교환
         const targetIndex = index + direction;
         if (targetIndex < 0 || targetIndex >= steps.length) return;
         const updated = [...steps];
@@ -204,6 +211,7 @@ const ApprovalTemplateBuilderPage = ({
         updated[index] = updated[targetIndex];
         updated[targetIndex] = temp;
 
+        // 2. 이동 후 결재/합의 순번 재정렬
         let order = 1;
         const reordered = updated.map(s => {
             if (s.stepType === 'REFERENCE') return { ...s, stepOrder: 0 };
@@ -217,15 +225,18 @@ const ApprovalTemplateBuilderPage = ({
      * 구성된 결재선 단계를 검증하고 확인창 이후 신규 버전 템플릿으로 서버에 배포 저장합니다.
      */
     const handleSaveTemplate = async () => {
+        // 1. 문서유형 선택 및 최소 1개 이상 결재/합의 단계 존재 여부 검증
         if (!selectedDocTypeId) return;
         if (steps.filter(s => s.stepType !== 'REFERENCE').length === 0) {
             showAlert?.("최소 1개 이상의 결재/합의 단계가 필요합니다.");
             return;
         }
 
+        // 2. 다음 배포 버전 번호 계산 및 사용자 확인창 표시
         const nextVersion = (currentTemplate?.version || 0) + 1;
         showConfirm?.(`결재선 템플릿을 신규 버전(v${nextVersion})으로 배포하시겠습니까?\n(기존 진행 중인 결재 문서는 기존 템플릿 스냅샷을 유지합니다.)`, async () => {
             try {
+                // 3. 숫자형 ID 정규화 후 신규 템플릿 버전 저장 요청
                 await saveApprovalTemplate({
                     docTypeId: Number(selectedDocTypeId),
                     steps: steps.map((s, idx) => ({
@@ -235,6 +246,7 @@ const ApprovalTemplateBuilderPage = ({
                         stepOrder: s.stepType === 'REFERENCE' ? 0 : s.stepOrder
                     }))
                 });
+                // 4. 배포 완료 알림 및 최신 템플릿 재조회
                 showAlert?.(`템플릿 v${nextVersion}이 성공적으로 배포되었습니다.`);
                 loadTemplate(selectedDocTypeId);
             } catch (err) {

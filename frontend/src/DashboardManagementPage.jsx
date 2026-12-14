@@ -1,8 +1,19 @@
 /**
- * @fileoverview [기능 정의] 사용자/역할별 대시보드 레이아웃 관리 페이지
- * @description [주요 역할] 대시보드 위젯(`WIDGET_OPTIONS`) 조합 레이아웃 생성·수정·삭제 및 권한(`dashboardLayouts`) 제어. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
- * @api [연동 API] `getDashboardLayouts`, `createDashboardLayout`, `updateDashboardLayout`, `deleteDashboardLayout`
- * @related [연관 모듈] `DashboardPage.jsx`, `usePermissions.js`
+ * @fileoverview 사용자/역할별 대시보드 레이아웃 관리 페이지 컴포넌트
+ * @description
+ * - 기능: 대시보드 위젯(`WIDGET_OPTIONS`) 조합으로 구성된 커스텀 홈 대시보드 레이아웃의 목록 조회, 생성, 수정 및 삭제를 제공합니다.
+ * - 날짜 범위 정책: 별도의 날짜 범위 필터 없이(기간없음) 전체 등록된 대시보드 레이아웃 목록을 조회합니다.
+ * - 권한: `usePermissions(user)`를 통해 `dashboardLayouts` 리소스의 편집(`canEdit`) 및 삭제(`canDelete`) 권한을 검사하여 버튼 활성화 여부를 제어합니다.
+ * - 스타일링: Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @api
+ * - `getDashboardLayouts()` (GET): 등록된 대시보드 레이아웃 목록 조회
+ * - `createDashboardLayout(payload)` (POST): 신규 대시보드 레이아웃 생성
+ * - `updateDashboardLayout(id, payload)` (PUT): 기존 대시보드 레이아웃 수정
+ * - `deleteDashboardLayout(id)` (DELETE): 대시보드 레이아웃 삭제
+ * @related
+ * - `./api.js`: 대시보드 레이아웃 CRUD API 함수
+ * - `./DashboardPage.jsx`: 설정된 레이아웃 기반 홈 대시보드 렌더링 페이지
+ * - `./usePermissions.js`: 권한 체크 훅
  */
 import React, { useState, useEffect } from 'react';
 import { getDashboardLayouts, createDashboardLayout, updateDashboardLayout, deleteDashboardLayout } from './api';
@@ -24,30 +35,43 @@ const WIDGET_OPTIONS = [
 ];
 
 const DashboardManagementPage = ({ user }) => {
+    // 대시보드 레이아웃 권한 체크 (편집/삭제)
     const { canEdit: canEditFn, canDelete: canDeleteFn } = usePermissions(user);
     const canEdit = canEditFn('dashboardLayouts');
     const canDelete = canDeleteFn('dashboardLayouts');
 
+    // 레이아웃 목록 및 생성/편집 모달 폼 상태
     const [layouts, setLayouts] = useState([]);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedLayout, setSelectedLayout] = useState(null);
     const [formData, setFormData] = useState({ name: '', widgets: [] });
 
+    // 컴포넌트 마운트 시 대시보드 레이아웃 목록 초기 로드
     useEffect(() => {
         fetchLayouts();
     }, []);
 
+    /**
+     * 서버에서 등록된 전체 대시보드 레이아웃 목록을 조회하여 상태에 반영합니다.
+     */
     const fetchLayouts = async () => {
         try {
+            // 1. 대시보드 레이아웃 목록 API 호출
             const data = await getDashboardLayouts();
+            // 2. 응답 목록 상태 반영
             setLayouts(data);
         } catch (err) {
             // Silently fail
         }
     };
 
+    /**
+     * 대시보드 레이아웃 생성 또는 편집 모달을 열고 폼 데이터를 초기화합니다.
+     * @param {Object|null} [layout=null] - 편집할 레이아웃 객체 (null이면 신규 생성 모드)
+     */
     const handleOpenModal = (layout = null) => {
         if (layout) {
+            // 1. 기존 레이아웃 편집 모드: JSON 문자열 위젯 설정 파싱 후 폼 바인딩
             setSelectedLayout(layout);
             let parsedWidgets = [];
             try {
@@ -57,12 +81,18 @@ const DashboardManagementPage = ({ user }) => {
             }
             setFormData({ name: layout.name, widgets: parsedWidgets });
         } else {
+            // 2. 신규 레이아웃 생성 모드: 빈 폼 초기화
             setSelectedLayout(null);
             setFormData({ name: '', widgets: [] });
         }
+        // 3. 모달 열기
         setIsModalOpen(true);
     };
 
+    /**
+     * 선택된 위젯 키를 레이아웃 위젯 배열에 추가하거나 제거합니다.
+     * @param {string} widgetKey - 토글할 위젯 키
+     */
     const handleToggleWidget = (widgetKey) => {
         setFormData(prev => {
             const isSelected = prev.widgets.includes(widgetKey);
@@ -74,17 +104,24 @@ const DashboardManagementPage = ({ user }) => {
         });
     };
 
+    /**
+     * 대시보드 레이아웃 생성/수정 폼 입력값을 검증하고 서버에 저장합니다.
+     * @param {React.FormEvent} e - 폼 제출 이벤트
+     */
     const handleSave = async (e) => {
         e.preventDefault();
+        // 1. 레이아웃명 및 최소 1개 이상 위젯 선택 여부 검증
         if (!formData.name) return toast.warning("레이아웃 이름을 입력해주세요.");
         if (formData.widgets.length === 0) return toast.warning("최소 하나 이상의 위젯을 선택해주세요.");
 
         try {
+            // 2. 위젯 배열 JSON 직렬화 페이로드 구성
             const payload = {
                 name: formData.name,
                 widgetConfig: JSON.stringify(formData.widgets)
             };
 
+            // 3. 수정 또는 신규 생성 API 호출
             if (selectedLayout) {
                 await updateDashboardLayout(selectedLayout.id, payload);
                 toast.success("레이아웃이 수정되었습니다.");
@@ -92,6 +129,7 @@ const DashboardManagementPage = ({ user }) => {
                 await createDashboardLayout(payload);
                 toast.success("새 레이아웃이 생성되었습니다.");
             }
+            // 4. 모달 닫기 및 레이아웃 목록 재조회
             setIsModalOpen(false);
             fetchLayouts();
         } catch (err) {
@@ -99,9 +137,15 @@ const DashboardManagementPage = ({ user }) => {
         }
     };
 
+    /**
+     * 사용자 확인 이후 지정된 대시보드 레이아웃을 삭제하고 목록을 갱신합니다.
+     * @param {number} id - 삭제할 레이아웃 ID
+     */
     const handleDelete = async (id) => {
+        // 1. 삭제 확인창 표시
         if (!window.confirm("정말 이 레이아웃을 삭제하시겠습니까? 해당 레이아웃을 사용하던 권한들은 기본 레이아웃으로 복구됩니다.")) return;
         try {
+            // 2. 삭제 API 호출 및 목록 재조회
             await deleteDashboardLayout(id);
             toast.success("레이아웃이 삭제되었습니다.");
             fetchLayouts();

@@ -1,14 +1,31 @@
+/**
+ * @fileoverview BOM 마스터 부자재 6대 분류 검색 모달
+ * @description
+ * BOM코드·유형·부자재명·중량/규격·재질·제조사 6대 항목의 다중 키워드(AND 조건)로 마스터 부자재를 검색 및 선택하는 모달입니다.
+ * - Props 계약: `onClose`(모달 닫기 콜백), `onSelect`(선택된 부자재 객체 전달 콜백)
+ * - Portal / z-index 규칙: Portal 미사용, `drawer-overlay`에 `zIndex: 10001` 적용
+ * - 스타일 규칙: Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용)
+ * @api getMasterMaterials, getActiveBomCategories
+ * @related CommonFilePreviewModal, utils/searchUtils
+ */
 import React, { useState, useEffect, useMemo } from 'react';
 import * as api from './api';
 import { toast } from 'react-toastify';
 import { matchesAllTokens, matchesMultiFieldTokens } from './utils/searchUtils';
 import CommonFilePreviewModal from './components/common/CommonFilePreviewModal';
 
+// DB 카테고리 마스터 미로드 시 기본으로 제공하는 부자재 대분류 목록
 const BOM_DEFAULT_TYPES = ['용기', '캡·펌프', '단상자·라벨', '인박스·아웃박스', '부속품'];
 
-const BomMasterSearchModal = ({ onClose, onSelect }) => {
+const BomMasterSearchModal = ({
+    // 모달 닫기 및 부자재 선택 콜백
+    onClose,
+    onSelect
+}) => {
+    // BOM 마스터 원장 및 활성 카테고리 목록 상태
     const [materials, setMaterials] = useState([]);
     const [categories, setCategories] = useState([]);
+    // 로딩 및 사진 확대 미리보기 대상 상태
     const [loading, setLoading] = useState(false);
     const [previewPhoto, setPreviewPhoto] = useState(null);
 
@@ -22,16 +39,22 @@ const BomMasterSearchModal = ({ onClose, onSelect }) => {
         manufacturer: ''
     });
 
+    // 초기 마운트 시 BOM 마스터 부자재 및 활성 카테고리 목록 병렬 조회
     useEffect(() => {
         fetchMaterials();
         fetchCategories();
     }, []);
 
+    /**
+     * BOM 마스터 부자재 전체 목록을 서버에서 조회합니다.
+     */
     const fetchMaterials = async () => {
         setLoading(true);
         try {
+            // 1. 마스터 자재 API 호출 및 응답 배열 정규화
             const res = await api.getMasterMaterials();
             const list = Array.isArray(res.data) ? res.data : (res.data?.data || (Array.isArray(res) ? res : []));
+            // 2. 목록 상태 반영
             setMaterials(list);
         } catch (error) {
             toast.error("BOM 마스터 목록을 불러오지 못했습니다.");
@@ -40,6 +63,9 @@ const BomMasterSearchModal = ({ onClose, onSelect }) => {
         }
     };
 
+    /**
+     * 활성화된 BOM 카테고리 마스터 목록을 조회합니다. (실패 시 기본 유형 폴백 사용)
+     */
     const fetchCategories = async () => {
         try {
             const res = await api.getActiveBomCategories();
@@ -50,6 +76,7 @@ const BomMasterSearchModal = ({ onClose, onSelect }) => {
         }
     };
 
+    // DB 카테고리와 기본 유형을 병합한 중복 없는 유형 드롭다운 옵션
     const typeOptions = useMemo(() => {
         if (categories.length > 0) {
             const set = new Set(categories.map(c => c.mainType).filter(Boolean));
@@ -59,6 +86,9 @@ const BomMasterSearchModal = ({ onClose, onSelect }) => {
         return BOM_DEFAULT_TYPES;
     }, [categories]);
 
+    /**
+     * 개별 검색 필터 입력값을 갱신합니다.
+     */
     const handleFilterChange = (field, value) => {
         setFilters(prev => ({
             ...prev,
@@ -66,6 +96,9 @@ const BomMasterSearchModal = ({ onClose, onSelect }) => {
         }));
     };
 
+    /**
+     * 6대 검색 필터를 모두 빈 값으로 초기화합니다.
+     */
     const handleResetFilters = () => {
         setFilters({
             bomCode: '',

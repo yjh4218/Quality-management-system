@@ -1,6 +1,8 @@
 /**
  * @fileoverview [기능 정의] 대시보드 공통 Recharts 차트 카드 컴포넌트
- * @description [주요 역할] `ResizeObserver` 기반 `SafeResponsiveContainer`로 컨테이너 크기 0 렌더링 오류를 방지하며 Bar/Pie/Line 차트 카드 렌더링. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @description [주요 역할] `ResizeObserver` 기반 `SafeResponsiveContainer`로 컨테이너 크기 0 렌더링 오류를 방지하며 Bar/Pie/Line 차트 카드 렌더링.
+ * - Props 계약: `title`, `subtitle`, `type`(`'bar'` | `'pie'` | `'donut'` | `'line'`), `data`, `dataKey`, `nameKey`, `emptyThreshold`(기본값 1), `colors`, `onClickItem`, `children`
+ * - Portal/스타일 정책: Portal 미사용(Recharts SVG 카드 렌더링). Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
  * @api [연동 API] 직접 호출 없음 (상위 대시보드에서 차트 데이터 및 설정 전달)
  * @related [연관 모듈] `AnalyticsDashboardShell.jsx`, `SummaryCardRow.jsx`
  */
@@ -22,9 +24,11 @@ import {
 } from 'recharts';
 
 const SafeResponsiveContainer = ({ children, height = 220, minHeight = 150 }) => {
+    // 1. 컨테이너 DOM 참조 및 실측 크기 상태 초기화
     const containerRef = React.useRef(null);
     const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
 
+    // 2. ResizeObserver로 컨테이너 폭·높이 변화 감지 (width/height 0일 때 Recharts 경고 방지)
     useEffect(() => {
         if (!containerRef.current) return;
         const updateSize = () => {
@@ -37,6 +41,7 @@ const SafeResponsiveContainer = ({ children, height = 220, minHeight = 150 }) =>
             }
         };
 
+        // 초기 마운트 시 즉시 크기 측정 후 옵저버 등록
         updateSize();
         const observer = new ResizeObserver(() => updateSize());
         observer.observe(containerRef.current);
@@ -59,9 +64,11 @@ const SafeResponsiveContainer = ({ children, height = 220, minHeight = 150 }) =>
  * 프리미엄 다크 테마와 7색 인디고 계열 다채로운 색상이 적용되었습니다.
  */
 const ChartCard = ({
+    // 카드 헤더 및 차트 유형 Props
     title,
     subtitle,
     type = 'bar',
+    // 데이터 매핑 및 임계치/색상/클릭 핸들러 Props
     data = [],
     dataKey,
     nameKey,
@@ -147,12 +154,14 @@ const ChartCard = ({
             );
         }
 
+        // 공통 툴팁 스타일 정의
         const commonTooltipStyle = {
             contentStyle: { backgroundColor: '#ffffff', borderColor: '#e2e8f0', borderRadius: '8px' },
             itemStyle: { color: '#1e293b', fontSize: '13px' },
             labelStyle: { color: '#64748b', fontSize: '12px', fontWeight: 'bold' }
         };
 
+        // 차트 타입(pie/donut, line, bar)별 Recharts 컴포넌트 분기
         switch (type) {
             case 'pie':
             case 'donut': {

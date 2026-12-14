@@ -25,6 +25,7 @@ export default function VendorUploadPage({ token: propToken }) {
     const queryToken = urlParams.get('token');
     const activeToken = propToken || queryToken;
 
+    // 포털 로딩, 조회 데이터 및 접속 오류 메시지 상태
     const [loading, setLoading] = useState(true);
     const [portalData, setPortalData] = useState(null);
     const [errorMsg, setErrorMsg] = useState(null);
@@ -40,11 +41,13 @@ export default function VendorUploadPage({ token: propToken }) {
      * 보안 토큰(`activeToken`) 유무를 확인하고 유효한 경우 제조사 포털 데이터를 조회합니다.
      */
     useEffect(() => {
+        // 1. 토큰 미존재 시 오류 안내 후 로딩 종료
         if (!activeToken) {
             setErrorMsg("유효한 보안 인증 토큰이 제공되지 않았습니다. 이메일 안의 제출 링크를 다시 확인해 주세요.");
             setLoading(false);
             return;
         }
+        // 2. 유효 토큰 존재 시 포털 대상 데이터 조회
         fetchPortalData();
     }, [activeToken]);
 
@@ -53,12 +56,15 @@ export default function VendorUploadPage({ token: propToken }) {
      * @returns {Promise<void>}
      */
     const fetchPortalData = async () => {
+        // 1. 로딩 상태 활성화
         setLoading(true);
         try {
+            // 2. 보안 토큰 기반 제조사 포털 데이터 조회 API 호출
             const res = await api.get(`/api/document-requests/vendor-portal?token=${encodeURIComponent(activeToken)}`);
             setPortalData(res.data);
             setErrorMsg(null);
         } catch (err) {
+            // 3. 토큰 만료/오류 시 에러 메시지 설정 및 버그리포트 자동 전송
             console.error("제조사 포털 로드 실패:", err);
             const msg = err.response?.data?.message || "유효하지 않거나 만료된 보안 토큰입니다.";
             setErrorMsg(msg);
@@ -69,6 +75,7 @@ export default function VendorUploadPage({ token: propToken }) {
                 severity: "HIGH"
             }).catch(() => {});
         } finally {
+            // 4. 로딩 상태 해제
             setLoading(false);
         }
     };
@@ -80,6 +87,7 @@ export default function VendorUploadPage({ token: propToken }) {
     const handleFileChange = (e) => {
         if (e.target.files && e.target.files[0]) {
             const file = e.target.files[0];
+            // 1. 실행·스크립트 계열 차단 확장자 검사
             const blockedExtensions = ['.exe', '.html', '.htm', '.bat', '.cmd', '.sh', '.js', '.vbs', '.svg'];
             const ext = '.' + (file.name.split('.').pop() || '').toLowerCase();
             if (blockedExtensions.includes(ext)) {
@@ -88,10 +96,12 @@ export default function VendorUploadPage({ token: propToken }) {
                 setSelectedFile(null);
                 return;
             }
+            // 2. 최대 파일 크기(20MB) 제한 검사
             if (file.size > 20 * 1024 * 1024) {
                 toast.error("파일 크기는 최대 20MB까지 허용됩니다.");
                 return;
             }
+            // 3. 검증 통과 파일 상태 저장
             setSelectedFile(file);
         }
     };
@@ -103,6 +113,7 @@ export default function VendorUploadPage({ token: propToken }) {
      */
     const handleSubmitUpload = async (e) => {
         e.preventDefault();
+        // 1. 파일 선택 여부 및 확장자 보안 재검증
         if (!selectedFile) {
             toast.error("제출할 PDF 또는 이미지 파일(PNG/JPG)을 선택해 주십시오.");
             return;
@@ -113,6 +124,7 @@ export default function VendorUploadPage({ token: propToken }) {
             toast.error(`보안 정책상 ${ext} 확장자 파일은 업로드할 수 없습니다. (허용: PDF, PNG, JPG, DOC)`);
             return;
         }
+        // 2. 제출자명 필수 입력 검증
         if (!uploaderName.trim()) {
             toast.error("제출자 성명 또는 담당자명을 입력해 주십시오.");
             return;
@@ -120,7 +132,7 @@ export default function VendorUploadPage({ token: propToken }) {
 
         setUploading(true);
         try {
-            // 파일 가상 URL 생성 (실제 운영 시 S3 / Storage URL)
+            // 3. 파일 가상 URL 생성 (실제 운영 시 S3 / Storage URL) 및 업로드 페이로드 구성
             const fakeFileUrl = `/uploads/documents/${Date.now()}_${selectedFile.name}`;
 
             const payload = {
@@ -131,11 +143,13 @@ export default function VendorUploadPage({ token: propToken }) {
                 changeReason: changeReason.trim() || '서류 신규 업로드 및 갱신'
             };
 
+            // 4. 서류 업로드 API 호출 및 완료 처리 후 이력 재조회
             await api.post('/api/document-requests/vendor-upload', payload);
             toast.success("서류가 성공적으로 업로드 및 제출 완료되었습니다!");
             setUploadSuccess(true);
             fetchPortalData(); // 이력 갱신
         } catch (err) {
+            // 5. 업로드 실패 시 에러 토스트 및 자동 버그리포트 전송
             console.error("서류 업로드 실패:", err);
             const msg = err.response?.data?.message || "서류 업로드 처리 중 오류가 발생했습니다.";
             toast.error(msg);
@@ -147,10 +161,14 @@ export default function VendorUploadPage({ token: propToken }) {
                 severity: "CRITICAL"
             }).catch(() => {});
         } finally {
+            // 6. 업로드 진행 상태 해제
             setUploading(false);
         }
     };
 
+    /**
+     * 포털 접속 오류 화면에서 사용자가 직접 오류 리포트를 관리자에게 전송합니다.
+     */
     const handleReportBugManual = () => {
         submitBugReport({
             title: "[사용자 수동 신고] 제조사 품질서류 포털 문의/오류",

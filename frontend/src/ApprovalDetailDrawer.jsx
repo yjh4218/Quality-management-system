@@ -1,3 +1,28 @@
+/**
+ * @fileoverview 전자결재 문서 상세 조회 및 승인/반려/회수/추가결재자 지정 드로어
+ * @description
+ * - Props 계약: `{ documentId, onClose, onActionCompleted, showAlert, showConfirm }`
+ *   - `documentId`: 조회할 결재 문서 ID (미지정 시 null 반환)
+ *   - `onClose`: 드로어 닫기 콜백
+ *   - `onActionCompleted`: 승인/반려/회수/결재선 추가 완료 후 부모 목록 동기화 콜백
+ *   - `showAlert` / `showConfirm`: 전역 알림 및 확인 모달 콜백
+ * - 부모 페이지와의 데이터 동기화 및 미저장 이탈 경고 흐름:
+ *   - 마운트/documentId 변경 시 단건 상세 API를 재조회하며, 결재 액션 성공 시 `loadDetail()`로 내부 상태를 갱신하고 `onActionCompleted?.()`를 호출해 부모 목록과 동기화합니다.
+ *   - 읽기 전용 문서 조회 + 모달 기반 의견 입력 구조이므로 별도의 미저장 이탈 경고는 두지 않고, 회수 등 비가역 액션만 `showConfirm`으로 확인합니다.
+ * - 스타일링: Tailwind CSS 미사용 (`index.css`의 `.drawer-overlay`, `.drawer` 클래스 및 인라인 `style` 전용)
+ * @api
+ * - `fetchApprovalDocumentDetail(documentId)`: 결재 문서 상세 및 결재선/이력 조회
+ * - `approveApprovalDocument(documentId, comment)`: 결재 승인 처리
+ * - `rejectApprovalDocument(documentId, comment)`: 결재 반려 처리
+ * - `recallApprovalDocument(documentId)`: 상신 문서 회수 처리
+ * - `addAdhocApprover(documentId, userId, stepType)`: 진행 중 문서에 추가 결재자/참조자 편입
+ * - `fetchCompanyUsersForApproval(kw, companyName)`: 동일 법인 내 추가 결재 대상 사용자 검색
+ * - `getFileUrl(path)`: 생산감리 첨부 이미지 미리보기 URL 생성
+ * @related
+ * - `ApprovalBoxPage.jsx` / `ApprovalManagementPage.jsx` (결재함 목록 및 드로어 호출)
+ * - `utils/approvalDeepLink.js` (`hasApprovalReference`, `openApprovalReferenceDocument` 원본 문서 딥링크 이동)
+ * - `components/common/CommonLoadingView.jsx` (상세 로딩 뷰)
+ */
 import React, { useState, useEffect, useCallback } from 'react';
 import CommonLoadingView from './components/common/CommonLoadingView';
 import {
@@ -12,29 +37,39 @@ import {
 import { hasApprovalReference, openApprovalReferenceDocument } from './utils/approvalDeepLink';
 
 const ApprovalDetailDrawer = ({ documentId, onClose, onActionCompleted, showAlert, showConfirm }) => {
+// 결재 문서 상세 데이터 및 로딩 상태
     const [detail, setDetail] = useState(null);
     const [loading, setLoading] = useState(true);
 
+    // 승인/반려 의견 입력 모달 상태 및 Ad-hoc 결재자 추가 모달/검색 상태
     const [commentModal, setCommentModal] = useState({ open: false, type: 'APPROVE', comment: '' });
     const [adhocModal, setAdhocModal] = useState(false);
     const [adhocForm, setAdhocForm] = useState({ userId: '', stepType: 'APPROVAL' });
     const [userSearchText, setUserSearchText] = useState('');
     const [companyUsers, setCompanyUsers] = useState([]);
 
+    /**
+     * 결재 문서 상세 정보 조회
+     */
     const loadDetail = useCallback(async () => {
+        // 1. documentId 유효성 확인
         if (!documentId) return;
         try {
+            // 2. 로딩 활성화 후 상세 API 호출 및 상태 반영
             setLoading(true);
             const res = await fetchApprovalDocumentDetail(documentId);
             setDetail(res.data);
         } catch (err) {
+            // 3. 조회 실패 시 알림 후 드로어 닫기
             showAlert?.("결재 문서 상세 정보를 불러오지 못했습니다.");
             onClose();
         } finally {
+            // 4. 로딩 상태 해제
             setLoading(false);
         }
     }, [documentId, onClose, showAlert]);
 
+    // documentId 변경 시 결재 문서 상세 재조회
     useEffect(() => {
         loadDetail();
     }, [loadDetail]);
@@ -50,18 +85,24 @@ const ApprovalDetailDrawer = ({ documentId, onClose, onActionCompleted, showAler
         }
     }, [detail]);
 
+    // Ad-hoc 추가 모달 열림 또는 검색어 변경 시 대상자 목록 재조회
     useEffect(() => {
         if (adhocModal) {
             searchUsers(userSearchText);
         }
     }, [adhocModal, userSearchText, searchUsers]);
 
-    // 승인 실행
+    /**
+     * 결재 승인 처리 핸들러
+     */
     const handleApprove = async () => {
         try {
+            // 1. 승인 API 호출 (선택적 의견 포함)
             await approveApprovalDocument(documentId, commentModal.comment);
+            // 2. 완료 알림 및 의견 모달 초기화
             showAlert?.("결재가 승인되었습니다.");
             setCommentModal({ open: false, type: 'APPROVE', comment: '' });
+            // 3. 상세 재조회 및 부모 목록 동기화
             loadDetail();
             onActionCompleted?.();
         } catch (err) {
@@ -69,16 +110,22 @@ const ApprovalDetailDrawer = ({ documentId, onClose, onActionCompleted, showAler
         }
     };
 
-    // 반려 실행
+    /**
+     * 결재 반려 처리 핸들러
+     */
     const handleReject = async () => {
+        // 1. 반려 사유 필수 입력 검증
         if (!commentModal.comment?.trim()) {
             showAlert?.("반려 사유를 필수로 입력해야 합니다.");
             return;
         }
         try {
+            // 2. 반려 API 호출
             await rejectApprovalDocument(documentId, commentModal.comment);
+            // 3. 완료 알림 및 의견 모달 초기화
             showAlert?.("결재가 반려되었습니다.");
             setCommentModal({ open: false, type: 'REJECT', comment: '' });
+            // 4. 상세 재조회 및 부모 목록 동기화
             loadDetail();
             onActionCompleted?.();
         } catch (err) {
@@ -86,12 +133,17 @@ const ApprovalDetailDrawer = ({ documentId, onClose, onActionCompleted, showAler
         }
     };
 
-    // 회수 실행
+    /**
+     * 상신 결재 문서 회수 처리 핸들러
+     */
     const handleRecall = () => {
+        // 1. 사용자 확인 모달 표시
         showConfirm?.("상신한 결재 문서를 회수하시겠습니까?", async () => {
             try {
+                // 2. 회수 API 호출 및 완료 알림
                 await recallApprovalDocument(documentId);
                 showAlert?.("결재 문서가 회수되었습니다.");
+                // 3. 상세 재조회 및 부모 목록 동기화
                 loadDetail();
                 onActionCompleted?.();
             } catch (err) {
@@ -100,18 +152,24 @@ const ApprovalDetailDrawer = ({ documentId, onClose, onActionCompleted, showAler
         });
     };
 
-    // Ad-hoc 결재자 추가
+    /**
+     * 진행 중 결재 문서에 추가 결재자/참조자 편입 핸들러
+     */
     const handleAddAdhoc = async (e) => {
+        // 1. 폼 기본 제출 방지 및 대상 사용자 선택 검증
         e.preventDefault();
         if (!adhocForm.userId) {
             showAlert?.("추가할 사용자를 선택해 주세요.");
             return;
         }
         try {
+            // 2. Ad-hoc 결재자 추가 API 호출
             await addAdhocApprover(documentId, Number(adhocForm.userId), adhocForm.stepType);
+            // 3. 성공 알림 및 모달/폼 초기화
             showAlert?.("결재선에 추가되었습니다.");
             setAdhocModal(false);
             setAdhocForm({ userId: '', stepType: 'APPROVAL' });
+            // 4. 상세 재조회 및 부모 목록 동기화
             loadDetail();
             onActionCompleted?.();
         } catch (err) {

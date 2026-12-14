@@ -1,3 +1,14 @@
+/**
+ * @fileoverview 입고 품질 검사 관리 상단 헤더 액션바 및 다중 검색 필터 컴포넌트
+ * @description
+ * - Props 계약: `searchParams`(Object), `setSearchParams`(Function), `onSearch`/`onReset`/`onSync`/`onBatchSave`/`onRequestCoa`/`onOpenCoaHistory`(Function),
+ *   `isInternalQuality`/`canViewInbound`/`isAdmin`/`pinEnabled`/`canTogglePin`(boolean), `dirtyCount`/`inboundCount`(number), `customRules`/`legends`(Array), `onOpenFormattingModal`/`onTogglePin`(Function)
+ * - Portal / z-index 규칙: 자체 Portal은 사용하지 않으며, 품목 돋보기 클릭 시 `ProductSearchPopup` 및 색상 범례 `GridColorLegendPopover`를 조건부 렌더링합니다.
+ * - 스타일링 규칙: Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용 — 본 파일은 MUI Box/Stack/Typography `sx` + index.css 클래스 + 인라인 style 전용)
+ * - 주요 기능: 일괄 저장/WMS 동기화/엑셀 다운로드/COA 요청 및 이력 버튼, 소형 뷰포트 접이식 검색바, 기간 프리셋·품목코드·제품명·제조사·LOT·입고번호·검사상태 필터링 및 초기화/조회를 제공합니다.
+ * @api GET /api/quality/inbound/export (`api.exportInboundExcel`)
+ * @related ../api.jsx, ../ProductSearchPopup.jsx, ../hooks/useDateRangePreset.js, ./common/GridColorLegendPopover.jsx
+ */
 import React from 'react';
 import { 
   Box, 
@@ -20,6 +31,12 @@ import GridColorLegendPopover from './common/GridColorLegendPopover';
 import useIsMobile from '../hooks/useIsMobile';
 
 
+/**
+ * 입고 품질 검사 페이지의 상단 헤더, 주요 액션 버튼, 검색 필터 폼을 렌더링합니다.
+ *
+ * @param {Object} props 컴포넌트 props
+ * @returns {JSX.Element} 품질 검사 검색 필터 및 액션 바
+ */
 const QualitySearchFilter = ({
     searchParams,
     setSearchParams,
@@ -45,19 +62,31 @@ const QualitySearchFilter = ({
     onTogglePin,
     dirtyCount = 0
 }) => {
+    // 품목 상세 검색 팝업 표시 여부, 컴팩트 뷰포트(<=1366px) 판별, 모바일 필터 펼침 상태
     const [showSearchPopup, setShowSearchPopup] = React.useState(false);
     const isCompactViewport = useIsMobile(1366);
     const [mobileFilterOpen, setMobileFilterOpen] = React.useState(false);
 
+    // 입고 기간 빠른 선택(오늘/1주/1개월 등) 프리셋 버튼 렌더러 훅 연결
     const { renderPresetButtons } = useDateRangePreset(
         (start) => setSearchParams(prev => ({ ...prev, startDate: start })),
         (end) => setSearchParams(prev => ({ ...prev, endDate: end }))
     );
 
+    /**
+     * 텍스트/셀렉트 필터 입력 변경 시 해당 `field` 값을 `searchParams`에 반영합니다.
+     * @param {string} field 검색 파라미터 키
+     * @returns {Function} 입력 이벤트 핸들러
+     */
     const handleChange = (field) => (event) => {
         setSearchParams(prev => ({ ...prev, [field]: event.target.value }));
     };
 
+    /**
+     * 날짜 선택기(DatePicker) 변경 값을 `YYYY-MM-DD` 문자열로 포맷팅해 `searchParams`에 반영합니다.
+     * @param {string} field 날짜 파라미터 키 (`startDate` | `endDate`)
+     * @returns {Function} dayjs 객체 수신 핸들러
+     */
     const handleDateChange = (field) => (newValue) => {
         const formattedDate = newValue ? newValue.format('YYYY-MM-DD') : '';
         setSearchParams(prev => ({ ...prev, [field]: formattedDate }));

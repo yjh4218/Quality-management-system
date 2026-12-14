@@ -34,10 +34,12 @@ const ApprovalDocTypeManagementPage = ({
     showAlert = (msg) => console.info(msg), 
     showConfirm = (msg, fn) => { if (window.confirm(msg)) fn?.(); } 
 }) => {
+    // 결재 문서유형 권한 체크 (조회/편집/관리자)
     const { canView, canEdit, isAdmin } = usePermissions(user);
     const hasView = isAdmin || canView('approvalDocTypes');
     const hasEdit = isAdmin || canEdit('approvalDocTypes');
 
+    // 문서유형 목록 및 등록/수정 모달 폼 상태
     const [docTypes, setDocTypes] = useState([]);
     const [modalOpen, setModalOpen] = useState(false);
     const [editingDocType, setEditingDocType] = useState(null);
@@ -78,9 +80,11 @@ const ApprovalDocTypeManagementPage = ({
      * @param {string} presetValue - 선택된 프리셋 값
      */
     const handleScreenPresetChange = (presetValue) => {
+        // 1. 선택된 프리셋 키 갱신 및 매칭 항목 탐색
         setSelectedScreenPreset(presetValue);
         const preset = SCREEN_PRESETS.find(p => p.value === presetValue);
         if (preset && preset.value && preset.value !== 'CUSTOM') {
+            // 2. 프리셋에 정의된 원본 화면·테이블·코드·명칭을 폼에 자동 반영 (기존 입력값 보존)
             setForm(prev => ({
                 ...prev,
                 sourceScreen: preset.value,
@@ -89,7 +93,7 @@ const ApprovalDocTypeManagementPage = ({
                 name: (!prev.name.trim() && preset.name) ? preset.name : prev.name
             }));
         } else if (presetValue === 'CUSTOM') {
-            // 직접 입력 모드로 전환
+            // 3. 직접 입력 모드로 전환
             setForm(prev => ({
                 ...prev,
                 sourceScreen: prev.sourceScreen || '',
@@ -104,6 +108,7 @@ const ApprovalDocTypeManagementPage = ({
      */
     const handleSave = async (e) => {
         e.preventDefault();
+        // 1. 필수 입력값(문서유형 명칭 및 신규 등록 시 코드) 검증
         if (!form.name?.trim()) {
             showAlert?.("문서유형 명칭을 입력해 주세요.");
             return;
@@ -114,15 +119,18 @@ const ApprovalDocTypeManagementPage = ({
         }
 
         try {
+            // 2. 서버에 문서유형 등록/수정 요청 전송
             await saveApprovalDocType({
                 ...form,
                 id: editingDocType?.id
             });
+            // 3. 완료 알림 및 모달 초기화 후 목록 재조회
             showAlert?.(editingDocType ? "문서유형이 수정되었습니다." : "새 문서유형이 등록되었습니다.");
             setModalOpen(false);
             setEditingDocType(null);
             loadDocTypes();
         } catch (err) {
+            // 4. 서버 오류 메시지 추출 및 알림 표시
             const msg = err.response?.data?.message || err.response?.data || "문서유형 저장 실패";
             showAlert?.(typeof msg === 'string' ? msg : "문서유형 저장 실패");
         }
@@ -133,9 +141,11 @@ const ApprovalDocTypeManagementPage = ({
      * @param {Object} docType - 상태를 변경할 문서유형 객체
      */
     const handleToggleActive = (docType) => {
+        // 1. 전환할 다음 활성 상태 계산 및 사용자 확인창 표시
         const nextState = !docType.isActive;
         showConfirm?.(`'${docType.name}' 문서유형을 ${nextState ? '활성화' : '비활성화'}하시겠습니까?`, async () => {
             try {
+                // 2. 활성 상태 변경 저장 요청 및 목록 갱신
                 await saveApprovalDocType({
                     ...docType,
                     isActive: nextState
@@ -154,9 +164,11 @@ const ApprovalDocTypeManagementPage = ({
      */
     const handleOpenDocType = (item) => {
         if (!item) return;
+        // 1. 편집 대상 문서유형 설정 및 연동 화면 프리셋 역매칭
         setEditingDocType(item);
         const matchedPreset = SCREEN_PRESETS.find(pr => pr.value === item.sourceScreen || pr.table === item.sourceTable);
         setSelectedScreenPreset(matchedPreset ? matchedPreset.value : (item.sourceScreen ? 'CUSTOM' : ''));
+        // 2. 모달 폼 초기값 바인딩 후 모달 열기
         setForm({
             code: item.code,
             name: item.name,

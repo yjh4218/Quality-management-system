@@ -1,8 +1,12 @@
 /**
  * @fileoverview [기능 정의] 소프트 삭제(`is_deleted = true`)된 품목·제조사·문서 등 시스템 데이터를 조회하고 복구하거나 영구 삭제하는 휴지통 관리 페이지입니다.
- * @description [주요 역할] 휴지통 목록 조회, 단건 복구(`handleRestore`), 영구 삭제(`handleHardDelete`)를 제공하며 관리자(`isAdmin`) 권한이 필요합니다. Tailwind CSS 미사용(`index.css` 및 인라인 `style` 전용).
- * @api [연동 API] `getTrashItems`, `restoreTrashItem`, `hardDeleteTrashItem` (`/api/admin/trash/**`)
- * @related [연관 모듈] `usePermissions`, `AgGridReact`
+ * @description
+ * - 주요 역할: 소프트 삭제된 항목 목록 조회, 단건 복구(`handleRestore`), 영구 삭제(`handleHardDelete`) 기능을 제공합니다.
+ * - 날짜 범위 정책: 별도의 기간 필터 없이 현재 휴지통에 보관 중인 전체 삭제 항목을 조회합니다 (기간없음).
+ * - 권한: `usePermissions(user)`의 `isAdmin` 플래그를 기준으로 영구 삭제(`hardDeleteTrashItem`) 버튼을 관리자 전용으로 제어합니다.
+ * - 스타일링: Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용).
+ * @api `getTrashItems`, `restoreTrashItem`, `hardDeleteTrashItem` (`/api/admin/trash/**`)
+ * @related `usePermissions`, `AgGridReact`, `LogManagementPage.jsx`
  */
 import React, { useState, useEffect, useMemo } from 'react';
 import { AgGridReact } from 'ag-grid-react';
@@ -11,32 +15,48 @@ import { toast } from 'react-toastify';
 import { usePermissions } from './usePermissions';
 
 const TrashBinPage = ({ user }) => {
+    // 휴지통 그리드 데이터, 로딩 상태 및 관리자 권한 여부
     const [rowData, setRowData] = useState([]);
     const [loading, setLoading] = useState(false);
     const { isAdmin } = usePermissions(user);
 
+    // 최초 마운트 시 휴지통 보관 목록 로드
     useEffect(() => {
         loadTrashItems();
     }, []);
 
+    /**
+     * 서버에서 소프트 삭제된 휴지통 항목 전체 목록을 조회합니다.
+     */
     const loadTrashItems = async () => {
+        // 1. 로딩 상태 활성화 및 휴지통 API 호출
         setLoading(true);
         try {
             const res = await getTrashItems();
+            // 2. 응답 데이터 그리드 상태 반영
             setRowData(res.data || []);
         } catch (error) {
+            // 3. 조회 실패 시 토스트 오류 안내
             toast.error("휴지통 내역을 불러오는데 실패했습니다.");
         } finally {
             setLoading(false);
         }
     };
 
+    /**
+     * 소프트 삭제된 특정 엔티티를 원래 상태로 복구합니다.
+     * @param {string} entityType - 엔티티 유형 (PRODUCT, INBOUND, AUDIT, CLAIM, MANUFACTURER 등)
+     * @param {number|string} id - 복구 대상 레코드 ID
+     */
     const handleRestore = async (entityType, id) => {
+        // 1. 사용자 확인창 검증
         if (!window.confirm("선택한 항목을 복구하시겠습니까?")) return;
         
         try {
+            // 2. 복구 API 호출 및 성공 안내
             await restoreTrashItem(entityType, id);
             toast.success("항목이 성공적으로 복구되었습니다.");
+            // 3. 휴지통 목록 재조회
             loadTrashItems();
         } catch (error) {
             const msg = error.response?.data?.message || error.response?.data?.error || "복구 중 오류가 발생했습니다.";
@@ -44,12 +64,20 @@ const TrashBinPage = ({ user }) => {
         }
     };
 
+    /**
+     * 휴지통 항목을 DB에서 영구 삭제(Hard Delete)합니다. (관리자 전용)
+     * @param {string} entityType - 엔티티 유형
+     * @param {number|string} id - 영구 삭제 대상 레코드 ID
+     */
     const handleHardDelete = async (entityType, id) => {
+        // 1. 되돌릴 수 없는 작업에 대한 사용자 최종 확인
         if (!window.confirm("정말로 이 항목을 영구적으로 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.")) return;
 
         try {
+            // 2. 영구 삭제 API 호출 및 완료 알림
             await hardDeleteTrashItem(entityType, id);
             toast.success("항목이 영구 삭제되었습니다.");
+            // 3. 휴지통 목록 재조회
             loadTrashItems();
         } catch (error) {
             const msg = error.response?.data?.message || error.response?.data?.error || "영구 삭제 중 오류가 발생했습니다.";

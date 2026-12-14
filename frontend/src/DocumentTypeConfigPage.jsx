@@ -17,6 +17,7 @@ import React, { useState, useEffect } from 'react';
 import api from './api';
 
 export default function DocumentTypeConfigPage({ user, onBack }) {
+    // 커스텀 품질서류 유형 목록, 로딩 및 인라인 토스트 상태
     const [customTypes, setCustomTypes] = useState([]);
     const [loading, setLoading] = useState(false);
     const [toast, setToast] = useState(null);
@@ -27,8 +28,14 @@ export default function DocumentTypeConfigPage({ user, onBack }) {
     const [recurrenceType, setRecurrenceType] = useState('ONE_TIME');
     const [periodMonths, setPeriodMonths] = useState(12);
 
+    // 신규 등록 요청 진행 상태
     const [submitting, setSubmitting] = useState(false);
 
+    /**
+     * 화면 상단 인라인 토스트 알림을 표시하고 3초 후 자동으로 숨깁니다.
+     * @param {string} message - 표시할 안내 메시지
+     * @param {'success'|'error'} [type='success'] - 토스트 스타일 유형
+     */
     const showToast = (message, type = 'success') => {
         setToast({ message, type });
         setTimeout(() => setToast(null), 3000);
@@ -39,13 +46,16 @@ export default function DocumentTypeConfigPage({ user, onBack }) {
      * @returns {Promise<void>}
      */
     const fetchCustomTypes = async () => {
+        // 1. 로딩 상태 활성화
         setLoading(true);
         try {
+            // 2. 커스텀 품질서류 유형 목록 API 호출 및 상태 반영
             const res = await api.get('/api/document-requests/custom-types');
             setCustomTypes(res.data || []);
         } catch (err) {
             showToast("커스텀 추가서류 목록 로드 실패", "error");
         } finally {
+            // 3. 로딩 상태 해제
             setLoading(false);
         }
     };
@@ -63,6 +73,7 @@ export default function DocumentTypeConfigPage({ user, onBack }) {
      * @returns {Promise<void>}
      */
     const handleCreateType = async (e) => {
+        // 1. 기본 폼 제출 동작 차단 및 서류명 필수 입력 검증
         e.preventDefault();
         if (!name.trim()) {
             showToast("서류 종류명을 입력해 주십시오.", "error");
@@ -71,6 +82,7 @@ export default function DocumentTypeConfigPage({ user, onBack }) {
 
         setSubmitting(true);
         try {
+            // 2. 주기 구분(ONE_TIME/PERIODIC)에 따른 요청 페이로드 구성
             const payload = {
                 name: name.trim(),
                 scope,
@@ -79,6 +91,7 @@ export default function DocumentTypeConfigPage({ user, onBack }) {
                 isActive: true
             };
 
+            // 3. 신규 서류 유형 등록 API 호출 후 입력 폼 초기화 및 목록 재조회
             await api.post('/api/document-requests/custom-types', payload);
             showToast("신규 품질서류 종류가 등록 및 전체 배포되었습니다.");
             setName('');
@@ -101,7 +114,9 @@ export default function DocumentTypeConfigPage({ user, onBack }) {
      */
     const handleToggleActive = async (id, currentActive) => {
         try {
+            // 1. 반대 활성 상태(!currentActive)로 PUT 요청 전송
             await api.put(`/api/document-requests/custom-types/${id}`, { isActive: !currentActive });
+            // 2. 토스트 알림 및 목록 재조회
             showToast("상태 변경이 저장되었습니다.");
             fetchCustomTypes();
         } catch (err) {

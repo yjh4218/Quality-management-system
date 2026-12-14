@@ -1,3 +1,29 @@
+/**
+ * @fileoverview CX 클레임 접수·원인분석·대책수립·제조사 메일 공유·LOT 역추적 및 전자결재 상신 드로어
+ * @description
+ * - Props 계약: `{ claim, onClose, onSaved, user, readOnly, onNavigateToEdit }`
+ *   - `claim`: 수정/조회 대상 클레임 객체 (신규 접수 시 null)
+ *   - `onClose`: 드로어 닫기 콜백
+ *   - `onSaved(updatedClaim)`: 저장/대체보고서 업로드/메일발송 후 부모 목록 동기화 콜백
+ *   - `user`: 현재 로그인 사용자 객체 (CS/품질/제조사/관리자 역할별 편집 권한 분기)
+ *   - `readOnly` / `onNavigateToEdit`: 읽기 전용 모드 및 수정 전환 콜백
+ * - 부모 페이지와의 데이터 동기화 및 미저장 이탈 경고 흐름:
+ *   - `useFormDraft` 훅으로 작성 중 임시저장을 지원하며, `useNavigationGuard()`에 `claim_drawer` 가드를 등록합니다.
+ *   - 400ms 안정화 딜레이 후 `baselineClaimSnapshotRef`를 캡처하고 `isUserInteractedRef` 이후 9개 핵심 필드의 변경을 감지해 이탈 경고를 표시합니다.
+ *   - 낙관적 락(`version`) 충돌 방지를 위해 저장/메일 발송 시 버전을 동기화하며, 완료 시 `clearDraft()` + `onSaved()`를 호출합니다.
+ * - 스타일링: Tailwind CSS 미사용 (`index.css`의 `.drawer-overlay`, `.drawer`, `.drawer-tabs`, `.badge` 및 인라인 `style` 전용)
+ * @api
+ * - `createClaim` / `updateClaim` / `deleteClaim` / `api.getClaimById`: 클레임 CRUD 및 최신 버전 조회
+ * - `uploadClaimPhoto` / `uploadClaimResponse`: 클레임 사진 최적화 업로드 및 제조사 대체 보고서(PDF/JPG) 업로드
+ * - `getClaimHistory` / `api.getMailHistoriesByDomain('CLAIM', id)`: 변경 이력 및 메일 발송·회신 이력 조회
+ * - `api.sendClaimEmail` / `api.reRequestCriticalCapa` / `api.sendMailHistoryReminder` / `api.markMailHistoryReplied`: 메일 공유/재요청/리마인드/회신처리
+ * - `api.getLotPpmAnalysis`: LOT 번호 기반 불량률(PPM) 역추적 분석
+ * @related
+ * - `ClaimManagementPage.jsx` (클레임 목록 및 드로어 호출)
+ * - `context/NavigationGuardContext.jsx` (미저장 이탈 경고 가드)
+ * - `hooks/useFormDraft.js` / `components/common/DraftRestoreBanner.jsx` (임시저장/복원)
+ * - `ApprovalSubmitModal.jsx` (클레임 전자결재 상신 모달)
+ */
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigationGuard } from './context/NavigationGuardContext.jsx';
@@ -89,10 +115,12 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
         { enabled: !readOnly && (canEditClaim('claims') || isAdmin || isQuality) }
     );
 
+    // 내비게이션 가드 및 미저장 변경 감지 스냅샷/사용자 조작 플래그
     const { registerGuard, unregisterGuard, requestNavigation } = useNavigationGuard();
     const baselineClaimSnapshotRef = useRef(null);
     const isUserInteractedRef = useRef(false);
 
+    // 400ms 안정화 딜레이 후 기준 스냅샷 캡처
     useEffect(() => {
         if (!baselineClaimSnapshotRef.current && (claim || formData.itemCode)) {
             const timer = setTimeout(() => {
@@ -118,6 +146,7 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
         }
     }, [claim, formData.itemCode]);
 
+    // 전역 내비게이션 가드 등록 (이탈 시 변경 필드 판별 및 저장/임시저장 폐기)
     useEffect(() => {
         registerGuard({
             id: 'claim_drawer',
@@ -459,13 +488,18 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
         setFormData(prev => ({ ...prev, [name]: value }));
     };
 
+    /**
+     * 클레임 현장 사진 다중 압축 업로드 핸들러 (최대 10장)
+     */
     const handlePhotoUpload = async (e) => {
+        // 1. 선택 파일 추출 및 최대 10장 제한 검증
         const files = Array.from(e.target.files);
         if (formData.claimPhotos.length + files.length > 10) {
             alert("최대 10장까지 가능합니다.");
             return;
         }
         try {
+            // 2. 동시성 제어 하에 이미지 압축 후 순차/병렬 업로드
             const results = await runWithConcurrency(
                 files,
                 async (file) => {
@@ -475,6 +509,7 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
                 },
                 MAX_CONCURRENT_UPLOADS
             );
+            // 3. 성공 URL들을 기존 claimPhotos 배열에 병합
             const successful = results.filter(r => r && !r.error);
             if (successful.length > 0) {
                 setFormData(prev => ({ ...prev, claimPhotos: [...prev.claimPhotos, ...successful] }));
@@ -482,6 +517,7 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
         } catch (error) {
             console.error("클레임 사진 업로드 실패", error);
         } finally {
+            // 4. input value 초기화
             e.target.value = '';
         }
     };
@@ -489,7 +525,11 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
         setFormData(prev => ({ ...prev, claimPhotos: prev.claimPhotos.filter((_, idx) => idx !== indexToRemove) }));
     };
 
+    /**
+     * 제조사 원인분석/대책 대체 보고서(PDF/JPG) 업로드 및 낙관적 락 버전 동기화 핸들러
+     */
     const handleResponsePdfUpload = async (e) => {
+        // 1. 파일 선택 및 저장된 클레임 존재 여부 검증
         const file = e.target.files[0];
         if (!file) return;
         
@@ -498,6 +538,7 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
             return;
         }
         
+        // 2. 파일 용량(5MB) 및 확장자(PDF/JPG/JPEG) 검증
         if (file.size > 5 * 1024 * 1024) {
             alert("파일 크기는 5MB를 초과할 수 없습니다.");
             return;
@@ -510,9 +551,11 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
         }
         
         try {
+            // 3. 대체 보고서 업로드 API 호출
             toast.info("파일을 업로드 중입니다...");
             const res = await uploadClaimResponse(claim.id, file, claim.productName || formData.productName);
             
+            // 4. 백엔드 버전 증가분 동기화를 위해 최신 클레임 단건 재조회
             // 파일 업로드 시 백엔드에서 엔티티가 직접 저장되어 버전이 올라갔으므로, 최신 버전을 다시 조회하여 동기화합니다.
             const updatedClaimRes = await api.getClaimById(claim.id);
             const updatedClaim = updatedClaimRes.data;
@@ -523,6 +566,7 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
                 version: updatedClaim.version || 0 
             }));
             
+            // 5. 완료 알림 및 부모 목록 동기화
             toast.success("대체 보고서 파일이 업로드되었습니다.");
             if (onSaved) onSaved(updatedClaim);
         } catch (error) {
@@ -805,7 +849,11 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
         setEmailForm(prev => ({ ...prev, toEmail: emails.join(', ') }));
     };
 
+    /**
+     * 제조사 메일 공유 또는 대책 재요청 메일 발송 핸들러
+     */
     const handleSendEmail = async () => {
+        // 1. 수신자 이메일 및 타 제조사 도메인 혼입 차단 검증
         if (!emailForm.toEmail.trim()) {
             toast.error("수신자 이메일을 입력해 주세요.");
             return;
@@ -814,8 +862,10 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
             toast.error("타 제조사 소속 이메일이 포함되어 있어 발송할 수 없습니다.");
             return;
         }
+        // 2. 발송 중 상태 잠금
         setIsSendingEmail(true);
         try {
+            // 3. 액션 타입(RE_REQUEST vs SHARE)에 따라 대책 재요청 API 호출 또는 클레임 선저장 수행
             let finalClaim = null;
             if (emailActionType === 'RE_REQUEST') {
                 // 대책 재요청 시: 메일 발송 버튼 클릭 시에만 재요청 API(상태 및 이유 반영) 호출
@@ -843,10 +893,10 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
                 }
             }
 
-            // 실제 이메일 발송
+            // 4. 실제 클레임 메일 발송 API 호출
             const res = await api.sendClaimEmail(claim.id, emailForm);
             
-            // 메일 전송 완료 후 최종 데이터 동기화
+            // 5. 발송 후 최신 클레임 상태를 재조회하여 폼 및 부모 목록 동기화
             const updatedClaimRes = await api.getClaimById(claim.id);
             const updatedClaim = updatedClaimRes.data;
             
@@ -863,6 +913,7 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
             if (onSaved) onSaved(updatedClaim);
             onClose();
 
+            // 6. Mock 모드 또는 실발송 완료 토스트 표시 후 메일 모달 닫기
             if (res.data?.isMock || res.data?.message === "SMTP_NOT_CONFIGURED") {
                 toast.info("💡 SMTP 서버 미설정으로 [Mock 모드]가 동작했습니다. mock_emails 폴더에 메일이 저장되었습니다.", { autoClose: 8000 });
             } else {
@@ -1034,10 +1085,15 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
         setIsConfirmOpen(true);
     };
 
+    /**
+     * 클레임 저장 확인 모달 승인 시 등록/수정 API 호출 핸들러
+     */
     const handleConfirmSave = async () => {
+        // 1. 확인 모달 닫기 및 중복 저장 방지 잠금 확인
         setIsConfirmOpen(false);
         if (loading || isSavingRef.current) return;
         
+        // 2. 빈 문자열 날짜 필드를 null로 정규화
         isSavingRef.current = true;
         const sanitizedData = { ...formData };
         const dateFields = ['receiptDate', 'expectedRetrievalDate', 'recallDate', 'qualityReceivedDate', 'terminationDate', 'mfrRecallDate', 'mfrTerminationDate'];
@@ -1047,6 +1103,7 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
             }
         });
 
+        // 3. 수정/생성 API 분기 호출 (낙관적 락 version 포함)
         setLoading(true);
         try {
             if (claim) {
@@ -1058,6 +1115,7 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
                 await createClaim(sanitizedData);
                 alert("등록되었습니다.");
             }
+            // 4. 임시저장 폐기, 부모 목록 동기화 및 드로어 닫기
             clearDraft();
             onSaved();
             onClose();
@@ -1065,6 +1123,7 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
             const serverMsg = error.response?.data?.message || "";
             alert(`저장 중에 오류가 발생했습니다.\n${serverMsg}\n날짜 형식이 올바른지 확인해주세요.`);
         } finally {
+            // 5. 로딩 및 중복 저장 잠금 해제
             setLoading(false);
             isSavingRef.current = false;
         }

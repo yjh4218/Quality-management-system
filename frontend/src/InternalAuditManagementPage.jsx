@@ -4,8 +4,7 @@
  * 적합/부적합 판정(AUDIT_EXECUTION), 심사 지적사항(Finding) 시정조치 및 CAPA 연계(AUDIT_FINDINGS),
  * 정기/특별 경영검토(MANAGEMENT_REVIEW) 회의록 및 최고경영자 승인 관리, CSV 내보내기를 4개 탭과 AG-Grid로 제공합니다.
  * 날짜 범위 정책은 `AUDIT_RANGE_YEARS`(1y) 프리셋을 기본으로 적용하며, MDI 탭 환경에서 `user` prop과
- * `onNavigate` 콜백으로 연관 CAPA/문서 화면 이동을 지원합니다. 스타일은 Tailwind CSS 미사용 정책에 따라
- * index.css 및 인라인 style을 전용으로 사용합니다.
+ * `onNavigate` 콜백으로 연관 CAPA/문서 화면 이동을 지원합니다. 스타일은 Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용) 정책을 따릅니다.
  * @api fetchInternalAuditKpi, fetchInternalAudits, createInternalAudit, updateInternalAudit, deleteInternalAudit, fetchAuditChecklists, createAuditChecklist, updateAuditChecklist, deleteAuditChecklist, fetchAllAuditFindings, fetchAuditFindings, createAuditFinding, updateAuditFinding, deleteAuditFinding, fetchAllManagementReviews, createManagementReview, updateManagementReview, deleteManagementReview
  * @related RegulatoryManualBanner, useDateRangePreset (AUDIT_RANGE_YEARS, getDefaultDateRangeYears), AuditPlanModal, AuditChecklistModal, AuditFindingModal, ManagementReviewModal
  * @compliance ISO 13485:2016 §8.2.4·§5.6 (내부심사 및 경영검토), ISO 22716 §17 (자체점검), 21 CFR 820.22·820.20 (Quality Audit / Management Review)
@@ -160,9 +159,11 @@ export default function InternalAuditManagementPage({ user, onNavigate }) {
     const loadAllData = useCallback(async () => {
         setLoading(true);
         try {
+            // 1. 날짜 범위(기본 1년) 필터 파라미터 구성
             const rangeParams = {};
             if (dateRange.startDate) rangeParams.startDate = dateRange.startDate;
             if (dateRange.endDate) rangeParams.endDate = dateRange.endDate;
+            // 2. KPI, 심사 계획, 전체 지적사항, 경영검토 목록 병렬 조회
             const [kpiData, auditList, findingList, reviewList] = await Promise.all([
                 fetchInternalAuditKpi().catch(() => null),
                 fetchInternalAudits(rangeParams).catch(() => []),
@@ -170,12 +171,13 @@ export default function InternalAuditManagementPage({ user, onNavigate }) {
                 fetchAllManagementReviews(rangeParams).catch(() => [])
             ]);
 
+            // 3. 조회 결과 상태 반영
             if (kpiData) setKpi(kpiData);
             setAudits(auditList || []);
             setFindings(findingList || []);
             setReviews(reviewList || []);
 
-            // 체크리스트 로드 (특정 심사 선택 시 또는 첫 번째 심사 기준)
+            // 4. 선택된 심사(또는 첫 번째 심사) 기준 체크리스트 조회
             const targetAuditId = selectedAuditId || (auditList && auditList.length > 0 ? auditList[0].id : null);
             if (targetAuditId) {
                 setSelectedAuditId(targetAuditId);
@@ -201,8 +203,10 @@ export default function InternalAuditManagementPage({ user, onNavigate }) {
      * 체크리스트 수행 탭에서 특정 내부심사 건을 선택하여 체크리스트 항목을 로드합니다.
      */
     const handleSelectAuditForChecklist = async (auditId) => {
+        // 1. 선택된 심사 ID 상태 갱신
         setSelectedAuditId(auditId);
         try {
+            // 2. 해당 심사의 체크리스트 항목 조회 및 반영
             const checkList = await fetchAuditChecklists(auditId);
             setChecklists(checkList || []);
         } catch (err) {
@@ -218,6 +222,7 @@ export default function InternalAuditManagementPage({ user, onNavigate }) {
      * 현재 활성 탭의 AG-Grid 데이터를 CSV 파일로 내보냅니다.
      */
     const handleExportCsv = () => {
+        // 1. AG-Grid API 확인 후 활성 탭명·날짜 기준 CSV 내보내기 실행
         if (gridApi) {
             gridApi.exportDataAsCsv({
                 fileName: `InternalAudit_${activeTab}_${new Date().toISOString().slice(0, 10)}.csv`
@@ -1109,8 +1114,10 @@ function AuditPlanModal({ audit, onClose, onSaved }) {
                form.leadAuditorDepartment.trim().replace(/\s+/g, '').toLowerCase();
     }, [form.auditeeDepartment, form.leadAuditorDepartment]);
 
+    /** 심사원 독립성 검증 후 내부심사 계획을 신규 등록 또는 수정 저장합니다. */
     const handleSubmit = async (e) => {
         e.preventDefault();
+        // 1. ISO 13485 §8.2.4 심사원 독립성(자기 부서 심사 금지) 검증
         if (isIndependenceConflict) {
             toast.error('ISO 13485 §8.2.4 / ISO 19011 위반: 심사원은 자신의 소속 부서를 심사할 수 없습니다. 독립된 심사원을 배정하십시오.');
             return;
@@ -1118,6 +1125,7 @@ function AuditPlanModal({ audit, onClose, onSaved }) {
 
         setSaving(true);
         try {
+            // 2. 수정/신규 모드 분기하여 심사 계획 API 호출 후 콜백 실행
             if (isEdit) {
                 await updateInternalAudit(audit.id, form);
                 toast.success('심사 계획이 성공적으로 수정되었습니다.');
@@ -1409,10 +1417,12 @@ function AuditChecklistModal({ checklist, defaultAuditId, audits, onClose, onSav
 
     const [saving, setSaving] = useState(false);
 
+    /** 심사 체크리스트 항목을 신규 등록 또는 수정 저장합니다. */
     const handleSubmit = async (e) => {
         e.preventDefault();
         setSaving(true);
         try {
+            // 1. 수정/신규 모드 분기하여 체크리스트 API 호출 후 목록 재조회 콜백 실행
             if (isEdit) {
                 await updateAuditChecklist(checklist.id, form);
                 toast.success('체크리스트 항목이 수정되었습니다.');
@@ -1584,8 +1594,10 @@ function AuditFindingModal({ finding, audits, checklists, onClose, onSaved, onNa
         return isHighSeverity && isClosing && (!form.capaNumber || !form.capaNumber.trim());
     }, [form.classification, form.status, form.capaNumber]);
 
+    /** 중대/주요 부적합 CAPA 연계 가드 검증 후 심사 지적사항을 저장합니다. */
     const handleSubmit = async (e) => {
         e.preventDefault();
+        // 1. CRITICAL/MAJOR 부적합의 CAPA 미연계 종결(CLOSED) 차단 가드
         if (isCapaClosingBlocked) {
             toast.error('중대(Critical) 또는 주요(Major) 부적합은 시정 및 예방조치(CAPA) 연계 및 조치 완료 검증 없이 종결할 수 없습니다.');
             return;
@@ -1593,6 +1605,7 @@ function AuditFindingModal({ finding, audits, checklists, onClose, onSaved, onNa
 
         setSaving(true);
         try {
+            // 2. 수정/신규 모드 분기하여 지적사항 API 호출 후 목록 재조회 콜백 실행
             if (isEdit) {
                 await updateAuditFinding(finding.id, form);
                 toast.success('지적사항이 수정되었습니다.');
@@ -1848,10 +1861,12 @@ function ManagementReviewModal({ review, onClose, onSaved }) {
 
     const [saving, setSaving] = useState(false);
 
+    /** 경영검토 회의록을 신규 등록 또는 수정 저장합니다. */
     const handleSubmit = async (e) => {
         e.preventDefault();
         setSaving(true);
         try {
+            // 1. 수정/신규 모드 분기하여 경영검토 회의록 API 호출 후 목록 재조회 콜백 실행
             if (isEdit) {
                 await updateManagementReview(review.id, form);
                 toast.success('경영검토 회의록이 수정되었습니다.');

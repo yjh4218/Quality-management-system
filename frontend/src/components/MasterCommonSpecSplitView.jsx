@@ -1,3 +1,13 @@
+/**
+ * @fileoverview 마스터 기준 스펙(전성분·단상자 규격)과 파생 품목 간 불일치(Drift) 비교 및 일괄 동기화 분할 뷰
+ * @description
+ * - Props 계약: `user`(Object, 로그인 사용자 객체 — `MENU_PRODUCTS_EDIT` 또는 관리자 동기화 권한 판별용)
+ * - Portal / z-index 규칙: 해당 없음 (페이지 내 2단 분할 그리드 뷰로 인라인 렌더링, Portal/`z-index` 미사용)
+ * - 스타일링 규칙: Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용 — 본 파일은 순수 인라인 style 전용)
+ * - 주요 기능: 좌측 마스터 그룹 목록 필터링(검색어/불일치만 보기), 우측 기준 스펙 대비 파생 품목 불일치 하이라이트 및 선택 항목 일괄 동기화를 제공합니다.
+ * @api GET /api/products/master-common-specs (`getMasterCommonSpecs`), POST /api/products/master-common-specs/sync (`syncMasterCommonSpecs`)
+ * @related ../api.jsx, ../usePermissions.js, ../hooks/useIsMobile.js, ./common/CommonLoadingView.jsx
+ */
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import CommonLoadingView from './common/CommonLoadingView';
 import { toast } from 'react-toastify';
@@ -5,45 +15,66 @@ import { getMasterCommonSpecs, syncMasterCommonSpecs } from '../api';
 import { usePermissions } from '../usePermissions';
 import useIsMobile from '../hooks/useIsMobile';
 
+/**
+ * 마스터 기준 스펙과 파생 품목 간의 불일치(Drift)를 비교하고 일괄 동기화하는 Split View 컴포넌트입니다.
+ *
+ * @param {Object} props 컴포넌트 props
+ * @param {Object} props.user 로그인 사용자 정보
+ * @returns {JSX.Element} 2단 분할 비교/동기화 뷰
+ */
 const MasterCommonSpecSplitView = ({ user }) => {
+    // 모바일(<=900px) 레이아웃 판별 및 마스터 스펙 일괄 동기화 권한 확인
     const isMobile = useIsMobile(900);
     const { isAdmin, hasPerm } = usePermissions(user);
     const canSync = isAdmin || hasPerm('MENU_PRODUCTS_EDIT');
 
+    // 좌측 마스터 그룹 목록, 로딩, 검색어, 불일치(Drift) 필터, 선택된 마스터 코드 상태
     const [groups, setGroups] = useState([]);
     const [loading, setLoading] = useState(false);
     const [searchText, setSearchText] = useState('');
     const [onlyDrift, setOnlyDrift] = useState(false);
     const [selectedCode, setSelectedCode] = useState('');
 
+    // 우측 파생 품목 체크박스 선택 ID, 동기화 항목 옵션(전성분/단상자 규격), 동기화 진행 상태
     const [selectedTargetIds, setSelectedTargetIds] = useState([]);
     const [syncIngredients, setSyncIngredients] = useState(true);
     const [syncBoxSpec, setSyncBoxSpec] = useState(true);
     const [syncing, setSyncing] = useState(false);
 
+    /**
+     * 서버에서 마스터 공통 스펙 그룹 목록을 조회하고 선택 코드를 유지하거나 첫 번째 항목으로 초기화합니다.
+     * @returns {Promise<void>}
+     */
     const loadGroups = useCallback(async () => {
+        // 1. 로딩 상태 활성화
         setLoading(true);
         try {
+            // 2. 마스터 공통 스펙 그룹 조회 API 호출 및 배열 정규화
             const res = await getMasterCommonSpecs();
             const list = Array.isArray(res.data) ? res.data : [];
             setGroups(list);
+            // 3. 기존 선택 코드가 새 목록에 존재하면 유지하고, 없으면 첫 번째 마스터 코드를 기본 선택
             if (list.length > 0) {
                 setSelectedCode((prev) =>
                     prev && list.some((g) => g.masterItemCode === prev) ? prev : list[0].masterItemCode
                 );
             }
         } catch (err) {
+            // 4. 조회 실패 시 에러 토스트 표시
             console.error('Failed to load master common specs', err);
             toast.error('마스터 공통 스펙 목록을 불러오지 못했습니다.');
         } finally {
+            // 5. 로딩 상태 해제
             setLoading(false);
         }
     }, []);
 
+    // 마운트 시 마스터 공통 스펙 그룹 목록 초기 로드
     useEffect(() => {
         loadGroups();
     }, [loadGroups]);
 
+    // 검색어(코드/제품명/브랜드/제조사) 및 '불일치만 보기' 토글을 적용한 마스터 그룹 필터링 결과
     const filteredGroups = useMemo(() => {
         const kw = searchText.trim().toLowerCase();
         return groups.filter((g) => {
@@ -58,11 +89,13 @@ const MasterCommonSpecSplitView = ({ user }) => {
         });
     }, [groups, searchText, onlyDrift]);
 
+    // 현재 선택된 마스터 그룹 (필터 결과에서 제외된 경우 첫 번째 필터 항목으로 폴백)
     const selectedGroup = useMemo(
         () => filteredGroups.find((g) => g.masterItemCode === selectedCode) || filteredGroups[0] || null,
         [filteredGroups, selectedCode]
     );
 
+    // 선택된 마스터 그룹이 변경되면 불일치(hasDrift) 상태인 파생 품목만 기본 체크 선택합니다.
     useEffect(() => {
         if (!selectedGroup) {
             setSelectedTargetIds([]);
@@ -74,31 +107,47 @@ const MasterCommonSpecSplitView = ({ user }) => {
         setSelectedTargetIds(driftIds);
     }, [selectedGroup]);
 
+    /**
+     * 개별 파생 품목의 동기화 대상 체크 상태를 토글합니다.
+     * @param {number|string} id 파생 품목 ID
+     */
     const toggleTarget = (id) => {
         setSelectedTargetIds((prev) =>
             prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
         );
     };
 
+    /**
+     * 현재 마스터 그룹에 연결된 모든 파생 품목을 일괄 선택하거나 해제합니다.
+     * @param {boolean} checked 전체 선택 체크 여부
+     */
     const handleSelectAllDerived = (checked) => {
         if (!selectedGroup) return;
         setSelectedTargetIds(checked ? (selectedGroup.derivedItems || []).map((d) => d.id) : []);
     };
 
+    /**
+     * 선택된 파생 품목들에 대해 마스터 기준 전성분/단상자 규격을 일괄 동기화합니다.
+     * @returns {Promise<void>}
+     */
     const handleSync = async () => {
+        // 1. 기준 마스터 품목 ID 존재 여부 검증
         if (!selectedGroup?.masterProductId) {
             toast.warning('기준 마스터 품목이 등록되어 있어야 동기화할 수 있습니다.');
             return;
         }
+        // 2. 동기화 대상 파생 품목 선택 여부 검증
         if (selectedTargetIds.length === 0) {
             toast.warning('동기화할 파생 품목을 1개 이상 선택해 주세요.');
             return;
         }
+        // 3. 동기화 항목(전성분 또는 단상자 규격) 최소 1개 선택 여부 검증
         if (!syncIngredients && !syncBoxSpec) {
             toast.warning('동기화할 항목(전성분 또는 단상자 규격)을 선택해 주세요.');
             return;
         }
 
+        // 4. 일괄 동기화 API 실행 후 그룹 목록 재조회
         setSyncing(true);
         try {
             const res = await syncMasterCommonSpecs({
@@ -110,9 +159,11 @@ const MasterCommonSpecSplitView = ({ user }) => {
             toast.success(res.data?.message || `${selectedTargetIds.length}건 동기화 완료`);
             await loadGroups();
         } catch (err) {
+            // 5. 오류 메시지 추출 및 토스트 알림
             const msg = err?.response?.data?.message || err?.response?.data || '동기화에 실패했습니다.';
             toast.error(typeof msg === 'string' ? msg : '동기화에 실패했습니다.');
         } finally {
+            // 6. 동기화 진행 상태 해제
             setSyncing(false);
         }
     };

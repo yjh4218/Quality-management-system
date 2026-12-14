@@ -1,8 +1,12 @@
 /**
  * @fileoverview [기능 정의] 화장품·의료기기 규제 비교 및 품질 기준 가이드 페이지
- * @description [주요 역할] 화장품법/의료기기법/UDI/FDA/EU MDR 등 규제 비교 안내 및 검색·필터링 제공. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
- * @api [연동 API] 없음 (정적 규제 가이드 데이터)
- * @related [연관 모듈] `RegulatoryManualBanner.jsx`, `SopManualPage.jsx`, `MedicalDeviceManagementPage.jsx`
+ * @description
+ * - 주요 역할: 화장품법/의료기기법 비교표, UDI(고유기기식별코드) 실무, 법정 책임자 자격/직무, FDA QMSR 및 EU MDR 가이드와 카테고리·키워드 검색을 제공합니다.
+ * - 날짜 범위 정책: 정적 규제 가이드 데이터 기반으로 날짜 범위 필터가 없습니다 (기간없음).
+ * - 권한: 별도 제한 없이 모든 로그인 사용자가 열람할 수 있으며, `onNavigate`를 통해 SOP/DMS 화면으로 이동합니다.
+ * - 스타일링: Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용).
+ * @api 없음 (정적 규제 가이드 데이터 `REGULATORY_SECTIONS` 사용)
+ * @related `RegulatoryManualBanner.jsx`, `SopManualPage.jsx`, `MedicalDeviceManagementPage.jsx`
  */
 import React, { useState, useMemo } from 'react';
 import RegulatoryManualBanner from './components/common/RegulatoryManualBanner';
@@ -132,14 +136,18 @@ const REGULATORY_SECTIONS = [
 ];
 
 const RegulatoryGuidePage = ({ user, onNavigate }) => {
+    // 규제 섹션 카테고리 필터 및 검색 키워드 상태
     const [selectedCategory, setSelectedCategory] = useState('ALL');
     const [searchKeyword, setSearchKeyword] = useState('');
 
+    // 선택된 카테고리 및 검색어에 따라 표시할 규제 가이드 섹션 필터링
     const filteredSections = useMemo(() => {
+        // 1. 카테고리 필터 적용 (비교표 섹션은 단일 카테고리 선택 시에도 기준 비교용으로 유지)
         let list = selectedCategory === 'ALL'
             ? REGULATORY_SECTIONS
             : REGULATORY_SECTIONS.filter(s => s.category === selectedCategory || s.category === 'COMPARE');
 
+        // 2. 검색어 입력 시 제목, 요약, 비교표 항목 및 상세 설명 대상 통합 검색
         if (searchKeyword.trim()) {
             const kw = searchKeyword.toLowerCase().trim();
             list = list.filter(sec => 
@@ -152,7 +160,11 @@ const RegulatoryGuidePage = ({ user, onNavigate }) => {
         return list;
     }, [selectedCategory, searchKeyword]);
 
+    /**
+     * 카테고리 탭과 검색 키워드를 기본값('ALL', '')으로 초기화합니다.
+     */
     const handleReset = () => {
+        // 1. 카테고리 및 키워드 상태 초기화
         setSelectedCategory('ALL');
         setSearchKeyword('');
     };

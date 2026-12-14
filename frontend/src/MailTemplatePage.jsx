@@ -1,8 +1,12 @@
 /**
  * @fileoverview [기능 정의] 제조사 안내 메일 템플릿, 카테고리 변수, 메일 발송 이력 및 리드타임 통계를 통합 관리하는 페이지입니다.
- * @description [주요 역할] 템플릿/카테고리/이력 탭 전환, 자동 독촉 주기 설정, 발송 이력(기본 3개월 `DEFAULT_RANGE_MONTHS`) 및 본문 미리보기를 제공하며 관리자(`isAdmin`) 권한으로 제어됩니다. Tailwind CSS 미사용(`index.css` 및 인라인 `style` 전용).
- * @api [연동 API] `api.getMailTemplates`, `api.saveMailTemplate`, `api.getMailCategories`, `api.getMailHistories` (`/api/mail-templates/**`, `/api/mail-categories/**`, `/api/mail-histories/**`)
- * @related [연관 모듈] `usePermissions`, `useDateRangePreset`, `AgGridReact`
+ * @description
+ * - 주요 역할: 템플릿/카테고리/발송이력 탭 전환, 자동 리마인드(독촉) 주기 설정, 치환 변수 관리, 메일 발송 이력 및 본문 미리보기, 제조사별 회신 리드타임 통계를 제공합니다.
+ * - 날짜 범위 정책: 발송 이력 탭에서 `useDateRangePreset` 훅을 통해 기본 3개월(`DEFAULT_RANGE_MONTHS`) 기간을 조회하며, 시작/종료일이 모두 비어있으면 전체(`all: true`) 조회합니다.
+ * - 권한: `usePermissions(user)`의 `isAdmin` 권한으로 관리자 제어 기능을 제공합니다.
+ * - 스타일링: Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용).
+ * @api `api.getMailTemplates`, `api.createMailTemplate`, `api.updateMailTemplate`, `api.deleteMailTemplate`, `api.getMailCategories`, `api.getAllMailHistories`, `api.getManufacturerLeadTimeStats`, `api.markMailHistoryReplied`, `api.sendMailHistoryReminder` (`/api/mail-templates/**`, `/api/mail-categories/**`, `/api/mail-histories/**`)
+ * @related `usePermissions`, `useDateRangePreset`, `AgGridReact`
  */
 import React, { useState, useEffect, useMemo } from 'react';
 import { AgGridReact } from 'ag-grid-react';
@@ -59,12 +63,18 @@ const MailTemplatePage = ({ user }) => {
 
     const [loading, setLoading] = useState(false);
 
+    // 마운트 시 메일 템플릿 목록과 카테고리 목록 초기 로드
     useEffect(() => {
         loadTemplates();
         loadCategories();
     }, []);
 
+    /**
+     * 메일 발송 이력과 제조사별 회신 리드타임 통계를 병렬로 조회합니다.
+     * @param {boolean} [forceRefresh=false] - 캐시 우회 강제 새로고침 여부
+     */
     const loadMailHistories = async (forceRefresh = false) => {
+        // 1. 로딩 상태 활성화 및 이력/리드타임 통계 병렬 API 호출
         setLoading(true);
         try {
             const [histRes, statsRes] = await Promise.all([
@@ -75,6 +85,7 @@ const MailTemplatePage = ({ user }) => {
                 }),
                 api.getManufacturerLeadTimeStats(forceRefresh)
             ]);
+            // 2. 발송 이력 및 리드타임 통계 상태 반영
             setMailHistories(histRes.data || []);
             setLeadTimeStats(statsRes.data || []);
         } catch (error) {
@@ -85,9 +96,14 @@ const MailTemplatePage = ({ user }) => {
         }
     };
 
+    /**
+     * 등록된 메일 템플릿 목록을 조회합니다.
+     * @param {boolean} [forceRefresh=false] - 캐시 우회 강제 새로고침 여부
+     */
     const loadTemplates = async (forceRefresh = false) => {
         setLoading(true);
         try {
+            // 1. 템플릿 목록 API 호출 및 상태 갱신
             const res = await api.getMailTemplates(forceRefresh);
             setTemplates(res.data || []);
         } catch (error) {
@@ -98,11 +114,15 @@ const MailTemplatePage = ({ user }) => {
         }
     };
 
+    /**
+     * 메일 카테고리 및 지원 치환변수 목록을 조회합니다.
+     */
     const loadCategories = async () => {
         try {
+            // 1. 카테고리 목록 API 호출
             const res = await api.getMailCategories();
             setCategories(res.data);
-            // Set default category in template form if empty
+            // 2. 템플릿 폼의 기본 카테고리가 비어있으면 첫 번째 카테고리 자동 선택
             if (res.data.length > 0 && !templateFormData.category) {
                 setTemplateFormData(prev => ({ ...prev, category: res.data[0].categoryCode }));
             }
@@ -181,13 +201,19 @@ const MailTemplatePage = ({ user }) => {
         }
     };
 
+    /**
+     * 메일 템플릿 등록/수정 폼 제출 시 카테고리 검증 후 저장을 수행합니다.
+     * @param {React.FormEvent} e - 폼 제출 이벤트
+     */
     const handleTemplateSave = async (e) => {
         e.preventDefault();
+        // 1. 카테고리 선택 여부 검증
         if (!templateFormData.category) {
             toast.warn("카테고리를 선택해 주세요.");
             return;
         }
         try {
+            // 2. 수정/신규 모드 분기 저장 API 호출
             if (editingTemplate) {
                 await api.updateMailTemplate(editingTemplate.id, templateFormData);
                 toast.success("수정되었습니다.");
@@ -195,6 +221,7 @@ const MailTemplatePage = ({ user }) => {
                 await api.createMailTemplate(templateFormData);
                 toast.success("생성되었습니다.");
             }
+            // 3. 모달 닫기 및 템플릿 목록 강제 새로고침
             setIsTemplateModalOpen(false);
             loadTemplates(true);
         } catch (error) {

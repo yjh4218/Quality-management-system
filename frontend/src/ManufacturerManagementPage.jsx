@@ -37,11 +37,14 @@ import { finishLoadingAfterPaint } from './hooks/useDataLoading';
  * @param {boolean} [props.isActive=true] - MDI 탭 활성화 여부
  */
 const ManufacturerManagementPage = ({ user, isActive = true }) => {
+    // 그리드 참조 및 MDI 탭 복구 훅
     const gridRef = useRef(null);
     useGridTabRecovery(gridRef, isActive);
+    // 리소스 권한(편집/삭제) 확인
     const { canEdit: checkEdit, canDelete: checkDelete } = usePermissions(user);
     const canEdit = checkEdit('manufacturers');
     const canDelete = checkDelete('manufacturers');
+    // 제조사 목록, 선택된 제조사, Drawer/스코어카드 모달 및 통합 검색 상태
     const [rowData, setRowData] = useState([]);
     const [selectedManufacturer, setSelectedManufacturer] = useState(null);
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -56,26 +59,35 @@ const ManufacturerManagementPage = ({ user, isActive = true }) => {
      */
     const handleShowScorecard = async (mfr) => {
         try {
+            // 1. 제조사 스코어카드 API 호출 및 모달 표시
             const res = await getManufacturerScorecard(mfr.id);
             setScorecardData(res.data);
             setIsScorecardOpen(true);
         } catch (error) {
+            // 2. 조회 실패 시 에러 토스트 표시
             toast.error("품질 등급 스코어카드를 불러오지 못했습니다.");
         }
     };
 
+    /**
+     * 전체 제조사 마스터 목록을 서버에서 조회하여 그리드 데이터에 반영합니다.
+     */
     const fetchManufacturers = useCallback(async () => {
         try {
+            // 1. 로딩 상태 활성화 및 제조사 목록 API 호출
             setLoading(true);
             const res = await getManufacturers();
             setRowData(res.data);
         } catch (error) {
+            // 2. 조회 실패 시 에러 토스트 표시
             toast.error("제조사 정보를 불러오지 못했습니다.");
         } finally {
+            // 3. 브라우저 페인트 완료 후 로딩 스피너 종료
             finishLoadingAfterPaint(setLoading);
         }
     }, []);
 
+    // 다중 필드 토큰 기반 클라이언트 통합 검색 필터링
     const filteredRowData = useMemo(() => {
         if (!quickFilterText) return rowData;
         return rowData.filter(item =>
@@ -98,6 +110,7 @@ const ManufacturerManagementPage = ({ user, isActive = true }) => {
      * @param {Object} params - AG Grid 행 더블클릭 이벤트 파라미터
      */
     const handleRowDoubleClicked = (params) => {
+        // 1. 선택된 제조사 데이터 바인딩 후 Drawer 오픈
         setSelectedManufacturer(params.data);
         setIsDrawerOpen(true);
     };
@@ -106,6 +119,7 @@ const ManufacturerManagementPage = ({ user, isActive = true }) => {
      * 신규 제조사 등록을 위해 빈 상태로 Drawer를 엽니다.
      */
     const handleAddClick = () => {
+        // 1. 선택 제조사 초기화 후 Drawer 오픈
         setSelectedManufacturer(null);
         setIsDrawerOpen(true);
     };
@@ -115,8 +129,10 @@ const ManufacturerManagementPage = ({ user, isActive = true }) => {
      * @param {number} id - 삭제할 제조사 ID
      */
     const handleDelete = async (id) => {
+        // 1. 사용자 삭제 확인창 검증
         if (!window.confirm("정말 이 제조사 정보를 삭제하시겠습니까? 관련 데이터가 존재할 경우 오류가 발생할 수 있습니다.")) return;
         try {
+            // 2. 제조사 삭제 API 호출 및 목록 새로고침
             await deleteManufacturer(id);
             toast.success("제조사 정보가 삭제되었습니다.");
             fetchManufacturers();

@@ -24,6 +24,7 @@ import { toast } from 'react-toastify';
  * [UX 개선] 입력 폼을 상단 검색바 스타일로 재구성하고, 카테고리 리스트를 고해상도 테이블로 표현하여 가시성을 확보했습니다.
  */
 const ManufacturerCategoryPage = () => {
+    // 제조사 구분 목록, 로딩 및 신규 입력 명칭 상태
     const [categories, setCategories] = useState([]);
     const [isLoading, setIsLoading] = useState(false);
     const [newCategoryName, setNewCategoryName] = useState('');
@@ -35,14 +36,21 @@ const ManufacturerCategoryPage = () => {
         fetchCategories();
     }, []);
 
+    /**
+     * 제조사 구분(카테고리) 목록을 서버에서 조회합니다.
+     */
     const fetchCategories = async () => {
+        // 1. 로딩 상태 활성화
         setIsLoading(true);
         try {
+            // 2. 제조사 구분 목록 API 호출 및 상태 반영
             const data = await getManufacturerCategories();
             setCategories(data);
         } catch (err) {
+            // 3. 조회 실패 시 에러 토스트 표시
             toast.error('카테고리 목록을 불러오는 중 오류가 발생했습니다.');
         } finally {
+            // 4. 로딩 상태 해제
             setIsLoading(false);
         }
     };
@@ -51,12 +59,15 @@ const ManufacturerCategoryPage = () => {
      * 입력된 신규 제조사 구분 명칭을 검증하고 서버에 등록합니다.
      */
     const handleAdd = async () => {
+        // 1. 카테고리 명칭 필수 입력 검증
         if (!newCategoryName.trim()) {
             toast.warn('카테고리 명칭을 입력해 주세요.');
             return;
         }
         try {
+            // 2. 제조사 구분 등록 API 호출
             await saveManufacturerCategory({ name: newCategoryName });
+            // 3. 입력창 초기화, 성공 알림 및 목록 새로고침
             setNewCategoryName('');
             toast.success('신규 카테고리가 추가되었습니다.');
             fetchCategories();
@@ -70,8 +81,10 @@ const ManufacturerCategoryPage = () => {
      * @param {number} id - 삭제할 카테고리 ID
      */
     const handleDelete = async (id) => {
+        // 1. 사용자 삭제 확인창 검증
         if (!window.confirm('정말 이 카테고리를 삭제하시겠습니까? (삭제 시 해당 구분은 더 이상 선택할 수 없습니다)')) return;
         try {
+            // 2. 제조사 구분 삭제 API 호출 및 목록 새로고침
             await deleteManufacturerCategory(id);
             toast.success('카테고리가 성공적으로 삭제되었습니다.');
             fetchCategories();

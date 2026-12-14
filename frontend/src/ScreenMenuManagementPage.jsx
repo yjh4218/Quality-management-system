@@ -1,8 +1,22 @@
 /**
- * @fileoverview [기능 정의] 동적 메뉴 트리 및 화면 빌더 통합 관리 페이지
- * @description [주요 역할] 사이드바 동적 메뉴 CRUD, 드래그/순서 일괄 정렬, 화면-메뉴 매핑, `ScreenBuilderModal` 연동. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
- * @api [연동 API] `fetchDynamicMenusTree`, `createDynamicMenu`, `updateDynamicMenu`, `deleteDynamicMenu`, `fetchScreenMenuMappings`, `linkScreenToMenu`, `batchReorderDynamicMenus`
- * @related [연관 모듈] `ScreenBuilderModal.jsx`, `DynamicScreenRenderer.jsx`, `CommonLoadingView.jsx`
+ * @fileoverview 동적 메뉴 트리 및 화면 빌더 통합 관리 페이지 컴포넌트
+ * @description
+ * - 기능: 사이드바 동적 메뉴 트리 CRUD, 구분선(DIVIDER) 관리, HTML5 드래그앤드롭 기반 순서/소속 일괄 정렬(`batchReorderDynamicMenus`), 화면-메뉴 매핑 및 `ScreenBuilderModal` 연동을 제공합니다.
+ * - 날짜 범위 정책: 별도의 날짜 범위 필터 없이(기간없음) 전체 동적 메뉴 트리 및 화면 매핑 목록을 조회합니다(신규/커스텀 필터 시 최근 30일 기준 판별).
+ * - 권한: 관리자/화면메뉴 관리 접근 권한을 가진 사용자가 사이드바 메뉴 구조 및 커스텀 화면 배치를 제어하며, 시스템 표준 메뉴(`isSystemStandardItem`) 삭제를 보호합니다.
+ * - 스타일링: Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @api
+ * - `fetchDynamicMenusTree()` (GET): 동적 메뉴 트리 전체 조회
+ * - `createDynamicMenu(payload)` (POST): 신규 메뉴 또는 구분선 생성
+ * - `updateDynamicMenu(id, payload)` (PUT): 메뉴 또는 구분선 수정
+ * - `deleteDynamicMenu(id)` (DELETE): 메뉴 비활성화(Soft Delete)
+ * - `fetchScreenMenuMappings()` (GET): 화면-메뉴 매핑 목록 조회
+ * - `linkScreenToMenu(payload)` (POST): 화면을 특정 메뉴에 연결
+ * - `batchReorderDynamicMenus(payload)` (PUT): 드래그/이동 결과 일괄 저장
+ * @related
+ * - `./components/dynamic/ScreenBuilderModal.jsx`: 커스텀 화면 빌더 모달
+ * - `./components/dynamic/DynamicScreenRenderer.jsx`: 동적 화면 렌더러
+ * - `./components/common/CommonLoadingView.jsx`: 공통 로딩 뷰
  */
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import CommonLoadingView from './components/common/CommonLoadingView';
@@ -62,6 +76,7 @@ const isNewOrCustomItem = (item) => {
 };
 
 const ScreenMenuManagementPage = ({ user }) => {
+    // 로딩, 메뉴 트리, 화면 매핑 목록 및 검색/빌더 모달 상태
     const [loading, setLoading] = useState(false);
     const [menuTree, setMenuTree] = useState([]);
     const [screenMappings, setScreenMappings] = useState([]);
@@ -126,13 +141,18 @@ const ScreenMenuManagementPage = ({ user }) => {
     // { childId, rootId, position: 'top' | 'bottom' }
 
     // 데이터 로드
+    /**
+     * 동적 메뉴 트리와 화면-메뉴 매핑 목록을 병렬 조회하여 상태를 갱신합니다.
+     */
     const loadAllData = async () => {
         setLoading(true);
         try {
+            // 1. 메뉴 트리 및 화면 매핑 목록 병렬 API 호출
             const [treeRes, mappingRes] = await Promise.all([
                 fetchDynamicMenusTree().catch(e => { console.error(e); return { data: [] }; }),
                 fetchScreenMenuMappings().catch(e => { console.error(e); return { data: [] }; })
             ]);
+            // 2. 응답 데이터 상태 반영
             setMenuTree(treeRes.data || []);
             setScreenMappings(mappingRes.data || []);
         } catch (err) {
@@ -140,10 +160,12 @@ const ScreenMenuManagementPage = ({ user }) => {
             reportGlobalError(err?.message || '메뉴 및 화면 매핑 로드 실패', err?.stack, 'ScreenMenuManagementPage:loadAllData', 'API_COMMUNICATION');
             toast.error('메뉴 및 화면 정보를 불러오는데 실패했습니다.');
         } finally {
+            // 3. 로딩 상태 해제
             setLoading(false);
         }
     };
 
+    // 컴포넌트 마운트 시 메뉴 트리 및 화면 매핑 초기 로드
     useEffect(() => {
         loadAllData();
     }, []);
@@ -199,14 +221,20 @@ const ScreenMenuManagementPage = ({ user }) => {
     };
 
     // 메뉴 등록/수정 저장
+    /**
+     * 메뉴 등록/수정 폼을 검증하고 서버에 저장한 뒤 사이드바 갱신 이벤트를 전파합니다.
+     * @param {React.FormEvent} e - 폼 제출 이벤트
+     */
     const handleSaveMenu = async (e) => {
         e.preventDefault();
+        // 1. 필수 입력값(메뉴명) 검증
         if (!menuForm.menuName.trim()) {
             toast.warning('메뉴명을 입력해주세요.');
             return;
         }
 
         try {
+            // 2. 저장 페이로드 정규화 및 수정/신규 API 분기 호출
             const payload = {
                 menuName: menuForm.menuName.trim(),
                 menuCode: menuForm.menuCode.trim() || undefined,
@@ -223,6 +251,7 @@ const ScreenMenuManagementPage = ({ user }) => {
                 toast.success(`'${payload.menuName}' 신규 메뉴가 등록되었습니다.`);
             }
 
+            // 3. 폼 초기화, 데이터 재조회 및 전역 사이드바 메뉴 갱신 이벤트 발행
             handleResetForm();
             await loadAllData();
             window.dispatchEvent(new CustomEvent('dynamic-menu-updated'));
@@ -318,15 +347,24 @@ const ScreenMenuManagementPage = ({ user }) => {
     };
 
     // 메뉴 삭제 (Soft Delete)
+    /**
+     * 시스템 표준 메뉴 여부를 검사한 뒤 확인창을 거쳐 동적 메뉴를 비활성화(Soft Delete)합니다.
+     * @param {number} id - 삭제할 메뉴 ID
+     * @param {string} name - 메뉴명
+     * @param {Object|null} [item=null] - 메뉴 항목 객체
+     */
     const handleDeleteMenu = async (id, name, item = null) => {
+        // 1. 시스템 표준 개발 메뉴 보호 체크
         if (item && isSystemStandardItem(item)) {
             toast.warning('시스템 표준 개발 메뉴는 데이터 무결성 보호를 위해 삭제할 수 없습니다.');
             return;
         }
+        // 2. 사용자 삭제 확인
         if (!window.confirm(`'${name}' 메뉴를 비활성화(삭제)하시겠습니까?\n하위 메뉴 및 화면 연결도 함께 해제될 수 있습니다.`)) {
             return;
         }
         try {
+            // 3. 메뉴 삭제 API 호출 및 트리 재조회·전역 이벤트 발행
             await deleteDynamicMenu(id);
             toast.success(`'${name}' 메뉴가 삭제되었습니다.`);
             await loadAllData();
@@ -342,7 +380,12 @@ const ScreenMenuManagementPage = ({ user }) => {
     // =========================================================================
     // 배치 저장 엔진 (Tier 1 규칙 8: 단일 트랜잭션 일괄 처리)
     // =========================================================================
+    /**
+     * 변경된 메뉴 트리의 대분류/소분류 순번(`menuOrder`) 및 상위 소속(`parentId`)을 단일 배치 트랜잭션으로 저장합니다.
+     * @param {Array<Object>} updatedTree - 재정렬된 메뉴 트리 배열
+     */
     const persistBatchReorder = async (updatedTree) => {
+        // 1. 대분류 및 하위 메뉴의 순번(10 단위)과 parentId를 평탄화 페이로드로 수집
         const batchPayload = [];
         updatedTree.forEach((root, rootIdx) => {
             batchPayload.push({
@@ -362,10 +405,12 @@ const ScreenMenuManagementPage = ({ user }) => {
         });
 
         try {
+            // 2. 배치 저장 API 호출 및 전역 메뉴 갱신 이벤트 발행
             await batchReorderDynamicMenus(batchPayload);
             window.dispatchEvent(new CustomEvent('dynamic-menu-updated'));
             window.dispatchEvent(new CustomEvent('qms_menu_updated'));
         } catch (err) {
+            // 3. 실패 시 오류 보고 및 서버 최신 상태로 롤백 조회
             console.error('[SCREEN MENU MGMT] Batch reorder error', err);
             reportGlobalError(err?.response?.data?.message || err?.message || '메뉴 배치 저장 실패', err?.stack, 'ScreenMenuManagementPage:persistBatchReorder', 'DATABASE');
             toast.error('메뉴 순서 및 소속 저장에 실패했습니다. 최신 상태로 새로고침합니다.');

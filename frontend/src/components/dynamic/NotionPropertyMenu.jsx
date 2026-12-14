@@ -1,6 +1,9 @@
 /**
  * @fileoverview [기능 정의] 동적 그리드 컬럼 표시/숨김 속성 메뉴 컴포넌트
- * @description [주요 역할] 컬럼 타입 배지(`RELATION`, `NUMBER`, `DATE`, `SELECT`, `TEXT`) 표시, 개별 컬럼 가시성 토글 및 기본값 초기화 제공. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @description [주요 역할] 컬럼 타입 배지(`RELATION`, `NUMBER`, `DATE`, `SELECT`, `TEXT`) 표시, 개별 컬럼 가시성 토글 및 기본값 초기화 제공.
+ *   - Props 계약: `{ columns = [], userViews = [], onVisibilityChange, onResetDefault }`
+ *   - Portal / `z-index`: Portal 미사용 (트리거 래퍼 `position: 'relative'` 기준 `position: 'absolute'`, `zIndex: 1000` 드롭다운 팝오버)
+ *   - 스타일 규칙: Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용)
  * @api [연동 API] 직접 호출 없음 (상위 `onVisibilityChange`, `onResetDefault` 콜백 위임)
  * @related [연관 모듈] `DynamicGrid.jsx`, `DynamicScreenRenderer.jsx`
  */
@@ -10,6 +13,7 @@ const NotionPropertyMenu = ({ columns = [], userViews = [], onVisibilityChange, 
     const [isOpen, setIsOpen] = useState(false);
     const menuRef = useRef(null);
 
+    // 1. 드롭다운 열림 상태일 때만 외부 mousedown 이벤트를 구독해 메뉴 외부 클릭 시 자동 닫기
     useEffect(() => {
         const handleClickOutside = (e) => {
             if (menuRef.current && !menuRef.current.contains(e.target)) {
@@ -22,11 +26,13 @@ const NotionPropertyMenu = ({ columns = [], userViews = [], onVisibilityChange, 
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, [isOpen]);
 
+    // 2. 사용자 뷰 설정 배열을 columnId -> isVisible 조회 맵으로 변환
     const viewMap = {};
     userViews.forEach(uv => {
         viewMap[uv.columnId] = uv.isVisible;
     });
 
+    // 3. 개별 컬럼 가시성 판별 (사용자 뷰 설정이 없으면 기본 표시 true)
     const isColumnVisible = (col) => {
         if (viewMap[col.id] !== undefined) {
             return viewMap[col.id];
@@ -34,6 +40,7 @@ const NotionPropertyMenu = ({ columns = [], userViews = [], onVisibilityChange, 
         return true;
     };
 
+    // 4. 컬럼 fieldType별 속성 메뉴 배지(아이콘/색상) 매핑
     const getTypeBadge = (type) => {
         switch (type) {
             case 'RELATION': return { label: '🔗 관계', color: '#4f46e5', bg: '#eef2ff' };

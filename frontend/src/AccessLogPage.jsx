@@ -1,8 +1,12 @@
 /**
  * @fileoverview [기능 정의] 사용자 로그인·로그아웃 및 메뉴 접근 이력을 기간별로 조회하는 시스템 보안 감사 페이지입니다.
- * @description [주요 역할] 기본 3개월(`DEFAULT_RANGE_MONTHS`) 기간 프리셋과 빠른 검색 필터를 제공하며, 관리자(`ROLE_ADMIN`) 보안 모니터링에 사용됩니다. Tailwind CSS 미사용(`index.css` 및 인라인 `style` 전용).
- * @api [연동 API] `api.getAccessLogs` (`GET /api/logs/access`)
- * @related [연관 모듈] `useDateRangePreset`, `AgGridReact`
+ * @description
+ * - 주요 역할: 사용자 접속 이력(LOGIN, LOGOUT, PAGE_MOVE)을 AG Grid로 조회하고, 접속 기간·액션 유형·통합 키워드 필터링을 제공합니다.
+ * - 날짜 범위 정책: `useDateRangePreset` 훅을 통해 기본 3개월(`DEFAULT_RANGE_MONTHS`) 기간 프리셋을 적용합니다.
+ * - 권한: 관리자(`ROLE_ADMIN`) 보안 감사 모니터링 용도로 사용됩니다.
+ * - 스타일링: Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용).
+ * @api `api.getAccessLogs` (`GET /api/logs/access`)
+ * @related `useDateRangePreset`, `AgGridReact`, `LogManagementPage.jsx`
  */
 import React, { useState, useEffect, useMemo } from 'react';
 import { AgGridReact } from 'ag-grid-react';
@@ -11,6 +15,7 @@ import { toast } from 'react-toastify';
 import useDateRangePreset, { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
 
 const AccessLogPage = () => {
+    // 그리드 데이터, 통합 빠른 검색어 및 기본 3개월 접속 기간 상태
     const [rowData, setRowData] = useState([]);
     const [quickFilterText, setQuickFilterText] = useState('');
     const [dateRange, setDateRange] = useState(() => getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS));
@@ -19,19 +24,27 @@ const AccessLogPage = () => {
         (end) => setDateRange(prev => ({ ...prev, endDate: end }))
     );
 
+    /**
+     * 선택된 기간 범위(`overrideRange` 또는 `dateRange`) 기준으로 사용자 접근 로그를 서버에서 조회합니다.
+     * @param {{startDate?: string, endDate?: string}|null} [overrideRange=null] - 초기화 시 즉시 적용할 날짜 범위
+     */
     const fetchLogs = async (overrideRange = null) => {
+        // 1. 오버라이드 범위 우선 적용
         const range = overrideRange || dateRange;
         try {
+            // 2. 접근 로그 API 호출 및 그리드 상태 반영
             const data = await api.getAccessLogs({
                 startDate: range?.startDate,
                 endDate: range?.endDate
             });
             setRowData(data);
         } catch (error) {
+            // 3. 조회 실패 시 사용자 알림
             toast.error("접근 로그를 불러오는데 실패했습니다.");
         }
     };
 
+    // 접속 기간(startDate/endDate) 변경 시 접근 로그 자동 재조회
     useEffect(() => {
         fetchLogs();
     }, [dateRange.startDate, dateRange.endDate]);

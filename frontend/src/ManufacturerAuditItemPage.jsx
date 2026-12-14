@@ -22,6 +22,7 @@ import { getAuditTemplates, saveAuditTemplate } from './api';
 import { toast } from 'react-toastify';
 
 const ManufacturerAuditItemPage = () => {
+    // 점검 양식 목록, 제조사 분류, 선택된 템플릿, 로딩 및 등급 산정 기준 상태
     const [templates, setTemplates] = useState([]);
     const [categories, setCategories] = useState([]);
     const [selectedTemplate, setSelectedTemplate] = useState(null);
@@ -86,10 +87,12 @@ const ManufacturerAuditItemPage = () => {
      * @returns {Promise<void>}
      */
     const loadTemplates = async () => {
+        // 1. 로딩 상태 활성화 및 템플릿 목록 조회
         setIsLoading(true);
         try {
             const data = await getAuditTemplates();
             setTemplates(data);
+            // 2. 초기 선택이 없으면 첫 번째 템플릿을 선택하고, 기존 선택이 있으면 최신 데이터로 동기화
             if (data.length > 0 && !selectedTemplate) {
                 setSelectedTemplate(data[0]);
             } else if (selectedTemplate) {
@@ -99,6 +102,7 @@ const ManufacturerAuditItemPage = () => {
         } catch (err) {
             toast.error('항목 로드 실패');
         } finally {
+            // 3. 로딩 상태 해제
             setIsLoading(false);
         }
     };
@@ -108,11 +112,13 @@ const ManufacturerAuditItemPage = () => {
      * @returns {Promise<void>}
      */
     const handleSave = async () => {
+        // 1. 선택 템플릿 존재 여부 및 필수 분류명 검증
         if (!selectedTemplate) return;
         if (!selectedTemplate.classificationName) {
             toast.warning('분류명을 입력해주세요.');
             return;
         }
+        // 2. 저장 요청 전송 후 최신 템플릿 목록 재조회
         setIsLoading(true);
         try {
             await saveAuditTemplate(selectedTemplate);
@@ -121,14 +127,20 @@ const ManufacturerAuditItemPage = () => {
         } catch (err) {
             toast.error('저장 실패');
         } finally {
+            // 3. 로딩 상태 해제
             setIsLoading(false);
         }
     };
 
+    /**
+     * 프롬프트로 새 점검 양식 분류명을 입력받아 로컬 템플릿 목록에 추가하고 즉시 선택합니다.
+     */
     const addNewTemplate = () => {
+        // 1. 사용자 입력 확인
         const name = window.prompt('새 점검 양식 분류명을 입력하세요 (예: 식품 제조사 Audit)');
         if (!name) return;
         
+        // 2. 기본 빈 그룹 구조를 가진 신규 템플릿 생성 및 선택
         const newT = {
             classificationName: name,
             groups: [],
@@ -138,6 +150,9 @@ const ManufacturerAuditItemPage = () => {
         setSelectedTemplate(newT);
     };
 
+    /**
+     * 현재 선택된 템플릿에 새 점검항목 그룹을 추가합니다.
+     */
     const addGroup = () => {
         if (!selectedTemplate) return;
         const updated = { ...selectedTemplate };
@@ -150,6 +165,10 @@ const ManufacturerAuditItemPage = () => {
         setSelectedTemplate(updated);
     };
 
+    /**
+     * 확인 대화상자 승인 시 지정된 인덱스의 점검항목 그룹(하위 세부항목 포함)을 삭제합니다.
+     * @param {number} gIdx - 삭제할 그룹 인덱스
+     */
     const removeGroup = (gIdx) => {
         if (window.confirm('이 점검항목을 삭제하시겠습니까? 관련 세부항목도 모두 삭제됩니다.')) {
             const updated = { ...selectedTemplate };
@@ -158,6 +177,10 @@ const ManufacturerAuditItemPage = () => {
         }
     };
 
+    /**
+     * 지정된 점검항목 그룹에 빈 세부 점검항목을 추가합니다.
+     * @param {number} gIdx - 대상 그룹 인덱스
+     */
     const addItem = (gIdx) => {
         const updated = { ...selectedTemplate };
         if (!updated.groups[gIdx].items) updated.groups[gIdx].items = [];
@@ -168,18 +191,34 @@ const ManufacturerAuditItemPage = () => {
         setSelectedTemplate(updated);
     };
 
+    /**
+     * 지정된 그룹에서 특정 인덱스의 세부 점검항목을 제거합니다.
+     * @param {number} gIdx - 대상 그룹 인덱스
+     * @param {number} iIdx - 삭제할 세부항목 인덱스
+     */
     const removeItem = (gIdx, iIdx) => {
         const updated = { ...selectedTemplate };
         updated.groups[gIdx].items.splice(iIdx, 1);
         setSelectedTemplate(updated);
     };
 
+    /**
+     * 지정된 점검항목 그룹의 명칭을 수정합니다.
+     * @param {number} gIdx - 대상 그룹 인덱스
+     * @param {string} name - 변경할 그룹명
+     */
     const updateGroup = (gIdx, name) => {
         const updated = { ...selectedTemplate };
         updated.groups[gIdx].groupName = name;
         setSelectedTemplate(updated);
     };
 
+    /**
+     * 지정된 그룹 내 특정 세부 점검항목의 평가 기준 내용을 수정합니다.
+     * @param {number} gIdx - 대상 그룹 인덱스
+     * @param {number} iIdx - 대상 세부항목 인덱스
+     * @param {string} content - 변경할 점검 내용
+     */
     const updateItem = (gIdx, iIdx, content) => {
         const updated = { ...selectedTemplate };
         updated.groups[gIdx].items[iIdx].itemContent = content;

@@ -1,36 +1,60 @@
+/**
+ * @fileoverview 작업 병행형 스마트 가이드 사이드 드로어(Side Drawer / Floating Modal) 컴포넌트
+ * @description
+ * - Props 계약: `currentPage`(string, 현재 화면 키), `onClose`(Function, 드로어 닫기 콜백), `user`(Object, 제조사 권한 판별용 사용자 정보), `isDrawer`(boolean, 기본값 `true`, 드로어/모달 모드 구분)
+ * - Portal / z-index 규칙: `ReactDOM.createPortal(..., document.body)`를 통해 `document.body` 직하위에 포탈 렌더링하며, 오버레이는 `zIndex: 6000`을 사용합니다.
+ * - 스타일링 규칙: Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용 — 본 파일은 index.css `.help-drawer-*` 클래스 + 인라인 style 전용)
+ * - 주요 기능: 사용자가 입력/검토 작업을 병행하면서 우측 드로어에서 현재 화면 및 전체 화면 가이드를 실시간 검색·참조할 수 있습니다.
+ * @api GET /api/guides/{pageKey} (`getPageGuide`)
+ * @related ../api.jsx, ../guides/pageGuides.js, ./HelpCenterModal.jsx
+ */
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { getPageGuide } from '../api';
 import { pageGuides } from '../guides/pageGuides';
 
 /**
- * 작업 병행형 스마트 가이드 드로어 (Side Drawer / Floating Mode)
+ * 작업 병행형 스마트 가이드 드로어 컴포넌트입니다.
  * 사용자가 화면에서 작업(입력, 검토)을 하면서 우측에서 실시간으로 가이드를 열어두고 참고할 수 있습니다.
+ *
+ * @param {Object} props 컴포넌트 props
+ * @param {string} props.currentPage 현재 활성 화면 키
+ * @param {Function} props.onClose 드로어 닫기 콜백
+ * @param {Object} [props.user] 로그인 사용자 정보 (제조사 권한 배너 노출 판단용)
+ * @param {boolean} [props.isDrawer=true] 사이드 드로어 모드 여부 (`false`일 경우 모달 모드 클래스 적용)
+ * @returns {JSX.Element} 포탈로 렌더링되는 도움말 드로어
  */
 const HelpCenterDrawer = ({ currentPage, onClose, user, isDrawer = true }) => {
+    // 현재 조회된 가이드 데이터 및 로딩 상태
     const [guide, setGuide] = useState(null);
     const [loading, setLoading] = useState(true);
+    // 전체 목차 검색어, 보기 모드('current' | 'all'), 선택된 화면 키
     const [searchQuery, setSearchQuery] = useState('');
     const [viewMode, setViewMode] = useState('current'); // 'current' | 'all'
     const [selectedPageKey, setSelectedPageKey] = useState(currentPage);
 
+    // 제조사 권한 여부 판별 (제조사 담당자 필수 업무 요령 배너 노출용)
     const isManufacturer = user?.roles?.some(r => r.authority?.includes('MANUFACTURER'));
 
+    // 부모 화면 전환(currentPage 변경) 시 드로어 내 선택 가이드 키 동기화
     useEffect(() => {
         setSelectedPageKey(currentPage);
     }, [currentPage]);
 
+    // 선택된 화면 키가 바뀔 때마다 서버 가이드를 조회하고, 실패 시 로컬 사전(pageGuides)으로 폴백합니다.
     useEffect(() => {
         const fetchGuide = async () => {
+            // 1. 로딩 상태 활성화
             try {
                 setLoading(true);
+                // 2. 서버 가이드 API 호출 및 sectionsJson 문자열 파싱
                 const data = await getPageGuide(selectedPageKey);
                 if (data.sectionsJson) {
                     data.sections = JSON.parse(data.sectionsJson);
                 }
                 setGuide(data);
             } catch (error) {
-                // Fallback to local dictionary
+                // 3. 서버 통신 실패 시 로컬 pageGuides 사전 또는 기본 안내 문구로 폴백
                 const fallback = pageGuides[selectedPageKey] || {
                     title: "📄 이용 가이드",
                     sections: [
@@ -42,6 +66,7 @@ const HelpCenterDrawer = ({ currentPage, onClose, user, isDrawer = true }) => {
                 };
                 setGuide(fallback);
             } finally {
+                // 4. 로딩 상태 해제
                 setLoading(false);
             }
         };

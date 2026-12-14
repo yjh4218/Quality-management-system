@@ -1,8 +1,23 @@
+/**
+ * @fileoverview 본사 임직원 및 협력 제조사 통합 회원가입 신청 모달
+ * @description
+ * 아이디 중복 확인, 비밀번호 강도 검증, 소속 구분(본사/협력 제조사)별 회사 식별코드 및 부서 조회, 회원가입 신청을 처리하는 모달입니다.
+ * - Props 계약: `isOpen`(표시 여부), `onClose`(닫기 콜백)
+ * - Portal / z-index 규칙: `ModalPortal`(`document.body` 포털)로 감싸 렌더링하며 `modal-overlay`에 `zIndex: 10100` 적용
+ * - 스타일 규칙: Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용)
+ * @api checkUsername, verifySignupCompany, registerUser
+ * @related components/common/ModalPortal
+ */
 import React, { useState, useEffect, useCallback } from 'react';
 import { checkUsername, verifySignupCompany, registerUser } from './api';
 import ModalPortal from './components/common/ModalPortal';
 
-const SignUpModal = ({ isOpen, onClose }) => {
+const SignUpModal = ({
+    // 모달 표시 여부 및 닫기 콜백
+    isOpen,
+    onClose
+}) => {
+    // 회원가입 입력 폼 상태
     const [formData, setFormData] = useState({
         username: '',
         password: '',
@@ -13,6 +28,7 @@ const SignUpModal = ({ isOpen, onClose }) => {
         phone: '',
         email: ''
     });
+    // 소속 구분('HQ' | 'MANUFACTURER'), 회사 식별코드, 인증/부서 목록 및 중복확인 상태
     const [companyType, setCompanyType] = useState('HQ'); // 'HQ' | 'MANUFACTURER'
     const [companyCode, setCompanyCode] = useState('');
     const [companyVerified, setCompanyVerified] = useState(false);
@@ -23,13 +39,18 @@ const SignUpModal = ({ isOpen, onClose }) => {
     const [isIdChecked, setIsIdChecked] = useState(false);
     const [loading, setLoading] = useState(false);
 
+    /**
+     * 본사(HQ) 선택 시 기본 회사명과 활성 부서 목록을 서버에서 조회합니다.
+     */
     const loadHqInfo = useCallback(async () => {
         setVerifyingCompany(true);
         setCompanyVerifyError('');
         try {
+            // 1. 본사 소속 정보 및 부서 목록 조회 API 호출
             const res = await verifySignupCompany({ type: 'HQ' });
             const info = res.data?.data || res.data || {};
             const depts = Array.isArray(info.departments) ? info.departments : [];
+            // 2. 부서 목록 유무에 따라 드롭다운/직접입력 모드 결정 및 회사명 바인딩
             setDepartments(depts);
             setUseCustomDept(depts.length === 0);
             setCompanyVerified(true);
@@ -51,15 +72,21 @@ const SignUpModal = ({ isOpen, onClose }) => {
         }
     }, []);
 
+    // 모달 오픈 시 본사('HQ') 모드이면 본사 회사/부서 정보 자동 로드
     useEffect(() => {
         if (isOpen && companyType === 'HQ') {
             loadHqInfo();
         }
     }, [isOpen, companyType, loadHqInfo]);
 
+    /**
+     * 소속 구분(본사 / 협력 제조사) 전환 시 회사 인증 및 부서 상태를 초기화합니다.
+     */
     const handleSwitchCompanyType = (nextType) => {
+        // 1. 소속 구분 변경 및 에러 메시지 초기화
         setCompanyType(nextType);
         setCompanyVerifyError('');
+        // 2. 본사 전환 시 식별코드 비우고 본사 정보 로드, 제조사 전환 시 인증 상태 리셋
         if (nextType === 'HQ') {
             setCompanyCode('');
             loadHqInfo();
@@ -71,7 +98,11 @@ const SignUpModal = ({ isOpen, onClose }) => {
         }
     };
 
+    /**
+     * 협력 제조사 식별코드를 검증하여 회사명과 부서 목록을 조회합니다.
+     */
     const handleVerifyManufacturerCode = async () => {
+        // 1. 식별코드 공백 검증
         const trimmed = companyCode.trim();
         if (!trimmed) {
             setCompanyVerifyError('회사 식별코드를 입력해 주세요.');
@@ -80,9 +111,11 @@ const SignUpModal = ({ isOpen, onClose }) => {
         setVerifyingCompany(true);
         setCompanyVerifyError('');
         try {
+            // 2. 제조사 식별코드 검증 API 호출
             const res = await verifySignupCompany({ type: 'MANUFACTURER', companyCode: trimmed });
             const info = res.data?.data || res.data || {};
             const depts = Array.isArray(info.departments) ? info.departments : [];
+            // 3. 인증 성공 처리 및 확인된 제조사명/부서 목록 반영
             setDepartments(depts);
             setUseCustomDept(depts.length === 0);
             setCompanyVerified(true);
@@ -102,12 +135,17 @@ const SignUpModal = ({ isOpen, onClose }) => {
         }
     };
 
+    /**
+     * 입력한 아이디의 중복 여부를 서버에 확인합니다.
+     */
     const handleCheckId = async () => {
+        // 1. 아이디 미입력 검증
         if (!formData.username) {
             alert("아이디를 입력해주세요.");
             return;
         }
         try {
+            // 2. 아이디 중복 확인 API 호출 및 확인 플래그 갱신
             const res = await checkUsername(formData.username);
             if (res.data.exists) {
                 alert("이미 사용 중인 아이디입니다.");
@@ -121,12 +159,17 @@ const SignUpModal = ({ isOpen, onClose }) => {
         }
     };
 
+    /**
+     * 회원가입 폼 전체 유효성을 검증하고 가입 신청 API를 호출합니다.
+     */
     const handleSubmit = async (e) => {
         e.preventDefault();
+        // 1. 아이디 중복 확인 완료 여부 검증
         if (!isIdChecked) {
             alert("아이디 중복 확인을 먼저 진행해주세요.");
             return;
         }
+        // 2. 비밀번호 일치 및 복잡도(영문/숫자/특수기호 포함 8~64자) 검증
         if (formData.password !== formData.confirmPassword) {
             alert("비밀번호가 일치하지 않습니다.");
             return;
@@ -137,6 +180,7 @@ const SignUpModal = ({ isOpen, onClose }) => {
             alert("비밀번호는 영문, 숫자, 특수기호를 포함하여 8~64자리로 입력해주세요.");
             return;
         }
+        // 3. 소속 회사(제조사 식별코드 인증 포함) 및 부서 필수 입력 검증
         if (!formData.companyName || (companyType === 'MANUFACTURER' && !companyVerified)) {
             alert(companyType === 'MANUFACTURER' ? "회사 식별코드 확인을 먼저 진행해주세요." : "소속 회사 정보를 확인해주세요.");
             return;
@@ -146,6 +190,7 @@ const SignUpModal = ({ isOpen, onClose }) => {
             return;
         }
 
+        // 4. 회원가입 신청 API 호출 및 완료 안내 후 모달 닫기
         setLoading(true);
         try {
             await registerUser({
@@ -169,6 +214,7 @@ const SignUpModal = ({ isOpen, onClose }) => {
         }
     };
 
+    // 연락처 입력값에서 숫자만 추출해 `010-0000-0000` 형식으로 자동 하이픈 포맷팅
     const handlePhoneChange = (e) => {
         const input = e.target.value.replace(/[^0-9]/g, ''); // 숫자만 남기기
         let formatted = input;

@@ -1,6 +1,8 @@
 /**
  * @fileoverview [기능 정의] 입고 품질 대시보드 차트 드릴다운 목록 모달
- * @description [주요 역할] 차트 클릭 시 해당 조건의 입고 품질 검사 목록을 모달로 표시하고 행 선택 시 상세 조회 연동. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @description [주요 역할] 차트 클릭 시 해당 조건의 입고 품질 검사 목록을 모달로 표시하고 행 선택 시 상세 조회 연동.
+ * - Props 계약: `title`, `inbounds`(입고 검사 항목 배열), `onClose`(모달 닫기), `onSelectInbound`(상세 현황 선택 콜백)
+ * - Portal/스타일 정책: Portal 미사용(`position: fixed` 오버레이 모달). Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
  * @api [연동 API] 직접 호출 없음 (상위 대시보드에서 `inbounds` 목록 전달)
  * @related [연관 모듈] `StatusBadgeRenderer.jsx`, `QualityInspectionDetailModal.jsx`, `InboundQualityDashboardPage.jsx`
  */
@@ -10,7 +12,14 @@ import StatusBadgeRenderer from './StatusBadgeRenderer';
 /**
  * 입고 품질 대시보드 차트 클릭 시 표시되는 목록 팝업 모달
  */
-const InboundListModal = ({ title, inbounds = [], onClose, onSelectInbound }) => {
+const InboundListModal = ({
+    // 모달 제목, 필터링된 입고 내역 배열, 닫기/상세 선택 콜백 Props
+    title,
+    inbounds = [],
+    onClose,
+    onSelectInbound
+}) => {
+    // 1. 고정 오버레이 모달 내 입고 품질 검사 목록 테이블 및 상세 버튼 렌더링
     return (
         <div style={{
             position: 'fixed',

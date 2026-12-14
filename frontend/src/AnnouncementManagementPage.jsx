@@ -5,7 +5,7 @@
  * - 날짜 범위 정책: 별도의 날짜 범위 필터 없이 전체 공지사항 및 분류 목록을 조회합니다.
  * - 권한: `usePermissions(user)`를 통해 `announcements` 및 `announcementCategories`의 편집(`canEdit`) 및 삭제(`canDelete`) 권한을 검사합니다.
  * - MDI 탭 연동: 메인 MDI 탭 시스템 내 독립 페이지로 렌더링되며 `navigationData.id` 전달 시 대시보드 등에서 클릭한 공지 상세 모달을 자동 오픈합니다.
- * - 스타일링: Tailwind CSS 미사용 — index.css/MUI sx/인라인 style 전용 (본 컴포넌트는 인라인 `style`, `index.css` 클래스, `CircularProgress` 사용).
+ * - 스타일링: Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용) — 본 컴포넌트는 인라인 `style`, `index.css` 클래스, `CircularProgress` 사용.
  * @api
  * - `getAnnouncements()`, `saveAnnouncement(payload)`, `deleteAnnouncement(id)`
  * - `getAnnouncementCategories()`, `saveAnnouncementCategory(payload)`, `deleteAnnouncementCategory(id)`
@@ -142,10 +142,15 @@ const AnnouncementManagementPage = ({ user, onNavigate, navigationData }) => {
         }
     }, [rowData, navigationData]);
 
+    /**
+     * 서버에서 전체 공지사항 목록을 조회하여 그리드 상태에 반영합니다.
+     */
     const fetchAnnouncements = async () => {
         try {
+            // 1. 로딩 시작 및 공지 목록 조회 API 호출
             setLoading(true);
             const response = await getAnnouncements();
+            // 2. 응답 데이터 그리드 상태 반영
             setRowData(response.data || []);
         } catch (error) {
             toast.error("공지사항 목록을 불러오는 데 실패했습니다.");
@@ -154,10 +159,15 @@ const AnnouncementManagementPage = ({ user, onNavigate, navigationData }) => {
         }
     };
 
+    /**
+     * 공지사항 분류(카테고리) 목록을 조회합니다.
+     */
     const fetchCategories = async () => {
         try {
+            // 1. 로딩 시작 및 분류 목록 API 호출
             setLoading(true);
             const response = await getAnnouncementCategories();
+            // 2. 응답 형식(배열 또는 { data }) 정규화 후 상태 반영
             const list = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : []);
             setCategoriesList(list);
         } catch (error) {
@@ -464,7 +474,11 @@ const AnnouncementManagementPage = ({ user, onNavigate, navigationData }) => {
     /**
      * 공지사항 등록 또는 수정 내용을 서버에 저장하고 목록을 새로고침합니다.
      */
+    /**
+     * 공지사항 등록 또는 수정 내용을 서버에 저장하고 목록을 새로고침합니다.
+     */
     const handleSave = async () => {
+        // 1. 확인 모달 닫기 및 편집 권한 검증
         setIsConfirmOpen(false);
         if (!canEdit) {
             toast.error("전체공지를 작성하거나 편집할 권한이 없습니다.");
@@ -473,6 +487,7 @@ const AnnouncementManagementPage = ({ user, onNavigate, navigationData }) => {
         try {
             setLoading(true);
 
+            // 2. 발송 대상(targetType)에 맞춘 저장 페이로드 구성
             const payload = {
                 id: selectedAnnouncement.id,
                 announcementNumber: selectedAnnouncement.announcementNumber,
@@ -485,6 +500,7 @@ const AnnouncementManagementPage = ({ user, onNavigate, navigationData }) => {
                 targetDepartments: selectedAnnouncement.targetType === 'MANUFACTURER' ? selectedAnnouncement.targetDepartments : ''
             };
 
+            // 3. 저장 API 호출 및 Drawer 닫기 / 목록 재조회
             await saveAnnouncement(payload);
             toast.success(isEditMode ? "공지사항이 수정되었습니다." : "새로운 공지사항이 등록되었습니다.");
             setIsDrawerOpen(false);
@@ -623,14 +639,17 @@ const AnnouncementManagementPage = ({ user, onNavigate, navigationData }) => {
      * @param {number} id - 공지사항 ID
      */
     const handleSendEmail = async (id) => {
+        // 1. 수신 대상자 최소 1명 이상 검증
         if (!previewRecipientsList || previewRecipientsList.length === 0) {
             toast.error("수신 대상자가 0명입니다. 수신자를 1명 이상 지정해 주세요.");
             return;
         }
+        // 2. 미리보기 모달 닫기 및 유효 이메일 목록 추출
         setIsEmailPreviewOpen(false);
         try {
             setLoading(true);
             const emails = previewRecipientsList.map(r => r.email).filter(Boolean);
+            // 3. 공지 메일 발송 API 호출 및 목록/선택 상태 갱신
             await sendAnnouncementEmail(id, { recipientEmails: emails });
             toast.success(`총 ${emails.length}명에게 이메일 발송이 성공적으로 완료되었습니다.`);
             fetchAnnouncements();

@@ -22,10 +22,12 @@ const ApprovalNotificationRulesPage = ({
     user,
     showAlert = (msg) => console.info(msg) 
 }) => {
+    // 결재 알림 규칙 권한 체크 (조회/편집/관리자)
     const { canView, canEdit, isAdmin } = usePermissions(user);
     const hasView = isAdmin || canView('approvalNotificationRules');
     const hasEdit = isAdmin || canEdit('approvalNotificationRules');
 
+    // 알림 발송 규칙 목록 및 로딩 상태
     const [rules, setRules] = useState([]);
     const [loading, setLoading] = useState(false);
 
@@ -44,12 +46,15 @@ const ApprovalNotificationRulesPage = ({
      */
     const loadRules = useCallback(async () => {
         try {
+            // 1. 로딩 상태 활성화 및 서버에서 알림 규칙 목록 조회
             setLoading(true);
             const res = await fetchNotificationRules();
+            // 2. 조회 결과 상태 반영
             setRules(res.data || []);
         } catch (err) {
             showAlert?.("알림 규칙 목록을 불러오지 못했습니다.");
         } finally {
+            // 3. 로딩 상태 해제
             setLoading(false);
         }
     }, [showAlert]);
@@ -68,8 +73,10 @@ const ApprovalNotificationRulesPage = ({
      */
     const handleToggle = async (id, currentVal) => {
         try {
+            // 1. 다음 활성화 상태 계산 및 서버 업데이트 요청
             const nextVal = !currentVal;
             await updateNotificationRule(id, nextVal);
+            // 2. 로컬 규칙 목록 상태 즉시 동기화
             setRules(prev => prev.map(r => r.id === id ? { ...r, isActive: nextVal } : r));
         } catch (err) {
             showAlert?.("알림 규칙 변경에 실패했습니다.");

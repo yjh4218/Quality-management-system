@@ -1,6 +1,9 @@
 /**
  * @fileoverview [기능 정의] 3단계 동적 화면 빌더 위자드 모달 컴포넌트
- * @description [주요 역할] Portal(`createPortal`) 기반 기본정보·그리드 컬럼·검색필드/메뉴배치 3단계 설정 및 `DOMAIN_PRESETS` 원클릭 생성/수정 지원. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @description [주요 역할] Portal(`createPortal`) 기반 기본정보·그리드 컬럼·검색필드/메뉴배치 3단계 설정 및 `DOMAIN_PRESETS` 원클릭 생성/수정 지원.
+ *   - Props 계약: `{ isOpen, onClose, onSuccess, mode = 'create', screenMeta = null }`
+ *   - Portal / `z-index`: `createPortal(..., document.body)`로 최상위 DOM에 마운트하며 배경 오버레이에 `zIndex: 5000` (내부 sticky 테이블 헤더 `zIndex: 2`) 적용
+ *   - 스타일 규칙: Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용)
  * @api [연동 API] `createDynamicScreen`, `updateDynamicScreen`, `fetchDynamicSearchCatalogs`, `fetchDynamicMasterDataSources`, `fetchDynamicMenusTree`
  * @related [연관 모듈] `ScreenMenuManagementPage.jsx`, `DynamicScreenRenderer.jsx`
  */
@@ -272,7 +275,7 @@ const ScreenBuilderModal = ({ isOpen, onClose, onSuccess, mode = 'create', scree
     const [menuIcon, setMenuIcon] = useState('📄');
     const [menuOrder, setMenuOrder] = useState(99);
 
-    // 편집 모드 시 기존 화면 메타데이터 자동 바인딩
+    // 1. 모달 오픈 시 모드(edit / create)에 따라 기존 screenMeta 바인딩 또는 초기 상태 리셋
     useEffect(() => {
         if (!isOpen) return;
 
@@ -350,12 +353,13 @@ const ScreenBuilderModal = ({ isOpen, onClose, onSuccess, mode = 'create', scree
         }
     }, [isOpen, isEditMode, screenMeta]);
 
-    // 마스터 메타데이터 로드
+    // 2. 모달 오픈 시 검색 카탈로그·기준정보 데이터소스·메뉴 트리 메타데이터 병렬 로드
     useEffect(() => {
         if (!isOpen) return;
 
         const loadMetadata = async () => {
             try {
+                // 개별 API 실패 시에도 나머지 메타데이터가 정상 로드되도록 각각 빈 배열 폴백
                 const [catRes, dsRes, menuRes] = await Promise.all([
                     fetchDynamicSearchCatalogs().catch(() => ({ data: [] })),
                     fetchDynamicMasterDataSources().catch(() => ({ data: [] })),
@@ -373,7 +377,7 @@ const ScreenBuilderModal = ({ isOpen, onClose, onSuccess, mode = 'create', scree
         loadMetadata();
     }, [isOpen]);
 
-    // 계층형 상위 메뉴 목록 평탄화 (대메뉴 및 하위메뉴 트리 포맷)
+    // 3. 계층형 상위 메뉴 트리를 깊이(depth) 기반 들여쓰기 옵션 목록으로 평탄화
     const flatMenuOptions = useMemo(() => {
         const options = [];
         const traverse = (items, depth = 0) => {
@@ -748,6 +752,7 @@ const ScreenBuilderModal = ({ isOpen, onClose, onSuccess, mode = 'create', scree
         try {
             setSubmitting(true);
 
+            // 1단계: 필수 입력값(화면 코드/명) 검증 및 빈 컬럼 시 도메인 추천 컬럼 자동 폴백
             const finalScreenCode = (overrideParams.screenCode || screenCode || '').trim();
             const finalScreenName = (overrideParams.screenName || screenName || '').trim();
             const finalEndpoint = (overrideParams.apiEndpoint || apiEndpoint || '/api/products').trim();
@@ -770,7 +775,7 @@ const ScreenBuilderModal = ({ isOpen, onClose, onSuccess, mode = 'create', scree
                 colsToSubmit = matched.columns;
             }
 
-            // 시스템 필드 키(영문) 유효성 및 중복 검사
+            // 2단계: 시스템 필드 키(영문) 공백 및 대소문자 무시 중복 검증
             const submitKeyMap = {};
             const submitDuplicates = [];
             for (let i = 0; i < colsToSubmit.length; i++) {
@@ -791,6 +796,7 @@ const ScreenBuilderModal = ({ isOpen, onClose, onSuccess, mode = 'create', scree
                 return;
             }
 
+            // 3단계: 생성/수정 공용 요청 페이로드 조립 (displayOrder 1-based 재부여)
             const payload = {
                 screenCode: finalScreenCode,
                 screenName: finalScreenName,
@@ -821,6 +827,7 @@ const ScreenBuilderModal = ({ isOpen, onClose, onSuccess, mode = 'create', scree
                 searchFieldCatalogIds: selectedCatalogIds
             };
 
+            // 4단계: 편집 모드(updateDynamicScreen) vs 신규 생성 모드(createDynamicScreen) 분기 실행 및 사이드바 메뉴 갱신 이벤트 전파
             if (isEditMode) {
                 const screenId = screenMeta?.screen?.id;
                 if (!screenId) {
@@ -1131,7 +1138,8 @@ const ScreenBuilderModal = ({ isOpen, onClose, onSuccess, mode = 'create', scree
                                         placeholder="예: 실시간 제품 현황 관리, 품질 클레임 접수 내역"
                                         value={screenName}
                                         onChange={(e) => {
-                                            if (isEditMode) {
+                                            // 4단계: 편집 모드(updateDynamicScreen) vs 신규 생성 모드(createDynamicScreen) 분기 실행 및 사이드바 메뉴 갱신 이벤트 전파
+            if (isEditMode) {
                                                 setScreenName(e.target.value);
                                             } else {
                                                 handleScreenNameChange(e.target.value);
@@ -2099,6 +2107,7 @@ const ScreenBuilderModal = ({ isOpen, onClose, onSuccess, mode = 'create', scree
         </div>
     );
 
+    // 상위 컨테이너의 overflow/stacking context 영향을 받지 않도록 document.body에 Portal 마운트
     return createPortal(modalElement, document.body);
 };
 

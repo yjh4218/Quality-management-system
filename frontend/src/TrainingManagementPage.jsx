@@ -5,7 +5,7 @@
  * 탭별 CSV 내보내기를 제공합니다.
  * 날짜 범위 정책은 별도 기간 프리셋 미적용(`none`, 카테고리·제품군·상태·키워드 기반 조회)이며,
  * MDI 탭 환경에서 `usePermissions(user)`를 통해 `trainingManagement`/`products` 편집·삭제 및 관리자 권한을 제어합니다.
- * 스타일은 Tailwind CSS 미사용 정책에 따라 index.css 및 인라인 style을 전용으로 사용합니다.
+ * 스타일은 Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용) 정책을 따릅니다.
  * @api fetchTrainingCourses, fetchTrainingCourseById, createTrainingCourse, updateTrainingCourse, deleteTrainingCourse, fetchTrainingRecords, fetchTrainingRecordById, createTrainingRecord, updateTrainingRecord, deleteTrainingRecord, fetchUserQualifications, fetchUserQualificationById, createUserQualification, updateUserQualification, deleteUserQualification, fetchTrainingMetrics
  * @related RegulatoryManualBanner, StandardWorkspaceDrawer, DrawerCard, usePermissions, 교육과정/이수기록/직무자격/상세 모달
  * @compliance ISO 13485:2016 §6.2 (인적 자원 - 적격성, 교육훈련 및 효과성 평가), ISO 22716:2007 §3 (인력 및 교육훈련), 화장품법 제3조·제7조 (책임판매관리자 자격 및 법정의무교육)
@@ -205,6 +205,7 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
         remarks: ''
     });
 
+    // 탭별 AG-Grid API 접근용 참조 (CSV 내보내기 등)
     const recordsGridRef = useRef(null);
     const coursesGridRef = useRef(null);
     const qualificationsGridRef = useRef(null);
@@ -219,6 +220,7 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
     const loadData = useCallback(async () => {
         setLoading(true);
         try {
+            // 1. KPI 지표 및 3개 탭(교육과정·이수기록·직무자격) 데이터 병렬 조회
             const [mRes, cRes, rRes, qRes] = await Promise.all([
                 fetchTrainingMetrics().catch(() => null),
                 fetchTrainingCourses({
@@ -238,6 +240,7 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
                 })
             ]);
 
+            // 2. 조회 응답별 상태 일괄 반영
             if (mRes) setMetrics(mRes);
             if (cRes?.data) setCourses(cRes.data);
             if (rRes?.data) setRecords(rRes.data);
@@ -306,12 +309,14 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
      */
     const handleSaveCourse = async (e) => {
         e.preventDefault();
+        // 1. 과정 코드·과정명 필수 입력 검증
         if (!courseForm.courseCode.trim() || !courseForm.courseName.trim()) {
             toast.warn('과정 코드와 과정명을 입력해 주세요.');
             return;
         }
 
         try {
+            // 2. 수정/신규 모드 분기 저장 후 모달 닫기·전체 데이터 재조회
             if (editingCourse) {
                 await updateTrainingCourse(editingCourse.id, courseForm);
                 toast.success('교육과정이 성공적으로 수정되었습니다.');
@@ -331,10 +336,12 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
      * 선택한 교육과정 마스터를 삭제합니다.
      */
     const handleDeleteCourse = async (course) => {
+        // 1. 삭제 확인 대화상자
         if (!window.confirm(`교육과정 [${course.courseCode} ${course.courseName}]을(를) 삭제하시겠습니까?`)) {
             return;
         }
         try {
+            // 2. 교육과정 삭제 API 호출 및 전체 데이터 재조회
             await deleteTrainingCourse(course.id);
             toast.success('교육과정이 삭제되었습니다.');
             loadData();
@@ -399,6 +406,7 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
      */
     const handleSaveRecord = async (e) => {
         e.preventDefault();
+        // 1. 교육과정 선택 및 교육 대상자 성명 필수 검증
         if (!recordForm.courseId) {
             toast.warn('교육과정을 선택해 주세요.');
             return;
@@ -409,6 +417,7 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
         }
 
         try {
+            // 2. 수정/신규 모드 분기 저장 후 모달 닫기·전체 데이터 재조회
             if (editingRecord) {
                 await updateTrainingRecord(editingRecord.id, recordForm);
                 toast.success('교육이수 기록이 수정되었습니다.');
@@ -428,10 +437,12 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
      * 선택한 교육이수 기록을 삭제합니다.
      */
     const handleDeleteRecord = async (record) => {
+        // 1. 삭제 확인 대화상자
         if (!window.confirm(`교육이수 기록 [${record.recordNo} - ${record.traineeName}]을(를) 삭제하시겠습니까?`)) {
             return;
         }
         try {
+            // 2. 교육이수 기록 삭제 API 호출 및 전체 데이터 재조회
             await deleteTrainingRecord(record.id);
             toast.success('교육이수 기록이 삭제되었습니다.');
             loadData();
@@ -490,12 +501,14 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
      */
     const handleSaveQualification = async (e) => {
         e.preventDefault();
+        // 1. 임직원 성명·자격 명칭 필수 입력 검증
         if (!qualificationForm.employeeName.trim() || !qualificationForm.qualificationName.trim()) {
             toast.warn('임직원 성명과 자격 명칭을 입력해 주세요.');
             return;
         }
 
         try {
+            // 2. 수정/신규 모드 분기 저장 후 모달 닫기·전체 데이터 재조회
             if (editingQualification) {
                 await updateUserQualification(editingQualification.id, qualificationForm);
                 toast.success('직무 자격 정보가 갱신되었습니다.');
@@ -515,10 +528,12 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
      * 선택한 직무 자격 레코드를 삭제합니다.
      */
     const handleDeleteQualification = async (q) => {
+        // 1. 삭제 확인 대화상자
         if (!window.confirm(`직무 자격 [${q.qualificationName} - ${q.employeeName || q.userName}]을(를) 삭제하시겠습니까?`)) {
             return;
         }
         try {
+            // 2. 직무 자격 삭제 API 호출 및 전체 데이터 재조회
             await deleteUserQualification(q.id);
             toast.success('직무 자격이 삭제되었습니다.');
             loadData();
@@ -543,9 +558,11 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
     // 효과성 평가 즉시 갱신 (ISO 13485:2016 §6.2(c))
     const handleQuickEvaluateEffectiveness = async (recordId, evalStatus) => {
         try {
+            // 1. 대상 교육이수 기록 조회
             const current = records.find(r => r.id === recordId);
             if (!current) return;
 
+            // 2. ISO 13485 §6.2(c) 효과성 평가 결과·평가자·평가일 갱신 API 호출
             await updateTrainingRecord(recordId, {
                 ...current,
                 effectivenessEvaluation: evalStatus,
@@ -556,6 +573,7 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
                     : '업무 적용 미흡으로 1개월 이내 보수 재교육 대상자로 지정함.'
             });
 
+            // 3. 목록 재조회 및 상세 모달 동기화
             toast.success(`효과성 평가가 [${evalStatus === 'EFFECTIVE' ? '효과적(적합)' : '재교육 필요'}]로 완료되었습니다.`);
             loadData();
             if (detailModalOpen && selectedDetail?.item?.id === recordId) {
@@ -1148,6 +1166,7 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
      */
     // CSV 내보내기 핸들러
     const handleExportCsv = () => {
+        // 1. 활성 탭에 대응하는 AG-Grid ref 및 파일명 결정
         let gridRef = null;
         let filename = 'training_export';
         if (activeTab === 'records') {
@@ -1161,6 +1180,7 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
             filename = 'training_qualifications_' + new Date().toISOString().substring(0, 10);
         }
 
+        // 2. AG-Grid CSV 내보내기 실행
         if (gridRef?.current?.api) {
             gridRef.current.api.exportDataAsCsv({ fileName: `${filename}.csv` });
             toast.success('CSV 파일이 다운로드되었습니다.');

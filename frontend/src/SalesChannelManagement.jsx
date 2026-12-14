@@ -41,9 +41,11 @@ const isKppOrAjuPallet = (palletStr) => {
 };
 
 const SalesChannelManagement = ({ user }) => {
+    // 리소스 권한(편집/삭제) 확인
     const { canEdit: checkEdit, canDelete: checkDelete } = usePermissions(user);
     const canEdit = checkEdit('salesChannels');
     const canDelete = checkDelete('salesChannels');
+    // 채널 목록, 등록/수정 Drawer 오픈 여부, 수정 대상 채널 및 Drawer 탭('unit' | 'set')
     const [channels, setChannels] = useState([]);
     const [showDrawer, setShowDrawer] = useState(false);
     const [editingChannel, setEditingChannel] = useState(null);
@@ -79,12 +81,18 @@ const SalesChannelManagement = ({ user }) => {
         setPalletHeightLimit: '',
         setChannelStickerStandard: ''
     });
+    // 저장 확인 모달, 그리드 통합 검색어, 카테고리별 특이사항, 레거시 노트 및 파일 미리보기 상태
     const [isConfirmOpen, setIsConfirmOpen] = useState(false);
     const [quickFilterText, setQuickFilterText] = useState('');
     const [categorizedNotes, setCategorizedNotes] = useState([]);
     const [showLegacyNotes, setShowLegacyNotes] = useState(false);
     const [previewFile, setPreviewFile] = useState(null); // { url, type }
 
+    /**
+     * 상대 파일 경로를 서버 기본 URL이 포함된 전체 접근 URL로 변환합니다.
+     * @param {string} url - 파일 경로 또는 URL
+     * @returns {string} 정규화된 전체 파일 URL
+     */
     const getFullFileUrl = (url) => {
         if (!url) return '';
         if (api.getFileUrl) return api.getFileUrl(url);
@@ -93,13 +101,20 @@ const SalesChannelManagement = ({ user }) => {
         return `${baseUrl}${url.startsWith('/') ? '' : '/'}${url}`;
     };
 
-    // 날짜 표기양식 프리셋 스마트 교체/추가 헬퍼
+    /**
+     * 현품표 날짜 표기양식 텍스트에서 제조일자(`mfg`) 또는 사용기한(`exp`) 라인을 프리셋으로 교체/추가합니다.
+     * @param {string} currentVal - 현재 날짜 양식 전체 문자열
+     * @param {'mfg'|'exp'} type - 교체할 항목 유형
+     * @param {string} presetVal - 선택한 프리셋 형식 문자열
+     * @returns {string} 갱신된 날짜 양식 문자열
+     */
     const applyDateFormatPreset = (currentVal, type, presetVal) => {
         if (!presetVal) return currentVal || '';
         const prefix = type === 'mfg' ? '제조일자 (Mfg. Date):' : '사용기한 (Exp. Date):';
         const newEntry = `${prefix} ${presetVal}`;
         if (!currentVal || !currentVal.trim()) return newEntry;
 
+        // 1. 기존 줄 중 동일 유형(제조일자/사용기한) 라인 탐색 및 치환
         const lines = currentVal.split('\n');
         let replaced = false;
         const updatedLines = lines.map(line => {
@@ -114,13 +129,19 @@ const SalesChannelManagement = ({ user }) => {
             return line;
         });
 
+        // 2. 기존 라인이 없으면 새 항목을 끝에 추가
         if (!replaced) {
             updatedLines.push(newEntry);
         }
         return updatedLines.filter(Boolean).join('\n');
     };
 
-    // 현품표 제조일자 / 사용기한 개별 추출 헬퍼
+    /**
+     * 현품표 날짜 표기양식 전체 텍스트에서 제조일자(`mfg`) 또는 사용기한(`exp`) 부분만 추출합니다.
+     * @param {string} fullText - 전체 날짜 양식 텍스트
+     * @param {'mfg'|'exp'} type - 추출할 항목 유형
+     * @returns {string} 추출된 형식 문자열
+     */
     const extractDateFormatPart = (fullText, type) => {
         if (!fullText) return '';
         const lines = fullText.split('\n');
@@ -146,6 +167,12 @@ const SalesChannelManagement = ({ user }) => {
         fetchChannels();
     }, []);
 
+    /**
+     * 특정 특이사항 항목 본문에 HTML 서식 태그(굵게/기울임/글자색)를 적용합니다.
+     * @param {number} itemCatId - 특이사항 카테고리 ID
+     * @param {'bold'|'italic'|'color'} formatType - 서식 유형
+     * @param {string|null} [colorVal=null] - 색상 코드(`formatType === 'color'`일 때 사용)
+     */
     const applyFormat = (itemCatId, formatType, colorVal = null) => {
         setCategorizedNotes(prev => prev.map(n => {
             if (n.categoryId !== itemCatId) return n;
@@ -170,16 +197,19 @@ const SalesChannelManagement = ({ user }) => {
      * @param {File} file - 업로드할 파일 객체
      */
     const handleFileUpload = async (itemCatId, file) => {
+        // 1. 파일 존재 여부 확인 및 FormData 구성
         if (!file) return;
         const formData = new FormData();
         formData.append("file", file);
 
         try {
+            // 2. 스티커 규정 파일 업로드 API 호출
             const res = await apiDefault.post('/api/sales-channels/upload-sticker-file', formData, {
                 headers: { 'Content-Type': 'multipart/form-data' }
             });
             const { fileUrl, fileType } = res.data;
 
+            // 3. 해당 카테고리 노트에 fileUrl/fileType 반영
             setCategorizedNotes(prev => prev.map(n => {
                 if (n.categoryId === itemCatId) {
                     return {
@@ -199,12 +229,18 @@ const SalesChannelManagement = ({ user }) => {
         }
     };
 
+    /**
+     * 특정 유통 채널에 저장된 카테고리별 포장 특이사항 목록을 조회합니다(미등록 시 기본 카테고리 템플릿 로드).
+     * @param {number} channelId - 유통 채널 ID
+     */
     const fetchSpecialNotes = async (channelId) => {
         try {
+            // 1. 채널별 특이사항 조회 API 호출
             const res = await apiDefault.get(`/api/sales-channels/${channelId}/special-notes`);
             if (res.data?.notes && res.data.notes.length > 0) {
                 setCategorizedNotes(res.data.notes);
             } else {
+                // 2. 등록된 노트가 없으면 활성 카테고리 기본 템플릿 로드
                 await fetchCategoriesOnly();
             }
         } catch (err) {
@@ -213,8 +249,12 @@ const SalesChannelManagement = ({ user }) => {
         }
     };
 
+    /**
+     * 신규 채널 등록 또는 노트 미존재 시 활성화된 특이사항 카테고리 기본 목록을 조회합니다.
+     */
     const fetchCategoriesOnly = async () => {
         try {
+            // 1. 활성 카테고리 조회 및 빈 noteContent 구조로 매핑
             const res = await apiDefault.get('/api/channel-note-categories');
             const cats = res.data || [];
             setCategorizedNotes(cats.map(c => ({
@@ -229,8 +269,12 @@ const SalesChannelManagement = ({ user }) => {
         }
     };
 
+    /**
+     * 전체 유통 채널 마스터 목록을 서버에서 조회합니다.
+     */
     const fetchChannels = async () => {
         try {
+            // 1. 유통 채널 목록 조회 API 호출 및 상태 반영
             const res = await api.getSalesChannels();
             setChannels(res.data);
         } catch (error) {
@@ -322,13 +366,14 @@ const SalesChannelManagement = ({ user }) => {
      * 확인 모달 승인 후 채널 기본 정보와 카테고리별 포장 특이사항을 순차 저장합니다.
      */
     const handleConfirmSave = async () => {
+        // 1. 확인 모달 닫기 및 채널 기본 정보 저장 요청
         setIsConfirmOpen(false);
         try {
             const channelData = editingChannel ? { ...editingChannel, ...formData } : formData;
             const res = await api.saveSalesChannel(channelData);
             const savedChannelId = editingChannel ? editingChannel.id : res.data?.id;
 
-            // 단상자/용기 착인 기준 통합 값을 EXPIRY_MARKING 노트에 자동 동기화하여 저장
+            // 2. 단상자/용기 착인 기준 통합 값을 EXPIRY_MARKING 노트에 자동 동기화하여 저장
             const syncedNotes = categorizedNotes.map(n => {
                 if (n.categoryKey === 'EXPIRY_MARKING' || n.categoryLabel?.includes('사용기한 착인')) {
                     return { ...n, noteContent: formData.unitBoxMarkingRule || n.noteContent || '' };
@@ -336,10 +381,12 @@ const SalesChannelManagement = ({ user }) => {
                 return n;
             });
 
+            // 3. 저장된 채널 ID가 있고 특이사항이 존재하면 특이사항 일괄 저장
             if (savedChannelId && syncedNotes.length > 0) {
                 await apiDefault.post(`/api/sales-channels/${savedChannelId}/special-notes`, syncedNotes);
             }
 
+            // 4. 성공 알림, Drawer 닫기 및 채널 목록 새로고침
             toast.success(editingChannel ? "채널 포장 규칙 및 항목별 특이사항이 수정되었습니다." : "새 채널 및 특이사항이 등록되었습니다.");
             setShowDrawer(false);
             fetchChannels();
@@ -354,6 +401,7 @@ const SalesChannelManagement = ({ user }) => {
      */
     const handleToggle = async (id) => {
         try {
+            // 1. 상태 토글 API 호출 및 목록 새로고침
             await api.toggleSalesChannel(id);
             toast.success("채널 상태가 변경되었습니다.");
             fetchChannels();
@@ -367,8 +415,10 @@ const SalesChannelManagement = ({ user }) => {
      * @param {number} id - 삭제할 유통 채널 ID
      */
     const handleDelete = async (id) => {
+        // 1. 사용자 삭제 확인창 검증
         if (window.confirm("정말로 이 채널을 삭제하시겠습니까? 관련 데이터가 있을 경우 오류가 발생할 수 있습니다.")) {
             try {
+                // 2. 채널 삭제 API 호출 및 목록 새로고침
                 await api.deleteSalesChannel(id);
                 toast.success("채널이 삭제되었습니다.");
                 fetchChannels();

@@ -23,6 +23,7 @@ import InboundListModal from './components/dashboard/InboundListModal';
 import QualityDetailDrawer from './components/QualityDetailDrawer';
 
 const QualityDashboardPage = ({ user, onNavigate }) => {
+    // AG-Grid 참조, 입고 데이터, 제조사 옵션, 로딩 및 품목 검색 팝업 상태
     const gridRef = useRef();
     const [inbounds, setInbounds] = useState([]);
     const [manufacturers, setManufacturers] = useState([]);
@@ -70,6 +71,7 @@ const QualityDashboardPage = ({ user, onNavigate }) => {
 
     const { renderPresetButtons } = useDateRangePreset(setStartDate, setEndDate);
 
+    // 대시보드 KPI 및 차트 분포 상태
     const [stats, setStats] = useState({
         total: 0,
         completedCount: 0, // 판정 완료
@@ -104,6 +106,7 @@ const QualityDashboardPage = ({ user, onNavigate }) => {
      * @param {Array<Object>} list - 입고 검사 레코드 배열
      */
     const calculateStats = (list) => {
+        // 1. 판정 상태별 건수 및 제조사 분포 맵 초기화
         const total = list.length;
         let completedCount = 0;
         let pendingCount = 0;
@@ -112,6 +115,7 @@ const QualityDashboardPage = ({ user, onNavigate }) => {
         const manuMap = {};
         const statusMap = { '판정대기': 0, '적합': 0, '부적합': 0 };
 
+        // 2. 입고 검사 목록을 순회하며 검사결과(적합/부적합/대기) 및 제조사별 건수 집계
         list.forEach(item => {
             // 판정 상태 집계 (검사 적합여부)
             const result = item.inspectionResult || '대기';
@@ -131,6 +135,7 @@ const QualityDashboardPage = ({ user, onNavigate }) => {
             manuMap[mName] = (manuMap[mName] || 0) + 1;
         });
 
+        // 3. 차트 렌더링용 배열 변환 후 대시보드 통계 상태 반영
         const manufacturerDist = Object.entries(manuMap).map(([name, value]) => ({ name, value }));
         const statusDist = Object.entries(statusMap).map(([name, value]) => ({ name, value }));
 
@@ -151,6 +156,7 @@ const QualityDashboardPage = ({ user, onNavigate }) => {
     const loadData = useCallback(async () => {
         setLoading(true);
         try {
+            // 1. 조회 기간, 품목, 제조사 권한(ROLE_MANUFACTURER) 조건 파라미터 구성
             const params = {
                 startDate,
                 endDate,
@@ -158,6 +164,7 @@ const QualityDashboardPage = ({ user, onNavigate }) => {
                 productName,
                 manufacturer: isManufacturer ? user?.companyName : selectedManufacturer
             };
+            // 2. 입고 검사 데이터 조회 후 목록 및 통계 상태 갱신
             const res = await getInboundData(params);
             const list = res.data || [];
             setInbounds(list);
@@ -165,6 +172,7 @@ const QualityDashboardPage = ({ user, onNavigate }) => {
         } catch (error) {
             console.error("Failed to load quality dashboard data", error);
         } finally {
+            // 3. 로딩 상태 해제
             setLoading(false);
         }
     }, [startDate, endDate, itemCode, productName, selectedManufacturer, isManufacturer, user]);
@@ -184,9 +192,11 @@ const QualityDashboardPage = ({ user, onNavigate }) => {
      * 조회 기간(기본 3개월) 및 품목·제조사 필터 상태를 초기값으로 되돌립니다.
      */
     const handleReset = () => {
+        // 1. 기본 3개월 조회 기간 복원
         const range = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
         setStartDate(range.startDate);
         setEndDate(range.endDate);
+        // 2. 품목코드·품목명·제조사 필터 초기화
         setItemCode('');
         setProductName('');
         setSelectedManufacturer('');

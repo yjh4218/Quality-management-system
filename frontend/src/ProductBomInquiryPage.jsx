@@ -1,8 +1,20 @@
 /**
- * @fileoverview [기능 정의] 제품별 포장재 BOM 통합 조회 페이지
- * @description [주요 역할] EU PPWR 대응 포장재 유형별 분류 기준 안내, 제품별 아코디언 뷰/플랫 뷰 2-Way 전환 조회, 상세 모달 및 사진 미리보기 제공. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
- * @api [연동 API] `api.*` (제품별 BOM 조회, 카테고리 조회)
- * @related [연관 모듈] `ProductSearchPopup.jsx`, `ProductBomDetailModal.jsx`, `CommonFilePreviewModal.jsx`, `useGridTabRecovery.js`
+ * @fileoverview 제품별 포장재 BOM 통합 조회 페이지 컴포넌트
+ * @description
+ * - 기능: EU PPWR 대응 포장재 유형별 분류 기준 안내, 제품별 계층 아코디언 뷰(`accordion`) 및 통합 플랫 뷰(`flat`, AG Grid) 2-Way 전환 조회, 단일 제품 마스터 요약 카드, 포장재 세부 사양 모달, 사진 확대 미리보기, CSV 내보내기를 제공합니다.
+ * - 날짜 범위 정책: 별도의 날짜 범위 필터 없이 품목코드·키워드·BOM 유형·최신 사양서 여부(`latestOnly`) 조건(기간없음)으로 조회합니다.
+ * - 권한: `usePermissions()`를 통해 접근 권한(`canAccess`)을 참조합니다.
+ * - MDI 탭 연동: 메인 MDI 탭 시스템 내 독립 페이지로 렌더링되며 `isActive` prop과 `useGridTabRecovery(gridRef, isActive)`를 통해 탭 전환 시 AG Grid 레이아웃을 복구합니다.
+ * - 스타일링: Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용).
+ * @api
+ * - `api.getActiveBomCategories()` (GET): 활성 BOM 유형 카테고리 목록 조회
+ * - `api.getProductBomSummaries(params)` (GET): 제품별 포장재 BOM 요약 목록 조회
+ * @related
+ * - `./api.js`: 제품별 BOM 요약 및 카테고리 조회 API 함수
+ * - `./ProductSearchPopup.jsx`: 제품 검색 팝업 컴포넌트
+ * - `./ProductBomDetailModal.jsx`: 포장재 세부 사양 모달 컴포넌트
+ * - `./components/common/CommonFilePreviewModal.jsx`: 포장재 사진 미리보기 모달
+ * - `./hooks/useGridTabRecovery.js`: MDI 탭 전환 시 그리드 복구 훅
  */
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { AgGridReact } from 'ag-grid-react';
@@ -28,12 +40,14 @@ const BOM_INQUIRY_LEGENDS = [
 ];
 
 const ProductBomInquiryPage = ({ user, isActive = true }) => {
+    // 권한, 로딩, BOM 요약 데이터, 카테고리, 팝업 및 사진 미리보기 상태
     const { canAccess } = usePermissions();
     const [loading, setLoading] = useState(false);
     const [bomData, setBomData] = useState([]);
     const [categories, setCategories] = useState([]);
     const [isProductSearchOpen, setIsProductSearchOpen] = useState(false);
     const [previewPhoto, setPreviewPhoto] = useState(null);
+    // 그리드 참조 및 MDI 탭 복구 훅
     const gridRef = useRef(null);
     useGridTabRecovery(gridRef, isActive);
 
@@ -84,7 +98,10 @@ const ProductBomInquiryPage = ({ user, isActive = true }) => {
         return Array.from(map.values());
     }, [bomData]);
 
-    // 제품 펼침/접힘 토글 핸들러
+    /**
+     * 아코디언 뷰에서 특정 제품 카드의 펼침/접힘 상태를 토글합니다.
+     * @param {string} key - 제품 식별 키(`itemCode` 또는 `PROD-{productId}`)
+     */
     const toggleProductExpand = (key) => {
         setExpandedProducts(prev => {
             const next = new Set(prev);
@@ -94,16 +111,25 @@ const ProductBomInquiryPage = ({ user, isActive = true }) => {
         });
     };
 
+    /**
+     * 현재 조회된 모든 제품 아코디언 카드를 일괄 펼칩니다.
+     */
     const expandAllProducts = () => {
         const allKeys = new Set(groupedProducts.map(p => p.itemCode || `PROD-${p.productId}`));
         setExpandedProducts(allKeys);
     };
 
+    /**
+     * 펼쳐진 모든 제품 아코디언 카드를 일괄 접습니다.
+     */
     const collapseAllProducts = () => {
         setExpandedProducts(new Set());
     };
 
-    // 포장재 세부 사양 모달 오픈
+    /**
+     * 선택한 포장재 항목의 세부 사양 모달을 엽니다.
+     * @param {Object} bomItem - 선택된 BOM 구성품 항목
+     */
     const openDetailModal = (bomItem) => {
         setSelectedDetailBomItem(bomItem);
         setIsDetailModalOpen(true);
@@ -127,8 +153,12 @@ const ProductBomInquiryPage = ({ user, isActive = true }) => {
         fetchBomData();
     }, []);
 
+    /**
+     * 활성화된 BOM 유형 카테고리 목록을 서버에서 조회합니다.
+     */
     const fetchCategories = async () => {
         try {
+            // 1. 활성 카테고리 API 호출 및 배열 정규화
             const res = await api.getActiveBomCategories();
             const list = Array.isArray(res.data) ? res.data : (res.data?.data || []);
             setCategories(list);
@@ -137,11 +167,16 @@ const ProductBomInquiryPage = ({ user, isActive = true }) => {
         }
     };
 
-    // 데이터 조회
+    /**
+     * 필터 조건을 기반으로 제품별 포장재 BOM 요약 목록을 조회하고 단일 제품 요약 카드를 갱신합니다.
+     * @param {Object|null} [overrideFilters=null] - 즉시 조회에 사용할 대체 필터 객체
+     */
     const fetchBomData = async (overrideFilters = null) => {
+        // 1. 적용할 필터 결정 및 로딩 상태 활성화
         const targetFilters = overrideFilters || filters;
         setLoading(true);
         try {
+            // 2. 공백 제거된 쿼리 파라미터 구성 및 API 호출
             const params = {
                 itemCode: targetFilters.itemCode ? targetFilters.itemCode.trim() : undefined,
                 keyword: targetFilters.keyword ? targetFilters.keyword.trim() : undefined,
@@ -153,7 +188,7 @@ const ProductBomInquiryPage = ({ user, isActive = true }) => {
             const data = Array.isArray(res.data) ? res.data : (res.data?.data || []);
             setBomData(data);
 
-            // 단일 제품 검색인 경우 요약 카드 활성화
+            // 3. 단일 제품 검색이거나 결과 내 고유 품목이 1개인 경우 마스터 요약 카드 활성화
             if (targetFilters.itemCode && data.length > 0) {
                 const first = data[0];
                 setSelectedProductSummary({
@@ -201,15 +236,21 @@ const ProductBomInquiryPage = ({ user, isActive = true }) => {
             console.error('Failed to fetch product BOM summaries:', error);
             toast.error('제품별 포장재 BOM 목록 조회 중 오류가 발생했습니다.');
         } finally {
+            // 4. 로딩 상태 해제
             setLoading(false);
         }
     };
 
-    // 제품 팝업 선택 핸들러
+    /**
+     * 제품 검색 팝업에서 선택된 품목코드/제품명을 필터에 반영하고 즉시 조회합니다.
+     * @param {Object|null} product - 선택된 제품 객체
+     */
     const handleProductSelect = (product) => {
+        // 1. 팝업 닫기 및 선택값 유효성 확인
         setIsProductSearchOpen(false);
         if (!product) return;
 
+        // 2. 필터 상태 갱신 후 해당 제품 기준 재조회
         const newFilters = {
             ...filters,
             itemCode: product.itemCode || '',
@@ -219,8 +260,11 @@ const ProductBomInquiryPage = ({ user, isActive = true }) => {
         fetchBomData(newFilters);
     };
 
-    // 검색 초기화
+    /**
+     * 모든 검색 필터와 요약 카드 상태를 초기화하고 전체 BOM 데이터를 다시 조회합니다.
+     */
     const handleReset = () => {
+        // 1. 기본 필터 객체 복원 및 요약 카드 초기화
         const resetFilters = {
             itemCode: '',
             productName: '',
@@ -230,11 +274,15 @@ const ProductBomInquiryPage = ({ user, isActive = true }) => {
         };
         setFilters(resetFilters);
         setSelectedProductSummary(null);
+        // 2. 초기화된 필터로 재조회
         fetchBomData(resetFilters);
     };
 
-    // 엑셀(CSV) 내보내기
+    /**
+     * 현재 AG Grid에 표시된 포장재 BOM 데이터를 CSV 파일로 내보냅니다.
+     */
     const handleExportExcel = () => {
+        // 1. 그리드 API 존재 시 오늘 날짜 파일명으로 CSV 다운로드 실행
         if (gridRef.current && gridRef.current.api) {
             gridRef.current.api.exportDataAsCsv({
                 fileName: `제품별_포장재_BOM_조회_${new Date().toISOString().slice(0, 10)}.csv`

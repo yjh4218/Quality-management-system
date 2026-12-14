@@ -5,7 +5,7 @@
  * - 날짜 범위 정책: `useDateRangePreset` 훅을 사용하여 기본 `DEFAULT_RANGE_MONTHS` 개월 날짜 범위로 초기 조회하며, 시작일/종료일 모두 비어있을 경우 전체(`all: true`) 조회합니다.
  * - 권한: 별도의 리소스 권한 체크 없이 로그인한 `user` 본인의 알림 목록을 조회/관리합니다.
  * - MDI 탭 연동: 메인 MDI 탭 시스템 내 독립 페이지로 렌더링되며 알림 클릭 시 `onNavigate` 콜백을 통해 `claims`, `qualityPhotoAudit`, `users`, `announcements` 등 연관 탭으로 이동합니다.
- * - 스타일링: Tailwind CSS 미사용 — index.css/MUI sx/인라인 style 전용 (본 컴포넌트는 `index.css` 클래스 및 인라인 `style` 속성 전용).
+ * - 스타일링: Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용) — 본 컴포넌트는 `index.css` 클래스 및 인라인 `style` 속성 전용.
  * @api
  * - `getMyNotifications({ startDate, endDate, all })` (GET): 내 알림 목록 조회
  * - `readNotification(id)` (POST/PUT): 단일 알림 읽음 처리
@@ -40,6 +40,7 @@ import useDateRangePreset, { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } f
  * [기능] 전체/미확인/확인완료 필터, 개별/전체 읽음 처리, 일괄 선택 읽음/삭제 처리, 업무 화면 이동(Deep Link) 지원
  */
 const NotificationListPage = ({ user, onNavigate }) => {
+    // 알림 목록, 탭/검색어/선택 ID 및 기본 3개월 날짜 범위 상태
     const [notifications, setNotifications] = useState([]);
     const [filter, setFilter] = useState('ALL'); // ALL, UNREAD, READ
     const [searchQuery, setSearchQuery] = useState('');
@@ -51,14 +52,20 @@ const NotificationListPage = ({ user, onNavigate }) => {
         (end) => setDateRange(prev => ({ ...prev, endDate: end }))
     );
 
+    /**
+     * 선택된 날짜 범위 기준으로 현재 로그인 사용자의 알림 목록을 조회합니다.
+     */
     const fetchNotifications = async () => {
+        // 1. 로딩 상태 활성화
         setIsLoading(true);
         try {
+            // 2. 시작일/종료일 모두 비어있으면 전체 조회(all: true) 파라미터 전달
             const res = await getMyNotifications({
                 startDate: dateRange.startDate,
                 endDate: dateRange.endDate,
                 all: !dateRange.startDate && !dateRange.endDate
             });
+            // 3. 응답 데이터 알림 목록 상태 반영
             if (res && res.data) {
                 setNotifications(res.data);
             }
@@ -162,11 +169,12 @@ const NotificationListPage = ({ user, onNavigate }) => {
      */
     const handleRead = async (id, linkUrl) => {
         try {
+            // 1. 알림 읽음 처리 API 호출 및 목록 갱신
             await readNotification(id);
             fetchNotifications();
             toast.success("알림을 확인 처리했습니다.");
 
-            // 딥링크 이동 처리
+            // 2. 딥링크 URL이 존재하면 쿼리/경로에 따라 연관 업무 탭으로 이동
             if (linkUrl && onNavigate) {
                 const url = new URL(linkUrl, window.location.origin);
                 const searchParams = url.searchParams;
@@ -174,6 +182,7 @@ const NotificationListPage = ({ user, onNavigate }) => {
                 const auditId = searchParams.get('auditId');
                 const itemCode = searchParams.get('itemCode');
 
+                // 3. 클레임/생산감리/고정 경로 매핑 분기 처리
                 if (claimId) {
                     getClaimById(claimId, false).then(res => {
                         if (res && res.data) {

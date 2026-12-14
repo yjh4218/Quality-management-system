@@ -1,7 +1,22 @@
+/**
+ * @fileoverview 임시 비밀번호 발급(비밀번호 찾기) 모달
+ * @description
+ * 아이디·성함·이메일·전화번호를 입력받아 회원 정보 일치 여부를 확인한 뒤 등록 이메일로 임시 비밀번호를 발송하는 모달입니다.
+ * - Props 계약: `isOpen`(표시 여부), `onClose`(닫기 콜백)
+ * - Portal / z-index 규칙: Portal 미사용, `modal-overlay` 클래스 기본 z-index 규칙 준수
+ * - 스타일 규칙: Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용)
+ * @api findPassword
+ * @related PasswordResetModal
+ */
 import React, { useState } from 'react';
 import { findPassword } from './api';
 
-const FindPasswordModal = ({ isOpen, onClose }) => {
+const FindPasswordModal = ({
+    // 모달 표시 여부 및 닫기 콜백
+    isOpen,
+    onClose
+}) => {
+    // 회원 확인 폼 입력 상태 및 API 요청 로딩 상태
     const [formData, setFormData] = useState({
         username: '',
         name: '',
@@ -10,23 +25,34 @@ const FindPasswordModal = ({ isOpen, onClose }) => {
     });
     const [loading, setLoading] = useState(false);
 
+    /**
+     * 전화번호 입력값에서 숫자만 추출해 `010-0000-0000` 형식으로 자동 포맷팅합니다.
+     */
     const handlePhoneChange = (e) => {
+        // 1. 숫자 이외의 문자 제거
         const input = e.target.value.replace(/[^0-9]/g, '');
         let formatted = input;
         
+        // 2. 길이에 따른 하이픈(-) 삽입
         if (input.length > 3 && input.length <= 7) {
             formatted = `${input.slice(0, 3)}-${input.slice(3)}`;
         } else if (input.length > 7) {
             formatted = `${input.slice(0, 3)}-${input.slice(3, 7)}-${input.slice(7, 11)}`;
         }
+        // 3. 폼 상태 갱신
         setFormData({ ...formData, phone: formatted });
     };
 
+    /**
+     * 입력된 계정 정보로 임시 비밀번호 발급 API를 호출합니다.
+     */
     const handleSubmit = async (e) => {
         e.preventDefault();
+        // 1. 로딩 상태 활성화 및 임시 비밀번호 발급 요청
         setLoading(true);
         try {
             await findPassword(formData);
+            // 2. 발송 완료 안내 후 모달 닫기
             alert("입력하신 이메일로 임시 비밀번호가 발송되었습니다.\n로그인 후 반드시 비밀번호를 변경해 주세요.");
             onClose();
         } catch (err) {

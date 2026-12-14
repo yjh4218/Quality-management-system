@@ -1,6 +1,8 @@
 /**
  * @fileoverview [기능 정의] 대시보드 공용 AG-Grid 데이터 테이블 컴포넌트
- * @description [주요 역할] `ag-theme-quartz` 기반 페이징/컬럼 상태 영속화(`useGridStatePersistence`) 및 MDI 탭 복귀(`useGridTabRecovery`) 지원. Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
+ * @description [주요 역할] `ag-theme-quartz` 기반 페이징/컬럼 상태 영속화(`useGridStatePersistence`) 및 MDI 탭 복귀(`useGridTabRecovery`) 지원.
+ * - Props 계약: `title`, `totalCount`, `rowData`, `columnDefs`, `onRowDoubleClick`, `pageSizeOptions`(기본 `[10,20,50,100]`), `defaultPageSize`(기본 `20`), `storageKey`/`gridKey`, `isActive`(기본 `true`), 컬럼/정렬 이벤트 콜백(`onColumnResized`, `onColumnMoved`, `onSortChanged`, `onColumnVisible`, `onColumnPinned`)
+ * - Portal/스타일 정책: Portal 미사용(AG-Grid `theme="legacy"` + `ag-theme-quartz` 고정). Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
  * @api [연동 API] 직접 호출 없음 (상위 대시보드에서 `rowData`, `columnDefs` 전달)
  * @related [연관 모듈] `AnalyticsDashboardShell.jsx`, `useGridTabRecovery.js`, `useGridStatePersistence.js`
  */
@@ -19,28 +21,34 @@ import useGridTabRecovery from '../../hooks/useGridTabRecovery';
  * - ChartCard 와 동일한 카드 톤(패딩/테두리/그림자/모서리) 통일
  */
 const DashboardDataTable = ({
+    // 테이블 헤더 및 데이터 Props
     title,
     totalCount,
     rowData = [],
     columnDefs = [],
     onRowDoubleClick,
+    // 페이지네이션 및 상태 영속화 Props
     pageSizeOptions = [10, 20, 50, 100],
     defaultPageSize = 20,
     storageKey = null,
     gridKey = null,
     isActive = true,
+    // AG-Grid 컬럼/정렬 변경 외부 콜백 Props
     onColumnResized,
     onColumnMoved,
     onSortChanged,
     onColumnVisible,
     onColumnPinned,
 }) => {
+    // 1. AG-Grid 인스턴스 참조 및 상태 저장 키 결정
     const gridRef = useRef(null);
     const effectiveKey = storageKey || gridKey;
 
+    // 2. MDI 탭 전환 복구 및 컬럼 상태 영속화 훅 연결
     useGridTabRecovery(gridRef, isActive);
     const { saveColumnState } = useGridStatePersistence(gridRef, effectiveKey);
 
+    // 3. 커스텀 하단 페이징 UI 상태
     const [pageSize, setPageSize] = useState(defaultPageSize);
     const [currentPage, setCurrentPage] = useState(0);
     const [totalPages, setTotalPages] = useState(1);
@@ -166,27 +174,33 @@ const DashboardDataTable = ({
                     suppressPaginationPanel={true}
                     onPaginationChanged={onPaginationChanged}
                     onRowDoubleClicked={(params) => {
+                        // 행 더블클릭 시 상위 상세 핸들러로 row data 전달
                         if (onRowDoubleClick) {
                             onRowDoubleClick(params.data);
                         }
                     }}
                     onColumnResized={(params) => {
+                        // 컬럼 폭 변경 시 상태 저장 및 외부 콜백 호출
                         if (effectiveKey) saveColumnState();
                         if (onColumnResized) onColumnResized(params);
                     }}
                     onColumnMoved={(params) => {
+                        // 컬럼 순서 이동 시 상태 저장 및 외부 콜백 호출
                         if (effectiveKey) saveColumnState();
                         if (onColumnMoved) onColumnMoved(params);
                     }}
                     onSortChanged={(params) => {
+                        // 정렬 변경 시 상태 저장 및 외부 콜백 호출
                         if (effectiveKey) saveColumnState();
                         if (onSortChanged) onSortChanged(params);
                     }}
                     onColumnVisible={(params) => {
+                        // 컬럼 표시/숨김 변경 시 상태 저장 및 외부 콜백 호출
                         if (effectiveKey) saveColumnState();
                         if (onColumnVisible) onColumnVisible(params);
                     }}
                     onColumnPinned={(params) => {
+                        // 컬럼 고정 변경 시 상태 저장 및 외부 콜백 호출
                         if (effectiveKey) saveColumnState();
                         if (onColumnPinned) onColumnPinned(params);
                     }}

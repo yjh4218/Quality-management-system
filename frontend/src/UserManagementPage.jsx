@@ -1,8 +1,12 @@
 /**
  * @fileoverview [기능 정의] 사내·제조사 사용자 계정 승인, 상태/역할/비밀번호 관리, 부서 조직도 및 메일(SMTP/Resend) 설정을 통합 관리하는 관리자 페이지입니다.
- * @description [주요 역할] 사용자 목록 조회·승인·잠금해제·비밀번호 초기화(`MANUAL`/`TEMP`), 부서 관리 탭(`DepartmentManagementTab`), 메일 발송 테스트를 제공합니다. `ROLE_ADMIN` 중심의 관리 권한으로 동작하며, 기간 필터 없이 전체 사용자 목록을 조회합니다. Tailwind CSS 미사용(`index.css` 및 인라인 `style` 전용).
- * @api [연동 API] `getUsers`, `getRoles`, `approveUser`, `toggleUserStatus`, `updateUserRole`, `unlockUser`, `resetUserPassword`, `getSystemSettings`, `saveSystemSettings`, `testSendEmail`, `getManufacturers`, `adminResendVerification`, `adminVerifyEmailManual` (`/api/admin/users/**`, `/api/admin/roles`, `/api/system-settings/**`)
- * @related [연관 모듈] `DepartmentManagementTab`, `usePermissions`, `useGridTabRecovery`, `useGridStatePersistence`, `searchUtils`
+ * @description
+ * - 주요 역할: 사용자 목록 조회·가입 승인·계정 잠금 해제·활성/비활성 토글·비밀번호 초기화(`MANUAL`/`RANDOM_EMAIL`), 부서 관리 탭(`DepartmentManagementTab`), 메일 발송 설정 및 테스트 기능을 제공합니다.
+ * - 날짜 범위 정책: 별도의 기간 필터 없이 전체 사용자 목록을 조회합니다 (기간없음).
+ * - 권한: `usePermissions(currentUser)`의 `users` 편집 권한 및 `ROLE_ADMIN` 권한을 검사해 관리 작업과 설정 탭 접근을 제어합니다.
+ * - 스타일링: Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용).
+ * @api `getUsers`, `getRoles`, `approveUser`, `toggleUserStatus`, `updateUserRole`, `unlockUser`, `resetUserPassword`, `getSystemSettings`, `saveSystemSettings`, `testSendEmail`, `getManufacturers`, `adminResendVerification`, `adminVerifyEmailManual` (`/api/admin/users/**`, `/api/admin/roles`, `/api/system-settings/**`)
+ * @related `DepartmentManagementTab`, `usePermissions`, `useGridTabRecovery`, `useGridStatePersistence`, `searchUtils`
  */
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { AgGridReact } from 'ag-grid-react'; // React Grid Logic
@@ -14,10 +18,13 @@ import useGridTabRecovery from './hooks/useGridTabRecovery';
 import useGridStatePersistence from './hooks/useGridStatePersistence';
 
 const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, isActive = true }) => {
+    // 그리드 참조 및 탭 복구/컬럼 상태 영속화 훅 초기화
     const gridRef = useRef(null);
     useGridTabRecovery(gridRef, isActive);
     const { saveColumnState } = useGridStatePersistence(gridRef, 'qms_grid_col_state_users');
     const { canEdit, canDelete } = usePermissions(currentUser);
+
+    // 사용자 목록, 검색 조건, 시스템 권한 및 제조사 목록 상태
     const [rowData, setRowData] = useState([]);
     const [searchFields, setSearchFields] = useState({
         name: '',
@@ -29,6 +36,8 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
     const [manufacturers, setManufacturers] = useState([]);
     const [quickFilterText, setQuickFilterText] = useState('');
     const [showRoleGuide, setShowRoleGuide] = useState(false);
+
+    // 활성 탭('users' | 'settings') 및 SMTP 메일 설정 상태
     const [activeTab, setActiveTab] = useState('users'); // 'users' or 'settings'
     const [settings, setSettings] = useState({
         SMTP_HOST: '',
@@ -38,9 +47,11 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
         SMTP_FROM_ADDRESS: ''
     });
 
+    // 테스트 메일 발송 상태
     const [testEmailAddress, setTestEmailAddress] = useState(currentUser?.email || '');
     const [isTestingEmail, setIsTestingEmail] = useState(false);
 
+    // 확인/알림 모달 및 비밀번호 초기화 모달 상태
     const [confirmModal, setConfirmModal] = useState({ isOpen: false, message: '', onConfirm: null });
     const [alertModal, setAlertModal] = useState({ isOpen: false, message: '' });
     const [resetModal, setResetModal] = useState({
@@ -197,8 +208,14 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
         );
     }, [rowData, quickFilterText]);
 
+    /**
+     * 사용자 가입 승인 처리 핸들러 (이메일 미인증 시 경고 문구 포함 확인창 표시)
+     * @param {Object} targetUser - 승인 대상 사용자 객체
+     */
     const handleApprove = React.useCallback(async (targetUser) => {
+        // 1. 이메일 인증 여부에 따른 경고 문구 구성
         const emailWarn = !targetUser.emailVerified ? "\n⚠️ 주의: 이 사용자는 아직 이메일 인증을 완료하지 않았습니다." : "";
+        // 2. 확인 모달 승인 시 가입 승인 API 호출 및 목록 갱신
         showConfirm(`[${targetUser.name || targetUser.username}] 사용자의 가입을 승인하시겠습니까?${emailWarn}\n(승인 시 가입 완료 안내 이메일이 발송됩니다)`, async () => {
             try {
                 await approveUser(targetUser.id);
@@ -210,9 +227,17 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
         });
     }, [fetchUsers, showConfirm, showAlert]);
 
+    /**
+     * 미인증 사용자에게 이메일 인증 링크를 재발송합니다.
+     * @param {number} id - 사용자 ID
+     * @param {string} name - 사용자 성명
+     * @param {string} email - 수신 이메일 주소
+     */
     const handleAdminResendEmail = React.useCallback(async (id, name, email) => {
+        // 1. 재발송 확인 모달 표시
         showConfirm(`[${name}] (${email}) 사용자에게 이메일 인증 링크를 재발송하시겠습니까?`, async () => {
             try {
+                // 2. 인증 메일 재발송 API 호출 및 목록 새로고침
                 await adminResendVerification(id);
                 showAlert("인증 이메일이 재발송되었습니다.");
                 await fetchUsers();
@@ -222,10 +247,17 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
         });
     }, [fetchUsers, showConfirm, showAlert]);
 
+    /**
+     * 사용자의 시스템 권한(Role)을 변경합니다.
+     * @param {number} id - 사용자 ID
+     * @param {string} newRole - 변경할 역할 키
+     */
     const handleRoleChange = React.useCallback(async (id, newRole) => {
+        // 1. 역할 키에 해당하는 표시명 조회
         const roleObj = roles.find(r => r.roleKey === newRole);
         const displayName = roleObj ? roleObj.displayName : newRole;
 
+        // 2. 변경 확인 후 권한 업데이트 API 호출 및 목록 갱신
         showConfirm(`권한을 ${displayName}로 변경하시겠습니까?`, async () => {
             try {
                 await updateUserRole(id, newRole);
@@ -237,7 +269,12 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
         });
     }, [roles, fetchUsers, showConfirm, showAlert]);
 
+    /**
+     * 로그인 실패 누적 등으로 잠긴 계정의 잠금을 해제합니다.
+     * @param {number} id - 사용자 ID
+     */
     const handleUnlock = React.useCallback(async (id) => {
+        // 1. 잠금 해제 확인 후 API 호출 및 목록 갱신
         showConfirm("이 계정의 잠금을 해제하시겠습니까?", async () => {
             try {
                 await unlockUser(id);
@@ -249,9 +286,16 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
         });
     }, [fetchUsers, showConfirm, showAlert]);
 
+    /**
+     * 사용자 계정의 활성/비활성 상태를 토글합니다.
+     * @param {number} id - 사용자 ID
+     * @param {boolean} currentEnabled - 현재 활성 여부
+     */
     const handleToggleStatus = React.useCallback(async (id, currentEnabled) => {
+        // 1. 현재 상태에 따른 확인/완료 메시지 분기
         const confirmMsg = currentEnabled ? '정말로 계정을 비활성화 하시겠습니까?' : '정말로 계정을 활성화 하시겠습니까?';
         const successMsg = currentEnabled ? '계정이 비활성화 되었습니다.' : '계정이 활성화 되었습니다.';
+        // 2. 확인 모달 승인 시 상태 토글 API 호출 및 목록 갱신
         showConfirm(confirmMsg, async () => {
             try {
                 await toggleUserStatus(id);
@@ -264,6 +308,10 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
         });
     }, [fetchUsers, showConfirm, showAlert]);
 
+    /**
+     * 비밀번호 초기화 모달을 대상 사용자 정보로 초기화하여 엽니다.
+     * @param {Object} targetUser - 비밀번호 초기화 대상 사용자 객체
+     */
     const handleResetPassword = (targetUser) => {
         if (!targetUser) return;
         setResetModal({
@@ -276,14 +324,20 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
         });
     };
 
+    /**
+     * 비밀번호 초기화 폼 제출 시 수동 입력 또는 임시 비밀번호 이메일 발송을 처리합니다.
+     * @param {React.FormEvent} e - 폼 제출 이벤트
+     */
     const handleSubmitResetPassword = async (e) => {
         e.preventDefault();
         const { targetUser, mode, newPassword, bypassPolicy } = resetModal;
         if (!targetUser) return;
+        // 1. 수동 설정 모드일 때 새 비밀번호 입력 여부 검증
         if (mode === 'MANUAL' && !newPassword.trim()) {
             showAlert('새 비밀번호를 입력해 주세요.');
             return;
         }
+        // 2. 제출 중 상태 전환 및 비밀번호 초기화 API 호출
         setResetModal(prev => ({ ...prev, submitting: true }));
         try {
             const res = await resetUserPassword(targetUser.id, {
@@ -291,6 +345,7 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
                 newPassword: mode === 'MANUAL' ? newPassword : null,
                 bypassPolicy
             });
+            // 3. 모달 닫기, 결과 안내 및 사용자 목록 갱신
             setResetModal(prev => ({ ...prev, isOpen: false, submitting: false }));
             showAlert(res?.data?.message || (mode === 'RANDOM_EMAIL' ? '임시 비밀번호를 생성하여 등록된 이메일로 발송했습니다.' : '비밀번호가 성공적으로 변경되었습니다.'));
             await fetchUsers();
