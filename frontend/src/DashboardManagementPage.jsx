@@ -19,6 +19,7 @@ import React, { useState, useEffect } from 'react';
 import { getDashboardLayouts, createDashboardLayout, updateDashboardLayout, deleteDashboardLayout } from './api';
 import { toast } from 'react-toastify';
 import { usePermissions } from './usePermissions';
+import SearchActionButtons from './components/common/SearchActionButtons';
 
 const WIDGET_OPTIONS = [
     { key: 'WIDGET_ANNOUNCEMENTS', label: '📢 전체공지 배너', description: '최근 등록된 활성 공지사항 배너들을 표시합니다.' },
@@ -209,16 +210,20 @@ const DashboardManagementPage = ({ user }) => {
                     <div style={{ color: '#64748b', fontSize: '13px' }}>
                         권한별 홈 화면의 위젯 구성 및 레이아웃을 중앙에서 통제합니다.
                     </div>
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                        <button 
-                            className="primary" 
-                            onClick={fetchLayouts} 
-                            style={{ backgroundColor: '#2563eb', padding: '10px 24px', fontWeight: 'bold', fontSize: '14px' }}
-                        >
-                            🔍 조회
-                        </button>
-                    </div>
                 </div>
+            </div>
+
+            {/* 검색/조회 바 */}
+            <div className="card search-filter-bar" style={{ marginBottom: '12px', padding: '12px 16px', background: '#fff', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+                <SearchActionButtons
+                    onSearch={fetchLayouts}
+                    inline
+                    leftContent={
+                        <span style={{ fontSize: '13px', fontWeight: '700', color: '#475569' }}>
+                            🎨 등록된 대시보드 레이아웃 ({layouts.length}건)
+                        </span>
+                    }
+                />
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '20px' }}>

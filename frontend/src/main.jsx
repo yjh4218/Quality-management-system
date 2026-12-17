@@ -59,7 +59,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
                         <App />
                     </NavigationGuardProvider>
                 </GlobalErrorBoundary>
-                <ToastContainer position="top-right" autoClose={3000} hideProgressBar={false} />
+                <ToastContainer position="bottom-center" autoClose={3000} hideProgressBar={false} />
             </LocalizationProvider>
         </ThemeProvider>
     </React.StrictMode>,

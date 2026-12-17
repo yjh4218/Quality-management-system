@@ -21,11 +21,12 @@ import { toast } from 'react-toastify';
  */
 
 const NotificationSettingsPage = ({ user }) => {
-    // 알림 설정 목록, 시스템 역할 목록, 전체 로딩 및 개별 행 저장 중 상태
+    // 알림 설정 목록, 시스템 역할 목록, 전체 로딩 및 변경/일괄 저장 중 상태
     const [settings, setSettings] = useState([]);
     const [roles, setRoles] = useState([]);
     const [loading, setLoading] = useState(false);
-    const [updatingId, setUpdatingId] = useState(null);
+    const [dirtyIds, setDirtyIds] = useState([]);
+    const [isSavingAll, setIsSavingAll] = useState(false);
 
     // 신규 알림 유형 추가 모달 및 입력 폼 상태
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -117,12 +118,17 @@ const NotificationSettingsPage = ({ user }) => {
         }
     };
 
+    const markDirty = (settingId) => {
+        setDirtyIds(prev => (prev.includes(settingId) ? prev : [...prev, settingId]));
+    };
+
     /**
      * 특정 알림 설정 행의 수신 대상 역할(`roleKey`) 체크 여부를 토글합니다.
      * @param {number} settingId - 알림 설정 ID
      * @param {string} roleKey - 토글할 역할 키
      */
     const handleRoleToggle = (settingId, roleKey) => {
+        markDirty(settingId);
         setSettings(prevSettings =>
             prevSettings.map(setting => {
                 if (setting.id !== settingId) return setting;
@@ -150,34 +156,51 @@ const NotificationSettingsPage = ({ user }) => {
     };
 
     /**
-     * 변경된 알림 수신 설정(도메인, 액션, 설명, 대상 역할)을 서버에 저장합니다.
-     * @param {Object} setting - 저장할 알림 설정 객체
+     * 변경된 알림 수신 설정(도메인, 액션, 설명, 대상 역할)을 서버에 일괄 저장합니다.
      */
-    const handleSaveSetting = async (setting) => {
-        // 1. 저장 대상 행 ID 표시
-        setUpdatingId(setting.id);
+    const handleSaveAllSettings = async () => {
+        const targetSettings = dirtyIds.length > 0
+            ? settings.filter(s => dirtyIds.includes(s.id))
+            : settings;
+
+        if (targetSettings.length === 0) {
+            toast.info("저장할 알림 설정이 없습니다.");
+            return;
+        }
+
+        // 1. 일괄 저장 중 상태 활성화
+        setIsSavingAll(true);
         try {
-            // 2. 전체 수정 페이로드 전송 (표시명, 설명, 도메인, 액션, 수신 역할)
-            const res = await updateNotificationSetting(setting.id, {
-                displayName: setting.displayName,
-                description: setting.description,
-                sourceDomain: setting.sourceDomain,
-                sourceAction: setting.sourceAction,
-                targetRoles: setting.targetRoles
-            });
-            // 3. 저장 성공 시 토스트 알림 및 목록 재조회
-            if (res && res.id) {
-                toast.success(`'${setting.displayName}' 알림 수신 설정이 성공적으로 저장되었습니다.`);
+            // 2. 대상 설정 항목별 수정 페이로드 전송
+            const results = await Promise.all(
+                targetSettings.map(setting =>
+                    updateNotificationSetting(setting.id, {
+                        displayName: setting.displayName,
+                        description: setting.description,
+                        sourceDomain: setting.sourceDomain,
+                        sourceAction: setting.sourceAction,
+                        targetRoles: setting.targetRoles
+                    })
+                )
+            );
+            // 3. 저장 성공 시 토스트 알림, 변경 목록 초기화 및 목록 재조회
+            if (results.every(res => res && res.id)) {
+                toast.success(
+                    dirtyIds.length > 0
+                        ? `변경된 ${targetSettings.length}건의 알림 수신 설정이 저장되었습니다.`
+                        : "전체 알림 수신 설정이 성공적으로 저장되었습니다."
+                );
+                setDirtyIds([]);
                 fetchSettings();
             } else {
-                toast.error("알림 설정 저장에 실패했습니다.");
+                toast.error("일부 알림 설정 저장에 실패했습니다.");
             }
         } catch (error) {
-            console.error("Failed to save setting:", error);
+            console.error("Failed to save settings:", error);
             toast.error("알림 설정 저장 중 시스템 오류가 발생했습니다.");
         } finally {
-            // 4. 개별 행 저장 중 상태 해제
-            setUpdatingId(null);
+            // 4. 저장 중 상태 해제
+            setIsSavingAll(false);
         }
     };
 
@@ -260,22 +283,46 @@ const NotificationSettingsPage = ({ user }) => {
                         QMS 주요 이벤트 발생 시 실시간 알림을 수신받을 대상 역할군을 지정하고 통제합니다.
                     </p>
                 </div>
-                <button 
-                    onClick={handleOpenModal}
-                    className="primary"
-                    style={{ 
-                        padding: '10px 20px', 
-                        fontSize: '14px', 
-                        fontWeight: '600', 
-                        display: 'flex', 
-                        alignItems: 'center', 
-                        gap: '6px',
-                        cursor: 'pointer',
-                        borderRadius: '8px'
-                    }}
-                >
-                    ➕ 신규 알림 유형 추가
-                </button>
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                    <button
+                        type="button"
+                        onClick={handleSaveAllSettings}
+                        disabled={isSavingAll}
+                        className="primary"
+                        style={{
+                            padding: '10px 20px',
+                            fontSize: '14px',
+                            fontWeight: '600',
+                            backgroundColor: '#2563eb',
+                            color: '#ffffff',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            cursor: isSavingAll ? 'not-allowed' : 'pointer',
+                            borderRadius: '8px',
+                            whiteSpace: 'nowrap'
+                        }}
+                    >
+                        {isSavingAll ? '저장 중...' : '저장'}
+                    </button>
+                    <button 
+                        onClick={handleOpenModal}
+                        className="primary"
+                        style={{ 
+                            padding: '10px 20px', 
+                            fontSize: '14px', 
+                            fontWeight: '600', 
+                            display: 'flex', 
+                            alignItems: 'center', 
+                            gap: '6px',
+                            cursor: 'pointer',
+                            borderRadius: '8px',
+                            whiteSpace: 'nowrap'
+                        }}
+                    >
+                        ➕ 신규 알림 유형 추가
+                    </button>
+                </div>
             </div>
 
             {/* List and Grid */}
@@ -295,13 +342,12 @@ const NotificationSettingsPage = ({ user }) => {
                                     <th style={{ padding: '16px', minWidth: '160px' }}>발생 기준 (도메인/시점)</th>
                                     <th style={{ padding: '16px', minWidth: '220px' }}>발생 조건 설명 (기록)</th>
                                     <th style={{ padding: '16px' }}>수신 대상 설정 (시스템 등록 권한 연동)</th>
-                                    <th style={{ padding: '16px', textAlign: 'center', width: '100px' }}>작업</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {settings.length === 0 ? (
                                     <tr>
-                                        <td colSpan="6" style={{ padding: '60px', textAlign: 'center', color: '#94a3b8' }}>
+                                        <td colSpan="5" style={{ padding: '60px', textAlign: 'center', color: '#94a3b8' }}>
                                             등록된 알림 설정 항목이 없습니다.
                                         </td>
                                     </tr>
@@ -325,6 +371,7 @@ const NotificationSettingsPage = ({ user }) => {
                                                             value={setting.sourceDomain || ''}
                                                             onChange={(e) => {
                                                                 const val = e.target.value;
+                                                                markDirty(setting.id);
                                                                 setSettings(prev => prev.map(s => s.id === setting.id ? { ...s, sourceDomain: val } : s));
                                                             }}
                                                             style={{ padding: '6px', fontSize: '12px', border: '1px solid #cbd5e1', borderRadius: '6px', backgroundColor: '#ffffff', width: '100%', outline: 'none' }}
@@ -338,6 +385,7 @@ const NotificationSettingsPage = ({ user }) => {
                                                                 value={setting.sourceAction || 'CREATE'}
                                                                 onChange={(e) => {
                                                                     const val = e.target.value;
+                                                                    markDirty(setting.id);
                                                                     setSettings(prev => prev.map(s => s.id === setting.id ? { ...s, sourceAction: val } : s));
                                                                 }}
                                                                 style={{ padding: '6px', fontSize: '12px', border: '1px solid #cbd5e1', borderRadius: '6px', backgroundColor: '#ffffff', width: '100%', outline: 'none' }}
@@ -354,6 +402,7 @@ const NotificationSettingsPage = ({ user }) => {
                                                         value={setting.description || ''} 
                                                         onChange={(e) => {
                                                             const val = e.target.value;
+                                                            markDirty(setting.id);
                                                             setSettings(prev => prev.map(s => s.id === setting.id ? { ...s, description: val } : s));
                                                         }}
                                                         placeholder="발생 조건을 입력해 기록해두세요."
@@ -401,32 +450,6 @@ const NotificationSettingsPage = ({ user }) => {
                                                             );
                                                         })}
                                                     </div>
-                                                </td>
-                                                <td style={{ padding: '20px 16px', textAlign: 'center' }}>
-                                                    <button 
-                                                        onClick={() => handleSaveSetting(setting)}
-                                                        disabled={updatingId === setting.id}
-                                                        className="primary"
-                                                        style={{ 
-                                                            padding: '8px 16px', 
-                                                            fontSize: '13px', 
-                                                            whiteSpace: 'nowrap',
-                                                            borderRadius: '6px',
-                                                            cursor: 'pointer',
-                                                            display: 'inline-flex',
-                                                            alignItems: 'center',
-                                                            boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)'
-                                                        }}
-                                                    >
-                                                        {updatingId === setting.id ? (
-                                                            <>
-                                                                <span className="spinner-ring" style={{ width: '12px', height: '12px', border: '2px solid #ffffff', borderTop: '2px solid transparent', display: 'inline-block', borderRadius: '50%', animation: 'spin 1s linear infinite', marginRight: '6px' }}></span>
-                                                                저장 중
-                                                            </>
-                                                        ) : (
-                                                            '저장'
-                                                        )}
-                                                    </button>
                                                 </td>
                                             </tr>
                                         );

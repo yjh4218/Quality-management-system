@@ -15,10 +15,11 @@
  * - `./api.js`: 브랜드 CRUD API 함수
  * - `./usePermissions.js`: 권한 체크 훅
  */
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { getBrands, createBrand, updateBrand, deleteBrand } from './api';
 import { usePermissions } from './usePermissions';
 import { toast } from 'react-toastify';
+import SearchActionButtons from './components/common/SearchActionButtons';
 
 /**
  * 브랜드 마스터 관리 페이지 컴포넌트.
@@ -31,6 +32,7 @@ import { toast } from 'react-toastify';
 const BrandManagementPage = ({ user, onNavigate }) => {
     // 브랜드 목록 및 신규 등록 입력 폼 상태
     const [brands, setBrands] = useState([]);
+    const [quickFilterText, setQuickFilterText] = useState('');
     const [newName, setNewName] = useState('');
     const [newType, setNewType] = useState('기타');
 
@@ -176,8 +178,17 @@ const BrandManagementPage = ({ user, onNavigate }) => {
         }
     };
 
+    const filteredBrands = useMemo(() => {
+        if (!quickFilterText.trim()) return brands;
+        const kw = quickFilterText.trim().toLowerCase();
+        return brands.filter(b =>
+            (b.name || '').toLowerCase().includes(kw) ||
+            (b.type || '').toLowerCase().includes(kw)
+        );
+    }, [brands, quickFilterText]);
+
     return (
-        <div style={{ padding: '20px', height: '100%', display: 'flex', flexDirection: 'column', backgroundColor: '#f1f5f9' }}>
+        <div style={{ padding: '20px', height: '100%', width: '100%', minWidth: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: '#f1f5f9' }}>
             
             {/* 3단계 표준 헤더 레이아웃 */}
             <div className="page-header-standard" style={{ 
@@ -192,15 +203,15 @@ const BrandManagementPage = ({ user, onNavigate }) => {
                 border: '1px solid #f1f5f9'
             }}>
                 {/* 1단계: 생성 및 연동 (최상단) */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                     <div className="header-title">
                         <h2 style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: 0, fontSize: '22px', fontWeight: '800', color: '#1e293b' }}>
                             🏷️ 브랜드 마스터 관리
                         </h2>
                     </div>
 
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                        <form onSubmit={handleAdd} style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                        <form onSubmit={handleAdd} style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                             <select
                                 value={newType}
                                 onChange={e => setNewType(e.target.value)}
@@ -248,46 +259,58 @@ const BrandManagementPage = ({ user, onNavigate }) => {
                     justifyContent: 'space-between', 
                     width: '100%', 
                     alignItems: 'center', 
+                    gap: '12px',
+                    flexWrap: 'wrap',
                     padding: '12px 0', 
                     borderTop: '1px solid #f1f5f9',
                     borderBottom: '1px solid #f1f5f9'
                 }}>
-                    <div style={{ color: '#64748b', fontSize: '13px' }}>
-                        시스템 내 제품 분류의 최상위 카테고리인 브랜드 정보를 관리합니다.
-                    </div>
-                    <div style={{ display: 'flex', gap: '8px' }}>
+                    <div className="qms-action-bar" style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                         <button 
                             className="outline" 
                             onClick={() => alert("브랜드 목록 엑셀 다운로드 기능 준비 중입니다.")}
-                            style={{ fontSize: '14px', padding: '10px 20px', backgroundColor: '#fff', color: '#107c41', borderColor: '#107c41' }}
+                            style={{ fontSize: '13.5px', padding: '8px 16px', backgroundColor: '#fff', color: '#107c41', borderColor: '#107c41' }}
                         >
                             📊 결과 다운로드
                         </button>
-                        <button 
-                            className="primary" 
-                            onClick={fetchBrands} 
-                            style={{ backgroundColor: '#2563eb', padding: '10px 24px', fontWeight: 'bold', fontSize: '14px' }}
-                        >
-                            🔍 조회
-                        </button>
-                        <button 
-                            className="outline" 
-                            onClick={() => { setNewName(''); setNewType('기타'); }} 
-                            style={{ padding: '10px 16px', fontSize: '14px' }}
-                        >
-                            ♻️ 초기화
-                        </button>
+                    </div>
+                    <div className="header-desc-desktop" style={{ color: '#64748b', fontSize: '13px' }}>
+                        시스템 내 제품 분류의 최상위 카테고리인 브랜드 정보를 관리합니다.
                     </div>
                 </div>
             </div>
 
+            {/* 검색 필터 그리드 */}
+            <div className="card" style={{ marginBottom: '20px', padding: '20px', background: 'white', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '20px', alignItems: 'flex-end' }}>
+                    <div>
+                        <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>🔍 브랜드 검색</label>
+                        <div style={{ position: 'relative' }}>
+                            <input
+                                type="text"
+                                placeholder="브랜드명 또는 유형 검색..."
+                                value={quickFilterText}
+                                onChange={(e) => setQuickFilterText(e.target.value)}
+                                onKeyDown={(e) => e.key === 'Enter' && fetchBrands()}
+                                style={{ width: '100%', padding: '8px 36px 8px 12px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', height: '38px' }}
+                            />
+                            <span style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', fontSize: '14px' }}>🔍</span>
+                        </div>
+                    </div>
+                </div>
+                <SearchActionButtons
+                    onSearch={fetchBrands}
+                    onReset={() => { setQuickFilterText(''); setNewName(''); setNewType('기타'); }}
+                />
+            </div>
+
             {/* 브랜드 목록 카드 */}
-            <div className="card" style={{ padding: '24px', borderRadius: '16px', flex: 1, display: 'flex', flexDirection: 'column', background: 'white', border: '1px solid #e2e8f0', overflow: 'hidden' }}>
+            <div className="card" style={{ padding: '24px', borderRadius: '16px', flex: 1, minHeight: 0, minWidth: 0, width: '100%', display: 'flex', flexDirection: 'column', background: 'white', border: '1px solid #e2e8f0', overflow: 'hidden' }}>
                 <div style={{ marginBottom: '15px', fontWeight: '800', fontSize: '14px', color: '#64748b', display: 'flex', justifyContent: 'space-between' }}>
                     <span>현황 리스트</span>
-                    <span style={{ color: '#2563eb' }}>총 {brands.length}개 건</span>
+                    <span style={{ color: '#2563eb' }}>총 {filteredBrands.length}개 건</span>
                 </div>
-                <div style={{ flex: 1, overflowY: 'auto' }}>
+                <div style={{ flex: 1, overflowY: 'auto', overflowX: 'auto', minWidth: 0 }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                         <thead>
                             <tr style={{ borderBottom: '2px solid #e2e8f0', color: '#475569', fontWeight: '800', fontSize: '14px' }}>
@@ -300,7 +323,7 @@ const BrandManagementPage = ({ user, onNavigate }) => {
                             </tr>
                         </thead>
                         <tbody>
-                            {brands.map((b, index) => (
+                            {filteredBrands.map((b, index) => (
                                 <tr key={b.id} style={{ borderBottom: '1px solid #f1f5f9', fontSize: '14px', verticalAlign: 'middle', transition: 'background-color 0.2s' }}>
                                     <td style={{ padding: '16px', color: '#94a3b8', fontWeight: '800' }}>
                                         {String(index + 1).padStart(2, '0')}

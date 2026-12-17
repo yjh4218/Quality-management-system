@@ -277,30 +277,51 @@ const PackagingSpaceRatioCalculatorPage = ({ user, onNavigate }) => {
             icon="📐"
             title="국가별 포장공간비율 계산기 (6개국 통합)"
             subtitle="한국, 중국, 대만, 유럽, 미국, 일본의 최신 환경 규제 및 법적 기준에 맞춘 포장공간비율 자동 검증 및 규격 역산 시뮬레이터"
-            extraHeaderActions={
-                canManageRules ? (
+            extraHeaderActions={(
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', marginLeft: 'auto' }}>
                     <button
                         type="button"
-                        onClick={() => {
-                            setEditingRules(rules.map(r => ({ ...r })));
-                            setRuleModalOpen(true);
-                        }}
+                        onClick={addContainer}
                         style={{
-                            padding: '8px 14px',
-                            fontSize: '12px',
+                            padding: '9px 16px',
+                            fontSize: '13px',
                             fontWeight: '700',
-                            backgroundColor: '#1e293b',
+                            backgroundColor: '#2563eb',
                             color: '#ffffff',
                             border: 'none',
                             borderRadius: '8px',
                             cursor: 'pointer',
-                            whiteSpace: 'nowrap'
+                            whiteSpace: 'nowrap',
+                            flexShrink: 0
                         }}
                     >
-                        ⚙️ 국가별 법규 기준 관리
+                        ➕ 용기 추가
                     </button>
-                ) : null
-            }
+                    {canManageRules && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setEditingRules(rules.map(r => ({ ...r })));
+                                setRuleModalOpen(true);
+                            }}
+                            style={{
+                                padding: '9px 14px',
+                                fontSize: '12.5px',
+                                fontWeight: '700',
+                                backgroundColor: '#1e293b',
+                                color: '#ffffff',
+                                border: 'none',
+                                borderRadius: '8px',
+                                cursor: 'pointer',
+                                whiteSpace: 'nowrap',
+                                flexShrink: 0
+                            }}
+                        >
+                            ⚙️ 국가별 법규 기준 관리
+                        </button>
+                    )}
+                </div>
+            )}
         >
             <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', fontFamily: '"Inter", "Outfit", system-ui, sans-serif' }}>
 
@@ -407,22 +428,9 @@ const PackagingSpaceRatioCalculatorPage = ({ user, onNavigate }) => {
                                         <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#64748b' }}>단상자 안에 들어가는 내용물 용기를 등록하세요. (복수 등록 가능)</p>
                                     </div>
                                 </div>
-                                <button
-                                    type="button"
-                                    onClick={addContainer}
-                                    style={{
-                                        padding: '6px 12px',
-                                        fontSize: '12px',
-                                        fontWeight: '700',
-                                        backgroundColor: '#2563eb',
-                                        color: '#fff',
-                                        border: 'none',
-                                        borderRadius: '6px',
-                                        cursor: 'pointer'
-                                    }}
-                                >
-                                    ➕ 용기 추가
-                                </button>
+                                <span style={{ fontSize: '12px', fontWeight: '700', color: '#2563eb', background: '#eff6ff', padding: '4px 10px', borderRadius: '999px', whiteSpace: 'nowrap' }}>
+                                    총 {primaryContainers.length}개
+                                </span>
                             </div>
 
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>

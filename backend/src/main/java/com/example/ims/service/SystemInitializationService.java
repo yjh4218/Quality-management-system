@@ -1,7 +1,17 @@
 package com.example.ims.service;
 
+import com.example.ims.entity.DynamicScreen;
+import com.example.ims.entity.MasterDataSource;
+import com.example.ims.entity.ScreenGridColumn;
+import com.example.ims.entity.ScreenSearchField;
+import com.example.ims.entity.SearchFieldCatalog;
 import com.example.ims.entity.User;
 import com.example.ims.entity.SalesChannel;
+import com.example.ims.repository.DynamicScreenRepository;
+import com.example.ims.repository.MasterDataSourceRepository;
+import com.example.ims.repository.ScreenGridColumnRepository;
+import com.example.ims.repository.ScreenSearchFieldRepository;
+import com.example.ims.repository.SearchFieldCatalogRepository;
 import com.example.ims.repository.UserRepository;
 import com.example.ims.repository.SalesChannelRepository;
 import lombok.RequiredArgsConstructor;
@@ -53,6 +63,13 @@ public class SystemInitializationService {
     private final com.example.ims.repository.ChannelNoteCategoryRepository categoryRepository;
     private final com.example.ims.repository.ChannelSpecialNoteRepository noteRepository;
     private final TransactionTemplate transactionTemplate;
+    private final OfficialRecordPolicyService officialRecordPolicyService;
+    private final CsvValidationService csvValidationService;
+    private final DynamicScreenRepository dynamicScreenRepository;
+    private final MasterDataSourceRepository masterDataSourceRepository;
+    private final SearchFieldCatalogRepository searchFieldCatalogRepository;
+    private final ScreenSearchFieldRepository screenSearchFieldRepository;
+    private final ScreenGridColumnRepository screenGridColumnRepository;
 
     @org.springframework.beans.factory.annotation.Value("${app.init.seed-dummy-data:false}")
     private boolean seedDummyData;
@@ -170,6 +187,12 @@ public class SystemInitializationService {
         runIsolated("seedAndRepairManufacturers", this::seedAndRepairManufacturers);
         runIsolated("seedAndRepairManufacturerDepartments", this::seedAndRepairManufacturerDepartments);
         runIsolated("seedAndRepairDynamicScreens", this::seedAndRepairDynamicScreens);
+        runIsolated("ensureCoreDynamicScreensExist", this::ensureCoreDynamicScreensExist);
+        runIsolated("ensureOfficialRecordAndCsvDefaults", () -> {
+            officialRecordPolicyService.ensureDefaultsLoaded();
+            csvValidationService.ensureDefaultsLoaded();
+            log.info(">>>> [SYSTEM INIT] Official records & CSV validation defaults verified.");
+        });
 
         log.info(">>>> [SYSTEM INIT] Data Seeding & Repair Completed.");
         runIsolated("performDataAudit", this::performDataAudit);
@@ -2562,6 +2585,7 @@ public class SystemInitializationService {
                 org.springframework.jdbc.datasource.init.ResourceDatabasePopulator populator = new org.springframework.jdbc.datasource.init.ResourceDatabasePopulator(
                         res119, res120, res121, res122, res123, res124, res125, res126, res127, res128, res133, res134,
                         res135, res136, res137, res138, res139, res140, res141, res142, res143, res144, res157, res158, res159);
+                populator.setSqlScriptEncoding("UTF-8");
                 populator.setContinueOnError(true);
                 populator.execute(jdbcTemplate.getDataSource());
                 log.info(
@@ -2570,5 +2594,94 @@ public class SystemInitializationService {
         } catch (Exception e) {
             log.error(">>>> [SYSTEM INIT] Failed to seed dynamic screens: {}", e.getMessage(), e);
         }
+    }
+
+    /**
+     * 핵심 동적 화면(SCR_NOTION_PRODUCT, SCR_DYNAMIC_CLAIM) 및 검색/컬럼 메타데이터를 멱등적으로 보정합니다.
+     * 운영 DB에 이미 존재하는 화면 설정은 덮어쓰지 않고 누락된 경우에만 기본 시드를 적재합니다.
+     */
+    private void ensureCoreDynamicScreensExist() {
+        MasterDataSource productSource = ensureMasterDataSource("PRODUCT", "products", "id", "product_name", "/api/products/search", "제품 마스터");
+        MasterDataSource manufacturerSource = ensureMasterDataSource("MANUFACTURER", "manufacturers", "id", "name", "/api/manufacturers/search", "제조사 마스터");
+
+        SearchFieldCatalog textSearch = ensureSearchCatalog("TEXT_SEARCH", "통합 키워드", "TEXT", "TextInput", null);
+        SearchFieldCatalog manufacturerSearch = ensureSearchCatalog("MANUFACTURER_NAME", "제조사", "RELATION", "RelationSearch", manufacturerSource);
+        SearchFieldCatalog dateRangeSearch = ensureSearchCatalog("DATE_RANGE", "기간 검색", "DATE_RANGE", "DateRangePicker", null);
+        SearchFieldCatalog statusSearch = ensureSearchCatalog("STATUS", "진행 상태", "SELECT", "SelectBox", null);
+        ensureSearchCatalog("PRODUCT_NAME", "제품명", "RELATION", "RelationSearch", productSource);
+
+        DynamicScreen notionProduct = dynamicScreenRepository.findByScreenCode("SCR_NOTION_PRODUCT")
+                .orElseGet(() -> dynamicScreenRepository.save(DynamicScreen.builder()
+                        .screenCode("SCR_NOTION_PRODUCT")
+                        .screenName("제품 메타 다이나믹 뷰 (Notion형)")
+                        .screenType("GRID")
+                        .apiEndpoint("/api/products")
+                        .targetTable("products")
+                        .description("Notion 속성형 제품 동적 그리드 및 사용자 커스텀 컬럼 뷰")
+                        .enableRowSelection(true)
+                        .rowSelectionMode("MULTI")
+                        .isActive(true)
+                        .build()));
+
+        if (screenSearchFieldRepository.findByScreenIdOrderByDisplayOrderAsc(notionProduct.getId()).isEmpty()) {
+            screenSearchFieldRepository.save(ScreenSearchField.builder().screen(notionProduct).catalog(textSearch).displayOrder(1).build());
+            screenSearchFieldRepository.save(ScreenSearchField.builder().screen(notionProduct).catalog(manufacturerSearch).displayOrder(2).build());
+        }
+        if (screenGridColumnRepository.findByScreenIdOrderByDisplayOrderAsc(notionProduct.getId()).isEmpty()) {
+            screenGridColumnRepository.save(ScreenGridColumn.builder().screen(notionProduct).fieldKey("itemCode").label("품목코드").fieldType("TEXT").width(140).sortable(true).editable(false).displayOrder(1).isMeasure(false).isDimension(true).build());
+            screenGridColumnRepository.save(ScreenGridColumn.builder().screen(notionProduct).fieldKey("productName").label("제품명").fieldType("TEXT").width(220).sortable(true).editable(true).displayOrder(2).isMeasure(false).isDimension(true).build());
+            screenGridColumnRepository.save(ScreenGridColumn.builder().screen(notionProduct).fieldKey("brand").label("브랜드").fieldType("TEXT").width(120).sortable(true).editable(true).displayOrder(3).isMeasure(false).isDimension(true).build());
+            screenGridColumnRepository.save(ScreenGridColumn.builder().screen(notionProduct).fieldKey("manufacturer").label("제조사").fieldType("RELATION").width(150).sortable(true).editable(false).displayOrder(4).isMeasure(false).isDimension(true).build());
+        }
+
+        DynamicScreen dynamicClaim = dynamicScreenRepository.findByScreenCode("SCR_DYNAMIC_CLAIM")
+                .orElseGet(() -> dynamicScreenRepository.save(DynamicScreen.builder()
+                        .screenCode("SCR_DYNAMIC_CLAIM")
+                        .screenName("클레임 다이나믹 분석 뷰")
+                        .screenType("GRID")
+                        .apiEndpoint("/api/claims")
+                        .targetTable("claims")
+                        .description("규칙 기반 대시보드 자동 연동 클레임 그리드")
+                        .enableRowSelection(true)
+                        .rowSelectionMode("MULTI")
+                        .isActive(true)
+                        .build()));
+
+        if (screenSearchFieldRepository.findByScreenIdOrderByDisplayOrderAsc(dynamicClaim.getId()).isEmpty()) {
+            screenSearchFieldRepository.save(ScreenSearchField.builder().screen(dynamicClaim).catalog(textSearch).displayOrder(1).build());
+            screenSearchFieldRepository.save(ScreenSearchField.builder().screen(dynamicClaim).catalog(dateRangeSearch).displayOrder(2).build());
+            screenSearchFieldRepository.save(ScreenSearchField.builder().screen(dynamicClaim).catalog(statusSearch).displayOrder(3).build());
+        }
+        if (screenGridColumnRepository.findByScreenIdOrderByDisplayOrderAsc(dynamicClaim.getId()).isEmpty()) {
+            screenGridColumnRepository.save(ScreenGridColumn.builder().screen(dynamicClaim).fieldKey("claimNumber").label("클레임 번호").fieldType("TEXT").width(150).sortable(true).editable(false).displayOrder(1).isMeasure(false).isDimension(true).build());
+            screenGridColumnRepository.save(ScreenGridColumn.builder().screen(dynamicClaim).fieldKey("claimType").label("클레임 유형").fieldType("TEXT").width(130).sortable(true).editable(true).displayOrder(2).isMeasure(false).isDimension(true).build());
+            screenGridColumnRepository.save(ScreenGridColumn.builder().screen(dynamicClaim).fieldKey("receiptDate").label("접수일자").fieldType("DATE").width(130).sortable(true).editable(true).displayOrder(3).isMeasure(false).isDimension(true).build());
+            screenGridColumnRepository.save(ScreenGridColumn.builder().screen(dynamicClaim).fieldKey("defectQuantity").label("불량 수량").fieldType("NUMBER").width(120).sortable(true).editable(true).displayOrder(4).isMeasure(true).isDimension(false).build());
+            screenGridColumnRepository.save(ScreenGridColumn.builder().screen(dynamicClaim).fieldKey("claimCost").label("클레임 비용(원)").fieldType("NUMBER").width(140).sortable(true).editable(true).displayOrder(5).isMeasure(true).isDimension(false).build());
+            screenGridColumnRepository.save(ScreenGridColumn.builder().screen(dynamicClaim).fieldKey("status").label("처리 상태").fieldType("SELECT").width(120).sortable(true).editable(true).displayOrder(6).isMeasure(false).isDimension(true).build());
+        }
+    }
+
+    private MasterDataSource ensureMasterDataSource(String sourceKey, String sourceTable, String valueField, String displayField, String endpoint, String description) {
+        return masterDataSourceRepository.findBySourceKey(sourceKey)
+                .orElseGet(() -> masterDataSourceRepository.save(MasterDataSource.builder()
+                        .sourceKey(sourceKey)
+                        .sourceTable(sourceTable)
+                        .valueField(valueField)
+                        .displayField(displayField)
+                        .searchApiEndpoint(endpoint)
+                        .description(description)
+                        .build()));
+    }
+
+    private SearchFieldCatalog ensureSearchCatalog(String catalogKey, String label, String fieldType, String componentKey, MasterDataSource relationSource) {
+        return searchFieldCatalogRepository.findByCatalogKey(catalogKey)
+                .orElseGet(() -> searchFieldCatalogRepository.save(SearchFieldCatalog.builder()
+                        .catalogKey(catalogKey)
+                        .label(label)
+                        .fieldType(fieldType)
+                        .componentKey(componentKey)
+                        .relationSource(relationSource)
+                        .build()));
     }
 }

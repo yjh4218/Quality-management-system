@@ -15,13 +15,28 @@ import java.util.Optional;
 /**
  * [기능 정의] ERP/WMS 등 외부 시스템 연동 로그({@link ExternalIntegrationLog}) 데이터 접근 리포지토리입니다.
  * [대상 엔티티/테이블] {@link ExternalIntegrationLog} (`external_integration_logs`)
- * [주요 조회 패턴] 로그번호 조회, 키워드(`CAST(:keyword AS string)` 적용)·시스템 유형·상태별 페이징 검색 및 상태별 건수 집계
+ * [주요 조회 정책] 로그번호 조회, 키워드(`CAST(:keyword AS string)` 적용)·시스템 유형·상태별 페이징 검색 및 상태별 건수 집계
  */
 @Repository
 public interface ExternalIntegrationLogRepository extends JpaRepository<ExternalIntegrationLog, Long> {
 
+    /**
+     * 연동 로그 번호로 외부 시스템 연동 로그를 단건 조회합니다.
+     *
+     * @param logNumber 연동 로그 번호
+     * @return 외부 시스템 연동 로그 (Optional)
+     */
     Optional<ExternalIntegrationLog> findByLogNumber(String logNumber);
 
+    /**
+     * 키워드(로그번호, 대상 배치번호, 대사 메모), 연동 시스템 유형, 연동 상태로 로그를 페이징 검색합니다.
+     *
+     * @param keyword 검색 키워드
+     * @param systemType 외부 시스템 유형 필터
+     * @param status 연동 상태 필터
+     * @param pageable 페이징 정보
+     * @return 검색 조건에 일치하는 외부 시스템 연동 로그 페이지
+     */
     @Query("SELECT l FROM ExternalIntegrationLog l WHERE " +
            "(CAST(:keyword AS string) IS NULL OR CAST(:keyword AS string) = '' OR " +
            " LOWER(l.logNumber) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')) OR " +
@@ -37,5 +52,11 @@ public interface ExternalIntegrationLogRepository extends JpaRepository<External
             Pageable pageable
     );
 
+    /**
+     * 지정된 연동 상태에 해당하는 로그 건수를 집계합니다.
+     *
+     * @param status 연동 상태
+     * @return 해당 상태의 로그 건수
+     */
     long countByStatus(IntegrationStatus status);
 }

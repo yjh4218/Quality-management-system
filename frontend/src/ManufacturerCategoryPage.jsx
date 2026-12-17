@@ -17,6 +17,7 @@
 import React, { useState, useEffect } from 'react';
 import { getManufacturerCategories, saveManufacturerCategory, deleteManufacturerCategory } from './api';
 import { toast } from 'react-toastify';
+import SearchActionButtons from './components/common/SearchActionButtons';
 
 /**
  * 제조사 구분 관리 페이지 컴포넌트.
@@ -129,16 +130,21 @@ const ManufacturerCategoryPage = () => {
                     <div style={{ color: '#64748b', fontSize: '13px' }}>
                         시스템에서 사용하는 제조사(협력사)의 업종 및 분류 체계를 관리합니다.
                     </div>
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                        <button 
-                            className="primary" 
-                            onClick={fetchCategories} 
-                            style={{ backgroundColor: '#2563eb', padding: '10px 24px', fontWeight: 'bold', fontSize: '14px' }}
-                        >
-                            🔍 조회
-                        </button>
-                    </div>
                 </div>
+            </div>
+
+            {/* 검색/조회 바 */}
+            <div className="card search-filter-bar" style={{ marginBottom: '12px', padding: '12px 16px', background: '#fff', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+                <SearchActionButtons
+                    onSearch={fetchCategories}
+                    loading={isLoading}
+                    inline
+                    leftContent={
+                        <span style={{ fontSize: '13px', fontWeight: '700', color: '#475569' }}>
+                            📋 제조사 구분 현황 ({categories.length}개 항목)
+                        </span>
+                    }
+                />
             </div>
 
             {/* 신규 등록 섹션 (검색바 스타일 응용) */}

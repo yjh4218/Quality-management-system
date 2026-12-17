@@ -13,6 +13,7 @@ import ApprovalSubmitModal from './ApprovalSubmitModal';
 import { usePermissions } from './usePermissions';
 import { toast } from 'react-toastify';
 import useDateRangePreset, { DEFAULT_RANGE_MONTHS, formatLocalDate, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
+import SearchActionButtons from './components/common/SearchActionButtons';
 
 const MarketReleaseRecordPage = ({ user }) => {
     // 권한 확인, 전자결재 모달 및 결재 양식(MARKET_RELEASE) 활성화 여부 상태
@@ -239,12 +240,11 @@ const MarketReleaseRecordPage = ({ user }) => {
                     alignItems: 'center', 
                     padding: '12px 0', 
                     borderTop: '1px solid #f1f5f9',
-                    borderBottom: '1px solid #f1f5f9'
+                    borderBottom: '1px solid #f1f5f9',
+                    gap: '12px',
+                    flexWrap: 'wrap'
                 }}>
-                    <div style={{ color: '#64748b', fontSize: '13px' }}>
-                        적부판정일 기준 당일 출하 승인된 제품 목록을 서식에 맞게 출력합니다.
-                    </div>
-                    <div style={{ display: 'flex', gap: '8px' }}>
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                         <button 
                             className="outline" 
                             onClick={() => alert("적부판정 기록 엑셀 다운로드 기능 준비 중입니다.")}
@@ -252,31 +252,15 @@ const MarketReleaseRecordPage = ({ user }) => {
                         >
                             📊 결과 다운로드
                         </button>
-                        <button 
-                            className="primary" 
-                            onClick={() => fetchRecords()} 
-                            style={{ backgroundColor: '#2563eb', padding: '10px 24px', fontWeight: 'bold', fontSize: '14px' }}
-                        >
-                            🔍 조회
-                        </button>
-                        <button 
-                            className="outline" 
-                            onClick={() => {
-                                const nextRange = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
-                                setReleaseDate(formatLocalDate());
-                                setDateRange(nextRange);
-                                fetchRecords(nextRange);
-                            }} 
-                            style={{ padding: '10px 16px', fontSize: '14px' }}
-                        >
-                            ♻️ 초기화
-                        </button>
+                    </div>
+                    <div style={{ color: '#64748b', fontSize: '13px' }}>
+                        적부판정일 기준 당일 출하 승인된 제품 목록을 서식에 맞게 출력합니다.
                     </div>
                 </div>
             </div>
 
             {/* 검색 필터 그리드 (no-print) */}
-            <div className="no-print card" style={{ marginBottom: '20px', padding: '20px', background: 'white', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+            <div className="no-print card qms-filter-card" style={{ marginBottom: '20px', padding: '20px', background: 'white', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '20px', alignItems: 'flex-end' }}>
                     <div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
@@ -309,6 +293,15 @@ const MarketReleaseRecordPage = ({ user }) => {
                         />
                     </div>
                 </div>
+                <SearchActionButtons
+                    onSearch={() => fetchRecords()}
+                    onReset={() => {
+                        const nextRange = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
+                        setReleaseDate(formatLocalDate());
+                        setDateRange(nextRange);
+                        fetchRecords(nextRange);
+                    }}
+                />
             </div>
 
             {/* Printable Form */}

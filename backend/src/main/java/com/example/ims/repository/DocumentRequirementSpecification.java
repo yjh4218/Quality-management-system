@@ -11,10 +11,24 @@ import java.util.List;
 /**
  * [기능 정의] 협력사 필수서류 요구조건({@link DocumentRequirement}) 다중 조건 동적 검색 Specification 빌더입니다.
  * [대상 엔티티/테이블] {@link DocumentRequirement} (`document_requirements`)
- * [주요 조회 패턴] 제조사 ID 수평 격리, 품목/제조사 키워드 검색, 기한 범위 및 상태(`EXPIRING_SOON` 포함) 동적 조인 필터
+ * [주요 조회 정책] 제조사 ID 수평 격리, 품목/제조사 키워드 검색, 기한 범위 및 상태(`EXPIRING_SOON` 포함) 동적 조인 필터
  */
 public class DocumentRequirementSpecification {
 
+    /**
+     * 다양한 검색 조건에 따라 {@link DocumentRequirement} 동적 JPA Specification을 생성합니다.
+     *
+     * @param search 통합 검색어 (품목명, 품목코드 부분 일치)
+     * @param manufacturer 제조사명 검색어 (관리자용)
+     * @param status 서류 상태 (EXPIRING_SOON 포함)
+     * @param scope 적용 범위 필터 (PRODUCT, MANUFACTURER)
+     * @param startDate 기한 검색 시작일 (yyyy-MM-dd)
+     * @param endDate 기한 검색 종료일 (yyyy-MM-dd)
+     * @param itemCode 품목코드 정밀 검색어
+     * @param productName 품목명 정밀 검색어
+     * @param manufacturerId 소속 제조사 ID (제조사 계정 데이터 격리용)
+     * @return 조합된 동적 검색 {@link Specification}
+     */
     public static Specification<DocumentRequirement> filterBy(
             String search,
             String manufacturer,

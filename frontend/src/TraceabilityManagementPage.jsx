@@ -14,6 +14,7 @@ import 'ag-grid-community/styles/ag-grid.css';
 import 'ag-grid-community/styles/ag-theme-alpine.css';
 import { toast } from 'react-toastify';
 import RegulatoryManualBanner from './components/common/RegulatoryManualBanner';
+import SearchActionButtons from './components/common/SearchActionButtons';
 import { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
 import {
     fetchTraceabilityKpis,
@@ -555,26 +556,42 @@ export default function TraceabilityManagementPage({ user, onNavigate }) {
     };
 
     return (
-        <div style={{ padding: '24px', backgroundColor: '#f8fafc', minHeight: '100vh', boxSizing: 'border-box' }}>
+        <div style={{ padding: '14px 18px', backgroundColor: '#f8fafc', height: '100%', display: 'flex', flexDirection: 'column', overflowX: 'hidden', overflowY: activeTab === 0 ? 'auto' : 'hidden', boxSizing: 'border-box' }}>
             {/* 1. 3단계 표준 헤더 */}
             <div style={{
                 backgroundColor: '#ffffff',
-                borderRadius: '16px',
+                borderRadius: '12px',
                 border: '1px solid #e2e8f0',
                 boxShadow: '0 2px 4px rgba(0,0,0,0.05)',
-                padding: '20px 24px',
-                marginBottom: '16px'
+                padding: '12px 16px',
+                marginBottom: '8px',
+                flexShrink: 0
             }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                        <span style={{ fontSize: '28px' }}>🌐</span>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px', gap: '12px', flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: '1 1 320px', minWidth: 0 }}>
+                        <span style={{ fontSize: '24px' }}>🌐</span>
                         <div>
-                            <h1 style={{ margin: 0, fontSize: '22px', fontWeight: 800, color: '#0f172a' }}>
+                            <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 800, color: '#0f172a' }}>
                                 외부연계 및 양방향 추적성 관리 (Identification & Traceability)
                             </h1>
                         </div>
                     </div>
-                    <div style={{ display: 'flex', gap: '8px' }}>
+                    <div style={{ display: 'flex', gap: '8px', flexShrink: 0, alignItems: 'center', flexWrap: 'wrap' }}>
+                        <button
+                            type="button"
+                            onClick={() => setActiveTab(2)}
+                            style={{
+                                display: 'inline-flex', alignItems: 'center', gap: '6px',
+                                padding: '7px 12px', borderRadius: '8px', fontSize: '12.5px', fontWeight: 700,
+                                backgroundColor: activeTab === 2 ? '#eff6ff' : '#ffffff',
+                                color: '#1d4ed8',
+                                border: '1px solid #93c5fd',
+                                cursor: 'pointer',
+                                whiteSpace: 'nowrap',
+                                flexShrink: 0
+                            }}>
+                            🔄 외부 연계 & 수기 대사 (ERP/WMS)
+                        </button>
                         <button
                             onClick={() => {
                                 loadKpis();
@@ -586,8 +603,9 @@ export default function TraceabilityManagementPage({ user, onNavigate }) {
                             }}
                             style={{
                                 display: 'inline-flex', alignItems: 'center', gap: '6px',
-                                padding: '8px 14px', borderRadius: '8px', fontSize: '13px', fontWeight: 700,
-                                backgroundColor: '#ffffff', color: '#475569', border: '1px solid #cbd5e1', cursor: 'pointer'
+                                padding: '7px 12px', borderRadius: '8px', fontSize: '13px', fontWeight: 700,
+                                backgroundColor: '#ffffff', color: '#475569', border: '1px solid #cbd5e1', cursor: 'pointer',
+                                whiteSpace: 'nowrap', flexShrink: 0
                             }}>
                             🔄 새로고침
                         </button>
@@ -598,15 +616,16 @@ export default function TraceabilityManagementPage({ user, onNavigate }) {
                             }}
                             style={{
                                 display: 'inline-flex', alignItems: 'center', gap: '6px',
-                                padding: '8px 16px', borderRadius: '8px', fontSize: '13px', fontWeight: 700,
+                                padding: '7px 14px', borderRadius: '8px', fontSize: '13px', fontWeight: 700,
                                 backgroundColor: '#2563eb', color: '#ffffff', border: 'none', cursor: 'pointer',
-                                boxShadow: '0 2px 4px rgba(37,99,235,0.2)'
+                                boxShadow: '0 2px 4px rgba(37,99,235,0.2)',
+                                whiteSpace: 'nowrap', flexShrink: 0
                             }}>
                             + 신규 배치(LOT) 등록
                         </button>
                     </div>
                 </div>
-                <div style={{ fontSize: '13px', color: '#64748b', marginBottom: '12px' }}>
+                <div style={{ fontSize: '12.5px', color: '#64748b', marginBottom: '8px', lineHeight: 1.4 }}>
                     ISO 13485:2016 §7.5.8 / ISO 22716:2007 §8.3 / 21 CFR 820.65 규정에 부합하는 원자재 ➔ 벌크 ➔ 완제품 전공정 양방향 추적성 및 ERP/WMS 수기 대사(DEC-02), GS1 UDI 바코드 식별을 보증합니다.
                 </div>
                 <RegulatoryManualBanner pageKey="traceabilityManagement" />
@@ -615,65 +634,68 @@ export default function TraceabilityManagementPage({ user, onNavigate }) {
             {/* 2. 6 KPI 요약 카드 그리드 */}
             <div style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-                gap: '12px',
-                marginBottom: '16px'
+                gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))',
+                gap: '8px',
+                marginBottom: '8px',
+                flexShrink: 0
             }}>
-                <div style={{ backgroundColor: '#ffffff', padding: '16px 20px', borderRadius: '12px', border: '1px solid #e2e8f0', borderLeft: '4px solid #3b82f6' }}>
-                    <div style={{ fontSize: '12px', fontWeight: 700, color: '#64748b', marginBottom: '4px' }}>📦 총 관리 LOT</div>
-                    <div style={{ fontSize: '26px', fontWeight: 800, color: '#0f172a' }}>{kpi.totalBatches.toLocaleString()} <span style={{ fontSize: '14px', fontWeight: 600, color: '#64748b' }}>건</span></div>
-                    <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '4px' }}>원료·포장재·벌크·완제품 전체</div>
+                <div style={{ backgroundColor: '#ffffff', padding: '10px 12px', borderRadius: '10px', border: '1px solid #e2e8f0', borderLeft: '4px solid #3b82f6' }}>
+                    <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748b', marginBottom: '2px' }}>📦 총 관리 LOT</div>
+                    <div style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a' }}>{kpi.totalBatches.toLocaleString()} <span style={{ fontSize: '12px', fontWeight: 600, color: '#64748b' }}>건</span></div>
+                    <div style={{ fontSize: '10.5px', color: '#94a3b8', marginTop: '2px' }}>원료·포장재·벌크·완제품 전체</div>
                 </div>
-                <div style={{ backgroundColor: '#ffffff', padding: '16px 20px', borderRadius: '12px', border: '1px solid #e2e8f0', borderLeft: '4px solid #10b981' }}>
-                    <div style={{ fontSize: '12px', fontWeight: 700, color: '#64748b', marginBottom: '4px' }}>✨ 완제품/출하 LOT</div>
-                    <div style={{ fontSize: '26px', fontWeight: 800, color: '#10b981' }}>{kpi.finishedGoodsBatches.toLocaleString()} <span style={{ fontSize: '14px', fontWeight: 600, color: '#64748b' }}>건</span></div>
-                    <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '4px' }}>시장 유통 및 출하 승인 배치</div>
+                <div style={{ backgroundColor: '#ffffff', padding: '10px 12px', borderRadius: '10px', border: '1px solid #e2e8f0', borderLeft: '4px solid #10b981' }}>
+                    <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748b', marginBottom: '2px' }}>✨ 완제품/출하 LOT</div>
+                    <div style={{ fontSize: '20px', fontWeight: 800, color: '#10b981' }}>{kpi.finishedGoodsBatches.toLocaleString()} <span style={{ fontSize: '12px', fontWeight: 600, color: '#64748b' }}>건</span></div>
+                    <div style={{ fontSize: '10.5px', color: '#94a3b8', marginTop: '2px' }}>시장 유통 및 출하 승인 배치</div>
                 </div>
-                <div style={{ backgroundColor: '#ffffff', padding: '16px 20px', borderRadius: '12px', border: '1px solid #e2e8f0', borderLeft: '4px solid #6366f1' }}>
-                    <div style={{ fontSize: '12px', fontWeight: 700, color: '#64748b', marginBottom: '4px' }}>🧪 원료/부자재 LOT</div>
-                    <div style={{ fontSize: '26px', fontWeight: 800, color: '#6366f1' }}>{kpi.rawMaterialBatches.toLocaleString()} <span style={{ fontSize: '14px', fontWeight: 600, color: '#64748b' }}>건</span></div>
-                    <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '4px' }}>입고 검사 및 투입 대기 배치</div>
+                <div style={{ backgroundColor: '#ffffff', padding: '10px 12px', borderRadius: '10px', border: '1px solid #e2e8f0', borderLeft: '4px solid #6366f1' }}>
+                    <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748b', marginBottom: '2px' }}>🧪 원료/부자재 LOT</div>
+                    <div style={{ fontSize: '20px', fontWeight: 800, color: '#6366f1' }}>{kpi.rawMaterialBatches.toLocaleString()} <span style={{ fontSize: '12px', fontWeight: 600, color: '#64748b' }}>건</span></div>
+                    <div style={{ fontSize: '10.5px', color: '#94a3b8', marginTop: '2px' }}>입고 검사 및 투입 대기 배치</div>
                 </div>
-                <div style={{ backgroundColor: '#ffffff', padding: '16px 20px', borderRadius: '12px', border: '1px solid #e2e8f0', borderLeft: '4px solid #0ea5e9' }}>
-                    <div style={{ fontSize: '12px', fontWeight: 700, color: '#64748b', marginBottom: '4px' }}>🔗 양방향 추적 무결성</div>
-                    <div style={{ fontSize: '26px', fontWeight: 800, color: '#0ea5e9' }}>{kpi.traceabilityIntegrityRate} <span style={{ fontSize: '14px', fontWeight: 600, color: '#64748b' }}>%</span></div>
-                    <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '4px' }}>투입 링크 매핑 완료율</div>
+                <div style={{ backgroundColor: '#ffffff', padding: '10px 12px', borderRadius: '10px', border: '1px solid #e2e8f0', borderLeft: '4px solid #0ea5e9' }}>
+                    <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748b', marginBottom: '2px' }}>🔗 양방향 추적 무결성</div>
+                    <div style={{ fontSize: '20px', fontWeight: 800, color: '#0ea5e9' }}>{kpi.traceabilityIntegrityRate} <span style={{ fontSize: '12px', fontWeight: 600, color: '#64748b' }}>%</span></div>
+                    <div style={{ fontSize: '10.5px', color: '#94a3b8', marginTop: '2px' }}>투입 링크 매핑 완료율</div>
                 </div>
-                <div style={{ backgroundColor: '#ffffff', padding: '16px 20px', borderRadius: '12px', border: '1px solid #e2e8f0', borderLeft: '4px solid #8b5cf6' }}>
-                    <div style={{ fontSize: '12px', fontWeight: 700, color: '#64748b', marginBottom: '4px' }}>🔄 외부연계 성공률</div>
-                    <div style={{ fontSize: '26px', fontWeight: 800, color: '#8b5cf6' }}>{kpi.integrationSuccessRate} <span style={{ fontSize: '14px', fontWeight: 600, color: '#64748b' }}>%</span></div>
-                    <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '4px' }}>ERP / WMS 인터페이스 정합률</div>
+                <div style={{ backgroundColor: '#ffffff', padding: '10px 12px', borderRadius: '10px', border: '1px solid #e2e8f0', borderLeft: '4px solid #8b5cf6' }}>
+                    <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748b', marginBottom: '2px' }}>🔄 외부연계 성공률</div>
+                    <div style={{ fontSize: '20px', fontWeight: 800, color: '#8b5cf6' }}>{kpi.integrationSuccessRate} <span style={{ fontSize: '12px', fontWeight: 600, color: '#64748b' }}>%</span></div>
+                    <div style={{ fontSize: '10.5px', color: '#94a3b8', marginTop: '2px' }}>ERP / WMS 인터페이스 정합률</div>
                 </div>
-                <div style={{ backgroundColor: '#ffffff', padding: '16px 20px', borderRadius: '12px', border: '1px solid #e2e8f0', borderLeft: '4px solid #f59e0b' }}>
-                    <div style={{ fontSize: '12px', fontWeight: 700, color: '#64748b', marginBottom: '4px' }}>⚖️ 대사 요망/불일치</div>
-                    <div style={{ fontSize: '26px', fontWeight: 800, color: kpi.pendingReconciliationCount > 0 ? '#ef4444' : '#10b981' }}>
-                        {kpi.pendingReconciliationCount.toLocaleString()} <span style={{ fontSize: '14px', fontWeight: 600, color: '#64748b' }}>건</span>
+                <div style={{ backgroundColor: '#ffffff', padding: '10px 12px', borderRadius: '10px', border: '1px solid #e2e8f0', borderLeft: '4px solid #f59e0b' }}>
+                    <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748b', marginBottom: '2px' }}>⚖️ 대사 요망/불일치</div>
+                    <div style={{ fontSize: '20px', fontWeight: 800, color: kpi.pendingReconciliationCount > 0 ? '#ef4444' : '#10b981' }}>
+                        {kpi.pendingReconciliationCount.toLocaleString()} <span style={{ fontSize: '12px', fontWeight: 600, color: '#64748b' }}>건</span>
                     </div>
-                    <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '4px' }}>품질 책임자 수기 대사 대기</div>
+                    <div style={{ fontSize: '10.5px', color: '#94a3b8', marginTop: '2px' }}>품질 책임자 수기 대사 대기</div>
                 </div>
             </div>
 
             {/* 3. 상단 탭 네비게이션 */}
             <div style={{
-                display: 'flex', gap: '8px', marginBottom: '16px',
-                borderBottom: '2px solid #e2e8f0', paddingBottom: '8px'
+                display: 'flex', gap: '6px', marginBottom: '8px',
+                borderBottom: '2px solid #e2e8f0', paddingBottom: '6px',
+                flexShrink: 0, overflowX: 'auto'
             }}>
                 {[
                     { id: 0, label: '🌐 LOT 양방향 추적성 매트릭스', icon: '🌐' },
                     { id: 1, label: '📦 배치 / LOT 마스터 관리', icon: '📦' },
-                    { id: 2, label: '🔄 외부 연계 & 수기 대사 (ERP/WMS)', icon: '🔄' },
+                    { id: 2, label: '🔄 외부 연계 & 수기 대사', icon: '🔄' },
                     { id: 3, label: '🏷️ GS1 UDI 바코드 & QR 식별', icon: '🏷️' }
                 ].map(tab => (
                     <button
                         key={tab.id}
                         onClick={() => setActiveTab(tab.id)}
                         style={{
-                            padding: '10px 18px', borderRadius: '10px', fontSize: '14px', fontWeight: 700,
+                            padding: '7px 14px', borderRadius: '8px', fontSize: '13px', fontWeight: 700,
                             backgroundColor: activeTab === tab.id ? '#ffffff' : 'transparent',
                             color: activeTab === tab.id ? '#2563eb' : '#64748b',
                             border: activeTab === tab.id ? '1px solid #cbd5e1' : 'none',
-                            boxShadow: activeTab === tab.id ? '0 2px 4px rgba(0,0,0,0.06)' : 'none',
-                            cursor: 'pointer', transition: 'all 0.2s ease'
+                            boxShadow: activeTab === tab.id ? '0 1px 3px rgba(0,0,0,0.06)' : 'none',
+                            cursor: 'pointer', transition: 'all 0.2s ease',
+                            whiteSpace: 'nowrap', flexShrink: 0
                         }}>
                         {tab.label}
                     </button>
@@ -789,15 +811,15 @@ export default function TraceabilityManagementPage({ user, onNavigate }) {
             {/* 탭 1: 배치 / LOT 마스터 관리 */}
             {/* ========================================================================= */}
             {activeTab === 1 && (
-                <div>
+                <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
                     {/* 검색 필터 카드 */}
-                    <div style={{
-                        backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0',
-                        padding: '18px 24px', marginBottom: '16px'
+                    <div className="search-box" style={{
+                        backgroundColor: '#ffffff', borderRadius: '10px', border: '1px solid #e2e8f0',
+                        padding: '10px 14px', marginBottom: '8px', flexShrink: 0
                     }}>
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px', marginBottom: '12px' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '8px 10px', marginBottom: '8px' }}>
                             <div>
-                                <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#475569', marginBottom: '4px' }}>
+                                <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: '#475569', marginBottom: '3px' }}>
                                     🔍 검색어 (LOT번호, 품목명, 제조사)
                                 </label>
                                 <input
@@ -805,35 +827,35 @@ export default function TraceabilityManagementPage({ user, onNavigate }) {
                                     placeholder="검색어 입력..."
                                     value={batchFilter.keyword}
                                     onChange={e => setBatchFilter({ ...batchFilter, keyword: e.target.value })}
-                                    style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                                    style={{ width: '100%', padding: '6px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', boxSizing: 'border-box' }}
                                 />
                             </div>
                             <div>
-                                <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#475569', marginBottom: '4px' }}>
+                                <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: '#475569', marginBottom: '3px' }}>
                                     🏭 공정 단계
                                 </label>
                                 <select
                                     value={batchFilter.batchStage}
                                     onChange={e => setBatchFilter({ ...batchFilter, batchStage: e.target.value })}
-                                    style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px' }}>
+                                    style={{ width: '100%', padding: '6px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', boxSizing: 'border-box' }}>
                                     <option value="">전체 공정 단계</option>
                                     {BATCH_STAGES.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
                                 </select>
                             </div>
                             <div>
-                                <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#475569', marginBottom: '4px' }}>
+                                <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: '#475569', marginBottom: '3px' }}>
                                     🧪 품질 상태
                                 </label>
                                 <select
                                     value={batchFilter.qualityStatus}
                                     onChange={e => setBatchFilter({ ...batchFilter, qualityStatus: e.target.value })}
-                                    style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px' }}>
+                                    style={{ width: '100%', padding: '6px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', boxSizing: 'border-box' }}>
                                     <option value="">전체 품질 상태</option>
                                     {QUALITY_STATUSES.map(q => <option key={q.value} value={q.value}>{q.label}</option>)}
                                 </select>
                             </div>
                             <div>
-                                <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#475569', marginBottom: '4px' }}>
+                                <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: '#475569', marginBottom: '3px' }}>
                                     🗓️ 제조·등록 기간
                                 </label>
                                 <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
@@ -841,53 +863,39 @@ export default function TraceabilityManagementPage({ user, onNavigate }) {
                                         type="date"
                                         value={batchFilter.startDate}
                                         onChange={e => setBatchFilter({ ...batchFilter, startDate: e.target.value })}
-                                        style={{ flex: 1, minWidth: 0, padding: '7px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px' }}
+                                        style={{ flex: 1, minWidth: 0, padding: '5px 6px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px' }}
                                     />
                                     <span style={{ color: '#94a3b8' }}>~</span>
                                     <input
                                         type="date"
                                         value={batchFilter.endDate}
                                         onChange={e => setBatchFilter({ ...batchFilter, endDate: e.target.value })}
-                                        style={{ flex: 1, minWidth: 0, padding: '7px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px' }}
+                                        style={{ flex: 1, minWidth: 0, padding: '5px 6px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px' }}
                                     />
                                 </div>
                             </div>
                         </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <div style={{ fontSize: '12px', color: '#64748b' }}>
-                                총 <strong style={{ color: '#2563eb' }}>{batches.length}</strong> 건의 배치가 조회되었습니다.
-                            </div>
-                            <div style={{ display: 'flex', gap: '8px' }}>
-                                <button
-                                    onClick={() => {
-                                        const range = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
-                                        setBatchFilter({ keyword: '', batchStage: '', qualityStatus: '', startDate: range.startDate, endDate: range.endDate });
-                                    }}
-                                    style={{
-                                        padding: '7px 14px', borderRadius: '6px', fontSize: '12px', fontWeight: 700,
-                                        backgroundColor: '#ffffff', color: '#64748b', border: '1px solid #cbd5e1', cursor: 'pointer'
-                                    }}>
-                                    ♻️ 초기화
-                                </button>
-                                <button
-                                    onClick={loadBatches}
-                                    style={{
-                                        padding: '7px 16px', borderRadius: '6px', fontSize: '12px', fontWeight: 700,
-                                        backgroundColor: '#2563eb', color: '#ffffff', border: 'none', cursor: 'pointer'
-                                    }}>
-                                    🔍 조회
-                                </button>
-                            </div>
-                        </div>
+                        <SearchActionButtons
+                            onSearch={loadBatches}
+                            onReset={() => {
+                                const range = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
+                                setBatchFilter({ keyword: '', batchStage: '', qualityStatus: '', startDate: range.startDate, endDate: range.endDate });
+                            }}
+                            leftContent={
+                                <div style={{ fontSize: '12px', color: '#64748b' }}>
+                                    총 <strong style={{ color: '#2563eb' }}>{batches.length}</strong> 건의 배치가 조회되었습니다.
+                                </div>
+                            }
+                        />
                     </div>
 
                     {/* AG Grid 카드 */}
                     <div style={{
-                        backgroundColor: '#ffffff', borderRadius: '16px', border: '1px solid #e2e8f0',
-                        padding: '20px 24px', marginBottom: '16px'
+                        backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0',
+                        padding: '10px 14px', flex: 1, minHeight: 340, display: 'flex', flexDirection: 'column', overflow: 'hidden'
                     }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                            <h2 style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: '#0f172a' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexShrink: 0 }}>
+                            <h2 style={{ margin: 0, fontSize: '14.5px', fontWeight: 800, color: '#0f172a' }}>
                                 📋 배치 / LOT 마스터 목록
                             </h2>
                             <button
@@ -896,13 +904,14 @@ export default function TraceabilityManagementPage({ user, onNavigate }) {
                                     setBatchModalOpen(true);
                                 }}
                                 style={{
-                                    padding: '7px 14px', borderRadius: '6px', fontSize: '12px', fontWeight: 700,
-                                    backgroundColor: '#2563eb', color: '#ffffff', border: 'none', cursor: 'pointer'
+                                    padding: '6px 12px', borderRadius: '6px', fontSize: '12px', fontWeight: 700,
+                                    backgroundColor: '#2563eb', color: '#ffffff', border: 'none', cursor: 'pointer',
+                                    whiteSpace: 'nowrap', flexShrink: 0
                                 }}>
                                 + 배치 등록
                             </button>
                         </div>
-                        <div className="ag-theme-alpine" style={{ width: '100%', height: '520px' }}>
+                        <div className="ag-theme-alpine" style={{ width: '100%', flex: 1, minHeight: 0 }}>
                             <AgGridReact
                                 rowData={batches}
                                 columnDefs={batchColumnDefs}
@@ -927,15 +936,15 @@ export default function TraceabilityManagementPage({ user, onNavigate }) {
             {/* 탭 2: 외부 시스템 연동 및 수기 대사 (ERP/WMS Integration - DEC-02) */}
             {/* ========================================================================= */}
             {activeTab === 2 && (
-                <div>
+                <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
                     {/* 상단 알림 및 액션 바 */}
                     <div style={{
-                        backgroundColor: '#eff6ff', borderRadius: '12px', border: '1px solid #bfdbfe',
-                        padding: '16px 20px', marginBottom: '16px', display: 'flex', justifyContent: 'space-between',
-                        alignItems: 'center'
+                        backgroundColor: '#eff6ff', borderRadius: '10px', border: '1px solid #bfdbfe',
+                        padding: '10px 14px', marginBottom: '8px', display: 'flex', justifyContent: 'space-between',
+                        alignItems: 'center', flexShrink: 0, gap: '12px', flexWrap: 'wrap'
                     }}>
                         <div>
-                            <div style={{ fontSize: '14px', fontWeight: 700, color: '#1e40af', marginBottom: '2px' }}>
+                            <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#1e40af', marginBottom: '2px' }}>
                                 🔄 ERP / WMS 시스템 연동 및 불일치 수기 대사 (DEC-02 원칙 정합)
                             </div>
                             <div style={{ fontSize: '12px', color: '#3b82f6' }}>
@@ -945,8 +954,9 @@ export default function TraceabilityManagementPage({ user, onNavigate }) {
                         <button
                             onClick={() => setExternalSyncModalOpen(true)}
                             style={{
-                                padding: '8px 16px', borderRadius: '8px', fontSize: '13px', fontWeight: 700,
-                                backgroundColor: '#1d4ed8', color: '#ffffff', border: 'none', cursor: 'pointer'
+                                padding: '7px 14px', borderRadius: '8px', fontSize: '12.5px', fontWeight: 700,
+                                backgroundColor: '#1d4ed8', color: '#ffffff', border: 'none', cursor: 'pointer',
+                                whiteSpace: 'nowrap', flexShrink: 0
                             }}>
                             + 외부 연계 실행 (Sync)
                         </button>
@@ -954,15 +964,15 @@ export default function TraceabilityManagementPage({ user, onNavigate }) {
 
                     {/* AG Grid 카드 */}
                     <div style={{
-                        backgroundColor: '#ffffff', borderRadius: '16px', border: '1px solid #e2e8f0',
-                        padding: '20px 24px', marginBottom: '16px'
+                        backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0',
+                        padding: '10px 14px', flex: 1, minHeight: 340, display: 'flex', flexDirection: 'column', overflow: 'hidden'
                     }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                            <h2 style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: '#0f172a' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexShrink: 0 }}>
+                            <h2 style={{ margin: 0, fontSize: '14.5px', fontWeight: 800, color: '#0f172a' }}>
                                 📑 외부 시스템 연동 및 수기 대사 이력 로그
                             </h2>
                         </div>
-                        <div className="ag-theme-alpine" style={{ width: '100%', height: '520px' }}>
+                        <div className="ag-theme-alpine" style={{ width: '100%', flex: 1, minHeight: 0 }}>
                             <AgGridReact
                                 rowData={integrationLogs}
                                 columnDefs={integrationColumnDefs}
@@ -987,15 +997,15 @@ export default function TraceabilityManagementPage({ user, onNavigate }) {
             {/* 탭 3: GS1 UDI 바코드 및 QR 식별 (Barcode & Label) */}
             {/* ========================================================================= */}
             {activeTab === 3 && (
-                <div>
+                <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
                     {/* 상단 알림 및 액션 바 */}
                     <div style={{
-                        backgroundColor: '#f5f3ff', borderRadius: '12px', border: '1px solid #ddd6fe',
-                        padding: '16px 20px', marginBottom: '16px', display: 'flex', justifyContent: 'space-between',
-                        alignItems: 'center'
+                        backgroundColor: '#f5f3ff', borderRadius: '10px', border: '1px solid #ddd6fe',
+                        padding: '10px 14px', marginBottom: '8px', display: 'flex', justifyContent: 'space-between',
+                        alignItems: 'center', flexShrink: 0, gap: '12px', flexWrap: 'wrap'
                     }}>
                         <div>
-                            <div style={{ fontSize: '14px', fontWeight: 700, color: '#5b21b6', marginBottom: '2px' }}>
+                            <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#5b21b6', marginBottom: '2px' }}>
                                 🏷️ GS1 UDI 바코드 및 2D DataMatrix / QR 식별 체계
                             </div>
                             <div style={{ fontSize: '12px', color: '#7c3aed' }}>
@@ -1008,8 +1018,9 @@ export default function TraceabilityManagementPage({ user, onNavigate }) {
                                 setBarcodeModalOpen(true);
                             }}
                             style={{
-                                padding: '8px 16px', borderRadius: '8px', fontSize: '13px', fontWeight: 700,
-                                backgroundColor: '#6d28d9', color: '#ffffff', border: 'none', cursor: 'pointer'
+                                padding: '7px 14px', borderRadius: '8px', fontSize: '12.5px', fontWeight: 700,
+                                backgroundColor: '#6d28d9', color: '#ffffff', border: 'none', cursor: 'pointer',
+                                whiteSpace: 'nowrap', flexShrink: 0
                             }}>
                             + UDI 라벨 신규 발행
                         </button>
@@ -1017,15 +1028,15 @@ export default function TraceabilityManagementPage({ user, onNavigate }) {
 
                     {/* AG Grid 카드 */}
                     <div style={{
-                        backgroundColor: '#ffffff', borderRadius: '16px', border: '1px solid #e2e8f0',
-                        padding: '20px 24px', marginBottom: '16px'
+                        backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0',
+                        padding: '10px 14px', flex: 1, minHeight: 340, display: 'flex', flexDirection: 'column', overflow: 'hidden'
                     }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                            <h2 style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: '#0f172a' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexShrink: 0 }}>
+                            <h2 style={{ margin: 0, fontSize: '14.5px', fontWeight: 800, color: '#0f172a' }}>
                                 📋 UDI 바코드 발행 및 인쇄 이력
                             </h2>
                         </div>
-                        <div className="ag-theme-alpine" style={{ width: '100%', height: '520px' }}>
+                        <div className="ag-theme-alpine" style={{ width: '100%', flex: 1, minHeight: 0 }}>
                             <AgGridReact
                                 rowData={barcodes}
                                 columnDefs={barcodeColumnDefs}

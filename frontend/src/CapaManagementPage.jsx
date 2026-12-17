@@ -17,6 +17,7 @@ import 'ag-grid-community/styles/ag-grid.css';
 import 'ag-grid-community/styles/ag-theme-alpine.css';
 import { toast } from 'react-toastify';
 import RegulatoryManualBanner from './components/common/RegulatoryManualBanner.jsx';
+import SearchActionButtons from './components/common/SearchActionButtons';
 import { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
 import {
     fetchCapaKpis,
@@ -741,23 +742,23 @@ export default function CapaManagementPage({ user, onNavigate }) {
     ], []);
 
     return (
-        <div style={{ padding: '24px', backgroundColor: '#f8fafc', minHeight: '100vh', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <div style={{ padding: '14px 18px', backgroundColor: '#f8fafc', height: '100%', display: 'flex', flexDirection: 'column', gap: '8px', overflow: 'hidden', boxSizing: 'border-box' }}>
             {/* 1단계: 3단계 표준 헤더 (1행 타이틀, 2행 설명, 3행 규제배너) */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px' }}>
-                <div>
-                    <h1 style={{ margin: 0, fontSize: '24px', fontWeight: 800, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', flexShrink: 0 }}>
+                <div style={{ flex: '1 1 320px', minWidth: 0 }}>
+                    <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 800, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <span>🛡️</span>
                         <span>시정 및 예방조치 (CAPA) 관리 센터</span>
                     </h1>
-                    <p style={{ margin: '6px 0 0 0', fontSize: '13px', color: '#64748b' }}>
+                    <p style={{ margin: '4px 0 0 0', fontSize: '12.5px', color: '#64748b', lineHeight: 1.4 }}>
                         ISO 13485:2016 §8.5.2/§8.5.3, ISO 22716 §10, 21 CFR 820.100 표준 준수 — 5대 품질 소스 통합 연계, 5-Why 원인 규명, 조치과제 추적 및 사후 효과성(Effectiveness) 검증 체계
                     </p>
                 </div>
-                <div style={{ display: 'flex', gap: '8px' }}>
+                <div style={{ display: 'flex', gap: '8px', flexShrink: 0, alignItems: 'center' }}>
                     <button
                         onClick={loadData}
                         style={{
-                            padding: '8px 14px',
+                            padding: '7px 12px',
                             backgroundColor: '#ffffff',
                             color: '#334155',
                             border: '1px solid #cbd5e1',
@@ -767,33 +768,17 @@ export default function CapaManagementPage({ user, onNavigate }) {
                             cursor: 'pointer',
                             display: 'flex',
                             alignItems: 'center',
-                            gap: '6px'
+                            gap: '6px',
+                            whiteSpace: 'nowrap',
+                            flexShrink: 0
                         }}
                     >
                         🔄 새로고침
                     </button>
                     <button
-                        onClick={handleExportCsv}
-                        style={{
-                            padding: '8px 14px',
-                            backgroundColor: '#ffffff',
-                            color: '#059669',
-                            border: '1px solid #10b981',
-                            borderRadius: '6px',
-                            fontSize: '13px',
-                            fontWeight: 600,
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '6px'
-                        }}
-                    >
-                        📥 CSV 내보내기
-                    </button>
-                    <button
                         onClick={handleOpenCreateModal}
                         style={{
-                            padding: '8px 16px',
+                            padding: '7px 15px',
                             backgroundColor: '#2563eb',
                             color: '#ffffff',
                             border: 'none',
@@ -804,7 +789,9 @@ export default function CapaManagementPage({ user, onNavigate }) {
                             display: 'flex',
                             alignItems: 'center',
                             gap: '6px',
-                            boxShadow: '0 2px 4px rgba(37,99,235,0.2)'
+                            boxShadow: '0 2px 4px rgba(37,99,235,0.2)',
+                            whiteSpace: 'nowrap',
+                            flexShrink: 0
                         }}
                     >
                         ➕ 신규 CAPA 발의
@@ -813,53 +800,81 @@ export default function CapaManagementPage({ user, onNavigate }) {
             </div>
 
             {/* 3행: 규제 매뉴얼 배너 (DEC-10) */}
-            <RegulatoryManualBanner pageKey="capaManagement" onNavigate={onNavigate} />
+            <div style={{ flexShrink: 0 }}>
+                <RegulatoryManualBanner pageKey="capaManagement" onNavigate={onNavigate} />
+            </div>
+
+            {/* 좌측 보조 도구 모음 (Rule 3) */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                <button
+                    type="button"
+                    onClick={handleExportCsv}
+                    style={{
+                        padding: '6px 12px',
+                        backgroundColor: '#ffffff',
+                        color: '#059669',
+                        border: '1px solid #10b981',
+                        borderRadius: '6px',
+                        fontSize: '12.5px',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0
+                    }}
+                >
+                    📥 CSV 내보내기
+                </button>
+            </div>
 
             {/* 2단계: 6개 반응형 KPI 카드 */}
             <div style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-                gap: '12px'
+                gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))',
+                gap: '8px',
+                flexShrink: 0
             }}>
-                <div style={{ backgroundColor: '#ffffff', padding: '16px', borderRadius: '8px', borderLeft: '4px solid #3b82f6', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-                    <div style={{ fontSize: '12px', fontWeight: 600, color: '#64748b' }}>전체 CAPA 발의</div>
-                    <div style={{ fontSize: '24px', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>{kpis.totalCapas} <span style={{ fontSize: '13px', fontWeight: 500 }}>건</span></div>
-                    <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '2px' }}>품질 5대 소스 통합</div>
+                <div style={{ backgroundColor: '#ffffff', padding: '10px 12px', borderRadius: '8px', borderLeft: '4px solid #3b82f6', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' }}>
+                    <div style={{ fontSize: '11.5px', fontWeight: 600, color: '#64748b' }}>전체 CAPA 발의</div>
+                    <div style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', marginTop: '2px' }}>{kpis.totalCapas} <span style={{ fontSize: '12px', fontWeight: 500 }}>건</span></div>
+                    <div style={{ fontSize: '10.5px', color: '#94a3b8', marginTop: '2px' }}>품질 5대 소스 통합</div>
                 </div>
 
-                <div style={{ backgroundColor: '#ffffff', padding: '16px', borderRadius: '8px', borderLeft: '4px solid #06b6d4', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-                    <div style={{ fontSize: '12px', fontWeight: 600, color: '#64748b' }}>조치 실행 중</div>
-                    <div style={{ fontSize: '24px', fontWeight: 800, color: '#0891b2', marginTop: '4px' }}>{kpis.inProgressCapas} <span style={{ fontSize: '13px', fontWeight: 500 }}>건</span></div>
-                    <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '2px' }}>과제 편성 및 이행 중</div>
+                <div style={{ backgroundColor: '#ffffff', padding: '10px 12px', borderRadius: '8px', borderLeft: '4px solid #06b6d4', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' }}>
+                    <div style={{ fontSize: '11.5px', fontWeight: 600, color: '#64748b' }}>조치 실행 중</div>
+                    <div style={{ fontSize: '20px', fontWeight: 800, color: '#0891b2', marginTop: '2px' }}>{kpis.inProgressCapas} <span style={{ fontSize: '12px', fontWeight: 500 }}>건</span></div>
+                    <div style={{ fontSize: '10.5px', color: '#94a3b8', marginTop: '2px' }}>과제 편성 및 이행 중</div>
                 </div>
 
-                <div style={{ backgroundColor: '#ffffff', padding: '16px', borderRadius: '8px', borderLeft: '4px solid #ec4899', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-                    <div style={{ fontSize: '12px', fontWeight: 600, color: '#64748b' }}>효과성 검증 대기</div>
-                    <div style={{ fontSize: '24px', fontWeight: 800, color: '#db2777', marginTop: '4px' }}>{kpis.pendingEffectivenessCapas} <span style={{ fontSize: '13px', fontWeight: 500 }}>건</span></div>
-                    <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '2px' }}>사후 데이터 모니터링 중</div>
+                <div style={{ backgroundColor: '#ffffff', padding: '10px 12px', borderRadius: '8px', borderLeft: '4px solid #ec4899', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' }}>
+                    <div style={{ fontSize: '11.5px', fontWeight: 600, color: '#64748b' }}>효과성 검증 대기</div>
+                    <div style={{ fontSize: '20px', fontWeight: 800, color: '#db2777', marginTop: '2px' }}>{kpis.pendingEffectivenessCapas} <span style={{ fontSize: '12px', fontWeight: 500 }}>건</span></div>
+                    <div style={{ fontSize: '10.5px', color: '#94a3b8', marginTop: '2px' }}>사후 데이터 모니터링 중</div>
                 </div>
 
-                <div style={{ backgroundColor: '#ffffff', padding: '16px', borderRadius: '8px', borderLeft: '4px solid #ef4444', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-                    <div style={{ fontSize: '12px', fontWeight: 600, color: '#ef4444' }}>기한 초과 지연 경보</div>
-                    <div style={{ fontSize: '24px', fontWeight: 800, color: '#ef4444', marginTop: '4px' }}>{kpis.overdueCapas} <span style={{ fontSize: '13px', fontWeight: 500 }}>건</span></div>
-                    <div style={{ fontSize: '11px', color: '#f87171', marginTop: '2px' }}>완료 목표일 경과 긴급</div>
+                <div style={{ backgroundColor: '#ffffff', padding: '10px 12px', borderRadius: '8px', borderLeft: '4px solid #ef4444', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' }}>
+                    <div style={{ fontSize: '11.5px', fontWeight: 600, color: '#ef4444' }}>기한 초과 지연 경보</div>
+                    <div style={{ fontSize: '20px', fontWeight: 800, color: '#ef4444', marginTop: '2px' }}>{kpis.overdueCapas} <span style={{ fontSize: '12px', fontWeight: 500 }}>건</span></div>
+                    <div style={{ fontSize: '10.5px', color: '#f87171', marginTop: '2px' }}>완료 목표일 경과 긴급</div>
                 </div>
 
-                <div style={{ backgroundColor: '#ffffff', padding: '16px', borderRadius: '8px', borderLeft: '4px solid #f97316', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-                    <div style={{ fontSize: '12px', fontWeight: 600, color: '#64748b' }}>치명/고위험 과제</div>
-                    <div style={{ fontSize: '24px', fontWeight: 800, color: '#ea580c', marginTop: '4px' }}>{kpis.criticalOrHighRiskCapas} <span style={{ fontSize: '13px', fontWeight: 500 }}>건</span></div>
-                    <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '2px' }}>Critical / High Risk</div>
+                <div style={{ backgroundColor: '#ffffff', padding: '10px 12px', borderRadius: '8px', borderLeft: '4px solid #f97316', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' }}>
+                    <div style={{ fontSize: '11.5px', fontWeight: 600, color: '#64748b' }}>치명/고위험 과제</div>
+                    <div style={{ fontSize: '20px', fontWeight: 800, color: '#ea580c', marginTop: '2px' }}>{kpis.criticalOrHighRiskCapas} <span style={{ fontSize: '12px', fontWeight: 500 }}>건</span></div>
+                    <div style={{ fontSize: '10.5px', color: '#94a3b8', marginTop: '2px' }}>Critical / High Risk</div>
                 </div>
 
-                <div style={{ backgroundColor: '#ffffff', padding: '16px', borderRadius: '8px', borderLeft: '4px solid #10b981', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-                    <div style={{ fontSize: '12px', fontWeight: 600, color: '#64748b' }}>효과성 달성 종결율</div>
-                    <div style={{ fontSize: '24px', fontWeight: 800, color: '#059669', marginTop: '4px' }}>{kpis.closureEffectivenessRate}%</div>
-                    <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '2px' }}>{kpis.closedEffectiveCapas}건 입증 완료</div>
+                <div style={{ backgroundColor: '#ffffff', padding: '10px 12px', borderRadius: '8px', borderLeft: '4px solid #10b981', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' }}>
+                    <div style={{ fontSize: '11.5px', fontWeight: 600, color: '#64748b' }}>효과성 달성 종결율</div>
+                    <div style={{ fontSize: '20px', fontWeight: 800, color: '#059669', marginTop: '2px' }}>{kpis.closureEffectivenessRate}%</div>
+                    <div style={{ fontSize: '10.5px', color: '#94a3b8', marginTop: '2px' }}>{kpis.closedEffectiveCapas}건 입증 완료</div>
                 </div>
             </div>
 
             {/* 3단계: 탭 네비게이션 */}
-            <div style={{ display: 'flex', gap: '4px', borderBottom: '2px solid #e2e8f0', paddingBottom: '2px' }}>
+            <div style={{ display: 'flex', gap: '4px', borderBottom: '2px solid #e2e8f0', paddingBottom: '2px', flexShrink: 0, overflowX: 'auto' }}>
                 {[
                     { id: 'ALL', label: '전체 목록' },
                     { id: 'IN_PROGRESS', label: '⚡ 조치 실행 중' },
@@ -870,7 +885,7 @@ export default function CapaManagementPage({ user, onNavigate }) {
                         key={tab.id}
                         onClick={() => setActiveTab(tab.id)}
                         style={{
-                            padding: '8px 16px',
+                            padding: '7px 14px',
                             fontSize: '13px',
                             fontWeight: activeTab === tab.id ? 700 : 500,
                             color: activeTab === tab.id ? '#2563eb' : '#64748b',
@@ -878,7 +893,9 @@ export default function CapaManagementPage({ user, onNavigate }) {
                             border: 'none',
                             borderBottom: activeTab === tab.id ? '2px solid #2563eb' : '2px solid transparent',
                             cursor: 'pointer',
-                            borderRadius: '4px 4px 0 0'
+                            borderRadius: '4px 4px 0 0',
+                            whiteSpace: 'nowrap',
+                            flexShrink: 0
                         }}
                     >
                         {tab.label}
@@ -887,25 +904,25 @@ export default function CapaManagementPage({ user, onNavigate }) {
             </div>
 
             {/* 4단계: 다차원 검색 필터 카드 */}
-            <div style={{ backgroundColor: '#ffffff', padding: '16px', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+            <div className="search-box" style={{ backgroundColor: '#ffffff', padding: '10px 14px', borderRadius: '8px', boxShadow: '0 1px 2px rgba(0,0,0,0.04)', display: 'flex', flexDirection: 'column', gap: '6px', flexShrink: 0 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '8px' }}>
                     <div>
-                        <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#475569', marginBottom: '4px' }}>통합 검색어</label>
+                        <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: '#475569', marginBottom: '3px' }}>통합 검색어</label>
                         <input
                             type="text"
                             placeholder="CAPA번호, 제목, 문제내용, 소스번호..."
                             value={searchFilter.keyword}
                             onChange={e => setSearchFilter(prev => ({ ...prev, keyword: e.target.value }))}
-                            style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                            style={{ width: '100%', padding: '6px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', boxSizing: 'border-box' }}
                         />
                     </div>
 
                     <div>
-                        <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#475569', marginBottom: '4px' }}>발의 소스</label>
+                        <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: '#475569', marginBottom: '3px' }}>발의 소스</label>
                         <select
                             value={searchFilter.sourceType}
                             onChange={e => setSearchFilter(prev => ({ ...prev, sourceType: e.target.value }))}
-                            style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                            style={{ width: '100%', padding: '6px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', boxSizing: 'border-box' }}
                         >
                             {SOURCE_TYPE_OPTIONS.map(opt => (
                                 <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -914,11 +931,11 @@ export default function CapaManagementPage({ user, onNavigate }) {
                     </div>
 
                     <div>
-                        <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#475569', marginBottom: '4px' }}>진행 상태</label>
+                        <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: '#475569', marginBottom: '3px' }}>진행 상태</label>
                         <select
                             value={searchFilter.status}
                             onChange={e => setSearchFilter(prev => ({ ...prev, status: e.target.value }))}
-                            style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                            style={{ width: '100%', padding: '6px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', boxSizing: 'border-box' }}
                         >
                             {STATUS_OPTIONS.map(opt => (
                                 <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -927,11 +944,11 @@ export default function CapaManagementPage({ user, onNavigate }) {
                     </div>
 
                     <div>
-                        <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#475569', marginBottom: '4px' }}>위험 등급</label>
+                        <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: '#475569', marginBottom: '3px' }}>위험 등급</label>
                         <select
                             value={searchFilter.riskLevel}
                             onChange={e => setSearchFilter(prev => ({ ...prev, riskLevel: e.target.value }))}
-                            style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                            style={{ width: '100%', padding: '6px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', boxSizing: 'border-box' }}
                         >
                             {RISK_OPTIONS.map(opt => (
                                 <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -940,94 +957,68 @@ export default function CapaManagementPage({ user, onNavigate }) {
                     </div>
 
                     <div>
-                        <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#475569', marginBottom: '4px' }}>CAPA 담당자</label>
+                        <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: '#475569', marginBottom: '3px' }}>CAPA 담당자</label>
                         <input
                             type="text"
                             placeholder="담당자명..."
                             value={searchFilter.assignedTo}
                             onChange={e => setSearchFilter(prev => ({ ...prev, assignedTo: e.target.value }))}
-                            style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+                            style={{ width: '100%', padding: '6px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', boxSizing: 'border-box' }}
                         />
                     </div>
 
                     <div>
-                        <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#475569', marginBottom: '4px' }}>🗓️ 등록 기간</label>
+                        <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: '#475569', marginBottom: '3px' }}>🗓️ 등록 기간</label>
                         <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
                             <input
                                 type="date"
                                 value={searchFilter.startDate}
                                 onChange={e => setSearchFilter(prev => ({ ...prev, startDate: e.target.value }))}
-                                style={{ flex: 1, minWidth: 0, padding: '7px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px' }}
+                                style={{ flex: 1, minWidth: 0, padding: '5px 6px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px' }}
                             />
                             <span style={{ color: '#94a3b8' }}>~</span>
                             <input
                                 type="date"
                                 value={searchFilter.endDate}
                                 onChange={e => setSearchFilter(prev => ({ ...prev, endDate: e.target.value }))}
-                                style={{ flex: 1, minWidth: 0, padding: '7px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px' }}
+                                style={{ flex: 1, minWidth: 0, padding: '5px 6px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px' }}
                             />
                         </div>
                     </div>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '8px', borderTop: '1px solid #f1f5f9' }}>
-                    <div style={{ fontSize: '12px', color: '#64748b' }}>
-                        총 <strong style={{ color: '#0f172a' }}>{totalElements}</strong>건의 CAPA 과제가 조회되었습니다.
-                    </div>
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                        <button
-                            onClick={handleResetFilter}
-                            style={{
-                                padding: '6px 14px',
-                                backgroundColor: '#ffffff',
-                                color: '#64748b',
-                                border: '1px solid #cbd5e1',
-                                borderRadius: '6px',
-                                fontSize: '12px',
-                                fontWeight: 600,
-                                cursor: 'pointer'
-                            }}
-                        >
-                            ♻️ 필터 초기화
-                        </button>
-                        <button
-                            onClick={loadData}
-                            style={{
-                                padding: '6px 16px',
-                                backgroundColor: '#1e293b',
-                                color: '#ffffff',
-                                border: 'none',
-                                borderRadius: '6px',
-                                fontSize: '12px',
-                                fontWeight: 600,
-                                cursor: 'pointer'
-                            }}
-                        >
-                            🔍 검색 적용
-                        </button>
-                    </div>
-                </div>
+                <SearchActionButtons
+                    onSearch={loadData}
+                    onReset={handleResetFilter}
+                    leftContent={
+                        <div style={{ fontSize: '12px', color: '#64748b' }}>
+                            총 <strong style={{ color: '#0f172a' }}>{totalElements}</strong>건의 CAPA 과제가 조회되었습니다.
+                        </div>
+                    }
+                />
             </div>
 
             {/* 5단계: AG Grid 테이블 */}
-            <div className="ag-theme-alpine" style={{ flex: 1, minHeight: '520px', width: '100%', backgroundColor: '#ffffff', borderRadius: '8px', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-                <AgGridReact
-                    ref={gridRef}
-                    rowData={capaList}
-                    columnDefs={columnDefs}
-                    rowHeight={54}
-                    headerHeight={48}
-                    animateRows={true}
-                    loading={loading}
-                    pagination={true}
-                    paginationPageSize={20}
-                    suppressCellFocus={true}
-                    onRowDoubleClicked={(params) => {
-                        if (params?.data) {
-                            handleOpenAuditReportModal(params.data);
-                        }
-                    }}
-                />
+            <div style={{ flex: 1, minHeight: 340, display: 'flex', flexDirection: 'column', width: '100%', backgroundColor: '#ffffff', borderRadius: '8px', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+                <div className="ag-theme-alpine" style={{ flex: 1, minHeight: 0, width: '100%' }}>
+                    <AgGridReact
+                        ref={gridRef}
+                        rowData={capaList}
+                        columnDefs={columnDefs}
+                        rowHeight={54}
+                        headerHeight={48}
+                        animateRows={true}
+                        loading={loading}
+                        pagination={true}
+                        paginationPageSize={20}
+                        suppressCellFocus={true}
+                        onRowDoubleClicked={(params) => {
+                            if (params?.data) {
+                                handleOpenAuditReportModal(params.data);
+                            }
+                        }}
+                    />
+                </div>
             </div>
 
             {/* ========================================================================= */}

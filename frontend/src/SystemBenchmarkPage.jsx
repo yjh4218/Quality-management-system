@@ -11,6 +11,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import api from './api';
 import { toast } from 'react-toastify';
+import SearchActionButtons from './components/common/SearchActionButtons';
 
 // 18대 핵심 시스템 API 테스트 대상 (조회 GET, 등록 POST, 수정 PUT, 삭제 DELETE)
 const BENCHMARK_TARGETS = [
@@ -571,7 +572,7 @@ const SystemBenchmarkPage = () => {
                 boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.2)'
             }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '16px' }}>
-                    <div>
+                    <div style={{ flex: '1 1 320px', minWidth: 0 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
                             <span style={{ fontSize: '28px' }}>⚡</span>
                             <h1 style={{ fontSize: '24px', fontWeight: 700, margin: 0 }}>시스템 속도 측정 및 병목 진단 센터</h1>
@@ -581,7 +582,9 @@ const SystemBenchmarkPage = () => {
                                 fontSize: '11px',
                                 fontWeight: 700,
                                 padding: '3px 8px',
-                                borderRadius: '12px'
+                                borderRadius: '12px',
+                                whiteSpace: 'nowrap',
+                                flexShrink: 0
                             }}>
                                 QMS PRO PERFORMANCE
                             </span>
@@ -592,7 +595,7 @@ const SystemBenchmarkPage = () => {
                         </p>
                     </div>
 
-                    <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end', marginLeft: 'auto', flexShrink: 0 }}>
                         <label style={{
                             display: 'flex',
                             alignItems: 'center',
@@ -604,7 +607,9 @@ const SystemBenchmarkPage = () => {
                             backgroundColor: 'rgba(255,255,255,0.08)',
                             padding: '8px 14px',
                             borderRadius: '8px',
-                            border: '1px solid rgba(255,255,255,0.1)'
+                            border: '1px solid rgba(255,255,255,0.1)',
+                            whiteSpace: 'nowrap',
+                            flexShrink: 0
                         }}>
                             <input
                                 type="checkbox"
@@ -616,27 +621,7 @@ const SystemBenchmarkPage = () => {
                         </label>
 
                         <button
-                            onClick={() => runBenchmarkMode('GET')}
-                            disabled={isRunning}
-                            style={{
-                                backgroundColor: isRunning ? '#64748b' : '#0284c7',
-                                color: '#fff',
-                                border: 'none',
-                                padding: '10px 16px',
-                                borderRadius: '8px',
-                                fontWeight: 700,
-                                fontSize: '13px',
-                                cursor: isRunning ? 'not-allowed' : 'pointer',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '6px',
-                                transition: 'all 0.2s'
-                            }}
-                        >
-                            🔍 조회(GET) 측정
-                        </button>
-
-                        <button
+                            type="button"
                             onClick={() => runBenchmarkMode('CUD')}
                             disabled={isRunning}
                             style={{
@@ -651,13 +636,16 @@ const SystemBenchmarkPage = () => {
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: '6px',
-                                transition: 'all 0.2s'
+                                transition: 'all 0.2s',
+                                whiteSpace: 'nowrap',
+                                flexShrink: 0
                             }}
                         >
                             ✍️ CUD(등록/수정/삭제) 측정
                         </button>
 
                         <button
+                            type="button"
                             onClick={() => runBenchmarkMode('ALL')}
                             disabled={isRunning}
                             style={{
@@ -673,7 +661,9 @@ const SystemBenchmarkPage = () => {
                                 alignItems: 'center',
                                 gap: '8px',
                                 boxShadow: '0 4px 12px rgba(37, 99, 235, 0.4)',
-                                transition: 'all 0.2s'
+                                transition: 'all 0.2s',
+                                whiteSpace: 'nowrap',
+                                flexShrink: 0
                             }}
                         >
                             {isRunning ? (
@@ -814,18 +804,19 @@ const SystemBenchmarkPage = () => {
             </div>
 
             {/* 필터 및 액션 툴바 */}
-            <div style={{
-                backgroundColor: '#fff',
-                borderRadius: '12px 12px 0 0',
-                padding: '16px 20px',
-                border: '1px solid #e2e8f0',
-                borderBottom: 'none',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                flexWrap: 'wrap',
-                gap: '12px'
-            }}>
+            <div
+                className="search-filter-bar"
+                style={{
+                    backgroundColor: '#fff',
+                    borderRadius: '12px 12px 0 0',
+                    padding: '16px 20px',
+                    border: '1px solid #e2e8f0',
+                    borderBottom: 'none',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '12px'
+                }}
+            >
                 <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
                     {/* 등급 필터 */}
                     <div style={{ display: 'flex', backgroundColor: '#f1f5f9', borderRadius: '8px', padding: '3px' }}>
@@ -847,7 +838,8 @@ const SystemBenchmarkPage = () => {
                                     backgroundColor: filterGrade === tab.key ? '#fff' : 'transparent',
                                     color: filterGrade === tab.key ? '#1e293b' : '#64748b',
                                     cursor: 'pointer',
-                                    boxShadow: filterGrade === tab.key ? '0 1px 3px rgba(0,0,0,0.1)' : 'none'
+                                    boxShadow: filterGrade === tab.key ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
+                                    whiteSpace: 'nowrap'
                                 }}
                             >
                                 {tab.label}
@@ -876,7 +868,8 @@ const SystemBenchmarkPage = () => {
                                     backgroundColor: filterMethod === m.key ? '#fff' : 'transparent',
                                     color: filterMethod === m.key ? '#1e293b' : '#64748b',
                                     cursor: 'pointer',
-                                    boxShadow: filterMethod === m.key ? '0 1px 3px rgba(0,0,0,0.1)' : 'none'
+                                    boxShadow: filterMethod === m.key ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
+                                    whiteSpace: 'nowrap'
                                 }}
                             >
                                 {m.label}
@@ -895,47 +888,59 @@ const SystemBenchmarkPage = () => {
                             border: '1px solid #cbd5e1',
                             fontSize: '12px',
                             minWidth: '200px',
+                            flex: 1,
                             outline: 'none'
                         }}
                     />
                 </div>
 
-                <div style={{ display: 'flex', gap: '8px' }}>
-                    <button
-                        onClick={copyMarkdownTable}
-                        style={{
-                            backgroundColor: '#f8fafc',
-                            border: '1px solid #cbd5e1',
-                            padding: '6px 12px',
-                            borderRadius: '6px',
-                            fontSize: '12px',
-                            fontWeight: 600,
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '4px'
-                        }}
-                    >
-                        📋 마크다운 복사
-                    </button>
-                    <button
-                        onClick={downloadCsv}
-                        style={{
-                            backgroundColor: '#f8fafc',
-                            border: '1px solid #cbd5e1',
-                            padding: '6px 12px',
-                            borderRadius: '6px',
-                            fontSize: '12px',
-                            fontWeight: 600,
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '4px'
-                        }}
-                    >
-                        📥 CSV 내보내기
-                    </button>
-                </div>
+                <SearchActionButtons
+                    onSearch={() => runBenchmarkMode('GET')}
+                    loading={isRunning}
+                    searchLabel="🔍 조회(GET) 측정"
+                    leftContent={(
+                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                            <button
+                                type="button"
+                                onClick={copyMarkdownTable}
+                                style={{
+                                    backgroundColor: '#f8fafc',
+                                    border: '1px solid #cbd5e1',
+                                    padding: '6px 12px',
+                                    borderRadius: '6px',
+                                    fontSize: '12px',
+                                    fontWeight: 600,
+                                    cursor: 'pointer',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '4px',
+                                    whiteSpace: 'nowrap'
+                                }}
+                            >
+                                📋 마크다운 복사
+                            </button>
+                            <button
+                                type="button"
+                                onClick={downloadCsv}
+                                style={{
+                                    backgroundColor: '#f8fafc',
+                                    border: '1px solid #cbd5e1',
+                                    padding: '6px 12px',
+                                    borderRadius: '6px',
+                                    fontSize: '12px',
+                                    fontWeight: 600,
+                                    cursor: 'pointer',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '4px',
+                                    whiteSpace: 'nowrap'
+                                }}
+                            >
+                                📥 CSV 내보내기
+                            </button>
+                        </div>
+                    )}
+                />
             </div>
 
             {/* 결과 테이블 */}

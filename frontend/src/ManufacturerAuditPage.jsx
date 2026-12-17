@@ -43,6 +43,7 @@ import GridConditionalFormattingModal from './components/common/GridConditionalF
 import CommonFilePreviewModal from './components/common/CommonFilePreviewModal';
 import ApprovalSubmitModal from './ApprovalSubmitModal';
 import { AUDIT_RANGE_YEARS, formatLocalDate, getDefaultDateRangeYears } from './hooks/useDateRangePreset';
+import SearchActionButtons from './components/common/SearchActionButtons';
 
 const MFR_AUDIT_LEGENDS = [
     {
@@ -646,11 +647,10 @@ const ManufacturerAuditPage = ({ user }) => {
                     alignItems: 'center',
                     padding: '12px 0',
                     borderTop: '1px solid #f1f5f9',
-                    borderBottom: '1px solid #f1f5f9'
+                    borderBottom: '1px solid #f1f5f9',
+                    gap: '12px',
+                    flexWrap: 'wrap'
                 }}>
-                    <div style={{ color: '#64748b', fontSize: '13px' }}>
-                        제조사별 현장 점검 결과 및 등급을 관리합니다.
-                    </div>
                     <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                         {/* 🎨 색상 범례 팝오버 */}
                         <GridColorLegendPopover
@@ -693,26 +693,15 @@ const ManufacturerAuditPage = ({ user }) => {
                         >
                             📊 결과 다운로드
                         </button>
-                        <button
-                            className="primary"
-                            onClick={handleSearch}
-                            style={{ backgroundColor: '#2563eb', padding: '10px 24px', fontWeight: 'bold', fontSize: '14px' }}
-                        >
-                            🔍 조회
-                        </button>
-                        <button
-                            className="outline"
-                            onClick={() => setSearchFields({ ...getInitialSearchDates(), manufacturerName: '', manufacturerCode: '', grade: '' })}
-                            style={{ padding: '10px 16px', fontSize: '14px' }}
-                        >
-                            ♻️ 초기화
-                        </button>
+                    </div>
+                    <div style={{ color: '#64748b', fontSize: '13px' }}>
+                        제조사별 현장 점검 결과 및 등급을 관리합니다.
                     </div>
                 </div>
             </div>
 
             {/* 필터 그리드 - 날짜 우선 순위 */}
-            <div className="card" style={{ marginBottom: '20px', padding: '20px', background: 'white', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+            <div className="card qms-filter-card" style={{ marginBottom: '20px', padding: '20px', background: 'white', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '20px', alignItems: 'flex-end' }}>
 
                     {/* 1. 날짜 (시작일/종료일) - 넓게 배치하여 겹침 방지 */}
@@ -771,6 +760,10 @@ const ManufacturerAuditPage = ({ user }) => {
                         </select>
                     </div>
                 </div>
+                <SearchActionButtons
+                    onSearch={handleSearch}
+                    onReset={() => setSearchFields({ ...getInitialSearchDates(), manufacturerName: '', manufacturerCode: '', grade: '' })}
+                />
             </div>
 
             <div className="ag-theme-alpine" style={{ flex: 1, width: '100%', background: 'white', borderRadius: '8px', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>

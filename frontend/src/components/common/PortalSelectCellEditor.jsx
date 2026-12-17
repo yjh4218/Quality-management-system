@@ -13,7 +13,7 @@ import ReactDOM from 'react-dom';
  * @returns {React.ReactPortal|null} `document.body` 포털 드롭다운 또는 null
  */
 const PortalSelectCellEditor = forwardRef((props, ref) => {
-    const { value: initialValue, values = [], stopEditing, eGridCell } = props;
+    const { value: initialValue, values = [], onValueChange, stopEditing, eGridCell } = props;
     // 현재 선택 값 상태, 동기 반환용 ref, 포털 드롭다운 보정 좌표 상태
     const [selectedValue, setSelectedValue] = useState(initialValue ?? '');
     const valueRef = useRef(initialValue ?? '');
@@ -68,8 +68,14 @@ const PortalSelectCellEditor = forwardRef((props, ref) => {
      * @param {string} val - 선택한 옵션 값
      */
     const handleSelect = (val) => {
+        // 1. 동기 ref 및 React 상태 갱신
         valueRef.current = val;
         setSelectedValue(val);
+        // 2. AG-Grid v35 CellEditorComponentProxy(reactiveCustomComponents) 공식 값 전달 콜백 호출
+        if (typeof onValueChange === 'function') {
+            onValueChange(val);
+        }
+        // 3. 셀 편집 확정 종료 → onCellValueChanged 트리거
         stopEditing(false);
     };
 
@@ -77,7 +83,7 @@ const PortalSelectCellEditor = forwardRef((props, ref) => {
 
     return ReactDOM.createPortal(
         <div
-            className="portal-select-backdrop"
+            className="portal-select-backdrop ag-custom-component-popup"
             style={{
                 position: 'fixed',
                 inset: 0,
@@ -86,12 +92,14 @@ const PortalSelectCellEditor = forwardRef((props, ref) => {
             }}
             onMouseDown={(e) => {
                 if (e.target === e.currentTarget) {
+                    e.preventDefault();
+                    e.stopPropagation();
                     stopEditing(true);
                 }
             }}
         >
             <div
-                className="portal-select-dropdown"
+                className="portal-select-dropdown ag-custom-component-popup"
                 role="listbox"
                 style={{
                     position: 'fixed',
@@ -115,11 +123,15 @@ const PortalSelectCellEditor = forwardRef((props, ref) => {
                             key={opt}
                             role="option"
                             aria-selected={isSelected}
-                            className="portal-select-option"
+                            className="portal-select-option ag-custom-component-popup"
                             onMouseDown={(e) => {
                                 e.preventDefault();
                                 e.stopPropagation();
                                 handleSelect(opt);
+                            }}
+                            onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
                             }}
                             style={{
                                 padding: '7px 10px',

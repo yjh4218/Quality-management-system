@@ -14,6 +14,7 @@ import * as api from './api';
 import { toast } from 'react-toastify';
 import useDateRangePreset, { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
 import useIsMobile from './hooks/useIsMobile';
+import SearchActionButtons from './components/common/SearchActionButtons';
 
 const BugReportPage = ({ user }) => {
     // 반응형 여부, 리포트 목록/상세, 유형·키워드·기간 필터 및 라이트박스 상태
@@ -374,7 +375,7 @@ ${selectedReport.serverError || '없음'}
     };
 
     return (
-        <div style={{ padding: '20px', height: '100%', display: 'flex', flexDirection: 'column', backgroundColor: '#f1f5f9' }}>
+        <div style={{ padding: '20px', height: '100%', width: '100%', minWidth: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: '#f1f5f9' }}>
 
             {/* 3단계 표준 헤더 레이아웃 */}
             <div className="page-header-standard" style={{
@@ -389,14 +390,14 @@ ${selectedReport.serverError || '없음'}
                 border: '1px solid #f1f5f9'
             }}>
                 {/* 1단계: 생성 및 연동 (최상단) */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                     <div className="header-title">
                         <h2 style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: 0, fontSize: '22px', fontWeight: '800', color: '#1e293b' }}>
                             🐞 버그 리포트 관리
                         </h2>
                     </div>
 
-                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                         {selectedCount > 0 && (
                             <>
                                 <button
@@ -444,14 +445,23 @@ ${selectedReport.serverError || '없음'}
                 {/* 2단계: 핵심 제어 (중단) */}
                 <div style={{
                     display: 'flex',
-                    justifyContent: 'space-between',
+                    justifyContent: 'flex-start',
                     width: '100%',
                     alignItems: 'center',
+                    gap: '12px',
+                    flexWrap: 'wrap',
                     padding: '12px 0',
                     borderTop: '1px solid #f1f5f9',
                     borderBottom: '1px solid #f1f5f9'
                 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <div className="qms-action-bar" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <button
+                            className="outline"
+                            onClick={() => alert("버그 리포트 엑셀 다운로드 기능 준비 중입니다.")}
+                            style={{ fontSize: '13.5px', padding: '8px 16px', backgroundColor: '#fff', color: '#107c41', borderColor: '#107c41' }}
+                        >
+                            📊 결과 다운로드
+                        </button>
                         {[
                             { key: 'ALL', label: '전체' },
                             { key: 'BUG', label: '🚨 버그 (BUG)' },
@@ -475,32 +485,6 @@ ${selectedReport.serverError || '없음'}
                                 {tab.label}
                             </button>
                         ))}
-                    </div>
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                        <button
-                            className="outline"
-                            onClick={() => alert("버그 리포트 엑셀 다운로드 기능 준비 중입니다.")}
-                            style={{ fontSize: '14px', padding: '10px 20px', backgroundColor: '#fff', color: '#107c41', borderColor: '#107c41' }}
-                        >
-                            📊 결과 다운로드
-                        </button>
-                        <button
-                            className="primary"
-                            onClick={fetchReports}
-                            style={{ backgroundColor: '#2563eb', padding: '10px 24px', fontWeight: 'bold', fontSize: '14px' }}
-                        >
-                            🔍 조회
-                        </button>
-                        <button
-                            className="outline"
-                            onClick={() => {
-                                setQuickFilterText('');
-                                setDateRange(getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS));
-                            }}
-                            style={{ padding: '10px 16px', fontSize: '14px' }}
-                        >
-                            ♻️ 초기화
-                        </button>
                     </div>
                 </div>
             </div>
@@ -537,16 +521,24 @@ ${selectedReport.serverError || '없음'}
                                 placeholder="화면명, 신고자, 내용 검색..."
                                 value={quickFilterText}
                                 onChange={(e) => setQuickFilterText(e.target.value)}
+                                onKeyDown={(e) => e.key === 'Enter' && fetchReports()}
                                 style={{ width: '100%', padding: '10px 40px 10px 12px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '14px' }}
                             />
                             <span style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }}>🔍</span>
                         </div>
                     </div>
                 </div>
+                <SearchActionButtons
+                    onSearch={fetchReports}
+                    onReset={() => {
+                        setQuickFilterText('');
+                        setDateRange(getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS));
+                    }}
+                />
             </div>
 
-            <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', flex: 1, gap: '20px', minHeight: 0 }}>
-                <div className="ag-theme-alpine" style={{ flex: 1, height: '100%' }}>
+            <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', flex: 1, gap: '20px', minHeight: 0, minWidth: 0, width: '100%', overflow: 'hidden' }}>
+                <div className="ag-theme-alpine" style={{ flex: 1, height: '100%', minWidth: 0, minHeight: 0, overflow: 'hidden' }}>
                     <AgGridReact
                         ref={gridRef}
                         theme="legacy"

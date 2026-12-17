@@ -14,6 +14,7 @@ import * as api from './api';
 import { toast } from 'react-toastify';
 import { usePermissions } from './usePermissions';
 import useDateRangePreset, { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
+import SearchActionButtons from './components/common/SearchActionButtons';
 
 const MailTemplatePage = ({ user }) => {
     const { isAdmin } = usePermissions(user);
@@ -72,16 +73,18 @@ const MailTemplatePage = ({ user }) => {
     /**
      * 메일 발송 이력과 제조사별 회신 리드타임 통계를 병렬로 조회합니다.
      * @param {boolean} [forceRefresh=false] - 캐시 우회 강제 새로고침 여부
+     * @param {{startDate?: string, endDate?: string}|null} [overrideRange=null] - 초기화 시 즉시 적용할 대체 조회 기간
      */
-    const loadMailHistories = async (forceRefresh = false) => {
+    const loadMailHistories = async (forceRefresh = false, overrideRange = null) => {
         // 1. 로딩 상태 활성화 및 이력/리드타임 통계 병렬 API 호출
+        const range = overrideRange || historyDateRange;
         setLoading(true);
         try {
             const [histRes, statsRes] = await Promise.all([
                 api.getAllMailHistories(forceRefresh, {
-                    startDate: historyDateRange.startDate,
-                    endDate: historyDateRange.endDate,
-                    all: !historyDateRange.startDate && !historyDateRange.endDate
+                    startDate: range.startDate,
+                    endDate: range.endDate,
+                    all: !range.startDate && !range.endDate
                 }),
                 api.getManufacturerLeadTimeStats(forceRefresh)
             ]);
@@ -765,24 +768,6 @@ const MailTemplatePage = ({ user }) => {
                                 ? '메일 발송 화면별로 새로운 카테고리를 추가하고, 해당 카테고리에서 동적 변환에 사용 가능한 지원변수(치환 토큰)를 직접 설정합니다.'
                                 : '제조사별 메일 발송 현황, 회신 소요시간(Lead Time), 미회신 지연 건수 및 리마인드 이력을 통합 분석합니다.'}
                     </div>
-                    {activeTab === 'templates' && (
-                        <div style={{ display: 'flex', gap: '8px' }}>
-                            <button
-                                className="primary"
-                                onClick={handleSearch}
-                                style={{ backgroundColor: '#2563eb', padding: '10px 24px', fontWeight: 'bold', fontSize: '14px', borderRadius: '8px' }}
-                            >
-                                🔍 조회
-                            </button>
-                            <button
-                                className="outline"
-                                onClick={handleReset}
-                                style={{ padding: '10px 16px', fontSize: '14px', borderRadius: '8px', backgroundColor: '#fff', border: '1px solid #cbd5e1' }}
-                            >
-                                ♻️ 초기화
-                            </button>
-                        </div>
-                    )}
                     {activeTab === 'history' && (
                         <div style={{ display: 'flex', gap: '8px' }}>
                             <button
@@ -825,6 +810,11 @@ const MailTemplatePage = ({ user }) => {
                                 />
                             </div>
                         </div>
+                        <SearchActionButtons
+                            onSearch={handleSearch}
+                            onReset={handleReset}
+                            loading={loading}
+                        />
                     </div>
 
                     {/* ag-Grid 테이블 */}
@@ -964,64 +954,71 @@ const MailTemplatePage = ({ user }) => {
                     )}
 
                     {/* 3. 이력 목록 필터 및 ag-Grid */}
-                    <div style={{ backgroundColor: '#fff', padding: '14px 20px', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-                        <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-                            <span style={{ fontSize: '13px', fontWeight: 'bold', color: '#475569' }}>발송 기간:</span>
-                            <input
-                                type="date"
-                                value={historyDateRange.startDate}
-                                onChange={(e) => setHistoryDateRange(prev => ({ ...prev, startDate: e.target.value }))}
-                                style={{ padding: '5px 8px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '12.5px' }}
-                            />
-                            <span style={{ color: '#94a3b8' }}>~</span>
-                            <input
-                                type="date"
-                                value={historyDateRange.endDate}
-                                onChange={(e) => setHistoryDateRange(prev => ({ ...prev, endDate: e.target.value }))}
-                                style={{ padding: '5px 8px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '12.5px' }}
-                            />
-                            {renderHistoryDatePresets()}
-                            <button
-                                type="button"
-                                onClick={() => loadMailHistories(true)}
-                                style={{ padding: '5px 12px', fontSize: '12px', borderRadius: '6px', border: 'none', backgroundColor: '#0d9488', color: '#fff', fontWeight: 700, cursor: 'pointer' }}
-                            >
-                                🔍 조회
-                            </button>
-                        </div>
+                    <div className="card qms-filter-card search-filter-bar" style={{ backgroundColor: '#fff', padding: '14px 20px', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap', width: '100%' }}>
+                            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                                <span style={{ fontSize: '13px', fontWeight: 'bold', color: '#475569' }}>발송 기간:</span>
+                                <input
+                                    type="date"
+                                    value={historyDateRange.startDate}
+                                    onChange={(e) => setHistoryDateRange(prev => ({ ...prev, startDate: e.target.value }))}
+                                    style={{ padding: '5px 8px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '12.5px' }}
+                                />
+                                <span style={{ color: '#94a3b8' }}>~</span>
+                                <input
+                                    type="date"
+                                    value={historyDateRange.endDate}
+                                    onChange={(e) => setHistoryDateRange(prev => ({ ...prev, endDate: e.target.value }))}
+                                    style={{ padding: '5px 8px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '12.5px' }}
+                                />
+                                {renderHistoryDatePresets()}
+                            </div>
 
-                        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                            <span style={{ fontSize: '13px', fontWeight: 'bold', color: '#475569' }}>상태 필터:</span>
-                            {['ALL', 'PENDING', 'REPLIED', 'OVERDUE'].map(st => (
-                                <button
-                                    key={st}
-                                    type="button"
-                                    onClick={() => setHistoryStatusFilter(st)}
-                                    style={{
-                                        padding: '5px 12px',
-                                        fontSize: '12px',
-                                        borderRadius: '8px',
-                                        border: historyStatusFilter === st ? '1px solid #0d9488' : '1px solid #cbd5e1',
-                                        backgroundColor: historyStatusFilter === st ? '#0d9488' : '#fff',
-                                        color: historyStatusFilter === st ? '#fff' : '#475569',
-                                        fontWeight: historyStatusFilter === st ? 'bold' : 'normal',
-                                        cursor: 'pointer'
-                                    }}
-                                >
-                                    {st === 'ALL' ? '전체' : st === 'PENDING' ? '⏳ 대기' : st === 'REPLIED' ? '✅ 완료' : '🚨 지연'}
-                                </button>
-                            ))}
-                        </div>
+                            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                                <span style={{ fontSize: '13px', fontWeight: 'bold', color: '#475569' }}>상태 필터:</span>
+                                {['ALL', 'PENDING', 'REPLIED', 'OVERDUE'].map(st => (
+                                    <button
+                                        key={st}
+                                        type="button"
+                                        onClick={() => setHistoryStatusFilter(st)}
+                                        style={{
+                                            padding: '5px 12px',
+                                            fontSize: '12px',
+                                            borderRadius: '8px',
+                                            border: historyStatusFilter === st ? '1px solid #0d9488' : '1px solid #cbd5e1',
+                                            backgroundColor: historyStatusFilter === st ? '#0d9488' : '#fff',
+                                            color: historyStatusFilter === st ? '#fff' : '#475569',
+                                            fontWeight: historyStatusFilter === st ? 'bold' : 'normal',
+                                            cursor: 'pointer'
+                                        }}
+                                    >
+                                        {st === 'ALL' ? '전체' : st === 'PENDING' ? '⏳ 대기' : st === 'REPLIED' ? '✅ 완료' : '🚨 지연'}
+                                    </button>
+                                ))}
+                            </div>
 
-                        <div style={{ width: '300px' }}>
-                            <input
-                                type="text"
-                                placeholder="제조사, 제목, 문서번호 검색..."
-                                value={historySearchFilter}
-                                onChange={e => setHistorySearchFilter(e.target.value)}
-                                style={{ width: '100%', padding: '8px 12px', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '13px' }}
-                            />
+                            <div style={{ width: '300px' }}>
+                                <input
+                                    type="text"
+                                    placeholder="제조사, 제목, 문서번호 검색..."
+                                    value={historySearchFilter}
+                                    onChange={e => setHistorySearchFilter(e.target.value)}
+                                    onKeyDown={(e) => e.key === 'Enter' && loadMailHistories(true)}
+                                    style={{ width: '100%', padding: '8px 12px', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '13px' }}
+                                />
+                            </div>
                         </div>
+                        <SearchActionButtons
+                            onSearch={() => loadMailHistories(true)}
+                            onReset={() => {
+                                const nextRange = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
+                                setHistoryDateRange(nextRange);
+                                setHistoryStatusFilter('ALL');
+                                setHistorySearchFilter('');
+                                loadMailHistories(true, nextRange);
+                            }}
+                            loading={loading}
+                        />
                     </div>
 
                     <div className="ag-theme-alpine" style={{ flex: 1, minHeight: '350px', borderRadius: '12px', overflow: 'hidden', border: '1px solid #cbd5e1' }}>

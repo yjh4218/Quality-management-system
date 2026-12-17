@@ -10,6 +10,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import CommonLoadingView from './components/common/CommonLoadingView';
+import SearchActionButtons from './components/common/SearchActionButtons';
 import { finishLoadingAfterPaint } from './hooks/useDataLoading';
 import { getCoaRequestHistory, sendCoaReminders } from './api';
 import { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
@@ -336,18 +337,19 @@ const CoaRequestHistoryPage = ({ currentUser }) => {
             )}
 
             {/* 통합 검색 필터 바 */}
-            <div style={{
-                background: '#ffffff',
-                borderRadius: '10px',
-                border: '1px solid #e2e8f0',
-                padding: '8px 14px',
-                display: 'flex',
-                flexWrap: 'wrap',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '10px',
-                boxShadow: '0 1px 2px rgba(0,0,0,0.03)'
-            }}>
+            <div
+                className="card qms-filter-card search-filter-bar"
+                style={{
+                    background: '#ffffff',
+                    borderRadius: '10px',
+                    border: '1px solid #e2e8f0',
+                    padding: '12px 14px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '10px',
+                    boxShadow: '0 1px 2px rgba(0,0,0,0.03)'
+                }}
+            >
                 <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px' }}>
                     {!isManufacturer && (
                         <input
@@ -396,45 +398,18 @@ const CoaRequestHistoryPage = ({ currentUser }) => {
                         onChange={(e) => setEndDate(e.target.value)}
                         style={{ padding: '6px 10px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '8px' }}
                     />
-                    <button
-                        type="button"
-                        onClick={() => fetchHistory()}
-                        disabled={loading}
-                        style={{
-                            padding: '7px 14px',
-                            fontSize: '13px',
-                            fontWeight: 700,
-                            borderRadius: '8px',
-                            border: 'none',
-                            background: '#1e293b',
-                            color: '#ffffff',
-                            cursor: loading ? 'wait' : 'pointer'
-                        }}
-                    >
-                        🔍 조회
-                    </button>
-                    <button
-                        type="button"
-                        onClick={handleResetFilters}
-                        disabled={loading}
-                        style={{
-                            padding: '7px 12px',
-                            fontSize: '13px',
-                            fontWeight: 600,
-                            borderRadius: '8px',
-                            border: '1px solid #cbd5e1',
-                            background: '#f8fafc',
-                            color: '#475569',
-                            cursor: 'pointer'
-                        }}
-                    >
-                        초기화
-                    </button>
                 </div>
 
-                <div style={{ fontSize: '12.5px', color: '#64748b', fontWeight: 600 }}>
-                    조회 결과: <strong style={{ color: '#0f172a' }}>{logs.length}</strong>건
-                </div>
+                <SearchActionButtons
+                    onSearch={() => fetchHistory()}
+                    onReset={handleResetFilters}
+                    loading={loading}
+                    leftContent={(
+                        <div style={{ fontSize: '12.5px', color: '#64748b', fontWeight: 600 }}>
+                            조회 결과: <strong style={{ color: '#0f172a' }}>{logs.length}</strong>건
+                        </div>
+                    )}
+                />
             </div>
 
             {/* 이력 테이블 카드 */}

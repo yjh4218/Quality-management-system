@@ -22,6 +22,7 @@ import * as api from './api';
 import { toast } from 'react-toastify';
 import { usePermissions } from './usePermissions';
 import useGridTabRecovery from './hooks/useGridTabRecovery';
+import SearchActionButtons from './components/common/SearchActionButtons';
 
 const BomCategoryManagementPage = ({ user, isActive = true }) => {
     // 그리드 참조 및 MDI 탭 복구 훅
@@ -214,16 +215,21 @@ const BomCategoryManagementPage = ({ user, isActive = true }) => {
                     <div style={{ color: '#64748b', fontSize: '13px' }}>
                         구성품 등록 시 사용되는 유형 정보를 관리합니다.
                     </div>
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                        <button 
-                            className="primary" 
-                            onClick={fetchCategories} 
-                            style={{ backgroundColor: '#2563eb', padding: '10px 24px', fontWeight: 'bold', fontSize: '14px' }}
-                        >
-                            🔍 조회
-                        </button>
-                    </div>
                 </div>
+            </div>
+
+            {/* 검색/조회 바 */}
+            <div className="card search-filter-bar" style={{ marginBottom: '12px', padding: '12px 16px', background: '#fff', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+                <SearchActionButtons
+                    onSearch={fetchCategories}
+                    loading={loading}
+                    inline
+                    leftContent={
+                        <span style={{ fontSize: '13px', fontWeight: '700', color: '#475569' }}>
+                            📋 BOM 유형/세부유형 목록 ({categories.length}건)
+                        </span>
+                    }
+                />
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '350px 1fr', gap: '24px', flex: 1, minHeight: 0 }}>

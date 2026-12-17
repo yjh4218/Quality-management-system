@@ -27,6 +27,7 @@ import { matchesMultiFieldTokens } from './utils/searchUtils';
 import useGridTabRecovery from './hooks/useGridTabRecovery';
 import CommonLoadingView from './components/common/CommonLoadingView';
 import { finishLoadingAfterPaint } from './hooks/useDataLoading';
+import SearchActionButtons from './components/common/SearchActionButtons';
 
 /**
  * 제조사 정보 관리 페이지 컴포넌트.
@@ -280,12 +281,11 @@ const ManufacturerManagementPage = ({ user, isActive = true }) => {
                     alignItems: 'center', 
                     padding: '12px 0', 
                     borderTop: '1px solid #f1f5f9',
-                    borderBottom: '1px solid #f1f5f9'
+                    borderBottom: '1px solid #f1f5f9',
+                    gap: '12px',
+                    flexWrap: 'wrap'
                 }}>
-                    <div style={{ color: '#64748b', fontSize: '13px' }}>
-                        협력사별 인증 서류, 담당자 인적사항 및 제조 역량을 통합 관리합니다.
-                    </div>
-                    <div style={{ display: 'flex', gap: '8px' }}>
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                         <button 
                             className="outline" 
                             onClick={() => alert("제조사 목록 엑셀 다운로드 기능 준비 중입니다.")}
@@ -293,26 +293,15 @@ const ManufacturerManagementPage = ({ user, isActive = true }) => {
                         >
                             📊 결과 다운로드
                         </button>
-                        <button 
-                            className="primary" 
-                            onClick={fetchManufacturers} 
-                            style={{ backgroundColor: '#2563eb', padding: '10px 24px', fontWeight: 'bold', fontSize: '14px' }}
-                        >
-                            🔍 조회
-                        </button>
-                        <button 
-                            className="outline" 
-                            onClick={() => setQuickFilterText('')} 
-                            style={{ padding: '10px 16px', fontSize: '14px' }}
-                        >
-                            ♻️ 초기화
-                        </button>
+                    </div>
+                    <div style={{ color: '#64748b', fontSize: '13px' }}>
+                        협력사별 인증 서류, 담당자 인적사항 및 제조 역량을 통합 관리합니다.
                     </div>
                 </div>
             </div>
 
             {/* 검색 필터 그리드 */}
-            <div className="card" style={{ marginBottom: '20px', padding: '20px', background: 'white', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+            <div className="card qms-filter-card" style={{ marginBottom: '20px', padding: '20px', background: 'white', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '20px', alignItems: 'flex-end' }}>
                     <div>
                         <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>🏭 제조사 다중 검색 (쉼표[,] 또는 띄어쓰기 구분)</label>
@@ -329,6 +318,11 @@ const ManufacturerManagementPage = ({ user, isActive = true }) => {
                         </div>
                     </div>
                 </div>
+                <SearchActionButtons
+                    onSearch={fetchManufacturers}
+                    onReset={() => setQuickFilterText('')}
+                    loading={loading}
+                />
             </div>
 
             {/* 데이터 카드 */}

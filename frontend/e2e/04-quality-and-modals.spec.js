@@ -52,17 +52,14 @@ test.describe('04. Quality Dropdown Alignment, COA Staging, Role Modal & Packagi
 
     const stageCell = page.locator('.tab-page-wrapper.tab-active .ag-row[row-index="0"] [col-id="inboundInspectionStatus"]').first();
     await stageCell.scrollIntoViewIfNeeded();
+    const initialStageText = (await stageCell.innerText()).trim();
+    const targetStageText = initialStageText.includes('검사 중') ? '검사 완료' : '검사 중';
     const cellBox = await stageCell.boundingBox();
     await stageCell.dblclick();
     await page.waitForTimeout(250);
 
-    const closeDrawerBtn = page.locator('.drawer-overlay button').filter({ hasText: /닫기|×|✕/ }).first();
-    if (await closeDrawerBtn.isVisible().catch(() => false)) {
-      await closeDrawerBtn.click();
-      await page.waitForTimeout(200);
-      await stageCell.dblclick();
-      await page.waitForTimeout(250);
-    }
+    // 편집 가능한 셀 더블클릭 시 상세 드로어가 잘못 열리지 않아야 함
+    await expect(page.locator('.drawer-overlay')).toHaveCount(0);
 
     const dropdown = page.locator('body > .portal-select-backdrop .portal-select-dropdown').first();
     await expect(dropdown).toBeVisible();
@@ -72,14 +69,11 @@ test.describe('04. Quality Dropdown Alignment, COA Staging, Role Modal & Packagi
     expect(Math.abs(dropdownBox.x - cellBox.x)).toBeLessThanOrEqual(20);
     expect(Math.abs(heightDuring - heightBefore)).toBeLessThanOrEqual(10);
 
-    await dropdown.locator('.portal-select-option').filter({ hasText: '검사 중' }).first().dispatchEvent('mousedown');
+    await dropdown.locator('.portal-select-option').filter({ hasText: targetStageText }).first().click();
     await page.waitForTimeout(250);
 
-    const closeDrawerAfter = page.locator('.drawer-overlay button').filter({ hasText: /닫기|×|✕/ }).first();
-    if (await closeDrawerAfter.isVisible().catch(() => false)) {
-      await closeDrawerAfter.click();
-      await page.waitForTimeout(200);
-    }
+    await expect(stageCell).toContainText(targetStageText);
+    await expect(page.locator('.tab-page-wrapper.tab-active .ag-row[row-index="0"].row-dirty-yellow').first()).toBeVisible();
 
     // COA Upload -> 200 OK & yellow dirty row + banner -> save clears
     await page.evaluate(() => {
@@ -102,7 +96,6 @@ test.describe('04. Quality Dropdown Alignment, COA Staging, Role Modal & Packagi
     await expect(page.locator('.tab-page-wrapper.tab-active .ag-row.row-dirty-yellow').first()).toBeVisible();
     await expect(page.locator('.tab-page-wrapper.tab-active').filter({ hasText: '상단 [저장] 버튼을 눌러야 최종 반영됩니다' })).toBeVisible();
 
-    await page.evaluate(() => document.querySelectorAll('.Toastify__toast').forEach((el) => el.remove()));
     const saveBtn = page.locator('.tab-page-wrapper.tab-active button').filter({ hasText: /저장/ }).first();
     const batchPromise = page.waitForResponse((r) => r.url().includes('/api/quality/inbound/batch'));
     await saveBtn.click();
@@ -115,6 +108,17 @@ test.describe('04. Quality Dropdown Alignment, COA Staging, Role Modal & Packagi
     expect(batchRes.status()).toBe(200);
     await page.waitForTimeout(400);
     expect(await page.locator('.tab-page-wrapper.tab-active .ag-row.row-dirty-yellow').count()).toBe(0);
+
+    // 새로고침 후 DB 반영 유지 확인
+    await page.reload({ waitUntil: 'networkidle' });
+    await openSidebarMenu(page, '입고 품질 관리');
+    await page.locator('.tab-page-wrapper.tab-active .ag-center-cols-container .ag-row').first().waitFor({ state: 'visible', timeout: 15_000 });
+    await page.evaluate(() => {
+      const hvp = document.querySelector('.tab-page-wrapper.tab-active .ag-body-horizontal-scroll-viewport');
+      if (hvp) hvp.scrollLeft = 450;
+    });
+    await page.waitForTimeout(250);
+    await expect(page.locator('.tab-page-wrapper.tab-active .ag-row[row-index="0"] [col-id="inboundInspectionStatus"]').first()).toContainText(targetStageText);
 
     // Packaging spec consecutive save + Excel export without 409 conflict
     if (seed.productId) {

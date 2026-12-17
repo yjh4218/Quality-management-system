@@ -17,6 +17,7 @@ import 'ag-grid-community/styles/ag-grid.css';
 import 'ag-grid-community/styles/ag-theme-alpine.css';
 import { toast } from 'react-toastify';
 import RegulatoryManualBanner from './components/common/RegulatoryManualBanner';
+import SearchActionButtons from './components/common/SearchActionButtons';
 import { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
 import {
     fetchNcrKpis,
@@ -931,30 +932,31 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
     // =========================================================================
 
     return (
-        <div style={{ padding: '10px 14px', backgroundColor: '#f8fafc', minHeight: '100vh', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif' }}>
+        <div style={{ padding: '14px 18px', backgroundColor: '#f8fafc', height: '100%', display: 'flex', flexDirection: 'column', overflowX: 'hidden', overflowY: activeTab === 0 ? 'hidden' : 'auto', boxSizing: 'border-box', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif' }}>
 
             {/* 3단계 표준 헤더 */}
-            <div style={{ marginBottom: '20px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <span style={{ fontSize: '26px' }}>⚠️</span>
-                        <h1 style={{ fontSize: '22px', fontWeight: 800, color: '#0f172a', margin: 0 }}>
+            <div style={{ marginBottom: '8px', flexShrink: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px', gap: '12px', flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: '1 1 320px', minWidth: 0, flexWrap: 'wrap' }}>
+                        <span style={{ fontSize: '24px' }}>⚠️</span>
+                        <h1 style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', margin: 0 }}>
                             부적합품 관리 및 출하승인 통제
                         </h1>
                         <span style={{
-                            padding: '4px 10px',
+                            padding: '3px 9px',
                             backgroundColor: '#fee2e2',
                             color: '#b91c1c',
                             fontSize: '11px',
                             fontWeight: 700,
                             borderRadius: '12px',
-                            border: '1px solid #f87171'
+                            border: '1px solid #f87171',
+                            whiteSpace: 'nowrap'
                         }}>
                             ISO 13485:2016 §8.3 / ISO 22716:2007 §8.4 / 21 CFR 820.90
                         </span>
                     </div>
 
-                    <div style={{ display: 'flex', gap: '8px' }}>
+                    <div style={{ display: 'flex', gap: '8px', flexShrink: 0, alignItems: 'center' }}>
                         <button
                             type="button"
                             onClick={() => {
@@ -966,7 +968,7 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: '6px',
-                                padding: '9px 15px',
+                                padding: '7px 13px',
                                 backgroundColor: '#ffffff',
                                 color: '#1e40af',
                                 border: '1px solid #bfdbfe',
@@ -974,7 +976,9 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
                                 fontWeight: 700,
                                 fontSize: '13px',
                                 cursor: 'pointer',
-                                boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
+                                boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+                                whiteSpace: 'nowrap',
+                                flexShrink: 0
                             }}
                         >
                             <span>🚪 출하 게이트 진단</span>
@@ -986,7 +990,7 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: '6px',
-                                padding: '9px 18px',
+                                padding: '7px 16px',
                                 backgroundColor: '#dc2626',
                                 color: '#ffffff',
                                 border: 'none',
@@ -994,7 +998,9 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
                                 fontWeight: 700,
                                 fontSize: '13px',
                                 cursor: 'pointer',
-                                boxShadow: '0 2px 4px rgba(220, 38, 38, 0.25)'
+                                boxShadow: '0 2px 4px rgba(220, 38, 38, 0.25)',
+                                whiteSpace: 'nowrap',
+                                flexShrink: 0
                             }}
                         >
                             <span>➕ 신규 부적합(NCR) 보고</span>
@@ -1002,26 +1008,29 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
                     </div>
                 </div>
 
-                <p style={{ fontSize: '13px', color: '#64748b', margin: 0, lineHeight: 1.5 }}>
+                <p style={{ fontSize: '12.5px', color: '#64748b', margin: 0, lineHeight: 1.4 }}>
                     원자재 입고검사부터 제조공정, 완제품 출하까지 모든 부적합품의 식별, 물리적 격리(Quarantine), 5-Why 원인조사, 폐기/반품/재작업/특채(Concession) 심의, CAPA 연계 및 출하승인 강제 게이트를 통제합니다.
                 </p>
             </div>
 
             {/* 규제 표준 가이드 배너 */}
-            <RegulatoryManualBanner pageKey="ncrManagement" />
+            <div style={{ marginBottom: '8px', flexShrink: 0 }}>
+                <RegulatoryManualBanner pageKey="ncrManagement" />
+            </div>
 
             {/* 6대 반응형 KPI 카드 */}
             <div style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-                gap: '14px',
-                marginBottom: '20px'
+                gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))',
+                gap: '8px',
+                marginBottom: '8px',
+                flexShrink: 0
             }}>
                 {/* 1. 총 등록 */}
                 <div style={{
                     backgroundColor: '#ffffff',
-                    borderRadius: '12px',
-                    padding: '16px 20px',
+                    borderRadius: '10px',
+                    padding: '10px 12px',
                     border: '1px solid #e2e8f0',
                     boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
                     display: 'flex',
@@ -1032,7 +1041,7 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
                         <span style={{ fontSize: '12px', color: '#64748b', fontWeight: 600 }}>총 NCR 등록 건수</span>
                         <span style={{ fontSize: '18px' }}>⚠️</span>
                     </div>
-                    <div style={{ marginTop: '10px', fontSize: '24px', fontWeight: 800, color: '#0f172a' }}>
+                    <div style={{ marginTop: '4px', fontSize: '20px', fontWeight: 800, color: '#0f172a' }}>
                         {kpi.totalNcrCount.toLocaleString()} <span style={{ fontSize: '12px', fontWeight: 500, color: '#64748b' }}>건</span>
                     </div>
                     <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '4px' }}>누적 품질 부적합</div>
@@ -1041,8 +1050,8 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
                 {/* 2. 미결/조사중 */}
                 <div style={{
                     backgroundColor: '#ffffff',
-                    borderRadius: '12px',
-                    padding: '16px 20px',
+                    borderRadius: '10px',
+                    padding: '10px 12px',
                     border: '1px solid #fed7aa',
                     boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
                     display: 'flex',
@@ -1053,7 +1062,7 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
                         <span style={{ fontSize: '12px', color: '#c2410c', fontWeight: 600 }}>미결 / 조사 중</span>
                         <span style={{ fontSize: '18px' }}>⏳</span>
                     </div>
-                    <div style={{ marginTop: '10px', fontSize: '24px', fontWeight: 800, color: '#ea580c' }}>
+                    <div style={{ marginTop: '4px', fontSize: '20px', fontWeight: 800, color: '#ea580c' }}>
                         {kpi.openNcrCount.toLocaleString()} <span style={{ fontSize: '12px', fontWeight: 500, color: '#9a3412' }}>건</span>
                     </div>
                     <div style={{ fontSize: '11px', color: '#c2410c', marginTop: '4px' }}>원인규명 및 심의 대기</div>
@@ -1062,8 +1071,8 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
                 {/* 3. 격리 보관 */}
                 <div style={{
                     backgroundColor: '#ffffff',
-                    borderRadius: '12px',
-                    padding: '16px 20px',
+                    borderRadius: '10px',
+                    padding: '10px 12px',
                     border: '1px solid #fecaca',
                     boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
                     display: 'flex',
@@ -1074,7 +1083,7 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
                         <span style={{ fontSize: '12px', color: '#b91c1c', fontWeight: 600 }}>물리적 격리 보관 (Hold)</span>
                         <span style={{ fontSize: '18px' }}>🛑</span>
                     </div>
-                    <div style={{ marginTop: '10px', fontSize: '24px', fontWeight: 800, color: '#dc2626' }}>
+                    <div style={{ marginTop: '4px', fontSize: '20px', fontWeight: 800, color: '#dc2626' }}>
                         {kpi.quarantinedCount.toLocaleString()} <span style={{ fontSize: '12px', fontWeight: 500, color: '#991b1b' }}>건</span>
                     </div>
                     <div style={{ fontSize: '11px', color: '#b91c1c', marginTop: '4px' }}>오용 방지 격리창고 보관</div>
@@ -1083,8 +1092,8 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
                 {/* 4. 재작업 / 특채 */}
                 <div style={{
                     backgroundColor: '#ffffff',
-                    borderRadius: '12px',
-                    padding: '16px 20px',
+                    borderRadius: '10px',
+                    padding: '10px 12px',
                     border: '1px solid #e9d5ff',
                     boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
                     display: 'flex',
@@ -1095,7 +1104,7 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
                         <span style={{ fontSize: '12px', color: '#7e22ce', fontWeight: 600 }}>재작업 / 특채 승인</span>
                         <span style={{ fontSize: '18px' }}>🛠️</span>
                     </div>
-                    <div style={{ marginTop: '10px', fontSize: '24px', fontWeight: 800, color: '#9333ea' }}>
+                    <div style={{ marginTop: '4px', fontSize: '20px', fontWeight: 800, color: '#9333ea' }}>
                         {kpi.reworkConcessionCount.toLocaleString()} <span style={{ fontSize: '12px', fontWeight: 500, color: '#6b21a8' }}>건</span>
                     </div>
                     <div style={{ fontSize: '11px', color: '#7e22ce', marginTop: '4px' }}>조건부 승인 및 조치실행</div>
@@ -1104,8 +1113,8 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
                 {/* 5. CAPA 연계 */}
                 <div style={{
                     backgroundColor: '#ffffff',
-                    borderRadius: '12px',
-                    padding: '16px 20px',
+                    borderRadius: '10px',
+                    padding: '10px 12px',
                     border: '1px solid #99f6e4',
                     boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
                     display: 'flex',
@@ -1116,7 +1125,7 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
                         <span style={{ fontSize: '12px', color: '#0f766e', fontWeight: 600 }}>CAPA 연계 / 필수</span>
                         <span style={{ fontSize: '18px' }}>🛡️</span>
                     </div>
-                    <div style={{ marginTop: '10px', fontSize: '24px', fontWeight: 800, color: '#0d9488' }}>
+                    <div style={{ marginTop: '4px', fontSize: '20px', fontWeight: 800, color: '#0d9488' }}>
                         {kpi.capaLinkedCount.toLocaleString()} <span style={{ fontSize: '12px', fontWeight: 500, color: '#115e59' }}>건</span>
                     </div>
                     <div style={{ fontSize: '11px', color: '#0f766e', marginTop: '4px' }}>시정/예방조치 추진</div>
@@ -1125,8 +1134,8 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
                 {/* 6. 종결율 */}
                 <div style={{
                     backgroundColor: '#ffffff',
-                    borderRadius: '12px',
-                    padding: '16px 20px',
+                    borderRadius: '10px',
+                    padding: '10px 12px',
                     border: '1px solid #bbf7d0',
                     boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
                     display: 'flex',
@@ -1137,7 +1146,7 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
                         <span style={{ fontSize: '12px', color: '#15803d', fontWeight: 600 }}>최종 종결율</span>
                         <span style={{ fontSize: '18px' }}>✅</span>
                     </div>
-                    <div style={{ marginTop: '10px', fontSize: '24px', fontWeight: 800, color: '#16a34a' }}>
+                    <div style={{ marginTop: '4px', fontSize: '20px', fontWeight: 800, color: '#16a34a' }}>
                         {kpi.closedRatePercent} <span style={{ fontSize: '12px', fontWeight: 500, color: '#166534' }}>%</span>
                     </div>
                     <div style={{ fontSize: '11px', color: '#15803d', marginTop: '4px' }}>원인해소 및 조치검증</div>
@@ -1145,15 +1154,16 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
             </div>
 
             {/* 다차원 검색 필터 카드 */}
-            <div style={{
+            <div className="search-box" style={{
                 backgroundColor: '#ffffff',
-                borderRadius: '12px',
-                padding: '16px 20px',
+                borderRadius: '10px',
+                padding: '10px 14px',
                 border: '1px solid #e2e8f0',
-                marginBottom: '16px',
-                boxShadow: '0 1px 2px rgba(0,0,0,0.03)'
+                marginBottom: '8px',
+                boxShadow: '0 1px 2px rgba(0,0,0,0.03)',
+                flexShrink: 0
             }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px', alignItems: 'center' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '8px 10px', alignItems: 'center' }}>
                     <div>
                         <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#475569', marginBottom: '4px' }}>통합 검색어</label>
                         <input
@@ -1279,46 +1289,20 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
                         </div>
                     </div>
 
-                    <div style={{ display: 'flex', gap: '8px', marginTop: '18px' }}>
-                        <button
-                            type="button"
-                            onClick={loadNcrs}
-                            style={{
-                                flex: 1,
-                                padding: '8px 14px',
-                                backgroundColor: '#1e40af',
-                                color: '#ffffff',
-                                border: 'none',
-                                borderRadius: '6px',
-                                fontWeight: 700,
-                                fontSize: '13px',
-                                cursor: 'pointer'
-                            }}
-                        >
-                            🔍 조회
-                        </button>
-                        <button
-                            type="button"
-                            onClick={handleResetFilters}
-                            style={{
-                                padding: '8px 12px',
-                                backgroundColor: '#f1f5f9',
-                                color: '#475569',
-                                border: '1px solid #cbd5e1',
-                                borderRadius: '6px',
-                                fontWeight: 600,
-                                fontSize: '13px',
-                                cursor: 'pointer'
-                            }}
-                        >
-                            초기화
-                        </button>
-                    </div>
                 </div>
+                <SearchActionButtons
+                    onSearch={loadNcrs}
+                    onReset={handleResetFilters}
+                    leftContent={
+                        <span style={{ fontSize: '12px', fontWeight: 600, color: '#64748b' }}>
+                            검색 결과: <strong style={{ color: '#0f172a' }}>{ncrs.length}</strong>건
+                        </span>
+                    }
+                />
             </div>
 
             {/* 4대 탭 바 */}
-            <div style={{ display: 'flex', gap: '4px', borderBottom: '2px solid #e2e8f0', marginBottom: '16px' }}>
+            <div style={{ display: 'flex', gap: '4px', borderBottom: '2px solid #e2e8f0', marginBottom: '8px', flexShrink: 0, overflowX: 'auto' }}>
                 <button
                     type="button"
                     onClick={() => setActiveTab(0)}
@@ -1411,8 +1395,8 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
 
             {/* 탭 0: 전체 목록 AG Grid */}
             {activeTab === 0 && (
-                <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', padding: '16px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', padding: '10px 14px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', flex: 1, minHeight: 340, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexShrink: 0 }}>
                         <span style={{ fontSize: '13px', fontWeight: 700, color: '#334155' }}>
                             검색 결과: 총 {ncrs.length}건의 부적합 보고서
                         </span>
@@ -1421,7 +1405,7 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
                         </span>
                     </div>
 
-                    <div className="ag-theme-alpine" style={{ width: '100%', height: 'calc(100vh - 240px)', minHeight: '540px' }}>
+                    <div className="ag-theme-alpine" style={{ width: '100%', flex: 1, minHeight: 0 }}>
                         <AgGridReact
                             rowData={ncrs}
                             columnDefs={columnDefs}

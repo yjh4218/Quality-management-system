@@ -28,6 +28,7 @@ import apiDefault, * as api from './api';
 import { toast } from 'react-toastify';
 import SaveConfirmModal from './components/SaveConfirmModal';
 import { usePermissions } from './usePermissions';
+import SearchActionButtons from './components/common/SearchActionButtons';
 
 /**
  * 유통 채널 관리 페이지
@@ -478,7 +479,7 @@ const SalesChannelManagement = ({ user }) => {
     ], [canEdit, canDelete]);
 
     return (
-        <div style={{ padding: '20px', height: '100%', display: 'flex', flexDirection: 'column', backgroundColor: '#f1f5f9' }}>
+        <div style={{ padding: '20px', height: '100%', width: '100%', minWidth: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: '#f1f5f9' }}>
             
             {/* 3단계 표준 헤더 레이아웃 */}
             <div className="page-header-standard" style={{ 
@@ -492,27 +493,14 @@ const SalesChannelManagement = ({ user }) => {
                 boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
                 border: '1px solid #f1f5f9'
             }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                     <div className="header-title">
                         <h2 style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: 0, fontSize: '22px', fontWeight: '800', color: '#1e293b' }}>
                             🌐 유통 채널별 포장 규격 관리
                         </h2>
                     </div>
 
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                        <button 
-                            className="outline" 
-                            onClick={() => {
-                                if (typeof window !== 'undefined' && typeof window.__QMS_NAVIGATE__ === 'function') {
-                                    window.__QMS_NAVIGATE__('channelNoteConfig');
-                                } else {
-                                    window.location.href = '/channel-note-config';
-                                }
-                            }} 
-                            style={{ padding: '10px 16px', borderRadius: '8px', border: '1px solid #cbd5e1', backgroundColor: '#ffffff', color: '#1e293b', fontWeight: 'bold', fontSize: '13px', cursor: 'pointer' }}
-                        >
-                            ⚙️ 특이사항 항목 설정
-                        </button>
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                         <button 
                             className="primary" 
                             onClick={() => handleOpenDrawer()} 
@@ -539,28 +527,29 @@ const SalesChannelManagement = ({ user }) => {
                     justifyContent: 'space-between', 
                     width: '100%', 
                     alignItems: 'center', 
+                    gap: '12px',
+                    flexWrap: 'wrap',
                     padding: '12px 0', 
                     borderTop: '1px solid #f1f5f9',
                     borderBottom: '1px solid #f1f5f9'
                 }}>
-                    <div style={{ color: '#64748b', fontSize: '13px' }}>
-                        제품 마스터와 포장 사양 검증 시 자동으로 적용될 채널별 팔레트, 적재높이, 사용기한 규격 기준 데이터를 마스터링합니다.
-                    </div>
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                        <button 
-                            className="primary" 
-                            onClick={fetchChannels} 
-                            style={{ backgroundColor: '#0f172a', color: '#fff', padding: '10px 24px', fontWeight: 'bold', fontSize: '14px', border: 'none', borderRadius: '8px' }}
-                        >
-                            🔍 조회
-                        </button>
+                    <div className="qms-action-bar" style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                         <button 
                             className="outline" 
-                            onClick={() => setQuickFilterText('')} 
-                            style={{ padding: '10px 16px', fontSize: '14px', backgroundColor: '#fff', border: '1px solid #cbd5e1', borderRadius: '8px' }}
+                            onClick={() => {
+                                if (typeof window !== 'undefined' && typeof window.__QMS_NAVIGATE__ === 'function') {
+                                    window.__QMS_NAVIGATE__('channelNoteConfig');
+                                } else {
+                                    window.location.href = '/channel-note-config';
+                                }
+                            }} 
+                            style={{ padding: '8px 14px', borderRadius: '8px', border: '1px solid #cbd5e1', backgroundColor: '#ffffff', color: '#1e293b', fontWeight: 'bold', fontSize: '13px', cursor: 'pointer' }}
                         >
-                            ♻️ 초기화
+                            ⚙️ 특이사항 항목 설정
                         </button>
+                    </div>
+                    <div className="header-desc-desktop" style={{ color: '#64748b', fontSize: '13px' }}>
+                        제품 마스터와 포장 사양 검증 시 자동으로 적용될 채널별 팔레트, 적재높이, 사용기한 규격 기준 데이터를 마스터링합니다.
                     </div>
                 </div>
             </div>
@@ -576,20 +565,25 @@ const SalesChannelManagement = ({ user }) => {
                                 placeholder="채널 코드 또는 채널명으로 검색..."
                                 value={quickFilterText}
                                 onChange={(e) => setQuickFilterText(e.target.value)}
+                                onKeyDown={(e) => e.key === 'Enter' && fetchChannels()}
                                 style={{ width: '100%', padding: '10px 40px 10px 12px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '14px', fontWeight: '600' }}
                             />
                             <span style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }}>🔍</span>
                         </div>
                     </div>
                 </div>
+                <SearchActionButtons
+                    onSearch={fetchChannels}
+                    onReset={() => setQuickFilterText('')}
+                />
             </div>
 
             {/* 데이터 카드 */}
-            <div className="card" style={{ padding: '24px', borderRadius: '16px', flex: 1, display: 'flex', flexDirection: 'column', background: 'white', border: '1px solid #e2e8f0' }}>
+            <div className="card" style={{ padding: '24px', borderRadius: '16px', flex: 1, minHeight: 0, minWidth: 0, width: '100%', overflow: 'hidden', display: 'flex', flexDirection: 'column', background: 'white', border: '1px solid #e2e8f0' }}>
                 <div style={{ marginBottom: '15px', fontWeight: '800', fontSize: '14px', color: '#64748b' }}>
                     등록된 채널 수: <span style={{ color: '#0f172a' }}>{channels.length}</span> 건
                 </div>
-                <div className="ag-theme-alpine" style={{ flex: 1, width: '100%' }}>
+                <div className="ag-theme-alpine" style={{ flex: 1, width: '100%', minWidth: 0, minHeight: 0, overflow: 'hidden' }}>
                     <AgGridReact
                         theme="legacy"
                         rowHeight={54}

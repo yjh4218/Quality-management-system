@@ -20,6 +20,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { CircularProgress } from '@mui/material';
 import CommonLoadingView from './components/common/CommonLoadingView';
+import SearchActionButtons from './components/common/SearchActionButtons';
 import { AgGridReact } from 'ag-grid-react';
 import {
     getAnnouncements,
@@ -955,7 +956,7 @@ const AnnouncementManagementPage = ({ user, onNavigate, navigationData }) => {
     }, [categoriesList, categoryQuickFilterText]);
 
     return (
-        <div style={{ padding: '20px', height: '100%', display: 'flex', flexDirection: 'column', backgroundColor: '#f1f5f9', width: '100%' }}>
+        <div style={{ padding: '20px', height: '100%', minWidth: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: '#f1f5f9', width: '100%' }}>
 
             {/* 3단계 표준 헤더 레이아웃 */}
             <div className="page-header-standard" style={{
@@ -970,14 +971,14 @@ const AnnouncementManagementPage = ({ user, onNavigate, navigationData }) => {
                 border: '1px solid #f1f5f9'
             }}>
                 {/* 1단계: 생성 및 연동 */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                     <div className="header-title">
                         <h2 style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: 0, fontSize: '22px', fontWeight: '800', color: '#1e293b' }}>
                             📢 전사 전체공지 및 분류 관리
                         </h2>
                     </div>
 
-                    <div style={{ display: 'flex', gap: '8px' }}>
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                         {activeTab === 'announcements' ? (
                             canEdit && (
                                 <button
@@ -1024,31 +1025,47 @@ const AnnouncementManagementPage = ({ user, onNavigate, navigationData }) => {
                     justifyContent: 'space-between',
                     width: '100%',
                     alignItems: 'center',
+                    gap: '12px',
+                    flexWrap: 'wrap',
                     padding: '12px 0',
                     borderTop: '1px solid #f1f5f9',
                     borderBottom: '1px solid #f1f5f9'
                 }}>
-                    <div style={{ color: '#64748b', fontSize: '13px' }}>
+                    {activeTab === 'announcements' ? (
+                        <div className="qms-action-bar" style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                            <button
+                                type="button"
+                                onClick={handleBulkExcel}
+                                className="secondary"
+                                style={{ padding: '8px 14px', fontSize: '12.5px', background: '#f8fafc', color: '#0f172a', border: '1px solid #cbd5e1', borderRadius: '8px', fontWeight: 'bold' }}
+                            >
+                                📥 선택/전체 엑셀 다운로드
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleBulkEmail}
+                                className="primary"
+                                style={{ padding: '8px 14px', fontSize: '12.5px', backgroundColor: '#4f46e5', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: 'bold', opacity: canEdit ? 1 : 0.5 }}
+                                disabled={!canEdit}
+                            >
+                                📧 선택 일괄 메일 발송
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleBulkDelete}
+                                className="secondary"
+                                style={{ padding: '8px 14px', fontSize: '12.5px', color: '#e53e3e', background: '#fff5f5', border: '1px solid #fecaca', borderRadius: '8px', fontWeight: 'bold', opacity: canDelete ? 1 : 0.5 }}
+                                disabled={!canDelete}
+                            >
+                                🗑️ 선택 일괄 삭제
+                            </button>
+                        </div>
+                    ) : <div />}
+                    <div className="header-desc-desktop" style={{ color: '#64748b', fontSize: '13px' }}>
                         {activeTab === 'announcements'
                             ? "사용자 분류별 대시보드에 공지되는 전체공지를 관리하고 메일 알림을 보냅니다."
                             : "중요, 긴급, 법령 등 전체공지사항의 분류(카테고리) 및 글자 스타일(색상, 굵기)을 관리합니다."
                         }
-                    </div>
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                        <button
-                            className="primary"
-                            onClick={activeTab === 'announcements' ? fetchAnnouncements : fetchCategories}
-                            style={{ backgroundColor: activeTab === 'announcements' ? '#2563eb' : '#0d9488', padding: '10px 24px', fontWeight: 'bold', fontSize: '14px' }}
-                        >
-                            🔍 조회
-                        </button>
-                        <button
-                            className="outline"
-                            onClick={() => activeTab === 'announcements' ? setQuickFilterText('') : setCategoryQuickFilterText('')}
-                            style={{ padding: '10px 16px', fontSize: '14px' }}
-                        >
-                            ♻️ 초기화
-                        </button>
                     </div>
                 </div>
             </div>
@@ -1112,49 +1129,24 @@ const AnnouncementManagementPage = ({ user, onNavigate, navigationData }) => {
                                 </div>
                             </div>
                         </div>
+                        <SearchActionButtons
+                            onSearch={fetchAnnouncements}
+                            onReset={() => setQuickFilterText('')}
+                            loading={loading}
+                        />
                     </div>
 
                     {/* Ag-Grid 데이터 카드 */}
-                    <div className="card" style={{ padding: '24px', borderRadius: '16px', flex: 1, display: 'flex', flexDirection: 'column', background: 'white', border: '1px solid #e2e8f0', minHeight: 0 }}>
+                    <div className="card" style={{ padding: '24px', borderRadius: '16px', flex: 1, display: 'flex', flexDirection: 'column', background: 'white', border: '1px solid #e2e8f0', minHeight: 0, minWidth: 0, width: '100%', overflow: 'hidden' }}>
                         {loading && <div style={{ fontSize: '14px', color: '#2563eb', marginBottom: '10px', fontWeight: 'bold' }}>데이터 처리 중...</div>}
 
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px', gap: '8px', flexWrap: 'wrap' }}>
                             <div style={{ fontWeight: '800', fontSize: '14px', color: '#64748b' }}>
                                 등록된 활성 공지 수: <span style={{ color: '#2563eb' }}>{rowData.length}</span> 건
                             </div>
-
-                            {/* 일괄 선택 작업 툴바 */}
-                            <div style={{ display: 'flex', gap: '10px' }}>
-                                <button
-                                    type="button"
-                                    onClick={handleBulkExcel}
-                                    className="secondary"
-                                    style={{ padding: '8px 16px', fontSize: '12px', background: '#f8fafc', color: '#0f172a', border: '1px solid #cbd5e1', borderRadius: '8px', fontWeight: 'bold' }}
-                                >
-                                    📥 선택/전체 엑셀 다운로드
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={handleBulkEmail}
-                                    className="primary"
-                                    style={{ padding: '8px 16px', fontSize: '12px', backgroundColor: '#4f46e5', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: 'bold', opacity: canEdit ? 1 : 0.5 }}
-                                    disabled={!canEdit}
-                                >
-                                    📧 선택 일괄 메일 발송
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={handleBulkDelete}
-                                    className="secondary"
-                                    style={{ padding: '8px 16px', fontSize: '12px', color: '#e53e3e', background: '#fff5f5', border: '1px solid #fecaca', borderRadius: '8px', fontWeight: 'bold', opacity: canDelete ? 1 : 0.5 }}
-                                    disabled={!canDelete}
-                                >
-                                    🗑️ 선택 일괄 삭제
-                                </button>
-                            </div>
                         </div>
 
-                        <div className="ag-theme-alpine" style={{ flex: 1, width: '100%' }}>
+                        <div className="ag-theme-alpine" style={{ flex: 1, width: '100%', minWidth: 0, minHeight: 0, overflow: 'hidden' }}>
                             <AgGridReact
                                 ref={gridRef}
                                 theme="legacy"
@@ -1195,14 +1187,19 @@ const AnnouncementManagementPage = ({ user, onNavigate, navigationData }) => {
                                 </div>
                             </div>
                         </div>
+                        <SearchActionButtons
+                            onSearch={fetchCategories}
+                            onReset={() => setCategoryQuickFilterText('')}
+                            loading={loading}
+                        />
                     </div>
 
                     {/* Ag-Grid 분류 목록 카드 */}
-                    <div className="card" style={{ padding: '24px', borderRadius: '16px', flex: 1, display: 'flex', flexDirection: 'column', background: 'white', border: '1px solid #e2e8f0', minHeight: 0 }}>
+                    <div className="card" style={{ padding: '24px', borderRadius: '16px', flex: 1, display: 'flex', flexDirection: 'column', background: 'white', border: '1px solid #e2e8f0', minHeight: 0, minWidth: 0, width: '100%', overflow: 'hidden' }}>
                         <div style={{ marginBottom: '15px', fontWeight: '800', fontSize: '14px', color: '#64748b' }}>
                             등록된 분류 수: <span style={{ color: '#0d9488' }}>{filteredCategories.length}</span> / 전체 {categoriesList.length}건
                         </div>
-                        <div className="ag-theme-alpine" style={{ flex: 1, width: '100%' }}>
+                        <div className="ag-theme-alpine" style={{ flex: 1, width: '100%', minWidth: 0, minHeight: 0, overflow: 'hidden' }}>
                             <AgGridReact
                                 theme="legacy"
                                 rowHeight={54}

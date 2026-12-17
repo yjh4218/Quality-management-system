@@ -13,10 +13,12 @@ import { AgGridReact } from 'ag-grid-react';
 import { getTrashItems, restoreTrashItem, hardDeleteTrashItem } from './api';
 import { toast } from 'react-toastify';
 import { usePermissions } from './usePermissions';
+import SearchActionButtons from './components/common/SearchActionButtons';
 
 const TrashBinPage = ({ user }) => {
-    // 휴지통 그리드 데이터, 로딩 상태 및 관리자 권한 여부
+    // 휴지통 그리드 데이터, 빠른 검색어, 로딩 상태 및 관리자 권한 여부
     const [rowData, setRowData] = useState([]);
+    const [quickFilterText, setQuickFilterText] = useState('');
     const [loading, setLoading] = useState(false);
     const { isAdmin } = usePermissions(user);
 
@@ -145,7 +147,7 @@ const TrashBinPage = ({ user }) => {
     ], [isAdmin]);
 
     return (
-        <div style={{ padding: '20px', height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: '#f1f5f9' }}>
+        <div style={{ padding: '20px', height: '100%', width: '100%', minWidth: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: '#f1f5f9' }}>
             
             {/* 2단계 표준 헤더 레이아웃 */}
             <div className="page-header-standard" style={{ 
@@ -160,13 +162,13 @@ const TrashBinPage = ({ user }) => {
                 border: '1px solid #f1f5f9'
             }}>
                 {/* 1단계: 생성 및 연동 (최상단) */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                     <div className="header-title">
                         <h2 style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: 0, fontSize: '22px', fontWeight: '800', color: '#1e293b' }}>
                             🗑️ 데이터 복구 (휴지통)
                         </h2>
                     </div>
-                    <div style={{ display: 'flex', gap: '8px' }}>
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                         <button 
                             className="outline" 
                             onClick={loadTrashItems} 
@@ -184,36 +186,23 @@ const TrashBinPage = ({ user }) => {
                     justifyContent: 'space-between', 
                     width: '100%', 
                     alignItems: 'center', 
+                    gap: '12px',
+                    flexWrap: 'wrap',
                     padding: '12px 0', 
                     borderTop: '1px solid #f1f5f9',
                     borderBottom: '1px solid #f1f5f9'
                 }}>
-                    <div style={{ color: '#64748b', fontSize: '13px' }}>
-                        소프트 삭제된 데이터를 확인하고 복구하거나 영구적으로 삭제할 수 있습니다.
-                    </div>
-                    <div style={{ display: 'flex', gap: '8px' }}>
+                    <div className="qms-action-bar" style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                         <button 
                             className="outline" 
                             onClick={() => alert("휴지통 내역 엑셀 다운로드 기능 준비 중입니다.")}
-                            style={{ fontSize: '14px', padding: '10px 20px', backgroundColor: '#fff', color: '#107c41', borderColor: '#107c41' }}
+                            style={{ fontSize: '13.5px', padding: '8px 16px', backgroundColor: '#fff', color: '#107c41', borderColor: '#107c41' }}
                         >
                             📊 결과 다운로드
                         </button>
-                        <button 
-                            className="primary" 
-                            onClick={loadTrashItems} 
-                            disabled={loading}
-                            style={{ backgroundColor: '#2563eb', padding: '10px 24px', fontWeight: 'bold', fontSize: '14px', opacity: loading ? 0.6 : 1 }}
-                        >
-                            {loading ? '조회 중...' : '🔍 조회'}
-                        </button>
-                        <button 
-                            className="outline" 
-                            onClick={() => {}} 
-                            style={{ padding: '10px 16px', fontSize: '14px' }}
-                        >
-                            ♻️ 초기화
-                        </button>
+                    </div>
+                    <div className="header-desc-desktop" style={{ color: '#64748b', fontSize: '13px' }}>
+                        소프트 삭제된 데이터를 확인하고 복구하거나 영구적으로 삭제할 수 있습니다.
                     </div>
                 </div>
             </div>
@@ -227,6 +216,8 @@ const TrashBinPage = ({ user }) => {
                             <input
                                 type="text"
                                 placeholder="식별코드, 명칭, 삭제자 검색..."
+                                value={quickFilterText}
+                                onChange={(e) => setQuickFilterText(e.target.value)}
                                 style={{ width: '100%', padding: '8px 36px 8px 12px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', height: '38px' }}
                                 onKeyDown={(e) => e.key === 'Enter' && loadTrashItems()}
                             />
@@ -234,14 +225,19 @@ const TrashBinPage = ({ user }) => {
                         </div>
                     </div>
                 </div>
+                <SearchActionButtons
+                    onSearch={loadTrashItems}
+                    onReset={() => setQuickFilterText('')}
+                    loading={loading}
+                />
             </div>
 
             {/* 데이터 카드 */}
-            <div className="card" style={{ padding: '24px', borderRadius: '16px', flex: 1, display: 'flex', flexDirection: 'column', background: 'white', border: '1px solid #e2e8f0' }}>
+            <div className="card" style={{ padding: '24px', borderRadius: '16px', flex: 1, minHeight: 0, minWidth: 0, width: '100%', overflow: 'hidden', display: 'flex', flexDirection: 'column', background: 'white', border: '1px solid #e2e8f0' }}>
                 <div style={{ marginBottom: '15px', fontWeight: '800', fontSize: '14px', color: '#64748b' }}>
                     휴지통 보관 수: <span style={{ color: '#2563eb' }}>{rowData.length}</span> 건
                 </div>
-                <div className="ag-theme-alpine" style={{ flex: 1, width: '100%' }}>
+                <div className="ag-theme-alpine" style={{ flex: 1, width: '100%', minWidth: 0, minHeight: 0, overflow: 'hidden' }}>
                     <AgGridReact
                         theme="legacy"
                         rowHeight={54}
@@ -249,6 +245,7 @@ const TrashBinPage = ({ user }) => {
                         columnDefs={colDefs}
                         pagination={true}
                         paginationPageSize={50}
+                        quickFilterText={quickFilterText}
                         animateRows={true}
                         onRowDoubleClicked={(e) => {
                             if (e?.data) handleRestore(e.data.entityType, e.data.id);

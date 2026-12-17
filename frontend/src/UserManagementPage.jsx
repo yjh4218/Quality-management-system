@@ -16,6 +16,7 @@ import { matchesAllTokens, matchesMultiFieldTokens } from './utils/searchUtils';
 import DepartmentManagementTab from './DepartmentManagementTab';
 import useGridTabRecovery from './hooks/useGridTabRecovery';
 import useGridStatePersistence from './hooks/useGridStatePersistence';
+import SearchActionButtons from './components/common/SearchActionButtons';
 
 const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, isActive = true }) => {
     // 그리드 참조 및 탭 복구/컬럼 상태 영속화 훅 초기화
@@ -367,7 +368,7 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
         const isDeactivated = !user.enabled && user.lastLogin;
 
         return (
-            <div style={{ display: 'flex', gap: '5px', alignItems: 'center', height: '100%', opacity: cannotEdit ? 0.7 : 1 }}>
+            <div style={{ display: 'flex', gap: '4px', alignItems: 'center', height: '100%', opacity: cannotEdit ? 0.7 : 1, flexWrap: 'nowrap' }}>
                 {isPendingApproval ? (
                     <button
                         disabled={cannotEdit}
@@ -375,7 +376,7 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
                             e.stopPropagation();
                             if (!cannotEdit) handleApprove(user);
                         }}
-                        style={{ ...actionStyle, backgroundColor: '#0284c7', color: 'white', padding: '4px 8px', border: 'none', borderRadius: '4px', fontSize: '11px', fontWeight: '700' }}
+                        style={{ ...actionStyle, backgroundColor: '#0284c7', color: 'white', padding: '4px 7px', border: 'none', borderRadius: '4px', fontSize: '11px', fontWeight: '700', whiteSpace: 'nowrap', flexShrink: 0 }}
                     >
                         가입 승인
                     </button>
@@ -386,7 +387,7 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
                             e.stopPropagation();
                             if (!cannotEdit) handleToggleStatus(user.id, user.enabled);
                         }}
-                        style={{ ...actionStyle, backgroundColor: '#10b981', color: 'white', padding: '4px 8px', border: 'none', borderRadius: '4px', fontSize: '11px', fontWeight: '600' }}
+                        style={{ ...actionStyle, backgroundColor: '#10b981', color: 'white', padding: '4px 7px', border: 'none', borderRadius: '4px', fontSize: '11px', fontWeight: '600', whiteSpace: 'nowrap', flexShrink: 0 }}
                     >
                         재활성화
                     </button>
@@ -401,10 +402,12 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
                             ...actionStyle,
                             backgroundColor: (cannotEdit || user.username === 'admin') ? '#ccc' : '#ef4444',
                             color: 'white',
-                            padding: '4px 8px',
+                            padding: '4px 7px',
                             border: 'none',
                             borderRadius: '4px',
-                            fontSize: '11px'
+                            fontSize: '11px',
+                            whiteSpace: 'nowrap',
+                            flexShrink: 0
                         }}
                     >
                         비활성화
@@ -418,7 +421,7 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
                             if (!cannotEdit) handleAdminResendEmail(user.id, user.name, user.email);
                         }}
                         title="이메일 인증 링크 재발송"
-                        style={{ ...actionStyle, backgroundColor: '#ffffff', color: '#0284c7', border: '1px solid #bae6fd', padding: '3px 6px', borderRadius: '4px', fontSize: '11px', fontWeight: '600' }}
+                        style={{ ...actionStyle, backgroundColor: '#ffffff', color: '#0284c7', border: '1px solid #bae6fd', padding: '3px 6px', borderRadius: '4px', fontSize: '11px', fontWeight: '600', whiteSpace: 'nowrap', flexShrink: 0 }}
                     >
                         인증재발송
                     </button>
@@ -430,7 +433,7 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
                         e.stopPropagation();
                         if (!cannotEdit) handleRoleChange(user.id, e.target.value);
                     }}
-                    style={{ padding: '4px', fontSize: '11px', ...actionStyle }}
+                    style={{ padding: '4px', fontSize: '11px', maxWidth: '100px', flexShrink: 0, ...actionStyle }}
                 >
                     {roles.map(r => (
                         <option key={r.roleKey} value={r.roleKey}>{r.displayName}</option>
@@ -443,7 +446,7 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
                             e.stopPropagation();
                             if (!cannotEdit) handleUnlock(user.id);
                         }}
-                        style={{ ...actionStyle, backgroundColor: '#f59e0b', color: 'white', padding: '4px 8px', border: 'none', borderRadius: '4px', fontSize: '11px' }}
+                        style={{ ...actionStyle, backgroundColor: '#f59e0b', color: 'white', padding: '4px 7px', border: 'none', borderRadius: '4px', fontSize: '11px', whiteSpace: 'nowrap', flexShrink: 0 }}
                     >
                         잠금 해제
                     </button>
@@ -454,7 +457,7 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
                         e.stopPropagation();
                         if (!cannotEdit) handleResetPassword(user);
                     }}
-                    style={{ ...actionStyle, backgroundColor: '#3b82f6', color: 'white', padding: '4px 8px', border: 'none', borderRadius: '4px', fontSize: '11px' }}
+                    style={{ ...actionStyle, backgroundColor: '#3b82f6', color: 'white', padding: '4px 7px', border: 'none', borderRadius: '4px', fontSize: '11px', whiteSpace: 'nowrap', flexShrink: 0 }}
                 >
                     비번 초기화
                 </button>
@@ -494,14 +497,16 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
         {
             headerName: "관리 작업",
             cellRenderer: ActionsRenderer,
-            width: 370,
+            width: 345,
+            minWidth: 320,
+            pinned: 'right',
             sortable: false,
             filter: false
         }
     ], [roles]);
 
     return (
-        <div style={{ padding: '20px', height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: '#f1f5f9' }}>
+        <div style={{ padding: '20px', height: '100%', width: '100%', minWidth: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: '#f1f5f9' }}>
 
             {/* 3단계 표준 헤더 레이아웃 */}
             <div className="page-header-standard" style={{
@@ -516,14 +521,14 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
                 border: '1px solid #f1f5f9'
             }}>
                 {/* 1단계: 생성 및 연동 (최상단) */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                     <div className="header-title">
                         <h2 style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: 0, fontSize: '22px', fontWeight: '800', color: '#1e293b' }}>
                             👥 사용자 관리 및 승인
                         </h2>
                     </div>
 
-                    <div style={{ display: 'flex', gap: '8px' }}>
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                         {activeTab === 'users' && (
                             <button
                                 onClick={() => setShowRoleGuide(!showRoleGuide)}
@@ -531,6 +536,15 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
                                 style={{ padding: '8px 16px', fontWeight: '600', height: '40px', borderColor: '#cbd5e1' }}
                             >
                                 {showRoleGuide ? '💡 권한 가이드라인 숨기기' : '💡 시스템 권한표 보기'}
+                            </button>
+                        )}
+                        {activeTab === 'settings' && (
+                            <button
+                                className="primary"
+                                onClick={handleSaveSettings}
+                                style={{ backgroundColor: '#1e293b', padding: '10px 24px', fontWeight: 'bold', fontSize: '14px' }}
+                            >
+                                💾 설정 저장
                             </button>
                         )}
                     </div>
@@ -542,14 +556,22 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
                     justifyContent: 'space-between',
                     width: '100%',
                     alignItems: 'center',
+                    gap: '12px',
+                    flexWrap: 'wrap',
                     padding: '12px 0',
                     borderTop: '1px solid #f1f5f9',
                     borderBottom: '1px solid #f1f5f9'
                 }}>
-                    <div style={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
-                        <div style={{ color: '#64748b', fontSize: '13px' }}>
-                            사용자 승인 및 권한을 관리합니다.
-                        </div>
+                    <div className="qms-action-bar" style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
+                        {activeTab === 'users' && (
+                            <button
+                                className="outline"
+                                onClick={() => alert("사용자 목록 엑셀 다운로드 기능 준비 중입니다.")}
+                                style={{ fontSize: '13.5px', padding: '8px 16px', backgroundColor: '#fff', color: '#107c41', borderColor: '#107c41' }}
+                            >
+                                📊 결과 다운로드
+                            </button>
+                        )}
                         {currentUser?.roles?.some(r => (r.authority || r).includes('ROLE_ADMIN')) && (
                             <div style={{ display: 'flex', gap: '4px', backgroundColor: '#f1f5f9', padding: '4px', borderRadius: '8px' }}>
                                 <button
@@ -591,47 +613,14 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
                             </div>
                         )}
                     </div>
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                        {activeTab === 'users' && (
-                            <>
-                                <button
-                                    className="outline"
-                                    onClick={() => alert("사용자 목록 엑셀 다운로드 기능 준비 중입니다.")}
-                                    style={{ fontSize: '14px', padding: '10px 20px', backgroundColor: '#fff', color: '#107c41', borderColor: '#107c41' }}
-                                >
-                                    📊 결과 다운로드
-                                </button>
-                                <button
-                                    className="primary"
-                                    onClick={fetchUsers}
-                                    style={{ backgroundColor: '#2563eb', padding: '10px 24px', fontWeight: 'bold', fontSize: '14px' }}
-                                >
-                                    🔍 조회
-                                </button>
-                                <button
-                                    className="outline"
-                                    onClick={() => setSearchFields({ name: '', companyName: '', department: '', role: '' })}
-                                    style={{ padding: '10px 16px', fontSize: '14px' }}
-                                >
-                                    ♻️ 초기화
-                                </button>
-                            </>
-                        )}
-                        {activeTab === 'settings' && (
-                            <button
-                                className="primary"
-                                onClick={handleSaveSettings}
-                                style={{ backgroundColor: '#1e293b', padding: '10px 24px', fontWeight: 'bold', fontSize: '14px' }}
-                            >
-                                💾 설정 저장
-                            </button>
-                        )}
+                    <div className="header-desc-desktop" style={{ color: '#64748b', fontSize: '13px' }}>
+                        사용자 승인 및 권한을 관리합니다.
                     </div>
                 </div>
             </div>
 
             {activeTab === 'users' && (
-                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, minWidth: 0, width: '100%', overflow: 'hidden' }}>
                     {showRoleGuide && (
                         <div style={{ marginBottom: '25px', padding: '20px', backgroundColor: '#fff', borderRadius: '12px', border: '1px solid #e2e8f0', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }}>
                             <h3 style={{ fontSize: '16px', fontWeight: '800', color: '#1e293b', marginBottom: '15px', borderBottom: '1px solid #f1f5f9', paddingBottom: '10px' }}>🔐 시스템 계정별 권한 세부 가이드라인</h3>
@@ -716,9 +705,13 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
                                 </select>
                             </div>
                         </div>
+                        <SearchActionButtons
+                            onSearch={fetchUsers}
+                            onReset={() => setSearchFields({ name: '', companyName: '', department: '', role: '' })}
+                        />
                     </div>
 
-                    <div className="ag-theme-alpine" style={{ flex: 1, width: '100%', marginTop: '10px' }}>
+                    <div className="ag-theme-alpine" style={{ flex: 1, width: '100%', minWidth: 0, minHeight: 0, marginTop: '10px', overflow: 'hidden' }}>
                         <AgGridReact theme="legacy"
                             ref={gridRef}
                             onColumnResized={saveColumnState}
@@ -892,7 +885,7 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
             )}
 
             {activeTab === 'departments' && (
-                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, minWidth: 0, width: '100%', overflow: 'hidden' }}>
                     <DepartmentManagementTab
                         currentUser={currentUser}
                         showAlert={showAlert}

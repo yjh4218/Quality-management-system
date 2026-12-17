@@ -15,6 +15,7 @@ import { toast } from 'react-toastify';
 import { usePermissions } from './usePermissions';
 import { matchesMultiFieldTokens } from './utils/searchUtils';
 import { pageGuides as defaultPageGuides } from './guides/pageGuides';
+import SearchActionButtons from './components/common/SearchActionButtons';
 
 /**
  * 사용자 가이드 관리 페이지 (관리자 전용)
@@ -283,7 +284,7 @@ const GuideManagementPage = ({ user }) => {
     );
 
     return (
-        <div style={{ padding: '20px', height: '100%', display: 'flex', flexDirection: 'column', backgroundColor: '#f1f5f9' }}>
+        <div style={{ padding: '20px', height: '100%', width: '100%', minWidth: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: '#f1f5f9' }}>
             
             {/* 3단계 표준 헤더 레이아웃 */}
             <div className="page-header-standard" style={{ 
@@ -298,14 +299,14 @@ const GuideManagementPage = ({ user }) => {
                 border: '1px solid #f1f5f9'
             }}>
                 {/* 1단계: 생성 및 연동 (최상단) */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                     <div className="header-title">
                         <h2 style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: 0, fontSize: '22px', fontWeight: '800', color: '#1e293b' }}>
                             📖 사용자 가이드 마스터 관리
                         </h2>
                     </div>
 
-                    <div style={{ display: 'flex', gap: '8px' }}>
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                         {canEditGuide && !isEditing && (
                             <>
                                 <button 
@@ -346,6 +347,24 @@ const GuideManagementPage = ({ user }) => {
                                 </button>
                             </>
                         )}
+                        {isEditing && (
+                            <>
+                                <button 
+                                    className="primary" 
+                                    onClick={handleSave} 
+                                    style={{ backgroundColor: '#1e293b', padding: '10px 24px', fontWeight: 'bold', fontSize: '14px' }}
+                                >
+                                    💾 가이드 저장
+                                </button>
+                                <button 
+                                    className="outline" 
+                                    onClick={() => setIsEditing(false)} 
+                                    style={{ padding: '10px 16px', fontSize: '14px' }}
+                                >
+                                    ❌ 취소
+                                </button>
+                            </>
+                        )}
                     </div>
                 </div>
 
@@ -355,56 +374,26 @@ const GuideManagementPage = ({ user }) => {
                     justifyContent: 'space-between', 
                     width: '100%', 
                     alignItems: 'center', 
+                    gap: '12px',
+                    flexWrap: 'wrap',
                     padding: '12px 0', 
                     borderTop: '1px solid #f1f5f9',
                     borderBottom: '1px solid #f1f5f9'
                 }}>
-                    <div style={{ color: '#64748b', fontSize: '13px' }}>
-                        시스템 각 모듈별 도움말을 동적으로 구성하고 배포합니다.
-                    </div>
-                    {!isEditing && (
-                        <div style={{ display: 'flex', gap: '8px' }}>
+                    {!isEditing ? (
+                        <div className="qms-action-bar" style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                             <button 
                                 className="outline" 
                                 onClick={() => alert("가이드 목록 엑셀 다운로드 기능 준비 중입니다.")}
-                                style={{ fontSize: '14px', padding: '10px 20px', backgroundColor: '#fff', color: '#107c41', borderColor: '#107c41' }}
+                                style={{ fontSize: '13.5px', padding: '8px 16px', backgroundColor: '#fff', color: '#107c41', borderColor: '#107c41' }}
                             >
                                 📊 결과 다운로드
                             </button>
-                            <button 
-                                className="primary" 
-                                onClick={fetchGuides} 
-                                style={{ backgroundColor: '#2563eb', padding: '10px 24px', fontWeight: 'bold', fontSize: '14px' }}
-                            >
-                                🔍 조회
-                            </button>
-                            <button 
-                                className="outline" 
-                                onClick={() => setQuickFilterText('')} 
-                                style={{ padding: '10px 16px', fontSize: '14px' }}
-                            >
-                                ♻️ 초기화
-                            </button>
                         </div>
-                    )}
-                    {isEditing && (
-                        <div style={{ display: 'flex', gap: '8px' }}>
-                            <button 
-                                className="primary" 
-                                onClick={handleSave} 
-                                style={{ backgroundColor: '#1e293b', padding: '10px 24px', fontWeight: 'bold', fontSize: '14px' }}
-                            >
-                                💾 가이드 저장
-                            </button>
-                            <button 
-                                className="outline" 
-                                onClick={() => setIsEditing(false)} 
-                                style={{ padding: '10px 16px', fontSize: '14px' }}
-                            >
-                                ❌ 취소
-                            </button>
-                        </div>
-                    )}
+                    ) : <div />}
+                    <div className="header-desc-desktop" style={{ color: '#64748b', fontSize: '13px' }}>
+                        시스템 각 모듈별 도움말을 동적으로 구성하고 배포합니다.
+                    </div>
                 </div>
             </div>
 
@@ -423,16 +412,22 @@ const GuideManagementPage = ({ user }) => {
                                         placeholder="가이드 제목, 페이지 키, 내용 다중 검색..."
                                         value={quickFilterText}
                                         onChange={(e) => setQuickFilterText(e.target.value)}
+                                        onKeyDown={(e) => e.key === 'Enter' && fetchGuides()}
                                         style={{ width: '100%', padding: '10px 40px 10px 12px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '14px', fontWeight: '600' }}
                                     />
                                     <span style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }}>🔍</span>
                                 </div>
                             </div>
                         </div>
+                        <SearchActionButtons
+                            onSearch={fetchGuides}
+                            onReset={() => setQuickFilterText('')}
+                            loading={loading}
+                        />
                     </div>
 
                     {/* 데이터 카드 */}
-                    <div className="card" style={{ padding: '24px', borderRadius: '16px', flex: 1, display: 'flex', flexDirection: 'column', background: 'white', border: '1px solid #e2e8f0' }}>
+                    <div className="card" style={{ padding: '24px', borderRadius: '16px', flex: 1, minHeight: 0, minWidth: 0, width: '100%', overflow: 'hidden', display: 'flex', flexDirection: 'column', background: 'white', border: '1px solid #e2e8f0' }}>
                         <div style={{ marginBottom: '15px', fontWeight: '800', fontSize: '14px', color: '#64748b', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                             <div>
                                 등록된 가이드 수: <span style={{ color: '#2563eb' }}>{filteredGuides.length}</span> / {guides.length} 건
@@ -443,7 +438,7 @@ const GuideManagementPage = ({ user }) => {
                                 </span>
                             )}
                         </div>
-                        <div className="ag-theme-alpine" style={{ flex: 1, width: '100%' }}>
+                        <div className="ag-theme-alpine" style={{ flex: 1, width: '100%', minWidth: 0, minHeight: 0, overflow: 'hidden' }}>
                             <AgGridReact
                                 theme="legacy"
                                 rowHeight={54}

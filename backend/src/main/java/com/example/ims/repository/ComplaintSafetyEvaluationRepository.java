@@ -16,21 +16,56 @@ import java.util.Optional;
 /**
  * [기능 정의] 고객 불만 안전성 평가({@link ComplaintSafetyEvaluation}) 데이터 접근 및 KPI 통계 리포지토리입니다.
  * [대상 엔티티/테이블] {@link ComplaintSafetyEvaluation} (`complaint_safety_evaluations`)
- * [주요 조회 패턴] 평가번호·클레임·품목코드·로트번호 조회, Specification 동적 검색, 단일 쿼리 6종 KPI 요약 집계
+ * [주요 조회 정책] 평가번호·클레임·품목코드·로트번호 조회, Specification 동적 검색, 단일 쿼리 6종 KPI 요약 집계
  */
 @Repository
 public interface ComplaintSafetyEvaluationRepository extends JpaRepository<ComplaintSafetyEvaluation, Long>, JpaSpecificationExecutor<ComplaintSafetyEvaluation> {
 
+    /**
+     * 평가번호로 고객 불만 안전성 평가를 단건 조회합니다.
+     *
+     * @param evaluationNumber 안전성 평가 번호
+     * @return 조회된 안전성 평가(없으면 빈 Optional)
+     */
     Optional<ComplaintSafetyEvaluation> findByEvaluationNumber(String evaluationNumber);
 
+    /**
+     * 연결된 클레임 ID로 안전성 평가 목록을 조회합니다.
+     *
+     * @param claimId 클레임 식별자
+     * @return 해당 클레임의 안전성 평가 목록
+     */
     List<ComplaintSafetyEvaluation> findByClaimId(Long claimId);
 
+    /**
+     * 품목코드 기준으로 안전성 평가 목록을 조회합니다.
+     *
+     * @param itemCode 품목코드
+     * @return 해당 품목코드의 안전성 평가 목록
+     */
     List<ComplaintSafetyEvaluation> findByItemCode(String itemCode);
 
+    /**
+     * 로트번호 기준으로 안전성 평가 목록을 조회합니다.
+     *
+     * @param lotNumber 로트번호
+     * @return 해당 로트번호의 안전성 평가 목록
+     */
     List<ComplaintSafetyEvaluation> findByLotNumber(String lotNumber);
 
+    /**
+     * 동일 평가번호의 존재 여부를 확인합니다.
+     *
+     * @param evaluationNumber 안전성 평가 번호
+     * @return 존재 여부
+     */
     boolean existsByEvaluationNumber(String evaluationNumber);
 
+    /**
+     * 단일 JPQL 집계 쿼리로 불만 안전성 평가 6종 KPI(전체, 중대 사례, 보고 대상, 검토중, 로트 미상, CAPA 필요)를 요약 조회합니다.
+     *
+     * @return 6종 KPI 집계 프로젝션 {@link ComplaintSafetyKpiProjection}
+     */
     // 단일 쿼리 6개 KPI 집계 인터페이스
     @Query("SELECT " +
            "COUNT(e) AS totalEvaluations, " +
@@ -42,6 +77,9 @@ public interface ComplaintSafetyEvaluationRepository extends JpaRepository<Compl
            "FROM ComplaintSafetyEvaluation e")
     ComplaintSafetyKpiProjection getKpiSummary();
 
+    /**
+     * 불만 안전성 평가 KPI 6종 집계 결과를 매핑하는 프로젝션 인터페이스입니다.
+     */
     interface ComplaintSafetyKpiProjection {
         Long getTotalEvaluations();
         Long getSeriousCases();

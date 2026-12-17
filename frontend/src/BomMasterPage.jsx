@@ -31,6 +31,7 @@ import { matchesAllTokens } from './utils/searchUtils';
 import GridColorLegendPopover from './components/common/GridColorLegendPopover';
 import GridConditionalFormattingModal from './components/common/GridConditionalFormattingModal';
 import CommonFilePreviewModal from './components/common/CommonFilePreviewModal';
+import SearchActionButtons from './components/common/SearchActionButtons';
 
 const BOM_LEGENDS = [
     {
@@ -427,11 +428,10 @@ const BomMasterPage = ({ user, isActive = true }) => {
                     alignItems: 'center',
                     padding: '12px 0',
                     borderTop: '1px solid #f1f5f9',
-                    borderBottom: '1px solid #f1f5f9'
+                    borderBottom: '1px solid #f1f5f9',
+                    gap: '12px',
+                    flexWrap: 'wrap'
                 }}>
-                    <div style={{ color: '#64748b', fontSize: '13px' }}>
-                        제품 구성품(용기, 캡, 라벨 등)의 상세 스펙과 재질 정보를 통합 관리합니다.
-                    </div>
                     <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                         {/* 🎨 색상 범례 팝오버 */}
                         <GridColorLegendPopover
@@ -474,27 +474,15 @@ const BomMasterPage = ({ user, isActive = true }) => {
                         >
                             📊 결과 다운로드
                         </button>
-                        <button
-                            className="primary"
-                            onClick={fetchMaterials}
-                            disabled={loading}
-                            style={{ backgroundColor: '#2563eb', padding: '10px 24px', fontWeight: 'bold', fontSize: '14px', opacity: loading ? 0.7 : 1 }}
-                        >
-                            {loading ? '⏳ 조회 중...' : '🔍 조회'}
-                        </button>
-                        <button
-                            className="outline"
-                            onClick={handleReset}
-                            style={{ padding: '10px 16px', fontSize: '14px' }}
-                        >
-                            ♻️ 초기화
-                        </button>
+                    </div>
+                    <div style={{ color: '#64748b', fontSize: '13px' }}>
+                        제품 구성품(용기, 캡, 라벨 등)의 상세 스펙과 재질 정보를 통합 관리합니다.
                     </div>
                 </div>
             </div>
 
             {/* 검색 필터 그리드 */}
-            <div className="card" style={{ marginBottom: '20px', padding: '20px', background: 'white', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+            <div className="card qms-filter-card" style={{ marginBottom: '20px', padding: '20px', background: 'white', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '20px', alignItems: 'flex-end' }}>
                     {/* 2. BOM 코드 + 🔍 돋보기 */}
                     <div>
@@ -576,6 +564,7 @@ const BomMasterPage = ({ user, isActive = true }) => {
                         </select>
                     </div>
                 </div>
+                <SearchActionButtons onSearch={handleSearch} onReset={handleReset} loading={loading} />
             </div>
 
             {/* 데이터 카드 */}

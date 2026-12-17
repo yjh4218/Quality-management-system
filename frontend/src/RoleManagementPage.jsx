@@ -15,6 +15,7 @@ import { toast } from 'react-toastify';
 import SaveConfirmModal from './components/SaveConfirmModal';
 import ModalPortal from './components/common/ModalPortal';
 import { usePermissions } from './usePermissions';
+import SearchActionButtons from './components/common/SearchActionButtons';
 
 /**
  * 시스템 권한 관리 페이지
@@ -371,7 +372,7 @@ const RoleManagementPage = ({ user }) => {
     ], [canEdit, canDelete, isAdmin]);
 
     return (
-        <div style={{ padding: '20px', height: '100%', display: 'flex', flexDirection: 'column', backgroundColor: '#f1f5f9' }}>
+        <div style={{ padding: '20px', height: '100%', width: '100%', minWidth: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: '#f1f5f9' }}>
 
             {/* 3단계 표준 헤더 레이아웃 */}
             <div className="page-header-standard" style={{
@@ -386,14 +387,14 @@ const RoleManagementPage = ({ user }) => {
                 border: '1px solid #f1f5f9'
             }}>
                 {/* 1단계: 생성 및 연동 (최상단) */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                     <div className="header-title">
                         <h2 style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: 0, fontSize: '22px', fontWeight: '800', color: '#1e293b' }}>
                             🔐 시스템 권한 마스터 관리
                         </h2>
                     </div>
 
-                    <div style={{ display: 'flex', gap: '8px' }}>
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                         <button
                             className="primary"
                             onClick={() => handleOpenModal()}
@@ -420,35 +421,23 @@ const RoleManagementPage = ({ user }) => {
                     justifyContent: 'space-between',
                     width: '100%',
                     alignItems: 'center',
+                    gap: '12px',
+                    flexWrap: 'wrap',
                     padding: '12px 0',
                     borderTop: '1px solid #f1f5f9',
                     borderBottom: '1px solid #f1f5f9'
                 }}>
-                    <div style={{ color: '#64748b', fontSize: '13px' }}>
-                        사용자 역할별 메뉴 접근 제어 및 기능적 권한을 중앙에서 정의합니다.
-                    </div>
-                    <div style={{ display: 'flex', gap: '8px' }}>
+                    <div className="qms-action-bar" style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                         <button
                             className="outline"
                             onClick={() => alert("권한 목록 엑셀 다운로드 기능 준비 중입니다.")}
-                            style={{ fontSize: '14px', padding: '10px 20px', backgroundColor: '#fff', color: '#107c41', borderColor: '#107c41' }}
+                            style={{ fontSize: '13.5px', padding: '8px 16px', backgroundColor: '#fff', color: '#107c41', borderColor: '#107c41' }}
                         >
                             📊 결과 다운로드
                         </button>
-                        <button
-                            className="primary"
-                            onClick={fetchRoles}
-                            style={{ backgroundColor: '#2563eb', padding: '10px 24px', fontWeight: 'bold', fontSize: '14px' }}
-                        >
-                            🔍 조회
-                        </button>
-                        <button
-                            className="outline"
-                            onClick={() => setQuickFilterText('')}
-                            style={{ padding: '10px 16px', fontSize: '14px' }}
-                        >
-                            ♻️ 초기화
-                        </button>
+                    </div>
+                    <div className="header-desc-desktop" style={{ color: '#64748b', fontSize: '13px' }}>
+                        사용자 역할별 메뉴 접근 제어 및 기능적 권한을 중앙에서 정의합니다.
                     </div>
                 </div>
             </div>
@@ -464,20 +453,25 @@ const RoleManagementPage = ({ user }) => {
                                 placeholder="권한 코드 또는 표시명 검색..."
                                 value={quickFilterText}
                                 onChange={(e) => setQuickFilterText(e.target.value)}
+                                onKeyDown={(e) => e.key === 'Enter' && fetchRoles()}
                                 style={{ width: '100%', padding: '10px 40px 10px 12px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '14px' }}
                             />
                             <span style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }}>🔍</span>
                         </div>
                     </div>
                 </div>
+                <SearchActionButtons
+                    onSearch={fetchRoles}
+                    onReset={() => setQuickFilterText('')}
+                />
             </div>
 
             {/* 데이터 카드 */}
-            <div className="card" style={{ padding: '24px', borderRadius: '16px', flex: 1, display: 'flex', flexDirection: 'column', background: 'white', border: '1px solid #e2e8f0' }}>
+            <div className="card" style={{ padding: '24px', borderRadius: '16px', flex: 1, minHeight: 0, minWidth: 0, width: '100%', overflow: 'hidden', display: 'flex', flexDirection: 'column', background: 'white', border: '1px solid #e2e8f0' }}>
                 <div style={{ marginBottom: '15px', fontWeight: '800', fontSize: '14px', color: '#64748b' }}>
                     등록된 권한 수: <span style={{ color: '#2563eb' }}>{rowData.length}</span> 건
                 </div>
-                <div className="ag-theme-alpine" style={{ flex: 1, width: '100%' }}>
+                <div className="ag-theme-alpine" style={{ flex: 1, width: '100%', minWidth: 0, minHeight: 0, overflow: 'hidden' }}>
                     <AgGridReact
                         theme="legacy"
                         rowHeight={54}

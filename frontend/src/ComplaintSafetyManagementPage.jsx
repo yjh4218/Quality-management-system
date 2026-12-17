@@ -14,6 +14,7 @@ import 'ag-grid-community/styles/ag-theme-alpine.css';
 import { toast } from 'react-toastify';
 import RegulatoryManualBanner from './components/common/RegulatoryManualBanner';
 import StandardWorkspaceDrawer from './components/common/StandardWorkspaceDrawer';
+import SearchActionButtons from './components/common/SearchActionButtons';
 import { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
 import {
     fetchComplaintSafetyKpis,
@@ -833,45 +834,32 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
     }, [evaluations, activeTab]);
 
     return (
-        <div style={{ padding: '24px', background: '#f8fafc', minHeight: '100vh', boxSizing: 'border-box' }}>
+        <div style={{ padding: '14px 18px', background: '#f8fafc', height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden', boxSizing: 'border-box' }}>
             {/* ========================================================================= */}
             {/* 1. 3단계 표준 헤더 레이아웃 */}
             {/* ========================================================================= */}
-            <div style={{ marginBottom: '20px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <span style={{ fontSize: '24px' }}>🛡️</span>
-                        <h1 style={{ margin: 0, fontSize: '22px', fontWeight: 800, color: '#0f172a' }}>
+            <div style={{ marginBottom: '8px', flexShrink: 0 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px', gap: '12px', flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: '1 1 320px', minWidth: 0, flexWrap: 'wrap' }}>
+                        <span style={{ fontSize: '22px' }}>🛡️</span>
+                        <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 800, color: '#0f172a' }}>
                             고객 불만 및 시판 후 이상사례 평가 관리
                         </h1>
                         <span style={{
-                            fontSize: '12px', fontWeight: 700, padding: '3px 8px', borderRadius: '12px',
-                            background: '#dbeafe', color: '#1e40af', border: '1px solid #bfdbfe'
+                            fontSize: '11px', fontWeight: 700, padding: '2px 8px', borderRadius: '12px',
+                            background: '#dbeafe', color: '#1e40af', border: '1px solid #bfdbfe', whiteSpace: 'nowrap'
                         }}>
                             ISO 13485 §8.2.2 | ISO 22716 §10 | 21 CFR 820.198 | D-9 해소
                         </span>
                     </div>
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                        <button
-                            type="button"
-                            onClick={() => {
-                                if (gridRef.current?.api) {
-                                    gridRef.current.api.exportDataAsCsv({ fileName: `complaints_safety_${new Date().toISOString().slice(0, 10)}.csv` });
-                                }
-                            }}
-                            style={{
-                                padding: '8px 14px', background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '6px',
-                                fontSize: '13px', fontWeight: 600, color: '#334155', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px'
-                            }}
-                        >
-                            📥 CSV 내보내기
-                        </button>
+                    <div style={{ display: 'flex', gap: '8px', flexShrink: 0, alignItems: 'center' }}>
                         <button
                             type="button"
                             onClick={() => { loadKpis(); loadEvaluations(); }}
                             style={{
-                                padding: '8px 14px', background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '6px',
-                                fontSize: '13px', fontWeight: 600, color: '#334155', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px'
+                                padding: '7px 12px', background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '6px',
+                                fontSize: '13px', fontWeight: 600, color: '#334155', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px',
+                                whiteSpace: 'nowrap', flexShrink: 0
                             }}
                         >
                             🔄 새로고침
@@ -910,20 +898,39 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
                                 setIsCreateModalOpen(true);
                             }}
                             style={{
-                                padding: '8px 16px', background: '#1e40af', border: 'none', borderRadius: '6px',
+                                padding: '7px 14px', background: '#1e40af', border: 'none', borderRadius: '6px',
                                 fontSize: '13px', fontWeight: 700, color: '#ffffff', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px',
-                                boxShadow: '0 2px 4px rgba(30, 64, 175, 0.2)'
+                                boxShadow: '0 2px 4px rgba(30, 64, 175, 0.2)', whiteSpace: 'nowrap', flexShrink: 0
                             }}
                         >
                             + 신규 불만·이상사례 접수
                         </button>
                     </div>
                 </div>
-                <p style={{ margin: '0 0 12px 0', fontSize: '13px', color: '#64748b', lineHeight: 1.5 }}>
+                <p style={{ margin: '0 0 6px 0', fontSize: '12.5px', color: '#64748b', lineHeight: 1.4 }}>
                     소비자 및 의료기관으로부터 인입되는 모든 고객 불만과 이상사례를 전수 수집하며, 포장재 분실 시에도 <b>'LOT 번호 미상'</b> 접수를 보장(D-9 해소)합니다.
                     WHO-UMC 의학적 인과관계 6단계 평가, 중대 사례 식약처 15일 신속보고 및 16단계 시정예방조치(CAPA)를 연계 통제합니다.
                 </p>
-                <RegulatoryManualBanner pageKey="complaintSafetyManagement" defaultExpanded={false} />
+                <RegulatoryManualBanner pageKey="complaintSafetyManagement" defaultCollapsed={true} />
+            </div>
+
+            {/* 좌측 보조 도구 모음 (Rule 3) */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', flexShrink: 0 }}>
+                <button
+                    type="button"
+                    onClick={() => {
+                        if (gridRef.current?.api) {
+                            gridRef.current.api.exportDataAsCsv({ fileName: `complaints_safety_${new Date().toISOString().slice(0, 10)}.csv` });
+                        }
+                    }}
+                    style={{
+                        padding: '6px 12px', background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '6px',
+                        fontSize: '12.5px', fontWeight: 600, color: '#334155', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px',
+                        whiteSpace: 'nowrap', flexShrink: 0
+                    }}
+                >
+                    📥 CSV 내보내기
+                </button>
             </div>
 
             {/* ========================================================================= */}
@@ -931,57 +938,58 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
             {/* ========================================================================= */}
             <div style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-                gap: '12px',
-                marginBottom: '20px'
+                gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))',
+                gap: '8px',
+                marginBottom: '8px',
+                flexShrink: 0
             }}>
-                <div style={{ background: '#ffffff', padding: '16px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #3b82f6', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-                    <div style={{ fontSize: '12px', fontWeight: 600, color: '#64748b' }}>전체 불만·이상사례</div>
-                    <div style={{ fontSize: '26px', fontWeight: 800, color: '#0f172a', margin: '4px 0' }}>{kpis.totalEvaluations} <span style={{ fontSize: '13px', fontWeight: 500 }}>건</span></div>
-                    <div style={{ fontSize: '11px', color: '#3b82f6' }}>중앙 집중 접수 누계</div>
+                <div style={{ background: '#ffffff', padding: '10px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #3b82f6', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' }}>
+                    <div style={{ fontSize: '11.5px', fontWeight: 600, color: '#64748b' }}>전체 불만·이상사례</div>
+                    <div style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', margin: '2px 0' }}>{kpis.totalEvaluations} <span style={{ fontSize: '12px', fontWeight: 500 }}>건</span></div>
+                    <div style={{ fontSize: '10.5px', color: '#3b82f6' }}>중앙 집중 접수 누계</div>
                 </div>
-                <div style={{ background: '#ffffff', padding: '16px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #ef4444', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-                    <div style={{ fontSize: '12px', fontWeight: 600, color: '#64748b' }}>중대한 유해사례 (Serious)</div>
-                    <div style={{ fontSize: '26px', fontWeight: 800, color: '#b91c1c', margin: '4px 0' }}>{kpis.seriousCases} <span style={{ fontSize: '13px', fontWeight: 500 }}>건</span></div>
-                    <div style={{ fontSize: '11px', color: '#ef4444' }}>입원·부종·전문의 진단 건</div>
+                <div style={{ background: '#ffffff', padding: '10px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #ef4444', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' }}>
+                    <div style={{ fontSize: '11.5px', fontWeight: 600, color: '#64748b' }}>중대한 유해사례 (Serious)</div>
+                    <div style={{ fontSize: '20px', fontWeight: 800, color: '#b91c1c', margin: '2px 0' }}>{kpis.seriousCases} <span style={{ fontSize: '12px', fontWeight: 500 }}>건</span></div>
+                    <div style={{ fontSize: '10.5px', color: '#ef4444' }}>입원·부종·전문의 진단 건</div>
                 </div>
-                <div style={{ background: '#ffffff', padding: '16px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #8b5cf6', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-                    <div style={{ fontSize: '12px', fontWeight: 600, color: '#64748b' }}>식약처/MDR 보고 대상</div>
-                    <div style={{ fontSize: '26px', fontWeight: 800, color: '#6d28d9', margin: '4px 0' }}>{kpis.reportableCases} <span style={{ fontSize: '13px', fontWeight: 500 }}>건</span></div>
-                    <div style={{ fontSize: '11px', color: '#8b5cf6' }}>15일 이내 신속보고 관리</div>
+                <div style={{ background: '#ffffff', padding: '10px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #8b5cf6', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' }}>
+                    <div style={{ fontSize: '11.5px', fontWeight: 600, color: '#64748b' }}>식약처/MDR 보고 대상</div>
+                    <div style={{ fontSize: '20px', fontWeight: 800, color: '#6d28d9', margin: '2px 0' }}>{kpis.reportableCases} <span style={{ fontSize: '12px', fontWeight: 500 }}>건</span></div>
+                    <div style={{ fontSize: '10.5px', color: '#8b5cf6' }}>15일 이내 신속보고 관리</div>
                 </div>
-                <div style={{ background: '#ffffff', padding: '16px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #f59e0b', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-                    <div style={{ fontSize: '12px', fontWeight: 600, color: '#64748b' }}>인과관계 조사 진행</div>
-                    <div style={{ fontSize: '26px', fontWeight: 800, color: '#b45309', margin: '4px 0' }}>{kpis.underReviewCases} <span style={{ fontSize: '13px', fontWeight: 500 }}>건</span></div>
-                    <div style={{ fontSize: '11px', color: '#f59e0b' }}>WHO 6단계 의학적 심의</div>
+                <div style={{ background: '#ffffff', padding: '10px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #f59e0b', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' }}>
+                    <div style={{ fontSize: '11.5px', fontWeight: 600, color: '#64748b' }}>인과관계 조사 진행</div>
+                    <div style={{ fontSize: '20px', fontWeight: 800, color: '#b45309', margin: '2px 0' }}>{kpis.underReviewCases} <span style={{ fontSize: '12px', fontWeight: 500 }}>건</span></div>
+                    <div style={{ fontSize: '10.5px', color: '#f59e0b' }}>WHO 6단계 의학적 심의</div>
                 </div>
-                <div style={{ background: '#ffffff', padding: '16px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #f43f5e', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-                    <div style={{ fontSize: '12px', fontWeight: 600, color: '#64748b' }}>LOT 미상 접수 [D-9]</div>
-                    <div style={{ fontSize: '26px', fontWeight: 800, color: '#e11d48', margin: '4px 0' }}>{kpis.unknownLotCases} <span style={{ fontSize: '13px', fontWeight: 500 }}>건</span></div>
-                    <div style={{ fontSize: '11px', color: '#f43f5e' }}>용기 분실 클레임 구제</div>
+                <div style={{ background: '#ffffff', padding: '10px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #f43f5e', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' }}>
+                    <div style={{ fontSize: '11.5px', fontWeight: 600, color: '#64748b' }}>LOT 미상 접수 [D-9]</div>
+                    <div style={{ fontSize: '20px', fontWeight: 800, color: '#e11d48', margin: '2px 0' }}>{kpis.unknownLotCases} <span style={{ fontSize: '12px', fontWeight: 500 }}>건</span></div>
+                    <div style={{ fontSize: '10.5px', color: '#f43f5e' }}>용기 분실 클레임 구제</div>
                 </div>
-                <div style={{ background: '#ffffff', padding: '16px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #6366f1', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-                    <div style={{ fontSize: '12px', fontWeight: 600, color: '#64748b' }}>CAPA 연계 필요 건</div>
-                    <div style={{ fontSize: '26px', fontWeight: 800, color: '#4338ca', margin: '4px 0' }}>{kpis.capaRequiredCases} <span style={{ fontSize: '13px', fontWeight: 500 }}>건</span></div>
-                    <div style={{ fontSize: '11px', color: '#6366f1' }}>16단계 시정예방조치 발의</div>
+                <div style={{ background: '#ffffff', padding: '10px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #6366f1', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' }}>
+                    <div style={{ fontSize: '11.5px', fontWeight: 600, color: '#64748b' }}>CAPA 연계 필요 건</div>
+                    <div style={{ fontSize: '20px', fontWeight: 800, color: '#4338ca', margin: '2px 0' }}>{kpis.capaRequiredCases} <span style={{ fontSize: '12px', fontWeight: 500 }}>건</span></div>
+                    <div style={{ fontSize: '10.5px', color: '#6366f1' }}>16단계 시정예방조치 발의</div>
                 </div>
             </div>
 
             {/* ========================================================================= */}
             {/* 3. 다차원 검색 필터 카드 */}
             {/* ========================================================================= */}
-            <form onSubmit={handleSearch} style={{
-                background: '#ffffff', padding: '16px 20px', borderRadius: '8px', border: '1px solid #e2e8f0',
-                marginBottom: '20px', boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
+            <form onSubmit={handleSearch} className="search-box" style={{
+                background: '#ffffff', padding: '10px 14px', borderRadius: '8px', border: '1px solid #e2e8f0',
+                marginBottom: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', flexShrink: 0
             }}>
                 <div style={{
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-                    gap: '14px',
-                    marginBottom: '14px'
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+                    gap: '8px 10px',
+                    marginBottom: '8px'
                 }}>
                     <div>
-                        <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                        <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: '#334155', marginBottom: '3px' }}>
                             통합 검색어
                         </label>
                         <input
@@ -989,17 +997,17 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
                             placeholder="평가번호, 제품명, 품목코드, 고객명, LOT..."
                             value={searchFilters.keyword}
                             onChange={e => setSearchFilters(prev => ({ ...prev, keyword: e.target.value }))}
-                            style={{ width: '100%', padding: '8px 10px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
+                            style={{ width: '100%', padding: '6px 9px', fontSize: '12.5px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
                         />
                     </div>
                     <div>
-                        <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                        <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: '#334155', marginBottom: '3px' }}>
                             제품 규제 유형
                         </label>
                         <select
                             value={searchFilters.productType}
                             onChange={e => setSearchFilters(prev => ({ ...prev, productType: e.target.value }))}
-                            style={{ width: '100%', padding: '8px 10px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
+                            style={{ width: '100%', padding: '6px 9px', fontSize: '12.5px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
                         >
                             <option value="">전체 제품군</option>
                             <option value="COSMETIC">화장품</option>
@@ -1008,13 +1016,13 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
                         </select>
                     </div>
                     <div>
-                        <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                        <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: '#334155', marginBottom: '3px' }}>
                             중대성 여부
                         </label>
                         <select
                             value={searchFilters.isSerious}
                             onChange={e => setSearchFilters(prev => ({ ...prev, isSerious: e.target.value }))}
-                            style={{ width: '100%', padding: '8px 10px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
+                            style={{ width: '100%', padding: '6px 9px', fontSize: '12.5px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
                         >
                             <option value="">전체 중대성</option>
                             <option value="true">🚨 중대한 유해사례 (입원·진료 등)</option>
@@ -1022,13 +1030,13 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
                         </select>
                     </div>
                     <div>
-                        <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                        <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: '#334155', marginBottom: '3px' }}>
                             인과관계 등급 (WHO-UMC)
                         </label>
                         <select
                             value={searchFilters.causalityGrade}
                             onChange={e => setSearchFilters(prev => ({ ...prev, causalityGrade: e.target.value }))}
-                            style={{ width: '100%', padding: '8px 10px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
+                            style={{ width: '100%', padding: '6px 9px', fontSize: '12.5px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
                         >
                             <option value="">전체 인과관계</option>
                             {CAUSALITY_GRADES.map(c => (
@@ -1037,13 +1045,13 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
                         </select>
                     </div>
                     <div>
-                        <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                        <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: '#334155', marginBottom: '3px' }}>
                             식약처/MDR 보고 상태
                         </label>
                         <select
                             value={searchFilters.reportabilityStatus}
                             onChange={e => setSearchFilters(prev => ({ ...prev, reportabilityStatus: e.target.value }))}
-                            style={{ width: '100%', padding: '8px 10px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
+                            style={{ width: '100%', padding: '6px 9px', fontSize: '12.5px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
                         >
                             <option value="">전체 보고 상태</option>
                             {REPORTABILITY_STATUSES.map(s => (
@@ -1052,13 +1060,13 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
                         </select>
                     </div>
                     <div>
-                        <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                        <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: '#334155', marginBottom: '3px' }}>
                             LOT 번호 미상 여부 [D-9]
                         </label>
                         <select
                             value={searchFilters.isLotUnknown}
                             onChange={e => setSearchFilters(prev => ({ ...prev, isLotUnknown: e.target.value }))}
-                            style={{ width: '100%', padding: '8px 10px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
+                            style={{ width: '100%', padding: '6px 9px', fontSize: '12.5px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
                         >
                             <option value="">전체 LOT 접수 건</option>
                             <option value="true">⚠️ LOT 미상 접수 건만</option>
@@ -1066,7 +1074,7 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
                         </select>
                     </div>
                     <div>
-                        <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+                        <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: '#334155', marginBottom: '3px' }}>
                             🗓️ 평가·접수 기간
                         </label>
                         <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
@@ -1074,52 +1082,35 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
                                 type="date"
                                 value={searchFilters.startDate}
                                 onChange={e => setSearchFilters(prev => ({ ...prev, startDate: e.target.value }))}
-                                style={{ flex: 1, minWidth: 0, padding: '7px 8px', fontSize: '12.5px', border: '1px solid #cbd5e1', borderRadius: '6px' }}
+                                style={{ flex: 1, minWidth: 0, padding: '5px 6px', fontSize: '12px', border: '1px solid #cbd5e1', borderRadius: '6px' }}
                             />
                             <span style={{ color: '#94a3b8' }}>~</span>
                             <input
                                 type="date"
                                 value={searchFilters.endDate}
                                 onChange={e => setSearchFilters(prev => ({ ...prev, endDate: e.target.value }))}
-                                style={{ flex: 1, minWidth: 0, padding: '7px 8px', fontSize: '12.5px', border: '1px solid #cbd5e1', borderRadius: '6px' }}
+                                style={{ flex: 1, minWidth: 0, padding: '5px 6px', fontSize: '12px', border: '1px solid #cbd5e1', borderRadius: '6px' }}
                             />
                         </div>
                     </div>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '10px', borderTop: '1px solid #f1f5f9' }}>
-                    <div style={{ fontSize: '12px', color: '#64748b' }}>
-                        검색 결과: <b style={{ color: '#0f172a' }}>{totalElements}</b> 건
-                    </div>
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                        <button
-                            type="button"
-                            onClick={handleResetFilters}
-                            style={{
-                                padding: '6px 14px', background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '6px',
-                                fontSize: '13px', fontWeight: 600, color: '#475569', cursor: 'pointer'
-                            }}
-                        >
-                            ♻️ 초기화
-                        </button>
-                        <button
-                            type="submit"
-                            style={{
-                                padding: '6px 18px', background: '#2563eb', border: 'none', borderRadius: '6px',
-                                fontSize: '13px', fontWeight: 700, color: '#ffffff', cursor: 'pointer'
-                            }}
-                        >
-                            🔍 조회
-                        </button>
-                    </div>
-                </div>
+                <SearchActionButtons
+                    onSearch={handleSearch}
+                    onReset={handleResetFilters}
+                    leftContent={
+                        <div style={{ fontSize: '12px', color: '#64748b' }}>
+                            검색 결과: <b style={{ color: '#0f172a' }}>{totalElements}</b> 건
+                        </div>
+                    }
+                />
             </form>
 
             {/* ========================================================================= */}
             {/* 4. 4개 탭 및 AG Grid 메인 영역 */}
             {/* ========================================================================= */}
-            <div style={{ background: '#ffffff', borderRadius: '8px', border: '1px solid #e2e8f0', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+            <div style={{ background: '#ffffff', borderRadius: '8px', border: '1px solid #e2e8f0', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', flex: 1, minHeight: 340, display: 'flex', flexDirection: 'column' }}>
                 {/* 탭 헤더 */}
-                <div style={{ display: 'flex', borderBottom: '1px solid #e2e8f0', background: '#f8fafc' }}>
+                <div style={{ display: 'flex', borderBottom: '1px solid #e2e8f0', background: '#f8fafc', flexShrink: 0, overflowX: 'auto' }}>
                     {[
                         { id: 1, label: '📋 불만·이상사례 전체 목록', count: evaluations.length },
                         { id: 2, label: '🚨 중대 유해사례 & 식약처/MDR 보고', count: kpis.seriousCases },
@@ -1131,7 +1122,7 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
                             type="button"
                             onClick={() => setActiveTab(tab.id)}
                             style={{
-                                padding: '12px 20px',
+                                padding: '9px 14px',
                                 fontSize: '13px',
                                 fontWeight: activeTab === tab.id ? 700 : 500,
                                 color: activeTab === tab.id ? '#1e40af' : '#64748b',
@@ -1141,7 +1132,9 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
                                 cursor: 'pointer',
                                 display: 'flex',
                                 alignItems: 'center',
-                                gap: '8px'
+                                gap: '6px',
+                                whiteSpace: 'nowrap',
+                                flexShrink: 0
                             }}
                         >
                             {tab.label}
@@ -1160,7 +1153,7 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
                 </div>
 
                 {/* AG Grid */}
-                <div className="ag-theme-alpine" style={{ height: '520px', width: '100%' }}>
+                <div className="ag-theme-alpine" style={{ flex: 1, minHeight: 0, width: '100%' }}>
                     <AgGridReact
                         ref={gridRef}
                         rowData={filteredEvaluations}

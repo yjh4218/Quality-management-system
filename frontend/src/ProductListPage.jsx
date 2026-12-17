@@ -24,6 +24,7 @@ import useGridStatePersistence from './hooks/useGridStatePersistence';
 import useIsMobile from './hooks/useIsMobile';
 import useResponsiveGridColumns from './hooks/useResponsiveGridColumns';
 import CommonLoadingView from './components/common/CommonLoadingView';
+import SearchActionButtons from './components/common/SearchActionButtons';
 import { finishLoadingAfterPaint } from './hooks/useDataLoading';
 import { getTabState, setTabState } from './utils/tabStateStore';
 
@@ -46,6 +47,23 @@ const PRODUCT_FORMATTABLE_COLUMNS = [
     { field: 'shelfLifeMonths', headerName: '사용기한(개월)' },
     { field: 'dimensionsStatus', headerName: '체적 상태' }
 ];
+
+/**
+ * 숫자 문자열(콤마 포함)은 천 단위 포맷으로, 단위/문자가 포함된 문자열("250g", "-")은 NaN 대신 원문 그대로 반환합니다.
+ * @param {*} val - 원본 셀 값
+ * @returns {string} 화면 표시 문자열
+ */
+const formatNumericDisplay = (val) => {
+    if (val === null || val === undefined) return '';
+    const str = String(val).trim();
+    if (str === '') return '';
+    const cleaned = str.replace(/,/g, '');
+    const num = Number(cleaned);
+    if (!Number.isNaN(num) && Number.isFinite(num)) {
+        return num.toLocaleString();
+    }
+    return str;
+};
 
 /**
  * 제품코드 마스터 목록 페이지 컴포넌트
@@ -364,53 +382,53 @@ const ProductListPage = ({ user, navigationData, onNavigated, isActive = true })
             headerName: '제품 체적',
             children: [
                 { field: "dimensionsStatus", headerName: "상태", width: 110, cellStyle: getCellStyle('dimensionsStatus'), cellRenderer: p => p.value === '확정' ? '✅ 확정' : '📝 가안' },
-                { field: "width", headerName: "W", width: 90, valueFormatter: p => p.value != null ? Number(p.value).toLocaleString() : '' },
-                { field: "length", headerName: "L", width: 90, valueFormatter: p => p.value != null ? Number(p.value).toLocaleString() : '' },
-                { field: "height", headerName: "H", width: 90, valueFormatter: p => p.value != null ? Number(p.value).toLocaleString() : '' },
-                { field: "weight", headerName: "무게(g)", width: 110, valueFormatter: p => p.value != null ? Number(p.value).toLocaleString() : '' }
+                { field: "width", headerName: "W", width: 90, valueFormatter: p => formatNumericDisplay(p.value) },
+                { field: "length", headerName: "L", width: 90, valueFormatter: p => formatNumericDisplay(p.value) },
+                { field: "height", headerName: "H", width: 90, valueFormatter: p => formatNumericDisplay(p.value) },
+                { field: "weight", headerName: "무게(g)", width: 110, valueFormatter: p => formatNumericDisplay(p.value) }
             ]
         },
         {
             headerName: '인박스',
             children: [
-                { field: "inboxQuantity", headerName: "수량(ea)", width: 110, valueFormatter: p => p.value != null ? Number(p.value).toLocaleString() : '' },
-                { field: "inboxWeight", headerName: "무게(kg)", width: 110, valueFormatter: p => p.value != null ? Number(p.value).toLocaleString() : '' }
+                { field: "inboxQuantity", headerName: "수량(ea)", width: 110, valueFormatter: p => formatNumericDisplay(p.value) },
+                { field: "inboxWeight", headerName: "무게(kg)", width: 110, valueFormatter: p => formatNumericDisplay(p.value) }
             ]
         },
         {
             headerName: '아웃박스',
             children: [
-                { field: "outboxQuantity", headerName: "수량(ea)", width: 110, valueFormatter: p => p.value != null ? Number(p.value).toLocaleString() : '' },
-                { field: "outboxWeight", headerName: "무게(kg)", width: 110, valueFormatter: p => p.value != null ? Number(p.value).toLocaleString() : '' }
+                { field: "outboxQuantity", headerName: "수량(ea)", width: 110, valueFormatter: p => formatNumericDisplay(p.value) },
+                { field: "outboxWeight", headerName: "무게(kg)", width: 110, valueFormatter: p => formatNumericDisplay(p.value) }
             ]
         },
         {
             headerName: '팔레트',
             children: [
-                { field: "palletQuantity", headerName: "적재 수량", width: 120, valueFormatter: p => p.value != null ? Number(p.value).toLocaleString() : '' }
+                { field: "palletQuantity", headerName: "적재 수량", width: 120, valueFormatter: p => formatNumericDisplay(p.value) }
             ]
         },
         {
             headerName: '포장재 재질 및 무게',
             children: [
                 { field: "materialBody", headerName: "용기 재질", width: 120 },
-                { field: "weightBody", headerName: "용기 무게(g)", width: 120, valueFormatter: p => p.value != null ? Number(p.value).toLocaleString() : '' },
+                { field: "weightBody", headerName: "용기 무게(g)", width: 120, valueFormatter: p => formatNumericDisplay(p.value) },
                 { field: "materialLabel", headerName: "라벨 재질", width: 120 },
-                { field: "weightLabel", headerName: "라벨 무게(g)", width: 120, valueFormatter: p => p.value != null ? Number(p.value).toLocaleString() : '' },
+                { field: "weightLabel", headerName: "라벨 무게(g)", width: 120, valueFormatter: p => formatNumericDisplay(p.value) },
                 { field: "materialCap", headerName: "캡/뚜껑 재질", width: 120 },
-                { field: "weightCap", headerName: "캡/뚜껑 무게(g)", width: 130, valueFormatter: p => p.value != null ? Number(p.value).toLocaleString() : '' },
+                { field: "weightCap", headerName: "캡/뚜껑 무게(g)", width: 130, valueFormatter: p => formatNumericDisplay(p.value) },
                 { field: "materialSealing", headerName: "실링/리드 재질", width: 150 },
-                { field: "weightSealing", headerName: "실링 등 무게(g)", width: 140, valueFormatter: p => p.value != null ? Number(p.value).toLocaleString() : '' },
+                { field: "weightSealing", headerName: "실링 등 무게(g)", width: 140, valueFormatter: p => formatNumericDisplay(p.value) },
                 { field: "materialPump", headerName: "펌프/드롭퍼 재질", width: 150 },
-                { field: "weightPump", headerName: "펌프 등 무게(g)", width: 140, valueFormatter: p => p.value != null ? Number(p.value).toLocaleString() : '' },
+                { field: "weightPump", headerName: "펌프 등 무게(g)", width: 140, valueFormatter: p => formatNumericDisplay(p.value) },
                 { field: "materialOuterBox", headerName: "단상자 재질", width: 120 },
-                { field: "weightOuterBox", headerName: "단상자 무게(g)", width: 130, valueFormatter: p => p.value != null ? Number(p.value).toLocaleString() : '' },
+                { field: "weightOuterBox", headerName: "단상자 무게(g)", width: 130, valueFormatter: p => formatNumericDisplay(p.value) },
                 { field: "materialTool", headerName: "도구가이드 재질", width: 140 },
-                { field: "weightTool", headerName: "도구 무게(g)", width: 120, valueFormatter: p => p.value != null ? Number(p.value).toLocaleString() : '' },
+                { field: "weightTool", headerName: "도구 무게(g)", width: 120, valueFormatter: p => formatNumericDisplay(p.value) },
                 { field: "materialPacking", headerName: "박킹 재질", width: 120 },
-                { field: "weightPacking", headerName: "박킹 무게(g)", width: 120, valueFormatter: p => p.value != null ? Number(p.value).toLocaleString() : '' },
+                { field: "weightPacking", headerName: "박킹 무게(g)", width: 120, valueFormatter: p => formatNumericDisplay(p.value) },
                 { field: "materialEtc", headerName: "기타 재질", width: 120 },
-                { field: "weightEtc", headerName: "기타 무게(g)", width: 120, valueFormatter: p => p.value != null ? Number(p.value).toLocaleString() : '' }
+                { field: "weightEtc", headerName: "기타 무게(g)", width: 120, valueFormatter: p => formatNumericDisplay(p.value) }
             ]
         },
         {
@@ -540,11 +558,10 @@ const ProductListPage = ({ user, navigationData, onNavigated, isActive = true })
                     alignItems: 'center',
                     padding: '12px 0',
                     borderTop: '1px solid #f1f5f9',
-                    borderBottom: '1px solid #f1f5f9'
+                    borderBottom: '1px solid #f1f5f9',
+                    gap: '12px',
+                    flexWrap: 'wrap'
                 }}>
-                    <div className="header-desc-desktop" style={{ color: '#64748b', fontSize: '13px' }}>
-                        전체 제품의 마스터 정보를 관리하고 상세 스펙 및 인증 서류를 확인합니다.
-                    </div>
                     <div className="qms-action-bar" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
                         {canTogglePin && (
                             <button
@@ -577,7 +594,7 @@ const ProductListPage = ({ user, navigationData, onNavigated, isActive = true })
                                 fontWeight: 'bold'
                             }}
                         >
-                            {showOnlyMaster ? '👀 전체 조회' : '⭐ 마스터 조회'}
+                            {showOnlyMaster ? '👀 전체 보기' : '⭐ 마스터 필터'}
                         </button>
                         <button
                             onClick={() => {
@@ -592,7 +609,7 @@ const ProductListPage = ({ user, navigationData, onNavigated, isActive = true })
                                 fontWeight: 'bold'
                             }}
                         >
-                            {showOnlyPlanningSet ? '👀 전체 조회' : '🎁 기획세트 조회'}
+                            {showOnlyPlanningSet ? '👀 전체 보기' : '🎁 기획세트 필터'}
                         </button>
                         {canView('products') && (
                             <button
@@ -621,26 +638,9 @@ const ProductListPage = ({ user, navigationData, onNavigated, isActive = true })
                                 ⚙️ 서식 설정
                             </button>
                         )}
-                        <button
-                            className="primary"
-                            onClick={handleSearchClick}
-                            disabled={loading}
-                            style={{ backgroundColor: '#2563eb', padding: '10px 24px', fontWeight: 'bold', fontSize: '14px', opacity: loading ? 0.7 : 1 }}
-                        >
-                            {loading ? '⏳ 조회 중...' : '🔍 조회'}
-                        </button>
-                        <button
-                            className="outline"
-                            onClick={() => {
-                                setSearchFields({ itemCode: '', productName: '', brand: '', manufacturer: '', ingredients: '' });
-                                setSelectedChannels([]);
-                                setShowOnlyMaster(false);
-                                setShowOnlyPlanningSet(false);
-                            }}
-                            style={{ padding: '10px 16px', fontSize: '14px' }}
-                        >
-                            ♻️ 초기화
-                        </button>
+                    </div>
+                    <div className="header-desc-desktop" style={{ color: '#64748b', fontSize: '13px' }}>
+                        전체 제품의 마스터 정보를 관리하고 상세 스펙 및 인증 서류를 확인합니다.
                     </div>
                 </div>
             </div>
@@ -858,6 +858,16 @@ const ProductListPage = ({ user, navigationData, onNavigated, isActive = true })
                             </div>
                         )}
                     </div>
+                    <SearchActionButtons
+                        onSearch={handleSearchClick}
+                        onReset={() => {
+                            setSearchFields({ itemCode: '', productName: '', brand: '', manufacturer: '', ingredients: '' });
+                            setSelectedChannels([]);
+                            setShowOnlyMaster(false);
+                            setShowOnlyPlanningSet(false);
+                        }}
+                        loading={loading}
+                    />
                 </div>
             )}
 
@@ -881,7 +891,7 @@ const ProductListPage = ({ user, navigationData, onNavigated, isActive = true })
             </div>
 
             {/* Custom Pagination Controls */}
-            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '15px', marginTop: '10px', padding: '10px', background: '#f8f9fa', borderRadius: '6px' }}>
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '15px', marginTop: '8px', padding: '8px 12px', background: '#f8f9fa', borderRadius: '6px', flexShrink: 0 }}>
                 <button
                     onClick={() => fetchProducts(page - 1)}
                     disabled={page === 0}

@@ -21,6 +21,7 @@ import { toast } from 'react-toastify';
 import TemplateRegistrationDrawer from './TemplateRegistrationDrawer';
 import { usePermissions } from './usePermissions';
 import useGridTabRecovery from './hooks/useGridTabRecovery';
+import SearchActionButtons from './components/common/SearchActionButtons';
 
 const PRODUCT_TYPE_LABELS = {
     'PET_REGULAR': 'PET병 - 막캡',
@@ -42,8 +43,9 @@ const PackagingTemplatePage = ({ user, isActive = true }) => {
     const { canEdit: canEditFn } = usePermissions(user);
     const canManageBatch = canEditFn('packagingTemplates');
     
-    // 템플릿 목록, Drawer 오픈 여부 및 선택된 템플릿 상태
+    // 템플릿 목록, 빠른 검색어, Drawer 오픈 여부 및 선택된 템플릿 상태
     const [templates, setTemplates] = useState([]);
+    const [quickFilterText, setQuickFilterText] = useState('');
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
     const [selectedTemplate, setSelectedTemplate] = useState(null);
 
@@ -141,7 +143,7 @@ const PackagingTemplatePage = ({ user, isActive = true }) => {
     ], []);
 
     return (
-        <div style={{ padding: '20px', height: '100%', display: 'flex', flexDirection: 'column', backgroundColor: '#f1f5f9' }}>
+        <div style={{ padding: '20px', height: '100%', width: '100%', minWidth: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: '#f1f5f9' }}>
             
             {/* 3단계 표준 헤더 레이아웃 */}
             <div className="page-header-standard" style={{ 
@@ -156,14 +158,14 @@ const PackagingTemplatePage = ({ user, isActive = true }) => {
                 border: '1px solid #f1f5f9'
             }}>
                 {/* 1단계: 생성 및 연동 (최상단) */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                     <div className="header-title">
                         <h2 style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: 0, fontSize: '22px', fontWeight: '800', color: '#1e293b' }}>
                             📋 포장공정 템플릿 관리
                         </h2>
                     </div>
 
-                    <div style={{ display: 'flex', gap: '8px' }}>
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                         <button 
                             className="primary" 
                             onClick={handleCreateNew} 
@@ -190,50 +192,63 @@ const PackagingTemplatePage = ({ user, isActive = true }) => {
                     justifyContent: 'space-between', 
                     width: '100%', 
                     alignItems: 'center', 
+                    gap: '12px',
+                    flexWrap: 'wrap',
                     padding: '12px 0', 
                     borderTop: '1px solid #f1f5f9',
                     borderBottom: '1px solid #f1f5f9'
                 }}>
-                    <div style={{ color: '#64748b', fontSize: '13px' }}>
-                        제품 제형별 표준 포장 공정 및 단계별 작업 가이드를 관리합니다.
-                    </div>
-                    <div style={{ display: 'flex', gap: '8px' }}>
+                    <div className="qms-action-bar" style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                         <button 
                             className="outline" 
                             onClick={() => alert("포장 템플릿 엑셀 다운로드 기능 준비 중입니다.")}
-                            style={{ fontSize: '14px', padding: '10px 20px', backgroundColor: '#fff', color: '#107c41', borderColor: '#107c41' }}
+                            style={{ fontSize: '13.5px', padding: '8px 16px', backgroundColor: '#fff', color: '#107c41', borderColor: '#107c41' }}
                         >
                             📊 결과 다운로드
                         </button>
-                        <button 
-                            className="primary" 
-                            onClick={fetchTemplates} 
-                            style={{ backgroundColor: '#2563eb', padding: '10px 24px', fontWeight: 'bold', fontSize: '14px' }}
-                        >
-                            🔍 조회
-                        </button>
-                        <button 
-                            className="outline" 
-                            onClick={() => {}} 
-                            style={{ padding: '10px 16px', fontSize: '14px' }}
-                        >
-                            ♻️ 초기화
-                        </button>
+                    </div>
+                    <div className="header-desc-desktop" style={{ color: '#64748b', fontSize: '13px' }}>
+                        제품 제형별 표준 포장 공정 및 단계별 작업 가이드를 관리합니다.
                     </div>
                 </div>
             </div>
 
+            {/* 검색 필터 그리드 */}
+            <div className="card" style={{ marginBottom: '20px', padding: '20px', background: 'white', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '20px', alignItems: 'flex-end' }}>
+                    <div>
+                        <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>🔍 템플릿 검색</label>
+                        <div style={{ position: 'relative' }}>
+                            <input
+                                type="text"
+                                placeholder="포장 제형 또는 공정 단계 검색..."
+                                value={quickFilterText}
+                                onChange={(e) => setQuickFilterText(e.target.value)}
+                                onKeyDown={(e) => e.key === 'Enter' && fetchTemplates()}
+                                style={{ width: '100%', padding: '8px 36px 8px 12px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', height: '38px' }}
+                            />
+                            <span style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', fontSize: '14px' }}>🔍</span>
+                        </div>
+                    </div>
+                </div>
+                <SearchActionButtons
+                    onSearch={fetchTemplates}
+                    onReset={() => setQuickFilterText('')}
+                />
+            </div>
+
             {/* 데이터 카드 */}
-            <div className="card" style={{ padding: '24px', borderRadius: '16px', flex: 1, display: 'flex', flexDirection: 'column', background: 'white', border: '1px solid #e2e8f0' }}>
+            <div className="card" style={{ padding: '24px', borderRadius: '16px', flex: 1, minHeight: 0, minWidth: 0, width: '100%', overflow: 'hidden', display: 'flex', flexDirection: 'column', background: 'white', border: '1px solid #e2e8f0' }}>
                 <div style={{ marginBottom: '15px', fontWeight: '800', fontSize: '14px', color: '#64748b' }}>
                     등록된 템플릿 수: <span style={{ color: '#2563eb' }}>{templates.length}</span> 건
                 </div>
-                <div className="ag-theme-alpine" style={{ flex: 1, width: '100%' }}>
+                <div className="ag-theme-alpine" style={{ flex: 1, width: '100%', minWidth: 0, minHeight: 0, overflow: 'hidden' }}>
                     <AgGridReact theme="legacy"
                         ref={gridRef}
                         rowData={templates} 
                         columnDefs={colDefs} 
                         rowHeight={54}
+                        quickFilterText={quickFilterText}
                         animateRows={true}
                         onRowDoubleClicked={(e) => {
                             if (e?.data) handleEdit(e.data);

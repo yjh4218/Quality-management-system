@@ -14,14 +14,14 @@ import { pageGuides } from '../../guides/pageGuides';
  * @param {string} [props.pageKey='medicalDevices'] - 가이드 조회용 페이지 키
  * @param {string} [props.standardLabel='ISO 13485:2016 / 의료기기법 제6조 (품목허가 및 품질관리기준)'] - 규제 기준 배지 문구
  * @param {Function|null} [props.onNavigate=null] - SOP 매뉴얼/규제 표준 비교 화면 이동 콜백
- * @param {boolean} [props.defaultCollapsed=false] - 저장된 상태가 없을 때 초기 접힘 여부
+ * @param {boolean} [props.defaultCollapsed=true] - 저장된 상태가 없을 때 초기 접힘 여부
  * @returns {JSX.Element} 규제 매뉴얼 안내 배너
  */
 const RegulatoryManualBanner = ({ 
     pageKey = 'medicalDevices', 
     standardLabel = 'ISO 13485:2016 / 의료기기법 제6조 (품목허가 및 품질관리기준)',
     onNavigate = null,
-    defaultCollapsed = false
+    defaultCollapsed = true
 }) => {
     // 배너 접힘 상태(localStorage 저장), 가이드 데이터, 로딩 상태
     const storageKey = `qms_guide_banner_collapsed_${pageKey}`;
@@ -104,8 +104,8 @@ const RegulatoryManualBanner = ({
             border: '1px solid #bfdbfe',
             borderLeft: '4px solid #2563eb',
             borderRadius: '8px',
-            padding: isCollapsed ? '10px 16px' : '14px 18px',
-            marginBottom: '16px',
+            padding: isCollapsed ? '8px 14px' : '12px 16px',
+            marginBottom: isCollapsed ? '10px' : '14px',
             boxShadow: '0 1px 3px rgba(37, 99, 235, 0.08)',
             transition: 'all 0.2s ease',
             position: 'relative'

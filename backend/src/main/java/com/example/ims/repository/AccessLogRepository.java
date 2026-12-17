@@ -10,12 +10,37 @@ import java.util.List;
 /**
  * [기능 정의] 시스템 접속 및 SPA 페이지 뷰 이력({@link AccessLog}) 데이터 접근 리포지토리입니다.
  * [대상 엔티티/테이블] {@link AccessLog} (`access_logs`)
- * [주요 조회 패턴] 사용자별 최신순 조회, 최근 200건 제한 조회, 키워드·기간 페이징 검색, 보존 기간 만료 로그 배치 삭제
+ * [주요 조회 정책] 사용자별 최신순 조회, 최근 200건 제한 조회, 키워드·기간 페이징 검색, 보존 기간 만료 로그 배치 삭제
  */
 public interface AccessLogRepository extends JpaRepository<AccessLog, Long> {
+    /**
+     * 특정 사용자의 접속 로그를 생성일시(`createdAt`) 내림차순으로 조회합니다.
+     *
+     * @param username 사용자 계정명
+     * @return 해당 사용자의 접속 로그 목록 (최신순)
+     */
     List<AccessLog> findByUsernameOrderByCreatedAtDesc(String username);
+
+    /**
+     * 전체 접속 로그를 생성일시(`createdAt`) 내림차순으로 조회합니다.
+     *
+     * @return 전체 접속 로그 목록 (최신순)
+     */
     List<AccessLog> findAllByOrderByCreatedAtDesc();
+
+    /**
+     * 최근 접속 로그 상위 200건을 생성일시(`createdAt`) 내림차순으로 조회합니다.
+     *
+     * @return 최근 200건 접속 로그 목록 (최신순)
+     */
     List<AccessLog> findTop200ByOrderByCreatedAtDesc();
+
+    /**
+     * 전체 접속 로그를 생성일시(`createdAt`) 내림차순으로 페이징 조회합니다.
+     *
+     * @param pageable 페이징 및 정렬 정보
+     * @return 접속 로그 페이지 (최신순)
+     */
     Page<AccessLog> findAllByOrderByCreatedAtDesc(Pageable pageable);
 
     /**

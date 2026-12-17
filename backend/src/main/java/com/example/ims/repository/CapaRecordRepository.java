@@ -11,13 +11,25 @@ import java.util.Optional;
 /**
  * [기능 정의] 시정·예방조치(CAPA) 마스터({@link CapaRecord}) 데이터 접근 및 KPI 통계 리포지토리입니다.
  * [대상 엔티티/테이블] {@link CapaRecord} (`capa_records`)
- * [주요 조회 패턴] CAPA 번호 채번/조회, Specification 동적 검색, 네이티브 SQL 단일 쿼리 KPI 요약 프로젝션(`CapaKpiProjection`)
+ * [주요 조회 정책] CAPA 번호 채번/조회, Specification 동적 검색, 네이티브 SQL 단일 쿼리 KPI 요약 프로젝션(`CapaKpiProjection`)
  */
 @Repository
 public interface CapaRecordRepository extends JpaRepository<CapaRecord, Long>, JpaSpecificationExecutor<CapaRecord> {
 
+    /**
+     * CAPA 번호로 단건 CAPA 마스터를 조회합니다.
+     *
+     * @param capaNumber CAPA 번호
+     * @return 조회된 CAPA 마스터(없으면 빈 Optional)
+     */
     Optional<CapaRecord> findByCapaNumber(String capaNumber);
 
+    /**
+     * 지정된 접두어로 시작하는 CAPA 번호 중 내림차순 기준 가장 큰 최신 1건을 조회합니다(채번용).
+     *
+     * @param prefix CAPA 번호 접두어
+     * @return 가장 최근 CAPA 마스터(없으면 빈 Optional)
+     */
     Optional<CapaRecord> findTopByCapaNumberStartingWithOrderByCapaNumberDesc(String prefix);
 
     /**
@@ -37,6 +49,9 @@ public interface CapaRecordRepository extends JpaRepository<CapaRecord, Long>, J
     """, nativeQuery = true)
     CapaKpiProjection getKpiSummary();
 
+    /**
+     * 네이티브 SQL 기반 CAPA KPI 요약 집계 결과를 매핑하는 프로젝션 인터페이스입니다.
+     */
     interface CapaKpiProjection {
         long getTotalCapas();
         long getInProgressCapas();

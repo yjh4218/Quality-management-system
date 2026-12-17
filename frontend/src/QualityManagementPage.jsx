@@ -953,7 +953,15 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, onNavigate, 
                     rowSelection={{ mode: 'multiRow' }}
                     suppressRowClickSelection={true}
                     onCellValueChanged={onCellValueChanged}
-                    onRowDoubleClicked={p => handleRowAction(p.data)}
+                    onCellDoubleClicked={p => {
+                        const colDef = p.colDef;
+                        const isEditableCell = typeof colDef?.editable === 'function' ? colDef.editable(p) : Boolean(colDef?.editable);
+                        const inlineActionFields = ['coaKoreanUrl', 'coaEnglishUrl', 'labelAction'];
+                        if (isEditableCell || inlineActionFields.includes(colDef?.field)) {
+                            return;
+                        }
+                        handleRowAction(p.data);
+                    }}
                     pagination={true}
                     singleClickEdit={true}
                     stopEditingWhenCellsLoseFocus={true}

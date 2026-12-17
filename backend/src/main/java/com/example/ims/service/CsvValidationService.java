@@ -58,13 +58,11 @@ public class CsvValidationService {
     // =========================================================================
 
     /**
-     * 삭제되지 않은 모든 CSV 밸리데이션 프로젝트 목록을 조회합니다. (초기 데이터 미존재 시 시드 자동 적재)
+     * 삭제되지 않은 모든 CSV 밸리데이션 프로젝트 목록을 조회합니다.
      *
      * @return CSV 프로젝트 응답 목록
      */
-    @Transactional
     public List<CsvProjectResponse> getAllProjects() {
-        ensureDefaultsLoaded();
         return projectRepository.findByIsDeletedFalseOrderByPlannedStartDateDesc().stream()
                 .map(this::toProjectResponse)
                 .collect(Collectors.toList());
@@ -473,10 +471,7 @@ public class CsvValidationService {
      *
      * @return CSV KPI 응답 DTO
      */
-    @Transactional
     public CsvKpiResponse getKpi() {
-        ensureDefaultsLoaded();
-
         long totalProjects = projectRepository.countByIsDeletedFalse();
         long totalProtocols = protocolRepository.countByIsDeletedFalse();
         long passedProtocols = protocolRepository.countByResultStatusAndIsDeletedFalse(TestResultStatus.PASS);

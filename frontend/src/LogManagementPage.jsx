@@ -15,6 +15,7 @@ import { usePermissions } from './usePermissions';
 import GridColorLegendPopover from './components/common/GridColorLegendPopover';
 import GridConditionalFormattingModal from './components/common/GridConditionalFormattingModal';
 import { DEFAULT_RANGE_MONTHS, formatLocalDate, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
+import SearchActionButtons from './components/common/SearchActionButtons';
 
 const LOG_LEGENDS = [
     {
@@ -418,7 +419,7 @@ const LogManagementPage = ({ user }) => {
     };
 
     return (
-        <div style={{ padding: '20px', height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: '#f1f5f9' }}>
+        <div style={{ padding: '20px', height: '100%', width: '100%', minWidth: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: '#f1f5f9' }}>
             
             {/* 3단계 표준 헤더 레이아웃 */}
             <div className="page-header-standard" style={{ 
@@ -433,14 +434,14 @@ const LogManagementPage = ({ user }) => {
                 border: '1px solid #f1f5f9'
             }}>
                 {/* 1단계: 생성 및 연동 (최상단) */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                     <div className="header-title">
                         <h2 style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: 0, fontSize: '22px', fontWeight: '800', color: '#1e293b' }}>
                             📜 시스템 변경 및 감사 이력 (Global Audit Log)
                         </h2>
                     </div>
 
-                    <div style={{ display: 'flex', gap: '8px' }}>
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                         <button 
                             onClick={fetchLogs} 
                             className="secondary" 
@@ -457,14 +458,13 @@ const LogManagementPage = ({ user }) => {
                     justifyContent: 'space-between', 
                     width: '100%', 
                     alignItems: 'center', 
+                    gap: '12px',
+                    flexWrap: 'wrap',
                     padding: '12px 0', 
                     borderTop: '1px solid #f1f5f9',
                     borderBottom: '1px solid #f1f5f9'
                 }}>
-                    <div style={{ color: '#64748b', fontSize: '13px' }}>
-                        시스템 내 모든 변경 사항을 추적합니다. (더블 클릭 시 상세 데이터 확인)
-                    </div>
-                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                    <div className="qms-action-bar" style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                         {/* 🎨 색상 범례 팝오버 */}
                         <GridColorLegendPopover 
                             legends={LOG_LEGENDS}
@@ -502,27 +502,13 @@ const LogManagementPage = ({ user }) => {
                         <button 
                             className="outline" 
                             onClick={() => alert("로그 내역 엑셀 다운로드 기능 준비 중입니다.")}
-                            style={{ fontSize: '14px', padding: '10px 20px', backgroundColor: '#fff', color: '#107c41', borderColor: '#107c41' }}
+                            style={{ fontSize: '13.5px', padding: '8px 16px', backgroundColor: '#fff', color: '#107c41', borderColor: '#107c41' }}
                         >
                             📊 결과 다운로드
                         </button>
-                        <button 
-                            className="primary" 
-                            onClick={fetchLogs} 
-                            style={{ backgroundColor: '#2563eb', padding: '10px 24px', fontWeight: 'bold', fontSize: '14px' }}
-                        >
-                            🔍 조회
-                        </button>
-                        <button 
-                            className="outline" 
-                            onClick={() => {
-                                const range = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
-                                setFilters({ startDate: range.startDate, endDate: range.endDate, entityType: '', entityId: '' });
-                            }} 
-                            style={{ padding: '10px 16px', fontSize: '14px' }}
-                        >
-                            ♻️ 초기화
-                        </button>
+                    </div>
+                    <div className="header-desc-desktop" style={{ color: '#64748b', fontSize: '13px' }}>
+                        시스템 내 모든 변경 사항을 추적합니다. (더블 클릭 시 상세 데이터 확인)
                     </div>
                 </div>
             </div>
@@ -532,7 +518,7 @@ const LogManagementPage = ({ user }) => {
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '20px', alignItems: 'flex-end' }}>
                     
                     {/* 1. 기간 (날짜 + ⚡빠른선택) */}
-                    <div style={{ gridColumn: 'span 2', minWidth: '420px' }}>
+                    <div style={{ gridColumn: 'span 2', minWidth: 'min(420px, 100%)' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
                             <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'flex', alignItems: 'center', gap: '4px', margin: 0 }}>🗓️ 변경 기간</label>
                             <div style={{ display: 'flex', gap: '4px' }}>
@@ -608,9 +594,16 @@ const LogManagementPage = ({ user }) => {
                         />
                     </div>
                 </div>
+                <SearchActionButtons
+                    onSearch={fetchLogs}
+                    onReset={() => {
+                        const range = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
+                        setFilters({ startDate: range.startDate, endDate: range.endDate, entityType: '', entityId: '' });
+                    }}
+                />
             </div>
 
-            <div className="ag-theme-alpine" style={{ flex: 1, width: '100%', minHeight: 0 }}>
+            <div className="ag-theme-alpine" style={{ flex: 1, width: '100%', minWidth: 0, minHeight: 0, overflow: 'hidden' }}>
                 <AgGridReact theme="legacy"
                     rowData={rowData}
                     columnDefs={colDefs}

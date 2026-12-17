@@ -1188,51 +1188,56 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
     };
 
     return (
-        <div style={{ padding: '24px', backgroundColor: '#f8fafc', minHeight: '100vh' }}>
+        <div style={{ padding: '14px 18px', backgroundColor: '#f8fafc', height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden', boxSizing: 'border-box' }}>
             {/* 1. 규제 정합 표준 배너 */}
-            <RegulatoryManualBanner
-                pageTitle="🎓 교육훈련 및 자격관리 (Training & Competence)"
-                isoStandard="ISO 13485:2016 §6.2 (인적 자원) & ISO 22716:2007 §3 (인력 및 교육훈련 요건)"
-                cosmeticsAct="화장품법 제3조·제7조 (품질책임자 자격 기준 및 법정의무교육)"
-            />
+            <div style={{ marginBottom: '8px', flexShrink: 0 }}>
+                <RegulatoryManualBanner
+                    pageTitle="🎓 교육훈련 및 자격관리 (Training & Competence)"
+                    isoStandard="ISO 13485:2016 §6.2 (인적 자원) & ISO 22716:2007 §3 (인력 및 교육훈련 요건)"
+                    cosmeticsAct="화장품법 제3조·제7조 (품질책임자 자격 기준 및 법정의무교육)"
+                />
+            </div>
 
             {/* 2. 3단계 표준 헤더 영역 */}
             <div style={{
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
-                marginBottom: '20px',
+                marginBottom: '8px',
                 flexWrap: 'wrap',
-                gap: '12px'
+                gap: '12px',
+                flexShrink: 0
             }}>
-                <div>
+                <div style={{ flex: '1 1 320px', minWidth: 0 }}>
                     <h1 style={{
-                        fontSize: '22px',
+                        fontSize: '20px',
                         fontWeight: 700,
                         color: '#0f172a',
-                        margin: '0 0 6px 0',
+                        margin: '0 0 4px 0',
                         display: 'flex',
                         alignItems: 'center',
-                        gap: '8px'
+                        gap: '8px',
+                        flexWrap: 'wrap'
                     }}>
                         🎓 교육훈련 및 자격관리 시스템
                         <span style={{
-                            fontSize: '12px',
+                            fontSize: '11.5px',
                             fontWeight: 600,
                             padding: '2px 8px',
                             borderRadius: '12px',
                             backgroundColor: '#e0f2fe',
-                            color: '#0369a1'
+                            color: '#0369a1',
+                            whiteSpace: 'nowrap'
                         }}>
                             ISO 13485 & 22716
                         </span>
                     </h1>
-                    <p style={{ fontSize: '13px', color: '#64748b', margin: 0 }}>
+                    <p style={{ fontSize: '12.5px', color: '#64748b', margin: 0, lineHeight: 1.4 }}>
                         임직원 직무 역량 확보를 위한 표준 교육과정 편성, 이수 평가, 현업 적용 효과성 검증 및 법정·사내 자격 매트릭스를 통합 통제합니다.
                     </p>
                 </div>
 
-                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexShrink: 0 }}>
                     <button
                         onClick={loadData}
                         disabled={loading}
@@ -1240,36 +1245,19 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
                             display: 'flex',
                             alignItems: 'center',
                             gap: '6px',
-                            padding: '8px 14px',
+                            padding: '7px 12px',
                             fontSize: '13px',
                             fontWeight: 600,
                             borderRadius: '8px',
                             border: '1px solid #cbd5e1',
                             backgroundColor: '#fff',
                             color: '#334155',
-                            cursor: 'pointer'
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap',
+                            flexShrink: 0
                         }}
                     >
                         🔄 {loading ? '동기화 중...' : '새로고침'}
-                    </button>
-
-                    <button
-                        onClick={handleExportCsv}
-                        style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '6px',
-                            padding: '8px 14px',
-                            fontSize: '13px',
-                            fontWeight: 600,
-                            borderRadius: '8px',
-                            border: '1px solid #cbd5e1',
-                            backgroundColor: '#fff',
-                            color: '#334155',
-                            cursor: 'pointer'
-                        }}
-                    >
-                        📥 CSV 내보내기
                     </button>
 
                     {hasEditPermission && activeTab === 'courses' && (
@@ -1279,14 +1267,16 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: '6px',
-                                padding: '8px 16px',
+                                padding: '7px 14px',
                                 fontSize: '13px',
                                 fontWeight: 600,
                                 borderRadius: '8px',
                                 border: 'none',
                                 backgroundColor: '#2563eb',
                                 color: '#fff',
-                                cursor: 'pointer'
+                                cursor: 'pointer',
+                                whiteSpace: 'nowrap',
+                                flexShrink: 0
                             }}
                         >
                             ➕ 신규 교육과정 제정
@@ -1300,14 +1290,16 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: '6px',
-                                padding: '8px 16px',
+                                padding: '7px 14px',
                                 fontSize: '13px',
                                 fontWeight: 600,
                                 borderRadius: '8px',
                                 border: 'none',
                                 backgroundColor: '#2563eb',
                                 color: '#fff',
-                                cursor: 'pointer'
+                                cursor: 'pointer',
+                                whiteSpace: 'nowrap',
+                                flexShrink: 0
                             }}
                         >
                             📝 교육이수/평가 등록
@@ -1321,14 +1313,16 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: '6px',
-                                padding: '8px 16px',
+                                padding: '7px 14px',
                                 fontSize: '13px',
                                 fontWeight: 600,
                                 borderRadius: '8px',
                                 border: 'none',
                                 backgroundColor: '#7c3aed',
                                 color: '#fff',
-                                cursor: 'pointer'
+                                cursor: 'pointer',
+                                whiteSpace: 'nowrap',
+                                flexShrink: 0
                             }}
                         >
                             🏅 직무 자격 부여
@@ -1337,28 +1331,53 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
                 </div>
             </div>
 
+            {/* 좌측 보조 도구 모음 (Rule 3) */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', flexShrink: 0 }}>
+                <button
+                    onClick={handleExportCsv}
+                    style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        padding: '6px 12px',
+                        fontSize: '12.5px',
+                        fontWeight: 600,
+                        borderRadius: '8px',
+                        border: '1px solid #cbd5e1',
+                        backgroundColor: '#fff',
+                        color: '#334155',
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0
+                    }}
+                >
+                    📥 CSV 내보내기
+                </button>
+            </div>
+
             {/* 3. 6개 KPI 서머리 카드 */}
             <div style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-                gap: '14px',
-                marginBottom: '20px'
+                gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))',
+                gap: '8px',
+                marginBottom: '8px',
+                flexShrink: 0
             }}>
                 <div style={{
                     backgroundColor: '#fff',
                     borderRadius: '10px',
-                    padding: '16px',
+                    padding: '10px 12px',
                     border: '1px solid #e2e8f0',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
+                    boxShadow: '0 1px 2px rgba(0,0,0,0.04)'
                 }}>
-                    <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 600, marginBottom: '6px' }}>
+                    <div style={{ fontSize: '11.5px', color: '#64748b', fontWeight: 600, marginBottom: '2px' }}>
                         📚 표준 교육과정
                     </div>
-                    <div style={{ fontSize: '24px', fontWeight: 700, color: '#0f172a' }}>
+                    <div style={{ fontSize: '20px', fontWeight: 700, color: '#0f172a' }}>
                         {metrics.totalCourses}
-                        <span style={{ fontSize: '13px', fontWeight: 500, color: '#64748b', marginLeft: '4px' }}>개 과정</span>
+                        <span style={{ fontSize: '12px', fontWeight: 500, color: '#64748b', marginLeft: '4px' }}>개 과정</span>
                     </div>
-                    <div style={{ fontSize: '11px', color: '#2563eb', marginTop: '4px' }}>
+                    <div style={{ fontSize: '10.5px', color: '#2563eb', marginTop: '2px' }}>
                         활성 {metrics.activeCourses}개 / 필수 {metrics.requiredCourses}개
                     </div>
                 </div>
@@ -1366,17 +1385,17 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
                 <div style={{
                     backgroundColor: '#fff',
                     borderRadius: '10px',
-                    padding: '16px',
+                    padding: '10px 12px',
                     border: '1px solid #e2e8f0',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
+                    boxShadow: '0 1px 2px rgba(0,0,0,0.04)'
                 }}>
-                    <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 600, marginBottom: '6px' }}>
+                    <div style={{ fontSize: '11.5px', color: '#64748b', fontWeight: 600, marginBottom: '2px' }}>
                         📈 전사 교육 이수율
                     </div>
-                    <div style={{ fontSize: '24px', fontWeight: 700, color: '#16a34a' }}>
+                    <div style={{ fontSize: '20px', fontWeight: 700, color: '#16a34a' }}>
                         {metrics.completionRate}%
                     </div>
-                    <div style={{ fontSize: '11px', color: '#64748b', marginTop: '4px' }}>
+                    <div style={{ fontSize: '10.5px', color: '#64748b', marginTop: '2px' }}>
                         완료 {metrics.completedRecords}건 / 전체 {metrics.totalRecords}건
                     </div>
                 </div>
@@ -1384,18 +1403,18 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
                 <div style={{
                     backgroundColor: '#fff',
                     borderRadius: '10px',
-                    padding: '16px',
+                    padding: '10px 12px',
                     border: '1px solid #e2e8f0',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
+                    boxShadow: '0 1px 2px rgba(0,0,0,0.04)'
                 }}>
-                    <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 600, marginBottom: '6px' }}>
+                    <div style={{ fontSize: '11.5px', color: '#64748b', fontWeight: 600, marginBottom: '2px' }}>
                         ⏳ 예정/진행 교육
                     </div>
-                    <div style={{ fontSize: '24px', fontWeight: 700, color: '#0284c7' }}>
+                    <div style={{ fontSize: '20px', fontWeight: 700, color: '#0284c7' }}>
                         {metrics.scheduledRecords}
-                        <span style={{ fontSize: '13px', fontWeight: 500, color: '#64748b', marginLeft: '4px' }}>건</span>
+                        <span style={{ fontSize: '12px', fontWeight: 500, color: '#64748b', marginLeft: '4px' }}>건</span>
                     </div>
-                    <div style={{ fontSize: '11px', color: '#0369a1', marginTop: '4px' }}>
+                    <div style={{ fontSize: '10.5px', color: '#0369a1', marginTop: '2px' }}>
                         즉시 이수 대상 인원
                     </div>
                 </div>
@@ -1403,18 +1422,18 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
                 <div style={{
                     backgroundColor: '#fff',
                     borderRadius: '10px',
-                    padding: '16px',
+                    padding: '10px 12px',
                     border: '1px solid #e2e8f0',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
+                    boxShadow: '0 1px 2px rgba(0,0,0,0.04)'
                 }}>
-                    <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 600, marginBottom: '6px' }}>
+                    <div style={{ fontSize: '11.5px', color: '#64748b', fontWeight: 600, marginBottom: '2px' }}>
                         ⚠️ 30일 내 만료예정
                     </div>
-                    <div style={{ fontSize: '24px', fontWeight: 700, color: '#d97706' }}>
+                    <div style={{ fontSize: '20px', fontWeight: 700, color: '#d97706' }}>
                         {metrics.expiringSoonRecords}
-                        <span style={{ fontSize: '13px', fontWeight: 500, color: '#64748b', marginLeft: '4px' }}>건</span>
+                        <span style={{ fontSize: '12px', fontWeight: 500, color: '#64748b', marginLeft: '4px' }}>건</span>
                     </div>
-                    <div style={{ fontSize: '11px', color: '#b45309', marginTop: '4px' }}>
+                    <div style={{ fontSize: '10.5px', color: '#b45309', marginTop: '2px' }}>
                         재교육 주기 도래 대상
                     </div>
                 </div>
@@ -1422,18 +1441,18 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
                 <div style={{
                     backgroundColor: '#fff',
                     borderRadius: '10px',
-                    padding: '16px',
+                    padding: '10px 12px',
                     border: '1px solid #e2e8f0',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
+                    boxShadow: '0 1px 2px rgba(0,0,0,0.04)'
                 }}>
-                    <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 600, marginBottom: '6px' }}>
+                    <div style={{ fontSize: '11.5px', color: '#64748b', fontWeight: 600, marginBottom: '2px' }}>
                         🚨 유효만료 교육
                     </div>
-                    <div style={{ fontSize: '24px', fontWeight: 700, color: '#dc2626' }}>
+                    <div style={{ fontSize: '20px', fontWeight: 700, color: '#dc2626' }}>
                         {metrics.expiredRecords}
-                        <span style={{ fontSize: '13px', fontWeight: 500, color: '#64748b', marginLeft: '4px' }}>건</span>
+                        <span style={{ fontSize: '12px', fontWeight: 500, color: '#64748b', marginLeft: '4px' }}>건</span>
                     </div>
-                    <div style={{ fontSize: '11px', color: '#b91c1c', marginTop: '4px' }}>
+                    <div style={{ fontSize: '10.5px', color: '#b91c1c', marginTop: '2px' }}>
                         기한초과 보수교육 필요
                     </div>
                 </div>
@@ -1441,18 +1460,18 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
                 <div style={{
                     backgroundColor: '#fff',
                     borderRadius: '10px',
-                    padding: '16px',
+                    padding: '10px 12px',
                     border: '1px solid #e2e8f0',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
+                    boxShadow: '0 1px 2px rgba(0,0,0,0.04)'
                 }}>
-                    <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 600, marginBottom: '6px' }}>
+                    <div style={{ fontSize: '11.5px', color: '#64748b', fontWeight: 600, marginBottom: '2px' }}>
                         🏅 직무자격 적격자
                     </div>
-                    <div style={{ fontSize: '24px', fontWeight: 700, color: '#7c3aed' }}>
+                    <div style={{ fontSize: '20px', fontWeight: 700, color: '#7c3aed' }}>
                         {metrics.qualifiedUsers}
-                        <span style={{ fontSize: '13px', fontWeight: 500, color: '#64748b', marginLeft: '4px' }}>명</span>
+                        <span style={{ fontSize: '12px', fontWeight: 500, color: '#64748b', marginLeft: '4px' }}>명</span>
                     </div>
-                    <div style={{ fontSize: '11px', color: '#6d28d9', marginTop: '4px' }}>
+                    <div style={{ fontSize: '10.5px', color: '#6d28d9', marginTop: '2px' }}>
                         전체 부여 {metrics.totalQualifications}건
                     </div>
                 </div>
@@ -1462,14 +1481,16 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
             <div style={{
                 display: 'flex',
                 borderBottom: '2px solid #e2e8f0',
-                marginBottom: '16px',
-                gap: '8px'
+                marginBottom: '8px',
+                gap: '6px',
+                flexShrink: 0,
+                overflowX: 'auto'
             }}>
                 <button
                     onClick={() => setActiveTab('records')}
                     style={{
-                        padding: '10px 18px',
-                        fontSize: '14px',
+                        padding: '8px 14px',
+                        fontSize: '13px',
                         fontWeight: activeTab === 'records' ? 700 : 500,
                         color: activeTab === 'records' ? '#2563eb' : '#64748b',
                         borderBottom: activeTab === 'records' ? '3px solid #2563eb' : 'none',
@@ -1478,7 +1499,9 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
                         cursor: 'pointer',
                         display: 'flex',
                         alignItems: 'center',
-                        gap: '6px'
+                        gap: '6px',
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0
                     }}
                 >
                     📋 교육이수 현황 및 평가 기록 ({records.length})
@@ -1487,8 +1510,8 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
                 <button
                     onClick={() => setActiveTab('courses')}
                     style={{
-                        padding: '10px 18px',
-                        fontSize: '14px',
+                        padding: '8px 14px',
+                        fontSize: '13px',
                         fontWeight: activeTab === 'courses' ? 700 : 500,
                         color: activeTab === 'courses' ? '#2563eb' : '#64748b',
                         borderBottom: activeTab === 'courses' ? '3px solid #2563eb' : 'none',
@@ -1497,7 +1520,9 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
                         cursor: 'pointer',
                         display: 'flex',
                         alignItems: 'center',
-                        gap: '6px'
+                        gap: '6px',
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0
                     }}
                 >
                     📚 표준 교육과정 마스터 ({courses.length})
@@ -1506,8 +1531,8 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
                 <button
                     onClick={() => setActiveTab('qualifications')}
                     style={{
-                        padding: '10px 18px',
-                        fontSize: '14px',
+                        padding: '8px 14px',
+                        fontSize: '13px',
                         fontWeight: activeTab === 'qualifications' ? 700 : 500,
                         color: activeTab === 'qualifications' ? '#7c3aed' : '#64748b',
                         borderBottom: activeTab === 'qualifications' ? '3px solid #7c3aed' : 'none',
@@ -1516,7 +1541,9 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
                         cursor: 'pointer',
                         display: 'flex',
                         alignItems: 'center',
-                        gap: '6px'
+                        gap: '6px',
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0
                     }}
                 >
                     🏅 직무 자격 적격성 매트릭스 ({qualifications.length})
@@ -1524,18 +1551,19 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
             </div>
 
             {/* 5. 검색 및 필터 카드 */}
-            <div style={{
+            <div className="search-box" style={{
                 backgroundColor: '#fff',
                 borderRadius: '10px',
-                padding: '14px 18px',
-                marginBottom: '16px',
+                padding: '9px 14px',
+                marginBottom: '8px',
                 border: '1px solid #e2e8f0',
                 display: 'flex',
-                gap: '12px',
+                gap: '10px',
                 alignItems: 'center',
-                flexWrap: 'wrap'
+                flexWrap: 'wrap',
+                flexShrink: 0
             }}>
-                <div style={{ flex: '1 1 240px', minWidth: '200px' }}>
+                <div style={{ flex: '1 1 220px', minWidth: '180px' }}>
                     <input
                         type="text"
                         placeholder="성명, 과정명, 과정코드, 자격명 검색..."
@@ -1544,26 +1572,28 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
                         onKeyDown={(e) => { if (e.key === 'Enter') loadData(); }}
                         style={{
                             width: '100%',
-                            padding: '8px 12px',
-                            fontSize: '13px',
+                            padding: '6px 10px',
+                            fontSize: '12.5px',
                             borderRadius: '6px',
                             border: '1px solid #cbd5e1',
-                            outline: 'none'
+                            outline: 'none',
+                            boxSizing: 'border-box'
                         }}
                     />
                 </div>
 
-                <div style={{ width: '160px' }}>
+                <div style={{ width: '150px' }}>
                     <select
                         value={categoryFilter}
                         onChange={(e) => setCategoryFilter(e.target.value)}
                         style={{
                             width: '100%',
-                            padding: '8px 10px',
-                            fontSize: '13px',
+                            padding: '6px 8px',
+                            fontSize: '12.5px',
                             borderRadius: '6px',
                             border: '1px solid #cbd5e1',
-                            backgroundColor: '#fff'
+                            backgroundColor: '#fff',
+                            boxSizing: 'border-box'
                         }}
                     >
                         <option value="">모든 교육분류</option>
@@ -1573,17 +1603,18 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
                     </select>
                 </div>
 
-                <div style={{ width: '160px' }}>
+                <div style={{ width: '150px' }}>
                     <select
                         value={familyFilter}
                         onChange={(e) => setFamilyFilter(e.target.value)}
                         style={{
                             width: '100%',
-                            padding: '8px 10px',
-                            fontSize: '13px',
+                            padding: '6px 8px',
+                            fontSize: '12.5px',
                             borderRadius: '6px',
                             border: '1px solid #cbd5e1',
-                            backgroundColor: '#fff'
+                            backgroundColor: '#fff',
+                            boxSizing: 'border-box'
                         }}
                     >
                         <option value="">모든 제품군</option>
@@ -1594,17 +1625,18 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
                 </div>
 
                 {activeTab === 'records' && (
-                    <div style={{ width: '150px' }}>
+                    <div style={{ width: '140px' }}>
                         <select
                             value={statusFilter}
                             onChange={(e) => setStatusFilter(e.target.value)}
                             style={{
                                 width: '100%',
-                                padding: '8px 10px',
-                                fontSize: '13px',
+                                padding: '6px 8px',
+                                fontSize: '12.5px',
                                 borderRadius: '6px',
                                 border: '1px solid #cbd5e1',
-                                backgroundColor: '#fff'
+                                backgroundColor: '#fff',
+                                boxSizing: 'border-box'
                             }}
                         >
                             <option value="">모든 이수상태</option>
@@ -1623,13 +1655,16 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
                         setStatusFilter('');
                     }}
                     style={{
-                        padding: '8px 12px',
-                        fontSize: '13px',
+                        padding: '6px 12px',
+                        fontSize: '12.5px',
                         borderRadius: '6px',
                         border: '1px solid #cbd5e1',
                         backgroundColor: '#f8fafc',
                         color: '#64748b',
-                        cursor: 'pointer'
+                        cursor: 'pointer',
+                        marginLeft: 'auto',
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0
                     }}
                 >
                     초기화
@@ -1641,10 +1676,15 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
                 backgroundColor: '#fff',
                 borderRadius: '10px',
                 border: '1px solid #e2e8f0',
-                padding: '16px',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
+                padding: '10px 14px',
+                boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
+                flex: 1,
+                minHeight: 340,
+                display: 'flex',
+                flexDirection: 'column',
+                overflow: 'hidden'
             }}>
-                <div className="ag-theme-alpine" style={{ width: '100%', height: 'calc(100vh - 460px)', minHeight: '440px' }}>
+                <div className="ag-theme-alpine" style={{ width: '100%', flex: 1, minHeight: 0 }}>
                     {activeTab === 'records' && (
                         <AgGridReact
                             theme="legacy"

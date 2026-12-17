@@ -228,11 +228,7 @@ public class OfficialRecordPolicyService {
      *
      * @return Part 11 자가평가 항목 응답 DTO 목록
      */
-    @Transactional
     public List<Part11AssessmentItemResponse> getAllPart11Assessments() {
-        if (part11Repository.count() == 0) {
-            initDefaultPart11Items();
-        }
         return part11Repository.findAllByOrderByDisplayOrderAsc().stream()
                 .map(this::toPart11Response)
                 .collect(Collectors.toList());
@@ -317,11 +313,7 @@ public class OfficialRecordPolicyService {
      *
      * @return 공식 원본 정책 응답 DTO 목록
      */
-    @Transactional
     public List<OfficialRecordPolicyResponse> getAllPolicies() {
-        if (policyRepository.count() == 0) {
-            initDefaultPolicies();
-        }
         return policyRepository.findAllByOrderByPolicyCodeAsc().stream()
                 .map(this::toPolicyResponse)
                 .collect(Collectors.toList());
@@ -412,10 +404,7 @@ public class OfficialRecordPolicyService {
      *
      * @return 종합 KPI 응답 DTO
      */
-    @Transactional
     public OfficialRecordsKpiResponse getKpi() {
-        ensureDefaultsLoaded();
-
         long totalSignatures = signatureRepository.count();
         long qualityAuthSignatures = signatureRepository.countBySignatureMeaning(SignatureMeaning.QUALITY_AUTHORITY);
 

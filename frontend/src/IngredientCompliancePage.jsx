@@ -19,6 +19,7 @@
  */
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import CommonLoadingView from './components/common/CommonLoadingView';
+import SearchActionButtons from './components/common/SearchActionButtons';
 import { toast } from 'react-toastify';
 import { AgGridReact } from 'ag-grid-react';
 import api from './api';
@@ -680,7 +681,7 @@ const IngredientCompliancePage = ({ user }) => {
                             className={`tab-item ${activeTab === 'lookup' ? 'active' : ''}`}
                             onClick={() => setActiveTab('lookup')}
                         >
-                            🔍 규제 성분 DB 조회
+                            📚 규제 성분 DB
                         </button>
                         <button
                             className={`tab-item ${activeTab === 'history' ? 'active' : ''}`}
@@ -761,7 +762,7 @@ const IngredientCompliancePage = ({ user }) => {
                     {activeTab === 'lookup' && (
                         <div className="lookup-container animate-fade-in" style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '5px' }}>
                             {/* 검색 필터 그리드 (제품코드 마스터 표준 규격) */}
-                            <div className="card" style={{ marginBottom: '15px', padding: '20px', background: 'white', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+                            <div className="card qms-filter-card search-filter-bar" style={{ marginBottom: '15px', padding: '20px', background: 'white', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
                                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '20px', alignItems: 'flex-end' }}>
                                     <div>
                                         <label style={{ fontSize: '12px', fontWeight: '800', color: '#475569', display: 'block', marginBottom: '6px' }}>🧪 성분명 (INCI / 한글)</label>
@@ -793,32 +794,22 @@ const IngredientCompliancePage = ({ user }) => {
                                             <option value="PROHIBITED">사용 불가 (PROHIBITED)</option>
                                         </select>
                                     </div>
-                                    <div style={{ display: 'flex', gap: '8px' }}>
-                                        <button 
-                                            className="outline" 
-                                            onClick={() => {
-                                                setSearchFields({ inciName: '', status: '' });
-                                                setSearchKeyword('');
-                                                setPage(0);
-                                                fetchDbIngredients(0, '');
-                                            }}
-                                            style={{ padding: '10px 16px', fontSize: '14px', flex: 1 }}
-                                        >
-                                            ♻️ 초기화
-                                        </button>
-                                        <button 
-                                            className="primary" 
-                                            onClick={() => {
-                                                setPage(0);
-                                                setSearchKeyword(searchFields.inciName);
-                                                fetchDbIngredients(0, searchFields.inciName);
-                                            }}
-                                            style={{ backgroundColor: '#2563eb', padding: '10px 24px', fontWeight: 'bold', fontSize: '14px', flex: 1.2 }}
-                                        >
-                                            🔍 검색
-                                        </button>
-                                    </div>
                                 </div>
+                                <SearchActionButtons
+                                    onSearch={() => {
+                                        setPage(0);
+                                        setSearchKeyword(searchFields.inciName);
+                                        fetchDbIngredients(0, searchFields.inciName);
+                                    }}
+                                    onReset={() => {
+                                        setSearchFields({ inciName: '', status: '' });
+                                        setSearchKeyword('');
+                                        setPage(0);
+                                        fetchDbIngredients(0, '');
+                                    }}
+                                    loading={lookupLoading}
+                                    searchLabel="🔍 규제 성분 DB 조회"
+                                />
                             </div>
 
                             {/* 그리드 영역 */}
@@ -876,8 +867,8 @@ const IngredientCompliancePage = ({ user }) => {
                     {activeTab === 'history' && (
                         <div className="lookup-container animate-fade-in" style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '5px' }}>
                             {/* 검색 필터 영역 */}
-                            <div className="filter-card">
-                                <div className="filter-grid" style={{ gridTemplateColumns: '1fr auto' }}>
+                            <div className="filter-card search-filter-bar">
+                                <div className="filter-grid" style={{ gridTemplateColumns: '1fr' }}>
                                     <div className="filter-item">
                                         <label>🧪 성분명 (INCI / 한글)</label>
                                         <input
@@ -894,24 +885,23 @@ const IngredientCompliancePage = ({ user }) => {
                                             }}
                                         />
                                     </div>
-                                    <div className="filter-actions">
-                                        <button className="btn-outline" onClick={() => {
-                                            setHistorySearchInput('');
-                                            setHistorySearch('');
-                                            setHistoryPage(0);
-                                            fetchHistoryData(0, '');
-                                        }}>
-                                            ♻️ 검색 초기화
-                                        </button>
-                                        <button className="btn-primary" onClick={() => {
-                                            setHistoryPage(0);
-                                            setHistorySearch(historySearchInput);
-                                            fetchHistoryData(0, historySearchInput);
-                                        }}>
-                                            🔍 검색
-                                        </button>
-                                    </div>
                                 </div>
+                                <SearchActionButtons
+                                    onSearch={() => {
+                                        setHistoryPage(0);
+                                        setHistorySearch(historySearchInput);
+                                        fetchHistoryData(0, historySearchInput);
+                                    }}
+                                    onReset={() => {
+                                        setHistorySearchInput('');
+                                        setHistorySearch('');
+                                        setHistoryPage(0);
+                                        fetchHistoryData(0, '');
+                                    }}
+                                    loading={historyLoading}
+                                    resetLabel="♻️ 검색 초기화"
+                                    searchLabel="🔍 이력 조회"
+                                />
                             </div>
 
                             {/* 변경 이력 테이블 카드 */}

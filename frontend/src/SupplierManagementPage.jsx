@@ -712,7 +712,7 @@ export default function SupplierManagementPage({ user, onNavigate }) {
     };
 
     return (
-        <div style={{ padding: '24px', backgroundColor: '#f8fafc', minHeight: '100vh', boxSizing: 'border-box' }}>
+        <div style={{ padding: '14px 18px', backgroundColor: '#f8fafc', height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden', boxSizing: 'border-box' }}>
             {/* ========================================================================= */}
             {/* 3-Tier Header: Tier 1 - 메인 타이틀 & 작업 버튼 */}
             {/* ========================================================================= */}
@@ -720,42 +720,49 @@ export default function SupplierManagementPage({ user, onNavigate }) {
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
-                marginBottom: '16px',
-                paddingBottom: '16px',
-                borderBottom: '1px solid #e2e8f0'
+                marginBottom: '8px',
+                paddingBottom: '10px',
+                borderBottom: '1px solid #e2e8f0',
+                gap: '12px',
+                flexWrap: 'wrap',
+                flexShrink: 0
             }}>
-                <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <span style={{ fontSize: '28px' }}>🏭</span>
-                        <h1 style={{ margin: 0, fontSize: '22px', fontWeight: '800', color: '#0f172a' }}>
+                <div style={{ flex: '1 1 320px', minWidth: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <span style={{ fontSize: '24px' }}>🏭</span>
+                        <h1 style={{ margin: 0, fontSize: '20px', fontWeight: '800', color: '#0f172a' }}>
                             공급업체 및 위탁제조 관리 (Supplier & Contract Manufacturer Management)
                         </h1>
                         <span style={{
-                            padding: '4px 10px',
+                            padding: '3px 9px',
                             borderRadius: '12px',
                             background: '#dbeafe',
                             color: '#1e40af',
-                            fontSize: '12px',
-                            fontWeight: '700'
+                            fontSize: '11.5px',
+                            fontWeight: '700',
+                            whiteSpace: 'nowrap'
                         }}>
                             ISO 13485 §4.1.5, §7.4 / ISO 22716 §12
                         </span>
                     </div>
-                    <p style={{ margin: '6px 0 0 38px', fontSize: '13px', color: '#64748b' }}>
+                    <p style={{ margin: '4px 0 0 32px', fontSize: '12.5px', color: '#64748b', lineHeight: 1.4 }}>
                         공급업체 적격성 승인 목록(ASL), 정기 4대 영역 종합평가, 법정 보존 기한이 보장되는 품질보증협약(QAA)을 통합 관리합니다.
                     </p>
                 </div>
-                <div style={{ display: 'flex', gap: '8px' }}>
+                <div style={{ display: 'flex', gap: '8px', flexShrink: 0, alignItems: 'center' }}>
                     <button
                         onClick={handleRefreshAll}
                         style={{
-                            padding: '8px 14px',
+                            padding: '7px 12px',
                             borderRadius: '6px',
                             border: '1px solid #cbd5e1',
                             background: '#fff',
                             color: '#334155',
+                            fontSize: '13px',
                             fontWeight: '600',
-                            cursor: 'pointer'
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap',
+                            flexShrink: 0
                         }}
                     >
                         🔄 새로고침
@@ -767,14 +774,17 @@ export default function SupplierManagementPage({ user, onNavigate }) {
                                 setShowQualModal(true);
                             }}
                             style={{
-                                padding: '8px 16px',
+                                padding: '7px 14px',
                                 borderRadius: '6px',
                                 border: 'none',
                                 background: '#1e40af',
                                 color: '#fff',
+                                fontSize: '13px',
                                 fontWeight: '700',
                                 cursor: 'pointer',
-                                boxShadow: '0 2px 4px rgba(30, 64, 175, 0.2)'
+                                boxShadow: '0 2px 4px rgba(30, 64, 175, 0.2)',
+                                whiteSpace: 'nowrap',
+                                flexShrink: 0
                             }}
                         >
                             + 공급업체 적격성 등록
@@ -787,14 +797,17 @@ export default function SupplierManagementPage({ user, onNavigate }) {
                                 setShowEvalModal(true);
                             }}
                             style={{
-                                padding: '8px 16px',
+                                padding: '7px 14px',
                                 borderRadius: '6px',
                                 border: 'none',
                                 background: '#047857',
                                 color: '#fff',
+                                fontSize: '13px',
                                 fontWeight: '700',
                                 cursor: 'pointer',
-                                boxShadow: '0 2px 4px rgba(4, 120, 87, 0.2)'
+                                boxShadow: '0 2px 4px rgba(4, 120, 87, 0.2)',
+                                whiteSpace: 'nowrap',
+                                flexShrink: 0
                             }}
                         >
                             + 정기 종합평가 등록
@@ -807,14 +820,17 @@ export default function SupplierManagementPage({ user, onNavigate }) {
                                 setShowQaaModal(true);
                             }}
                             style={{
-                                padding: '8px 16px',
+                                padding: '7px 14px',
                                 borderRadius: '6px',
                                 border: 'none',
                                 background: '#4338ca',
                                 color: '#fff',
+                                fontSize: '13px',
                                 fontWeight: '700',
                                 cursor: 'pointer',
-                                boxShadow: '0 2px 4px rgba(67, 56, 202, 0.2)'
+                                boxShadow: '0 2px 4px rgba(67, 56, 202, 0.2)',
+                                whiteSpace: 'nowrap',
+                                flexShrink: 0
                             }}
                         >
                             + QAA 협약서 등록
@@ -826,7 +842,7 @@ export default function SupplierManagementPage({ user, onNavigate }) {
             {/* ========================================================================= */}
             {/* 3-Tier Header: Tier 2 - 규제 표준 매뉴얼 배너 */}
             {/* ========================================================================= */}
-            <div style={{ marginBottom: '20px' }}>
+            <div style={{ marginBottom: '8px', flexShrink: 0 }}>
                 <RegulatoryManualBanner pageKey="supplierManagement" />
             </div>
 
@@ -835,87 +851,88 @@ export default function SupplierManagementPage({ user, onNavigate }) {
             {/* ========================================================================= */}
             <div style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-                gap: '16px',
-                marginBottom: '24px'
+                gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))',
+                gap: '8px',
+                marginBottom: '8px',
+                flexShrink: 0
             }}>
                 <div style={{
                     background: '#fff',
-                    padding: '18px 20px',
+                    padding: '10px 12px',
                     borderRadius: '10px',
                     border: '1px solid #e2e8f0',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.04)'
+                    boxShadow: '0 1px 2px rgba(0,0,0,0.04)'
                 }}>
-                    <div style={{ fontSize: '13px', color: '#64748b', fontWeight: '600' }}>전체 등록 공급업체</div>
-                    <div style={{ fontSize: '26px', fontWeight: '800', color: '#0f172a', marginTop: '6px' }}>
-                        {kpiData.totalSuppliers} <span style={{ fontSize: '14px', fontWeight: '500', color: '#94a3b8' }}>개사</span>
+                    <div style={{ fontSize: '11.5px', color: '#64748b', fontWeight: '600' }}>전체 등록 공급업체</div>
+                    <div style={{ fontSize: '20px', fontWeight: '800', color: '#0f172a', marginTop: '4px' }}>
+                        {kpiData.totalSuppliers} <span style={{ fontSize: '12px', fontWeight: '500', color: '#94a3b8' }}>개사</span>
                     </div>
                 </div>
 
                 <div style={{
                     background: '#fff',
-                    padding: '18px 20px',
+                    padding: '10px 12px',
                     borderRadius: '10px',
                     border: '1px solid #bbf7d0',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.04)'
+                    boxShadow: '0 1px 2px rgba(0,0,0,0.04)'
                 }}>
-                    <div style={{ fontSize: '13px', color: '#15803d', fontWeight: '600' }}>공식 승인 업체 (APPROVED)</div>
-                    <div style={{ fontSize: '26px', fontWeight: '800', color: '#16a34a', marginTop: '6px' }}>
-                        {kpiData.approvedSuppliers} <span style={{ fontSize: '14px', fontWeight: '500', color: '#86efac' }}>개사</span>
+                    <div style={{ fontSize: '11.5px', color: '#15803d', fontWeight: '600' }}>공식 승인 업체 (APPROVED)</div>
+                    <div style={{ fontSize: '20px', fontWeight: '800', color: '#16a34a', marginTop: '4px' }}>
+                        {kpiData.approvedSuppliers} <span style={{ fontSize: '12px', fontWeight: '500', color: '#86efac' }}>개사</span>
                     </div>
                 </div>
 
                 <div style={{
                     background: '#fff',
-                    padding: '18px 20px',
+                    padding: '10px 12px',
                     borderRadius: '10px',
                     border: '1px solid #fde68a',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.04)'
+                    boxShadow: '0 1px 2px rgba(0,0,0,0.04)'
                 }}>
-                    <div style={{ fontSize: '13px', color: '#b45309', fontWeight: '600' }}>조건부 승인/주의</div>
-                    <div style={{ fontSize: '26px', fontWeight: '800', color: '#d97706', marginTop: '6px' }}>
-                        {kpiData.conditionalSuppliers} <span style={{ fontSize: '14px', fontWeight: '500', color: '#fcd34d' }}>개사</span>
+                    <div style={{ fontSize: '11.5px', color: '#b45309', fontWeight: '600' }}>조건부 승인/주의</div>
+                    <div style={{ fontSize: '20px', fontWeight: '800', color: '#d97706', marginTop: '4px' }}>
+                        {kpiData.conditionalSuppliers} <span style={{ fontSize: '12px', fontWeight: '500', color: '#fcd34d' }}>개사</span>
                     </div>
                 </div>
 
                 <div style={{
                     background: '#fff',
-                    padding: '18px 20px',
+                    padding: '10px 12px',
                     borderRadius: '10px',
                     border: '1px solid #e0e7ff',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.04)'
+                    boxShadow: '0 1px 2px rgba(0,0,0,0.04)'
                 }}>
-                    <div style={{ fontSize: '13px', color: '#4338ca', fontWeight: '600' }}>QAA 협약 체결률</div>
-                    <div style={{ fontSize: '26px', fontWeight: '800', color: '#4f46e5', marginTop: '6px' }}>
-                        {kpiData.qaaComplianceRate} <span style={{ fontSize: '16px', fontWeight: '600' }}>%</span>
+                    <div style={{ fontSize: '11.5px', color: '#4338ca', fontWeight: '600' }}>QAA 협약 체결률</div>
+                    <div style={{ fontSize: '20px', fontWeight: '800', color: '#4f46e5', marginTop: '4px' }}>
+                        {kpiData.qaaComplianceRate} <span style={{ fontSize: '13px', fontWeight: '600' }}>%</span>
                     </div>
                 </div>
 
                 <div style={{
                     background: '#fff',
-                    padding: '18px 20px',
+                    padding: '10px 12px',
                     borderRadius: '10px',
                     border: kpiData.qaaExpiringSoonCount > 0 ? '1px solid #fecaca' : '1px solid #e2e8f0',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.04)'
+                    boxShadow: '0 1px 2px rgba(0,0,0,0.04)'
                 }}>
-                    <div style={{ fontSize: '13px', color: kpiData.qaaExpiringSoonCount > 0 ? '#b91c1c' : '#64748b', fontWeight: '600' }}>
+                    <div style={{ fontSize: '11.5px', color: kpiData.qaaExpiringSoonCount > 0 ? '#b91c1c' : '#64748b', fontWeight: '600' }}>
                         30일내 만료임박 QAA
                     </div>
-                    <div style={{ fontSize: '26px', fontWeight: '800', color: kpiData.qaaExpiringSoonCount > 0 ? '#dc2626' : '#0f172a', marginTop: '6px' }}>
-                        {kpiData.qaaExpiringSoonCount} <span style={{ fontSize: '14px', fontWeight: '500', color: '#94a3b8' }}>건</span>
+                    <div style={{ fontSize: '20px', fontWeight: '800', color: kpiData.qaaExpiringSoonCount > 0 ? '#dc2626' : '#0f172a', marginTop: '4px' }}>
+                        {kpiData.qaaExpiringSoonCount} <span style={{ fontSize: '12px', fontWeight: '500', color: '#94a3b8' }}>건</span>
                     </div>
                 </div>
 
                 <div style={{
                     background: '#fff',
-                    padding: '18px 20px',
+                    padding: '10px 12px',
                     borderRadius: '10px',
                     border: '1px solid #e2e8f0',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.04)'
+                    boxShadow: '0 1px 2px rgba(0,0,0,0.04)'
                 }}>
-                    <div style={{ fontSize: '13px', color: '#64748b', fontWeight: '600' }}>평균 공급업체 평가점수</div>
-                    <div style={{ fontSize: '26px', fontWeight: '800', color: '#0f172a', marginTop: '6px' }}>
-                        {kpiData.averageEvaluationScore} <span style={{ fontSize: '14px', fontWeight: '500', color: '#94a3b8' }}>/ 100점</span>
+                    <div style={{ fontSize: '11.5px', color: '#64748b', fontWeight: '600' }}>평균 공급업체 평가점수</div>
+                    <div style={{ fontSize: '20px', fontWeight: '800', color: '#0f172a', marginTop: '4px' }}>
+                        {kpiData.averageEvaluationScore} <span style={{ fontSize: '12px', fontWeight: '500', color: '#94a3b8' }}>/ 100점</span>
                     </div>
                 </div>
             </div>
@@ -925,15 +942,17 @@ export default function SupplierManagementPage({ user, onNavigate }) {
             {/* ========================================================================= */}
             <div style={{
                 display: 'flex',
-                gap: '8px',
+                gap: '6px',
                 borderBottom: '2px solid #e2e8f0',
-                marginBottom: '16px'
+                marginBottom: '8px',
+                flexShrink: 0,
+                overflowX: 'auto'
             }}>
                 <button
                     onClick={() => setActiveTab(1)}
                     style={{
-                        padding: '10px 18px',
-                        fontSize: '14px',
+                        padding: '8px 14px',
+                        fontSize: '13px',
                         fontWeight: activeTab === 1 ? '700' : '500',
                         color: activeTab === 1 ? '#1e40af' : '#64748b',
                         borderBottom: activeTab === 1 ? '3px solid #1e40af' : '3px solid transparent',
@@ -941,7 +960,9 @@ export default function SupplierManagementPage({ user, onNavigate }) {
                         borderTop: 'none',
                         borderLeft: 'none',
                         borderRight: 'none',
-                        cursor: 'pointer'
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0
                     }}
                 >
                     📋 1. 공급업체 적격성 승인 목록 (ASL)
@@ -949,8 +970,8 @@ export default function SupplierManagementPage({ user, onNavigate }) {
                 <button
                     onClick={() => setActiveTab(2)}
                     style={{
-                        padding: '10px 18px',
-                        fontSize: '14px',
+                        padding: '8px 14px',
+                        fontSize: '13px',
                         fontWeight: activeTab === 2 ? '700' : '500',
                         color: activeTab === 2 ? '#047857' : '#64748b',
                         borderBottom: activeTab === 2 ? '3px solid #047857' : '3px solid transparent',
@@ -958,7 +979,9 @@ export default function SupplierManagementPage({ user, onNavigate }) {
                         borderTop: 'none',
                         borderLeft: 'none',
                         borderRight: 'none',
-                        cursor: 'pointer'
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0
                     }}
                 >
                     📊 2. 정기 공급자 종합평가 (Performance)
@@ -966,8 +989,8 @@ export default function SupplierManagementPage({ user, onNavigate }) {
                 <button
                     onClick={() => setActiveTab(3)}
                     style={{
-                        padding: '10px 18px',
-                        fontSize: '14px',
+                        padding: '8px 14px',
+                        fontSize: '13px',
                         fontWeight: activeTab === 3 ? '700' : '500',
                         color: activeTab === 3 ? '#4338ca' : '#64748b',
                         borderBottom: activeTab === 3 ? '3px solid #4338ca' : '3px solid transparent',
@@ -975,7 +998,9 @@ export default function SupplierManagementPage({ user, onNavigate }) {
                         borderTop: 'none',
                         borderLeft: 'none',
                         borderRight: 'none',
-                        cursor: 'pointer'
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0
                     }}
                 >
                     📜 3. 품질보증협약서 (QAA) 보존 관리
@@ -985,16 +1010,17 @@ export default function SupplierManagementPage({ user, onNavigate }) {
             {/* ========================================================================= */}
             {/* 검색 및 다차원 필터 바 */}
             {/* ========================================================================= */}
-            <div style={{
+            <div className="search-box" style={{
                 display: 'flex',
-                gap: '12px',
+                gap: '10px',
                 alignItems: 'center',
                 backgroundColor: '#fff',
-                padding: '14px 18px',
+                padding: '9px 14px',
                 borderRadius: '8px',
                 border: '1px solid #e2e8f0',
-                marginBottom: '16px',
-                flexWrap: 'wrap'
+                marginBottom: '8px',
+                flexWrap: 'wrap',
+                flexShrink: 0
             }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <span style={{ fontSize: '13px', fontWeight: '600', color: '#475569' }}>검색:</span>
@@ -1151,7 +1177,10 @@ export default function SupplierManagementPage({ user, onNavigate }) {
                         background: '#f8fafc',
                         fontSize: '12px',
                         color: '#64748b',
-                        cursor: 'pointer'
+                        cursor: 'pointer',
+                        marginLeft: 'auto',
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0
                     }}
                 >
                     필터 초기화
@@ -1162,9 +1191,11 @@ export default function SupplierManagementPage({ user, onNavigate }) {
             {/* 메인 AG Grid 테이블 컨테이너 */}
             {/* ========================================================================= */}
             <div
-                className="ag-theme-alpine"
                 style={{
-                    height: '560px',
+                    flex: 1,
+                    minHeight: 340,
+                    display: 'flex',
+                    flexDirection: 'column',
                     width: '100%',
                     backgroundColor: '#fff',
                     borderRadius: '8px',
@@ -1173,6 +1204,7 @@ export default function SupplierManagementPage({ user, onNavigate }) {
                     border: '1px solid #e2e8f0'
                 }}
             >
+                <div className="ag-theme-alpine" style={{ flex: 1, minHeight: 0, width: '100%' }}>
                 {activeTab === 1 && (
                     <AgGridReact
                         rowData={qualifications}
@@ -1224,6 +1256,7 @@ export default function SupplierManagementPage({ user, onNavigate }) {
                         overlayLoadingTemplate='<span class="ag-overlay-loading-center">품질협약서(QAA) 목록 로딩 중...</span>'
                     />
                 )}
+                </div>
             </div>
 
             {/* ========================================================================= */}

@@ -23,6 +23,7 @@ import useIsMobile from './hooks/useIsMobile';
 import useResponsiveGridColumns from './hooks/useResponsiveGridColumns';
 import useGridTabRecovery from './hooks/useGridTabRecovery';
 import CommonLoadingView from './components/common/CommonLoadingView';
+import SearchActionButtons from './components/common/SearchActionButtons';
 import { finishLoadingAfterPaint } from './hooks/useDataLoading';
 
 const PROD_AUDIT_LEGENDS = [
@@ -528,8 +529,72 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated, isActive = tru
                     alignItems: 'center',
                     padding: '12px 0',
                     borderTop: '1px solid #f1f5f9',
-                    borderBottom: '1px solid #f1f5f9'
+                    borderBottom: '1px solid #f1f5f9',
+                    gap: '12px',
+                    flexWrap: 'wrap'
                 }}>
+                    <div className="qms-action-bar" style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                        {canTogglePin && (
+                            <button
+                                type="button"
+                                className="outline"
+                                onClick={togglePin}
+                                title="좌/우 열고정(Pin) 켜기/끄기"
+                                style={{
+                                    fontSize: '12.5px',
+                                    padding: '6px 10px',
+                                    borderColor: pinEnabled ? '#0284c7' : '#cbd5e1',
+                                    backgroundColor: pinEnabled ? '#eff6ff' : '#fff',
+                                    color: pinEnabled ? '#0369a1' : '#64748b',
+                                    fontWeight: 'bold'
+                                }}
+                            >
+                                📌 열고정 {pinEnabled ? 'ON' : 'OFF'}
+                            </button>
+                        )}
+                        {/* 🎨 색상 범례 팝오버 */}
+                        <GridColorLegendPopover
+                            legends={PROD_AUDIT_LEGENDS}
+                            customRules={customRules}
+                            onDeleteCustomRule={(idx) => {
+                                handleSaveCustomRules(customRules.filter((_, i) => i !== idx));
+                            }}
+                        />
+
+                        {/* ⚙️ 조건부 서식 설정 (관리자 전용) */}
+                        {isAdmin && (
+                            <button
+                                type="button"
+                                className="outline"
+                                onClick={() => setIsFormattingModalOpen(true)}
+                                style={{
+                                    fontSize: '13px',
+                                    padding: '8px 14px',
+                                    backgroundColor: '#fff',
+                                    color: '#475569',
+                                    borderColor: '#cbd5e1',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '4px',
+                                    fontWeight: 'bold',
+                                    borderRadius: '6px',
+                                    cursor: 'pointer'
+                                }}
+                                title="그리드 셀 조건부 서식 규칙 추가/관리"
+                            >
+                                ⚙️ 서식 설정
+                            </button>
+                        )}
+
+                        <button
+                            className="outline"
+                            onClick={handleExportExcel}
+                            disabled={exporting}
+                            style={{ fontSize: '14px', padding: '10px 20px', backgroundColor: '#fff', color: '#107c41', borderColor: '#107c41', opacity: exporting ? 0.7 : 1 }}
+                        >
+                            {exporting ? '⏳ 다운로드 중...' : '📊 결과 다운로드'}
+                        </button>
+                    </div>
                     <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                         <div style={{ display: 'inline-flex', background: '#f8fafc', padding: '4px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
                             <button
@@ -597,93 +662,6 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated, isActive = tru
                                 완료 내역 ({statusCounts.completed})
                             </button>
                         </div>
-                    </div>
-                    <div className="qms-action-bar" style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-                        {canTogglePin && (
-                            <button
-                                type="button"
-                                className="outline"
-                                onClick={togglePin}
-                                title="좌/우 열고정(Pin) 켜기/끄기"
-                                style={{
-                                    fontSize: '12.5px',
-                                    padding: '6px 10px',
-                                    borderColor: pinEnabled ? '#0284c7' : '#cbd5e1',
-                                    backgroundColor: pinEnabled ? '#eff6ff' : '#fff',
-                                    color: pinEnabled ? '#0369a1' : '#64748b',
-                                    fontWeight: 'bold'
-                                }}
-                            >
-                                📌 열고정 {pinEnabled ? 'ON' : 'OFF'}
-                            </button>
-                        )}
-                        {/* 🎨 색상 범례 팝오버 */}
-                        <GridColorLegendPopover
-                            legends={PROD_AUDIT_LEGENDS}
-                            customRules={customRules}
-                            onDeleteCustomRule={(idx) => {
-                                handleSaveCustomRules(customRules.filter((_, i) => i !== idx));
-                            }}
-                        />
-
-                        {/* ⚙️ 조건부 서식 설정 (관리자 전용) */}
-                        {isAdmin && (
-                            <button
-                                type="button"
-                                className="outline"
-                                onClick={() => setIsFormattingModalOpen(true)}
-                                style={{
-                                    fontSize: '13px',
-                                    padding: '8px 14px',
-                                    backgroundColor: '#fff',
-                                    color: '#475569',
-                                    borderColor: '#cbd5e1',
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '4px',
-                                    fontWeight: 'bold',
-                                    borderRadius: '6px',
-                                    cursor: 'pointer'
-                                }}
-                                title="그리드 셀 조건부 서식 규칙 추가/관리"
-                            >
-                                ⚙️ 서식 설정
-                            </button>
-                        )}
-
-                        <button
-                            className="outline"
-                            onClick={handleExportExcel}
-                            disabled={exporting}
-                            style={{ fontSize: '14px', padding: '10px 20px', backgroundColor: '#fff', color: '#107c41', borderColor: '#107c41', opacity: exporting ? 0.7 : 1 }}
-                        >
-                            {exporting ? '⏳ 다운로드 중...' : '📊 결과 다운로드'}
-                        </button>
-                        <button
-                            className="primary"
-                            onClick={handleSearchClick}
-                            disabled={loading}
-                            style={{ backgroundColor: '#2563eb', padding: '10px 24px', fontWeight: 'bold', fontSize: '14px', opacity: loading ? 0.7 : 1 }}
-                        >
-                            {loading ? '⏳ 조회 중...' : '🔍 조회'}
-                        </button>
-                        <button
-                            className="outline"
-                            onClick={() => {
-                                const resetRange = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
-                                setSearchFields({
-                                    startDate: resetRange.startDate,
-                                    endDate: resetRange.endDate,
-                                    itemCode: '',
-                                    productName: '',
-                                    manufacturerName: '',
-                                    disclosureFilter: 'ALL'
-                                });
-                            }}
-                            style={{ padding: '10px 16px', fontSize: '14px' }}
-                        >
-                            ♻️ 초기화
-                        </button>
                     </div>
                 </div>
             </div>
@@ -806,6 +784,21 @@ const ProductionAuditPage = ({ user, navigationData, onNavigated, isActive = tru
                             </>
                         )}
                     </div>
+                    <SearchActionButtons
+                        onSearch={handleSearchClick}
+                        onReset={() => {
+                            const resetRange = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
+                            setSearchFields({
+                                startDate: resetRange.startDate,
+                                endDate: resetRange.endDate,
+                                itemCode: '',
+                                productName: '',
+                                manufacturerName: '',
+                                disclosureFilter: 'ALL'
+                            });
+                        }}
+                        loading={loading}
+                    />
                 </div>
             )}
 

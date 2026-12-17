@@ -16,6 +16,7 @@ import { toast } from 'react-toastify';
 import RegulatoryManualBanner from './components/common/RegulatoryManualBanner';
 import StandardWorkspaceDrawer from './components/common/StandardWorkspaceDrawer';
 import DrawerCard from './components/common/DrawerCard';
+import SearchActionButtons from './components/common/SearchActionButtons';
 import {
     fetchRiskAssessments,
     fetchRiskAssessmentById,
@@ -138,6 +139,7 @@ export default function RiskManagementPage() {
     });
 
     const [matrixViewMode, setMatrixViewMode] = useState('initial'); // 'initial', 'residual', 'split'
+    const [isMatrixExpanded, setIsMatrixExpanded] = useState(false);
 
     // Modals
     const [isFormOpen, setIsFormOpen] = useState(false);
@@ -835,57 +837,39 @@ export default function RiskManagementPage() {
     };
 
     return (
-        <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', backgroundColor: '#f1f5f9', minHeight: '100%', width: '100%' }}>
+        <div style={{ padding: '14px 18px', display: 'flex', flexDirection: 'column', backgroundColor: '#f1f5f9', height: '100%', overflowX: 'hidden', overflowY: isMatrixExpanded ? 'auto' : 'hidden', boxSizing: 'border-box', width: '100%' }}>
             
             {/* ================================================================= */}
             {/* 1. 3-Tier Standard Header (ui-ux-guide.md 표준)                   */}
             {/* ================================================================= */}
             <div className="page-header-standard" style={{
-                marginBottom: '16px',
+                marginBottom: '8px',
                 flexDirection: 'column',
                 alignItems: 'flex-start',
-                gap: '12px',
-                padding: '20px 24px',
+                gap: '6px',
+                padding: '12px 16px',
                 backgroundColor: '#ffffff',
-                borderRadius: '16px',
-                boxShadow: '0 2px 4px rgba(0, 0, 0, 0.05)',
-                border: '1px solid #e2e8f0'
+                borderRadius: '12px',
+                boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05)',
+                border: '1px solid #e2e8f0',
+                flexShrink: 0
             }}>
                 {/* 1단계: 타이틀 및 핵심 액션 버튼 */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <h2 style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: 0, fontSize: '22px', fontWeight: '800', color: '#1e293b' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: '1 1 280px', minWidth: 0 }}>
+                        <h2 style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: 0, fontSize: '20px', fontWeight: '800', color: '#1e293b' }}>
                             <span>⚠️</span>
                             <span>위험관리 (ISO 14971:2019)</span>
                         </h2>
                     </div>
 
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                        <button
-                            type="button"
-                            onClick={handleExportCsv}
-                            style={{
-                                padding: '9px 16px',
-                                borderRadius: '10px',
-                                fontWeight: 700,
-                                fontSize: '13px',
-                                backgroundColor: '#ffffff',
-                                color: '#475569',
-                                border: '1px solid #cbd5e1',
-                                cursor: 'pointer',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '6px'
-                            }}
-                        >
-                            📊 CSV 다운로드
-                        </button>
+                    <div style={{ display: 'flex', gap: '8px', flexShrink: 0, alignItems: 'center' }}>
                         <button
                             type="button"
                             onClick={loadData}
                             style={{
-                                padding: '9px 16px',
-                                borderRadius: '10px',
+                                padding: '7px 14px',
+                                borderRadius: '8px',
                                 fontWeight: 700,
                                 fontSize: '13px',
                                 backgroundColor: '#ffffff',
@@ -894,7 +878,9 @@ export default function RiskManagementPage() {
                                 cursor: 'pointer',
                                 display: 'flex',
                                 alignItems: 'center',
-                                gap: '6px'
+                                gap: '6px',
+                                whiteSpace: 'nowrap',
+                                flexShrink: 0
                             }}
                         >
                             🔄 새로고침
@@ -903,8 +889,8 @@ export default function RiskManagementPage() {
                             type="button"
                             onClick={handleOpenCreate}
                             style={{
-                                padding: '9px 20px',
-                                borderRadius: '10px',
+                                padding: '7px 16px',
+                                borderRadius: '8px',
                                 fontWeight: 800,
                                 fontSize: '13px',
                                 backgroundColor: '#2563eb',
@@ -914,7 +900,9 @@ export default function RiskManagementPage() {
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: '6px',
-                                boxShadow: '0 2px 4px rgba(37,99,235,0.2)'
+                                boxShadow: '0 2px 4px rgba(37,99,235,0.2)',
+                                whiteSpace: 'nowrap',
+                                flexShrink: 0
                             }}
                         >
                             ➕ 신규 위험성평가 파일 등록
@@ -928,137 +916,189 @@ export default function RiskManagementPage() {
                     justifyContent: 'space-between',
                     width: '100%',
                     alignItems: 'center',
-                    paddingTop: '10px',
+                    paddingTop: '6px',
                     borderTop: '1px solid #f1f5f9'
                 }}>
-                    <div style={{ color: '#64748b', fontSize: '13px' }}>
+                    <div style={{ color: '#64748b', fontSize: '12.5px', lineHeight: 1.4 }}>
                         의료기기 설계·공정·사용적합성 위해요인 3계층 모델, FMEA 통제 조치 및 잔여위험 종합 수용성 평가 (ISO 14971:2019 / ISO 13485:2016 §7.1)
                     </div>
                 </div>
             </div>
 
             {/* 규제 기준 매뉴얼 가이드 배너 */}
-            <RegulatoryManualBanner
-                pageKey="riskManagement"
-                standardLabel="ISO 14971:2019 (의료기기 위험관리) / ISO 13485:2016 §7.1 (제품실현의 기획 및 위험관리)"
-            />
+            <div style={{ marginBottom: '8px', flexShrink: 0 }}>
+                <RegulatoryManualBanner
+                    pageKey="riskManagement"
+                    standardLabel="ISO 14971:2019 (의료기기 위험관리) / ISO 13485:2016 §7.1 (제품실현의 기획 및 위험관리)"
+                    defaultCollapsed={true}
+                />
+            </div>
+
+            {/* 좌측 보조 도구 모음 (Rule 3) & FMEA 매트릭스 토글 */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: '8px', marginBottom: '8px', flexShrink: 0, flexWrap: 'wrap' }}>
+                <button
+                    type="button"
+                    onClick={handleExportCsv}
+                    style={{
+                        padding: '6px 12px',
+                        borderRadius: '8px',
+                        fontWeight: 700,
+                        fontSize: '12.5px',
+                        backgroundColor: '#ffffff',
+                        color: '#475569',
+                        border: '1px solid #cbd5e1',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0
+                    }}
+                >
+                    📥 CSV 내보내기
+                </button>
+                <button
+                    type="button"
+                    onClick={() => setIsMatrixExpanded(prev => !prev)}
+                    style={{
+                        padding: '6px 12px',
+                        borderRadius: '8px',
+                        fontWeight: 700,
+                        fontSize: '12.5px',
+                        backgroundColor: isMatrixExpanded ? '#eff6ff' : '#ffffff',
+                        color: isMatrixExpanded ? '#1d4ed8' : '#334155',
+                        border: isMatrixExpanded ? '1px solid #93c5fd' : '1px solid #cbd5e1',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0
+                    }}
+                >
+                    {isMatrixExpanded ? '📊 FMEA 매트릭스 접기 ▲' : '📊 FMEA 매트릭스 펼치기 ▼'}
+                </button>
+            </div>
 
             {/* ================================================================= */}
             {/* 2. 6 KPI Summary Cards Grid (ControlledDocument 표준)              */}
             {/* ================================================================= */}
             <div style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-                gap: '12px',
-                marginBottom: '16px'
+                gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))',
+                gap: '8px',
+                marginBottom: '8px',
+                flexShrink: 0
             }}>
                 {/* 1. 전체 위험관리 파일 */}
                 <div style={{
                     background: '#ffffff',
-                    padding: '16px 20px',
-                    borderRadius: '12px',
+                    padding: '10px 12px',
+                    borderRadius: '10px',
                     border: '1px solid #e2e8f0',
                     borderLeft: '4px solid #2563eb',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.04)'
+                    boxShadow: '0 1px 2px rgba(0,0,0,0.04)'
                 }}>
-                    <div style={{ fontSize: '12px', fontWeight: 700, color: '#64748b' }}>전체 위험관리 파일</div>
-                    <div style={{ fontSize: '26px', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>
-                        {kpiMetrics.totalAssessments} <span style={{ fontSize: '13px', fontWeight: 500, color: '#94a3b8' }}>건</span>
+                    <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748b' }}>전체 위험관리 파일</div>
+                    <div style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', marginTop: '2px' }}>
+                        {kpiMetrics.totalAssessments} <span style={{ fontSize: '12px', fontWeight: 500, color: '#94a3b8' }}>건</span>
                     </div>
-                    <div style={{ fontSize: '11px', fontWeight: 600, color: '#2563eb', marginTop: '2px' }}>RMF 파일 관리</div>
+                    <div style={{ fontSize: '10.5px', fontWeight: 600, color: '#2563eb', marginTop: '2px' }}>RMF 파일 관리</div>
                 </div>
 
                 {/* 2. 식별된 위해요인 */}
                 <div style={{
                     background: '#ffffff',
-                    padding: '16px 20px',
-                    borderRadius: '12px',
+                    padding: '10px 12px',
+                    borderRadius: '10px',
                     border: '1px solid #e2e8f0',
                     borderLeft: '4px solid #4f46e5',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.04)'
+                    boxShadow: '0 1px 2px rgba(0,0,0,0.04)'
                 }}>
-                    <div style={{ fontSize: '12px', fontWeight: 700, color: '#64748b' }}>식별된 위해요인</div>
-                    <div style={{ fontSize: '26px', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>
-                        {kpiMetrics.totalHazards} <span style={{ fontSize: '13px', fontWeight: 500, color: '#94a3b8' }}>건</span>
+                    <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748b' }}>식별된 위해요인</div>
+                    <div style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', marginTop: '2px' }}>
+                        {kpiMetrics.totalHazards} <span style={{ fontSize: '12px', fontWeight: 500, color: '#94a3b8' }}>건</span>
                     </div>
-                    <div style={{ fontSize: '11px', fontWeight: 600, color: '#4f46e5', marginTop: '2px' }}>총 Hazard 항목 수</div>
+                    <div style={{ fontSize: '10.5px', fontWeight: 600, color: '#4f46e5', marginTop: '2px' }}>총 Hazard 항목 수</div>
                 </div>
 
                 {/* 3. 통제 조치 완료 */}
                 <div style={{
                     background: '#ffffff',
-                    padding: '16px 20px',
-                    borderRadius: '12px',
+                    padding: '10px 12px',
+                    borderRadius: '10px',
                     border: '1px solid #e2e8f0',
                     borderLeft: '4px solid #0d9488',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.04)'
+                    boxShadow: '0 1px 2px rgba(0,0,0,0.04)'
                 }}>
-                    <div style={{ fontSize: '12px', fontWeight: 700, color: '#64748b' }}>통제 조치 완료</div>
-                    <div style={{ fontSize: '26px', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>
-                        {kpiMetrics.completedControls} <span style={{ fontSize: '13px', fontWeight: 500, color: '#94a3b8' }}>건</span>
+                    <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748b' }}>통제 조치 완료</div>
+                    <div style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', marginTop: '2px' }}>
+                        {kpiMetrics.completedControls} <span style={{ fontSize: '12px', fontWeight: 500, color: '#94a3b8' }}>건</span>
                     </div>
-                    <div style={{ fontSize: '11px', fontWeight: 600, color: '#0d9488', marginTop: '2px' }}>검증 완료 포함</div>
+                    <div style={{ fontSize: '10.5px', fontWeight: 600, color: '#0d9488', marginTop: '2px' }}>검증 완료 포함</div>
                 </div>
 
                 {/* 4. 초기 수용불가 위험 */}
                 <div style={{
                     background: '#ffffff',
-                    padding: '16px 20px',
-                    borderRadius: '12px',
+                    padding: '10px 12px',
+                    borderRadius: '10px',
                     border: '1px solid #e2e8f0',
                     borderLeft: '4px solid #dc2626',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.04)'
+                    boxShadow: '0 1px 2px rgba(0,0,0,0.04)'
                 }}>
-                    <div style={{ fontSize: '12px', fontWeight: 700, color: '#dc2626' }}>초기 수용불가 위험</div>
-                    <div style={{ fontSize: '26px', fontWeight: 800, color: '#dc2626', marginTop: '4px' }}>
-                        {kpiMetrics.unacceptableRisks} <span style={{ fontSize: '13px', fontWeight: 500, color: '#94a3b8' }}>건</span>
+                    <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#dc2626' }}>초기 수용불가 위험</div>
+                    <div style={{ fontSize: '20px', fontWeight: 800, color: '#dc2626', marginTop: '2px' }}>
+                        {kpiMetrics.unacceptableRisks} <span style={{ fontSize: '12px', fontWeight: 500, color: '#94a3b8' }}>건</span>
                     </div>
-                    <div style={{ fontSize: '11px', fontWeight: 600, color: '#dc2626', marginTop: '2px' }}>FMEA 10점 이상 고위험</div>
+                    <div style={{ fontSize: '10.5px', fontWeight: 600, color: '#dc2626', marginTop: '2px' }}>FMEA 10점 이상 고위험</div>
                 </div>
 
                 {/* 5. 잔여위험 수용가능률 */}
                 <div style={{
                     background: '#ffffff',
-                    padding: '16px 20px',
-                    borderRadius: '12px',
+                    padding: '10px 12px',
+                    borderRadius: '10px',
                     border: '1px solid #e2e8f0',
                     borderLeft: '4px solid #16a34a',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.04)'
+                    boxShadow: '0 1px 2px rgba(0,0,0,0.04)'
                 }}>
-                    <div style={{ fontSize: '12px', fontWeight: 700, color: '#16a34a' }}>잔여위험 수용가능률</div>
-                    <div style={{ fontSize: '26px', fontWeight: 800, color: '#16a34a', marginTop: '4px' }}>
+                    <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#16a34a' }}>잔여위험 수용가능률</div>
+                    <div style={{ fontSize: '20px', fontWeight: 800, color: '#16a34a', marginTop: '2px' }}>
                         {kpiMetrics.residualAcceptableRate}%
                     </div>
-                    <div style={{ fontSize: '11px', fontWeight: 600, color: '#16a34a', marginTop: '2px' }}>안전성 저감 목표 달성</div>
+                    <div style={{ fontSize: '10.5px', fontWeight: 600, color: '#16a34a', marginTop: '2px' }}>안전성 저감 목표 달성</div>
                 </div>
 
                 {/* 6. 검토·승인 대기 */}
                 <div style={{
                     background: '#ffffff',
-                    padding: '16px 20px',
-                    borderRadius: '12px',
+                    padding: '10px 12px',
+                    borderRadius: '10px',
                     border: '1px solid #e2e8f0',
                     borderLeft: '4px solid #d97706',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.04)'
+                    boxShadow: '0 1px 2px rgba(0,0,0,0.04)'
                 }}>
-                    <div style={{ fontSize: '12px', fontWeight: 700, color: '#d97706' }}>검토·승인 대기</div>
-                    <div style={{ fontSize: '26px', fontWeight: 800, color: '#d97706', marginTop: '4px' }}>
-                        {kpiMetrics.pendingReviewCount} <span style={{ fontSize: '13px', fontWeight: 500, color: '#94a3b8' }}>건</span>
+                    <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#d97706' }}>검토·승인 대기</div>
+                    <div style={{ fontSize: '20px', fontWeight: 800, color: '#d97706', marginTop: '2px' }}>
+                        {kpiMetrics.pendingReviewCount} <span style={{ fontSize: '12px', fontWeight: 500, color: '#94a3b8' }}>건</span>
                     </div>
-                    <div style={{ fontSize: '11px', fontWeight: 600, color: '#d97706', marginTop: '2px' }}>승인 결재 진행 중</div>
+                    <div style={{ fontSize: '10.5px', fontWeight: 600, color: '#d97706', marginTop: '2px' }}>승인 결재 진행 중</div>
                 </div>
             </div>
 
             {/* ================================================================= */}
-            {/* 3. Interactive 5x5 FMEA Risk Matrix Section                      */}
+            {/* 3. Interactive 5x5 FMEA Risk Matrix Section (Collapsible)         */}
             {/* ================================================================= */}
+            {isMatrixExpanded && (
             <div style={{
                 background: '#ffffff',
-                borderRadius: '16px',
+                borderRadius: '12px',
                 border: '1px solid #e2e8f0',
                 boxShadow: '0 2px 4px rgba(0,0,0,0.04)',
-                padding: '20px 24px',
-                marginBottom: '16px'
+                padding: '14px 18px',
+                marginBottom: '8px',
+                flexShrink: 0
             }}>
                 <div style={{
                     display: 'flex',
@@ -1187,26 +1227,28 @@ export default function RiskManagementPage() {
                     </span>
                 </div>
             </div>
+            )}
 
             {/* ================================================================= */}
             {/* 4. Search & Filter Card (ui-ux-guide.md 표준 준수)                */}
             {/* ================================================================= */}
-            <div className="card" style={{
-                marginBottom: '16px',
-                padding: '18px 24px',
+            <div className="card search-box" style={{
+                marginBottom: '8px',
+                padding: '10px 14px',
                 background: '#ffffff',
                 borderRadius: '12px',
                 border: '1px solid #e2e8f0',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.03)'
+                boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
+                flexShrink: 0
             }}>
                 <div style={{
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-                    gap: '16px',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+                    gap: '10px',
                     alignItems: 'flex-end'
                 }}>
                     <div>
-                        <label style={{ fontSize: '12px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                        <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '4px' }}>
                             🔍 검색어
                         </label>
                         <input
@@ -1217,18 +1259,19 @@ export default function RiskManagementPage() {
                             onKeyDown={(e) => e.key === 'Enter' && loadData()}
                             style={{
                                 width: '100%',
-                                height: '38px',
-                                padding: '8px 12px',
+                                height: '34px',
+                                padding: '6px 10px',
                                 border: '1px solid #cbd5e1',
                                 borderRadius: '8px',
-                                fontSize: '13px',
-                                outline: 'none'
+                                fontSize: '12.5px',
+                                outline: 'none',
+                                boxSizing: 'border-box'
                             }}
                         />
                     </div>
 
                     <div>
-                        <label style={{ fontSize: '12px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                        <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '4px' }}>
                             적용 제품군
                         </label>
                         <select
@@ -1236,14 +1279,15 @@ export default function RiskManagementPage() {
                             onChange={(e) => setFilters(prev => ({ ...prev, targetFamily: e.target.value }))}
                             style={{
                                 width: '100%',
-                                height: '38px',
-                                padding: '8px 12px',
+                                height: '34px',
+                                padding: '6px 10px',
                                 border: '1px solid #cbd5e1',
                                 borderRadius: '8px',
-                                fontSize: '13px',
+                                fontSize: '12.5px',
                                 background: '#ffffff',
                                 color: '#334155',
-                                outline: 'none'
+                                outline: 'none',
+                                boxSizing: 'border-box'
                             }}
                         >
                             <option value="">전체 제품군</option>
@@ -1254,7 +1298,7 @@ export default function RiskManagementPage() {
                     </div>
 
                     <div>
-                        <label style={{ fontSize: '12px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                        <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '4px' }}>
                             위험관리 단계
                         </label>
                         <select
@@ -1262,14 +1306,15 @@ export default function RiskManagementPage() {
                             onChange={(e) => setFilters(prev => ({ ...prev, riskPhase: e.target.value }))}
                             style={{
                                 width: '100%',
-                                height: '38px',
-                                padding: '8px 12px',
+                                height: '34px',
+                                padding: '6px 10px',
                                 border: '1px solid #cbd5e1',
                                 borderRadius: '8px',
-                                fontSize: '13px',
+                                fontSize: '12.5px',
                                 background: '#ffffff',
                                 color: '#334155',
-                                outline: 'none'
+                                outline: 'none',
+                                boxSizing: 'border-box'
                             }}
                         >
                             <option value="">전체 위험단계</option>
@@ -1280,7 +1325,7 @@ export default function RiskManagementPage() {
                     </div>
 
                     <div>
-                        <label style={{ fontSize: '12px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '6px' }}>
+                        <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '4px' }}>
                             진행 상태
                         </label>
                         <select
@@ -1288,14 +1333,15 @@ export default function RiskManagementPage() {
                             onChange={(e) => setFilters(prev => ({ ...prev, status: e.target.value }))}
                             style={{
                                 width: '100%',
-                                height: '38px',
-                                padding: '8px 12px',
+                                height: '34px',
+                                padding: '6px 10px',
                                 border: '1px solid #cbd5e1',
                                 borderRadius: '8px',
-                                fontSize: '13px',
+                                fontSize: '12.5px',
                                 background: '#ffffff',
                                 color: '#334155',
-                                outline: 'none'
+                                outline: 'none',
+                                boxSizing: 'border-box'
                             }}
                         >
                             <option value="">전체 상태</option>
@@ -1307,102 +1353,45 @@ export default function RiskManagementPage() {
                 </div>
 
                 {/* 검색 하단 버튼 바 (ui-ux-guide.md 표준: 초기화 outline 왼쪽, 조회 primary 오른쪽) */}
-                <div style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    marginTop: '16px',
-                    paddingTop: '12px',
-                    borderTop: '1px solid #f1f5f9'
-                }}>
-                    <div style={{ fontSize: '13px', color: '#64748b' }}>
-                        총 <strong style={{ color: '#2563eb' }}>{assessments.length}</strong>건의 위험관리 파일이 조회되었습니다.
-                    </div>
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setFilters({ keyword: '', targetFamily: '', riskPhase: '', status: '' });
-                            }}
-                            style={{
-                                padding: '8px 16px',
-                                borderRadius: '8px',
-                                border: '1px solid #cbd5e1',
-                                background: '#f8fafc',
-                                color: '#475569',
-                                fontSize: '13px',
-                                fontWeight: 700,
-                                cursor: 'pointer'
-                            }}
-                        >
-                            ♻️ 초기화
-                        </button>
-                        <button
-                            type="button"
-                            onClick={loadData}
-                            style={{
-                                padding: '8px 22px',
-                                borderRadius: '8px',
-                                border: 'none',
-                                background: '#2563eb',
-                                color: '#ffffff',
-                                fontSize: '13px',
-                                fontWeight: 800,
-                                cursor: 'pointer',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '6px',
-                                boxShadow: '0 1px 2px rgba(37,99,235,0.2)'
-                            }}
-                        >
-                            🔍 조회
-                        </button>
-                    </div>
-                </div>
+                <SearchActionButtons
+                    onSearch={loadData}
+                    onReset={() => setFilters({ keyword: '', targetFamily: '', riskPhase: '', status: '' })}
+                    leftContent={
+                        <div style={{ fontSize: '12.5px', color: '#64748b' }}>
+                            총 <strong style={{ color: '#2563eb' }}>{assessments.length}</strong>건의 위험관리 파일이 조회되었습니다.
+                        </div>
+                    }
+                />
             </div>
 
             {/* ================================================================= */}
             {/* 5. AG Grid Data Table Card (rowHeight={54} 표준)                  */}
             {/* ================================================================= */}
             <div className="card" style={{
-                padding: '20px 24px',
-                borderRadius: '16px',
+                padding: '12px 16px',
+                borderRadius: '12px',
                 background: '#ffffff',
                 border: '1px solid #e2e8f0',
                 boxShadow: '0 2px 4px rgba(0,0,0,0.04)',
-                marginBottom: '16px',
                 flex: 1,
+                minHeight: 340,
                 display: 'flex',
-                flexDirection: 'column'
+                flexDirection: 'column',
+                overflow: 'hidden'
             }}>
                 <div style={{
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',
-                    marginBottom: '14px'
+                    marginBottom: '8px',
+                    flexShrink: 0
                 }}>
-                    <div style={{ fontSize: '14px', fontWeight: 800, color: '#334155' }}>
+                    <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#334155' }}>
                         📋 위험관리 파일 목록 (행 더블클릭 또는 'FMEA 분석' 클릭 시 상세 열람)
                     </div>
-                    <button
-                        type="button"
-                        onClick={handleExportCsv}
-                        style={{
-                            padding: '6px 14px',
-                            borderRadius: '8px',
-                            border: '1px solid #cbd5e1',
-                            background: '#f8fafc',
-                            color: '#475569',
-                            fontSize: '12px',
-                            fontWeight: 700,
-                            cursor: 'pointer'
-                        }}
-                    >
-                        엑셀(CSV) 내보내기
-                    </button>
                 </div>
 
-                <div className="ag-theme-alpine w-full" style={{ height: '520px', width: '100%' }}>
+                <div className="ag-theme-alpine w-full" style={{ flex: 1, minHeight: 0, width: '100%' }}>
                     <AgGridReact
                         ref={gridRef}
                         theme="legacy"

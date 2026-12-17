@@ -10,16 +10,32 @@ import java.util.Optional;
 /**
  * [기능 정의] DB/로컬/S3 파일 메타데이터 및 바이너리 저장소({@link StoredFile}) 데이터 접근 리포지토리입니다.
  * [대상 엔티티/테이블] {@link StoredFile} (`stored_files`)
- * [주요 조회 패턴] 파일 경로(`filePath`) 단건 조회, 전체 파일 경로 목록 및 총 저장 용량 집계
+ * [주요 조회 정책] 파일 경로(`filePath`) 단건 조회, 전체 파일 경로 목록 및 총 저장 용량(`fileSize`) 합계 집계
  */
 @Repository
 public interface StoredFileRepository extends JpaRepository<StoredFile, String> {
 
+    /**
+     * 저장 파일 경로(`filePath`)로 파일 메타데이터 및 저장 정보를 단건 조회합니다.
+     *
+     * @param filePath 저장 파일 경로
+     * @return 저장 파일 엔티티(Optional)
+     */
     Optional<StoredFile> findByFilePath(String filePath);
 
+    /**
+     * 저장소에 등록된 모든 파일의 경로 문자열 목록을 조회합니다.
+     *
+     * @return 전체 파일 경로 목록
+     */
     @Query("SELECT s.filePath FROM StoredFile s")
     java.util.List<String> findAllFilePaths();
 
+    /**
+     * 저장소에 보관된 전체 파일의 총 용량(바이트 단위)을 합산하여 조회합니다.
+     *
+     * @return 총 저장 용량(데이터가 없으면 0 반환)
+     */
     @Query("SELECT COALESCE(SUM(s.fileSize), 0) FROM StoredFile s")
     Long getTotalStorageSize();
 }

@@ -813,11 +813,34 @@ const ScreenMenuManagementPage = ({ user }) => {
                             display: 'inline-flex',
                             alignItems: 'center',
                             gap: '6px',
-                            boxShadow: '0 2px 4px rgba(37,99,235,0.2)'
+                            boxShadow: '0 2px 4px rgba(37,99,235,0.2)',
+                            whiteSpace: 'nowrap'
                         }}
                     >
                         <span>✨</span>
                         <span>새 동적 화면 빌더</span>
+                    </button>
+                    <button
+                        type="submit"
+                        form="menu-registration-form"
+                        className="primary"
+                        style={{
+                            padding: '8px 16px',
+                            borderRadius: '8px',
+                            border: 'none',
+                            background: editingMenuId ? '#0284c7' : '#2563eb',
+                            color: '#ffffff',
+                            fontSize: '13px',
+                            fontWeight: '700',
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            boxShadow: '0 2px 4px rgba(37,99,235,0.2)',
+                            whiteSpace: 'nowrap'
+                        }}
+                    >
+                        {editingMenuId ? '💾 메뉴 수정사항 저장' : '➕ 신규 메뉴 등록하기'}
                     </button>
                 </div>
             </div>
@@ -1344,7 +1367,7 @@ const ScreenMenuManagementPage = ({ user }) => {
                             )}
                         </div>
 
-                        <form onSubmit={handleSaveMenu} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                        <form id="menu-registration-form" onSubmit={handleSaveMenu} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                                 {/* 상위 메뉴 선택 (오직 대분류만 선택 가능) */}
                                 <div>
                                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
@@ -1488,27 +1511,6 @@ const ScreenMenuManagementPage = ({ user }) => {
                                         boxSizing: 'border-box'
                                     }}
                                 />
-                            </div>
-
-                            {/* 제출 버튼 */}
-                            <div style={{ marginTop: '6px' }}>
-                                <button
-                                    type="submit"
-                                    style={{
-                                        width: '100%',
-                                        padding: '9px',
-                                        borderRadius: '8px',
-                                        border: 'none',
-                                        background: editingMenuId ? '#0284c7' : '#2563eb',
-                                        color: '#ffffff',
-                                        fontSize: '13px',
-                                        fontWeight: '700',
-                                        cursor: 'pointer',
-                                        boxShadow: '0 2px 4px rgba(37,99,235,0.2)'
-                                    }}
-                                >
-                                    {editingMenuId ? '💾 메뉴 수정사항 저장' : '➕ 신규 메뉴 등록하기'}
-                                </button>
                             </div>
                         </form>
                     </div>

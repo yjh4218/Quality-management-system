@@ -25,6 +25,7 @@ import useGridStatePersistence from './hooks/useGridStatePersistence';
 import useIsMobile from './hooks/useIsMobile';
 import useResponsiveGridColumns from './hooks/useResponsiveGridColumns';
 import CommonLoadingView from './components/common/CommonLoadingView';
+import SearchActionButtons from './components/common/SearchActionButtons';
 import { finishLoadingAfterPaint } from './hooks/useDataLoading';
 import { getTabState, setTabState } from './utils/tabStateStore';
 
@@ -408,11 +409,10 @@ const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, is
                     alignItems: 'center',
                     padding: '12px 0',
                     borderTop: '1px solid #f1f5f9',
-                    borderBottom: '1px solid #f1f5f9'
+                    borderBottom: '1px solid #f1f5f9',
+                    gap: '12px',
+                    flexWrap: 'wrap'
                 }}>
-                    <div className="header-desc-desktop" style={{ color: '#64748b', fontSize: '13px' }}>
-                        국내외 고객 클레임 접수 내역 및 단계별 처리 현황을 관리합니다.
-                    </div>
                     <div className="qms-action-bar" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
                         {canTogglePin && (
                             <button
@@ -468,24 +468,9 @@ const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, is
                                 ⚙️ 서식 설정
                             </button>
                         )}
-                        <button
-                            className="primary"
-                            onClick={() => loadData(true, 0)}
-                            disabled={loading}
-                            style={{ backgroundColor: '#2563eb', padding: '10px 24px', fontWeight: 'bold', fontSize: '14px', opacity: loading ? 0.7 : 1 }}
-                        >
-                            {loading ? '⏳ 조회 중...' : '🔍 조회'}
-                        </button>
-                        <button
-                            className="outline"
-                            onClick={() => {
-                                const initD = getInitialDates();
-                                setSearchParams({ startDate: initD.start, endDate: initD.end, itemCode: '', productName: '', lotNumber: '', country: '', qualityStatus: '', claimNumber: '', sharedWithManufacturer: '', manufacturer: '', isCriticalClaim: '', consumerReplyNeeded: '' });
-                            }}
-                            style={{ padding: '10px 16px', fontSize: '14px' }}
-                        >
-                            ♻️ 초기화
-                        </button>
+                    </div>
+                    <div className="header-desc-desktop" style={{ color: '#64748b', fontSize: '13px' }}>
+                        국내외 고객 클레임 접수 내역 및 단계별 처리 현황을 관리합니다.
                     </div>
                 </div>
             </div>
@@ -724,12 +709,20 @@ const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, is
                             </div>
                         </div>
                     </div>
+                    <SearchActionButtons
+                        onSearch={() => loadData(true, 0)}
+                        onReset={() => {
+                            const initD = getInitialDates();
+                            setSearchParams({ startDate: initD.start, endDate: initD.end, itemCode: '', productName: '', lotNumber: '', country: '', qualityStatus: '', claimNumber: '', sharedWithManufacturer: '', manufacturer: '', isCriticalClaim: '', consumerReplyNeeded: '' });
+                        }}
+                        loading={loading}
+                    />
                 </div>
             )}
 
             {/* Dashboard Stats are moved to ClaimDashboardPage */}
 
-            <div className="ag-theme-alpine" style={{ position: 'relative', flex: 1, width: '100%' }}>
+            <div className="ag-theme-alpine" style={{ position: 'relative', flex: 1, width: '100%', minHeight: 0 }}>
                 {loading && isActive && (
                     <CommonLoadingView variant="page" message="데이터를 조회하고 정리하는 중입니다..." />
                 )}
@@ -748,7 +741,7 @@ const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, is
             </div>
 
             {/* Custom Server-Side Pagination Bar */}
-            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '15px', marginTop: '15px', padding: '10px 0' }}>
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '15px', marginTop: '10px', padding: '8px 0', flexShrink: 0 }}>
                 <button
                     className="outline"
                     disabled={currentPage === 0 || loading}

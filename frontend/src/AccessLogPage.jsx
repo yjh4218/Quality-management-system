@@ -13,6 +13,7 @@ import { AgGridReact } from 'ag-grid-react';
 import * as api from './api';
 import { toast } from 'react-toastify';
 import useDateRangePreset, { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
+import SearchActionButtons from './components/common/SearchActionButtons';
 
 const AccessLogPage = () => {
     // 그리드 데이터, 통합 빠른 검색어 및 기본 3개월 접속 기간 상태
@@ -88,7 +89,7 @@ const AccessLogPage = () => {
     ], []);
 
     return (
-        <div style={{ padding: '20px', height: '100%', display: 'flex', flexDirection: 'column', backgroundColor: '#f1f5f9' }}>
+        <div style={{ padding: '20px', height: '100%', width: '100%', minWidth: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: '#f1f5f9' }}>
             
             {/* 3단계 표준 헤더 레이아웃 */}
             <div className="page-header-standard" style={{ 
@@ -103,16 +104,16 @@ const AccessLogPage = () => {
                 border: '1px solid #f1f5f9'
             }}>
                 {/* 1단계: 생성 및 연동 (최상단) */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                     <div className="header-title">
                         <h2 style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: 0, fontSize: '22px', fontWeight: '800', color: '#1e293b' }}>
                             🕒 사용자 접근 로그
                         </h2>
                     </div>
 
-                    <div style={{ display: 'flex', gap: '8px' }}>
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                         <button 
-                            onClick={fetchLogs} 
+                            onClick={() => fetchLogs()} 
                             className="secondary" 
                             style={{ padding: '8px 16px', fontSize: '13px', fontWeight: 'bold' }}
                         >
@@ -127,40 +128,23 @@ const AccessLogPage = () => {
                     justifyContent: 'space-between', 
                     width: '100%', 
                     alignItems: 'center', 
+                    gap: '12px',
+                    flexWrap: 'wrap',
                     padding: '12px 0', 
                     borderTop: '1px solid #f1f5f9',
                     borderBottom: '1px solid #f1f5f9'
                 }}>
-                    <div style={{ color: '#64748b', fontSize: '13px' }}>
-                        사용자의 로그인, 로그아웃 및 페이지 이동 이력을 모니터링합니다.
-                    </div>
-                    <div style={{ display: 'flex', gap: '8px' }}>
+                    <div className="qms-action-bar" style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                         <button 
                             className="outline" 
                             onClick={() => alert("접근 로그 엑셀 다운로드 기능 준비 중입니다.")}
-                            style={{ fontSize: '14px', padding: '10px 20px', backgroundColor: '#fff', color: '#107c41', borderColor: '#107c41' }}
+                            style={{ fontSize: '13.5px', padding: '8px 16px', backgroundColor: '#fff', color: '#107c41', borderColor: '#107c41' }}
                         >
                             📊 결과 다운로드
                         </button>
-                        <button 
-                            className="primary" 
-                            onClick={() => fetchLogs()} 
-                            style={{ backgroundColor: '#2563eb', padding: '10px 24px', fontWeight: 'bold', fontSize: '14px' }}
-                        >
-                            🔍 조회
-                        </button>
-                        <button 
-                            className="outline" 
-                            onClick={() => {
-                                const nextRange = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
-                                setQuickFilterText('');
-                                setDateRange(nextRange);
-                                fetchLogs(nextRange);
-                            }} 
-                            style={{ padding: '10px 16px', fontSize: '14px' }}
-                        >
-                            ♻️ 초기화
-                        </button>
+                    </div>
+                    <div className="header-desc-desktop" style={{ color: '#64748b', fontSize: '13px' }}>
+                        사용자의 로그인, 로그아웃 및 페이지 이동 이력을 모니터링합니다.
                     </div>
                 </div>
             </div>
@@ -210,17 +194,27 @@ const AccessLogPage = () => {
                                 placeholder="ID, 사용자명, 화면명 등 입력..."
                                 value={quickFilterText}
                                 onChange={(e) => setQuickFilterText(e.target.value)}
+                                onKeyDown={(e) => e.key === 'Enter' && fetchLogs()}
                                 style={{ width: '100%', padding: '8px 36px 8px 12px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '13px', height: '38px' }}
                             />
                             <span style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', fontSize: '14px' }}>🔍</span>
                         </div>
                     </div>
                 </div>
+                <SearchActionButtons
+                    onSearch={() => fetchLogs()}
+                    onReset={() => {
+                        const nextRange = getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS);
+                        setQuickFilterText('');
+                        setDateRange(nextRange);
+                        fetchLogs(nextRange);
+                    }}
+                />
             </div>
 
             {/* 데이터 카드 */}
-            <div className="card" style={{ padding: '24px', borderRadius: '16px', flex: 1, display: 'flex', flexDirection: 'column', background: 'white', border: '1px solid #e2e8f0' }}>
-                <div className="ag-theme-alpine" style={{ flex: 1, width: '100%' }}>
+            <div className="card" style={{ padding: '24px', borderRadius: '16px', flex: 1, minHeight: 0, minWidth: 0, width: '100%', overflow: 'hidden', display: 'flex', flexDirection: 'column', background: 'white', border: '1px solid #e2e8f0' }}>
+                <div className="ag-theme-alpine" style={{ flex: 1, width: '100%', minWidth: 0, minHeight: 0, overflow: 'hidden' }}>
                     <AgGridReact
                         theme="legacy"
                         rowHeight={54}

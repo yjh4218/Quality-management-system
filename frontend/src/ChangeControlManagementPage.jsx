@@ -12,6 +12,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { AgGridReact } from 'ag-grid-react';
 import { toast } from 'react-toastify';
 import RegulatoryManualBanner from './components/common/RegulatoryManualBanner';
+import SearchActionButtons from './components/common/SearchActionButtons';
 import { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
 import {
     fetchChangeRequests,
@@ -535,45 +536,65 @@ export default function ChangeControlManagementPage({ user, onNavigate }) {
     // 렌더링
     // -------------------------------------------------------------------------
     return (
-        <div style={{ padding: '24px', backgroundColor: '#f8fafc', minHeight: '100vh', boxSizing: 'border-box' }}>
+        <div style={{ padding: '14px 18px', backgroundColor: '#f8fafc', height: '100%', display: 'flex', flexDirection: 'column', overflowX: 'hidden', overflowY: activeTab === 'requests' ? 'hidden' : 'auto', boxSizing: 'border-box' }}>
             {/* Tier 1 & 2: Header & Regulatory Description */}
             <div style={{
                 display: 'flex',
                 justifyContent: 'space-between',
-                alignItems: 'flex-start',
-                marginBottom: '16px',
+                alignItems: 'center',
+                marginBottom: '8px',
                 flexWrap: 'wrap',
-                gap: '12px'
+                gap: '12px',
+                flexShrink: 0
             }}>
-                <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <span style={{ fontSize: '28px' }}>🔄</span>
-                        <h1 style={{ margin: 0, fontSize: '24px', fontWeight: '800', color: '#0f172a' }}>
+                <div style={{ flex: '1 1 320px', minWidth: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <span style={{ fontSize: '24px' }}>🔄</span>
+                        <h1 style={{ margin: 0, fontSize: '20px', fontWeight: '800', color: '#0f172a' }}>
                             변경관리 (Change Control) - ISO 13485 / ISO 22716
                         </h1>
                         <span style={{
-                            fontSize: '12px',
+                            fontSize: '11.5px',
                             fontWeight: '700',
-                            padding: '4px 10px',
+                            padding: '3px 9px',
                             backgroundColor: '#e0e7ff',
                             color: '#3730a3',
                             borderRadius: '16px',
-                            border: '1px solid #c7d2fe'
+                            border: '1px solid #c7d2fe',
+                            whiteSpace: 'nowrap'
                         }}>
                             ISO 13485 §7.3.9 & 21 CFR 820.70
                         </span>
                     </div>
-                    <p style={{ margin: '6px 0 0 0', fontSize: '13px', color: '#64748b' }}>
+                    <p style={{ margin: '4px 0 0 0', fontSize: '12.5px', color: '#64748b', lineHeight: 1.4 }}>
                         제품 사양, 원자재, 제조공정, 통제문서(DMS), 설비 변경 발생 시 다차원 영향평가와 CCB 위원회 승인을 거쳐 실행 및 효과성을 영구 검증합니다.
                     </p>
                 </div>
 
-                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', gap: '8px', flexShrink: 0, alignItems: 'center' }}>
+                    <button
+                        type="button"
+                        onClick={() => { loadKpis(); loadChangeRequests(); toast.info('데이터가 새로고침되었습니다.'); }}
+                        style={{
+                            padding: '7px 12px',
+                            backgroundColor: '#ffffff',
+                            color: '#334155',
+                            border: '1px solid #cbd5e1',
+                            borderRadius: '6px',
+                            fontWeight: '600',
+                            fontSize: '13px',
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap',
+                            flexShrink: 0
+                        }}
+                    >
+                        🔄 새로고침
+                    </button>
                     <button
                         type="button"
                         onClick={handleOpenCreateCrModal}
                         style={{
-                            padding: '10px 18px',
+                            padding: '7px 15px',
                             backgroundColor: '#2563eb',
                             color: '#ffffff',
                             border: 'none',
@@ -584,244 +605,220 @@ export default function ChangeControlManagementPage({ user, onNavigate }) {
                             display: 'flex',
                             alignItems: 'center',
                             gap: '6px',
-                            boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
+                            boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+                            whiteSpace: 'nowrap',
+                            flexShrink: 0
                         }}
                     >
                         ➕ 신규 변경요청
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => {
-                            if (gridRef.current?.api) {
-                                gridRef.current.api.exportDataAsCsv({ fileName: `변경관리대장_${new Date().toISOString().slice(0, 10)}.csv` });
-                                toast.success('CSV 파일이 다운로드되었습니다.');
-                            }
-                        }}
-                        style={{
-                            padding: '10px 14px',
-                            backgroundColor: '#ffffff',
-                            color: '#334155',
-                            border: '1px solid #cbd5e1',
-                            borderRadius: '6px',
-                            fontWeight: '600',
-                            fontSize: '13px',
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '6px'
-                        }}
-                    >
-                        📥 CSV 내보내기
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => { loadKpis(); loadChangeRequests(); toast.info('데이터가 새로고침되었습니다.'); }}
-                        style={{
-                            padding: '10px 14px',
-                            backgroundColor: '#ffffff',
-                            color: '#334155',
-                            border: '1px solid #cbd5e1',
-                            borderRadius: '6px',
-                            fontWeight: '600',
-                            fontSize: '13px',
-                            cursor: 'pointer'
-                        }}
-                    >
-                        🔄 새로고침
                     </button>
                 </div>
             </div>
 
             {/* Tier 3: Regulatory Manual Banner */}
-            <div style={{ marginBottom: '20px' }}>
+            <div style={{ marginBottom: '8px', flexShrink: 0 }}>
                 <RegulatoryManualBanner pageKey="changeControl" />
+            </div>
+
+            {/* 좌측 보조 도구 모음 (Rule 3) */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', flexShrink: 0 }}>
+                <button
+                    type="button"
+                    onClick={() => {
+                        if (gridRef.current?.api) {
+                            gridRef.current.api.exportDataAsCsv({ fileName: `변경관리대장_${new Date().toISOString().slice(0, 10)}.csv` });
+                            toast.success('CSV 파일이 다운로드되었습니다.');
+                        }
+                    }}
+                    style={{
+                        padding: '6px 12px',
+                        backgroundColor: '#ffffff',
+                        color: '#334155',
+                        border: '1px solid #cbd5e1',
+                        borderRadius: '6px',
+                        fontWeight: '600',
+                        fontSize: '12.5px',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0
+                    }}
+                >
+                    📥 CSV 내보내기
+                </button>
             </div>
 
             {/* 6대 KPI 요약 카드 */}
             <div style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-                gap: '12px',
-                marginBottom: '20px'
+                gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))',
+                gap: '8px',
+                marginBottom: '8px',
+                flexShrink: 0
             }}>
-                <div style={{ backgroundColor: '#ffffff', padding: '16px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #3b82f6', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
-                    <div style={{ fontSize: '12px', fontWeight: '600', color: '#64748b' }}>전체 변경요청 (CR)</div>
-                    <div style={{ fontSize: '24px', fontWeight: '800', color: '#1e293b', marginTop: '6px' }}>{kpiData.totalChanges} <span style={{ fontSize: '13px', fontWeight: '500', color: '#94a3b8' }}>건</span></div>
+                <div style={{ backgroundColor: '#ffffff', padding: '10px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #3b82f6', boxShadow: '0 1px 2px rgba(0,0,0,0.02)' }}>
+                    <div style={{ fontSize: '11.5px', fontWeight: '600', color: '#64748b' }}>전체 변경요청 (CR)</div>
+                    <div style={{ fontSize: '20px', fontWeight: '800', color: '#1e293b', marginTop: '3px' }}>{kpiData.totalChanges} <span style={{ fontSize: '12px', fontWeight: '500', color: '#94a3b8' }}>건</span></div>
                 </div>
 
-                <div style={{ backgroundColor: '#ffffff', padding: '16px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #f59e0b', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
-                    <div style={{ fontSize: '12px', fontWeight: '600', color: '#64748b' }}>진행 중 변경 건수</div>
-                    <div style={{ fontSize: '24px', fontWeight: '800', color: '#b45309', marginTop: '6px' }}>{kpiData.activeChanges} <span style={{ fontSize: '13px', fontWeight: '500', color: '#94a3b8' }}>건</span></div>
+                <div style={{ backgroundColor: '#ffffff', padding: '10px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #f59e0b', boxShadow: '0 1px 2px rgba(0,0,0,0.02)' }}>
+                    <div style={{ fontSize: '11.5px', fontWeight: '600', color: '#64748b' }}>진행 중 변경 건수</div>
+                    <div style={{ fontSize: '20px', fontWeight: '800', color: '#b45309', marginTop: '3px' }}>{kpiData.activeChanges} <span style={{ fontSize: '12px', fontWeight: '500', color: '#94a3b8' }}>건</span></div>
                 </div>
 
-                <div style={{ backgroundColor: '#ffffff', padding: '16px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #8b5cf6', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
-                    <div style={{ fontSize: '12px', fontWeight: '600', color: '#64748b' }}>CCB 심의 대기</div>
-                    <div style={{ fontSize: '24px', fontWeight: '800', color: '#6d28d9', marginTop: '6px' }}>{kpiData.ccbPendingCount} <span style={{ fontSize: '13px', fontWeight: '500', color: '#94a3b8' }}>건</span></div>
+                <div style={{ backgroundColor: '#ffffff', padding: '10px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #8b5cf6', boxShadow: '0 1px 2px rgba(0,0,0,0.02)' }}>
+                    <div style={{ fontSize: '11.5px', fontWeight: '600', color: '#64748b' }}>CCB 심의 대기</div>
+                    <div style={{ fontSize: '20px', fontWeight: '800', color: '#6d28d9', marginTop: '3px' }}>{kpiData.ccbPendingCount} <span style={{ fontSize: '12px', fontWeight: '500', color: '#94a3b8' }}>건</span></div>
                 </div>
 
-                <div style={{ backgroundColor: '#ffffff', padding: '16px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #10b981', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
-                    <div style={{ fontSize: '12px', fontWeight: '600', color: '#64748b' }}>효과성 검증 적합률</div>
-                    <div style={{ fontSize: '24px', fontWeight: '800', color: '#047857', marginTop: '6px' }}>{kpiData.effectivenessPassRate}%</div>
+                <div style={{ backgroundColor: '#ffffff', padding: '10px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #10b981', boxShadow: '0 1px 2px rgba(0,0,0,0.02)' }}>
+                    <div style={{ fontSize: '11.5px', fontWeight: '600', color: '#64748b' }}>효과성 검증 적합률</div>
+                    <div style={{ fontSize: '20px', fontWeight: '800', color: '#047857', marginTop: '3px' }}>{kpiData.effectivenessPassRate}%</div>
                 </div>
 
-                <div style={{ backgroundColor: '#ffffff', padding: '16px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #ef4444', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
-                    <div style={{ fontSize: '12px', fontWeight: '600', color: '#64748b' }}>🚨 긴급 변경 (Emergency)</div>
-                    <div style={{ fontSize: '24px', fontWeight: '800', color: '#b91c1c', marginTop: '6px' }}>{kpiData.emergencyCount} <span style={{ fontSize: '13px', fontWeight: '500', color: '#94a3b8' }}>건</span></div>
+                <div style={{ backgroundColor: '#ffffff', padding: '10px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #ef4444', boxShadow: '0 1px 2px rgba(0,0,0,0.02)' }}>
+                    <div style={{ fontSize: '11.5px', fontWeight: '600', color: '#64748b' }}>🚨 긴급 변경 (Emergency)</div>
+                    <div style={{ fontSize: '20px', fontWeight: '800', color: '#b91c1c', marginTop: '3px' }}>{kpiData.emergencyCount} <span style={{ fontSize: '12px', fontWeight: '500', color: '#94a3b8' }}>건</span></div>
                 </div>
 
-                <div style={{ backgroundColor: '#ffffff', padding: '16px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #64748b', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
-                    <div style={{ fontSize: '12px', fontWeight: '600', color: '#64748b' }}>최종 종결 완료 (Closed)</div>
-                    <div style={{ fontSize: '24px', fontWeight: '800', color: '#334155', marginTop: '6px' }}>{kpiData.closedChanges} <span style={{ fontSize: '13px', fontWeight: '500', color: '#94a3b8' }}>건</span></div>
+                <div style={{ backgroundColor: '#ffffff', padding: '10px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #64748b', boxShadow: '0 1px 2px rgba(0,0,0,0.02)' }}>
+                    <div style={{ fontSize: '11.5px', fontWeight: '600', color: '#64748b' }}>최종 종결 완료 (Closed)</div>
+                    <div style={{ fontSize: '20px', fontWeight: '800', color: '#334155', marginTop: '3px' }}>{kpiData.closedChanges} <span style={{ fontSize: '12px', fontWeight: '500', color: '#94a3b8' }}>건</span></div>
                 </div>
             </div>
 
             {/* 다차원 검색/필터 바 */}
-            <div style={{
+            <div className="search-box" style={{
                 backgroundColor: '#ffffff',
-                padding: '16px 20px',
+                padding: '10px 14px',
                 borderRadius: '8px',
                 border: '1px solid #e2e8f0',
-                marginBottom: '20px',
-                boxShadow: '0 1px 2px rgba(0,0,0,0.03)'
+                marginBottom: '8px',
+                boxShadow: '0 1px 2px rgba(0,0,0,0.03)',
+                flexShrink: 0
             }}>
-                <form onSubmit={handleSearch} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '14px', alignItems: 'flex-end' }}>
-                    <div>
-                        <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#475569', marginBottom: '6px' }}>
-                            변경 분류 (Category)
-                        </label>
-                        <select
-                            value={filterCategory}
-                            onChange={(e) => setFilterCategory(e.target.value)}
-                            style={{ width: '100%', padding: '9px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', backgroundColor: '#fff' }}
-                        >
-                            <option value="">전체 분류</option>
-                            {CHANGE_CATEGORIES.map(c => (
-                                <option key={c.value} value={c.value}>{c.icon} {c.label}</option>
-                            ))}
-                        </select>
-                    </div>
+                <form onSubmit={handleSearch}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '8px 10px', alignItems: 'flex-end' }}>
+                        <div>
+                            <label style={{ display: 'block', fontSize: '11.5px', fontWeight: '700', color: '#475569', marginBottom: '3px' }}>
+                                변경 분류 (Category)
+                            </label>
+                            <select
+                                value={filterCategory}
+                                onChange={(e) => setFilterCategory(e.target.value)}
+                                style={{ width: '100%', padding: '6px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', backgroundColor: '#fff', boxSizing: 'border-box' }}
+                            >
+                                <option value="">전체 분류</option>
+                                {CHANGE_CATEGORIES.map(c => (
+                                    <option key={c.value} value={c.value}>{c.icon} {c.label}</option>
+                                ))}
+                            </select>
+                        </div>
 
-                    <div>
-                        <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#475569', marginBottom: '6px' }}>
-                            긴급도 (Urgency)
-                        </label>
-                        <select
-                            value={filterUrgency}
-                            onChange={(e) => setFilterUrgency(e.target.value)}
-                            style={{ width: '100%', padding: '9px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', backgroundColor: '#fff' }}
-                        >
-                            <option value="">전체 긴급도</option>
-                            {CHANGE_URGENCIES.map(u => (
-                                <option key={u.value} value={u.value}>{u.label}</option>
-                            ))}
-                        </select>
-                    </div>
+                        <div>
+                            <label style={{ display: 'block', fontSize: '11.5px', fontWeight: '700', color: '#475569', marginBottom: '3px' }}>
+                                긴급도 (Urgency)
+                            </label>
+                            <select
+                                value={filterUrgency}
+                                onChange={(e) => setFilterUrgency(e.target.value)}
+                                style={{ width: '100%', padding: '6px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', backgroundColor: '#fff', boxSizing: 'border-box' }}
+                            >
+                                <option value="">전체 긴급도</option>
+                                {CHANGE_URGENCIES.map(u => (
+                                    <option key={u.value} value={u.value}>{u.label}</option>
+                                ))}
+                            </select>
+                        </div>
 
-                    <div>
-                        <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#475569', marginBottom: '6px' }}>
-                            상태 (Status)
-                        </label>
-                        <select
-                            value={filterStatus}
-                            onChange={(e) => setFilterStatus(e.target.value)}
-                            style={{ width: '100%', padding: '9px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', backgroundColor: '#fff' }}
-                        >
-                            <option value="">전체 상태</option>
-                            {CHANGE_STATUSES.map(s => (
-                                <option key={s.value} value={s.value}>{s.label}</option>
-                            ))}
-                        </select>
-                    </div>
+                        <div>
+                            <label style={{ display: 'block', fontSize: '11.5px', fontWeight: '700', color: '#475569', marginBottom: '3px' }}>
+                                상태 (Status)
+                            </label>
+                            <select
+                                value={filterStatus}
+                                onChange={(e) => setFilterStatus(e.target.value)}
+                                style={{ width: '100%', padding: '6px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', backgroundColor: '#fff', boxSizing: 'border-box' }}
+                            >
+                                <option value="">전체 상태</option>
+                                {CHANGE_STATUSES.map(s => (
+                                    <option key={s.value} value={s.value}>{s.label}</option>
+                                ))}
+                            </select>
+                        </div>
 
-                    <div>
-                        <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#475569', marginBottom: '6px' }}>
-                            키워드 검색
-                        </label>
-                        <input
-                            type="text"
-                            placeholder="변경번호, 제목, 기안자, 품목명..."
-                            value={searchKeyword}
-                            onChange={(e) => setSearchKeyword(e.target.value)}
-                            style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
-                        />
-                    </div>
-
-                    <div>
-                        <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#475569', marginBottom: '6px' }}>
-                            🗓️ 요청 기간
-                        </label>
-                        <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
+                        <div>
+                            <label style={{ display: 'block', fontSize: '11.5px', fontWeight: '700', color: '#475569', marginBottom: '3px' }}>
+                                키워드 검색
+                            </label>
                             <input
-                                type="date"
-                                value={dateRange.startDate}
-                                onChange={(e) => setDateRange(prev => ({ ...prev, startDate: e.target.value }))}
-                                style={{ flex: 1, minWidth: 0, padding: '7px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px' }}
+                                type="text"
+                                placeholder="변경번호, 제목, 기안자, 품목명..."
+                                value={searchKeyword}
+                                onChange={(e) => setSearchKeyword(e.target.value)}
+                                style={{ width: '100%', padding: '6px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', boxSizing: 'border-box' }}
                             />
-                            <span style={{ color: '#94a3b8' }}>~</span>
-                            <input
-                                type="date"
-                                value={dateRange.endDate}
-                                onChange={(e) => setDateRange(prev => ({ ...prev, endDate: e.target.value }))}
-                                style={{ flex: 1, minWidth: 0, padding: '7px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px' }}
-                            />
+                        </div>
+
+                        <div>
+                            <label style={{ display: 'block', fontSize: '11.5px', fontWeight: '700', color: '#475569', marginBottom: '3px' }}>
+                                🗓️ 요청 기간
+                            </label>
+                            <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
+                                <input
+                                    type="date"
+                                    value={dateRange.startDate}
+                                    onChange={(e) => setDateRange(prev => ({ ...prev, startDate: e.target.value }))}
+                                    style={{ flex: 1, minWidth: 0, padding: '5px 6px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px' }}
+                                />
+                                <span style={{ color: '#94a3b8' }}>~</span>
+                                <input
+                                    type="date"
+                                    value={dateRange.endDate}
+                                    onChange={(e) => setDateRange(prev => ({ ...prev, endDate: e.target.value }))}
+                                    style={{ flex: 1, minWidth: 0, padding: '5px 6px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px' }}
+                                />
+                            </div>
                         </div>
                     </div>
 
-                    <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
-                        <button
-                            type="button"
-                            onClick={handleResetFilter}
-                            style={{
-                                padding: '9px 14px',
-                                backgroundColor: '#ffffff',
-                                color: '#64748b',
-                                border: '1px solid #cbd5e1',
-                                borderRadius: '6px',
-                                fontSize: '13px',
-                                fontWeight: '600',
-                                cursor: 'pointer'
-                            }}
-                        >
-                            ♻️ 초기화
-                        </button>
-                        <button
-                            type="submit"
-                            style={{
-                                padding: '9px 20px',
-                                backgroundColor: '#0f172a',
-                                color: '#ffffff',
-                                border: 'none',
-                                borderRadius: '6px',
-                                fontSize: '13px',
-                                fontWeight: '700',
-                                cursor: 'pointer'
-                            }}
-                        >
-                            🔍 조회
-                        </button>
-                    </div>
+                    <SearchActionButtons
+                        onSearch={handleSearch}
+                        onReset={handleResetFilter}
+                        leftContent={
+                            <span style={{ fontSize: '12px', color: '#64748b' }}>
+                                총 <strong style={{ color: '#0f172a' }}>{changeRequests.length}</strong>건의 변경요청서
+                            </span>
+                        }
+                    />
                 </form>
             </div>
 
             {/* 3개 탭 헤더 */}
             <div style={{
                 display: 'flex',
-                gap: '8px',
+                gap: '6px',
                 borderBottom: '2px solid #e2e8f0',
-                marginBottom: '16px'
+                marginBottom: '8px',
+                flexShrink: 0,
+                overflowX: 'auto'
             }}>
                 <button
                     type="button"
                     onClick={() => setActiveTab('requests')}
                     style={{
-                        padding: '12px 20px',
-                        fontSize: '14px',
+                        padding: '8px 14px',
+                        fontSize: '13px',
                         fontWeight: '700',
                         color: activeTab === 'requests' ? '#2563eb' : '#64748b',
                         borderBottom: activeTab === 'requests' ? '3px solid #2563eb' : '3px solid transparent',
                         backgroundColor: 'transparent',
                         border: 'none',
-                        cursor: 'pointer'
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0
                     }}
                 >
                     📋 변경요청서 마스터 ({changeRequests.length})
@@ -830,14 +827,16 @@ export default function ChangeControlManagementPage({ user, onNavigate }) {
                     type="button"
                     onClick={() => setActiveTab('impact')}
                     style={{
-                        padding: '12px 20px',
-                        fontSize: '14px',
+                        padding: '8px 14px',
+                        fontSize: '13px',
                         fontWeight: '700',
                         color: activeTab === 'impact' ? '#2563eb' : '#64748b',
                         borderBottom: activeTab === 'impact' ? '3px solid #2563eb' : '3px solid transparent',
                         backgroundColor: 'transparent',
                         border: 'none',
-                        cursor: 'pointer'
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0
                     }}
                 >
                     📊 영향평가 및 양방향 추적성
@@ -846,14 +845,16 @@ export default function ChangeControlManagementPage({ user, onNavigate }) {
                     type="button"
                     onClick={() => setActiveTab('actions')}
                     style={{
-                        padding: '12px 20px',
-                        fontSize: '14px',
+                        padding: '8px 14px',
+                        fontSize: '13px',
                         fontWeight: '700',
                         color: activeTab === 'actions' ? '#2563eb' : '#64748b',
                         borderBottom: activeTab === 'actions' ? '3px solid #2563eb' : '3px solid transparent',
                         backgroundColor: 'transparent',
                         border: 'none',
-                        cursor: 'pointer'
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0
                     }}
                 >
                     🎯 실행 조치과제 & 효과성 검증 ({actionItems.length})
@@ -862,13 +863,13 @@ export default function ChangeControlManagementPage({ user, onNavigate }) {
 
             {/* 탭 1: 변경요청서 마스터 그리드 */}
             {activeTab === 'requests' && (
-                <div style={{ backgroundColor: '#ffffff', borderRadius: '8px', border: '1px solid #e2e8f0', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
-                    <div style={{ padding: '12px 16px', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span style={{ fontSize: '13px', fontWeight: '700', color: '#334155' }}>
+                <div style={{ backgroundColor: '#ffffff', borderRadius: '8px', border: '1px solid #e2e8f0', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.02)', flex: 1, minHeight: 340, display: 'flex', flexDirection: 'column' }}>
+                    <div style={{ padding: '8px 14px', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0 }}>
+                        <span style={{ fontSize: '12.5px', fontWeight: '700', color: '#334155' }}>
                             총 {changeRequests.length}건의 변경요청서가 등록되어 있습니다. (행 클릭 시 세부정보 선택)
                         </span>
                     </div>
-                    <div className="ag-theme-legacy" style={{ width: '100%', height: '560px' }}>
+                    <div className="ag-theme-legacy" style={{ width: '100%', flex: 1, minHeight: 0 }}>
                         <AgGridReact
                             ref={gridRef}
                             rowData={changeRequests}

@@ -708,39 +708,20 @@ export default function InternalAuditManagementPage({ user, onNavigate }) {
     }, [activeTab, audits, checklists, findings, reviews, searchTerm]);
 
     return (
-        <div style={{ padding: '24px', backgroundColor: '#f8fafc', minHeight: '100vh', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif' }}>
+        <div style={{ padding: '14px 18px', backgroundColor: '#f8fafc', height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden', boxSizing: 'border-box', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif' }}>
             {/* 1. 3-Tier Header */}
-            <div style={{ marginBottom: '20px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                        <span style={{ fontSize: '28px' }}>📋</span>
-                        <h1 style={{ fontSize: '22px', fontWeight: '700', color: '#0f172a', margin: 0 }}>
+            <div style={{ marginBottom: '8px', flexShrink: 0 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px', gap: '12px', flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: '1 1 320px', minWidth: 0, flexWrap: 'wrap' }}>
+                        <span style={{ fontSize: '24px' }}>📋</span>
+                        <h1 style={{ fontSize: '20px', fontWeight: '700', color: '#0f172a', margin: 0 }}>
                             내부심사·자체점검 및 경영검토 (ISO 13485 / ISO 22716 / ISO 19011)
                         </h1>
-                        <span style={{ backgroundColor: '#eff6ff', color: '#1e40af', padding: '4px 10px', borderRadius: '16px', fontSize: '12px', fontWeight: '600' }}>
+                        <span style={{ backgroundColor: '#eff6ff', color: '#1e40af', padding: '3px 9px', borderRadius: '16px', fontSize: '11.5px', fontWeight: '600', whiteSpace: 'nowrap' }}>
                             Step 19
                         </span>
                     </div>
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                        <button
-                            type="button"
-                            onClick={handleExportCsv}
-                            style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '6px',
-                                padding: '8px 14px',
-                                borderRadius: '6px',
-                                border: '1px solid #cbd5e1',
-                                backgroundColor: '#ffffff',
-                                color: '#334155',
-                                fontSize: '13px',
-                                fontWeight: '500',
-                                cursor: 'pointer'
-                            }}
-                        >
-                            📥 CSV 내보내기
-                        </button>
+                    <div style={{ display: 'flex', gap: '8px', flexShrink: 0, alignItems: 'center' }}>
                         <button
                             type="button"
                             onClick={loadAllData}
@@ -748,14 +729,16 @@ export default function InternalAuditManagementPage({ user, onNavigate }) {
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: '6px',
-                                padding: '8px 14px',
+                                padding: '7px 12px',
                                 borderRadius: '6px',
                                 border: '1px solid #cbd5e1',
                                 backgroundColor: '#ffffff',
                                 color: '#334155',
                                 fontSize: '13px',
                                 fontWeight: '500',
-                                cursor: 'pointer'
+                                cursor: 'pointer',
+                                whiteSpace: 'nowrap',
+                                flexShrink: 0
                             }}
                         >
                             🔄 새로고침
@@ -767,7 +750,7 @@ export default function InternalAuditManagementPage({ user, onNavigate }) {
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: '6px',
-                                padding: '8px 16px',
+                                padding: '7px 14px',
                                 borderRadius: '6px',
                                 border: 'none',
                                 backgroundColor: '#2563eb',
@@ -775,7 +758,9 @@ export default function InternalAuditManagementPage({ user, onNavigate }) {
                                 fontSize: '13px',
                                 fontWeight: '600',
                                 cursor: 'pointer',
-                                boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
+                                boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+                                whiteSpace: 'nowrap',
+                                flexShrink: 0
                             }}
                         >
                             {activeTab === 'AUDIT_PLAN' && '+ 신규 심사 계획 등록'}
@@ -786,7 +771,7 @@ export default function InternalAuditManagementPage({ user, onNavigate }) {
                     </div>
                 </div>
 
-                <p style={{ margin: '0 0 12px 0', fontSize: '13px', color: '#64748b' }}>
+                <p style={{ margin: '0 0 6px 0', fontSize: '12.5px', color: '#64748b', lineHeight: 1.4 }}>
                     ISO 13485:2016 §8.2.4(내부심사) 및 ISO 19011 규정에 따른 심사원 독립성 가드(자기부서 심사 금지), ISO 22716 §13 자체점검, 중대/주요 부적합 지적사항 CAPA 의무 연계, ISO 13485 §5.6 / 21 CFR 820.20 최고경영자 경영검토(12대 입력 & 3대 출력)를 통합 운영합니다.
                 </p>
 
@@ -794,74 +779,102 @@ export default function InternalAuditManagementPage({ user, onNavigate }) {
                 <RegulatoryManualBanner docId="SOP-IA-01" onNavigate={onNavigate} />
             </div>
 
+            {/* 좌측 보조 도구 모음 (Rule 3) */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', flexShrink: 0 }}>
+                <button
+                    type="button"
+                    onClick={handleExportCsv}
+                    style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        padding: '6px 12px',
+                        borderRadius: '6px',
+                        border: '1px solid #cbd5e1',
+                        backgroundColor: '#ffffff',
+                        color: '#334155',
+                        fontSize: '12.5px',
+                        fontWeight: '500',
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0
+                    }}
+                >
+                    📥 CSV 내보내기
+                </button>
+            </div>
+
             {/* 2. 6대 실시간 반응형 KPI 카드 */}
             <div style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
-                gap: '12px',
-                marginBottom: '20px'
+                gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))',
+                gap: '8px',
+                marginBottom: '8px',
+                flexShrink: 0
             }}>
-                <div style={{ backgroundColor: '#ffffff', padding: '14px 16px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #2563eb', boxShadow: '0 1px 2px rgba(0,0,0,0.02)' }}>
-                    <div style={{ fontSize: '12px', color: '#64748b', fontWeight: '500', marginBottom: '4px' }}>연간 심사 계획 / 실시율</div>
+                <div style={{ backgroundColor: '#ffffff', padding: '10px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #2563eb', boxShadow: '0 1px 2px rgba(0,0,0,0.02)' }}>
+                    <div style={{ fontSize: '11.5px', color: '#64748b', fontWeight: '500', marginBottom: '2px' }}>연간 심사 계획 / 실시율</div>
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
-                        <span style={{ fontSize: '20px', fontWeight: '700', color: '#0f172a' }}>{kpi.completedAudits} / {kpi.annualPlannedAudits}</span>
-                        <span style={{ fontSize: '12px', fontWeight: '600', color: '#2563eb' }}>({kpi.auditExecutionRate}%)</span>
+                        <span style={{ fontSize: '18px', fontWeight: '700', color: '#0f172a' }}>{kpi.completedAudits} / {kpi.annualPlannedAudits}</span>
+                        <span style={{ fontSize: '11.5px', fontWeight: '600', color: '#2563eb' }}>({kpi.auditExecutionRate}%)</span>
                     </div>
                 </div>
 
-                <div style={{ backgroundColor: '#ffffff', padding: '14px 16px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #d97706', boxShadow: '0 1px 2px rgba(0,0,0,0.02)' }}>
-                    <div style={{ fontSize: '12px', color: '#64748b', fontWeight: '500', marginBottom: '4px' }}>진행 중 심사 (In-Progress)</div>
-                    <div style={{ fontSize: '20px', fontWeight: '700', color: '#d97706' }}>
-                        {kpi.inProgressAudits} <span style={{ fontSize: '13px', fontWeight: 'normal', color: '#64748b' }}>건</span>
+                <div style={{ backgroundColor: '#ffffff', padding: '10px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #d97706', boxShadow: '0 1px 2px rgba(0,0,0,0.02)' }}>
+                    <div style={{ fontSize: '11.5px', color: '#64748b', fontWeight: '500', marginBottom: '2px' }}>진행 중 심사 (In-Progress)</div>
+                    <div style={{ fontSize: '18px', fontWeight: '700', color: '#d97706' }}>
+                        {kpi.inProgressAudits} <span style={{ fontSize: '12px', fontWeight: 'normal', color: '#64748b' }}>건</span>
                     </div>
                 </div>
 
-                <div style={{ backgroundColor: '#ffffff', padding: '14px 16px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #dc2626', boxShadow: '0 1px 2px rgba(0,0,0,0.02)' }}>
-                    <div style={{ fontSize: '12px', color: '#64748b', fontWeight: '500', marginBottom: '4px' }}>미종결 지적사항 (Open)</div>
-                    <div style={{ fontSize: '20px', fontWeight: '700', color: kpi.openFindings > 0 ? '#dc2626' : '#16a34a' }}>
-                        {kpi.openFindings} <span style={{ fontSize: '13px', fontWeight: 'normal', color: '#64748b' }}>건</span>
+                <div style={{ backgroundColor: '#ffffff', padding: '10px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #dc2626', boxShadow: '0 1px 2px rgba(0,0,0,0.02)' }}>
+                    <div style={{ fontSize: '11.5px', color: '#64748b', fontWeight: '500', marginBottom: '2px' }}>미종결 지적사항 (Open)</div>
+                    <div style={{ fontSize: '18px', fontWeight: '700', color: kpi.openFindings > 0 ? '#dc2626' : '#16a34a' }}>
+                        {kpi.openFindings} <span style={{ fontSize: '12px', fontWeight: 'normal', color: '#64748b' }}>건</span>
                     </div>
                 </div>
 
-                <div style={{ backgroundColor: '#ffffff', padding: '14px 16px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #ea580c', boxShadow: '0 1px 2px rgba(0,0,0,0.02)' }}>
-                    <div style={{ fontSize: '12px', color: '#64748b', fontWeight: '500', marginBottom: '4px' }}>중대/주요 부적합 (Critical/Major)</div>
-                    <div style={{ fontSize: '20px', fontWeight: '700', color: kpi.criticalMajorFindings > 0 ? '#ea580c' : '#16a34a' }}>
-                        {kpi.criticalMajorFindings} <span style={{ fontSize: '13px', fontWeight: 'normal', color: '#64748b' }}>건</span>
+                <div style={{ backgroundColor: '#ffffff', padding: '10px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #ea580c', boxShadow: '0 1px 2px rgba(0,0,0,0.02)' }}>
+                    <div style={{ fontSize: '11.5px', color: '#64748b', fontWeight: '500', marginBottom: '2px' }}>중대/주요 부적합 (Critical/Major)</div>
+                    <div style={{ fontSize: '18px', fontWeight: '700', color: kpi.criticalMajorFindings > 0 ? '#ea580c' : '#16a34a' }}>
+                        {kpi.criticalMajorFindings} <span style={{ fontSize: '12px', fontWeight: 'normal', color: '#64748b' }}>건</span>
                     </div>
                 </div>
 
-                <div style={{ backgroundColor: '#ffffff', padding: '14px 16px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #9333ea', boxShadow: '0 1px 2px rgba(0,0,0,0.02)' }}>
-                    <div style={{ fontSize: '12px', color: '#64748b', fontWeight: '500', marginBottom: '4px' }}>CAPA 연계 지적사항</div>
-                    <div style={{ fontSize: '20px', fontWeight: '700', color: '#9333ea' }}>
-                        {kpi.capaLinkedFindings} <span style={{ fontSize: '13px', fontWeight: 'normal', color: '#64748b' }}>건</span>
+                <div style={{ backgroundColor: '#ffffff', padding: '10px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #9333ea', boxShadow: '0 1px 2px rgba(0,0,0,0.02)' }}>
+                    <div style={{ fontSize: '11.5px', color: '#64748b', fontWeight: '500', marginBottom: '2px' }}>CAPA 연계 지적사항</div>
+                    <div style={{ fontSize: '18px', fontWeight: '700', color: '#9333ea' }}>
+                        {kpi.capaLinkedFindings} <span style={{ fontSize: '12px', fontWeight: 'normal', color: '#64748b' }}>건</span>
                     </div>
                 </div>
 
-                <div style={{ backgroundColor: '#ffffff', padding: '14px 16px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #16a34a', boxShadow: '0 1px 2px rgba(0,0,0,0.02)' }}>
-                    <div style={{ fontSize: '12px', color: '#64748b', fontWeight: '500', marginBottom: '4px' }}>연간 경영검토 완료 / 차기</div>
-                    <div style={{ fontSize: '14px', fontWeight: '700', color: kpi.recentReviewApproved ? '#16a34a' : '#d97706' }}>
+                <div style={{ backgroundColor: '#ffffff', padding: '10px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #16a34a', boxShadow: '0 1px 2px rgba(0,0,0,0.02)' }}>
+                    <div style={{ fontSize: '11.5px', color: '#64748b', fontWeight: '500', marginBottom: '2px' }}>연간 경영검토 완료 / 차기</div>
+                    <div style={{ fontSize: '13.5px', fontWeight: '700', color: kpi.recentReviewApproved ? '#16a34a' : '#d97706' }}>
                         {kpi.recentReviewApproved ? '✅ 완료 (적합)' : '⏳ 예정/진행중'}
                     </div>
-                    <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>
+                    <div style={{ fontSize: '10.5px', color: '#64748b', marginTop: '2px' }}>
                         차기: {kpi.nextReviewDueDate || '일정 미수립'}
                     </div>
                 </div>
             </div>
 
             {/* 3. 4대 탭 네비게이션 */}
-            <div style={{ display: 'flex', borderBottom: '1px solid #e2e8f0', marginBottom: '16px' }}>
+            <div style={{ display: 'flex', borderBottom: '1px solid #e2e8f0', marginBottom: '8px', flexShrink: 0, overflowX: 'auto' }}>
                 <button
                     type="button"
                     onClick={() => setActiveTab('AUDIT_PLAN')}
                     style={{
-                        padding: '10px 20px',
-                        fontSize: '14px',
+                        padding: '8px 14px',
+                        fontSize: '13px',
                         fontWeight: activeTab === 'AUDIT_PLAN' ? '700' : '500',
                         color: activeTab === 'AUDIT_PLAN' ? '#2563eb' : '#64748b',
                         borderBottom: activeTab === 'AUDIT_PLAN' ? '2px solid #2563eb' : 'none',
                         background: 'none',
                         border: 'none',
-                        cursor: 'pointer'
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0
                     }}
                 >
                     📅 1. 내부심사 계획 및 일정 ({audits.length})
@@ -870,14 +883,16 @@ export default function InternalAuditManagementPage({ user, onNavigate }) {
                     type="button"
                     onClick={() => setActiveTab('AUDIT_EXECUTION')}
                     style={{
-                        padding: '10px 20px',
-                        fontSize: '14px',
+                        padding: '8px 14px',
+                        fontSize: '13px',
                         fontWeight: activeTab === 'AUDIT_EXECUTION' ? '700' : '500',
                         color: activeTab === 'AUDIT_EXECUTION' ? '#2563eb' : '#64748b',
                         borderBottom: activeTab === 'AUDIT_EXECUTION' ? '2px solid #2563eb' : 'none',
                         background: 'none',
                         border: 'none',
-                        cursor: 'pointer'
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0
                     }}
                 >
                     📝 2. 심사 체크리스트 & 점검 ({checklists.length})
@@ -886,14 +901,16 @@ export default function InternalAuditManagementPage({ user, onNavigate }) {
                     type="button"
                     onClick={() => setActiveTab('AUDIT_FINDINGS')}
                     style={{
-                        padding: '10px 20px',
-                        fontSize: '14px',
+                        padding: '8px 14px',
+                        fontSize: '13px',
                         fontWeight: activeTab === 'AUDIT_FINDINGS' ? '700' : '500',
                         color: activeTab === 'AUDIT_FINDINGS' ? '#2563eb' : '#64748b',
                         borderBottom: activeTab === 'AUDIT_FINDINGS' ? '2px solid #2563eb' : 'none',
                         background: 'none',
                         border: 'none',
-                        cursor: 'pointer'
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0
                     }}
                 >
                     ⚠️ 3. 지적사항(Finding) 원장 & CAPA ({findings.length})
@@ -902,14 +919,16 @@ export default function InternalAuditManagementPage({ user, onNavigate }) {
                     type="button"
                     onClick={() => setActiveTab('MANAGEMENT_REVIEW')}
                     style={{
-                        padding: '10px 20px',
-                        fontSize: '14px',
+                        padding: '8px 14px',
+                        fontSize: '13px',
                         fontWeight: activeTab === 'MANAGEMENT_REVIEW' ? '700' : '500',
                         color: activeTab === 'MANAGEMENT_REVIEW' ? '#2563eb' : '#64748b',
                         borderBottom: activeTab === 'MANAGEMENT_REVIEW' ? '2px solid #2563eb' : 'none',
                         background: 'none',
                         border: 'none',
-                        cursor: 'pointer'
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0
                     }}
                 >
                     🏛️ 4. 최고경영자 경영검토 회의록 ({reviews.length})
@@ -918,12 +937,12 @@ export default function InternalAuditManagementPage({ user, onNavigate }) {
 
             {/* 체크리스트 탭일 경우 대상 심사 선택기 */}
             {activeTab === 'AUDIT_EXECUTION' && (
-                <div style={{ backgroundColor: '#ffffff', padding: '12px 16px', borderRadius: '8px', border: '1px solid #e2e8f0', marginBottom: '14px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <span style={{ fontSize: '13px', fontWeight: '600', color: '#0f172a' }}>대상 내부심사 선택:</span>
+                <div style={{ backgroundColor: '#ffffff', padding: '8px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0, flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: '12.5px', fontWeight: '600', color: '#0f172a' }}>대상 내부심사 선택:</span>
                     <select
                         value={selectedAuditId || ''}
                         onChange={(e) => handleSelectAuditForChecklist(Number(e.target.value))}
-                        style={{ padding: '6px 12px', borderRadius: '4px', border: '1px solid #cbd5e1', fontSize: '13px', minWidth: '320px' }}
+                        style={{ padding: '5px 10px', borderRadius: '4px', border: '1px solid #cbd5e1', fontSize: '12.5px', minWidth: '280px' }}
                     >
                         {audits.map(a => (
                             <option key={a.id} value={a.id}>
@@ -931,29 +950,29 @@ export default function InternalAuditManagementPage({ user, onNavigate }) {
                             </option>
                         ))}
                     </select>
-                    <span style={{ fontSize: '12px', color: '#64748b' }}>
+                    <span style={{ fontSize: '11.5px', color: '#64748b' }}>
                         * 선택된 심사에 배정된 체크리스트 점검 항목이 조회됩니다.
                     </span>
                 </div>
             )}
 
             {/* 4. 검색 & 필터 카드 (기본 1년) */}
-            <div style={{ backgroundColor: '#ffffff', padding: '12px 16px', borderRadius: '8px', border: '1px solid #e2e8f0', marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-                <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flex: 1, flexWrap: 'wrap' }}>
+            <div className="search-box" style={{ backgroundColor: '#ffffff', padding: '9px 14px', borderRadius: '8px', border: '1px solid #e2e8f0', marginBottom: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', flexShrink: 0 }}>
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flex: 1, flexWrap: 'wrap' }}>
                     <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
                         <span style={{ fontSize: '12px', fontWeight: 700, color: '#475569' }}>🗓️ 기간</span>
                         <input
                             type="date"
                             value={dateRange.startDate}
                             onChange={(e) => setDateRange(prev => ({ ...prev, startDate: e.target.value }))}
-                            style={{ padding: '6px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px' }}
+                            style={{ padding: '5px 7px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px' }}
                         />
                         <span style={{ color: '#94a3b8' }}>~</span>
                         <input
                             type="date"
                             value={dateRange.endDate}
                             onChange={(e) => setDateRange(prev => ({ ...prev, endDate: e.target.value }))}
-                            style={{ padding: '6px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px' }}
+                            style={{ padding: '5px 7px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px' }}
                         />
                         {renderPresetButtons()}
                     </div>
@@ -963,11 +982,11 @@ export default function InternalAuditManagementPage({ user, onNavigate }) {
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                         style={{
-                            padding: '8px 12px',
+                            padding: '6px 10px',
                             borderRadius: '6px',
                             border: '1px solid #cbd5e1',
-                            fontSize: '13px',
-                            width: '300px'
+                            fontSize: '12.5px',
+                            width: '260px'
                         }}
                     />
                     <button
@@ -977,25 +996,28 @@ export default function InternalAuditManagementPage({ user, onNavigate }) {
                             setDateRange(getDefaultDateRangeYears(AUDIT_RANGE_YEARS));
                         }}
                         style={{
-                            padding: '8px 12px',
+                            padding: '6px 12px',
                             borderRadius: '6px',
                             border: '1px solid #cbd5e1',
                             backgroundColor: '#ffffff',
                             color: '#64748b',
-                            fontSize: '13px',
-                            cursor: 'pointer'
+                            fontSize: '12.5px',
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap',
+                            flexShrink: 0
                         }}
                     >
                         ♻️ 초기화
                     </button>
                 </div>
-                <div style={{ fontSize: '13px', color: '#64748b' }}>
+                <div style={{ fontSize: '12.5px', color: '#64748b', whiteSpace: 'nowrap' }}>
                     조회 결과: <strong style={{ color: '#0f172a' }}>{currentTableData.length}</strong> 건
                 </div>
             </div>
 
             {/* 5. AG Grid */}
-            <div className="ag-theme-alpine" style={{ height: 'calc(100vh - 360px)', width: '100%', borderRadius: '8px', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+            <div style={{ flex: 1, minHeight: 340, display: 'flex', flexDirection: 'column', width: '100%', borderRadius: '8px', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', backgroundColor: '#ffffff' }}>
+                <div className="ag-theme-alpine" style={{ flex: 1, minHeight: 0, width: '100%' }}>
                 <AgGridReact
                     theme="legacy"
                     rowData={currentTableData}
@@ -1021,6 +1043,7 @@ export default function InternalAuditManagementPage({ user, onNavigate }) {
                     overlayLoadingTemplate={'<span class="ag-overlay-loading-center">데이터 로딩 중...</span>'}
                     overlayNoRowsTemplate={'<span class="ag-overlay-loading-center">등록된 데이터가 없습니다.</span>'}
                 />
+                </div>
             </div>
 
             {/* 6. 모달 4종 */}

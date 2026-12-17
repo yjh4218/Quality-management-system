@@ -116,7 +116,7 @@ const DataGrid = React.forwardRef(({
     });
 
     return (
-        <div className={className} style={{ display: 'flex', flexDirection: 'column', width: '100%', minWidth: 0, maxWidth: '100%', gap: '12px' }}>
+        <div className={className} style={{ display: 'flex', flexDirection: 'column', width: '100%', minWidth: 0, maxWidth: '100%', gap: '10px', flex: 1, minHeight: 0 }}>
             {/* 상단 툴바: 좌측 전체 건수 */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 4px' }}>
                 <span style={{ fontSize: '13.5px', fontWeight: 600, color: '#374151' }}>
@@ -137,7 +137,9 @@ const DataGrid = React.forwardRef(({
                     border: '1px solid #e5e7eb',
                     boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
                     backgroundColor: '#ffffff',
-                    height: '520px'
+                    height: props.gridHeight || 'clamp(300px, 46vh, 520px)',
+                    flex: 1,
+                    minHeight: '280px'
                 }}
             >
                 {loading && isActive && (
@@ -190,7 +192,7 @@ const DataGrid = React.forwardRef(({
             </div>
 
             {/* 하단 페이지네이션 바 */}
-            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px', padding: '8px 4px 0', borderTop: '1px solid #f3f4f6' }}>
+            <div className="pagination-container" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px', padding: '8px 4px 0', borderTop: '1px solid #f3f4f6', flexShrink: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <span style={{ fontSize: '12px', color: '#6b7280' }}>페이지 표시 개수:</span>
                     <select

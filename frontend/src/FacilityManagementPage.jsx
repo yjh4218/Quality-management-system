@@ -1213,49 +1213,30 @@ export default function FacilityManagementPage({ user, onNavigate }) {
     }, [environments, searchTerm]);
 
     return (
-        <div style={{ padding: '24px', backgroundColor: '#f8fafc', minHeight: '100vh', boxSizing: 'border-box' }}>
+        <div style={{ padding: '14px 18px', backgroundColor: '#f8fafc', height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden', boxSizing: 'border-box' }}>
             {/* 1. 상단 3-Tier 표준 헤더 */}
-            <div style={{ marginBottom: '20px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
-                    <div>
-                        <div style={{ fontSize: '13px', color: '#64748b', fontWeight: '600', marginBottom: '4px' }}>
+            <div style={{ marginBottom: '8px', flexShrink: 0 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '6px', gap: '12px', flexWrap: 'wrap' }}>
+                    <div style={{ flex: '1 1 320px', minWidth: 0 }}>
+                        <div style={{ fontSize: '12px', color: '#64748b', fontWeight: '600', marginBottom: '2px' }}>
                             품질경영시스템 (eQMS) &gt; 인프라 및 시험설비 관리 &gt; 시설·교정·유지보수
                         </div>
-                        <h1 style={{ fontSize: '24px', fontWeight: '800', color: '#0f172a', margin: 0 }}>
+                        <h1 style={{ fontSize: '20px', fontWeight: '800', color: '#0f172a', margin: 0 }}>
                             🛠️ 시설·설비, 교정(Calibration) 및 환경 모니터링 관리
                         </h1>
-                        <p style={{ fontSize: '14px', color: '#475569', margin: '4px 0 0 0' }}>
+                        <p style={{ fontSize: '12.5px', color: '#475569', margin: '3px 0 0 0', lineHeight: 1.4 }}>
                             ISO 13485:2016 §6.3/§6.4/§7.6, ISO 22716:2007 §4/§5, 21 CFR 820.70/820.72 기반 국가표준 소급성 교정 주기, 예방보전(PM) 및 청정실 환경 통제
                         </p>
                     </div>
 
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                        <button
-                            onClick={handleExportCsv}
-                            style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '6px',
-                                padding: '9px 14px',
-                                border: '1px solid #cbd5e1',
-                                background: '#fff',
-                                color: '#334155',
-                                borderRadius: '6px',
-                                fontSize: '13px',
-                                fontWeight: '600',
-                                cursor: 'pointer',
-                                boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
-                            }}
-                        >
-                            📊 CSV 내보내기
-                        </button>
+                    <div style={{ display: 'flex', gap: '8px', flexShrink: 0, alignItems: 'center' }}>
                         <button
                             onClick={loadData}
                             style={{
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: '6px',
-                                padding: '9px 14px',
+                                padding: '7px 12px',
                                 border: '1px solid #cbd5e1',
                                 background: '#fff',
                                 color: '#334155',
@@ -1263,7 +1244,9 @@ export default function FacilityManagementPage({ user, onNavigate }) {
                                 fontSize: '13px',
                                 fontWeight: '600',
                                 cursor: 'pointer',
-                                boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
+                                boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+                                whiteSpace: 'nowrap',
+                                flexShrink: 0
                             }}
                         >
                             🔄 새로고침
@@ -1275,7 +1258,7 @@ export default function FacilityManagementPage({ user, onNavigate }) {
                                     display: 'inline-flex',
                                     alignItems: 'center',
                                     gap: '6px',
-                                    padding: '9px 16px',
+                                    padding: '7px 14px',
                                     border: 'none',
                                     background: '#0284c7',
                                     color: '#fff',
@@ -1283,7 +1266,9 @@ export default function FacilityManagementPage({ user, onNavigate }) {
                                     fontSize: '13px',
                                     fontWeight: '700',
                                     cursor: 'pointer',
-                                    boxShadow: '0 2px 4px rgba(2, 132, 199, 0.3)'
+                                    boxShadow: '0 2px 4px rgba(2, 132, 199, 0.3)',
+                                    whiteSpace: 'nowrap',
+                                    flexShrink: 0
                                 }}
                             >
                                 ➕ 신규 장비 등록
@@ -1296,7 +1281,7 @@ export default function FacilityManagementPage({ user, onNavigate }) {
                                     display: 'inline-flex',
                                     alignItems: 'center',
                                     gap: '6px',
-                                    padding: '9px 16px',
+                                    padding: '7px 14px',
                                     border: 'none',
                                     background: '#7c3aed',
                                     color: '#fff',
@@ -1304,7 +1289,9 @@ export default function FacilityManagementPage({ user, onNavigate }) {
                                     fontSize: '13px',
                                     fontWeight: '700',
                                     cursor: 'pointer',
-                                    boxShadow: '0 2px 4px rgba(124, 58, 237, 0.3)'
+                                    boxShadow: '0 2px 4px rgba(124, 58, 237, 0.3)',
+                                    whiteSpace: 'nowrap',
+                                    flexShrink: 0
                                 }}
                             >
                                 ➕ 교정 성적서 등록
@@ -1317,7 +1304,7 @@ export default function FacilityManagementPage({ user, onNavigate }) {
                                     display: 'inline-flex',
                                     alignItems: 'center',
                                     gap: '6px',
-                                    padding: '9px 16px',
+                                    padding: '7px 14px',
                                     border: 'none',
                                     background: '#2563eb',
                                     color: '#fff',
@@ -1325,7 +1312,9 @@ export default function FacilityManagementPage({ user, onNavigate }) {
                                     fontSize: '13px',
                                     fontWeight: '700',
                                     cursor: 'pointer',
-                                    boxShadow: '0 2px 4px rgba(37, 99, 235, 0.3)'
+                                    boxShadow: '0 2px 4px rgba(37, 99, 235, 0.3)',
+                                    whiteSpace: 'nowrap',
+                                    flexShrink: 0
                                 }}
                             >
                                 ➕ 유지보수(PM) 등록
@@ -1338,7 +1327,7 @@ export default function FacilityManagementPage({ user, onNavigate }) {
                                     display: 'inline-flex',
                                     alignItems: 'center',
                                     gap: '6px',
-                                    padding: '9px 16px',
+                                    padding: '7px 14px',
                                     border: 'none',
                                     background: '#059669',
                                     color: '#fff',
@@ -1346,7 +1335,9 @@ export default function FacilityManagementPage({ user, onNavigate }) {
                                     fontSize: '13px',
                                     fontWeight: '700',
                                     cursor: 'pointer',
-                                    boxShadow: '0 2px 4px rgba(5, 150, 105, 0.3)'
+                                    boxShadow: '0 2px 4px rgba(5, 150, 105, 0.3)',
+                                    whiteSpace: 'nowrap',
+                                    flexShrink: 0
                                 }}
                             >
                                 ➕ 환경 측정값 등록
@@ -1364,84 +1355,115 @@ export default function FacilityManagementPage({ user, onNavigate }) {
                 />
             </div>
 
+            {/* 좌측 보조 도구 모음 (Rule 3) */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', flexShrink: 0 }}>
+                <button
+                    onClick={handleExportCsv}
+                    style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        padding: '6px 12px',
+                        border: '1px solid #cbd5e1',
+                        background: '#fff',
+                        color: '#334155',
+                        borderRadius: '6px',
+                        fontSize: '12.5px',
+                        fontWeight: '600',
+                        cursor: 'pointer',
+                        boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0
+                    }}
+                >
+                    📊 CSV 내보내기
+                </button>
+            </div>
+
             {/* 3. 6개 실시간 종합 반응형 KPI 카드 */}
             <div style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-                gap: '16px',
-                marginBottom: '24px'
+                gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))',
+                gap: '8px',
+                marginBottom: '8px',
+                flexShrink: 0
             }}>
-                <div style={{ backgroundColor: '#fff', padding: '16px', borderRadius: '8px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-                    <div style={{ fontSize: '12px', fontWeight: '700', color: '#64748b' }}>총 관리 설비</div>
-                    <div style={{ fontSize: '26px', fontWeight: '800', color: '#0f172a', margin: '6px 0 2px 0' }}>{kpi.totalEquipment} <span style={{ fontSize: '13px', fontWeight: '500', color: '#94a3b8' }}>대</span></div>
-                    <div style={{ fontSize: '12px', color: '#3b82f6', fontWeight: '600' }}>계측기·제조설비·공조</div>
+                <div style={{ backgroundColor: '#fff', padding: '10px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' }}>
+                    <div style={{ fontSize: '11.5px', fontWeight: '700', color: '#64748b' }}>총 관리 설비</div>
+                    <div style={{ fontSize: '20px', fontWeight: '800', color: '#0f172a', margin: '3px 0 2px 0' }}>{kpi.totalEquipment} <span style={{ fontSize: '12px', fontWeight: '500', color: '#94a3b8' }}>대</span></div>
+                    <div style={{ fontSize: '10.5px', color: '#3b82f6', fontWeight: '600' }}>계측기·제조설비·공조</div>
                 </div>
 
-                <div style={{ backgroundColor: '#fff', padding: '16px', borderRadius: '8px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-                    <div style={{ fontSize: '12px', fontWeight: '700', color: '#64748b' }}>정상 가동률</div>
-                    <div style={{ fontSize: '26px', fontWeight: '800', color: '#16a34a', margin: '6px 0 2px 0' }}>{kpi.operationalRate}%</div>
-                    <div style={{ fontSize: '12px', color: '#64748b' }}>가동 중 {kpi.operationalEquipment}대</div>
+                <div style={{ backgroundColor: '#fff', padding: '10px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' }}>
+                    <div style={{ fontSize: '11.5px', fontWeight: '700', color: '#64748b' }}>정상 가동률</div>
+                    <div style={{ fontSize: '20px', fontWeight: '800', color: '#16a34a', margin: '3px 0 2px 0' }}>{kpi.operationalRate}%</div>
+                    <div style={{ fontSize: '10.5px', color: '#64748b' }}>가동 중 {kpi.operationalEquipment}대</div>
                 </div>
 
-                <div style={{ backgroundColor: '#fff', padding: '16px', borderRadius: '8px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-                    <div style={{ fontSize: '12px', fontWeight: '700', color: '#64748b' }}>교정 요주의 (만료/30일)</div>
-                    <div style={{ fontSize: '26px', fontWeight: '800', color: kpi.totalCalibrationAttention > 0 ? '#ea580c' : '#0f172a', margin: '6px 0 2px 0' }}>
-                        {kpi.totalCalibrationAttention} <span style={{ fontSize: '13px', fontWeight: '500', color: '#94a3b8' }}>건</span>
+                <div style={{ backgroundColor: '#fff', padding: '10px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' }}>
+                    <div style={{ fontSize: '11.5px', fontWeight: '700', color: '#64748b' }}>교정 요주의 (만료/30일)</div>
+                    <div style={{ fontSize: '20px', fontWeight: '800', color: kpi.totalCalibrationAttention > 0 ? '#ea580c' : '#0f172a', margin: '3px 0 2px 0' }}>
+                        {kpi.totalCalibrationAttention} <span style={{ fontSize: '12px', fontWeight: '500', color: '#94a3b8' }}>건</span>
                     </div>
-                    <div style={{ fontSize: '12px', color: kpi.overdueCalibrations > 0 ? '#dc2626' : '#64748b', fontWeight: '600' }}>
+                    <div style={{ fontSize: '10.5px', color: kpi.overdueCalibrations > 0 ? '#dc2626' : '#64748b', fontWeight: '600' }}>
                         만료: {kpi.overdueCalibrations}건 / 임박: {kpi.dueSoonCalibrations}건
                     </div>
                 </div>
 
-                <div style={{ backgroundColor: '#fff', padding: '16px', borderRadius: '8px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-                    <div style={{ fontSize: '12px', fontWeight: '700', color: '#64748b' }}>예방보전(PM) 도래</div>
-                    <div style={{ fontSize: '26px', fontWeight: '800', color: '#2563eb', margin: '6px 0 2px 0' }}>{kpi.dueSoonPm} <span style={{ fontSize: '13px', fontWeight: '500', color: '#94a3b8' }}>건</span></div>
-                    <div style={{ fontSize: '12px', color: '#64748b' }}>30일 이내 정기점검 대상</div>
+                <div style={{ backgroundColor: '#fff', padding: '10px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' }}>
+                    <div style={{ fontSize: '11.5px', fontWeight: '700', color: '#64748b' }}>예방보전(PM) 도래</div>
+                    <div style={{ fontSize: '20px', fontWeight: '800', color: '#2563eb', margin: '3px 0 2px 0' }}>{kpi.dueSoonPm} <span style={{ fontSize: '12px', fontWeight: '500', color: '#94a3b8' }}>건</span></div>
+                    <div style={{ fontSize: '10.5px', color: '#64748b' }}>30일 이내 정기점검 대상</div>
                 </div>
 
-                <div style={{ backgroundColor: '#fff', padding: '16px', borderRadius: '8px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-                    <div style={{ fontSize: '12px', fontWeight: '700', color: '#64748b' }}>교정 불합격 / OOS</div>
-                    <div style={{ fontSize: '26px', fontWeight: '800', color: kpi.failedCalibrations > 0 ? '#dc2626' : '#16a34a', margin: '6px 0 2px 0' }}>
-                        {kpi.failedCalibrations} <span style={{ fontSize: '13px', fontWeight: '500', color: '#94a3b8' }}>건</span>
+                <div style={{ backgroundColor: '#fff', padding: '10px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' }}>
+                    <div style={{ fontSize: '11.5px', fontWeight: '700', color: '#64748b' }}>교정 불합격 / OOS</div>
+                    <div style={{ fontSize: '20px', fontWeight: '800', color: kpi.failedCalibrations > 0 ? '#dc2626' : '#16a34a', margin: '3px 0 2px 0' }}>
+                        {kpi.failedCalibrations} <span style={{ fontSize: '12px', fontWeight: '500', color: '#94a3b8' }}>건</span>
                     </div>
-                    <div style={{ fontSize: '12px', color: kpi.failedCalibrations > 0 ? '#dc2626' : '#64748b', fontWeight: '600' }}>
+                    <div style={{ fontSize: '10.5px', color: kpi.failedCalibrations > 0 ? '#dc2626' : '#64748b', fontWeight: '600' }}>
                         {kpi.failedCalibrations > 0 ? '소급 영향평가 요망' : '이상 무'}
                     </div>
                 </div>
 
-                <div style={{ backgroundColor: '#fff', padding: '16px', borderRadius: '8px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-                    <div style={{ fontSize: '12px', fontWeight: '700', color: '#64748b' }}>환경 OOS 기준이탈</div>
-                    <div style={{ fontSize: '26px', fontWeight: '800', color: kpi.recentEnvironmentalOos > 0 ? '#dc2626' : '#16a34a', margin: '6px 0 2px 0' }}>
-                        {kpi.recentEnvironmentalOos} <span style={{ fontSize: '13px', fontWeight: '500', color: '#94a3b8' }}>건</span>
+                <div style={{ backgroundColor: '#fff', padding: '10px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' }}>
+                    <div style={{ fontSize: '11.5px', fontWeight: '700', color: '#64748b' }}>환경 OOS 기준이탈</div>
+                    <div style={{ fontSize: '20px', fontWeight: '800', color: kpi.recentEnvironmentalOos > 0 ? '#dc2626' : '#16a34a', margin: '3px 0 2px 0' }}>
+                        {kpi.recentEnvironmentalOos} <span style={{ fontSize: '12px', fontWeight: '500', color: '#94a3b8' }}>건</span>
                     </div>
-                    <div style={{ fontSize: '12px', color: '#64748b' }}>최근 30일 청정실 이탈</div>
+                    <div style={{ fontSize: '10.5px', color: '#64748b' }}>최근 30일 청정실 이탈</div>
                 </div>
             </div>
 
             {/* 4. 탭 네비게이션 & 검색 바 */}
-            <div style={{
+            <div className="search-box" style={{
                 backgroundColor: '#fff',
                 borderRadius: '8px',
                 border: '1px solid #e2e8f0',
-                padding: '12px 16px',
-                marginBottom: '16px',
+                padding: '8px 12px',
+                marginBottom: '8px',
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
+                gap: '8px',
+                flexWrap: 'wrap',
+                boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
+                flexShrink: 0
             }}>
-                <div style={{ display: 'flex', gap: '8px' }}>
+                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                     <button
                         onClick={() => setActiveTab('EQUIPMENT')}
                         style={{
-                            padding: '8px 16px',
+                            padding: '7px 12px',
                             borderRadius: '6px',
                             border: 'none',
-                            fontSize: '13px',
+                            fontSize: '12.5px',
                             fontWeight: '700',
                             cursor: 'pointer',
                             backgroundColor: activeTab === 'EQUIPMENT' ? '#0f172a' : '#f1f5f9',
-                            color: activeTab === 'EQUIPMENT' ? '#fff' : '#475569'
+                            color: activeTab === 'EQUIPMENT' ? '#fff' : '#475569',
+                            whiteSpace: 'nowrap',
+                            flexShrink: 0
                         }}
                     >
                         ⚙️ 장비/설비 마스터 원장 ({equipments.length})
@@ -1449,14 +1471,16 @@ export default function FacilityManagementPage({ user, onNavigate }) {
                     <button
                         onClick={() => setActiveTab('CALIBRATION')}
                         style={{
-                            padding: '8px 16px',
+                            padding: '7px 12px',
                             borderRadius: '6px',
                             border: 'none',
-                            fontSize: '13px',
+                            fontSize: '12.5px',
                             fontWeight: '700',
                             cursor: 'pointer',
                             backgroundColor: activeTab === 'CALIBRATION' ? '#0f172a' : '#f1f5f9',
-                            color: activeTab === 'CALIBRATION' ? '#fff' : '#475569'
+                            color: activeTab === 'CALIBRATION' ? '#fff' : '#475569',
+                            whiteSpace: 'nowrap',
+                            flexShrink: 0
                         }}
                     >
                         🎯 교정(Calibration) 이력 & 성적서 ({calibrations.length})
@@ -1464,14 +1488,16 @@ export default function FacilityManagementPage({ user, onNavigate }) {
                     <button
                         onClick={() => setActiveTab('MAINTENANCE')}
                         style={{
-                            padding: '8px 16px',
+                            padding: '7px 12px',
                             borderRadius: '6px',
                             border: 'none',
-                            fontSize: '13px',
+                            fontSize: '12.5px',
                             fontWeight: '700',
                             cursor: 'pointer',
                             backgroundColor: activeTab === 'MAINTENANCE' ? '#0f172a' : '#f1f5f9',
-                            color: activeTab === 'MAINTENANCE' ? '#fff' : '#475569'
+                            color: activeTab === 'MAINTENANCE' ? '#fff' : '#475569',
+                            whiteSpace: 'nowrap',
+                            flexShrink: 0
                         }}
                     >
                         🔧 유지보수 및 예방보전(PM) ({maintenances.length})
@@ -1479,32 +1505,34 @@ export default function FacilityManagementPage({ user, onNavigate }) {
                     <button
                         onClick={() => setActiveTab('ENVIRONMENT')}
                         style={{
-                            padding: '8px 16px',
+                            padding: '7px 12px',
                             borderRadius: '6px',
                             border: 'none',
-                            fontSize: '13px',
+                            fontSize: '12.5px',
                             fontWeight: '700',
                             cursor: 'pointer',
                             backgroundColor: activeTab === 'ENVIRONMENT' ? '#0f172a' : '#f1f5f9',
-                            color: activeTab === 'ENVIRONMENT' ? '#fff' : '#475569'
+                            color: activeTab === 'ENVIRONMENT' ? '#fff' : '#475569',
+                            whiteSpace: 'nowrap',
+                            flexShrink: 0
                         }}
                     >
                         🌡️ 청정실·작업환경 모니터링 ({environments.length})
                     </button>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginLeft: 'auto' }}>
                     <input
                         type="text"
                         placeholder="관리번호, 장비명, 성적서, 작업내용 검색..."
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                         style={{
-                            width: '260px',
-                            padding: '8px 12px',
+                            width: '220px',
+                            padding: '6px 10px',
                             borderRadius: '6px',
                             border: '1px solid #cbd5e1',
-                            fontSize: '13px',
+                            fontSize: '12.5px',
                             outline: 'none'
                         }}
                     />
@@ -1512,12 +1540,14 @@ export default function FacilityManagementPage({ user, onNavigate }) {
                         <button
                             onClick={() => setSearchTerm('')}
                             style={{
-                                padding: '8px 10px',
+                                padding: '6px 10px',
                                 border: '1px solid #cbd5e1',
                                 background: '#f8fafc',
                                 borderRadius: '6px',
                                 fontSize: '12px',
-                                cursor: 'pointer'
+                                cursor: 'pointer',
+                                whiteSpace: 'nowrap',
+                                flexShrink: 0
                             }}
                         >
                             초기화
@@ -1527,7 +1557,8 @@ export default function FacilityManagementPage({ user, onNavigate }) {
             </div>
 
             {/* 5. AG Grid 테이블 영역 */}
-            <div className="ag-theme-alpine" style={{ width: '100%', height: 'calc(100vh - 420px)', minHeight: '460px', borderRadius: '8px', overflow: 'hidden', border: '1px solid #e2e8f0', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)' }}>
+            <div style={{ flex: 1, minHeight: 340, display: 'flex', flexDirection: 'column', width: '100%', borderRadius: '8px', overflow: 'hidden', border: '1px solid #e2e8f0', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)', backgroundColor: '#ffffff' }}>
+                <div className="ag-theme-alpine" style={{ width: '100%', flex: 1, minHeight: 0 }}>
                 {activeTab === 'EQUIPMENT' && (
                     <AgGridReact
                         theme="legacy"
@@ -1599,6 +1630,7 @@ export default function FacilityManagementPage({ user, onNavigate }) {
                         overlayNoRowsTemplate="<span>등록된 청정실 환경 모니터링 기록이 없습니다.</span>"
                     />
                 )}
+                </div>
             </div>
 
             {/* ========================================================================= */}
