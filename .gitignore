@@ -7,6 +7,12 @@
 !.env.example
 backend/.env
 frontend/.env
+*.p8
+*.pem
+*.key
+*.p12
+*.jks
+rsa_key*
 
 # [SECURITY] Temporary or debug files
 logs/
@@ -84,5 +90,5 @@ playwright-report/
 frontend/playwright-report/
 test-results/
 frontend/test-results/
-qa-reports/results.json
+qa-reports/
 uploads/

@@ -28,11 +28,11 @@ import io.swagger.v3.oas.annotations.Operation;
  * [접근 권한/격리 정책] ROLE_ADMIN 전용 (/api/debug/**)
  * [연관 서비스/화면] JdbcTemplate, PackagingSpecService / 관리자 진단용
  */
-@Tag(name = "01-운영 진단·디버그", description = "운영 데이터베이스 상태·포장사양 스냅샷·진단 조회 API")
+@Tag(name = "01-운영 진단·디버그", description = "운영 데이터베이스 상태·포장사양 스냅샷·진단 조회 API (dev/local 프로파일 전용)")
 @RestController
 @RequestMapping("/api/debug")
 @RequiredArgsConstructor
-@org.springframework.context.annotation.Profile("!prod")
+@org.springframework.context.annotation.Profile({"dev", "local"})
 @org.springframework.security.access.prepost.PreAuthorize("hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
 public class DebugController {
 

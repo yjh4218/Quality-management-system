@@ -154,7 +154,7 @@ public class ResendEmailSender implements EmailSender {
     private static final java.util.regex.Pattern RESEND_SANDBOX_EMAIL_PATTERN = 
             java.util.regex.Pattern.compile("own email address \\(([^)]+)\\)");
 
-    // 무료 샌드박스에서 자동 감지된 등록 계정 이메일 (예: yjh0950@gmail.com)
+    // 무료 샌드박스에서 자동 감지된 등록 계정 이메일 (예: admin@example.com)
     private volatile String cachedSandboxEmail = null;
 
     public String getCachedSandboxEmail() {

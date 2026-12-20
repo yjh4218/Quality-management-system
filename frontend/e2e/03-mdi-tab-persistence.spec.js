@@ -34,11 +34,17 @@ test.describe('03. MDI Tab Switching Data Persistence', () => {
       // 2. Open 제품코드 마스터, enter keyword and search
       await openSidebarMenu(page, '제품코드 마스터');
       await page.locator('.tab-page-wrapper.tab-active .ag-center-cols-container .ag-row').first().waitFor({ state: 'visible', timeout: 15_000 });
-      const prodInput = page.locator('.tab-page-wrapper.tab-active input[placeholder*="품목"], .tab-page-wrapper.tab-active input[type="text"]').first();
-      if (await prodInput.isVisible().catch(() => false)) {
-        await prodInput.fill('PW-PROD-001');
+      const firstItemCode = (await page.locator('.tab-page-wrapper.tab-active .ag-row[row-index="0"] [col-id="itemCode"]').first().innerText().catch(() => 'PW-PROD-001')).trim() || 'PW-PROD-001';
+      const toggleBtn = page.locator('.tab-page-wrapper.tab-active .compact-filter-toggle-btn');
+      if (await toggleBtn.isVisible().catch(() => false)) {
+        await toggleBtn.click();
+        await page.waitForTimeout(200);
       }
-      const prodSearchBtn = page.locator('.tab-page-wrapper.tab-active button').filter({ hasText: '조회' }).first();
+      const prodInput = page.locator('.tab-page-wrapper.tab-active .qms-filter-card input[placeholder="코드 검색"]').first();
+      if (await prodInput.isVisible().catch(() => false)) {
+        await prodInput.fill(firstItemCode);
+      }
+      const prodSearchBtn = page.locator('.tab-page-wrapper.tab-active .qms-filter-card .search-filter-actions button.primary').first();
       if (await prodSearchBtn.isVisible().catch(() => false)) {
         await prodSearchBtn.click();
         await page.waitForTimeout(500);
@@ -71,9 +77,9 @@ test.describe('03. MDI Tab Switching Data Persistence', () => {
       // 5. Return to 제품코드 마스터 tab -> search keyword & rows preserved
       await page.locator('.tab-item').filter({ hasText: '제품코드 마스터' }).first().click();
       await page.waitForTimeout(400);
-      const prodInputAfter = await page.locator('.tab-page-wrapper.tab-active input[placeholder*="품목"], .tab-page-wrapper.tab-active input[type="text"]').first().inputValue();
+      const prodInputAfter = await page.locator('.tab-page-wrapper.tab-active .qms-filter-card input[placeholder="코드 검색"]').first().inputValue();
       const prodRowsAfter = await page.locator('.tab-page-wrapper.tab-active .ag-center-cols-container .ag-row').count();
-      expect(prodInputAfter).toBe('PW-PROD-001');
+      expect(prodInputAfter).toBe(firstItemCode);
       expect(prodRowsAfter).toBeGreaterThan(0);
     } finally {
       await attach();

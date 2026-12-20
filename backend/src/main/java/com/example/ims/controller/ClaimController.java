@@ -149,8 +149,8 @@ public class ClaimController {
      * - 접근 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "클레임 관리 통계/KPI 조회 (getDebugStatus)", description = "클레임 관리 GET 엔드포인트(/debug/status) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
-    @GetMapping("/debug/status")
+    @Operation(summary = "클레임 관리 통계/KPI 조회 (getDebugStatus)", description = "클레임 관리 GET 엔드포인트(/stats/status) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @GetMapping("/stats/status")
     @PreAuthorize("hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     public ResponseEntity<java.util.Map<String, Object>> getDebugStatus() {
         long total = claimService.countTotalClaims();

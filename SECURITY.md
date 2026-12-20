@@ -1,37 +1,44 @@
-# QMS (Quality Management System) 보안 및 의존성 관리 정책 (SECURITY.md)
+# QMS / IMS 보안 및 의존성 관리 정책 (SECURITY.md)
 
-본 문서는 QMS 시스템의 보안 가이드라인, 프레임워크 업그레이드 경로 및 취약 의존성에 대한 위험 완화책을 정의합니다.
-
----
-
-## 1. Spring Boot 버전 관리 및 업그레이드 로드맵
-
-- **현재 버전**: Spring Boot `3.2.12`
-- **업그레이드 경로 계획**:
-  1. `3.2.12` -> `3.3.x` (최신 마이너 안정 버전)
-  2. `3.3.x` -> `3.4.x` (LTS 버전 순차 검증)
-- **보안 완화책 (Mitigation Controls)**:
-  - 사람의 최종 승인 전까지 기존 버전의 알려진 취약점을 완화하기 위하여 애플리케이션 레벨 보안 조치를 1차로 보장합니다.
-  - **CSP 적용**: `default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com; object-src 'none'; frame-ancestors 'self';`
-  - **정적 서빙 보안**: `/uploads/**` 서빙 시 `X-Content-Type-Options: nosniff` 및 비이미지 문서 `Content-Disposition: attachment` 지정.
-  - **CORS 와일드카드 전면 제거**: Controller 레벨 `@CrossOrigin` 제거 및 `SecurityConfig` 중앙 허용 리스트 Whitelist 지정.
-  - **Rate Limiting**: Caffeine Cache 기반 IP + Category 버킷으로 토큰/업로드/로그인 무차별 대입 및 DoS 차단.
+본 문서는 QMS/IMS 시스템의 보안 통제 원칙, 인증·격리 정책, 의존성 관리 및 사내 인프라 이관 기준을 정의합니다.
 
 ---
 
-## 2. 프론트엔드 의존성 및 라이브러리 보안 정책
+## 1. 플랫폼 및 인증·접근 통제 정책
 
-### 2.1 SheetJS (`xlsx`) 라이브러리 취약점 완화책
-- **상태**: `xlsx` (SheetJS) 0.18.5 버전은 upstream 커뮤니티 버전에서 추가 패치가 공식 제공되지 않음.
-- **수용 조치 및 완화 정책**:
-  1. **서버 측 용량 제한**: 업로드 파일 크기를 최대 10MB로 엄격히 제한 (`FileStorageService`).
-  2. **Strict MIME & Extension Validation**: Apache Tika 및 파일 확장자 이중 검증을 통해 `.xlsx`, `.xls` 이외의 위험 파일(SVG, HTML, XML 등) 업로드 전면 차단.
-  3. **클라이언트 파싱 격리**: 엑셀 파싱 시 사용자 입력 수식/스크립트 실행을 방지하고 순수 텍스트 데이터 추출용으로만 사용.
-  4. **대체 라이브러리 검토**: 추후 `exceljs` 또는 `lucide`/`xlsx-populate` 등 보안 관리가 유지되는 대체 npm 패키지 도입 검토.
+- **백엔드 프레임워크**: Spring Boot `3.4.13` / Java `17` / Spring Security `6`
+- **세션 및 쿠키 보안**:
+  - 운영 프로파일(`application-prod.properties`): `HttpOnly=true`, `Secure=true`, `SameSite=None` (외부 Cross-Origin 테스트용) / Cloudflare Pages 동일 도메인 프록시 경유 시 `SameSite=Lax; Secure; HttpOnly; Path=/`로 First-Party 재작성 (`frontend/lib/cfProxy.js`).
+  - 사내 동일 도메인 이관 시 `SameSite=Lax` 단일 출처 쿠키 정책으로 전환하고, `PreflightBypassFilter`는 `APP_SECURITY_PREFLIGHT_BYPASS_ENABLED=false`로 비활성화합니다.
+- **RBAC 및 수평 격리 (IDOR 방어)**:
+  - 모든 쓰기(`POST`/`PUT`/`DELETE`) 및 관리자 API는 `@PreAuthorize`로 역할별 통제하며, `ROLE_USER` 쓰기 차단 및 `ROLE_RESPONSIBLE_SALES` 동적 권한 제어를 적용합니다.
+  - `ROLE_MANUFACTURER` 계정은 품목·포장사양서·생산감리·클레임·첨부파일 조회 시 본인 소속 회사 데이터만 접근할 수 있도록 서버 측에서 강제 격리합니다.
+- **디버그·모니터링·API 문서 보호**:
+  - `DebugController`, `InternalDebugController`는 `@Profile({"dev", "local"})`로 제한하여 `prod`/`ci` 환경에서 빈 등록을 원천 차단합니다.
+  - `/actuator/**`는 `health`, `info` 외 전체 `ROLE_ADMIN` 전용으로 제한합니다.
+  - `/swagger-ui/**`, `/v3/api-docs/**`는 `ROLE_ADMIN` 인증 시에만 접근을 허용합니다.
+- **파일 서빙 및 업로드 보안**:
+  - `/uploads/**`는 비로그인 요청 `401` 차단, `../` Path Traversal 차단, `ROLE_MANUFACTURER` 타사 파일 `403` 차단, `X-Content-Type-Options: nosniff` 및 비이미지 `Content-Disposition: attachment`를 강제합니다.
+  - 업로드 용량 제한(단일 10MB / 요청 15MB) 및 Apache Tika MIME·확장자 검증을 적용합니다.
+- **Rate Limiting · 암호화 · XSS · 로그 보존**:
+  - Caffeine/Bucket4j 기반 `RateLimitFilter`로 로그인·회사 코드 검증(`/api/auth/verify-company`)·업로드 브루트포스 방어.
+  - `EncryptionUtil`(AES 암호화), `XssSanitizer`(입력 새니타이즈), `AccessLogRetentionScheduler`(보존 기간 만료 접근 로그 자동 파기).
 
 ---
 
-## 3. RBAC (Role-Based Access Control) 권한 정책
+## 2. 프론트엔드 · 백엔드 의존성 및 라이선스 관리 정책
 
-- 모든 데이터 변경 API (`POST`, `PUT`, `DELETE`)는 `@PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")` 어노테이션으로 정밀 통제됩니다.
-- 일반 사용자 및 시스템 접근은 `@PreAuthorize("isAuthenticated()")`로 보호됩니다.
+### 2.1 프론트엔드 (`frontend/package.json`)
+- 프로덕션 취약점(`npm audit --omit=dev`): **0건** 유지 (`xlsx`/SheetJS 제거 완료, `exceljs` 기반으로 전환).
+- Tailwind CSS 미설치 프로젝트이므로 스타일은 `frontend/src/index.css`, MUI `sx`, 인라인 `style`만 사용합니다.
+- 상용/사내 배포 주의 라이선스(GPL/AGPL/LGPL): 프로덕션 및 개발 의존성 **0건**.
+
+### 2.2 백엔드 (`backend/pom.xml`)
+- **상용/사내 배포 주의 라이선스(GPL/AGPL/LGPL)**: **0건** (`com.itextpdf:itextpdf:5.5.13.3` AGPLv3 제거 완료, `org.apache.pdfbox:pdfbox:3.0.4` Apache-2.0 및 OFL 1.1 내장 한글 폰트 `NanumGothic.ttf`로 교체 완료).
+- 그 외 주요 라이브러리(Spring Boot, PostgreSQL JDBC BSD-2, Apache POI/Tika/PDFBox/AWS S3/Springdoc/Bucket4j Apache-2.0, Lombok/Jsoup MIT)는 사내 활용에 호환되는 퍼미시브 라이선스입니다.
+
+---
+
+## 3. 시크릿 관리 원칙
+- 모든 DB 접속정보, API 키(`RESEND_API_KEY`), 암호화 키(`APP_ENCRYPTION_SECRET_KEY`), 초기 관리자 비밀번호(`ADMIN_INITIAL_PASSWORD`)는 환경변수로만 주입하며 코드·설정 파일에 하드코딩하지 않습니다.
+- 로컬 구성 시 루트 [`.env.example`](.env.example)을 참고하여 `.env`를 작성하십시오 (`.env`는 `.gitignore`로 커밋 차단).

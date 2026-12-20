@@ -96,7 +96,31 @@ public class SystemInitializationService {
      *
      * @param adminInitialPassword 환경변수로 전달된 관리자 초기 비밀번호 (선택)
      */
+    /**
+     * 운영(`prod`) 프로파일 기동 시 초기 관리자 비밀번호(`ADMIN_INITIAL_PASSWORD`) 보안 정책을 검증합니다.
+     * null, 공백, 8자 미만, 또는 기본 개발용 약한 비밀번호가 감지되면 즉시 {@link IllegalStateException}을 발생시켜 기동을 중단합니다.
+     * 비밀번호 원문은 로그나 예외 메시지에 절대 노출하지 않습니다.
+     *
+     * @param adminInitialPassword 환경변수로 전달된 관리자 초기 비밀번호
+     */
+    public void validateProdAdminPassword(String adminInitialPassword) {
+        java.util.List<String> activeProfiles = java.util.Arrays.asList(env.getActiveProfiles());
+        if (!activeProfiles.contains("prod")) {
+            return;
+        }
+        String trimmed = adminInitialPassword == null ? "" : adminInitialPassword.trim();
+        if (trimmed.length() < 8
+                || "admin".equalsIgnoreCase(trimmed)
+                || "admin123".equalsIgnoreCase(trimmed)
+                || "1234".equals(trimmed)
+                || "password".equalsIgnoreCase(trimmed)) {
+            throw new IllegalStateException("prod 환경에서는 안전한 ADMIN_INITIAL_PASSWORD 환경변수 설정이 필수입니다.");
+        }
+    }
+
     public void seedAndRepairData(String adminInitialPassword) {
+        validateProdAdminPassword(adminInitialPassword);
+
         // Quick connection check to avoid log spam if env vars are missing
         try {
             jdbcTemplate.queryForObject("SELECT 1", Integer.class);
@@ -297,6 +321,8 @@ public class SystemInitializationService {
     }
 
     private void repairAdminAccount(String adminInitialPassword) {
+        validateProdAdminPassword(adminInitialPassword);
+
         java.util.List<String> activeProfiles = java.util.Arrays.asList(env.getActiveProfiles());
         java.util.List<String> defaultProfiles = java.util.Arrays.asList(env.getDefaultProfiles());
         boolean isLocal = activeProfiles.contains("local") || activeProfiles.contains("dev") ||

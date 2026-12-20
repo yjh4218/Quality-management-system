@@ -8,16 +8,15 @@ import com.example.ims.repository.PackagingSpecificationRepository;
 import com.example.ims.repository.PackagingSpecComponentRepository;
 import com.example.ims.repository.PackagingSpecRevisionRepository;
 import com.example.ims.repository.ProductRepository;
-import com.itextpdf.text.Document;
-import com.itextpdf.text.Font;
-import com.itextpdf.text.Phrase;
-import com.itextpdf.text.BaseColor;
-import com.itextpdf.text.Element;
-import com.itextpdf.text.PageSize;
-import com.itextpdf.text.pdf.BaseFont;
-import com.itextpdf.text.pdf.PdfPCell;
-import com.itextpdf.text.pdf.PdfPTable;
-import com.itextpdf.text.pdf.PdfWriter;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.font.PDFont;
+import org.apache.pdfbox.pdmodel.font.PDType0Font;
+import org.apache.pdfbox.pdmodel.font.PDType1Font;
+import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
+import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import lombok.RequiredArgsConstructor;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
@@ -52,14 +51,14 @@ import com.fasterxml.jackson.databind.JsonNode;
  *
  * <p>[주요 역할]
  * - Apache POI 기반 다중 시트/동적 행 높이/이미지 삽입 Excel 내보내기({@code generateExcel})
- * - iText PDF 기반 가로형(Landscape) 포장사양서 PDF 내보내기({@code generatePdf})
+ * - Apache PDFBox 기반 가로형(Landscape) 포장사양서 PDF 내보내기({@code generatePdf})
  * - 전용 I/O 스레드풀 기반 이미지 병렬 프리페칭 및 DB 일괄 복원({@code batchRestoreFilesFromDb})
  * - 3D 아이소메트릭 적재 레이아웃(인박스/아웃박스/팔레트) 및 바코드 이미지 동적 렌더링</p>
  *
  * <p>[트랜잭션/보안/성능 정책]
  * - 클래스 레벨 {@code @Transactional(readOnly = true)} 적용
  * - {@code spec_excel}, {@code spec_pdf} 캐시({@code @Cacheable}) 및 실행 내 이미지 캐시({@code executionImageCache}) 활용
- * - 이미지 리사이징/압축 및 한글 폰트({@code initPdfFonts}) 정적 캐싱으로 대용량 내보내기 지연 최소화</p>
+ * - 이미지 리사이징/압축 및 한글 폰트({@code getKoreanFontBytes}) 정적 캐싱으로 대용량 내보내기 지연 최소화</p>
  *
  * <p>[연관 컴포넌트]
  * - {@link PackagingSpecificationRepository}, {@link ProductRepository}, {@link PackagingSpecRevisionRepository}, {@link PackagingSpecComponentRepository}, {@link PackagingMethodImageRepository}, {@link ChannelSpecialNoteRepository}, {@link FileStorageService}</p>
@@ -1070,48 +1069,52 @@ public class PackagingSpecExportService {
         sheet.setMargin(PageMargin.RIGHT, 0.5);
     }
 
-    private static volatile BaseFont CACHED_BASE_FONT = null;
-    private static volatile Font CACHED_TITLE_FONT = null;
-    private static volatile Font CACHED_SECTION_FONT = null;
-    private static volatile Font CACHED_SUBHEADER_FONT = null;
-    private static volatile Font CACHED_LABEL_FONT = null;
-    private static volatile Font CACHED_DATA_FONT = null;
-    private static volatile Font CACHED_LABEL_TITLE_FONT = null;
+    private static volatile byte[] CACHED_KOREAN_FONT_BYTES = null;
     private static final java.util.Map<String, byte[]> BARCODE_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
 
+    private static final int PDF_ALIGN_LEFT = 0;
+    private static final int PDF_ALIGN_CENTER = 1;
+    private static final int PDF_ALIGN_RIGHT = 2;
+
     /**
-     * PDF 생성에 사용할 한글 지원 기본 폰트 및 스타일별 Font 객체를 1회 초기화하여 정적 캐시에 보관한다.
+     * PDFBox에서 사용할 한글 TTF 폰트 바이트를 1회 로드하여 정적 캐시에 보관한다.
+     * 클래스패스 내장 OFL 폰트(fonts/NanumGothic.ttf)를 최우선 사용하고, 없을 경우 OS 폰트 경로를 폴백으로 확인한다.
+     *
+     * @return 폰트 TTF 바이트 배열 (로드 실패 시 null)
      */
-    private static synchronized void initPdfFonts() {
-        if (CACHED_BASE_FONT != null) return;
-        BaseFont baseFont;
-        try {
-            baseFont = BaseFont.createFont("c:/windows/fonts/malgun.ttf", BaseFont.IDENTITY_H, BaseFont.EMBEDDED);
-        } catch (Exception e1) {
+    private static synchronized byte[] getKoreanFontBytes() {
+        if (CACHED_KOREAN_FONT_BYTES != null) {
+            return CACHED_KOREAN_FONT_BYTES;
+        }
+        try (java.io.InputStream is = PackagingSpecExportService.class.getClassLoader()
+                .getResourceAsStream("fonts/NanumGothic.ttf")) {
+            if (is != null) {
+                CACHED_KOREAN_FONT_BYTES = is.readAllBytes();
+                return CACHED_KOREAN_FONT_BYTES;
+            }
+        } catch (Exception e) {
+            log.warn("Failed to load classpath NanumGothic.ttf: {}", e.getMessage());
+        }
+        String[] fallbackPaths = {
+            "c:/windows/fonts/malgun.ttf",
+            "/usr/share/fonts/truetype/nanum/NanumGothic.ttf"
+        };
+        for (String path : fallbackPaths) {
             try {
-                baseFont = BaseFont.createFont("c:/windows/fonts/gulim.ttc,0", BaseFont.IDENTITY_H, BaseFont.EMBEDDED);
-            } catch (Exception e2) {
-                try {
-                    baseFont = BaseFont.createFont(BaseFont.HELVETICA, BaseFont.WINANSI, BaseFont.NOT_EMBEDDED);
-                } catch (Exception e3) {
-                    baseFont = null;
+                java.nio.file.Path p = java.nio.file.Paths.get(path);
+                if (java.nio.file.Files.exists(p)) {
+                    CACHED_KOREAN_FONT_BYTES = java.nio.file.Files.readAllBytes(p);
+                    return CACHED_KOREAN_FONT_BYTES;
                 }
+            } catch (Exception ignored) {
             }
         }
-        CACHED_BASE_FONT = baseFont;
-        BaseColor TEXT_SECTION = new BaseColor(30, 58, 138);
-        BaseColor TEXT_DARK = new BaseColor(15, 23, 42);
-        CACHED_TITLE_FONT = new Font(baseFont, 13, Font.BOLD, BaseColor.WHITE);
-        CACHED_SECTION_FONT = new Font(baseFont, 8.5f, Font.BOLD, TEXT_SECTION);
-        CACHED_SUBHEADER_FONT = new Font(baseFont, 7.5f, Font.BOLD, TEXT_DARK);
-        CACHED_LABEL_FONT = new Font(baseFont, 7f, Font.BOLD, new BaseColor(51, 65, 85));
-        CACHED_DATA_FONT = new Font(baseFont, 7f, Font.NORMAL, TEXT_DARK);
-        CACHED_LABEL_TITLE_FONT = new Font(baseFont, 12, Font.BOLD, BaseColor.WHITE);
+        return null;
     }
 
     /**
      * 지정된 제품의 최신 포장사양서를 Excel 레이아웃과 시각적 구성을 반영한 가로형 PDF 바이트 배열로 생성한다.
-     * ({@code spec_pdf} 캐시 적용)
+     * ({@code spec_pdf} 캐시 적용, Apache PDFBox + OFL 한글 폰트 기반)
      *
      * @param productId 제품 ID
      * @return 생성된 PDF 파일 바이트 배열
@@ -1170,604 +1173,820 @@ public class PackagingSpecExportService {
             log.warn("PDF Image parallel prefetching warning: " + e.getMessage());
         }
 
-        // A4 가로(Landscape) 및 18pt 여백으로 엑셀 화면의 8열 와이드 레이아웃 완벽 수용
-        Document document = new Document(PageSize.A4.rotate(), 18, 18, 18, 18);
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        PdfWriter.getInstance(document, out);
-        document.open();
-
-        if (CACHED_BASE_FONT == null) {
-            initPdfFonts();
-        }
-        BaseFont baseFont = CACHED_BASE_FONT;
-
         // 디자인 테마 색상 (엑셀 스타일과 일치)
-        BaseColor BORDER_COLOR = new BaseColor(203, 213, 225);
-        BaseColor BG_TITLE = new BaseColor(30, 58, 138);
-        BaseColor BG_SECTION = new BaseColor(224, 231, 255);
-        BaseColor TEXT_SECTION = new BaseColor(30, 58, 138);
-        BaseColor BG_LABEL = new BaseColor(241, 245, 249);
-        BaseColor BG_SUBHEADER = new BaseColor(248, 250, 252);
-        BaseColor BG_DATA = BaseColor.WHITE;
-        BaseColor TEXT_DARK = new BaseColor(15, 23, 42);
+        Color BORDER_COLOR = new Color(203, 213, 225);
+        Color BG_TITLE = new Color(30, 58, 138);
+        Color BG_SECTION = new Color(224, 231, 255);
+        Color TEXT_SECTION = new Color(30, 58, 138);
+        Color BG_LABEL = new Color(241, 245, 249);
+        Color BG_SUBHEADER = new Color(248, 250, 252);
+        Color BG_DATA = Color.WHITE;
+        Color TEXT_DARK = new Color(15, 23, 42);
+        Color TEXT_LABEL = new Color(51, 65, 85);
 
-        Font titleFont = CACHED_TITLE_FONT != null ? CACHED_TITLE_FONT : new Font(baseFont, 13, Font.BOLD, BaseColor.WHITE);
-        Font sectionFont = CACHED_SECTION_FONT != null ? CACHED_SECTION_FONT : new Font(baseFont, 8.5f, Font.BOLD, TEXT_SECTION);
-        Font subHeaderFont = CACHED_SUBHEADER_FONT != null ? CACHED_SUBHEADER_FONT : new Font(baseFont, 7.5f, Font.BOLD, TEXT_DARK);
-        Font labelFont = CACHED_LABEL_FONT != null ? CACHED_LABEL_FONT : new Font(baseFont, 7f, Font.BOLD, new BaseColor(51, 65, 85));
-        Font dataFont = CACHED_DATA_FONT != null ? CACHED_DATA_FONT : new Font(baseFont, 7f, Font.NORMAL, TEXT_DARK);
+        PdfStyle titleStyle = new PdfStyle(13f, Color.WHITE, true);
+        PdfStyle sectionStyle = new PdfStyle(8.5f, TEXT_SECTION, true);
+        PdfStyle subHeaderStyle = new PdfStyle(7.5f, TEXT_DARK, true);
+        PdfStyle labelStyle = new PdfStyle(7f, TEXT_LABEL, true);
+        PdfStyle dataStyle = new PdfStyle(7f, TEXT_DARK, false);
+        PdfStyle labelTitleStyle = new PdfStyle(12f, Color.WHITE, true);
 
-        // 8열 메인 테이블 구성 (엑셀 시트 1의 8열 비율과 동일)
-        PdfPTable table = new PdfPTable(8);
-        table.setWidthPercentage(100);
-        table.setWidths(new float[]{ 11f, 15f, 11f, 15f, 11f, 14f, 11f, 12f });
+        PDRectangle landscapeA4 = new PDRectangle(PDRectangle.A4.getHeight(), PDRectangle.A4.getWidth());
 
-        // 대제목
-        PdfPCell titleCell = new PdfPCell(new Phrase("📦 제품 포장 사양서 (Packaging Specification)", titleFont));
-        titleCell.setColspan(8);
-        titleCell.setBackgroundColor(BG_TITLE);
-        titleCell.setHorizontalAlignment(Element.ALIGN_CENTER);
-        titleCell.setVerticalAlignment(Element.ALIGN_MIDDLE);
-        titleCell.setPadding(6f);
-        titleCell.setBorderColor(BORDER_COLOR);
-        table.addCell(titleCell);
+        try (PDDocument document = new PDDocument();
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
 
-        String capacityInfo = product.getCapacity() != null && !product.getCapacity().isEmpty() ? " " + product.getCapacity() : "";
-        String weightInfo = product.getWeight() != null && !product.getWeight().isEmpty() ? " (" + product.getWeight() + ")" : "";
-        String productNameWithSpecs = product.getProductName() + capacityInfo + weightInfo;
-        String englishProductNameWithSpecs = (product.getEnglishProductName() != null && !product.getEnglishProductName().isBlank()) 
-            ? (product.getEnglishProductName() + capacityInfo) 
-            : "-";
-        String channelNames = product.getChannels() != null && !product.getChannels().isEmpty() 
-            ? product.getChannels().stream().map(com.example.ims.entity.SalesChannel::getName).collect(Collectors.joining(", "))
-            : "미지정";
-
-        com.example.ims.entity.SalesChannel firstChannel = (product.getChannels() != null && !product.getChannels().isEmpty()) ? product.getChannels().get(0) : null;
-        String inboxMarkingRule = (spec.getInboxLabelMarkingRule() != null && !spec.getInboxLabelMarkingRule().isBlank())
-            ? spec.getInboxLabelMarkingRule()
-            : ((firstChannel != null && firstChannel.getInboxLabelMarkingRule() != null) ? firstChannel.getInboxLabelMarkingRule() : "인박스 현품표 표준 규격 적용");
-        String outboxMarkingRule = (spec.getOutboxLabelMarkingRule() != null && !spec.getOutboxLabelMarkingRule().isBlank())
-            ? spec.getOutboxLabelMarkingRule()
-            : ((firstChannel != null && firstChannel.getOutboxLabelMarkingRule() != null) ? firstChannel.getOutboxLabelMarkingRule() : "아웃박스 현품표 표준 규격 적용");
-        String palletMarkingRule = (spec.getPalletLabelMarkingRule() != null && !spec.getPalletLabelMarkingRule().isBlank())
-            ? spec.getPalletLabelMarkingRule()
-            : ((firstChannel != null && firstChannel.getPalletLabelMarkingRule() != null) ? firstChannel.getPalletLabelMarkingRule() : "팔레트 현품표 표준 규격 적용");
-
-        String inboxDateFormatStr = (spec.getInboxDateFormat() != null && !spec.getInboxDateFormat().trim().isEmpty()) ? spec.getInboxDateFormat() : (firstChannel != null && firstChannel.getInboxDateFormat() != null ? firstChannel.getInboxDateFormat() : "[ YYYY.MM.DD 표기 ]");
-        String outboxDateFormatStr = (spec.getOutboxDateFormat() != null && !spec.getOutboxDateFormat().trim().isEmpty()) ? spec.getOutboxDateFormat() : (firstChannel != null && firstChannel.getOutboxDateFormat() != null ? firstChannel.getOutboxDateFormat() : "[ YYYY.MM.DD 표기 ]");
-        String palletDateFormatStr = (spec.getPalletDateFormat() != null && !spec.getPalletDateFormat().trim().isEmpty()) ? spec.getPalletDateFormat() : (firstChannel != null && firstChannel.getPalletDateFormat() != null ? firstChannel.getPalletDateFormat() : "[ YYYY.MM.DD 표기 ]");
-
-        // [1. 제품 및 기본 정보]
-        addPdfSectionHeader(table, "1. 📌 제품 및 기본 정보", sectionFont, BG_SECTION, BORDER_COLOR);
-        addPdfKeyValueRow(table, labelFont, dataFont, BG_LABEL, BG_DATA, BORDER_COLOR,
-                "품목코드", product.getItemCode(), "브랜드명", product.getBrand() != null ? product.getBrand().getName() : "-",
-                "유통채널", channelNames, "버전", "v" + (spec.getVersion() != null ? spec.getVersion() : 1));
-        addPdfKeyValueRow(table, labelFont, dataFont, BG_LABEL, BG_DATA, BORDER_COLOR,
-                "제품명(국문)", productNameWithSpecs, "제품명(영문)", englishProductNameWithSpecs,
-                "제조사", product.getManufacturerInfo() != null ? product.getManufacturerInfo().getName() : "-",
-                "제품구분", product.getProductType() != null ? product.getProductType().toString() : "-");
-        String effectiveProductBarcode = (product.getProductBarcode() != null && !product.getProductBarcode().isBlank()) 
-            ? product.getProductBarcode() 
-            : (spec.getBarcode() != null && !spec.getBarcode().isBlank() ? spec.getBarcode() : "-");
-        String effectiveOutboxBarcode = (product.getOutboxBarcode() != null && !product.getOutboxBarcode().isBlank()) ? product.getOutboxBarcode() : "-";
-        addPdfKeyValueRow(table, labelFont, dataFont, BG_LABEL, BG_DATA, BORDER_COLOR,
-                "사용기한", (product.getShelfLifeMonths() != null ? "제조일로부터 " + product.getShelfLifeMonths() + "개월" : "-"),
-                "개봉후기한", (product.getOpenedShelfLifeMonths() != null ? "개봉 후 " + product.getOpenedShelfLifeMonths() + "개월" : "-"),
-                "제품 바코드", effectiveProductBarcode, "아웃박스 바코드", effectiveOutboxBarcode);
-        addPdfKeyValueRow(table, labelFont, dataFont, BG_LABEL, BG_DATA, BORDER_COLOR,
-                "기획 담당", (spec.getPlannerName() != null ? spec.getPlannerName() : "-"),
-                "디자인 담당", (spec.getDesignerName() != null ? spec.getDesignerName() : "-"),
-                "품질관리 담당", (spec.getQcName() != null ? spec.getQcName() : "-"),
-                "바코드 담당자", (spec.getBarcodeManager() != null ? spec.getBarcodeManager() : "-"));
-
-        // [2. 제개정 이력]
-        addPdfSectionHeader(table, "2. 🔄 개정 이력 (Revision History)", sectionFont, BG_SECTION, BORDER_COLOR);
-        addPdfCell(table, "No.", subHeaderFont, BG_SUBHEADER, BORDER_COLOR, 1, Element.ALIGN_CENTER, 3f);
-        addPdfCell(table, "개정 내용", subHeaderFont, BG_SUBHEADER, BORDER_COLOR, 4, Element.ALIGN_CENTER, 3f);
-        addPdfCell(table, "개정일", subHeaderFont, BG_SUBHEADER, BORDER_COLOR, 1, Element.ALIGN_CENTER, 3f);
-        addPdfCell(table, "개정자", subHeaderFont, BG_SUBHEADER, BORDER_COLOR, 2, Element.ALIGN_CENTER, 3f);
-
-        List<PackagingSpecRevision> revisions = spec.getId() != null ? revisionRepository.findBySpecId(spec.getId()) : Collections.emptyList();
-        if (revisions.isEmpty()) {
-            addPdfCell(table, "-", dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_CENTER, 3f);
-            addPdfCell(table, "등록된 개정이력이 없습니다.", dataFont, BG_DATA, BORDER_COLOR, 4, Element.ALIGN_LEFT, 3f);
-            addPdfCell(table, "-", dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_CENTER, 3f);
-            addPdfCell(table, "-", dataFont, BG_DATA, BORDER_COLOR, 2, Element.ALIGN_CENTER, 3f);
-        } else {
-            for (PackagingSpecRevision rev : revisions) {
-                addPdfCell(table, String.valueOf(rev.getRevisionNo() != null ? rev.getRevisionNo() : 1), dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_CENTER, 3f);
-                addPdfCell(table, rev.getContent() != null ? rev.getContent() : "-", dataFont, BG_DATA, BORDER_COLOR, 4, Element.ALIGN_LEFT, 3f);
-                addPdfCell(table, rev.getRevisionDate() != null ? rev.getRevisionDate().toString() : "-", dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_CENTER, 3f);
-                addPdfCell(table, rev.getRevisionAuthor() != null ? rev.getRevisionAuthor() : "-", dataFont, BG_DATA, BORDER_COLOR, 2, Element.ALIGN_CENTER, 3f);
+            PDFont pdfFont = null;
+            byte[] fontBytes = getKoreanFontBytes();
+            if (fontBytes != null) {
+                try (java.io.InputStream fontStream = new java.io.ByteArrayInputStream(fontBytes)) {
+                    pdfFont = PDType0Font.load(document, fontStream, true);
+                } catch (Exception e) {
+                    log.warn("Failed to embed Korean font into PDFBox document: {}", e.getMessage());
+                }
             }
-        }
-
-        // [3. 구성품 정보 및 BOM 리스트]
-        addPdfSectionHeader(table, "3. 🧩 제품 구성품 리스트 (BOM Components)", sectionFont, BG_SECTION, BORDER_COLOR);
-        addPdfCell(table, "BOM 코드", subHeaderFont, BG_SUBHEADER, BORDER_COLOR, 1, Element.ALIGN_CENTER, 3f);
-        addPdfCell(table, "구성품명", subHeaderFont, BG_SUBHEADER, BORDER_COLOR, 1, Element.ALIGN_CENTER, 3f);
-        addPdfCell(table, "재질 및 세부사양", subHeaderFont, BG_SUBHEADER, BORDER_COLOR, 1, Element.ALIGN_CENTER, 3f);
-        addPdfCell(table, "규격 및 사이즈", subHeaderFont, BG_SUBHEADER, BORDER_COLOR, 1, Element.ALIGN_CENTER, 3f);
-        addPdfCell(table, "개별중량(g)", subHeaderFont, BG_SUBHEADER, BORDER_COLOR, 1, Element.ALIGN_CENTER, 3f);
-        addPdfCell(table, "수량", subHeaderFont, BG_SUBHEADER, BORDER_COLOR, 1, Element.ALIGN_CENTER, 3f);
-        addPdfCell(table, "합산중량(g)", subHeaderFont, BG_SUBHEADER, BORDER_COLOR, 1, Element.ALIGN_CENTER, 3f);
-        addPdfCell(table, "제조/공급사 (비고)", subHeaderFont, BG_SUBHEADER, BORDER_COLOR, 1, Element.ALIGN_CENTER, 3f);
-
-        List<PackagingSpecComponent> components = spec.getId() != null ? componentRepository.findBySpecId(spec.getId()) : Collections.emptyList();
-        if (components.isEmpty()) {
-            addPdfCell(table, "등록된 구성품이 없습니다.", dataFont, BG_DATA, BORDER_COLOR, 8, Element.ALIGN_CENTER, 3f);
-        } else {
-            for (PackagingSpecComponent comp : components) {
-                double w = comp.getWeight() != null ? comp.getWeight() : 0.0;
-                int q = comp.getQuantity() != null ? comp.getQuantity() : 1;
-                addPdfCell(table, comp.getBomCode() != null ? comp.getBomCode() : "-", dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_CENTER, 3f);
-                addPdfCell(table, comp.getComponentName() != null ? comp.getComponentName() : "-", dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_LEFT, 3f);
-                addPdfCell(table, comp.getSpecDetails() != null ? comp.getSpecDetails() : "-", dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_LEFT, 3f);
-                addPdfCell(table, comp.getSizeDimension() != null ? comp.getSizeDimension() : "-", dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_LEFT, 3f);
-                addPdfCell(table, w > 0 ? String.format("%.2f", w) : "-", dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_RIGHT, 3f);
-                addPdfCell(table, q + " ea", dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_CENTER, 3f);
-                addPdfCell(table, w > 0 ? String.format("%.2f", w * q) : "-", dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_RIGHT, 3f);
-                String supplierAndRemarks = (comp.getSupplier() != null ? comp.getSupplier() : "") + (comp.getRemarks() != null && !comp.getRemarks().isBlank() ? " (" + comp.getRemarks() + ")" : "");
-                addPdfCell(table, !supplierAndRemarks.isBlank() ? supplierAndRemarks : "-", dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_LEFT, 3f);
-            }
-        }
-
-        // [4. 표기사항 및 인박스/아웃박스 표시]
-        addPdfSectionHeader(table, "4. 🏷️ 표기사항 및 인박스/아웃박스 표시 (Marking Standards)", sectionFont, BG_SECTION, BORDER_COLOR);
-        addPdfKeyValueRow(table, labelFont, dataFont, BG_LABEL, BG_DATA, BORDER_COLOR,
-                "착인 방법", spec.getMarkingMethod() != null ? spec.getMarkingMethod() : "인쇄/스티커",
-                "착인 기준", spec.getMarkingStandard() != null ? spec.getMarkingStandard() : "표준 규격",
-                "인박스 현품표", inboxMarkingRule, "날짜 표기", inboxDateFormatStr);
-        addPdfKeyValueRow(table, labelFont, dataFont, BG_LABEL, BG_DATA, BORDER_COLOR,
-                "아웃박스 현품표", outboxMarkingRule, "날짜 표기", outboxDateFormatStr,
-                "팔레트 현품표", palletMarkingRule, "날짜 표기", palletDateFormatStr);
-
-        // [5. 체적/적재 사양 및 검증 기준]
-        addPdfSectionHeader(table, "5. 🚚 체적/적재 사양 및 검증 기준 (Volume & Loading Spec)", sectionFont, BG_SECTION, BORDER_COLOR);
-        String effInboxType = (spec.getInboxType() != null && !spec.getInboxType().isBlank()) ? spec.getInboxType() : "인박스";
-        String effInboxQty = spec.getInboxQty() != null ? spec.getInboxQty() + " ea" 
-            : (product.getInboxInfo() != null && product.getInboxInfo().getInboxQuantity() != null && product.getInboxInfo().getInboxQuantity() > 0 ? product.getInboxInfo().getInboxQuantity() + " ea" : "-");
-        String effInboxSize = (spec.getInboxSize() != null && !spec.getInboxSize().isBlank()) ? spec.getInboxSize()
-            : (product.getInboxInfo() != null && product.getInboxInfo().getInboxWidth() != null && product.getInboxInfo().getInboxLength() != null && product.getInboxInfo().getInboxHeight() != null ? String.format("%sx%sx%s", product.getInboxInfo().getInboxWidth(), product.getInboxInfo().getInboxLength(), product.getInboxInfo().getInboxHeight()) : "-");
-        String effInboxMat = (spec.getInboxMaterial() != null && !spec.getInboxMaterial().isBlank()) ? spec.getInboxMaterial() : "-";
-
-        String effOutboxType = (spec.getOutboxType() != null && !spec.getOutboxType().isBlank()) ? spec.getOutboxType() : "아웃박스";
-        String effOutboxQty = spec.getOutboxQty() != null ? spec.getOutboxQty() + " ea" 
-            : (product.getOutboxInfo() != null && product.getOutboxInfo().getOutboxQuantity() != null && product.getOutboxInfo().getOutboxQuantity() > 0 ? product.getOutboxInfo().getOutboxQuantity() + " ea" : "-");
-        String effOutboxSize = (spec.getOutboxSize() != null && !spec.getOutboxSize().isBlank()) ? spec.getOutboxSize()
-            : (product.getOutboxInfo() != null && product.getOutboxInfo().getOutboxWidth() != null && product.getOutboxInfo().getOutboxLength() != null && product.getOutboxInfo().getOutboxHeight() != null ? String.format("%sx%sx%s", product.getOutboxInfo().getOutboxWidth(), product.getOutboxInfo().getOutboxLength(), product.getOutboxInfo().getOutboxHeight()) : "-");
-        String effOutboxMat = (spec.getOutboxMaterial() != null && !spec.getOutboxMaterial().isBlank()) ? spec.getOutboxMaterial() : "KLB.S.S.K.K";
-
-        String effPalletType = (spec.getPalletTypeStr() != null && !spec.getPalletTypeStr().isBlank()) ? spec.getPalletTypeStr() : "-";
-        boolean isNonKppAjuPdf = !"-".equals(effPalletType) && !isKppOrAjuPallet(effPalletType);
-        String displayPalletTypePdf = isNonKppAjuPdf && !effPalletType.contains("모서리 각대") 
-            ? (effPalletType + " [모서리 각대 사용]") 
-            : effPalletType;
-        String effStackMethod = (spec.getPalletStackingMethod() != null && !spec.getPalletStackingMethod().isBlank() && !"-".equals(spec.getPalletStackingMethod().trim())) 
-            ? spec.getPalletStackingMethod() 
-            : ((spec.getPalletStackingPattern() != null && !spec.getPalletStackingPattern().isBlank() && !"-".equals(spec.getPalletStackingPattern().trim())) 
-                ? spec.getPalletStackingPattern() 
-                : "핀휠 교차 적재");
-        String effPalletSize = (spec.getPalletSize() != null && !spec.getPalletSize().isBlank()) ? spec.getPalletSize()
-            : (product.getPalletInfo() != null && product.getPalletInfo().getPalletWidth() != null && product.getPalletInfo().getPalletLength() != null ? String.format("%sx%s", product.getPalletInfo().getPalletWidth(), product.getPalletInfo().getPalletLength()) : "-");
-        String rawHeightLimit = (spec.getPalletHeightLimit() != null && !spec.getPalletHeightLimit().isBlank()) ? spec.getPalletHeightLimit()
-            : (product.getPalletInfo() != null && product.getPalletInfo().getPalletHeight() != null ? product.getPalletInfo().getPalletHeight().toString() : "-");
-        String effPalletHeightLimit = (rawHeightLimit != null && !rawHeightLimit.equals("-") && !rawHeightLimit.toLowerCase().endsWith("mm")) 
-            ? (rawHeightLimit + " mm") 
-            : rawHeightLimit;
-
-        String effOneOutboxWt = (spec.getOneOutboxWeight() != null) ? spec.getOneOutboxWeight() + " kg"
-            : (product.getOutboxInfo() != null && product.getOutboxInfo().getOutboxWeight() != null ? product.getOutboxInfo().getOutboxWeight() + " kg" : "-");
-        String effOnePalletWt = (spec.getOnePalletWeight() != null) ? spec.getOnePalletWeight() + " kg" : "-";
-        String effOnePalletHt = (spec.getOnePalletHeight() != null) ? spec.getOnePalletHeight() + " mm"
-            : (product.getPalletInfo() != null && product.getPalletInfo().getPalletHeight() != null ? product.getPalletInfo().getPalletHeight() + " mm" : "-");
-
-        addPdfKeyValueRow(table, labelFont, dataFont, BG_LABEL, BG_DATA, BORDER_COLOR,
-                "인박스 구분", effInboxType, "인박스 입수량", effInboxQty, "인박스 규격", effInboxSize, "인박스 재질", effInboxMat);
-        addPdfKeyValueRow(table, labelFont, dataFont, BG_LABEL, BG_DATA, BORDER_COLOR,
-                "아웃박스 구분", effOutboxType, "아웃박스 입수량", effOutboxQty, "아웃박스 규격", effOutboxSize, "아웃박스 재질", effOutboxMat);
-        addPdfKeyValueRow(table, labelFont, dataFont, BG_LABEL, BG_DATA, BORDER_COLOR,
-                "팔레트 종류", displayPalletTypePdf, "적재 방법", effStackMethod, "팔레트 규격", effPalletSize, "높이 제한", effPalletHeightLimit);
-        addPdfKeyValueRow(table, labelFont, dataFont, BG_LABEL, BG_DATA, BORDER_COLOR,
-                "1아웃박스 중량", effOneOutboxWt, "1팔레트 중량", effOnePalletWt, "1팔레트 높이", effOnePalletHt, "검증 상태", "정상 규격");
-
-        // [5-1. 3D 제품 입수 및 팔레트 적재 형태 (3D Loading Layout)]
-        addPdfSectionHeader(table, "5-1. 3D 제품 입수 및 팔레트 적재 형태 (3D Loading Layout)", sectionFont, BG_SECTION, BORDER_COLOR);
-
-        boolean isInboxUsed = "O".equalsIgnoreCase(spec.getInboxUseYn()) || (spec.getInboxQty() != null && spec.getInboxQty() > 0);
-        int inQty = spec.getInboxQty() != null && spec.getInboxQty() > 0 ? spec.getInboxQty() : 10;
-        int outQty = spec.getOutboxQty() != null && spec.getOutboxQty() > 0 ? spec.getOutboxQty() : 40;
-        int inboxesInOutbox = isInboxUsed ? Math.max(1, outQty / Math.max(1, inQty)) : 1;
-
-        String defaultInboxPattern = isInboxUsed ? "2열×5행×1단 (" + inQty + "개입)" : "인박스 미사용 (Direct)";
-        String defaultOutboxPattern = isInboxUsed 
-            ? "2열×2행×1단 (인박스 " + inboxesInOutbox + "박스입, 총 " + outQty + "개입)"
-            : "4열×5행×2단 (총 " + outQty + "개입)";
-
-        int tierCount = spec.getPalletTierCount() != null && spec.getPalletTierCount() > 0 ? spec.getPalletTierCount() : 5;
-        int tierQty = spec.getPalletTierQty() != null && spec.getPalletTierQty() > 0 ? spec.getPalletTierQty() : 8;
-        String defaultPalletPattern = "8방 핀휠 교차적재 (" + tierCount + "단, 1단당 " + tierQty + "박스, 총 " + (tierCount * tierQty) + "박스)";
-
-        String inboxPatternText = (spec.getInboxPackingPattern() != null && !spec.getInboxPackingPattern().trim().isEmpty() && !spec.getInboxPackingPattern().equals("-"))
-            ? spec.getInboxPackingPattern() : defaultInboxPattern;
-        String outboxPatternText = (spec.getOutboxPackingPattern() != null && !spec.getOutboxPackingPattern().trim().isEmpty() && !spec.getOutboxPackingPattern().equals("-"))
-            ? spec.getOutboxPackingPattern() : defaultOutboxPattern;
-        String palletPatternText = (spec.getPalletStackingPattern() != null && !spec.getPalletStackingPattern().trim().isEmpty() && !spec.getPalletStackingPattern().equals("-"))
-            ? spec.getPalletStackingPattern() 
-            : ((spec.getPalletStackingMethod() != null && !spec.getPalletStackingMethod().trim().isEmpty() && !spec.getPalletStackingMethod().equals("-")) 
-                ? spec.getPalletStackingMethod() : defaultPalletPattern);
-
-        addPdfKeyValueRow(table, labelFont, dataFont, BG_LABEL, BG_DATA, BORDER_COLOR,
-                "인박스 입수패턴", inboxPatternText, "아웃박스 입수패턴", outboxPatternText,
-                "팔레트 적재패턴", palletPatternText, "적재 단수", tierCount + "단");
-
-        boolean isInboxSaved = false;
-        byte[] inboxImgBytes = getImageBytesFromFileOrUrl(spec.getInboxLayoutImage());
-        if (inboxImgBytes != null && inboxImgBytes.length > 0) {
-            isInboxSaved = true;
-        } else {
-            inboxImgBytes = generateIsometricInboxLayoutImage(product, spec);
-        }
-        inboxImgBytes = autoCropWhitespace(inboxImgBytes, 8);
-
-        boolean isOutboxSaved = false;
-        byte[] outboxImgBytes = getImageBytesFromFileOrUrl(spec.getOutboxLayoutImageFile() != null ? spec.getOutboxLayoutImageFile() : spec.getOutboxLayoutImage());
-        if (outboxImgBytes != null && outboxImgBytes.length > 0) {
-            isOutboxSaved = true;
-        } else {
-            outboxImgBytes = generateIsometricOutboxLayoutImage(product, spec);
-        }
-        outboxImgBytes = autoCropWhitespace(outboxImgBytes, 8);
-
-        boolean isPalletSaved = false;
-        byte[] palletImgBytes = getImageBytesFromFileOrUrl(spec.getPalletLayoutImage());
-        if (palletImgBytes != null && palletImgBytes.length > 0) {
-            isPalletSaved = true;
-        } else {
-            palletImgBytes = generateIsometricPalletLayoutImage(product, spec);
-        }
-        palletImgBytes = autoCropWhitespace(palletImgBytes, 8);
-
-        // 3D 도면 타이틀 행 (3열 / 3열 / 2열)
-        String pdfInboxTitle = isInboxSaved ? "📥 인박스 3D 입수 도면 [✓ 확정 도면]" : (isInboxUsed ? "📥 인박스 3D 입수 도면 [⚠️ 3D 뷰 미저장 - 자동 예시]" : "📥 인박스 3D 입수 도면 [미사용]");
-        String pdfOutboxTitle = isOutboxSaved ? "📦 아웃박스 3D 입수 도면 [✓ 확정 도면]" : "📦 아웃박스 3D 입수 도면 [⚠️ 3D 뷰 미저장 - 자동 예시]";
-        String pdfPalletTitle = isPalletSaved ? "🏗️ 팔레트 3D 적재 도면 [✓ 확정 도면]" : "🏗️ 팔레트 3D 적재 도면 [⚠️ 3D 뷰 미저장 - 자동 예시]";
-
-        addPdfCell(table, pdfInboxTitle, subHeaderFont, BG_SUBHEADER, BORDER_COLOR, 3, Element.ALIGN_CENTER, 3f);
-        addPdfCell(table, pdfOutboxTitle, subHeaderFont, BG_SUBHEADER, BORDER_COLOR, 3, Element.ALIGN_CENTER, 3f);
-        addPdfCell(table, pdfPalletTitle, subHeaderFont, BG_SUBHEADER, BORDER_COLOR, 2, Element.ALIGN_CENTER, 3f);
-
-        // 3D 도면 이미지 셀 (엑셀의 360pt 비율에 맞춰 큼직하고 시원하게 렌더링)
-        addPdfImageCell(table, inboxImgBytes, 3, 260f, 150f, BORDER_COLOR);
-        addPdfImageCell(table, outboxImgBytes, 3, 260f, 150f, BORDER_COLOR);
-        addPdfImageCell(table, palletImgBytes, 2, 190f, 150f, BORDER_COLOR);
-
-        if (!isInboxSaved || !isOutboxSaved || !isPalletSaved) {
-            List<String> missing = new ArrayList<>();
-            if (isInboxUsed && !isInboxSaved) missing.add("인박스");
-            if (!isOutboxSaved) missing.add("아웃박스");
-            if (!isPalletSaved) missing.add("팔레트");
-            String noticeMsg = "⚠️ [3D 도면 상태 안내] " + String.join(", ", missing) + " 3D 뷰어 스냅샷이 확정 저장되지 않아 기본 시뮬레이션 예시 그래픽으로 표기되었습니다. 포장사양서 3D 뷰어에서 '도면 확정/저장'을 완료하면 실제 3D 뷰가 반영됩니다.";
-            addPdfCell(table, noticeMsg, dataFont, BG_DATA, BORDER_COLOR, 8, Element.ALIGN_LEFT, 4f);
-        }
-
-        // [6. 사양서 특이사항]
-        addPdfSectionHeader(table, "6. 📝 사양서 특이사항 (Remarks)", sectionFont, BG_SECTION, BORDER_COLOR);
-        addPdfCell(table, "특이사항", labelFont, BG_LABEL, BORDER_COLOR, 1, Element.ALIGN_CENTER, 4f);
-        String remText = spec.getRemarks() != null && !spec.getRemarks().isBlank() ? spec.getRemarks() : "";
-        if (isNonKppAjuPdf && !remText.contains("모서리 각대")) {
-            remText = (remText.isBlank() ? "" : (remText + "\n")) + "• [팔레트 보호] 모서리 각대 사용 (KPP, 아주팔레트 외 규격 팔레트 적용)";
-        }
-        if (remText.isBlank()) remText = "등록된 특이사항이 없습니다.";
-        addPdfCell(table, remText, dataFont, BG_DATA, BORDER_COLOR, 7, Element.ALIGN_LEFT, 4f);
-
-        document.add(table);
-
-        // --- Sheet 2 대응: 포장방법 사진 지침 (별도 페이지로 가로 렌더링) ---
-        List<com.example.ims.entity.PackagingMethodImage> methodImages = methodImageRepository.findActiveBySpecId(spec.getId());
-        List<com.example.ims.entity.PackagingMethodImage> validMethodImages = methodImages != null 
-            ? methodImages.stream()
-                .filter(img -> (img.getImageUrl() != null && !img.getImageUrl().isBlank()) || 
-                               (img.getCaptionText() != null && !img.getCaptionText().isBlank() && !"-".equals(img.getCaptionText().trim())))
-                .collect(Collectors.toList())
-            : Collections.emptyList();
-
-        if (!validMethodImages.isEmpty()) {
-            document.newPage(); // 가로 다음 페이지로 이동
-
-            PdfPTable methodTable = new PdfPTable(3);
-            methodTable.setWidthPercentage(100);
-            methodTable.setWidths(new float[]{ 8f, 44f, 48f });
-
-            PdfPCell methodTitle = new PdfPCell(new Phrase("📸 순서별 포장 방법 이미지 지침 (Packaging Method Images)", titleFont));
-            methodTitle.setColspan(3);
-            methodTitle.setBackgroundColor(BG_TITLE);
-            methodTitle.setHorizontalAlignment(Element.ALIGN_CENTER);
-            methodTitle.setVerticalAlignment(Element.ALIGN_MIDDLE);
-            methodTitle.setPadding(6f);
-            methodTitle.setBorderColor(BORDER_COLOR);
-            methodTable.addCell(methodTitle);
-
-            addPdfCell(methodTable, "순서", subHeaderFont, BG_SUBHEADER, BORDER_COLOR, 1, Element.ALIGN_CENTER, 4f);
-            addPdfCell(methodTable, "포장 방법 사진 (Image)", subHeaderFont, BG_SUBHEADER, BORDER_COLOR, 1, Element.ALIGN_CENTER, 4f);
-            addPdfCell(methodTable, "포장 공정 단계 캡션 / 상세 지침", subHeaderFont, BG_SUBHEADER, BORDER_COLOR, 1, Element.ALIGN_CENTER, 4f);
-
-            for (int i = 0; i < validMethodImages.size(); i++) {
-                com.example.ims.entity.PackagingMethodImage imgEntity = validMethodImages.get(i);
-                
-                // 순서
-                addPdfCell(methodTable, "NO." + (i + 1), labelFont, BG_LABEL, BORDER_COLOR, 1, Element.ALIGN_CENTER, 6f);
-                
-                // 사진 (주석 합성 이미지, 엑셀 360pt에 비례하여 320x180pt로 선명하게 삽입)
-                byte[] imgBytes = getAnnotatedImageBytes(imgEntity);
-                addPdfImageCell(methodTable, imgBytes, 1, 320f, 180f, BORDER_COLOR);
-
-                // 캡션
-                String caption = (imgEntity.getCaptionText() != null && !imgEntity.getCaptionText().isBlank()) ? imgEntity.getCaptionText().trim() : "-";
-                addPdfCell(methodTable, caption, dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_LEFT, 6f);
+            if (pdfFont == null) {
+                pdfFont = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
             }
 
-            document.add(methodTable);
+            try (PdfLayoutContext ctx = new PdfLayoutContext(document, pdfFont, landscapeA4, 18f)) {
+                // 8열 메인 테이블 구성 (엑셀 시트 1의 8열 비율과 동일)
+                PdfGridTable table = new PdfGridTable(ctx, 100f, new float[]{ 11f, 15f, 11f, 15f, 11f, 14f, 11f, 12f });
+
+                // 대제목
+                table.addCell("제품 포장 사양서 (Packaging Specification)", titleStyle, BG_TITLE, BORDER_COLOR, 8, PDF_ALIGN_CENTER, 6f);
+
+                String capacityInfo = product.getCapacity() != null && !product.getCapacity().isEmpty() ? " " + product.getCapacity() : "";
+                String weightInfo = product.getWeight() != null && !product.getWeight().isEmpty() ? " (" + product.getWeight() + ")" : "";
+                String productNameWithSpecs = product.getProductName() + capacityInfo + weightInfo;
+                String englishProductNameWithSpecs = (product.getEnglishProductName() != null && !product.getEnglishProductName().isBlank())
+                    ? (product.getEnglishProductName() + capacityInfo)
+                    : "-";
+                String channelNames = product.getChannels() != null && !product.getChannels().isEmpty()
+                    ? product.getChannels().stream().map(com.example.ims.entity.SalesChannel::getName).collect(Collectors.joining(", "))
+                    : "미지정";
+
+                com.example.ims.entity.SalesChannel firstChannel = (product.getChannels() != null && !product.getChannels().isEmpty()) ? product.getChannels().get(0) : null;
+                String inboxMarkingRule = (spec.getInboxLabelMarkingRule() != null && !spec.getInboxLabelMarkingRule().isBlank())
+                    ? spec.getInboxLabelMarkingRule()
+                    : ((firstChannel != null && firstChannel.getInboxLabelMarkingRule() != null) ? firstChannel.getInboxLabelMarkingRule() : "인박스 현품표 표준 규격 적용");
+                String outboxMarkingRule = (spec.getOutboxLabelMarkingRule() != null && !spec.getOutboxLabelMarkingRule().isBlank())
+                    ? spec.getOutboxLabelMarkingRule()
+                    : ((firstChannel != null && firstChannel.getOutboxLabelMarkingRule() != null) ? firstChannel.getOutboxLabelMarkingRule() : "아웃박스 현품표 표준 규격 적용");
+                String palletMarkingRule = (spec.getPalletLabelMarkingRule() != null && !spec.getPalletLabelMarkingRule().isBlank())
+                    ? spec.getPalletLabelMarkingRule()
+                    : ((firstChannel != null && firstChannel.getPalletLabelMarkingRule() != null) ? firstChannel.getPalletLabelMarkingRule() : "팔레트 현품표 표준 규격 적용");
+
+                String inboxDateFormatStr = (spec.getInboxDateFormat() != null && !spec.getInboxDateFormat().trim().isEmpty()) ? spec.getInboxDateFormat() : (firstChannel != null && firstChannel.getInboxDateFormat() != null ? firstChannel.getInboxDateFormat() : "[ YYYY.MM.DD 표기 ]");
+                String outboxDateFormatStr = (spec.getOutboxDateFormat() != null && !spec.getOutboxDateFormat().trim().isEmpty()) ? spec.getOutboxDateFormat() : (firstChannel != null && firstChannel.getOutboxDateFormat() != null ? firstChannel.getOutboxDateFormat() : "[ YYYY.MM.DD 표기 ]");
+                String palletDateFormatStr = (spec.getPalletDateFormat() != null && !spec.getPalletDateFormat().trim().isEmpty()) ? spec.getPalletDateFormat() : (firstChannel != null && firstChannel.getPalletDateFormat() != null ? firstChannel.getPalletDateFormat() : "[ YYYY.MM.DD 표기 ]");
+
+                // [1. 제품 및 기본 정보]
+                addPdfSectionHeader(table, "1. 제품 및 기본 정보", sectionStyle, BG_SECTION, BORDER_COLOR);
+                addPdfKeyValueRow(table, labelStyle, dataStyle, BG_LABEL, BG_DATA, BORDER_COLOR,
+                        "품목코드", product.getItemCode(), "브랜드명", product.getBrand() != null ? product.getBrand().getName() : "-",
+                        "유통채널", channelNames, "버전", "v" + (spec.getVersion() != null ? spec.getVersion() : 1));
+                addPdfKeyValueRow(table, labelStyle, dataStyle, BG_LABEL, BG_DATA, BORDER_COLOR,
+                        "제품명(국문)", productNameWithSpecs, "제품명(영문)", englishProductNameWithSpecs,
+                        "제조사", product.getManufacturerInfo() != null ? product.getManufacturerInfo().getName() : "-",
+                        "제품구분", product.getProductType() != null ? product.getProductType().toString() : "-");
+                String effectiveProductBarcode = (product.getProductBarcode() != null && !product.getProductBarcode().isBlank())
+                    ? product.getProductBarcode()
+                    : (spec.getBarcode() != null && !spec.getBarcode().isBlank() ? spec.getBarcode() : "-");
+                String effectiveOutboxBarcode = (product.getOutboxBarcode() != null && !product.getOutboxBarcode().isBlank()) ? product.getOutboxBarcode() : "-";
+                addPdfKeyValueRow(table, labelStyle, dataStyle, BG_LABEL, BG_DATA, BORDER_COLOR,
+                        "사용기한", (product.getShelfLifeMonths() != null ? "제조일로부터 " + product.getShelfLifeMonths() + "개월" : "-"),
+                        "개봉후기한", (product.getOpenedShelfLifeMonths() != null ? "개봉 후 " + product.getOpenedShelfLifeMonths() + "개월" : "-"),
+                        "제품 바코드", effectiveProductBarcode, "아웃박스 바코드", effectiveOutboxBarcode);
+                addPdfKeyValueRow(table, labelStyle, dataStyle, BG_LABEL, BG_DATA, BORDER_COLOR,
+                        "기획 담당", (spec.getPlannerName() != null ? spec.getPlannerName() : "-"),
+                        "디자인 담당", (spec.getDesignerName() != null ? spec.getDesignerName() : "-"),
+                        "품질관리 담당", (spec.getQcName() != null ? spec.getQcName() : "-"),
+                        "바코드 담당자", (spec.getBarcodeManager() != null ? spec.getBarcodeManager() : "-"));
+
+                // [2. 제개정 이력]
+                addPdfSectionHeader(table, "2. 개정 이력 (Revision History)", sectionStyle, BG_SECTION, BORDER_COLOR);
+                addPdfCell(table, "No.", subHeaderStyle, BG_SUBHEADER, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 3f);
+                addPdfCell(table, "개정 내용", subHeaderStyle, BG_SUBHEADER, BORDER_COLOR, 4, PDF_ALIGN_CENTER, 3f);
+                addPdfCell(table, "개정일", subHeaderStyle, BG_SUBHEADER, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 3f);
+                addPdfCell(table, "개정자", subHeaderStyle, BG_SUBHEADER, BORDER_COLOR, 2, PDF_ALIGN_CENTER, 3f);
+
+                List<PackagingSpecRevision> revisions = spec.getId() != null ? revisionRepository.findBySpecId(spec.getId()) : Collections.emptyList();
+                if (revisions.isEmpty()) {
+                    addPdfCell(table, "-", dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 3f);
+                    addPdfCell(table, "등록된 개정이력이 없습니다.", dataStyle, BG_DATA, BORDER_COLOR, 4, PDF_ALIGN_LEFT, 3f);
+                    addPdfCell(table, "-", dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 3f);
+                    addPdfCell(table, "-", dataStyle, BG_DATA, BORDER_COLOR, 2, PDF_ALIGN_CENTER, 3f);
+                } else {
+                    for (PackagingSpecRevision rev : revisions) {
+                        addPdfCell(table, String.valueOf(rev.getRevisionNo() != null ? rev.getRevisionNo() : 1), dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 3f);
+                        addPdfCell(table, rev.getContent() != null ? rev.getContent() : "-", dataStyle, BG_DATA, BORDER_COLOR, 4, PDF_ALIGN_LEFT, 3f);
+                        addPdfCell(table, rev.getRevisionDate() != null ? rev.getRevisionDate().toString() : "-", dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 3f);
+                        addPdfCell(table, rev.getRevisionAuthor() != null ? rev.getRevisionAuthor() : "-", dataStyle, BG_DATA, BORDER_COLOR, 2, PDF_ALIGN_CENTER, 3f);
+                    }
+                }
+
+                // [3. 구성품 정보 및 BOM 리스트]
+                addPdfSectionHeader(table, "3. 제품 구성품 리스트 (BOM Components)", sectionStyle, BG_SECTION, BORDER_COLOR);
+                addPdfCell(table, "BOM 코드", subHeaderStyle, BG_SUBHEADER, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 3f);
+                addPdfCell(table, "구성품명", subHeaderStyle, BG_SUBHEADER, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 3f);
+                addPdfCell(table, "재질 및 세부사양", subHeaderStyle, BG_SUBHEADER, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 3f);
+                addPdfCell(table, "규격 및 사이즈", subHeaderStyle, BG_SUBHEADER, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 3f);
+                addPdfCell(table, "개별중량(g)", subHeaderStyle, BG_SUBHEADER, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 3f);
+                addPdfCell(table, "수량", subHeaderStyle, BG_SUBHEADER, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 3f);
+                addPdfCell(table, "합산중량(g)", subHeaderStyle, BG_SUBHEADER, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 3f);
+                addPdfCell(table, "제조/공급사 (비고)", subHeaderStyle, BG_SUBHEADER, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 3f);
+
+                List<PackagingSpecComponent> components = spec.getId() != null ? componentRepository.findBySpecId(spec.getId()) : Collections.emptyList();
+                if (components.isEmpty()) {
+                    addPdfCell(table, "등록된 구성품이 없습니다.", dataStyle, BG_DATA, BORDER_COLOR, 8, PDF_ALIGN_CENTER, 3f);
+                } else {
+                    for (PackagingSpecComponent comp : components) {
+                        double w = comp.getWeight() != null ? comp.getWeight() : 0.0;
+                        int q = comp.getQuantity() != null ? comp.getQuantity() : 1;
+                        addPdfCell(table, comp.getBomCode() != null ? comp.getBomCode() : "-", dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 3f);
+                        addPdfCell(table, comp.getComponentName() != null ? comp.getComponentName() : "-", dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_LEFT, 3f);
+                        addPdfCell(table, comp.getSpecDetails() != null ? comp.getSpecDetails() : "-", dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_LEFT, 3f);
+                        addPdfCell(table, comp.getSizeDimension() != null ? comp.getSizeDimension() : "-", dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_LEFT, 3f);
+                        addPdfCell(table, w > 0 ? String.format("%.2f", w) : "-", dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_RIGHT, 3f);
+                        addPdfCell(table, q + " ea", dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 3f);
+                        addPdfCell(table, w > 0 ? String.format("%.2f", w * q) : "-", dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_RIGHT, 3f);
+                        String supplierAndRemarks = (comp.getSupplier() != null ? comp.getSupplier() : "") + (comp.getRemarks() != null && !comp.getRemarks().isBlank() ? " (" + comp.getRemarks() + ")" : "");
+                        addPdfCell(table, !supplierAndRemarks.isBlank() ? supplierAndRemarks : "-", dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_LEFT, 3f);
+                    }
+                }
+
+                // [4. 표기사항 및 인박스/아웃박스 표시]
+                addPdfSectionHeader(table, "4. 표기사항 및 인박스/아웃박스 표시 (Marking Standards)", sectionStyle, BG_SECTION, BORDER_COLOR);
+                addPdfKeyValueRow(table, labelStyle, dataStyle, BG_LABEL, BG_DATA, BORDER_COLOR,
+                        "착인 방법", spec.getMarkingMethod() != null ? spec.getMarkingMethod() : "인쇄/스티커",
+                        "착인 기준", spec.getMarkingStandard() != null ? spec.getMarkingStandard() : "표준 규격",
+                        "인박스 현품표", inboxMarkingRule, "날짜 표기", inboxDateFormatStr);
+                addPdfKeyValueRow(table, labelStyle, dataStyle, BG_LABEL, BG_DATA, BORDER_COLOR,
+                        "아웃박스 현품표", outboxMarkingRule, "날짜 표기", outboxDateFormatStr,
+                        "팔레트 현품표", palletMarkingRule, "날짜 표기", palletDateFormatStr);
+
+                // [5. 체적/적재 사양 및 검증 기준]
+                addPdfSectionHeader(table, "5. 체적/적재 사양 및 검증 기준 (Volume & Loading Spec)", sectionStyle, BG_SECTION, BORDER_COLOR);
+                String effInboxType = (spec.getInboxType() != null && !spec.getInboxType().isBlank()) ? spec.getInboxType() : "인박스";
+                String effInboxQty = spec.getInboxQty() != null ? spec.getInboxQty() + " ea"
+                    : (product.getInboxInfo() != null && product.getInboxInfo().getInboxQuantity() != null && product.getInboxInfo().getInboxQuantity() > 0 ? product.getInboxInfo().getInboxQuantity() + " ea" : "-");
+                String effInboxSize = (spec.getInboxSize() != null && !spec.getInboxSize().isBlank()) ? spec.getInboxSize()
+                    : (product.getInboxInfo() != null && product.getInboxInfo().getInboxWidth() != null && product.getInboxInfo().getInboxLength() != null && product.getInboxInfo().getInboxHeight() != null ? String.format("%sx%sx%s", product.getInboxInfo().getInboxWidth(), product.getInboxInfo().getInboxLength(), product.getInboxInfo().getInboxHeight()) : "-");
+                String effInboxMat = (spec.getInboxMaterial() != null && !spec.getInboxMaterial().isBlank()) ? spec.getInboxMaterial() : "-";
+
+                String effOutboxType = (spec.getOutboxType() != null && !spec.getOutboxType().isBlank()) ? spec.getOutboxType() : "아웃박스";
+                String effOutboxQty = spec.getOutboxQty() != null ? spec.getOutboxQty() + " ea"
+                    : (product.getOutboxInfo() != null && product.getOutboxInfo().getOutboxQuantity() != null && product.getOutboxInfo().getOutboxQuantity() > 0 ? product.getOutboxInfo().getOutboxQuantity() + " ea" : "-");
+                String effOutboxSize = (spec.getOutboxSize() != null && !spec.getOutboxSize().isBlank()) ? spec.getOutboxSize()
+                    : (product.getOutboxInfo() != null && product.getOutboxInfo().getOutboxWidth() != null && product.getOutboxInfo().getOutboxLength() != null && product.getOutboxInfo().getOutboxHeight() != null ? String.format("%sx%sx%s", product.getOutboxInfo().getOutboxWidth(), product.getOutboxInfo().getOutboxLength(), product.getOutboxInfo().getOutboxHeight()) : "-");
+                String effOutboxMat = (spec.getOutboxMaterial() != null && !spec.getOutboxMaterial().isBlank()) ? spec.getOutboxMaterial() : "KLB.S.S.K.K";
+
+                String effPalletType = (spec.getPalletTypeStr() != null && !spec.getPalletTypeStr().isBlank()) ? spec.getPalletTypeStr() : "-";
+                boolean isNonKppAjuPdf = !"-".equals(effPalletType) && !isKppOrAjuPallet(effPalletType);
+                String displayPalletTypePdf = isNonKppAjuPdf && !effPalletType.contains("모서리 각대")
+                    ? (effPalletType + " [모서리 각대 사용]")
+                    : effPalletType;
+                String effStackMethod = (spec.getPalletStackingMethod() != null && !spec.getPalletStackingMethod().isBlank() && !"-".equals(spec.getPalletStackingMethod().trim()))
+                    ? spec.getPalletStackingMethod()
+                    : ((spec.getPalletStackingPattern() != null && !spec.getPalletStackingPattern().isBlank() && !"-".equals(spec.getPalletStackingPattern().trim()))
+                        ? spec.getPalletStackingPattern()
+                        : "핀휠 교차 적재");
+                String effPalletSize = (spec.getPalletSize() != null && !spec.getPalletSize().isBlank()) ? spec.getPalletSize()
+                    : (product.getPalletInfo() != null && product.getPalletInfo().getPalletWidth() != null && product.getPalletInfo().getPalletLength() != null ? String.format("%sx%s", product.getPalletInfo().getPalletWidth(), product.getPalletInfo().getPalletLength()) : "-");
+                String rawHeightLimit = (spec.getPalletHeightLimit() != null && !spec.getPalletHeightLimit().isBlank()) ? spec.getPalletHeightLimit()
+                    : (product.getPalletInfo() != null && product.getPalletInfo().getPalletHeight() != null ? product.getPalletInfo().getPalletHeight().toString() : "-");
+                String effPalletHeightLimit = (rawHeightLimit != null && !rawHeightLimit.equals("-") && !rawHeightLimit.toLowerCase().endsWith("mm"))
+                    ? (rawHeightLimit + " mm")
+                    : rawHeightLimit;
+
+                String effOneOutboxWt = (spec.getOneOutboxWeight() != null) ? spec.getOneOutboxWeight() + " kg"
+                    : (product.getOutboxInfo() != null && product.getOutboxInfo().getOutboxWeight() != null ? product.getOutboxInfo().getOutboxWeight() + " kg" : "-");
+                String effOnePalletWt = (spec.getOnePalletWeight() != null) ? spec.getOnePalletWeight() + " kg" : "-";
+                String effOnePalletHt = (spec.getOnePalletHeight() != null) ? spec.getOnePalletHeight() + " mm"
+                    : (product.getPalletInfo() != null && product.getPalletInfo().getPalletHeight() != null ? product.getPalletInfo().getPalletHeight() + " mm" : "-");
+
+                addPdfKeyValueRow(table, labelStyle, dataStyle, BG_LABEL, BG_DATA, BORDER_COLOR,
+                        "인박스 구분", effInboxType, "인박스 입수량", effInboxQty, "인박스 규격", effInboxSize, "인박스 재질", effInboxMat);
+                addPdfKeyValueRow(table, labelStyle, dataStyle, BG_LABEL, BG_DATA, BORDER_COLOR,
+                        "아웃박스 구분", effOutboxType, "아웃박스 입수량", effOutboxQty, "아웃박스 규격", effOutboxSize, "아웃박스 재질", effOutboxMat);
+                addPdfKeyValueRow(table, labelStyle, dataStyle, BG_LABEL, BG_DATA, BORDER_COLOR,
+                        "팔레트 종류", displayPalletTypePdf, "적재 방법", effStackMethod, "팔레트 규격", effPalletSize, "높이 제한", effPalletHeightLimit);
+                addPdfKeyValueRow(table, labelStyle, dataStyle, BG_LABEL, BG_DATA, BORDER_COLOR,
+                        "1아웃박스 중량", effOneOutboxWt, "1팔레트 중량", effOnePalletWt, "1팔레트 높이", effOnePalletHt, "검증 상태", "정상 규격");
+
+                // [5-1. 3D 제품 입수 및 팔레트 적재 형태 (3D Loading Layout)]
+                addPdfSectionHeader(table, "5-1. 3D 제품 입수 및 팔레트 적재 형태 (3D Loading Layout)", sectionStyle, BG_SECTION, BORDER_COLOR);
+
+                boolean isInboxUsed = "O".equalsIgnoreCase(spec.getInboxUseYn()) || (spec.getInboxQty() != null && spec.getInboxQty() > 0);
+                int inQty = spec.getInboxQty() != null && spec.getInboxQty() > 0 ? spec.getInboxQty() : 10;
+                int outQty = spec.getOutboxQty() != null && spec.getOutboxQty() > 0 ? spec.getOutboxQty() : 40;
+                int inboxesInOutbox = isInboxUsed ? Math.max(1, outQty / Math.max(1, inQty)) : 1;
+
+                String defaultInboxPattern = isInboxUsed ? "2열×5행×1단 (" + inQty + "개입)" : "인박스 미사용 (Direct)";
+                String defaultOutboxPattern = isInboxUsed
+                    ? "2열×2행×1단 (인박스 " + inboxesInOutbox + "박스입, 총 " + outQty + "개입)"
+                    : "4열×5행×2단 (총 " + outQty + "개입)";
+
+                int tierCount = spec.getPalletTierCount() != null && spec.getPalletTierCount() > 0 ? spec.getPalletTierCount() : 5;
+                int tierQty = spec.getPalletTierQty() != null && spec.getPalletTierQty() > 0 ? spec.getPalletTierQty() : 8;
+                String defaultPalletPattern = "8방 핀휠 교차적재 (" + tierCount + "단, 1단당 " + tierQty + "박스, 총 " + (tierCount * tierQty) + "박스)";
+
+                String inboxPatternText = (spec.getInboxPackingPattern() != null && !spec.getInboxPackingPattern().trim().isEmpty() && !spec.getInboxPackingPattern().equals("-"))
+                    ? spec.getInboxPackingPattern() : defaultInboxPattern;
+                String outboxPatternText = (spec.getOutboxPackingPattern() != null && !spec.getOutboxPackingPattern().trim().isEmpty() && !spec.getOutboxPackingPattern().equals("-"))
+                    ? spec.getOutboxPackingPattern() : defaultOutboxPattern;
+                String palletPatternText = (spec.getPalletStackingPattern() != null && !spec.getPalletStackingPattern().trim().isEmpty() && !spec.getPalletStackingPattern().equals("-"))
+                    ? spec.getPalletStackingPattern()
+                    : ((spec.getPalletStackingMethod() != null && !spec.getPalletStackingMethod().trim().isEmpty() && !spec.getPalletStackingMethod().equals("-"))
+                        ? spec.getPalletStackingMethod() : defaultPalletPattern);
+
+                addPdfKeyValueRow(table, labelStyle, dataStyle, BG_LABEL, BG_DATA, BORDER_COLOR,
+                        "인박스 입수패턴", inboxPatternText, "아웃박스 입수패턴", outboxPatternText,
+                        "팔레트 적재패턴", palletPatternText, "적재 단수", tierCount + "단");
+
+                boolean isInboxSaved = false;
+                byte[] inboxImgBytes = getImageBytesFromFileOrUrl(spec.getInboxLayoutImage());
+                if (inboxImgBytes != null && inboxImgBytes.length > 0) {
+                    isInboxSaved = true;
+                } else {
+                    inboxImgBytes = generateIsometricInboxLayoutImage(product, spec);
+                }
+                inboxImgBytes = autoCropWhitespace(inboxImgBytes, 8);
+
+                boolean isOutboxSaved = false;
+                byte[] outboxImgBytes = getImageBytesFromFileOrUrl(spec.getOutboxLayoutImageFile() != null ? spec.getOutboxLayoutImageFile() : spec.getOutboxLayoutImage());
+                if (outboxImgBytes != null && outboxImgBytes.length > 0) {
+                    isOutboxSaved = true;
+                } else {
+                    outboxImgBytes = generateIsometricOutboxLayoutImage(product, spec);
+                }
+                outboxImgBytes = autoCropWhitespace(outboxImgBytes, 8);
+
+                boolean isPalletSaved = false;
+                byte[] palletImgBytes = getImageBytesFromFileOrUrl(spec.getPalletLayoutImage());
+                if (palletImgBytes != null && palletImgBytes.length > 0) {
+                    isPalletSaved = true;
+                } else {
+                    palletImgBytes = generateIsometricPalletLayoutImage(product, spec);
+                }
+                palletImgBytes = autoCropWhitespace(palletImgBytes, 8);
+
+                // 3D 도면 타이틀 행 (3열 / 3열 / 2열)
+                String pdfInboxTitle = isInboxSaved ? "인박스 3D 입수 도면 [확정 도면]" : (isInboxUsed ? "인박스 3D 입수 도면 [3D 뷰 미저장 - 자동 예시]" : "인박스 3D 입수 도면 [미사용]");
+                String pdfOutboxTitle = isOutboxSaved ? "아웃박스 3D 입수 도면 [확정 도면]" : "아웃박스 3D 입수 도면 [3D 뷰 미저장 - 자동 예시]";
+                String pdfPalletTitle = isPalletSaved ? "팔레트 3D 적재 도면 [확정 도면]" : "팔레트 3D 적재 도면 [3D 뷰 미저장 - 자동 예시]";
+
+                addPdfCell(table, pdfInboxTitle, subHeaderStyle, BG_SUBHEADER, BORDER_COLOR, 3, PDF_ALIGN_CENTER, 3f);
+                addPdfCell(table, pdfOutboxTitle, subHeaderStyle, BG_SUBHEADER, BORDER_COLOR, 3, PDF_ALIGN_CENTER, 3f);
+                addPdfCell(table, pdfPalletTitle, subHeaderStyle, BG_SUBHEADER, BORDER_COLOR, 2, PDF_ALIGN_CENTER, 3f);
+
+                // 3D 도면 이미지 셀 (엑셀의 360pt 비율에 맞춰 큼직하고 시원하게 렌더링)
+                addPdfImageCell(table, inboxImgBytes, 3, 260f, 150f, BORDER_COLOR, dataStyle);
+                addPdfImageCell(table, outboxImgBytes, 3, 260f, 150f, BORDER_COLOR, dataStyle);
+                addPdfImageCell(table, palletImgBytes, 2, 190f, 150f, BORDER_COLOR, dataStyle);
+
+                if (!isInboxSaved || !isOutboxSaved || !isPalletSaved) {
+                    List<String> missing = new ArrayList<>();
+                    if (isInboxUsed && !isInboxSaved) missing.add("인박스");
+                    if (!isOutboxSaved) missing.add("아웃박스");
+                    if (!isPalletSaved) missing.add("팔레트");
+                    String noticeMsg = "[3D 도면 상태 안내] " + String.join(", ", missing) + " 3D 뷰어 스냅샷이 확정 저장되지 않아 기본 시뮬레이션 예시 그래픽으로 표기되었습니다. 포장사양서 3D 뷰어에서 '도면 확정/저장'을 완료하면 실제 3D 뷰가 반영됩니다.";
+                    addPdfCell(table, noticeMsg, dataStyle, BG_DATA, BORDER_COLOR, 8, PDF_ALIGN_LEFT, 4f);
+                }
+
+                // [6. 사양서 특이사항]
+                addPdfSectionHeader(table, "6. 사양서 특이사항 (Remarks)", sectionStyle, BG_SECTION, BORDER_COLOR);
+                addPdfCell(table, "특이사항", labelStyle, BG_LABEL, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 4f);
+                String remText = spec.getRemarks() != null && !spec.getRemarks().isBlank() ? spec.getRemarks() : "";
+                if (isNonKppAjuPdf && !remText.contains("모서리 각대")) {
+                    remText = (remText.isBlank() ? "" : (remText + "\n")) + "• [팔레트 보호] 모서리 각대 사용 (KPP, 아주팔레트 외 규격 팔레트 적용)";
+                }
+                if (remText.isBlank()) remText = "등록된 특이사항이 없습니다.";
+                addPdfCell(table, remText, dataStyle, BG_DATA, BORDER_COLOR, 7, PDF_ALIGN_LEFT, 4f);
+                table.flushRow();
+
+                // --- Sheet 2 대응: 포장방법 사진 지침 (별도 페이지로 가로 렌더링) ---
+                List<com.example.ims.entity.PackagingMethodImage> methodImages = spec.getId() != null
+                    ? methodImageRepository.findActiveBySpecId(spec.getId())
+                    : Collections.emptyList();
+                List<com.example.ims.entity.PackagingMethodImage> validMethodImages = methodImages != null
+                    ? methodImages.stream()
+                        .filter(img -> (img.getImageUrl() != null && !img.getImageUrl().isBlank()) ||
+                                       (img.getCaptionText() != null && !img.getCaptionText().isBlank() && !"-".equals(img.getCaptionText().trim())))
+                        .collect(Collectors.toList())
+                    : Collections.emptyList();
+
+                if (!validMethodImages.isEmpty()) {
+                    ctx.newPage(); // 가로 다음 페이지로 이동
+
+                    PdfGridTable methodTable = new PdfGridTable(ctx, 100f, new float[]{ 8f, 44f, 48f });
+                    methodTable.addCell("순서별 포장 방법 이미지 지침 (Packaging Method Images)", titleStyle, BG_TITLE, BORDER_COLOR, 3, PDF_ALIGN_CENTER, 6f);
+
+                    addPdfCell(methodTable, "순서", subHeaderStyle, BG_SUBHEADER, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 4f);
+                    addPdfCell(methodTable, "포장 방법 사진 (Image)", subHeaderStyle, BG_SUBHEADER, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 4f);
+                    addPdfCell(methodTable, "포장 공정 단계 캡션 / 상세 지침", subHeaderStyle, BG_SUBHEADER, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 4f);
+
+                    for (int i = 0; i < validMethodImages.size(); i++) {
+                        com.example.ims.entity.PackagingMethodImage imgEntity = validMethodImages.get(i);
+                        addPdfCell(methodTable, "NO." + (i + 1), labelStyle, BG_LABEL, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 6f);
+                        byte[] imgBytes = getAnnotatedImageBytes(imgEntity);
+                        addPdfImageCell(methodTable, imgBytes, 1, 320f, 180f, BORDER_COLOR, dataStyle);
+                        String caption = (imgEntity.getCaptionText() != null && !imgEntity.getCaptionText().isBlank()) ? imgEntity.getCaptionText().trim() : "-";
+                        addPdfCell(methodTable, caption, dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_LEFT, 6f);
+                    }
+                    methodTable.flushRow();
+                }
+
+                // --- Sheet 3 대응: 인박스 현품표 (INBOX LABEL) ---
+                ctx.newPage();
+                PdfGridTable inboxLabelTable = new PdfGridTable(ctx, 95f, new float[]{ 22f, 28f, 22f, 28f });
+                inboxLabelTable.addCell("[ 인 박 스 현 품 표 / INBOX LABEL ]", labelTitleStyle, BG_TITLE, BORDER_COLOR, 4, PDF_ALIGN_CENTER, 8f);
+
+                addPdfCell(inboxLabelTable, "품목코드 (Product Code)", labelStyle, BG_LABEL, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 4f);
+                addPdfCell(inboxLabelTable, product.getItemCode(), dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_LEFT, 4f);
+                addPdfCell(inboxLabelTable, "입수량 (Quantity)", labelStyle, BG_LABEL, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 4f);
+                addPdfCell(inboxLabelTable, (spec.getInboxQty() != null ? spec.getInboxQty() + " EA" : "0 EA"), dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_LEFT, 4f);
+
+                addPdfCell(inboxLabelTable, "국문 제품명 (Product Name KOR)", labelStyle, BG_LABEL, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 4f);
+                addPdfCell(inboxLabelTable, product.getProductName(), dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_LEFT, 4f);
+                addPdfCell(inboxLabelTable, "제조사 (Manufacturer)", labelStyle, BG_LABEL, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 4f);
+                addPdfCell(inboxLabelTable, (product.getManufacturerInfo() != null ? product.getManufacturerInfo().getName() : "-"), dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_LEFT, 4f);
+
+                addPdfCell(inboxLabelTable, "영문 제품명 (Product Name ENG)", labelStyle, BG_LABEL, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 4f);
+                addPdfCell(inboxLabelTable, (product.getEnglishProductName() != null ? product.getEnglishProductName() : "-"), dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_LEFT, 4f);
+                addPdfCell(inboxLabelTable, "제조일자 (Mfg. Date)", labelStyle, BG_LABEL, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 4f);
+                addPdfCell(inboxLabelTable, extractMfgDateDisplay(inboxDateFormatStr, firstChannel), dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_LEFT, 4f);
+
+                addPdfCell(inboxLabelTable, "제조번호 (Lot No.)", labelStyle, BG_LABEL, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 4f);
+                addPdfCell(inboxLabelTable, "LOT(제조번호)", dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_LEFT, 4f);
+                addPdfCell(inboxLabelTable, "사용기한 (Exp. Date)", labelStyle, BG_LABEL, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 4f);
+                addPdfCell(inboxLabelTable, extractExpDateDisplay(inboxDateFormatStr, firstChannel), dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_LEFT, 4f);
+
+                addPdfCell(inboxLabelTable, "현품표 착인/기재 기준", labelStyle, BG_LABEL, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 6f);
+                addPdfCell(inboxLabelTable, inboxMarkingRule, dataStyle, BG_DATA, BORDER_COLOR, 3, PDF_ALIGN_LEFT, 6f);
+
+                addPdfCell(inboxLabelTable, "바코드 규정", labelStyle, BG_LABEL, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 5f);
+                addPdfCell(inboxLabelTable, "인박스 현품표에는 바코드를 부착/표기하지 않습니다. (규정 준수)", dataStyle, BG_DATA, BORDER_COLOR, 3, PDF_ALIGN_LEFT, 5f);
+                inboxLabelTable.flushRow();
+
+                // --- Sheet 4 대응: 아웃박스 현품표 (OUTBOX LABEL) ---
+                ctx.newPage();
+                PdfGridTable outboxLabelTable = new PdfGridTable(ctx, 95f, new float[]{ 22f, 28f, 22f, 28f });
+                outboxLabelTable.addCell("[ 아 웃 박 스 현 품 표 / OUTBOX LABEL ]", labelTitleStyle, BG_TITLE, BORDER_COLOR, 4, PDF_ALIGN_CENTER, 8f);
+
+                addPdfCell(outboxLabelTable, "품목코드 (Product Code)", labelStyle, BG_LABEL, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 4f);
+                addPdfCell(outboxLabelTable, product.getItemCode(), dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_LEFT, 4f);
+                addPdfCell(outboxLabelTable, "입수량 (Quantity)", labelStyle, BG_LABEL, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 4f);
+                addPdfCell(outboxLabelTable, (spec.getOutboxQty() != null ? spec.getOutboxQty() + " EA" : "0 EA"), dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_LEFT, 4f);
+
+                addPdfCell(outboxLabelTable, "국문 제품명 (Product Name KOR)", labelStyle, BG_LABEL, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 4f);
+                addPdfCell(outboxLabelTable, product.getProductName(), dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_LEFT, 4f);
+                addPdfCell(outboxLabelTable, "제품무게 (Gross Weight)", labelStyle, BG_LABEL, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 4f);
+                addPdfCell(outboxLabelTable, (spec.getOneOutboxWeight() != null ? spec.getOneOutboxWeight() + " kg" : "- kg"), dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_LEFT, 4f);
+
+                addPdfCell(outboxLabelTable, "영문 제품명 (Product Name ENG)", labelStyle, BG_LABEL, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 4f);
+                addPdfCell(outboxLabelTable, (product.getEnglishProductName() != null ? product.getEnglishProductName() : "-"), dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_LEFT, 4f);
+                addPdfCell(outboxLabelTable, "제조일자 (Mfg. Date)", labelStyle, BG_LABEL, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 4f);
+                addPdfCell(outboxLabelTable, extractMfgDateDisplay(outboxDateFormatStr, firstChannel), dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_LEFT, 4f);
+
+                addPdfCell(outboxLabelTable, "제조번호 (Lot No.)", labelStyle, BG_LABEL, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 4f);
+                addPdfCell(outboxLabelTable, "LOT(제조번호)", dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_LEFT, 4f);
+                addPdfCell(outboxLabelTable, "사용기한 (Exp. Date)", labelStyle, BG_LABEL, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 4f);
+                addPdfCell(outboxLabelTable, extractExpDateDisplay(outboxDateFormatStr, firstChannel), dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_LEFT, 4f);
+
+                String outboxBarcodeText = (product.getOutboxBarcode() != null && !product.getOutboxBarcode().isEmpty())
+                    ? product.getOutboxBarcode()
+                    : (product.getProductBarcode() != null ? product.getProductBarcode() : (spec.getBarcode() != null ? spec.getBarcode() : "BARCODE-NOT-SET"));
+
+                addPdfCell(outboxLabelTable, "제조사 (Manufacturer)", labelStyle, BG_LABEL, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 4f);
+                addPdfCell(outboxLabelTable, (product.getManufacturerInfo() != null ? product.getManufacturerInfo().getName() : "-"), dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_LEFT, 4f);
+                addPdfCell(outboxLabelTable, "바코드 텍스트", labelStyle, BG_LABEL, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 4f);
+                addPdfCell(outboxLabelTable, outboxBarcodeText, dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_LEFT, 4f);
+
+                addPdfCell(outboxLabelTable, "현품표 착인/기재 기준", labelStyle, BG_LABEL, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 6f);
+                addPdfCell(outboxLabelTable, outboxMarkingRule, dataStyle, BG_DATA, BORDER_COLOR, 3, PDF_ALIGN_LEFT, 6f);
+
+                byte[] obBarcodeBytes = generateBarcodeImageBytes(outboxBarcodeText, 450, 140);
+                addPdfCell(outboxLabelTable, "바코드 스캔 이미지", labelStyle, BG_LABEL, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 6f);
+                addPdfImageCell(outboxLabelTable, obBarcodeBytes, 3, 360f, 90f, BORDER_COLOR, dataStyle);
+                outboxLabelTable.flushRow();
+
+                // --- Sheet 5 대응: 팔레트 현품표 (PALLET LABEL) ---
+                ctx.newPage();
+                PdfGridTable palletLabelTable = new PdfGridTable(ctx, 95f, new float[]{ 22f, 28f, 22f, 28f });
+                palletLabelTable.addCell("[ 팔 레 트 현 품 표 / PALLET LABEL ]", labelTitleStyle, BG_TITLE, BORDER_COLOR, 4, PDF_ALIGN_CENTER, 8f);
+
+                int effPalletTierCount = (spec.getPalletTierCount() != null && spec.getPalletTierCount() > 0) ? spec.getPalletTierCount() : 5;
+                int effPalletTierQty = (spec.getPalletTierQty() != null && spec.getPalletTierQty() > 0) ? spec.getPalletTierQty() : 8;
+                int calculatedPalletBoxQty = effPalletTierCount * effPalletTierQty;
+
+                Integer pBoxQty = null;
+                if (spec.getPalletTotalOutboxQty() != null && spec.getPalletTotalOutboxQty() > 0) {
+                    pBoxQty = spec.getPalletTotalOutboxQty();
+                } else if (spec.getPalletTierCount() != null && spec.getPalletTierQty() != null && spec.getPalletTierCount() > 0 && spec.getPalletTierQty() > 0) {
+                    pBoxQty = spec.getPalletTierCount() * spec.getPalletTierQty();
+                } else if (product.getPalletInfo() != null && product.getPalletInfo().getPalletQuantity() != null && product.getPalletInfo().getPalletQuantity() > 0 && product.getPalletInfo().getPalletQuantity() <= 200) {
+                    pBoxQty = product.getPalletInfo().getPalletQuantity();
+                } else {
+                    pBoxQty = calculatedPalletBoxQty;
+                }
+
+                int effOutQtyForPallet = (spec.getOutboxQty() != null && spec.getOutboxQty() > 0)
+                    ? spec.getOutboxQty()
+                    : (product.getOutboxInfo() != null && product.getOutboxInfo().getOutboxQuantity() != null && product.getOutboxInfo().getOutboxQuantity() > 0 ? product.getOutboxInfo().getOutboxQuantity() : 40);
+
+                String palletBoxQtyStr = (pBoxQty != null) ? (pBoxQty + " Box") : "- Box";
+                String totalPcsStr = (pBoxQty != null) ? (pBoxQty * effOutQtyForPallet + " EA") : "- EA";
+
+                addPdfCell(palletLabelTable, "품목코드 (Product Code)", labelStyle, BG_LABEL, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 4f);
+                addPdfCell(palletLabelTable, product.getItemCode(), dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_LEFT, 4f);
+                addPdfCell(palletLabelTable, "적재 박스 수량 (Box Qty/Pallet)", labelStyle, BG_LABEL, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 4f);
+                addPdfCell(palletLabelTable, palletBoxQtyStr, dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_LEFT, 4f);
+
+                addPdfCell(palletLabelTable, "국문 제품명 (Product Name KOR)", labelStyle, BG_LABEL, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 4f);
+                addPdfCell(palletLabelTable, product.getProductName(), dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_LEFT, 4f);
+                addPdfCell(palletLabelTable, "적재 낱개 수량 (Total Pcs/Pallet)", labelStyle, BG_LABEL, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 4f);
+                addPdfCell(palletLabelTable, totalPcsStr, dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_LEFT, 4f);
+
+                addPdfCell(palletLabelTable, "영문 제품명 (Product Name ENG)", labelStyle, BG_LABEL, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 4f);
+                addPdfCell(palletLabelTable, (product.getEnglishProductName() != null ? product.getEnglishProductName() : "-"), dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_LEFT, 4f);
+                addPdfCell(palletLabelTable, "제조일자 (Mfg. Date)", labelStyle, BG_LABEL, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 4f);
+                addPdfCell(palletLabelTable, extractMfgDateDisplay(palletDateFormatStr, firstChannel), dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_LEFT, 4f);
+
+                addPdfCell(palletLabelTable, "제조번호 (Lot No.)", labelStyle, BG_LABEL, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 4f);
+                addPdfCell(palletLabelTable, "LOT(제조번호)", dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_LEFT, 4f);
+                addPdfCell(palletLabelTable, "사용기한 (Exp. Date)", labelStyle, BG_LABEL, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 4f);
+                addPdfCell(palletLabelTable, extractExpDateDisplay(palletDateFormatStr, firstChannel), dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_LEFT, 4f);
+
+                String palletBarcodeText = (product.getProductBarcode() != null && !product.getProductBarcode().isEmpty())
+                    ? product.getProductBarcode()
+                    : (spec.getBarcode() != null ? spec.getBarcode() : "BARCODE-NOT-SET");
+
+                addPdfCell(palletLabelTable, "제조사 (Manufacturer)", labelStyle, BG_LABEL, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 4f);
+                addPdfCell(palletLabelTable, (product.getManufacturerInfo() != null ? product.getManufacturerInfo().getName() : "-"), dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_LEFT, 4f);
+                addPdfCell(palletLabelTable, "바코드 텍스트", labelStyle, BG_LABEL, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 4f);
+                addPdfCell(palletLabelTable, palletBarcodeText, dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_LEFT, 4f);
+
+                addPdfCell(palletLabelTable, "현품표 착인/기재 기준", labelStyle, BG_LABEL, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 6f);
+                addPdfCell(palletLabelTable, palletMarkingRule, dataStyle, BG_DATA, BORDER_COLOR, 3, PDF_ALIGN_LEFT, 6f);
+
+                byte[] pltBarcodeBytes = generateBarcodeImageBytes(palletBarcodeText, 450, 140);
+                addPdfCell(palletLabelTable, "바코드 스캔 이미지", labelStyle, BG_LABEL, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 6f);
+                addPdfImageCell(palletLabelTable, pltBarcodeBytes, 3, 360f, 90f, BORDER_COLOR, dataStyle);
+                palletLabelTable.flushRow();
+            }
+
+            document.save(out);
+            return out.toByteArray();
         }
-
-        // --- Sheet 3 대응: 인박스 현품표 (INBOX LABEL) ---
-        document.newPage();
-        PdfPTable inboxLabelTable = new PdfPTable(4);
-        inboxLabelTable.setWidthPercentage(95);
-        inboxLabelTable.setWidths(new float[]{ 22f, 28f, 22f, 28f });
-
-        float ibTitleLeading = 12f * 1.4f;
-        Font ibFont = CACHED_LABEL_TITLE_FONT != null ? CACHED_LABEL_TITLE_FONT : new Font(baseFont, 12, Font.BOLD, BaseColor.WHITE);
-        Phrase ibTitlePhrase = new Phrase(ibTitleLeading, "[ 인 박 스 현 품 표 / INBOX LABEL ]", ibFont);
-        PdfPCell ibTitle = new PdfPCell(ibTitlePhrase);
-        ibTitle.setLeading(ibTitleLeading, 0f);
-        ibTitle.setColspan(4);
-        ibTitle.setBackgroundColor(BG_TITLE);
-        ibTitle.setHorizontalAlignment(Element.ALIGN_CENTER);
-        ibTitle.setVerticalAlignment(Element.ALIGN_MIDDLE);
-        ibTitle.setPadding(8f);
-        ibTitle.setBorderColor(BORDER_COLOR);
-        inboxLabelTable.addCell(ibTitle);
-
-        addPdfCell(inboxLabelTable, "품목코드 (Product Code)", labelFont, BG_LABEL, BORDER_COLOR, 1, Element.ALIGN_CENTER, 4f);
-        addPdfCell(inboxLabelTable, product.getItemCode(), dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_LEFT, 4f);
-        addPdfCell(inboxLabelTable, "입수량 (Quantity)", labelFont, BG_LABEL, BORDER_COLOR, 1, Element.ALIGN_CENTER, 4f);
-        addPdfCell(inboxLabelTable, (spec.getInboxQty() != null ? spec.getInboxQty() + " EA" : "0 EA"), dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_LEFT, 4f);
-
-        addPdfCell(inboxLabelTable, "국문 제품명 (Product Name KOR)", labelFont, BG_LABEL, BORDER_COLOR, 1, Element.ALIGN_CENTER, 4f);
-        addPdfCell(inboxLabelTable, product.getProductName(), dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_LEFT, 4f);
-        addPdfCell(inboxLabelTable, "제조사 (Manufacturer)", labelFont, BG_LABEL, BORDER_COLOR, 1, Element.ALIGN_CENTER, 4f);
-        addPdfCell(inboxLabelTable, (product.getManufacturerInfo() != null ? product.getManufacturerInfo().getName() : "-"), dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_LEFT, 4f);
-
-        addPdfCell(inboxLabelTable, "영문 제품명 (Product Name ENG)", labelFont, BG_LABEL, BORDER_COLOR, 1, Element.ALIGN_CENTER, 4f);
-        addPdfCell(inboxLabelTable, (product.getEnglishProductName() != null ? product.getEnglishProductName() : "-"), dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_LEFT, 4f);
-        addPdfCell(inboxLabelTable, "제조일자 (Mfg. Date)", labelFont, BG_LABEL, BORDER_COLOR, 1, Element.ALIGN_CENTER, 4f);
-        addPdfCell(inboxLabelTable, extractMfgDateDisplay(inboxDateFormatStr, firstChannel), dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_LEFT, 4f);
-
-        addPdfCell(inboxLabelTable, "제조번호 (Lot No.)", labelFont, BG_LABEL, BORDER_COLOR, 1, Element.ALIGN_CENTER, 4f);
-        addPdfCell(inboxLabelTable, "LOT(제조번호)", dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_LEFT, 4f);
-        addPdfCell(inboxLabelTable, "사용기한 (Exp. Date)", labelFont, BG_LABEL, BORDER_COLOR, 1, Element.ALIGN_CENTER, 4f);
-        addPdfCell(inboxLabelTable, extractExpDateDisplay(inboxDateFormatStr, firstChannel), dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_LEFT, 4f);
-
-        addPdfCell(inboxLabelTable, "🏷️ 현품표 착인/기재 기준", labelFont, BG_LABEL, BORDER_COLOR, 1, Element.ALIGN_CENTER, 6f);
-        addPdfCell(inboxLabelTable, inboxMarkingRule, dataFont, BG_DATA, BORDER_COLOR, 3, Element.ALIGN_LEFT, 6f);
-
-        addPdfCell(inboxLabelTable, "바코드 규정", labelFont, BG_LABEL, BORDER_COLOR, 1, Element.ALIGN_CENTER, 5f);
-        addPdfCell(inboxLabelTable, "⚠️ 인박스 현품표에는 바코드를 부착/표기하지 않습니다. (규정 준수)", dataFont, BG_DATA, BORDER_COLOR, 3, Element.ALIGN_LEFT, 5f);
-
-        document.add(inboxLabelTable);
-
-        // --- Sheet 4 대응: 아웃박스 현품표 (OUTBOX LABEL) ---
-        document.newPage();
-        PdfPTable outboxLabelTable = new PdfPTable(4);
-        outboxLabelTable.setWidthPercentage(95);
-        outboxLabelTable.setWidths(new float[]{ 22f, 28f, 22f, 28f });
-
-        float obTitleLeading = 12f * 1.4f;
-        Font obFont = CACHED_LABEL_TITLE_FONT != null ? CACHED_LABEL_TITLE_FONT : new Font(baseFont, 12, Font.BOLD, BaseColor.WHITE);
-        Phrase obTitlePhrase = new Phrase(obTitleLeading, "[ 아 웃 박 스 현 품 표 / OUTBOX LABEL ]", obFont);
-        PdfPCell obTitle = new PdfPCell(obTitlePhrase);
-        obTitle.setLeading(obTitleLeading, 0f);
-        obTitle.setColspan(4);
-        obTitle.setBackgroundColor(BG_TITLE);
-        obTitle.setHorizontalAlignment(Element.ALIGN_CENTER);
-        obTitle.setVerticalAlignment(Element.ALIGN_MIDDLE);
-        obTitle.setPadding(8f);
-        obTitle.setBorderColor(BORDER_COLOR);
-        outboxLabelTable.addCell(obTitle);
-
-        addPdfCell(outboxLabelTable, "품목코드 (Product Code)", labelFont, BG_LABEL, BORDER_COLOR, 1, Element.ALIGN_CENTER, 4f);
-        addPdfCell(outboxLabelTable, product.getItemCode(), dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_LEFT, 4f);
-        addPdfCell(outboxLabelTable, "입수량 (Quantity)", labelFont, BG_LABEL, BORDER_COLOR, 1, Element.ALIGN_CENTER, 4f);
-        addPdfCell(outboxLabelTable, (spec.getOutboxQty() != null ? spec.getOutboxQty() + " EA" : "0 EA"), dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_LEFT, 4f);
-
-        addPdfCell(outboxLabelTable, "국문 제품명 (Product Name KOR)", labelFont, BG_LABEL, BORDER_COLOR, 1, Element.ALIGN_CENTER, 4f);
-        addPdfCell(outboxLabelTable, product.getProductName(), dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_LEFT, 4f);
-        addPdfCell(outboxLabelTable, "제품무게 (Gross Weight)", labelFont, BG_LABEL, BORDER_COLOR, 1, Element.ALIGN_CENTER, 4f);
-        addPdfCell(outboxLabelTable, (spec.getOneOutboxWeight() != null ? spec.getOneOutboxWeight() + " kg" : "- kg"), dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_LEFT, 4f);
-
-        addPdfCell(outboxLabelTable, "영문 제품명 (Product Name ENG)", labelFont, BG_LABEL, BORDER_COLOR, 1, Element.ALIGN_CENTER, 4f);
-        addPdfCell(outboxLabelTable, (product.getEnglishProductName() != null ? product.getEnglishProductName() : "-"), dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_LEFT, 4f);
-        addPdfCell(outboxLabelTable, "제조일자 (Mfg. Date)", labelFont, BG_LABEL, BORDER_COLOR, 1, Element.ALIGN_CENTER, 4f);
-        addPdfCell(outboxLabelTable, extractMfgDateDisplay(outboxDateFormatStr, firstChannel), dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_LEFT, 4f);
-
-        addPdfCell(outboxLabelTable, "제조번호 (Lot No.)", labelFont, BG_LABEL, BORDER_COLOR, 1, Element.ALIGN_CENTER, 4f);
-        addPdfCell(outboxLabelTable, "LOT(제조번호)", dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_LEFT, 4f);
-        addPdfCell(outboxLabelTable, "사용기한 (Exp. Date)", labelFont, BG_LABEL, BORDER_COLOR, 1, Element.ALIGN_CENTER, 4f);
-        addPdfCell(outboxLabelTable, extractExpDateDisplay(outboxDateFormatStr, firstChannel), dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_LEFT, 4f);
-
-        String outboxBarcodeText = (product.getOutboxBarcode() != null && !product.getOutboxBarcode().isEmpty()) 
-            ? product.getOutboxBarcode() 
-            : (product.getProductBarcode() != null ? product.getProductBarcode() : (spec.getBarcode() != null ? spec.getBarcode() : "BARCODE-NOT-SET"));
-
-        addPdfCell(outboxLabelTable, "제조사 (Manufacturer)", labelFont, BG_LABEL, BORDER_COLOR, 1, Element.ALIGN_CENTER, 4f);
-        addPdfCell(outboxLabelTable, (product.getManufacturerInfo() != null ? product.getManufacturerInfo().getName() : "-"), dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_LEFT, 4f);
-        addPdfCell(outboxLabelTable, "바코드 텍스트", labelFont, BG_LABEL, BORDER_COLOR, 1, Element.ALIGN_CENTER, 4f);
-        addPdfCell(outboxLabelTable, outboxBarcodeText, dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_LEFT, 4f);
-
-        addPdfCell(outboxLabelTable, "🏷️ 현품표 착인/기재 기준", labelFont, BG_LABEL, BORDER_COLOR, 1, Element.ALIGN_CENTER, 6f);
-        addPdfCell(outboxLabelTable, outboxMarkingRule, dataFont, BG_DATA, BORDER_COLOR, 3, Element.ALIGN_LEFT, 6f);
-
-        byte[] obBarcodeBytes = generateBarcodeImageBytes(outboxBarcodeText, 450, 140);
-        addPdfCell(outboxLabelTable, "바코드 스캔 이미지", labelFont, BG_LABEL, BORDER_COLOR, 1, Element.ALIGN_CENTER, 6f);
-        addPdfImageCell(outboxLabelTable, obBarcodeBytes, 3, 360f, 90f, BORDER_COLOR);
-
-        document.add(outboxLabelTable);
-
-        // --- Sheet 5 대응: 팔레트 현품표 (PALLET LABEL) ---
-        document.newPage();
-        PdfPTable palletLabelTable = new PdfPTable(4);
-        palletLabelTable.setWidthPercentage(95);
-        palletLabelTable.setWidths(new float[]{ 22f, 28f, 22f, 28f });
-
-        float pltTitleLeading = 12f * 1.4f;
-        Font pltFont = CACHED_LABEL_TITLE_FONT != null ? CACHED_LABEL_TITLE_FONT : new Font(baseFont, 12, Font.BOLD, BaseColor.WHITE);
-        Phrase pltTitlePhrase = new Phrase(pltTitleLeading, "[ 팔 레 트 현 품 표 / PALLET LABEL ]", pltFont);
-        PdfPCell pltTitle = new PdfPCell(pltTitlePhrase);
-        pltTitle.setLeading(pltTitleLeading, 0f);
-        pltTitle.setColspan(4);
-        pltTitle.setBackgroundColor(BG_TITLE);
-        pltTitle.setHorizontalAlignment(Element.ALIGN_CENTER);
-        pltTitle.setVerticalAlignment(Element.ALIGN_MIDDLE);
-        pltTitle.setPadding(8f);
-        pltTitle.setBorderColor(BORDER_COLOR);
-        palletLabelTable.addCell(pltTitle);
-
-        int effPalletTierCount = (spec.getPalletTierCount() != null && spec.getPalletTierCount() > 0) ? spec.getPalletTierCount() : 5;
-        int effPalletTierQty = (spec.getPalletTierQty() != null && spec.getPalletTierQty() > 0) ? spec.getPalletTierQty() : 8;
-        int calculatedPalletBoxQty = effPalletTierCount * effPalletTierQty;
-
-        Integer pBoxQty = null;
-        if (spec.getPalletTotalOutboxQty() != null && spec.getPalletTotalOutboxQty() > 0) {
-            pBoxQty = spec.getPalletTotalOutboxQty();
-        } else if (spec.getPalletTierCount() != null && spec.getPalletTierQty() != null && spec.getPalletTierCount() > 0 && spec.getPalletTierQty() > 0) {
-            pBoxQty = spec.getPalletTierCount() * spec.getPalletTierQty();
-        } else if (product.getPalletInfo() != null && product.getPalletInfo().getPalletQuantity() != null && product.getPalletInfo().getPalletQuantity() > 0 && product.getPalletInfo().getPalletQuantity() <= 200) {
-            pBoxQty = product.getPalletInfo().getPalletQuantity();
-        } else {
-            pBoxQty = calculatedPalletBoxQty;
-        }
-
-        int effOutQtyForPallet = (spec.getOutboxQty() != null && spec.getOutboxQty() > 0) 
-            ? spec.getOutboxQty() 
-            : (product.getOutboxInfo() != null && product.getOutboxInfo().getOutboxQuantity() != null && product.getOutboxInfo().getOutboxQuantity() > 0 ? product.getOutboxInfo().getOutboxQuantity() : 40);
-
-        String palletBoxQtyStr = (pBoxQty != null) ? (pBoxQty + " Box") : "- Box";
-        String totalPcsStr = (pBoxQty != null) ? (pBoxQty * effOutQtyForPallet + " EA") : "- EA";
-
-        addPdfCell(palletLabelTable, "품목코드 (Product Code)", labelFont, BG_LABEL, BORDER_COLOR, 1, Element.ALIGN_CENTER, 4f);
-        addPdfCell(palletLabelTable, product.getItemCode(), dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_LEFT, 4f);
-        addPdfCell(palletLabelTable, "적재 박스 수량 (Box Qty/Pallet)", labelFont, BG_LABEL, BORDER_COLOR, 1, Element.ALIGN_CENTER, 4f);
-        addPdfCell(palletLabelTable, palletBoxQtyStr, dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_LEFT, 4f);
-
-        addPdfCell(palletLabelTable, "국문 제품명 (Product Name KOR)", labelFont, BG_LABEL, BORDER_COLOR, 1, Element.ALIGN_CENTER, 4f);
-        addPdfCell(palletLabelTable, product.getProductName(), dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_LEFT, 4f);
-        addPdfCell(palletLabelTable, "적재 낱개 수량 (Total Pcs/Pallet)", labelFont, BG_LABEL, BORDER_COLOR, 1, Element.ALIGN_CENTER, 4f);
-        addPdfCell(palletLabelTable, totalPcsStr, dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_LEFT, 4f);
-
-        addPdfCell(palletLabelTable, "영문 제품명 (Product Name ENG)", labelFont, BG_LABEL, BORDER_COLOR, 1, Element.ALIGN_CENTER, 4f);
-        addPdfCell(palletLabelTable, (product.getEnglishProductName() != null ? product.getEnglishProductName() : "-"), dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_LEFT, 4f);
-        addPdfCell(palletLabelTable, "제조일자 (Mfg. Date)", labelFont, BG_LABEL, BORDER_COLOR, 1, Element.ALIGN_CENTER, 4f);
-        addPdfCell(palletLabelTable, extractMfgDateDisplay(palletDateFormatStr, firstChannel), dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_LEFT, 4f);
-
-        addPdfCell(palletLabelTable, "제조번호 (Lot No.)", labelFont, BG_LABEL, BORDER_COLOR, 1, Element.ALIGN_CENTER, 4f);
-        addPdfCell(palletLabelTable, "LOT(제조번호)", dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_LEFT, 4f);
-        addPdfCell(palletLabelTable, "사용기한 (Exp. Date)", labelFont, BG_LABEL, BORDER_COLOR, 1, Element.ALIGN_CENTER, 4f);
-        addPdfCell(palletLabelTable, extractExpDateDisplay(palletDateFormatStr, firstChannel), dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_LEFT, 4f);
-
-        String palletBarcodeText = (product.getProductBarcode() != null && !product.getProductBarcode().isEmpty()) 
-            ? product.getProductBarcode() 
-            : (spec.getBarcode() != null ? spec.getBarcode() : "BARCODE-NOT-SET");
-
-        addPdfCell(palletLabelTable, "제조사 (Manufacturer)", labelFont, BG_LABEL, BORDER_COLOR, 1, Element.ALIGN_CENTER, 4f);
-        addPdfCell(palletLabelTable, (product.getManufacturerInfo() != null ? product.getManufacturerInfo().getName() : "-"), dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_LEFT, 4f);
-        addPdfCell(palletLabelTable, "바코드 텍스트", labelFont, BG_LABEL, BORDER_COLOR, 1, Element.ALIGN_CENTER, 4f);
-        addPdfCell(palletLabelTable, palletBarcodeText, dataFont, BG_DATA, BORDER_COLOR, 1, Element.ALIGN_LEFT, 4f);
-
-        addPdfCell(palletLabelTable, "🏷️ 현품표 착인/기재 기준", labelFont, BG_LABEL, BORDER_COLOR, 1, Element.ALIGN_CENTER, 6f);
-        addPdfCell(palletLabelTable, palletMarkingRule, dataFont, BG_DATA, BORDER_COLOR, 3, Element.ALIGN_LEFT, 6f);
-
-        byte[] pltBarcodeBytes = generateBarcodeImageBytes(palletBarcodeText, 450, 140);
-        addPdfCell(palletLabelTable, "바코드 스캔 이미지", labelFont, BG_LABEL, BORDER_COLOR, 1, Element.ALIGN_CENTER, 6f);
-        addPdfImageCell(palletLabelTable, pltBarcodeBytes, 3, 360f, 90f, BORDER_COLOR);
-
-        document.add(palletLabelTable);
-
-        document.close();
-        return out.toByteArray();
     }
 
-    private void addPdfSectionHeader(PdfPTable table, String title, Font font, BaseColor bgColor, BaseColor borderColor) {
-        float fontSize = font != null ? font.getSize() : 9f;
-        float leading = fontSize * 1.4f;
-        Phrase phrase = new Phrase(leading, title, font);
-        PdfPCell cell = new PdfPCell(phrase);
-        cell.setLeading(leading, 0f);
-        cell.setColspan(table.getNumberOfColumns());
-        cell.setBackgroundColor(bgColor);
-        cell.setHorizontalAlignment(Element.ALIGN_LEFT);
-        cell.setVerticalAlignment(Element.ALIGN_MIDDLE);
-        cell.setPadding(4.5f);
-        cell.setPaddingTop(6f);
-        cell.setPaddingBottom(6f);
-        cell.setPaddingLeft(6f);
-        cell.setBorderColor(borderColor);
-        table.addCell(cell);
+    private void addPdfSectionHeader(PdfGridTable table, String title, PdfStyle style, Color bgColor, Color borderColor) throws Exception {
+        table.addCell(title, style, bgColor, borderColor, table.getColCount(), PDF_ALIGN_LEFT, 5f);
     }
 
-    private void addPdfKeyValueRow(PdfPTable table, Font labelFont, Font dataFont, BaseColor bgLabel, BaseColor bgData, BaseColor borderColor,
-                                   String k1, String v1, String k2, String v2, String k3, String v3, String k4, String v4) {
-        addPdfCell(table, k1, labelFont, bgLabel, borderColor, 1, Element.ALIGN_CENTER, 3.5f);
-        addPdfCell(table, v1 != null ? v1 : "-", dataFont, bgData, borderColor, 1, Element.ALIGN_LEFT, 3.5f);
-        addPdfCell(table, k2, labelFont, bgLabel, borderColor, 1, Element.ALIGN_CENTER, 3.5f);
-        addPdfCell(table, v2 != null ? v2 : "-", dataFont, bgData, borderColor, 1, Element.ALIGN_LEFT, 3.5f);
-        addPdfCell(table, k3, labelFont, bgLabel, borderColor, 1, Element.ALIGN_CENTER, 3.5f);
-        addPdfCell(table, v3 != null ? v3 : "-", dataFont, bgData, borderColor, 1, Element.ALIGN_LEFT, 3.5f);
-        addPdfCell(table, k4, labelFont, bgLabel, borderColor, 1, Element.ALIGN_CENTER, 3.5f);
-        addPdfCell(table, v4 != null ? v4 : "-", dataFont, bgData, borderColor, 1, Element.ALIGN_LEFT, 3.5f);
+    private void addPdfKeyValueRow(PdfGridTable table, PdfStyle labelStyle, PdfStyle dataStyle, Color bgLabel, Color bgData, Color borderColor,
+                                   String k1, String v1, String k2, String v2, String k3, String v3, String k4, String v4) throws Exception {
+        addPdfCell(table, k1, labelStyle, bgLabel, borderColor, 1, PDF_ALIGN_CENTER, 3.5f);
+        addPdfCell(table, v1 != null ? v1 : "-", dataStyle, bgData, borderColor, 1, PDF_ALIGN_LEFT, 3.5f);
+        addPdfCell(table, k2, labelStyle, bgLabel, borderColor, 1, PDF_ALIGN_CENTER, 3.5f);
+        addPdfCell(table, v2 != null ? v2 : "-", dataStyle, bgData, borderColor, 1, PDF_ALIGN_LEFT, 3.5f);
+        addPdfCell(table, k3, labelStyle, bgLabel, borderColor, 1, PDF_ALIGN_CENTER, 3.5f);
+        addPdfCell(table, v3 != null ? v3 : "-", dataStyle, bgData, borderColor, 1, PDF_ALIGN_LEFT, 3.5f);
+        addPdfCell(table, k4, labelStyle, bgLabel, borderColor, 1, PDF_ALIGN_CENTER, 3.5f);
+        addPdfCell(table, v4 != null ? v4 : "-", dataStyle, bgData, borderColor, 1, PDF_ALIGN_LEFT, 3.5f);
     }
 
-    private void addPdfCell(PdfPTable table, String text, Font font, BaseColor bgColor, BaseColor borderColor, int colSpan, int align, float padding) {
-        float fontSize = font != null ? font.getSize() : 7.5f;
-        float leading = fontSize * 1.45f;
-        Phrase phrase = new Phrase(leading, text != null ? text : "-", font);
-        PdfPCell cell = new PdfPCell(phrase);
-        cell.setLeading(leading, 0f);
-        cell.setColspan(colSpan);
-        cell.setBackgroundColor(bgColor);
-        cell.setHorizontalAlignment(align);
-        cell.setVerticalAlignment(Element.ALIGN_MIDDLE);
-        cell.setPadding(padding);
-        cell.setPaddingTop(padding + 2.5f);
-        cell.setPaddingBottom(padding + 2.5f);
-        cell.setPaddingLeft(padding + 2f);
-        cell.setPaddingRight(padding + 2f);
-        cell.setBorderColor(borderColor);
-        table.addCell(cell);
+    private void addPdfCell(PdfGridTable table, String text, PdfStyle style, Color bgColor, Color borderColor, int colSpan, int align, float padding) throws Exception {
+        table.addCell(text != null ? text : "-", style, bgColor, borderColor, colSpan, align, padding);
     }
 
-    private void addPdfImageCell(PdfPTable table, byte[] imgBytes, int colSpan, float maxW, float maxH, BaseColor borderColor) {
-        PdfPCell cell;
+    private void addPdfImageCell(PdfGridTable table, byte[] imgBytes, int colSpan, float maxW, float maxH, Color borderColor, PdfStyle fallbackStyle) throws Exception {
         if (imgBytes != null && imgBytes.length > 0) {
             try {
                 byte[] optimized = compressAndResizeForExcel(imgBytes);
-                com.itextpdf.text.Image img = com.itextpdf.text.Image.getInstance(optimized != null ? optimized : imgBytes);
-                img.scaleToFit(maxW, maxH);
-                img.setAlignment(Element.ALIGN_CENTER);
-                cell = new PdfPCell(img, false);
+                byte[] targetBytes = optimized != null ? optimized : imgBytes;
+                PDImageXObject pdImage = PDImageXObject.createFromByteArray(table.ctx.document, targetBytes, "img");
+                table.addImageCell(pdImage, colSpan, maxW, maxH, borderColor, 4f);
+                return;
             } catch (Exception e) {
-                cell = new PdfPCell(new Phrase("-"));
+                log.debug("PDF image embed fallback: {}", e.getMessage());
             }
-        } else {
-            cell = new PdfPCell(new Phrase("-"));
         }
-        cell.setColspan(colSpan);
-        cell.setHorizontalAlignment(Element.ALIGN_CENTER);
-        cell.setVerticalAlignment(Element.ALIGN_MIDDLE);
-        cell.setPadding(4f);
-        cell.setBorderColor(borderColor);
-        cell.setBackgroundColor(BaseColor.WHITE);
-        table.addCell(cell);
+        table.addCell("-", fallbackStyle, Color.WHITE, borderColor, colSpan, PDF_ALIGN_CENTER, 4f);
+    }
+
+    private static final class PdfStyle {
+        final float fontSize;
+        final Color color;
+        final boolean bold;
+
+        PdfStyle(float fontSize, Color color, boolean bold) {
+            this.fontSize = fontSize;
+            this.color = color;
+            this.bold = bold;
+        }
+    }
+
+    private static final class PdfLayoutContext implements AutoCloseable {
+        final PDDocument document;
+        final PDFont font;
+        final PDRectangle pageSize;
+        final float margin;
+        final float contentWidth;
+        PDPageContentStream cs;
+        float yCursor;
+
+        PdfLayoutContext(PDDocument document, PDFont font, PDRectangle pageSize, float margin) throws Exception {
+            this.document = document;
+            this.font = font;
+            this.pageSize = pageSize;
+            this.margin = margin;
+            this.contentWidth = pageSize.getWidth() - (margin * 2f);
+            newPage();
+        }
+
+        void newPage() throws Exception {
+            if (cs != null) {
+                cs.close();
+            }
+            PDPage page = new PDPage(pageSize);
+            document.addPage(page);
+            cs = new PDPageContentStream(document, page);
+            yCursor = pageSize.getHeight() - margin;
+        }
+
+        void ensureSpace(float neededHeight) throws Exception {
+            if (yCursor - neededHeight < margin) {
+                newPage();
+            }
+        }
+
+        @Override
+        public void close() throws Exception {
+            if (cs != null) {
+                cs.close();
+                cs = null;
+            }
+        }
+    }
+
+    private static final class PdfCellSpec {
+        final String text;
+        final PdfStyle style;
+        final Color bgColor;
+        final Color borderColor;
+        final int colSpan;
+        final int align;
+        final float padding;
+        final PDImageXObject image;
+        final float maxW;
+        final float maxH;
+        List<String> wrappedLines;
+
+        PdfCellSpec(String text, PdfStyle style, Color bgColor, Color borderColor, int colSpan, int align, float padding) {
+            this.text = text;
+            this.style = style;
+            this.bgColor = bgColor;
+            this.borderColor = borderColor;
+            this.colSpan = colSpan;
+            this.align = align;
+            this.padding = padding;
+            this.image = null;
+            this.maxW = 0f;
+            this.maxH = 0f;
+        }
+
+        PdfCellSpec(PDImageXObject image, Color borderColor, int colSpan, float maxW, float maxH, float padding) {
+            this.text = null;
+            this.style = null;
+            this.bgColor = Color.WHITE;
+            this.borderColor = borderColor;
+            this.colSpan = colSpan;
+            this.align = PDF_ALIGN_CENTER;
+            this.padding = padding;
+            this.image = image;
+            this.maxW = maxW;
+            this.maxH = maxH;
+        }
+    }
+
+    private static final class PdfGridTable {
+        final PdfLayoutContext ctx;
+        final float tableWidth;
+        final float startX;
+        final float[] colWidths;
+        final List<PdfCellSpec> currentRow = new ArrayList<>();
+        int currentColSum = 0;
+
+        PdfGridTable(PdfLayoutContext ctx, float widthPercentage, float[] weights) {
+            this.ctx = ctx;
+            this.tableWidth = ctx.contentWidth * (widthPercentage / 100f);
+            this.startX = ctx.margin + ((ctx.contentWidth - this.tableWidth) / 2f);
+            this.colWidths = new float[weights.length];
+            float totalWeight = 0f;
+            for (float w : weights) totalWeight += w;
+            for (int i = 0; i < weights.length; i++) {
+                this.colWidths[i] = this.tableWidth * (weights[i] / totalWeight);
+            }
+        }
+
+        int getColCount() {
+            return colWidths.length;
+        }
+
+        void addCell(String text, PdfStyle style, Color bgColor, Color borderColor, int colSpan, int align, float padding) throws Exception {
+            currentRow.add(new PdfCellSpec(text, style, bgColor, borderColor, colSpan, align, padding));
+            currentColSum += colSpan;
+            if (currentColSum >= colWidths.length) {
+                flushRow();
+            }
+        }
+
+        void addImageCell(PDImageXObject image, int colSpan, float maxW, float maxH, Color borderColor, float padding) throws Exception {
+            currentRow.add(new PdfCellSpec(image, borderColor, colSpan, maxW, maxH, padding));
+            currentColSum += colSpan;
+            if (currentColSum >= colWidths.length) {
+                flushRow();
+            }
+        }
+
+        void flushRow() throws Exception {
+            if (currentRow.isEmpty()) return;
+
+            float rowHeight = 16f;
+            int colIdx = 0;
+            for (PdfCellSpec cell : currentRow) {
+                float cellW = spanWidth(colIdx, cell.colSpan);
+                if (cell.image != null) {
+                    float availW = Math.min(cell.maxW, Math.max(10f, cellW - cell.padding * 2f));
+                    float[] dims = fitImageDimensions(cell.image.getWidth(), cell.image.getHeight(), availW, cell.maxH);
+                    rowHeight = Math.max(rowHeight, dims[1] + cell.padding * 2f);
+                } else {
+                    float availW = Math.max(10f, cellW - (cell.padding + 2f) * 2f);
+                    cell.wrappedLines = wrapPdfText(cell.text, ctx.font, cell.style.fontSize, availW);
+                    float leading = cell.style.fontSize * 1.4f;
+                    float textH = Math.max(1, cell.wrappedLines.size()) * leading;
+                    rowHeight = Math.max(rowHeight, textH + (cell.padding + 2f) * 2f);
+                }
+                colIdx += cell.colSpan;
+            }
+
+            ctx.ensureSpace(rowHeight);
+            float rowBottomY = ctx.yCursor - rowHeight;
+            float x = startX;
+            colIdx = 0;
+
+            for (PdfCellSpec cell : currentRow) {
+                float cellW = spanWidth(colIdx, cell.colSpan);
+
+                // Background fill
+                ctx.cs.setNonStrokingColor(cell.bgColor != null ? cell.bgColor : Color.WHITE);
+                ctx.cs.addRect(x, rowBottomY, cellW, rowHeight);
+                ctx.cs.fill();
+
+                // Border stroke
+                ctx.cs.setStrokingColor(cell.borderColor != null ? cell.borderColor : Color.LIGHT_GRAY);
+                ctx.cs.setLineWidth(0.5f);
+                ctx.cs.addRect(x, rowBottomY, cellW, rowHeight);
+                ctx.cs.stroke();
+
+                if (cell.image != null) {
+                    float availW = Math.min(cell.maxW, Math.max(10f, cellW - cell.padding * 2f));
+                    float availH = Math.min(cell.maxH, Math.max(10f, rowHeight - cell.padding * 2f));
+                    float[] dims = fitImageDimensions(cell.image.getWidth(), cell.image.getHeight(), availW, availH);
+                    float imgX = x + (cellW - dims[0]) / 2f;
+                    float imgY = rowBottomY + (rowHeight - dims[1]) / 2f;
+                    ctx.cs.drawImage(cell.image, imgX, imgY, dims[0], dims[1]);
+                } else if (cell.wrappedLines != null && !cell.wrappedLines.isEmpty()) {
+                    float fontSize = cell.style.fontSize;
+                    float leading = fontSize * 1.4f;
+                    float totalTextH = cell.wrappedLines.size() * leading;
+                    float textTopY = rowBottomY + (rowHeight + totalTextH) / 2f - fontSize * 0.95f;
+                    float padX = cell.padding + 2f;
+
+                    ctx.cs.setNonStrokingColor(cell.style.color != null ? cell.style.color : Color.BLACK);
+                    for (int li = 0; li < cell.wrappedLines.size(); li++) {
+                        String line = cell.wrappedLines.get(li);
+                        if (line.isEmpty()) continue;
+                        float lineW = safeTextWidth(ctx.font, line, fontSize);
+                        float textX;
+                        if (cell.align == PDF_ALIGN_CENTER) {
+                            textX = x + Math.max(padX, (cellW - lineW) / 2f);
+                        } else if (cell.align == PDF_ALIGN_RIGHT) {
+                            textX = x + Math.max(padX, cellW - padX - lineW);
+                        } else {
+                            textX = x + padX;
+                        }
+                        float textY = textTopY - (li * leading);
+                        ctx.cs.beginText();
+                        ctx.cs.setFont(ctx.font, fontSize);
+                        ctx.cs.newLineAtOffset(textX, textY);
+                        ctx.cs.showText(line);
+                        ctx.cs.endText();
+                        if (cell.style.bold) {
+                            ctx.cs.beginText();
+                            ctx.cs.setFont(ctx.font, fontSize);
+                            ctx.cs.newLineAtOffset(textX + 0.25f, textY);
+                            ctx.cs.showText(line);
+                            ctx.cs.endText();
+                        }
+                    }
+                }
+
+                x += cellW;
+                colIdx += cell.colSpan;
+            }
+
+            ctx.yCursor = rowBottomY;
+            currentRow.clear();
+            currentColSum = 0;
+        }
+
+        private float spanWidth(int startCol, int colSpan) {
+            float w = 0f;
+            int end = Math.min(colWidths.length, startCol + colSpan);
+            for (int i = startCol; i < end; i++) {
+                w += colWidths[i];
+            }
+            return w;
+        }
+
+        private static float[] fitImageDimensions(float imgW, float imgH, float maxW, float maxH) {
+            if (imgW <= 0 || imgH <= 0) return new float[]{ maxW, maxH };
+            float scale = Math.min(maxW / imgW, maxH / imgH);
+            return new float[]{ imgW * scale, imgH * scale };
+        }
+
+        private static List<String> wrapPdfText(String rawText, PDFont font, float fontSize, float maxWidth) {
+            List<String> result = new ArrayList<>();
+            if (rawText == null || rawText.isEmpty()) {
+                result.add("-");
+                return result;
+            }
+            String normalized = rawText.replace("\r\n", "\n").replace('\r', '\n').replace('\t', ' ');
+            String[] paragraphs = normalized.split("\n", -1);
+            for (String para : paragraphs) {
+                String safePara = sanitizeForPdfFont(para, font);
+                if (safePara.isEmpty()) {
+                    result.add("");
+                    continue;
+                }
+                StringBuilder currentLine = new StringBuilder();
+                int i = 0;
+                while (i < safePara.length()) {
+                    int cp = safePara.codePointAt(i);
+                    String ch = new String(Character.toChars(cp));
+                    String candidate = currentLine + ch;
+                    if (safeTextWidth(font, candidate, fontSize) <= maxWidth || currentLine.length() == 0) {
+                        currentLine.append(ch);
+                        i += Character.charCount(cp);
+                    } else {
+                        result.add(currentLine.toString());
+                        currentLine.setLength(0);
+                    }
+                }
+                if (currentLine.length() > 0) {
+                    result.add(currentLine.toString());
+                }
+            }
+            if (result.isEmpty()) {
+                result.add("-");
+            }
+            return result;
+        }
+
+        private static String sanitizeForPdfFont(String text, PDFont font) {
+            if (text == null || text.isEmpty()) return "";
+            try {
+                font.encode(text);
+                return text;
+            } catch (Exception e) {
+                StringBuilder sb = new StringBuilder(text.length());
+                int i = 0;
+                while (i < text.length()) {
+                    int cp = text.codePointAt(i);
+                    i += Character.charCount(cp);
+                    if (Character.isISOControl(cp)) continue;
+                    String ch = new String(Character.toChars(cp));
+                    try {
+                        font.encode(ch);
+                        sb.append(ch);
+                    } catch (Exception ignored) {
+                    }
+                }
+                return sb.toString();
+            }
+        }
+
+        private static float safeTextWidth(PDFont font, String text, float fontSize) {
+            try {
+                return (font.getStringWidth(text) / 1000f) * fontSize;
+            } catch (Exception e) {
+                return text.length() * fontSize * 0.6f;
+            }
+        }
     }
 
     private static final java.util.concurrent.ExecutorService IMAGE_IO_EXECUTOR = 

@@ -4,6 +4,7 @@ import jakarta.servlet.*;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletRequestWrapper;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -27,12 +28,14 @@ import java.util.Set;
  * - `Ordered.HIGHEST_PRECEDENCE`로 Spring Security 필터 체인보다 먼저 실행됩니다.
  * - [유지보수 경고] `ALLOWED_ORIGINS`, `isAllowedOrigin`, `SecurityConfig.isOriginAllowed`, `SecurityConfig.corsConfigurationSource` 간 허용 도메인 정책이 분산되어 있으므로 도메인 추가/변경 시 반드시 함께 점검해야 합니다.
  * - [유지보수 경고] `isAllowedOrigin`은 `localhost`, `127.0.0.1` 및 `.kro.kr`, `.pages.dev`, `.hf.space` 서픽스를 허용하므로, 호스팅 도메인 변경 시 보안 범위를 재검토해야 합니다.
+ * - [사내 이관 전환 가이드] 이 필터는 외부 무료 호스팅 프록시(Cloudflare Pages ↔ Hugging Face)의 Cross-Origin 제약을 우회하기 위한 임시 계층입니다. 사내 동일 도메인/리버스 프록시 환경으로 이관 시 환경변수 `APP_SECURITY_PREFLIGHT_BYPASS_ENABLED=false` 1줄로 즉시 비활성화하는 것을 권장합니다.
  *
  * [연관 컴포넌트]
  * - `SecurityConfig` (CORS 및 Origin/Referer 검증 필터)
  * - `RateLimitFilter`, `PerformanceLoggingFilter` (`HIGHEST_PRECEDENCE + 1`)
  */
 @Component
+@ConditionalOnProperty(name = "app.security.preflight-bypass.enabled", havingValue = "true", matchIfMissing = true)
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class PreflightBypassFilter implements Filter {
 

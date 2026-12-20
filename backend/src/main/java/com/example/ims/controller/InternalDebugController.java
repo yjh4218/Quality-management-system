@@ -28,13 +28,13 @@ import io.swagger.v3.oas.annotations.Operation;
  * [접근 권한/격리 정책] ROLE_ADMIN 전용
  * [연관 서비스/화면] JdbcTemplate / 관리자 운영 도구
  */
-@Tag(name = "01-내부 시스템 진단", description = "시스템 테이블 건수·초기화 점검용 내부 진단 API")
+@Tag(name = "01-내부 시스템 진단", description = "시스템 테이블 건수·초기화 점검용 내부 진단 API (dev/local 프로파일 전용)")
 @RestController
 @RequestMapping("/api/internal")
 @RequiredArgsConstructor
 @Slf4j
-@Profile("!prod")
-@PreAuthorize("hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)") // 클래스 레벨 권한 통제 (운영 환경 노출 차단)
+@Profile({"dev", "local"})
+@PreAuthorize("hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)") // 클래스 레벨 권한 통제 (prod/ci 환경 빈 등록 차단)
 public class InternalDebugController {
 
     private final JdbcTemplate jdbcTemplate;
@@ -81,7 +81,7 @@ public class InternalDebugController {
      */
     @Operation(summary = "내부 시스템 진단 조회 (forceRepair)", description = "내부 시스템 진단 GET 엔드포인트(/force-repair) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/force-repair")
-    @Profile("!prod") // 운영 환경에서는 호출 불가능
+    @Profile({"dev", "local"}) // dev/local 프로파일 외에는 호출 불가능
     public Map<String, Object> forceRepair() {
         log.warn("[SECURITY] Manual system repair triggered in non-prod environment");
         try {

@@ -1337,7 +1337,7 @@ export const getClaimsPaged = (params = {}, page = 0, size = 50, config = {}) =>
     queryParams.append('size', size);
     return api.get(`/api/claims/paged?${queryParams.toString()}`, config);
 };
-export const getDebugStatus = () => api.get('/api/claims/debug/status');
+export const getDebugStatus = () => api.get('/api/claims/stats/status');
 export const getClaimDashboard = (params = {}, config = {}) => {
     let url = '/api/claims/dashboard';
     const queryParams = new URLSearchParams();
