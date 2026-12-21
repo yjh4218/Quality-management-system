@@ -242,6 +242,12 @@ public class ApprovalService {
         ApprovalDocument doc = documentRepository.findById(documentId)
                 .orElseThrow(() -> new IllegalArgumentException("결재 문서를 찾을 수 없습니다. ID: " + documentId));
 
+        // P2-8: 직무 분리 — 기안자는 본인이 상신한 문서를 승인할 수 없음 (관리자 동일)
+        if (doc.getSubmittedBy() != null && doc.getSubmittedBy().getId() != null
+                && doc.getSubmittedBy().getId().equals(approver.getId())) {
+            throw new org.springframework.security.access.AccessDeniedException("기안자는 본인이 상신한 문서를 승인할 수 없습니다.");
+        }
+
         if (!"PENDING".equalsIgnoreCase(doc.getStatus())) {
             throw new IllegalStateException("진행 중인 결재 문서만 승인할 수 있습니다. 현재 상태: " + doc.getStatus());
         }

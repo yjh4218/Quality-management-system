@@ -25,26 +25,8 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * 부적합품 관리 및 출하승인 게이트 서비스 (NonConformanceService).
- *
- * <p>[기능 정의]
- * ISO 13485:2016 §8.3, ISO 22716:2007 §8.4 및 21 CFR 820.90 규격에 따라 부적합 보고서(NCR) 수명주기,
- * 원인 조사, 처리 방안(Disposition) 승인, 조치 과제(Action Item) 및 출하 적격성 게이트를 관리한다.</p>
- *
- * <p>[주요 역할]
- * - 6대 핵심 반응형 NCR KPI 집계 및 다차원 검색(키워드/단계/심각도/상태/격리상태/기간)
- * - 신규 NCR 등록, 입고 불합격 건 기반 원클릭 NCR 생성 및 자동 채번({@code NCR-YYYYMM-NNN})
- * - 원인 조사(5-Why/어골도), 처리방안(특채/재작업 타당성 검증 포함) 심의 승인, 격리 상태 변경 및 최종 종결
- * - 로트/품목/입고 기준 미해결 NCR 차단 여부에 따른 출하 승인 적격성 검증
- * - 조치 과제(Action Item) 등록, 완료, 효과성 검증 및 삭제</p>
- *
- * <p>[트랜잭션/보안/성능 정책]
- * - 클래스 레벨 {@code @Transactional(readOnly = true)} 적용, 모든 상태 변경 메서드는 {@code @Transactional} 오버라이드
- * - 종결(CLOSED) 또는 무효(VOID) 상태의 NCR 및 하위 조치 과제에 대한 수정/삭제를 상태 가드로 차단
- * - {@code generateNcrNumber()}에 {@code synchronized}를 적용하여 동시성 채번 경합 방어</p>
- *
- * <p>[연관 컴포넌트]
- * - {@link NonConformanceReportRepository}, {@link NcrActionItemRepository}, {@link WmsInboundRepository}</p>
+ * ⚠️ 부적합품 관리 및 출하승인 서비스 (NonConformanceService)
+ * ISO 13485:2016 §8.3 / ISO 22716:2007 §8.4 / 21 CFR 820.90
  */
 @Slf4j
 @Service
@@ -60,26 +42,21 @@ public class NonConformanceService {
             NcrStatus.SUBMITTED,
             NcrStatus.UNDER_INVESTIGATION,
             NcrStatus.DISPOSITION_PENDING,
-            NcrStatus.REWORK_IN_PROGRESS
-    );
+            NcrStatus.REWORK_IN_PROGRESS);
 
     /**
-     * 6대 핵심 반응형 NCR KPI(총 건수, 미해결, 격리 중, 재작업/특채, CAPA 연계, 종결률)를 집계한다.
-     *
-     * @return 집계된 {@link NcrKpiResponse}
+     * 6대 핵심 반응형 KPI 집계
      */
     public NcrKpiResponse getKpis() {
         long total = ncrRepository.count();
         long open = ncrRepository.countByStatusIn(Arrays.asList(
                 NcrStatus.SUBMITTED,
                 NcrStatus.UNDER_INVESTIGATION,
-                NcrStatus.DISPOSITION_PENDING
-        ));
+                NcrStatus.DISPOSITION_PENDING));
         long quarantined = ncrRepository.countByQuarantineStatus(QuarantineStatus.QUARANTINED);
         long reworkConcession = ncrRepository.countByDispositionTypeIn(Arrays.asList(
                 NcrDispositionType.REWORK,
-                NcrDispositionType.CONCESSION
-        ));
+                NcrDispositionType.CONCESSION));
         long capaLinked = ncrRepository.countByCapaRequiredTrueOrCapaStatus(CapaLinkageStatus.LINKED);
         long closedCount = ncrRepository.countByStatusIn(List.of(NcrStatus.CLOSED));
         double closedRate = total > 0 ? Math.round(((double) closedCount / total * 100.0) * 10.0) / 10.0 : 0.0;
@@ -95,9 +72,11 @@ public class NonConformanceService {
     }
 
     private LocalDate parseFlexibleDate(String raw, LocalDate fallback) {
-        if (raw == null || raw.isBlank()) return fallback;
+        if (raw == null || raw.isBlank())
+            return fallback;
         String trimmed = raw.trim();
-        if (trimmed.length() >= 10) trimmed = trimmed.substring(0, 10);
+        if (trimmed.length() >= 10)
+            trimmed = trimmed.substring(0, 10);
         try {
             return LocalDate.parse(trimmed);
         } catch (Exception e) {
@@ -124,20 +103,24 @@ public class NonConformanceService {
                         cb.like(cb.lower(cb.coalesce(root.get("productName"), "")), pattern),
                         cb.like(cb.lower(cb.coalesce(root.get("itemCode"), "")), pattern),
                         cb.like(cb.lower(cb.coalesce(root.get("lotNumber"), "")), pattern),
-                        cb.like(cb.lower(cb.coalesce(root.get("supplierName"), "")), pattern)
-                ));
+                        cb.like(cb.lower(cb.coalesce(root.get("supplierName"), "")), pattern)));
             }
-            if (stage != null) predicates.add(cb.equal(root.get("stage"), stage));
-            if (severity != null) predicates.add(cb.equal(root.get("severity"), severity));
-            if (status != null) predicates.add(cb.equal(root.get("status"), status));
-            if (quarantineStatus != null) predicates.add(cb.equal(root.get("quarantineStatus"), quarantineStatus));
+            if (stage != null)
+                predicates.add(cb.equal(root.get("stage"), stage));
+            if (severity != null)
+                predicates.add(cb.equal(root.get("severity"), severity));
+            if (status != null)
+                predicates.add(cb.equal(root.get("status"), status));
+            if (quarantineStatus != null)
+                predicates.add(cb.equal(root.get("quarantineStatus"), quarantineStatus));
             if (startDate != null && endDate != null) {
                 LocalDateTime startDt = startDate.atStartOfDay();
                 LocalDateTime endDt = endDate.atTime(23, 59, 59, 999999999);
                 predicates.add(cb.or(
-                        cb.and(cb.isNotNull(root.get("occurredDate")), cb.between(root.get("occurredDate"), startDate, endDate)),
-                        cb.and(cb.isNull(root.get("occurredDate")), cb.between(root.get("createdAt"), startDt, endDt))
-                ));
+                        cb.and(cb.isNotNull(root.get("occurredDate")),
+                                cb.between(root.get("occurredDate"), startDate, endDate)),
+                        cb.and(cb.isNull(root.get("occurredDate")),
+                                cb.between(root.get("createdAt"), startDt, endDt))));
             }
             return cb.and(predicates.toArray(new jakarta.persistence.criteria.Predicate[0]));
         };
@@ -145,15 +128,7 @@ public class NonConformanceService {
     }
 
     /**
-     * 다차원 조건(키워드, 발생 단계, 심각도, 상태, 격리 상태)으로 NCR 목록을 페이징 검색한다.
-     *
-     * @param keyword          검색 키워드
-     * @param stage            발생 단계
-     * @param severity         심각도
-     * @param status           진행 상태
-     * @param quarantineStatus 격리 상태
-     * @param pageable         페이징 및 정렬 정보
-     * @return 페이징된 {@link NonConformanceReportResponse} 목록
+     * NCR 다차원 검색 페이징
      */
     public Page<NonConformanceReportResponse> searchNcrs(
             String keyword,
@@ -161,25 +136,11 @@ public class NonConformanceService {
             NcrSeverity severity,
             NcrStatus status,
             QuarantineStatus quarantineStatus,
-            Pageable pageable
-    ) {
+            Pageable pageable) {
         return ncrRepository.searchNcrs(keyword, stage, severity, status, quarantineStatus, pageable)
                 .map(NonConformanceReportResponse::from);
     }
 
-    /**
-     * 기간 조건({@code startDate}, {@code endDate})을 포함하여 NCR 목록을 페이징 검색한다.
-     *
-     * @param keyword          검색 키워드
-     * @param stage            발생 단계
-     * @param severity         심각도
-     * @param status           진행 상태
-     * @param quarantineStatus 격리 상태
-     * @param startDate        조회 시작일 문자열(yyyy-MM-dd)
-     * @param endDate          조회 종료일 문자열(yyyy-MM-dd)
-     * @param pageable         페이징 및 정렬 정보
-     * @return 페이징된 {@link NonConformanceReportResponse} 목록
-     */
     public Page<NonConformanceReportResponse> searchNcrs(
             String keyword,
             NcrOccurrenceStage stage,
@@ -188,8 +149,7 @@ public class NonConformanceService {
             QuarantineStatus quarantineStatus,
             String startDate,
             String endDate,
-            Pageable pageable
-    ) {
+            Pageable pageable) {
         if ((startDate == null || startDate.isBlank()) && (endDate == null || endDate.isBlank())) {
             return searchNcrs(keyword, stage, severity, status, quarantineStatus, pageable);
         }
@@ -199,11 +159,7 @@ public class NonConformanceService {
     }
 
     /**
-     * ID로 부적합 보고서(NCR) 단건을 조회한다.
-     *
-     * @param id NCR ID
-     * @return 조회된 {@link NonConformanceReportResponse}
-     * @throws IllegalArgumentException 보고서를 찾을 수 없는 경우
+     * 단건 조회 (ID)
      */
     public NonConformanceReportResponse getNcrById(Long id) {
         NonConformanceReport ncr = ncrRepository.findById(id)
@@ -212,11 +168,7 @@ public class NonConformanceService {
     }
 
     /**
-     * NCR 번호로 부적합 보고서 단건을 조회한다.
-     *
-     * @param ncrNumber NCR 번호
-     * @return 조회된 {@link NonConformanceReportResponse}
-     * @throws IllegalArgumentException 보고서를 찾을 수 없는 경우
+     * 단건 조회 (NCR 번호)
      */
     public NonConformanceReportResponse getNcrByNumber(String ncrNumber) {
         NonConformanceReport ncr = ncrRepository.findByNcrNumber(ncrNumber)
@@ -225,12 +177,7 @@ public class NonConformanceService {
     }
 
     /**
-     * 신규 부적합 보고서(NCR)를 등록한다. CRITICAL 심각도인 경우 CAPA 연계를 필수 상태로 자동 지정한다.
-     *
-     * @param req      NCR 생성 요청 DTO
-     * @param username 등록자 계정명
-     * @return 생성된 {@link NonConformanceReportResponse}
-     * @throws IllegalArgumentException 요청된 NCR 번호가 이미 존재하는 경우
+     * 신규 NCR 등록
      */
     @Transactional
     public NonConformanceReportResponse createNcr(NcrCreateRequest req, String username) {
@@ -284,12 +231,7 @@ public class NonConformanceService {
     }
 
     /**
-     * 입고(WmsInbound) 불합격 건을 기반으로 격리 창고 지정이 포함된 NCR을 원클릭 생성한다.
-     *
-     * @param inboundId 입고 레코드 ID
-     * @param username  등록자 계정명
-     * @return 생성된 {@link NonConformanceReportResponse}
-     * @throws IllegalArgumentException 입고 레코드를 찾을 수 없는 경우
+     * 입고(WmsInbound) 불합격 건 기반 원클릭 NCR 생성
      */
     @Transactional
     public NonConformanceReportResponse createFromInbound(Long inboundId, String username) {
@@ -315,7 +257,8 @@ public class NonConformanceService {
                 .itemCode(inbound.getItemCode())
                 .productName(inbound.getProductName())
                 .lotNumber(inbound.getLotNumber())
-                .affectedQuantity(inbound.getQuantity() != null ? BigDecimal.valueOf(inbound.getQuantity()) : BigDecimal.ZERO)
+                .affectedQuantity(
+                        inbound.getQuantity() != null ? BigDecimal.valueOf(inbound.getQuantity()) : BigDecimal.ZERO)
                 .unit("EA")
                 .supplierName(inbound.getManufacturer())
                 .occurredDate(LocalDate.now())
@@ -332,14 +275,7 @@ public class NonConformanceService {
     }
 
     /**
-     * NCR 기본 정보를 수정한다. 종결 또는 무효화된 NCR은 수정할 수 없다.
-     *
-     * @param id       NCR ID
-     * @param req      수정 요청 DTO
-     * @param username 수정자 계정명
-     * @return 수정된 {@link NonConformanceReportResponse}
-     * @throws IllegalArgumentException 보고서를 찾을 수 없는 경우
-     * @throws IllegalStateException    종결 또는 무효화된 NCR인 경우
+     * NCR 기본 정보 수정
      */
     @Transactional
     public NonConformanceReportResponse updateNcr(Long id, NcrUpdateRequest req, String username) {
@@ -350,44 +286,55 @@ public class NonConformanceService {
             throw new IllegalStateException("종결 또는 무효화된 NCR은 수정할 수 없습니다.");
         }
 
-        if (req.getTitle() != null && !req.getTitle().isBlank()) ncr.setTitle(req.getTitle());
-        if (req.getStage() != null) ncr.setStage(req.getStage());
-        if (req.getSeverity() != null) ncr.setSeverity(req.getSeverity());
-        if (req.getItemCode() != null && !req.getItemCode().isBlank()) ncr.setItemCode(req.getItemCode());
-        if (req.getProductName() != null && !req.getProductName().isBlank()) ncr.setProductName(req.getProductName());
-        if (req.getLotNumber() != null) ncr.setLotNumber(req.getLotNumber());
-        if (req.getAffectedQuantity() != null) ncr.setAffectedQuantity(req.getAffectedQuantity());
-        if (req.getUnit() != null) ncr.setUnit(req.getUnit());
-        if (req.getSupplierName() != null) ncr.setSupplierName(req.getSupplierName());
-        if (req.getOccurredDate() != null) ncr.setOccurredDate(req.getOccurredDate());
-        if (req.getDiscoveredBy() != null) ncr.setDiscoveredBy(req.getDiscoveredBy());
-        if (req.getDefectType() != null) ncr.setDefectType(req.getDefectType());
-        if (req.getDefectDescription() != null && !req.getDefectDescription().isBlank()) ncr.setDefectDescription(req.getDefectDescription());
-        if (req.getImmediateAction() != null) ncr.setImmediateAction(req.getImmediateAction());
-        if (req.getQuarantineStatus() != null) ncr.setQuarantineStatus(req.getQuarantineStatus());
-        if (req.getQuarantineLocation() != null) ncr.setQuarantineLocation(req.getQuarantineLocation());
-        if (req.getRootCauseAnalysis() != null) ncr.setRootCauseAnalysis(req.getRootCauseAnalysis());
+        if (req.getTitle() != null && !req.getTitle().isBlank())
+            ncr.setTitle(req.getTitle());
+        if (req.getStage() != null)
+            ncr.setStage(req.getStage());
+        if (req.getSeverity() != null)
+            ncr.setSeverity(req.getSeverity());
+        if (req.getItemCode() != null && !req.getItemCode().isBlank())
+            ncr.setItemCode(req.getItemCode());
+        if (req.getProductName() != null && !req.getProductName().isBlank())
+            ncr.setProductName(req.getProductName());
+        if (req.getLotNumber() != null)
+            ncr.setLotNumber(req.getLotNumber());
+        if (req.getAffectedQuantity() != null)
+            ncr.setAffectedQuantity(req.getAffectedQuantity());
+        if (req.getUnit() != null)
+            ncr.setUnit(req.getUnit());
+        if (req.getSupplierName() != null)
+            ncr.setSupplierName(req.getSupplierName());
+        if (req.getOccurredDate() != null)
+            ncr.setOccurredDate(req.getOccurredDate());
+        if (req.getDiscoveredBy() != null)
+            ncr.setDiscoveredBy(req.getDiscoveredBy());
+        if (req.getDefectType() != null)
+            ncr.setDefectType(req.getDefectType());
+        if (req.getDefectDescription() != null && !req.getDefectDescription().isBlank())
+            ncr.setDefectDescription(req.getDefectDescription());
+        if (req.getImmediateAction() != null)
+            ncr.setImmediateAction(req.getImmediateAction());
+        if (req.getQuarantineStatus() != null)
+            ncr.setQuarantineStatus(req.getQuarantineStatus());
+        if (req.getQuarantineLocation() != null)
+            ncr.setQuarantineLocation(req.getQuarantineLocation());
+        if (req.getRootCauseAnalysis() != null)
+            ncr.setRootCauseAnalysis(req.getRootCauseAnalysis());
         if (req.getCapaRequired() != null) {
             ncr.setCapaRequired(req.getCapaRequired());
             if (Boolean.TRUE.equals(req.getCapaRequired()) && ncr.getCapaStatus() == CapaLinkageStatus.NOT_REQUIRED) {
                 ncr.setCapaStatus(CapaLinkageStatus.REQUIRED);
             }
         }
-        if (req.getCapaRationale() != null) ncr.setCapaRationale(req.getCapaRationale());
+        if (req.getCapaRationale() != null)
+            ncr.setCapaRationale(req.getCapaRationale());
 
         ncr.setUpdatedBy(username);
         return NonConformanceReportResponse.from(ncr);
     }
 
     /**
-     * 근본 원인 조사 내용(5-Why / 어골도 분석)을 제출하고 상태를 처리 대기({@code DISPOSITION_PENDING})로 전이한다.
-     *
-     * @param id       NCR ID
-     * @param req      원인 조사 요청 DTO
-     * @param username 제출자 계정명
-     * @return 갱신된 {@link NonConformanceReportResponse}
-     * @throws IllegalArgumentException 보고서를 찾을 수 없는 경우
-     * @throws IllegalStateException    종결 또는 무효화된 NCR인 경우
+     * 원인 조사 내용 제출 (5-Why / 어골도 분석)
      */
     @Transactional
     public NonConformanceReportResponse submitInvestigation(Long id, NcrInvestigationRequest req, String username) {
@@ -401,7 +348,8 @@ public class NonConformanceService {
         ncr.setRootCauseAnalysis(req.getRootCauseAnalysis());
         if (req.getCapaRequired() != null) {
             ncr.setCapaRequired(req.getCapaRequired());
-            ncr.setCapaStatus(Boolean.TRUE.equals(req.getCapaRequired()) ? CapaLinkageStatus.REQUIRED : CapaLinkageStatus.NOT_REQUIRED);
+            ncr.setCapaStatus(Boolean.TRUE.equals(req.getCapaRequired()) ? CapaLinkageStatus.REQUIRED
+                    : CapaLinkageStatus.NOT_REQUIRED);
         }
         if (req.getCapaRationale() != null) {
             ncr.setCapaRationale(req.getCapaRationale());
@@ -417,15 +365,7 @@ public class NonConformanceService {
     }
 
     /**
-     * 처리(Disposition) 방안을 심의 및 승인한다.
-     * 특채(CONCESSION) 시 타당성 사유, 재작업(REWORK) 시 작업지침 및 재검사 기준을 필수 검증한다.
-     *
-     * @param id       NCR ID
-     * @param req      처리 방안 요청 DTO
-     * @param username 승인자 계정명
-     * @return 갱신된 {@link NonConformanceReportResponse}
-     * @throws IllegalArgumentException 보고서를 찾을 수 없는 경우
-     * @throws IllegalStateException    종결/무효 상태이거나 특채/재작업 필수 요건이 누락된 경우
+     * 처리(Disposition) 방안 심의 및 승인 (ISO 13485:2016 §8.3 Concession / Rework 검증)
      */
     @Transactional
     public NonConformanceReportResponse decideDisposition(Long id, NcrDispositionRequest req, String username) {
@@ -438,7 +378,8 @@ public class NonConformanceService {
 
         if (req.getDispositionType() == NcrDispositionType.CONCESSION) {
             if (req.getConcessionJustification() == null || req.getConcessionJustification().trim().isEmpty()) {
-                throw new IllegalStateException("특채(Concession/양보) 승인 시 품질 및 안전성에 미치는 영향이 없음을 증명하는 타당성 사유가 필수입니다. (ISO 13485:2016 §8.3)");
+                throw new IllegalStateException(
+                        "특채(Concession/양보) 승인 시 품질 및 안전성에 미치는 영향이 없음을 증명하는 타당성 사유가 필수입니다. (ISO 13485:2016 §8.3)");
             }
         }
 
@@ -486,13 +427,7 @@ public class NonConformanceService {
     }
 
     /**
-     * 부적합품의 격리 상태 및 격리 보관 위치를 변경한다.
-     *
-     * @param id       NCR ID
-     * @param req      격리 상태 변경 요청 DTO
-     * @param username 수정자 계정명
-     * @return 갱신된 {@link NonConformanceReportResponse}
-     * @throws IllegalArgumentException 보고서를 찾을 수 없는 경우
+     * 격리 상태 및 보관 위치 변경
      */
     @Transactional
     public NonConformanceReportResponse updateQuarantine(Long id, NcrQuarantineUpdateRequest req, String username) {
@@ -508,14 +443,7 @@ public class NonConformanceService {
     }
 
     /**
-     * 처리 방안 결정 및 모든 조치 과제 완료 여부를 검증한 후 NCR을 최종 종결(CLOSED)한다.
-     *
-     * @param id       NCR ID
-     * @param req      종결 요청 DTO
-     * @param username 종결자 계정명
-     * @return 종결된 {@link NonConformanceReportResponse}
-     * @throws IllegalArgumentException 보고서를 찾을 수 없는 경우
-     * @throws IllegalStateException    처리 방안 미결정 또는 미완료 조치 과제가 남아있는 경우
+     * 최종 NCR 종결 (Closed)
      */
     @Transactional
     public NonConformanceReportResponse closeNcr(Long id, NcrCloseRequest req, String username) {
@@ -529,7 +457,8 @@ public class NonConformanceService {
         // 미완료된 조치 과제가 있는지 확인
         if (ncr.getActionItems() != null) {
             boolean hasPendingActions = ncr.getActionItems().stream()
-                    .anyMatch(a -> a.getStatus() == NcrActionStatus.PENDING || a.getStatus() == NcrActionStatus.IN_PROGRESS);
+                    .anyMatch(a -> a.getStatus() == NcrActionStatus.PENDING
+                            || a.getStatus() == NcrActionStatus.IN_PROGRESS);
             if (hasPendingActions) {
                 throw new IllegalStateException("진행 중이거나 대기 중인 조치 과제가 남아 있어 종결할 수 없습니다. 모든 과제를 완료 후 종결하십시오.");
             }
@@ -549,12 +478,7 @@ public class NonConformanceService {
     }
 
     /**
-     * 로트 번호 및 입고 ID 기준으로 미해결 NCR 및 품질검사 불합격 여부를 확인하여 출하 승인 적격성을 검증한다.
-     *
-     * @param lotNumber 로트 번호
-     * @param itemCode  품목코드
-     * @param inboundId 입고 레코드 ID
-     * @return 출하 가능 여부 및 차단 사유가 담긴 {@link ReleaseEligibilityResponse}
+     * 출하 승인 게이트 사전 적격성 검증 (Market Release Eligibility Check)
      */
     public ReleaseEligibilityResponse checkReleaseEligibility(String lotNumber, String itemCode, Long inboundId) {
         List<NonConformanceReport> blockingList = new ArrayList<>();
@@ -630,16 +554,6 @@ public class NonConformanceService {
     // 조치 과제(Action Items) 서브 엔티티 관리
     // ─────────────────────────────────────────────────────────────
 
-    /**
-     * 특정 NCR에 하위 조치 과제(Action Item)를 추가한다.
-     *
-     * @param ncrId    NCR ID
-     * @param req      조치 과제 생성 요청 DTO
-     * @param username 작성자 계정명
-     * @return 생성된 {@link NcrActionItemResponse}
-     * @throws IllegalArgumentException NCR을 찾을 수 없는 경우
-     * @throws IllegalStateException    종결 또는 무효화된 NCR인 경우
-     */
     @Transactional
     public NcrActionItemResponse addActionItem(Long ncrId, NcrActionItemRequest req, String username) {
         NonConformanceReport ncr = ncrRepository.findById(ncrId)
@@ -669,21 +583,13 @@ public class NonConformanceService {
         return NcrActionItemResponse.from(saved);
     }
 
-    /**
-     * 조치 과제를 완료(COMPLETED) 상태로 처리한다.
-     *
-     * @param actionId 조치 과제 ID
-     * @param username 처리자 계정명
-     * @return 갱신된 {@link NcrActionItemResponse}
-     * @throws IllegalArgumentException 조치 과제를 찾을 수 없는 경우
-     * @throws IllegalStateException    상위 NCR이 종결 또는 무효 상태인 경우
-     */
     @Transactional
     public NcrActionItemResponse completeActionItem(Long actionId, String username) {
         NcrActionItem item = actionItemRepository.findById(actionId)
                 .orElseThrow(() -> new IllegalArgumentException("조치 과제를 찾을 수 없습니다. (ID: " + actionId + ")"));
 
-        if (item.getNcrReport() != null && (item.getNcrReport().getStatus() == NcrStatus.CLOSED || item.getNcrReport().getStatus() == NcrStatus.VOID)) {
+        if (item.getNcrReport() != null && (item.getNcrReport().getStatus() == NcrStatus.CLOSED
+                || item.getNcrReport().getStatus() == NcrStatus.VOID)) {
             throw new IllegalStateException("종결되었거나 무효화된 부적합 보고서의 조치 과제는 완료 처리할 수 없습니다.");
         }
 
@@ -693,23 +599,14 @@ public class NonConformanceService {
         return NcrActionItemResponse.from(item);
     }
 
-    /**
-     * 완료된 조치 과제에 대한 효과성 검증 결과를 기록한다.
-     *
-     * @param actionId 조치 과제 ID
-     * @param result   검증 결과({@link VerificationResult})
-     * @param notes    검증 비고
-     * @param username 검증자 계정명
-     * @return 갱신된 {@link NcrActionItemResponse}
-     * @throws IllegalArgumentException 조치 과제를 찾을 수 없는 경우
-     * @throws IllegalStateException    상위 NCR이 종결 또는 무효 상태인 경우
-     */
     @Transactional
-    public NcrActionItemResponse verifyActionItem(Long actionId, VerificationResult result, String notes, String username) {
+    public NcrActionItemResponse verifyActionItem(Long actionId, VerificationResult result, String notes,
+            String username) {
         NcrActionItem item = actionItemRepository.findById(actionId)
                 .orElseThrow(() -> new IllegalArgumentException("조치 과제를 찾을 수 없습니다. (ID: " + actionId + ")"));
 
-        if (item.getNcrReport() != null && (item.getNcrReport().getStatus() == NcrStatus.CLOSED || item.getNcrReport().getStatus() == NcrStatus.VOID)) {
+        if (item.getNcrReport() != null && (item.getNcrReport().getStatus() == NcrStatus.CLOSED
+                || item.getNcrReport().getStatus() == NcrStatus.VOID)) {
             throw new IllegalStateException("종결되었거나 무효화된 부적합 보고서의 조치 과제는 검증할 수 없습니다.");
         }
 
@@ -722,19 +619,40 @@ public class NonConformanceService {
     }
 
     /**
-     * 조치 과제를 삭제한다.
-     *
-     * @param actionId 조치 과제 ID
-     * @param username 삭제자 계정명
-     * @throws IllegalArgumentException 조치 과제를 찾을 수 없는 경우
-     * @throws IllegalStateException    상위 NCR이 종결 또는 무효 상태인 경우
+     * P2-9: NCR 물리 삭제 대체 논리 취소/무효화 (사유 필수, 종결 건 불가, 기안자 본인 승인 차단)
      */
+    @Transactional
+    public NonConformanceReportResponse voidNcr(Long id, String reason, String username) {
+        String actor = (username != null && !username.trim().isEmpty()) ? username.trim() : "system";
+        if (reason == null || reason.trim().isEmpty()) {
+            throw new IllegalArgumentException("NCR 취소/무효화 사유는 필수입니다.");
+        }
+        NonConformanceReport ncr = ncrRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("부적합 보고서를 찾을 수 없습니다. (ID: " + id + ")"));
+        if (ncr.getStatus() == NcrStatus.CLOSED || ncr.getStatus() == NcrStatus.VOID) {
+            throw new IllegalStateException("종결되었거나 이미 무효화된 NCR은 취소/무효화할 수 없습니다.");
+        }
+        if (ncr.getCreatedBy() != null && ncr.getCreatedBy().equalsIgnoreCase(actor)) {
+            throw new org.springframework.security.access.AccessDeniedException("기안자는 본인이 작성한 NCR을 취소/무효화 승인할 수 없습니다.");
+        }
+
+        ncr.setStatus(NcrStatus.VOID);
+        ncr.setClosureRemarks("[무효화 사유] " + reason.trim());
+        ncr.setClosedBy(actor);
+        ncr.setClosedAt(LocalDateTime.now());
+        ncr.setUpdatedBy(actor);
+        NonConformanceReport saved = ncrRepository.save(ncr);
+        log.info(">>>> [NCR-VOID] Voided NCR: {} by {}", saved.getNcrNumber(), actor);
+        return NonConformanceReportResponse.from(saved);
+    }
+
     @Transactional
     public void deleteActionItem(Long actionId, String username) {
         NcrActionItem item = actionItemRepository.findById(actionId)
                 .orElseThrow(() -> new IllegalArgumentException("조치 과제를 찾을 수 없습니다. (ID: " + actionId + ")"));
 
-        if (item.getNcrReport() != null && (item.getNcrReport().getStatus() == NcrStatus.CLOSED || item.getNcrReport().getStatus() == NcrStatus.VOID)) {
+        if (item.getNcrReport() != null && (item.getNcrReport().getStatus() == NcrStatus.CLOSED
+                || item.getNcrReport().getStatus() == NcrStatus.VOID)) {
             throw new IllegalStateException("종결되었거나 무효화된 부적합 보고서의 조치 과제는 삭제할 수 없습니다.");
         }
 
@@ -742,9 +660,7 @@ public class NonConformanceService {
     }
 
     /**
-     * 월별 NCR 자동 채번({@code NCR-YYYYMM-NNN})을 생성한다. 동시성 경합 방어를 위해 동기화된다.
-     *
-     * @return 신규 채번된 NCR 번호
+     * NCR 자동 채번 생성기 (예: NCR-202610-001) - 동시성 경합 방어 (synchronized)
      */
     private synchronized String generateNcrNumber() {
         String yearMonth = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMM"));

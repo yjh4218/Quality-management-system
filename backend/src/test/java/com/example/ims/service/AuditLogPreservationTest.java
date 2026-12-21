@@ -75,7 +75,7 @@ class AuditLogPreservationTest {
         auditLogService.log("PRODUCT", 100L, "UPDATE", "tester", 1L, "tester", "테스터", "품질팀", "규격 변경", "old", "new", "detail");
 
         ArgumentCaptor<AuditLog> captor = ArgumentCaptor.forClass(AuditLog.class);
-        verify(auditLogRepository).save(captor.capture());
+        verify(auditLogRepository).saveAndFlush(captor.capture());
         AuditLog saved = captor.getValue();
 
         assertNotNull(saved.getRecordHash(), "감사 레코드의 무결성 해시가 생성되어야 함");

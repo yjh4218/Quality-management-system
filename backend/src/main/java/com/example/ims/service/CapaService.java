@@ -479,17 +479,27 @@ public class CapaService {
      */
     @Transactional
     public CapaResponse voidCapa(Long id, String reason, String username) {
-        String actor = (username != null && !username.trim().isEmpty()) ? username : "system";
+        String actor = (username != null && !username.trim().isEmpty()) ? username.trim() : "system";
+        if (reason == null || reason.trim().isEmpty()) {
+            throw new IllegalArgumentException("CAPA 취소/무효화 사유는 필수입니다.");
+        }
         CapaRecord record = capaRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 CAPA 건입니다. ID: " + id));
+        if (record.getStatus() == CapaStatus.CLOSED) {
+            throw new IllegalStateException("종결된 CAPA는 취소/무효화할 수 없습니다.");
+        }
+        if (record.getCreatedBy() != null && record.getCreatedBy().equalsIgnoreCase(actor)) {
+            throw new org.springframework.security.access.AccessDeniedException("기안자는 본인이 작성한 CAPA를 취소/무효화 승인할 수 없습니다.");
+        }
 
+        String oldStatus = record.getStatus() != null ? record.getStatus().name() : null;
         record.setStatus(CapaStatus.VOID);
-        record.setClosureComment("[무효화 사유] " + reason);
+        record.setClosureComment("[무효화 사유] " + reason.trim());
         record.setClosedBy(actor);
         record.setClosedDate(LocalDate.now());
         record.setUpdatedBy(actor);
 
-        log.info(">>>> [CAPA-VOID] Voided CAPA: {} by {} (Reason: {})", record.getCapaNumber(), actor, reason);
+        log.info(">>>> [CAPA-VOID] Voided CAPA: {} by {} (prevStatus={})", record.getCapaNumber(), actor, oldStatus);
         return CapaResponse.fromEntity(record);
     }
 

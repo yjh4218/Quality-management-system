@@ -378,14 +378,35 @@ public class Batch2SimulationTest {
         );
         Long docId = detail.getId();
 
-        // 2. 결재선에 포함되지 않은 비인가 사용자의 승인 시도 차단 (409 Conflict)
+        // 2-A. 결재선에 포함되지 않은 별도 비인가 사용자의 승인 시도 차단 (409 Conflict 유지)
         ApprovalActionRequestDto actionDto = new ApprovalActionRequestDto();
         actionDto.setComment("임의 승인 시도");
 
+        if (userRepository.findByUsername("b2_outsider").isEmpty()) {
+            userRepository.save(User.builder()
+                    .username("b2_outsider")
+                    .name("비인가사용자")
+                    .password(passwordEncoder.encode("Outsider123!@#"))
+                    .role("ROLE_QUALITY_TEAM")
+                    .department("타부서")
+                    .companyName("본사")
+                    .enabled(true)
+                    .build());
+        }
+
+        mockMvc.perform(post("/api/approvals/" + docId + "/approve")
+                .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user("b2_outsider").roles("ADMIN"))
+                .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                .header("Origin", "https://qms-test.kro.kr")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(actionDto)))
+                .andExpect(status().isConflict()); // 결재선 외 비인가 승인 -> IllegalStateException -> 409
+
+        // 2-B. 기안자 본인(admin)의 자기 승인 시도 차단 (P2-8 직무 분리 -> 403 Forbidden 분리 검증)
         mockMvc.perform(post("/api/approvals/" + docId + "/approve").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(actionDto)))
-                .andExpect(status().isConflict()); // 승인 권한 없음 IllegalStateException -> 409
+                .andExpect(status().isForbidden()); // P2-8 직무 분리: 기안자 자기 승인 시도 -> 403
 
         // 3. 통제문서 개정(Revision) 생성
         ControlledDocumentRevisionRequest revReq = ControlledDocumentRevisionRequest.builder()

@@ -217,7 +217,7 @@ class SecurityIdorIntegrationTest {
     }
 
     @Test
-    @DisplayName("원료 크롤러 저장 시 컬럼 길이 초과 문자열이 SQLState 22001 없이 안전 절삭 저장됨")
+    @DisplayName("P2-4: 원료 크롤러 저장 시 컬럼 길이 초과 문자열이 TEXT 확장으로 절삭 없이 원문 저장됨")
     void regulatoryIngredientTruncatesOversizedFieldsSafely() {
         String longCas = "12345-67-8,".repeat(40); // > 255 chars
         RegulatoryIngredient saved = regulatoryIngredientRepository.saveAndFlush(RegulatoryIngredient.builder()
@@ -227,6 +227,6 @@ class SecurityIdorIntegrationTest {
                 .sourceApi("INGD")
                 .krStatus("ALLOWED")
                 .build());
-        assertThat(saved.getCasNumber()).hasSize(RegulatoryIngredient.MAX_CAS_LEN);
+        assertThat(saved.getCasNumber()).isEqualTo(longCas);
     }
 }

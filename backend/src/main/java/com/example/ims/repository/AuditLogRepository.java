@@ -95,6 +95,16 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
     List<AuditLog> findByModifiedAtAfter(LocalDateTime modifiedAt);
 
     /**
+     * P2-5: 감사 로그 체인 append 시 최신 행을 조회합니다.
+     */
+    java.util.Optional<AuditLog> findTopByOrderByIdDesc();
+
+    /**
+     * P2-5: 체인 무결성 전체 검증을 위해 ID 오름차순으로 조회합니다.
+     */
+    List<AuditLog> findAllByOrderByIdAsc();
+
+    /**
      * 지정된 기준 일시(`modifiedAt`) 이후의 최근 감사 로그 상위 50건을 내림차순으로 조회합니다.
      *
      * @param modifiedAt 조회 기준 일시

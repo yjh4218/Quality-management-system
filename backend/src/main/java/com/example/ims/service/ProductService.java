@@ -1377,26 +1377,19 @@ public class ProductService {
         });
     }
 
+    /**
+     * P2-9: 서버의 자동 `_GENERAL` / `_채널코드` 저장명 접미사 부착 로직을 제거하여
+     * 순수 공식 제품명만 저장합니다. 채널/구분 정보는 표시 계층(displayName)에서만 조합합니다.
+     */
     private void formatProductNameWithChannel(Product product) {
         if (product == null || product.getProductName() == null || product.getProductName().trim().isEmpty()) {
             return;
         }
-        if (product.getChannels() != null && !product.getChannels().isEmpty()) {
-            com.example.ims.entity.SalesChannel firstChannel = product.getChannels().get(0);
-            String channelCode = firstChannel.getChannelCode();
-            if (channelCode != null && !channelCode.trim().isEmpty()) {
-                String name = product.getProductName().trim();
-                // 기존에 이미 _채널코드가 안 붙어 있는 경우만 결합
-                if (!name.endsWith("_" + channelCode)) {
-                    // 다른 채널코드가 뒤에 붙어 있으면 교체, 아니면 결합
-                    int lastUnderscore = name.lastIndexOf('_');
-                    if (lastUnderscore > 0 && name.substring(lastUnderscore + 1).matches("^[A-Z0-9/_-]+$")) {
-                        name = name.substring(0, lastUnderscore);
-                    }
-                    product.setProductName(name + "_" + channelCode);
-                }
-            }
+        String cleaned = product.getProductName().trim();
+        if (cleaned.endsWith("_GENERAL")) {
+            cleaned = cleaned.substring(0, cleaned.length() - "_GENERAL".length()).trim();
         }
+        product.setProductName(cleaned);
     }
 
     private java.util.List<com.example.ims.entity.SalesChannel> resolvePersistentChannels(

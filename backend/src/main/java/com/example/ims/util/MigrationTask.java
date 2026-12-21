@@ -220,38 +220,40 @@ public class MigrationTask implements CommandLineRunner {
      * @param msg 경고/안내 메시지
      */
     private void seedRule(String channelName, String type, String value, String msg) {
-        try {
-            Long channelId = jdbcTemplate.queryForObject("SELECT id FROM sales_channels WHERE name = ?", Long.class, channelName);
-            Integer exists = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM channel_packaging_rules WHERE channel_id = ? AND rule_type = ? AND rule_value = ?",
-                Integer.class, channelId, type, value
+        java.util.List<Long> ids = jdbcTemplate.queryForList("SELECT id FROM sales_channels WHERE name = ?", Long.class, channelName);
+        if (ids.isEmpty()) {
+            log.debug("Channel '{}' not found yet; skipping rule seed.", channelName);
+            return;
+        }
+        Long channelId = ids.get(0);
+        Integer exists = jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM channel_packaging_rules WHERE channel_id = ? AND rule_type = ? AND rule_value = ?",
+            Integer.class, channelId, type, value
+        );
+        if (exists != null && exists == 0) {
+            jdbcTemplate.update(
+                "INSERT INTO channel_packaging_rules (channel_id, rule_type, rule_value, warning_message, updated_by) VALUES (?, ?, ?, ?, ?)",
+                channelId, type, value, msg, "SYSTEM"
             );
-            
-            if (exists != null && exists == 0) {
-                jdbcTemplate.update(
-                    "INSERT INTO channel_packaging_rules (channel_id, rule_type, rule_value, warning_message, updated_by) VALUES (?, ?, ?, ?, ?)",
-                    channelId, type, value, msg, "SYSTEM"
-                );
-            }
-        } catch (Exception e) {
-            log.warn("Failed to seed rule for channel {}: {}", channelName, e.getMessage());
         }
     }
 
     /** 레거시 `product_channels` 데이터를 관계형 `product_sales_channels` 테이블로 이관합니다. */
     private void migrateProductChannels() {
         log.info("Migrating legacy product channels to relational model...");
-        try {
-            // Read from product_channels table if it exists (previous @ElementCollection<String> implementation)
-            jdbcTemplate.execute("INSERT INTO product_sales_channels (product_id, channel_id) " +
-                    "SELECT pc.product_id, sc.id " +
-                    "FROM product_channels pc " +
-                    "JOIN sales_channels sc ON sc.name = pc.channels " +
-                    "WHERE NOT EXISTS (SELECT 1 FROM product_sales_channels psc WHERE psc.product_id = pc.product_id AND psc.channel_id = sc.id)");
-            log.info("Legacy channel data migration completed.");
-        } catch (Exception e) {
-            log.warn("Migration from product_channels table skipped or failed: {}", e.getMessage());
+        Integer legacyTableCount = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM information_schema.tables WHERE LOWER(table_name) = 'product_channels'",
+                Integer.class);
+        if (legacyTableCount == null || legacyTableCount == 0) {
+            log.info("Legacy table 'product_channels' not present; nothing to migrate.");
+            return;
         }
+        jdbcTemplate.execute("INSERT INTO product_sales_channels (product_id, channel_id) " +
+                "SELECT pc.product_id, sc.id " +
+                "FROM product_channels pc " +
+                "JOIN sales_channels sc ON sc.name = pc.channels " +
+                "WHERE NOT EXISTS (SELECT 1 FROM product_sales_channels psc WHERE psc.product_id = pc.product_id AND psc.channel_id = sc.id)");
+        log.info("Legacy channel data migration completed.");
     }
 
     /** 금일 입고 데이터가 없을 경우 테스트용 입고 및 클레임 샘플 데이터를 삽입합니다. */

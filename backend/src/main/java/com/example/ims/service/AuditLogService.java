@@ -142,30 +142,93 @@ public class AuditLogService {
      * @param newValue         변경 후 값(JSON/문자열)
      * @param changeDetail     세부 변경 내역
      */
+    private static final java.util.concurrent.locks.ReentrantLock CHAIN_LOCK = new java.util.concurrent.locks.ReentrantLock(true);
+
+    @org.springframework.beans.factory.annotation.Value("${APP_AUDIT_HMAC_KEY:}")
+    private String auditHmacKey;
+
     @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     public void log(String entityType, Long entityId, String action, String modifier, 
             Long modifierId, String modifierUsername, String modifierName, String modifierCompany,
             String description, String oldValue, String newValue, String changeDetail) {
-        LocalDateTime now = LocalDateTime.now();
-        String hash = AuditLog.calculateHash(entityType, entityId, action, modifier, now, description);
+        CHAIN_LOCK.lock();
+        try {
+            LocalDateTime now = LocalDateTime.now().truncatedTo(java.time.temporal.ChronoUnit.MILLIS);
+            String prevHash = auditLogRepository.findTopByOrderByIdDesc()
+                    .map(AuditLog::getRecordHash)
+                    .orElse("GENESIS");
+            String hash = AuditLog.calculateHmacChain(
+                    auditHmacKey, prevHash,
+                    entityType != null ? entityType : "GENERAL",
+                    entityId != null ? entityId : 0L,
+                    action, modifier, now, description, oldValue, newValue);
 
-        AuditLog auditLog = AuditLog.builder()
-                .entityType(entityType != null ? entityType : "GENERAL")
-                .entityId(entityId != null ? entityId : 0L)
-                .action(action)
-                .modifier(modifier)
-                .modifierId(modifierId)
-                .modifierUsername(modifierUsername)
-                .modifierName(modifierName)
-                .modifierCompany(modifierCompany)
-                .description(description)
-                .oldValue(oldValue)
-                .newValue(newValue)
-                .changeDetail(changeDetail)
-                .modifiedAt(now)
-                .recordHash(hash)
-                .build();
-        auditLogRepository.save(auditLog);
+            AuditLog auditLog = AuditLog.builder()
+                    .entityType(entityType != null ? entityType : "GENERAL")
+                    .entityId(entityId != null ? entityId : 0L)
+                    .action(action)
+                    .modifier(modifier)
+                    .modifierId(modifierId)
+                    .modifierUsername(modifierUsername)
+                    .modifierName(modifierName)
+                    .modifierCompany(modifierCompany)
+                    .description(description)
+                    .oldValue(oldValue)
+                    .newValue(newValue)
+                    .changeDetail(changeDetail)
+                    .modifiedAt(now)
+                    .prevHash(prevHash)
+                    .recordHash(hash)
+                    .build();
+            auditLogRepository.saveAndFlush(auditLog);
+        } finally {
+            CHAIN_LOCK.unlock();
+        }
+    }
+
+    /**
+     * P2-5: 전체 감사 로그 HMAC 체인 무결성을 ID 오름차순으로 검증합니다.
+     */
+    @Transactional(readOnly = true)
+    public java.util.Map<String, Object> verifyChain() {
+        java.util.List<AuditLog> logs = auditLogRepository.findAllByOrderByIdAsc();
+        String expectedPrev = "GENESIS";
+        int checked = 0;
+        for (AuditLog entry : logs) {
+            if (entry.getPrevHash() == null) {
+                // 체인 도입 이전 레거시 행은 마지막 해시 기준점으로만 건너뜀
+                expectedPrev = entry.getRecordHash() != null ? entry.getRecordHash() : "GENESIS";
+                continue;
+            }
+            checked++;
+            if (!expectedPrev.equals(entry.getPrevHash())) {
+                return java.util.Map.of(
+                        "valid", false,
+                        "totalChecked", checked,
+                        "brokenAtId", entry.getId(),
+                        "reason", "PREV_HASH_MISMATCH"
+                );
+            }
+            String recalculated = AuditLog.calculateHmacChain(
+                    auditHmacKey, entry.getPrevHash(),
+                    entry.getEntityType(), entry.getEntityId(),
+                    entry.getAction(), entry.getModifier(),
+                    entry.getModifiedAt(), entry.getDescription(),
+                    entry.getOldValue(), entry.getNewValue());
+            if (!recalculated.equals(entry.getRecordHash())) {
+                return java.util.Map.of(
+                        "valid", false,
+                        "totalChecked", checked,
+                        "brokenAtId", entry.getId(),
+                        "reason", "RECORD_HASH_MISMATCH"
+                );
+            }
+            expectedPrev = entry.getRecordHash();
+        }
+        return java.util.Map.of(
+                "valid", true,
+                "totalChecked", checked
+        );
     }
 
     /**

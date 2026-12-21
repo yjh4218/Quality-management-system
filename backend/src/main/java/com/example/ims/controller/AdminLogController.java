@@ -43,6 +43,13 @@ public class AdminLogController {
         return ResponseEntity.ok(auditLogService.searchLogs(entityType, search, startDate, endDate, com.example.ims.util.PageableUtils.clamp(pageable)));
     }
 
+    @Operation(summary = "감사 로그 HMAC 체인 무결성 검증", description = "관리자 전용 감사 로그 해시 체인 검증 API")
+    @GetMapping("/verify-chain")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<java.util.Map<String, Object>> verifyChain() {
+        return ResponseEntity.ok(auditLogService.verifyChain());
+    }
+
     @org.springframework.web.bind.annotation.PostMapping("/{logId}/restore")
     @PreAuthorize("@perm.can('logs', 'EDIT')")
     public ResponseEntity<Void> restoreFromLog(@org.springframework.web.bind.annotation.PathVariable Long logId, @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.core.userdetails.UserDetails userDetails) {

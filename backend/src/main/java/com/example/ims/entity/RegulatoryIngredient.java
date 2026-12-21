@@ -11,10 +11,7 @@ import java.time.LocalDateTime;
  * [감사/동시성 정책] @PrePersist/@PreUpdate 시 문자열 길이 자동 절삭 및 최종 갱신일시 기록
  */
 @Entity
-@Table(name = "regulatory_ingredients", indexes = {
-    @Index(name = "idx_reg_inci", columnList = "inciName"),
-    @Index(name = "idx_reg_korean", columnList = "koreanName")
-})
+@Table(name = "regulatory_ingredients")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -26,12 +23,13 @@ public class RegulatoryIngredient {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(length = 1000)
+    @Column(columnDefinition = "TEXT")
     private String inciName; // International Nomenclature Cosmetic Ingredient
 
-    @Column(length = 2000)
+    @Column(columnDefinition = "TEXT")
     private String koreanName;
 
+    @Column(columnDefinition = "TEXT")
     private String casNumber;
 
     @Column(length = 50)
@@ -40,7 +38,7 @@ public class RegulatoryIngredient {
     @Column(columnDefinition = "TEXT")
     private String origin;
 
-    @Column(length = 500)
+    @Column(columnDefinition = "TEXT")
     private String synonym;
 
     @Column(length = 50)
@@ -82,11 +80,8 @@ public class RegulatoryIngredient {
     @PrePersist
     @PreUpdate
     public void onUpdate() {
-        this.inciName = truncate(this.inciName, MAX_INCI_LEN);
-        this.koreanName = truncate(this.koreanName, MAX_KOR_LEN);
-        this.casNumber = truncate(this.casNumber, MAX_CAS_LEN);
+        // P2-4: inciName, koreanName, casNumber, synonym 은 TEXT 확장으로 절삭 없이 원문 보존
         this.sourceApi = truncate(this.sourceApi, MAX_STATUS_LEN);
-        this.synonym = truncate(this.synonym, MAX_SYNONYM_LEN);
         this.krStatus = truncate(this.krStatus, MAX_STATUS_LEN);
         this.euStatus = truncate(this.euStatus, MAX_STATUS_LEN);
         this.cnStatus = truncate(this.cnStatus, MAX_STATUS_LEN);

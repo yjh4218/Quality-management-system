@@ -44,8 +44,14 @@ public class AuditLog {
     private String modifierName;
     private String modifierCompany;
 
-    @CreationTimestamp
     private LocalDateTime modifiedAt;
+
+    @PrePersist
+    public void ensureModifiedAt() {
+        if (this.modifiedAt == null) {
+            this.modifiedAt = LocalDateTime.now().truncatedTo(java.time.temporal.ChronoUnit.MILLIS);
+        }
+    }
 
     @Column(columnDefinition = "TEXT")
     @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.LONGVARCHAR)
@@ -62,6 +68,9 @@ public class AuditLog {
     @Column(columnDefinition = "TEXT")
     @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.LONGVARCHAR)
     private String changeDetail;
+
+    @Column(name = "prev_hash", length = 64)
+    private String prevHash; // 직전 감사 로그의 HMAC 해시 (체인 무결성 검증용)
 
     @Column(name = "record_hash", length = 64)
     private String recordHash; // 21 CFR Part 11 / ISO 13485 감사추적 변조 방지 해시
@@ -96,6 +105,36 @@ public class AuditLog {
             return sb.toString();
         } catch (Exception e) {
             return null;
+        }
+    }
+
+    /**
+     * P2-5: 이전 행 해시(prevHash) 및 변경 전/후 값을 포함한 HMAC-SHA256 체인 해시를 계산합니다.
+     */
+    public static String calculateHmacChain(String hmacKey, String prevHash, String entityType, Long entityId,
+                                            String action, String modifier, LocalDateTime modifiedAt,
+                                            String description, String oldValue, String newValue) {
+        try {
+            String keyMaterial = (hmacKey != null && !hmacKey.isBlank()) ? hmacKey : "default-unconfigured-hmac-key";
+            javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+            mac.init(new javax.crypto.spec.SecretKeySpec(keyMaterial.getBytes(java.nio.charset.StandardCharsets.UTF_8), "HmacSHA256"));
+            String data = (prevHash != null ? prevHash : "GENESIS") + "|" +
+                          (entityType != null ? entityType : "") + "|" +
+                          (entityId != null ? entityId : "") + "|" +
+                          (action != null ? action : "") + "|" +
+                          (modifier != null ? modifier : "") + "|" +
+                          (modifiedAt != null ? modifiedAt.toString() : "") + "|" +
+                          (description != null ? description : "") + "|" +
+                          (oldValue != null ? oldValue : "") + "|" +
+                          (newValue != null ? newValue : "");
+            byte[] digest = mac.doFinal(data.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder(digest.length * 2);
+            for (byte b : digest) {
+                sb.append(String.format("%02x", b));
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            throw new IllegalStateException("AuditLog HMAC calculation failed", e);
         }
     }
 }

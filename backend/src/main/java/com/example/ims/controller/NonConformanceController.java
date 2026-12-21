@@ -41,12 +41,12 @@ public class NonConformanceController {
     /**
      * 부적합품 관리(NCR) 통계/KPI 조회 (getKpis)
      * - 주요 처리 흐름: 부적합품 관리(NCR) 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('ncrManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('ncrManagement', 'VIEW') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "부적합품 관리(NCR) 통계/KPI 조회 (getKpis)", description = "부적합품 관리(NCR) GET 엔드포인트(/kpis) - 권한: @perm.can('ncrManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "부적합품 관리(NCR) 통계/KPI 조회 (getKpis)", description = "부적합품 관리(NCR) GET 엔드포인트(/kpis) - 권한: @perm.can('ncrManagement', 'VIEW') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     @GetMapping("/kpis")
-    @PreAuthorize("@perm.can('ncrManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('ncrManagement', 'VIEW') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     public ResponseEntity<NcrKpiResponse> getKpis() {
         return ResponseEntity.ok(service.getKpis());
     }
@@ -58,12 +58,12 @@ public class NonConformanceController {
     /**
      * 부적합품 관리(NCR) 목록/상세 조회 (searchNcrs)
      * - 주요 처리 흐름: 부적합품 관리(NCR) 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('ncrManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('ncrManagement', 'VIEW') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "부적합품 관리(NCR) 목록/상세 조회 (searchNcrs)", description = "부적합품 관리(NCR) GET 엔드포인트(/) - 권한: @perm.can('ncrManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "부적합품 관리(NCR) 목록/상세 조회 (searchNcrs)", description = "부적합품 관리(NCR) GET 엔드포인트(/) - 권한: @perm.can('ncrManagement', 'VIEW') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     @GetMapping
-    @PreAuthorize("@perm.can('ncrManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('ncrManagement', 'VIEW') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     public ResponseEntity<Page<NonConformanceReportResponse>> searchNcrs(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) NcrOccurrenceStage stage,
@@ -85,12 +85,12 @@ public class NonConformanceController {
     /**
      * 부적합품 관리(NCR) 목록/상세 조회 (getNcrById)
      * - 주요 처리 흐름: 부적합품 관리(NCR) 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('ncrManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('ncrManagement', 'VIEW') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "부적합품 관리(NCR) 목록/상세 조회 (getNcrById)", description = "부적합품 관리(NCR) GET 엔드포인트(/{id}) - 권한: @perm.can('ncrManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "부적합품 관리(NCR) 목록/상세 조회 (getNcrById)", description = "부적합품 관리(NCR) GET 엔드포인트(/{id}) - 권한: @perm.can('ncrManagement', 'VIEW') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     @GetMapping("/{id}")
-    @PreAuthorize("@perm.can('ncrManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('ncrManagement', 'VIEW') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     public ResponseEntity<NonConformanceReportResponse> getNcrById(@PathVariable Long id) {
         return ResponseEntity.ok(service.getNcrById(id));
     }
@@ -98,12 +98,12 @@ public class NonConformanceController {
     /**
      * 부적합품 관리(NCR) 목록/상세 조회 (getNcrByNumber)
      * - 주요 처리 흐름: 부적합품 관리(NCR) 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('ncrManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('ncrManagement', 'VIEW') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "부적합품 관리(NCR) 목록/상세 조회 (getNcrByNumber)", description = "부적합품 관리(NCR) GET 엔드포인트(/by-number/{ncrNumber}) - 권한: @perm.can('ncrManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "부적합품 관리(NCR) 목록/상세 조회 (getNcrByNumber)", description = "부적합품 관리(NCR) GET 엔드포인트(/by-number/{ncrNumber}) - 권한: @perm.can('ncrManagement', 'VIEW') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     @GetMapping("/by-number/{ncrNumber}")
-    @PreAuthorize("@perm.can('ncrManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('ncrManagement', 'VIEW') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     public ResponseEntity<NonConformanceReportResponse> getNcrByNumber(@PathVariable String ncrNumber) {
         return ResponseEntity.ok(service.getNcrByNumber(ncrNumber));
     }
@@ -115,12 +115,12 @@ public class NonConformanceController {
     /**
      * 부적합품 관리(NCR) 신규 등록/제출 (createNcr)
      * - 주요 처리 흐름: 부적합품 관리(NCR) 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('ncrManagement', 'CREATE') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('ncrManagement', 'CREATE') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "부적합품 관리(NCR) 신규 등록/제출 (createNcr)", description = "부적합품 관리(NCR) POST 엔드포인트(/) - 권한: @perm.can('ncrManagement', 'CREATE') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "부적합품 관리(NCR) 신규 등록/제출 (createNcr)", description = "부적합품 관리(NCR) POST 엔드포인트(/) - 권한: @perm.can('ncrManagement', 'CREATE') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     @PostMapping
-    @PreAuthorize("@perm.can('ncrManagement', 'CREATE') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('ncrManagement', 'CREATE') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     public ResponseEntity<NonConformanceReportResponse> createNcr(
             @Valid @RequestBody NcrCreateRequest req,
             Authentication auth
@@ -132,12 +132,12 @@ public class NonConformanceController {
     /**
      * 부적합품 관리(NCR) 신규 등록/제출 (createFromInbound)
      * - 주요 처리 흐름: 부적합품 관리(NCR) 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('ncrManagement', 'CREATE') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('ncrManagement', 'CREATE') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "부적합품 관리(NCR) 신규 등록/제출 (createFromInbound)", description = "부적합품 관리(NCR) POST 엔드포인트(/from-inbound/{inboundId}) - 권한: @perm.can('ncrManagement', 'CREATE') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "부적합품 관리(NCR) 신규 등록/제출 (createFromInbound)", description = "부적합품 관리(NCR) POST 엔드포인트(/from-inbound/{inboundId}) - 권한: @perm.can('ncrManagement', 'CREATE') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     @PostMapping("/from-inbound/{inboundId}")
-    @PreAuthorize("@perm.can('ncrManagement', 'CREATE') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('ncrManagement', 'CREATE') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     public ResponseEntity<NonConformanceReportResponse> createFromInbound(
             @PathVariable Long inboundId,
             Authentication auth
@@ -149,12 +149,12 @@ public class NonConformanceController {
     /**
      * 부적합품 관리(NCR) 수정/상태 전이 (updateNcr)
      * - 주요 처리 흐름: 부적합품 관리(NCR) 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('ncrManagement', 'UPDATE') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('ncrManagement', 'UPDATE') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "부적합품 관리(NCR) 수정/상태 전이 (updateNcr)", description = "부적합품 관리(NCR) PUT 엔드포인트(/{id}) - 권한: @perm.can('ncrManagement', 'UPDATE') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "부적합품 관리(NCR) 수정/상태 전이 (updateNcr)", description = "부적합품 관리(NCR) PUT 엔드포인트(/{id}) - 권한: @perm.can('ncrManagement', 'UPDATE') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     @PutMapping("/{id}")
-    @PreAuthorize("@perm.can('ncrManagement', 'UPDATE') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('ncrManagement', 'UPDATE') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     public ResponseEntity<NonConformanceReportResponse> updateNcr(
             @PathVariable Long id,
             @Valid @RequestBody NcrUpdateRequest req,
@@ -171,12 +171,12 @@ public class NonConformanceController {
     /**
      * 부적합품 관리(NCR) 신규 등록/제출 (submitInvestigation)
      * - 주요 처리 흐름: 부적합품 관리(NCR) 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('ncrManagement', 'UPDATE') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('ncrManagement', 'UPDATE') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "부적합품 관리(NCR) 신규 등록/제출 (submitInvestigation)", description = "부적합품 관리(NCR) PATCH 엔드포인트(/{id}/investigation) - 권한: @perm.can('ncrManagement', 'UPDATE') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "부적합품 관리(NCR) 신규 등록/제출 (submitInvestigation)", description = "부적합품 관리(NCR) PATCH 엔드포인트(/{id}/investigation) - 권한: @perm.can('ncrManagement', 'UPDATE') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     @PatchMapping("/{id}/investigation")
-    @PreAuthorize("@perm.can('ncrManagement', 'UPDATE') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('ncrManagement', 'UPDATE') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     public ResponseEntity<NonConformanceReportResponse> submitInvestigation(
             @PathVariable Long id,
             @Valid @RequestBody NcrInvestigationRequest req,
@@ -189,12 +189,12 @@ public class NonConformanceController {
     /**
      * 부적합품 관리(NCR) 등록/처리 (decideDisposition)
      * - 주요 처리 흐름: 부적합품 관리(NCR) 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('ncrManagement', 'APPROVE') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('ncrManagement', 'APPROVE') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "부적합품 관리(NCR) 등록/처리 (decideDisposition)", description = "부적합품 관리(NCR) POST 엔드포인트(/{id}/disposition) - 권한: @perm.can('ncrManagement', 'APPROVE') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "부적합품 관리(NCR) 등록/처리 (decideDisposition)", description = "부적합품 관리(NCR) POST 엔드포인트(/{id}/disposition) - 권한: @perm.can('ncrManagement', 'APPROVE') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     @PostMapping("/{id}/disposition")
-    @PreAuthorize("@perm.can('ncrManagement', 'APPROVE') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('ncrManagement', 'APPROVE') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     public ResponseEntity<NonConformanceReportResponse> decideDisposition(
             @PathVariable Long id,
             @Valid @RequestBody NcrDispositionRequest req,
@@ -207,12 +207,12 @@ public class NonConformanceController {
     /**
      * 부적합품 관리(NCR) 수정/상태 전이 (updateQuarantine)
      * - 주요 처리 흐름: 부적합품 관리(NCR) 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('ncrManagement', 'UPDATE') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('ncrManagement', 'UPDATE') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "부적합품 관리(NCR) 수정/상태 전이 (updateQuarantine)", description = "부적합품 관리(NCR) PATCH 엔드포인트(/{id}/quarantine) - 권한: @perm.can('ncrManagement', 'UPDATE') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "부적합품 관리(NCR) 수정/상태 전이 (updateQuarantine)", description = "부적합품 관리(NCR) PATCH 엔드포인트(/{id}/quarantine) - 권한: @perm.can('ncrManagement', 'UPDATE') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     @PatchMapping("/{id}/quarantine")
-    @PreAuthorize("@perm.can('ncrManagement', 'UPDATE') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('ncrManagement', 'UPDATE') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     public ResponseEntity<NonConformanceReportResponse> updateQuarantine(
             @PathVariable Long id,
             @Valid @RequestBody NcrQuarantineUpdateRequest req,
@@ -225,12 +225,12 @@ public class NonConformanceController {
     /**
      * 부적합품 관리(NCR) 등록/처리 (closeNcr)
      * - 주요 처리 흐름: 부적합품 관리(NCR) 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('ncrManagement', 'APPROVE') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('ncrManagement', 'APPROVE') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "부적합품 관리(NCR) 등록/처리 (closeNcr)", description = "부적합품 관리(NCR) POST 엔드포인트(/{id}/close) - 권한: @perm.can('ncrManagement', 'APPROVE') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "부적합품 관리(NCR) 등록/처리 (closeNcr)", description = "부적합품 관리(NCR) POST 엔드포인트(/{id}/close) - 권한: @perm.can('ncrManagement', 'APPROVE') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     @PostMapping("/{id}/close")
-    @PreAuthorize("@perm.can('ncrManagement', 'APPROVE') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('ncrManagement', 'APPROVE') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     public ResponseEntity<NonConformanceReportResponse> closeNcr(
             @PathVariable Long id,
             @Valid @RequestBody NcrCloseRequest req,
@@ -247,12 +247,12 @@ public class NonConformanceController {
     /**
      * 부적합품 관리(NCR) 조회 (checkReleaseEligibility)
      * - 주요 처리 흐름: 부적합품 관리(NCR) 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('ncrManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('ncrManagement', 'VIEW') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "부적합품 관리(NCR) 조회 (checkReleaseEligibility)", description = "부적합품 관리(NCR) GET 엔드포인트(/check-release-eligibility) - 권한: @perm.can('ncrManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "부적합품 관리(NCR) 조회 (checkReleaseEligibility)", description = "부적합품 관리(NCR) GET 엔드포인트(/check-release-eligibility) - 권한: @perm.can('ncrManagement', 'VIEW') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     @GetMapping("/check-release-eligibility")
-    @PreAuthorize("@perm.can('ncrManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('ncrManagement', 'VIEW') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     public ResponseEntity<ReleaseEligibilityResponse> checkReleaseEligibility(
             @RequestParam(required = false) String lotNumber,
             @RequestParam(required = false) String itemCode,
@@ -268,12 +268,12 @@ public class NonConformanceController {
     /**
      * 부적합품 관리(NCR) 신규 등록/제출 (addActionItem)
      * - 주요 처리 흐름: 부적합품 관리(NCR) 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('ncrManagement', 'CREATE') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('ncrManagement', 'CREATE') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "부적합품 관리(NCR) 신규 등록/제출 (addActionItem)", description = "부적합품 관리(NCR) POST 엔드포인트(/{id}/actions) - 권한: @perm.can('ncrManagement', 'CREATE') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "부적합품 관리(NCR) 신규 등록/제출 (addActionItem)", description = "부적합품 관리(NCR) POST 엔드포인트(/{id}/actions) - 권한: @perm.can('ncrManagement', 'CREATE') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     @PostMapping("/{id}/actions")
-    @PreAuthorize("@perm.can('ncrManagement', 'CREATE') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('ncrManagement', 'CREATE') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     public ResponseEntity<NcrActionItemResponse> addActionItem(
             @PathVariable Long id,
             @Valid @RequestBody NcrActionItemRequest req,
@@ -286,12 +286,12 @@ public class NonConformanceController {
     /**
      * 부적합품 관리(NCR) 부분 수정 (completeActionItem)
      * - 주요 처리 흐름: 부적합품 관리(NCR) 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('ncrManagement', 'UPDATE') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('ncrManagement', 'UPDATE') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "부적합품 관리(NCR) 부분 수정 (completeActionItem)", description = "부적합품 관리(NCR) PATCH 엔드포인트(/actions/{actionId}/complete) - 권한: @perm.can('ncrManagement', 'UPDATE') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "부적합품 관리(NCR) 부분 수정 (completeActionItem)", description = "부적합품 관리(NCR) PATCH 엔드포인트(/actions/{actionId}/complete) - 권한: @perm.can('ncrManagement', 'UPDATE') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     @PatchMapping("/actions/{actionId}/complete")
-    @PreAuthorize("@perm.can('ncrManagement', 'UPDATE') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('ncrManagement', 'UPDATE') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     public ResponseEntity<NcrActionItemResponse> completeActionItem(
             @PathVariable Long actionId,
             Authentication auth
@@ -303,12 +303,12 @@ public class NonConformanceController {
     /**
      * 부적합품 관리(NCR) 부분 수정 (verifyActionItem)
      * - 주요 처리 흐름: 부적합품 관리(NCR) 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('ncrManagement', 'APPROVE') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('ncrManagement', 'APPROVE') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "부적합품 관리(NCR) 부분 수정 (verifyActionItem)", description = "부적합품 관리(NCR) PATCH 엔드포인트(/actions/{actionId}/verify) - 권한: @perm.can('ncrManagement', 'APPROVE') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "부적합품 관리(NCR) 부분 수정 (verifyActionItem)", description = "부적합품 관리(NCR) PATCH 엔드포인트(/actions/{actionId}/verify) - 권한: @perm.can('ncrManagement', 'APPROVE') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     @PatchMapping("/actions/{actionId}/verify")
-    @PreAuthorize("@perm.can('ncrManagement', 'APPROVE') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('ncrManagement', 'APPROVE') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     public ResponseEntity<NcrActionItemResponse> verifyActionItem(
             @PathVariable Long actionId,
             @RequestParam VerificationResult result,
@@ -322,12 +322,24 @@ public class NonConformanceController {
     /**
      * 부적합품 관리(NCR) 삭제/복구 (deleteActionItem)
      * - 주요 처리 흐름: 부적합품 관리(NCR) 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('ncrManagement', 'DELETE') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('ncrManagement', 'DELETE') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "부적합품 관리(NCR) 삭제/복구 (deleteActionItem)", description = "부적합품 관리(NCR) DELETE 엔드포인트(/actions/{actionId}) - 권한: @perm.can('ncrManagement', 'DELETE') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "부적합품 관리(NCR) 취소/무효화 (voidNcr)", description = "P2-9: 물리 삭제 대체 논리 취소/무효화 (사유 필수, 기안자 본인 승인 차단)")
+    @PutMapping("/{id}/void")
+    @PreAuthorize("@perm.can('ncrManagement', 'APPROVE') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
+    public ResponseEntity<NonConformanceReportResponse> voidNcr(
+            @PathVariable Long id,
+            @RequestParam String reason,
+            Authentication auth
+    ) {
+        String username = auth != null ? auth.getName() : "system";
+        return ResponseEntity.ok(service.voidNcr(id, reason, username));
+    }
+
+    @Operation(summary = "부적합품 관리(NCR) 삭제/복구 (deleteActionItem)", description = "부적합품 관리(NCR) DELETE 엔드포인트(/actions/{actionId}) - 권한: @perm.can('ncrManagement', 'DELETE') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     @DeleteMapping("/actions/{actionId}")
-    @PreAuthorize("@perm.can('ncrManagement', 'DELETE') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('ncrManagement', 'DELETE') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     public ResponseEntity<Void> deleteActionItem(
             @PathVariable Long actionId,
             Authentication auth
