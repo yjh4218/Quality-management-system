@@ -329,15 +329,11 @@ public class SystemInitializationService {
                 activeProfiles.contains("default") ||
                 defaultProfiles.contains("local") || defaultProfiles.contains("dev");
 
-        // [보안 및 안정성 강화]
-        // 1. 환경변수 ADMIN_INITIAL_PASSWORD가 있으면 최우선 적용
-        // 2. 환경변수가 없으면 "admin"을 기본값으로 안전하게 세팅 (관리자 lock-out 방지)
-        final String effectivePassword;
-        if (adminInitialPassword != null && !adminInitialPassword.trim().isEmpty()) {
-            effectivePassword = adminInitialPassword.trim();
-        } else {
-            effectivePassword = "admin";
-        }
+        // [보안 P1-6] 기본 비밀번호("admin") fallback 제거.
+        // 명시적인 ADMIN_INITIAL_PASSWORD 환경변수가 주어진 경우에만 비밀번호를 설정/갱신한다.
+        final String explicitPassword = (adminInitialPassword != null && !adminInitialPassword.trim().isEmpty())
+                ? adminInitialPassword.trim()
+                : null;
 
         userRepository.findByUsername("admin").ifPresentOrElse(admin -> {
             boolean changed = false;
@@ -368,15 +364,10 @@ public class SystemInitializationService {
                 changed = true;
             }
 
-            // 환경변수로 명시적 비밀번호가 지정되었거나, 로컬이거나, 비밀번호 재설정이 필요한 경우 갱신
-            if (adminInitialPassword != null && !adminInitialPassword.trim().isEmpty()) {
-                admin.setPassword(passwordEncoder.encode(effectivePassword));
+            if (explicitPassword != null) {
+                admin.setPassword(passwordEncoder.encode(explicitPassword));
                 changed = true;
                 log.info(">>>> [SYSTEM INIT] Synchronized admin password with ADMIN_INITIAL_PASSWORD.");
-            } else if (isLocal || admin.getPassword() == null || admin.getPassword().isEmpty()) {
-                admin.setPassword(passwordEncoder.encode(effectivePassword));
-                changed = true;
-                log.info(">>>> [SYSTEM INIT] Admin password ensured with default password.");
             }
 
             if (changed) {
@@ -386,9 +377,13 @@ public class SystemInitializationService {
                 log.info(">>>> [SYSTEM INIT] Admin account verified.");
             }
         }, () -> {
+            if (explicitPassword == null) {
+                log.warn(">>>> [SYSTEM INIT] [SECURITY] Skipping admin account creation because ADMIN_INITIAL_PASSWORD is not set.");
+                return;
+            }
             userRepository.saveAndFlush(User.builder()
                     .username("admin")
-                    .password(passwordEncoder.encode(effectivePassword))
+                    .password(passwordEncoder.encode(explicitPassword))
                     .name("\uC2DC\uC2A4\uD15C \uAD00\uB9AC\uC790")
                     .companyName("\uB354\uD30C\uC6B4\uB354\uC988")
                     .role("ROLE_ADMIN")
@@ -396,8 +391,7 @@ public class SystemInitializationService {
                     .locked(false)
                     .failedAttempts(0)
                     .build());
-            log.info(">>>> [SYSTEM INIT] Initial Admin created with password: {}",
-                    (effectivePassword.equals("admin") ? "default 'admin'" : "custom set"));
+            log.info(">>>> [SYSTEM INIT] Initial Admin created from ADMIN_INITIAL_PASSWORD.");
         });
     }
 
@@ -519,6 +513,12 @@ public class SystemInitializationService {
     }
 
     private void seedTestUsers() {
+        java.util.List<String> activeProfiles = java.util.Arrays.asList(env.getActiveProfiles());
+        if (activeProfiles.contains("prod")) {
+            log.info(">>>> [SYSTEM INIT] Skipping test user seeding in prod profile.");
+            return;
+        }
+
         createIfMissing("qc", "품질담당", "더파운더즈", "ROLE_QUALITY");
         createIfMissing("qa", "QA담당", "더파운더즈", "ROLE_QUALITY");
         createIfMissing("ko", "공장장", "한국콜마", "ROLE_MANUFACTURER");
@@ -539,6 +539,17 @@ public class SystemInitializationService {
     }
 
     private void createIfMissing(String username, String name, String company, String role) {
+        String perUserKey = "SEED_" + username.toUpperCase() + "_PASSWORD";
+        String seedPassword = env.getProperty(perUserKey);
+        if (seedPassword == null || seedPassword.trim().isEmpty()) {
+            seedPassword = env.getProperty("SEED_TEST_USER_PASSWORD");
+        }
+        if (seedPassword == null || seedPassword.trim().isEmpty()) {
+            log.info(">>>> [SYSTEM INIT] Skipping seed user '{}' (no env password configured).", username);
+            return;
+        }
+        final String effectiveSeedPassword = seedPassword.trim();
+
         userRepository.findByUsername(username).ifPresentOrElse(user -> {
             boolean updated = false;
             if (user.isLocked()) {
@@ -557,8 +568,7 @@ public class SystemInitializationService {
                 user.setPasswordResetRequired(false);
                 updated = true;
             }
-            // 테스트 계정 비밀번호 정합성 유지 (8자 이상, 영문+숫자+특수문자 규칙 충족)
-            user.setPassword(passwordEncoder.encode("Qc123456!"));
+            user.setPassword(passwordEncoder.encode(effectiveSeedPassword));
             updated = true;
             if (updated) {
                 userRepository.save(user);
@@ -567,7 +577,7 @@ public class SystemInitializationService {
         }, () -> {
             userRepository.save(User.builder()
                     .username(username)
-                    .password(passwordEncoder.encode("Qc123456!"))
+                    .password(passwordEncoder.encode(effectiveSeedPassword))
                     .name(name)
                     .companyName(company)
                     .role(role)

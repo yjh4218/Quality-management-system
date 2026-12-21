@@ -35,15 +35,11 @@ import java.util.Set;
  * - `RateLimitFilter`, `PerformanceLoggingFilter` (`HIGHEST_PRECEDENCE + 1`)
  */
 @Component
-@ConditionalOnProperty(name = "app.security.preflight-bypass.enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(name = "app.security.preflight-bypass.enabled", havingValue = "true", matchIfMissing = false)
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class PreflightBypassFilter implements Filter {
 
-    // [보안 강화] 퍼블릭 플랫폼 와일드카드 전면 배제 및 공식 운영/개발 도메인만 엄격하게 지정
-    private static final Set<String> ALLOWED_ORIGINS = Set.of(
-        "https://qms-test.kro.kr",
-        "https://qualitymange.pages.dev",
-        "https://yjh332123-qms.hf.space",
+    private static final Set<String> LOCAL_DEV_ORIGINS = Set.of(
         "http://localhost:5173",
         "http://127.0.0.1:5173"
     );
@@ -51,18 +47,31 @@ public class PreflightBypassFilter implements Filter {
     @org.springframework.beans.factory.annotation.Value("${cors.allowed-origins:}")
     private String configuredAllowedOrigins;
 
+    @org.springframework.beans.factory.annotation.Value("${app.security.preflight-bypass.method-override-enabled:false}")
+    private boolean methodOverrideEnabled;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.core.env.Environment env;
+
     private volatile Set<String> mergedAllowedOrigins;
 
     /**
-     * 기본 허용 Origin 집합(`ALLOWED_ORIGINS`)과 설정 프로퍼티(`cors.allowed-origins`)를 병합하여 캐시된 불변 집합을 반환합니다.
+     * 설정 프로퍼티(`cors.allowed-origins`)에서 와일드카드를 제외한 정확한 허용 Origin 집합만 반환합니다.
+     * 로컬 개발 Origin(`http://localhost:5173`, `http://127.0.0.1:5173`)은 `dev`/`local` 프로파일에서만 허용합니다.
      *
-     * @return 와일드카드(`*`)가 제외된 허용 Origin 문자열 불변 집합
+     * @return 정확한 허용 Origin 문자열 불변 집합
      */
     private Set<String> getMergedAllowedOrigins() {
         if (mergedAllowedOrigins == null) {
             synchronized (this) {
                 if (mergedAllowedOrigins == null) {
-                    Set<String> set = new java.util.HashSet<>(ALLOWED_ORIGINS);
+                    Set<String> set = new java.util.HashSet<>();
+                    if (env != null) {
+                        List<String> active = java.util.Arrays.asList(env.getActiveProfiles());
+                        if (active.contains("dev") || active.contains("local")) {
+                            set.addAll(LOCAL_DEV_ORIGINS);
+                        }
+                    }
                     if (configuredAllowedOrigins != null && !configuredAllowedOrigins.trim().isEmpty()) {
                         for (String part : configuredAllowedOrigins.split(",")) {
                             String trimmed = part.trim().toLowerCase();
@@ -79,7 +88,7 @@ public class PreflightBypassFilter implements Filter {
     }
 
     /**
-     * 요청의 `Origin`이 병합된 허용 목록 또는 허용 호스트/서픽스(`localhost`, `127.0.0.1`, `.kro.kr`, `.pages.dev`, `.hf.space`)에 속하는지 판별합니다.
+     * 요청의 `Origin`이 정확한 허용 목록(`getMergedAllowedOrigins()`)에 일치하는지 엄격히 판별합니다.
      *
      * @param origin 검사할 Origin 헤더 값
      * @return 허용된 출처이면 `true`, null/공백 또는 미허가 출처이면 `false`
@@ -88,19 +97,7 @@ public class PreflightBypassFilter implements Filter {
         if (origin == null || origin.trim().isEmpty()) {
             return false;
         }
-        String clean = origin.trim().toLowerCase();
-        if (getMergedAllowedOrigins().contains(clean)) {
-            return true;
-        }
-        try {
-            java.net.URI uri = java.net.URI.create(clean);
-            String host = uri.getHost();
-            if (host == null) return false;
-            return host.equals("localhost") || host.equals("127.0.0.1") ||
-                   host.endsWith(".kro.kr") || host.endsWith(".pages.dev") || host.endsWith(".hf.space");
-        } catch (Exception e) {
-            return false;
-        }
+        return getMergedAllowedOrigins().contains(origin.trim().toLowerCase());
     }
 
     /**
@@ -160,9 +157,11 @@ public class PreflightBypassFilter implements Filter {
             return;
         }
 
-        // [보안 S-1] CSRF 방어: 상태 변경 메서드(POST, PUT, DELETE, PATCH) 시 외부 Origin/Referer 차단
-        String effectiveMethod = request.getMethod();
-        String methodParam = request.getParameter("_method");
+        // [보안 S-1 / P1-1] GET/HEAD 요청에는 _method 오버라이드를 어떤 경우에도 적용하지 않음
+        String requestMethod = request.getMethod();
+        boolean isGetOrHead = "GET".equalsIgnoreCase(requestMethod) || "HEAD".equalsIgnoreCase(requestMethod);
+        String methodParam = (!isGetOrHead && methodOverrideEnabled) ? request.getParameter("_method") : null;
+        String effectiveMethod = requestMethod;
         if (methodParam != null && !methodParam.trim().isEmpty()) {
             effectiveMethod = methodParam.trim();
         }

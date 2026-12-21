@@ -96,11 +96,7 @@ public class CustomAuthenticationFailureHandler extends SimpleUrlAuthenticationF
 
         userOpt.ifPresent(user -> {
             if (user.isEnabled() && !user.isLocked()) {
-                // [보안/가용성] 마스터 관리자('admin') 계정은 시스템 락아웃(Lock-out) 방지를 위해 계정 잠금 대상에서 제외 (IP 블록으로 무차별 공격 방어)
-                if ("admin".equals(user.getUsername())) {
-                    log.warn("[SECURITY] Admin account failed login attempt, keeping unlocked to prevent system lockout.");
-                    return;
-                }
+                // [보안 P1-4] admin 계정도 예외 없이 실패 횟수를 누적하여 임계치(5회) 도달 시 잠금 처리
                 user.setFailedAttempts(user.getFailedAttempts() + 1);
                 if (user.getFailedAttempts() >= 5) {
                     user.setLocked(true);
@@ -111,12 +107,6 @@ public class CustomAuthenticationFailureHandler extends SimpleUrlAuthenticationF
 
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
         response.setContentType("application/json;charset=UTF-8");
-
-        String origin = request.getHeader("Origin");
-        if (origin != null && !origin.isEmpty()) {
-            response.setHeader("Access-Control-Allow-Origin", origin);
-            response.setHeader("Access-Control-Allow-Credentials", "true");
-        }
         
         String errorMessage = "아이디 또는 비밀번호가 일치하지 않습니다.";
         boolean isDisabled = (exception instanceof org.springframework.security.authentication.DisabledException) ||
@@ -149,16 +139,14 @@ public class CustomAuthenticationFailureHandler extends SimpleUrlAuthenticationF
     }
 
     /**
-     * `X-Forwarded-For` 헤더 또는 `remoteAddr`에서 실제 클라이언트 IP를 추출합니다.
+     * 신뢰할 수 있는 프록시 설정(`server.forward-headers-strategy`)이 반영된 `remoteAddr`만 사용합니다.
+     * 클라이언트가 임의로 조작한 `X-Forwarded-For` 헤더는 무시합니다.
      *
      * @param request 현재 HTTP 요청
-     * @return 추출된 클라이언트 IP 문자열
+     * @return 클라이언트 IP 문자열
      */
     private String getClientIp(HttpServletRequest request) {
-        String xf = request.getHeader("X-Forwarded-For");
-        if (xf != null && !xf.isEmpty()) {
-            return xf.split(",")[0].trim();
-        }
-        return request.getRemoteAddr();
+        String remoteAddr = request.getRemoteAddr();
+        return (remoteAddr != null && !remoteAddr.isBlank()) ? remoteAddr : "0.0.0.0";
     }
 }

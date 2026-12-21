@@ -1,4 +1,3 @@
-package com.example.ims.util;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -39,7 +38,7 @@ public class ProdLoginCookieTest {
         assertNotNull(corsOrigins, "CORS 허용 목록이 정의되어 있어야 합니다.");
         assertTrue(corsOrigins.contains("https://qms-test.kro.kr"), "운영 도메인 허용 필수");
         assertTrue(corsOrigins.contains("https://qualitymange.pages.dev"), "Cloudflare Pages 허용 필수");
-        assertTrue(corsOrigins.contains("https://*.hf.space"), "Hugging Face 서브도메인 허용 필수");
+        assertFalse(corsOrigins.contains("*"), "와일드카드(*) 출처 패턴 금지 (P1-3)");
 
         System.out.println("================================================================");
         System.out.println("✅ [PROD CONFIG VERIFIED] Hugging Face Spaces 배포 설정 검증 통과");

@@ -405,9 +405,11 @@ public class AnnouncementService {
     public List<UserRecipientDto> searchRecipients(String keyword, String manufacturerName, boolean includeAll, String currentUsername) {
         String effectiveMfrFilter = manufacturerName != null ? manufacturerName.trim() : "";
 
+        boolean isManufacturerCaller = false;
         if (currentUsername != null && !currentUsername.isBlank()) {
             User currentUser = userRepository.findByUsername(currentUsername).orElse(null);
             if (currentUser != null && currentUser.getRole() != null && currentUser.getRole().contains("ROLE_MANUFACTURER")) {
+                isManufacturerCaller = true;
                 String ownCompany = currentUser.getCompanyName() != null && !currentUser.getCompanyName().isBlank()
                         ? currentUser.getCompanyName().trim()
                         : (currentUser.getManufacturer() != null && currentUser.getManufacturer().getName() != null
@@ -483,9 +485,42 @@ public class AnnouncementService {
         }
 
         int maxResults = (includeAll || !mfrFilterLower.isEmpty()) ? 300 : 50;
+        final boolean shouldMask = isManufacturerCaller;
         return deduped.values().stream()
                 .limit(maxResults)
+                .map(dto -> shouldMask ? maskRecipientPii(dto) : dto)
                 .collect(Collectors.toList());
+    }
+
+    private UserRecipientDto maskRecipientPii(UserRecipientDto dto) {
+        if (dto == null) return null;
+        return UserRecipientDto.builder()
+                .id(dto.getId())
+                .username(null)
+                .name(maskName(dto.getName()))
+                .email(maskEmail(dto.getEmail()))
+                .companyName(dto.getCompanyName())
+                .department(dto.getDepartment())
+                .position(dto.getPosition())
+                .role(dto.getRole())
+                .build();
+    }
+
+    private String maskName(String name) {
+        if (name == null || name.isBlank()) return "";
+        String t = name.trim();
+        if (t.length() <= 1) return "*";
+        return t.charAt(0) + "*".repeat(t.length() - 1);
+    }
+
+    private String maskEmail(String email) {
+        if (email == null || email.isBlank()) return "";
+        int at = email.indexOf('@');
+        if (at <= 0) return "***";
+        String local = email.substring(0, at);
+        String domain = email.substring(at);
+        String prefix = local.length() <= 2 ? local.substring(0, 1) : local.substring(0, 2);
+        return prefix + "***" + domain;
     }
 
     /**

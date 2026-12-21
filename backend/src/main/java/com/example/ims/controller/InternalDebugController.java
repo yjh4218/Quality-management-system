@@ -7,6 +7,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -79,13 +80,13 @@ public class InternalDebugController {
      * [DANGER] 시스템 강제 복구 기능
      * 운영 환경(prod)에서는 아예 빈(Bean)이 생성되지 않도록 설정
      */
-    @Operation(summary = "내부 시스템 진단 조회 (forceRepair)", description = "내부 시스템 진단 GET 엔드포인트(/force-repair) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
-    @GetMapping("/force-repair")
+    @Operation(summary = "내부 시스템 진단 강제 복구 (forceRepair)", description = "내부 시스템 진단 POST 엔드포인트(/force-repair) - 권한: ROLE_ADMIN, dev/local 프로파일 전용, 비밀번호 변경 없음")
+    @PostMapping("/force-repair")
     @Profile({"dev", "local"}) // dev/local 프로파일 외에는 호출 불가능
     public Map<String, Object> forceRepair() {
-        log.warn("[SECURITY] Manual system repair triggered in non-prod environment");
+        log.warn("[SECURITY] Manual system repair triggered in non-prod environment (passwords untouched)");
         try {
-            initializationService.seedAndRepairData(null); // 초기 비밀번호 노출 방지
+            initializationService.seedAndRepairData(null); // 비밀번호 재설정 없음
             return Map.of("status", "SUCCESS", "message", "System repair completed.");
         } catch (Exception e) {
             log.error("Force repair failed", e);

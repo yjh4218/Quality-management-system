@@ -67,11 +67,19 @@ public class DynamicMenuController {
      * - 접근 권한: isAuthenticated()
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "동적 메뉴·권한 트리 목록/상세 조회 (getAllMenusTree)", description = "동적 메뉴·권한 트리 GET 엔드포인트(/tree) - 권한: isAuthenticated()")
+    @Operation(summary = "동적 메뉴·권한 트리 목록/상세 조회 (getAllMenusTree)", description = "동적 메뉴·권한 트리 GET 엔드포인트(/tree) - 관리자 전체 트리, 일반/제조사 계정은 권한 허용 노드만 필터링 반환")
     @GetMapping("/tree")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<DynamicMenuResponse>> getAllMenusTree() {
-        return ResponseEntity.ok(menuService.getAllMenusTree());
+        User user = getCurrentUser();
+        if (user == null) {
+            return ResponseEntity.ok(Collections.emptyList());
+        }
+        if (RoleConstants.ADMIN.equalsIgnoreCase(user.getRole())
+                || RoleConstants.ADMIN_NAME.equalsIgnoreCase(user.getRole())) {
+            return ResponseEntity.ok(menuService.getAllMenusTree());
+        }
+        return ResponseEntity.ok(menuService.getMyMenus(user));
     }
 
     /**
@@ -123,9 +131,9 @@ public class DynamicMenuController {
      * - 접근 권한: isAuthenticated()
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "동적 메뉴·권한 트리 목록/상세 조회 (getScreenMenuMappings)", description = "동적 메뉴·권한 트리 GET 엔드포인트(/screens) - 권한: isAuthenticated()")
+    @Operation(summary = "동적 메뉴·권한 트리 목록/상세 조회 (getScreenMenuMappings)", description = "동적 메뉴·권한 트리 GET 엔드포인트(/screens) - 권한: ROLE_ADMIN")
     @GetMapping("/screens")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     public ResponseEntity<List<ScreenMenuMappingResponse>> getScreenMenuMappings() {
         return ResponseEntity.ok(menuService.getScreenMenuMappings());
     }

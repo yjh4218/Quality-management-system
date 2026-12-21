@@ -96,15 +96,25 @@ public class SystemSettingController {
      * - 접근 권한: isAuthenticated()
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "시스템 환경 설정 목록/상세 조회 (getSetting)", description = "시스템 환경 설정 GET 엔드포인트(/{key}) - 권한: isAuthenticated()")
+    @Operation(summary = "시스템 환경 설정 목록/상세 조회 (getSetting)", description = "시스템 환경 설정 GET 엔드포인트(/{key}) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @GetMapping("/{key}")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     public ResponseEntity<SystemSetting> getSetting(@PathVariable String key) {
+        String rawValue = service.getSettingValue(key);
+        String responseValue = (isSensitiveKey(key) && rawValue != null && !rawValue.isEmpty())
+                ? "********"
+                : rawValue;
         SystemSetting setting = SystemSetting.builder()
                 .settingKey(key)
-                .settingValue(service.getSettingValue(key))
+                .settingValue(responseValue)
                 .build();
         return ResponseEntity.ok(setting);
+    }
+
+    private boolean isSensitiveKey(String key) {
+        if (key == null) return false;
+        String upper = key.toUpperCase();
+        return upper.contains("KEY") || upper.contains("SECRET") || upper.contains("PASSWORD") || upper.contains("TOKEN");
     }
 
     /**

@@ -183,22 +183,13 @@ public class RateLimitFilter implements Filter {
     }
 
     /**
-     * `X-Forwarded-For` 헤더(유효한 첫 번째 IP) 또는 `remoteAddr`에서 클라이언트 IP를 추출합니다.
+     * 신뢰할 수 있는 프록시 설정(`server.forward-headers-strategy`)이 반영된 `remoteAddr`만 사용합니다.
+     * 클라이언트가 임의로 조작한 `X-Forwarded-For` 헤더는 무시합니다.
      *
      * @param request 현재 HTTP 요청
      * @return 추출된 클라이언트 IP 문자열 (확인 불가 시 `"0.0.0.0"`)
      */
     private String getClientIp(HttpServletRequest request) {
-        String xff = request.getHeader("X-Forwarded-For");
-        if (xff != null && !xff.isBlank() && !"unknown".equalsIgnoreCase(xff)) {
-            String[] ips = xff.split(",");
-            for (String rawIp : ips) {
-                String clientIp = rawIp.trim();
-                if (!clientIp.isEmpty() && !"unknown".equalsIgnoreCase(clientIp)) {
-                    return clientIp;
-                }
-            }
-        }
         String remoteAddr = request.getRemoteAddr();
         return (remoteAddr != null && !remoteAddr.isBlank()) ? remoteAddr : "0.0.0.0";
     }

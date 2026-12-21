@@ -48,6 +48,7 @@ public class SecurityConfig {
     private final CustomAuthenticationSuccessHandler successHandler;
     private final CustomLogoutSuccessHandler logoutSuccessHandler;
     private final org.springframework.session.FindByIndexNameSessionRepository<? extends org.springframework.session.Session> sessionRepository;
+    private final org.springframework.core.env.Environment env;
 
     @Value("${cors.allowed-origins:}")
     private String allowedOrigins;
@@ -132,10 +133,7 @@ public class SecurityConfig {
                         .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/bug-reports", "/api/bug-reports/**").permitAll()
                         // 접근 로그 (페이지 이동 로그 POST만 permitAll 허용)
                         .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/logs/access/**", "/api/logs/access/page-move").permitAll()
-                        // 시스템 페이지 가이드 조회 (GET 요청은 비인가/인증 사용자 모두 화면 가이드 열람 허용, 수정/삭제는 권한 필요)
-                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/guides", "/api/guides/**").permitAll()
-                        // [SECURITY PATCH] 관리자 전용 시스템 경로 권한 강화
-                        .requestMatchers("/api/admin/system/health").permitAll() 
+                        // [P1-12] 최소 노출: /api/guides, /api/admin/system/health 인증 요구 (헬스체크는 /actuator/health 로 일원화)
                         .requestMatchers("/api/debug/**").hasRole("ADMIN")
                         .requestMatchers("/", "/api/auth/login", "/api/auth/logout").permitAll()
                         .requestMatchers("/api/auth/register", "/api/auth/verify-company", "/api/auth/check-username", "/api/auth/find-password", "/api/auth/verify-email", "/api/auth/password-reset/**", "/api/auth/resend-verification").permitAll()
@@ -178,7 +176,7 @@ public class SecurityConfig {
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint((request, response, authException) -> {
                             String origin = request.getHeader("Origin");
-                            if (origin != null) {
+                            if (origin != null && !origin.isBlank() && isOriginAllowed(origin)) {
                                 response.setHeader("Access-Control-Allow-Origin", origin);
                                 response.setHeader("Access-Control-Allow-Credentials", "true");
                                 response.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS, PATCH");
@@ -200,29 +198,29 @@ public class SecurityConfig {
      *
      * @return 전체 경로(`/**`)에 매핑된 `CorsConfigurationSource` 빈
      */
+    private List<String> getExactAllowedOrigins() {
+        List<String> originsList = Arrays.stream(allowedOrigins.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty() && !s.contains("*"))
+                .collect(Collectors.toList());
+
+        List<String> activeProfiles = env != null ? Arrays.asList(env.getActiveProfiles()) : List.of();
+        boolean isDevOrLocal = activeProfiles.contains("dev") || activeProfiles.contains("local");
+        if (isDevOrLocal) {
+            if (!originsList.contains("http://localhost:5173")) {
+                originsList.add("http://localhost:5173");
+            }
+            if (!originsList.contains("http://127.0.0.1:5173")) {
+                originsList.add("http://127.0.0.1:5173");
+            }
+        }
+        return originsList;
+    }
+
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        
-        // [CORS PATCH] 설정된 Allowed Origins가 있을 경우 사용하며, 없을 시 안전한 기본 허용 패턴 적용
-        List<String> originsList = Arrays.stream(allowedOrigins.split(","))
-                .map(String::trim)
-                .filter(s -> !s.isEmpty())
-                .collect(Collectors.toList());
-                
-        if (originsList.isEmpty()) {
-            originsList = List.of(
-                "http://localhost:5173",
-                "http://127.0.0.1:5173",
-                "https://qms-test.kro.kr",
-                "https://*.kro.kr",
-                "https://qualitymange.pages.dev",
-                "https://*.pages.dev",
-                "https://*.hf.space"
-            );
-        }
-        
-        configuration.setAllowedOriginPatterns(originsList);
+        configuration.setAllowedOrigins(getExactAllowedOrigins());
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         configuration.setAllowedHeaders(List.of("*"));
         configuration.setExposedHeaders(List.of("Set-Cookie", "Authorization", "XSRF-TOKEN", "X-XSRF-TOKEN", "X-Response-Time-Millis", "x-response-time-millis", "Content-Disposition"));
@@ -278,20 +276,10 @@ public class SecurityConfig {
      */
     private boolean isOriginAllowed(String origin) {
         if (origin == null || origin.isBlank()) return true;
-        String lower = origin.toLowerCase();
-        if (lower.contains("localhost") || lower.contains("127.0.0.1")) return true;
-        if (lower.endsWith(".kro.kr") || lower.equals("https://qms-test.kro.kr")) return true;
-        if (lower.endsWith(".pages.dev") || lower.endsWith(".hf.space")) return true;
-
-        List<String> originsList = Arrays.stream(allowedOrigins.split(","))
-                .map(String::trim)
-                .filter(s -> !s.isEmpty())
-                .collect(Collectors.toList());
-        for (String allowed : originsList) {
-            if (allowed.equals("*") || allowed.equalsIgnoreCase(origin)) return true;
-            if (allowed.startsWith("https://*.") && origin.startsWith("https://")) {
-                String domain = allowed.substring("https://*.".length());
-                if (origin.substring("https://".length()).endsWith(domain)) return true;
+        String trimmed = origin.trim();
+        for (String allowed : getExactAllowedOrigins()) {
+            if (allowed.equalsIgnoreCase(trimmed)) {
+                return true;
             }
         }
         return false;

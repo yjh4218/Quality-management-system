@@ -123,7 +123,8 @@ class RecipientSearchIsolationTest {
                         .param("includeAll", "true")
                         .with(user("mfr_alpha_isolated").roles("MANUFACTURER")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].email", hasItem("alpha.user@alpha.com")))
+                .andExpect(jsonPath("$[*].email", hasItem("al***@alpha.com")))
+                .andExpect(jsonPath("$[*].email", not(hasItem("alpha.user@alpha.com"))))
                 .andExpect(jsonPath("$[*].email", not(hasItem("secret.beta@beta.com"))))
                 .andExpect(jsonPath("$[*].companyName", everyItem(is("알파제조사"))));
     }
