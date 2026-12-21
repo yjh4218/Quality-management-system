@@ -25,14 +25,14 @@ public class FlywayMigrationValidationTest {
     private JdbcTemplate jdbcTemplate;
 
     @Test
-    @DisplayName("전체 85개 Flyway 마이그레이션 적용 및 JPA schema validate 검증")
+    @DisplayName("단일 Baseline(V1__baseline_schema.sql) Flyway 적용 및 JPA schema validate 검증")
     void validateFlywayMigrationsAndJpaSchema() {
         // 1. Flyway schema history count check
         Integer migrationCount = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM \"flyway_schema_history\" WHERE \"success\" = true", Integer.class);
         
         logInfo("적용 완료된 Flyway 마이그레이션 개수: " + migrationCount);
-        assertThat(migrationCount).isNotNull().isGreaterThanOrEqualTo(81);
+        assertThat(migrationCount).isNotNull().isGreaterThanOrEqualTo(1);
 
         // 2. Critical columns verification on sales_channels
         Integer scPopColExists = jdbcTemplate.queryForObject(
