@@ -54,10 +54,14 @@ public class ElectronicSignatureResponse {
     private SignatureReauthMethod reauthMethod;
     /** 서명 무결성 검증용 SHA-256 해시값 */
     private String signatureHash;
+    /** 서명 시점 문서 내용 SHA-256 해시값 */
+    private String contentHash;
     /** 서명 시점 문서 스냅샷 매니페스트 JSON */
     private String manifestJson;
     /** 서명 철회(무효화) 여부 */
     private Boolean isRevoked;
+    /** 문서 수정으로 인한 재서명 필요 여부 */
+    private Boolean requiresResign;
     /** 서명 철회 일시 */
     private LocalDateTime revokedAt;
     /** 서명 철회자 아이디 */

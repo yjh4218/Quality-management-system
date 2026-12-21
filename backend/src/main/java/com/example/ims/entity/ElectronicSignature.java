@@ -80,12 +80,19 @@ public class ElectronicSignature {
     @Column(name = "signature_hash", nullable = false, length = 64)
     private String signatureHash;
 
+    @Column(name = "content_hash", length = 64)
+    private String contentHash;
+
     @Column(name = "manifest_json", columnDefinition = "TEXT")
     private String manifestJson;
 
     @Column(name = "is_revoked", nullable = false)
     @Builder.Default
     private Boolean isRevoked = false;
+
+    @Column(name = "requires_resign", nullable = false)
+    @Builder.Default
+    private Boolean requiresResign = false;
 
     @Column(name = "revoked_at")
     private LocalDateTime revokedAt;

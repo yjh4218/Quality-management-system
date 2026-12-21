@@ -35,6 +35,7 @@ public class ControlledDocumentService {
     private final UserRepository userRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final ObjectMapper objectMapper;
+    private final OfficialRecordPolicyService officialRecordPolicyService;
 
     /**
      * 통제문서 페이징 및 다조건 필터 검색.
@@ -163,6 +164,14 @@ public class ControlledDocumentService {
         existing.setUpdatedBy(username);
 
         ControlledDocument saved = repository.save(existing);
+        // [P2-6] 문서 수정 시 기존에 완료된 전자서명을 자동 무효화하고 재서명 필요 표시를 남김
+        if (officialRecordPolicyService != null) {
+            officialRecordPolicyService.invalidateSignaturesForDocument(
+                    "CONTROLLED_DOCUMENT",
+                    saved.getId(),
+                    "통제문서 수정(" + saved.getDocNo() + " " + saved.getRevisionNo() + ")으로 인한 기존 서명 자동 무효화",
+                    username);
+        }
         publishAudit(saved.getId(), "UPDATE", username, oldSnapshot, saved,
                 "통제문서 수정: " + saved.getDocNo() + " (" + saved.getRevisionNo() + ")");
         return saved;

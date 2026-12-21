@@ -142,6 +142,19 @@ public class OfficialRecordPolicyController {
         return ResponseEntity.ok(policyService.revokeSignature(id, reason, username));
     }
 
+    /**
+     * 전자서명 무결성 및 문서 내용 해시 재검증 (P2-6)
+     */
+    @Operation(summary = "전자서명 무결성 및 문서 내용 해시 검증 (verifySignature)", description = "저장된 해시 및 선택적 현재 문서 페이로드를 재계산하여 위변조 여부를 검증합니다.")
+    @PostMapping("/signatures/{id}/verify")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('POLICY_VIEW')")
+    public ResponseEntity<ElectronicSignatureResponse> verifySignature(
+            @PathVariable Long id,
+            @RequestBody(required = false) Map<String, String> body) {
+        String currentContent = body != null ? body.get("documentContent") : null;
+        return ResponseEntity.ok(policyService.verifySignature(id, currentContent));
+    }
+
     // =========================================================================
     // 2. 21 CFR Part 11 적합성 자가평가 항목
     // =========================================================================

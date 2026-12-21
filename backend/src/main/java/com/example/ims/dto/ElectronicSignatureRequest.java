@@ -31,6 +31,9 @@ public class ElectronicSignatureRequest {
     /** 대상 문서 제목 */
     private String targetTitle;
 
+    /** 서명 시점 문서 핵심 내용(정규화된 페이로드). 미전달 시 메타데이터 기반으로 해시 생성 */
+    private String documentContent;
+
     /** 전자서명 의미/의도 (작성/검토/승인/출하인가 등, 필수) */
     @NotNull(message = "전자서명 의미/의도는 필수입니다.")
     private SignatureMeaning signatureMeaning;
