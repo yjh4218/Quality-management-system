@@ -34,15 +34,29 @@ public class EncryptionUtil {
     @Value("${app.encryption.secret-key:}")
     private String secretKeyString;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.core.env.Environment env;
+
     /**
      * 빈 초기화 시 암호화 비밀키의 존재 여부 및 최소 길이(16자)를 검증합니다.
+     * 운영(`prod`) 프로파일에서는 누락 또는 16자 미만 시 기동을 즉시 중단(Fail-Fast)합니다.
      *
-     * @throws IllegalStateException 비밀키가 없거나 16자 미만인 경우
+     * @throws IllegalStateException `prod`에서 비밀키가 없거나 16자 미만인 경우
      */
     @PostConstruct
     public void validateKey() {
-        if (secretKeyString == null || secretKeyString.length() < 16) {
-            log.error("[CRITICAL] Encryption secret key is missing or too short! Minimum 16 characters required.");
+        boolean isProd = env != null && java.util.Arrays.asList(env.getActiveProfiles()).contains("prod");
+        String trimmed = secretKeyString == null ? "" : secretKeyString.trim();
+        if (isProd && trimmed.length() < 16) {
+            log.error("[CRITICAL] Encryption secret key is missing or too short in prod profile! Minimum 16 characters required.");
+            throw new IllegalStateException("prod 환경에서는 안전한 APP_ENCRYPTION_SECRET_KEY(16자 이상) 환경변수 설정이 필수입니다.");
+        }
+        if (trimmed.isEmpty()) {
+            log.warn("[SECURITY] APP_ENCRYPTION_SECRET_KEY is not set in non-prod profile.");
+            return;
+        }
+        if (trimmed.length() < 16) {
+            log.error("[CRITICAL] Encryption secret key is too short! Minimum 16 characters required.");
             throw new IllegalStateException("암호화 키가 설정되지 않았거나 너무 짧습니다. (최소 16자)");
         }
     }

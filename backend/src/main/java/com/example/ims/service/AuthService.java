@@ -60,6 +60,8 @@ public class AuthService {
     private final NotificationService notificationService;
     private final AuditLogService auditLogService;
     private final org.springframework.beans.factory.ObjectProvider<EmailSender> emailSenderProvider;
+    private final com.example.ims.repository.PasswordResetTokenRepository passwordResetTokenRepository;
+    private final PasswordResetTokenNotifier passwordResetTokenNotifier;
 
     @org.springframework.beans.factory.annotation.Value("${app.company.hq-name:더파운더즈}")
     private String hqCompanyName = "더파운더즈";
@@ -276,39 +278,94 @@ public class AuthService {
     }
 
     /**
-     * 비밀번호 찾기 요청 시 임시 비밀번호를 생성하고 이메일로 발송합니다.
-     * [보안] 강력한 난수 기반의 16자리 비밀번호를 생성합니다.
+     * 비밀번호 찾기 요청 시 기존 비밀번호를 즉시 변경하지 않고,
+     * 일회용 랜덤 토큰(20분 만료, DB 에는 SHA-256 해시만 저장)을 발급해 알림 인터페이스로 전달합니다.
      */
     @Transactional
     public void processFindPassword(String username, String name, String email) {
         try {
             User user = userRepository.findByUsername(username).orElse(null);
-            if (user != null && user.getName().equals(name) && user.getEmail().equals(email)) {
-                String chars = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789!@#$";
-                java.security.SecureRandom rnd = new java.security.SecureRandom();
-                String tempPw = java.util.stream.IntStream.range(0, 16)
-                        .mapToObj(i -> String.valueOf(chars.charAt(rnd.nextInt(chars.length()))))
-                        .collect(java.util.stream.Collectors.joining());
+            if (user != null && user.getName() != null && user.getName().equals(name)
+                    && user.getEmail() != null && user.getEmail().equals(email)) {
+                byte[] tokenBytes = new byte[32];
+                new java.security.SecureRandom().nextBytes(tokenBytes);
+                String rawToken = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(tokenBytes);
+                String tokenHash = sha256Hex(rawToken);
 
-                user.setPassword(passwordEncoder.encode(tempPw));
-                user.setPasswordResetRequired(true);
-                userRepository.save(user);
+                com.example.ims.entity.PasswordResetToken resetToken = com.example.ims.entity.PasswordResetToken.builder()
+                        .username(user.getUsername())
+                        .tokenHash(tokenHash)
+                        .expiresAt(java.time.LocalDateTime.now().plusMinutes(20))
+                        .used(false)
+                        .createdAt(java.time.LocalDateTime.now())
+                        .build();
+                passwordResetTokenRepository.save(resetToken);
 
                 try {
                     auditLogService.logAction(
                             username,
-                            "TEMP_PASSWORD_ISSUED",
-                            "임시 비밀번호 발급",
-                            String.format("임시 비밀번호 발급 처리 [ID: %s, 이메일: %s]", username, email));
+                            "PASSWORD_RESET_TOKEN_ISSUED",
+                            "비밀번호 재설정 토큰 발급",
+                            String.format("일회용 비밀번호 재설정 토큰 발급 [ID: %s]", username));
                 } catch (Exception ex) {
-                    log.warn("감사 로그 적재 실패 (임시 비밀번호): {}", ex.getMessage());
+                    log.warn("감사 로그 적재 실패 (재설정 토큰 발급): {}", ex.getMessage());
                 }
 
-                mailService.sendTemporaryPassword(email, name, tempPw);
-                log.info("[SECURITY] High-entropy temporary password issued for user: {}", username);
+                if (passwordResetTokenNotifier != null) {
+                    passwordResetTokenNotifier.notifyResetToken(email, name, rawToken);
+                }
+                log.info("[SECURITY] One-time password reset token issued for user: {}", username);
             }
         } catch (Exception e) {
             log.error("[SECURITY] Error during find-password process for user: {}", username, e);
+        }
+    }
+
+    /**
+     * 발급된 일회용 재설정 토큰(원문)의 SHA-256 해시·만료·재사용 여부를 검증한 뒤 새 비밀번호로 변경합니다.
+     */
+    @Transactional
+    public void resetPasswordWithToken(String rawToken, String newPassword) {
+        if (rawToken == null || rawToken.isBlank()) {
+            throw new IllegalArgumentException("유효하지 않은 재설정 토큰입니다.");
+        }
+        validatePasswordComplexity(newPassword);
+
+        String tokenHash = sha256Hex(rawToken.trim());
+        com.example.ims.entity.PasswordResetToken tokenEntity = passwordResetTokenRepository.findByTokenHash(tokenHash)
+                .orElseThrow(() -> new IllegalArgumentException("유효하지 않은 재설정 토큰입니다."));
+
+        if (tokenEntity.isUsed()) {
+            throw new IllegalArgumentException("이미 사용된 재설정 토큰입니다.");
+        }
+        if (tokenEntity.getExpiresAt().isBefore(java.time.LocalDateTime.now())) {
+            throw new IllegalArgumentException("만료된 재설정 토큰입니다.");
+        }
+
+        User user = userRepository.findByUsername(tokenEntity.getUsername())
+                .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다."));
+
+        tokenEntity.setUsed(true);
+        passwordResetTokenRepository.save(tokenEntity);
+
+        user.setPassword(passwordEncoder.encode(newPassword));
+        user.setLocked(false);
+        user.setFailedAttempts(0);
+        user.setPasswordResetRequired(false);
+        userRepository.save(user);
+    }
+
+    private String sha256Hex(String input) {
+        try {
+            java.security.MessageDigest digest = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest(input.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder hex = new StringBuilder(hash.length * 2);
+            for (byte b : hash) {
+                hex.append(String.format("%02x", b));
+            }
+            return hex.toString();
+        } catch (Exception e) {
+            throw new IllegalStateException("SHA-256 hashing failed", e);
         }
     }
 

@@ -9,6 +9,7 @@
  * @related `usePermissions`, `useDateRangePreset`, `AgGridReact`
  */
 import React, { useState, useEffect, useMemo } from 'react';
+import DOMPurify from 'dompurify';
 import { AgGridReact } from 'ag-grid-react';
 import * as api from './api';
 import { toast } from 'react-toastify';
@@ -1075,7 +1076,7 @@ const MailTemplatePage = ({ user }) => {
                                 <label style={{ display: 'block', fontWeight: 'bold', fontSize: '13px', color: '#334155', marginBottom: '6px' }}>메일 본문</label>
                                 <div
                                     style={{ padding: '16px', backgroundColor: '#fff', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '13px', minHeight: '180px', maxHeight: '350px', overflowY: 'auto' }}
-                                    dangerouslySetInnerHTML={{ __html: selectedHistory.body || '<p style="color:#94a3b8">내용 없음</p>' }}
+                                    dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(selectedHistory.body || '<p style="color:#94a3b8">내용 없음</p>') }}
                                 />
                             </div>
                             {selectedHistory.replyRemarks && (

@@ -47,7 +47,7 @@ public class SystemStartupRunner implements CommandLineRunner {
         // 운영(prod) 프로파일에서는 안전하지 않은 ADMIN_INITIAL_PASSWORD 설정 시 기동을 즉시 중단(Fail-Fast)합니다.
         initializationService.validateProdAdminPassword(adminInitialPassword);
 
-        log.info(">>>> [SYSTEM STARTUP] Main thread starting. Using DB URL: {}", dbUrl);
+        log.info(">>>> [SYSTEM STARTUP] Main thread starting.");
         log.info(">>>> [SYSTEM STARTUP] Port listening will follow context refresh.");
         
         // Run in background to prevent blocking the main Spring context thread

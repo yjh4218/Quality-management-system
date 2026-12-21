@@ -87,11 +87,11 @@ public class VendorUploadController {
 
             return ResponseEntity.ok(res);
         } catch (IllegalStateException e) {
-            log.warn("[VENDOR-UPLOAD-INFO] Expired upload token used: {}", token);
+            log.warn("[VENDOR-UPLOAD-INFO] Expired upload token used.");
             return ResponseEntity.status(HttpStatus.GONE)
                     .body("{\"error\": \"Expired Link\", \"message\": \"만료되었거나 이미 사용된 요청 링크입니다.\"}");
         } catch (Exception e) {
-            log.error("[VENDOR-UPLOAD-INFO] Token verification failed for token '{}': {}", token, e.getMessage(), e);
+            log.error("[VENDOR-UPLOAD-INFO] Token verification failed: {}", e.getMessage());
             return ResponseEntity.badRequest()
                     .body("{\"error\": \"Invalid Token\", \"message\": \"유효하지 않은 업로드 요청 링크입니다.\"}");
         }
@@ -142,11 +142,11 @@ public class VendorUploadController {
 
             return ResponseEntity.ok().body("{\"message\": \"제출이 완료되었습니다. 감사합니다.\"}");
         } catch (IllegalStateException e) {
-            log.warn("[VENDOR-UPLOAD-FILE] Expired token attempt during file submit: {}", token);
+            log.warn("[VENDOR-UPLOAD-FILE] Expired token attempt during file submit.");
             return ResponseEntity.status(HttpStatus.GONE)
                     .body("{\"error\": \"Expired Link\", \"message\": \"만료되었거나 이미 사용된 요청 링크입니다.\"}");
         } catch (Exception e) {
-            log.error("[VENDOR-UPLOAD-FILE] File upload failed for token '{}': {}", token, e.getMessage(), e);
+            log.error("[VENDOR-UPLOAD-FILE] File upload failed: {}", e.getMessage());
             return ResponseEntity.badRequest()
                     .body("{\"error\": \"Upload Failed\", \"message\": \"파일 제출 처리에 실패했습니다. 잠시 후 다시 시도해 주십시오.\"}");
         }

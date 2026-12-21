@@ -355,11 +355,7 @@ public class EmailService {
 
         // 2. 발송기 미설정(개발/로컬) 환경에서는 mock_emails 디렉터리에 HTML 파일로 대체 저장
         if (!emailSender.isConfigured()) {
-            log.info("==== [MOCK CUSTOM EMAIL SEND (EmailSender not configured)] ====");
-            log.info("To: {}", toEmail);
-            log.info("Subject: {}", subject);
-            log.info("Body: {}", htmlBody);
-            log.info("==============================================================");
+            log.info("==== [MOCK CUSTOM EMAIL SEND (EmailSender not configured)] bodyLength={} ====", htmlBody != null ? htmlBody.length() : 0);
             try {
                 java.io.File dir = new java.io.File("mock_emails");
                 if (!dir.exists()) dir.mkdirs();
