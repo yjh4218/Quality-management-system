@@ -137,7 +137,7 @@ public class Batch4SimulationTest {
                 .quarantineLocation("1공장 적치 격리구역 Q-1")
                 .build();
 
-        mockMvc.perform(post("/api/ncr")
+        mockMvc.perform(post("/api/ncr").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(ncrReq)))
                 .andExpect(status().isCreated())
@@ -154,7 +154,7 @@ public class Batch4SimulationTest {
                 .occurredDate(LocalDate.now())
                 .build();
 
-        mockMvc.perform(post("/api/ncr")
+        mockMvc.perform(post("/api/ncr").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(invalidNcr)))
                 .andExpect(status().isBadRequest());
@@ -180,7 +180,7 @@ public class Batch4SimulationTest {
                 .effectivenessTargetDate(LocalDate.now().plusMonths(2))
                 .build();
 
-        mockMvc.perform(post("/api/capa")
+        mockMvc.perform(post("/api/capa").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(capaReq)))
                 .andExpect(status().isCreated())
@@ -202,7 +202,7 @@ public class Batch4SimulationTest {
                 .dhfNumber("DHF-2026-004")
                 .build();
 
-        mockMvc.perform(post("/api/quality/design-controls/projects")
+        mockMvc.perform(post("/api/quality/design-controls/projects").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(dpReq)))
                 .andExpect(status().isCreated())
@@ -225,7 +225,7 @@ public class Batch4SimulationTest {
                 .proposedChange("공급사 B 추가 다변화")
                 .build();
 
-        mockMvc.perform(post("/api/quality/change-controls/requests")
+        mockMvc.perform(post("/api/quality/change-controls/requests").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(crReq)))
                 .andExpect(status().isCreated())
@@ -244,7 +244,7 @@ public class Batch4SimulationTest {
                 .status("DRAFT")
                 .build();
 
-        mockMvc.perform(post("/api/quality/risks")
+        mockMvc.perform(post("/api/quality/risks").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(riskReq)))
                 .andExpect(status().isCreated())
@@ -262,7 +262,7 @@ public class Batch4SimulationTest {
                 .deleted(false)
                 .build();
 
-        mockMvc.perform(post("/api/medical-devices")
+        mockMvc.perform(post("/api/medical-devices").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(mdpReq)))
                 .andExpect(status().isOk())
@@ -282,7 +282,7 @@ public class Batch4SimulationTest {
                 .status("ACTIVE")
                 .build();
 
-        mockMvc.perform(post("/api/training/courses")
+        mockMvc.perform(post("/api/training/courses").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(courseReq)))
                 .andExpect(status().isCreated())
@@ -302,7 +302,7 @@ public class Batch4SimulationTest {
                 .leadAuditorDepartment("품질보증팀")
                 .build();
 
-        mockMvc.perform(post("/api/internal-audits")
+        mockMvc.perform(post("/api/internal-audits").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(auditReq)))
                 .andExpect(status().isCreated())
@@ -321,7 +321,7 @@ public class Batch4SimulationTest {
                 .expirationDate(LocalDate.now().plusYears(3))
                 .build();
 
-        mockMvc.perform(post("/api/traceability/batches")
+        mockMvc.perform(post("/api/traceability/batches").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(batchReq)))
                 .andExpect(status().isCreated())
@@ -448,7 +448,7 @@ public class Batch4SimulationTest {
                 .occurredDate(LocalDate.now())
                 .build();
 
-        MvcResult ncrResult = mockMvc.perform(post("/api/ncr")
+        MvcResult ncrResult = mockMvc.perform(post("/api/ncr").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(ncrReq)))
                 .andExpect(status().isCreated())
@@ -469,7 +469,7 @@ public class Batch4SimulationTest {
                 .capaRationale("재발 방지를 위한 정기 예방보전 주기 단축 및 CAPA 연계")
                 .build();
 
-        mockMvc.perform(put("/api/ncr/" + createdNcr.getId())
+        mockMvc.perform(put("/api/ncr/" + createdNcr.getId()).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(updateReq)))
                 .andExpect(status().isOk())
@@ -487,7 +487,7 @@ public class Batch4SimulationTest {
                 .targetCompletionDate(LocalDate.now().plusMonths(1))
                 .build();
 
-        MvcResult capaResult = mockMvc.perform(post("/api/capa")
+        MvcResult capaResult = mockMvc.perform(post("/api/capa").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(capaReq)))
                 .andExpect(status().isCreated())
@@ -503,7 +503,7 @@ public class Batch4SimulationTest {
                 .why3("품질보증 승인 절차 미준수")
                 .build();
 
-        mockMvc.perform(put("/api/capa/" + createdCapa.getId() + "/root-cause")
+        mockMvc.perform(put("/api/capa/" + createdCapa.getId() + "/root-cause").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(rcReq)))
                 .andExpect(status().isOk())
@@ -522,7 +522,7 @@ public class Batch4SimulationTest {
                 .status(DesignProjectStatus.ACTIVE)
                 .build();
 
-        MvcResult dpResult = mockMvc.perform(post("/api/quality/design-controls/projects")
+        MvcResult dpResult = mockMvc.perform(post("/api/quality/design-controls/projects").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(dpReq)))
                 .andExpect(status().isCreated())
@@ -531,7 +531,7 @@ public class Batch4SimulationTest {
         DesignProjectResponse createdDp = objectMapper.readValue(
                 dpResult.getResponse().getContentAsString(), DesignProjectResponse.class);
 
-        mockMvc.perform(post("/api/quality/design-controls/projects/" + createdDp.getId() + "/phase")
+        mockMvc.perform(post("/api/quality/design-controls/projects/" + createdDp.getId() + "/phase").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .param("nextPhase", "INPUT"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.currentPhase").value("INPUT"));
@@ -550,7 +550,7 @@ public class Batch4SimulationTest {
                 .proposedChange("신형 저마모 노즐 교체")
                 .build();
 
-        MvcResult crResult = mockMvc.perform(post("/api/quality/change-controls/requests")
+        MvcResult crResult = mockMvc.perform(post("/api/quality/change-controls/requests").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(crReq)))
                 .andExpect(status().isCreated())
@@ -559,7 +559,7 @@ public class Batch4SimulationTest {
         ChangeRequestResponse createdCr = objectMapper.readValue(
                 crResult.getResponse().getContentAsString(), ChangeRequestResponse.class);
 
-        mockMvc.perform(post("/api/quality/change-controls/requests/" + createdCr.getId() + "/transition")
+        mockMvc.perform(post("/api/quality/change-controls/requests/" + createdCr.getId() + "/transition").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .param("nextStatus", "SUBMITTED"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("SUBMITTED"));
@@ -579,7 +579,7 @@ public class Batch4SimulationTest {
                 .deleted(false)
                 .build();
 
-        MvcResult devResult = mockMvc.perform(post("/api/medical-devices")
+        MvcResult devResult = mockMvc.perform(post("/api/medical-devices").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(delDevice)))
                 .andExpect(status().isOk())
@@ -588,7 +588,7 @@ public class Batch4SimulationTest {
         MedicalDeviceProduct savedDev = objectMapper.readValue(
                 devResult.getResponse().getContentAsString(), MedicalDeviceProduct.class);
 
-        mockMvc.perform(delete("/api/medical-devices/" + savedDev.getId()))
+        mockMvc.perform(delete("/api/medical-devices/" + savedDev.getId()).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr"))
                 .andExpect(status().isOk());
 
         // 삭제 후 검색 목록 조회 시 미노출 확인 (소프트 삭제 쿼리 필터링 검증)
@@ -614,7 +614,7 @@ public class Batch4SimulationTest {
                 .targetCompletionDate(LocalDate.now().plusMonths(3))
                 .build();
 
-        MvcResult dpResult = mockMvc.perform(post("/api/quality/design-controls/projects")
+        MvcResult dpResult = mockMvc.perform(post("/api/quality/design-controls/projects").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(delDpReq)))
                 .andExpect(status().isCreated())
@@ -623,11 +623,11 @@ public class Batch4SimulationTest {
         DesignProjectResponse savedDp = objectMapper.readValue(
                 dpResult.getResponse().getContentAsString(), DesignProjectResponse.class);
 
-        mockMvc.perform(delete("/api/quality/design-controls/projects/" + savedDp.getId()))
+        mockMvc.perform(delete("/api/quality/design-controls/projects/" + savedDp.getId()).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr"))
                 .andExpect(status().isNoContent());
 
         // 3. 권한 없는 일반 유저(USER)의 관리자 전용 삭제 시도 시 403 Forbidden 검증
-        mockMvc.perform(delete("/api/quality/design-controls/projects/99999")
+        mockMvc.perform(delete("/api/quality/design-controls/projects/99999").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user("normal_qa").roles("USER")))
                 .andExpect(status().isForbidden());
     }
@@ -664,7 +664,7 @@ public class Batch4SimulationTest {
                 .operatorName("최고관리자")
                 .build();
 
-        mockMvc.perform(post("/api/traceability/links")
+        mockMvc.perform(post("/api/traceability/links").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(linkReq)))
                 .andExpect(status().isCreated())
@@ -685,7 +685,7 @@ public class Batch4SimulationTest {
         // 1. 유효성 검증 실패(400) 시 상세 필드 에러 메시지 정형화 검증
         NcrCreateRequest badReq = NcrCreateRequest.builder().build();
 
-        mockMvc.perform(post("/api/ncr")
+        mockMvc.perform(post("/api/ncr").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(badReq)))
                 .andExpect(status().isBadRequest())

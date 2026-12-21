@@ -111,7 +111,7 @@ class RoleDynamicToggleIntegrationTest {
         mockMvc.perform(get("/api/packaging-specs/product-bom-summary").with(salesUser))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(post("/api/admin/approval-doc-types")
+        mockMvc.perform(post("/api/admin/approval-doc-types").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                         .with(salesUser)
                         .with(SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -128,7 +128,7 @@ class RoleDynamicToggleIntegrationTest {
                 .allowedPermissions(respSalesRole.getAllowedPermissions())
                 .build();
 
-        mockMvc.perform(put("/api/admin/roles/" + respSalesRole.getId())
+        mockMvc.perform(put("/api/admin/roles/" + respSalesRole.getId()).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                         .with(adminUser)
                         .with(SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -148,14 +148,14 @@ class RoleDynamicToggleIntegrationTest {
         mockMvc.perform(get("/api/packaging-specs/product-bom-summary").with(salesUser))
                 .andExpect(status().isForbidden());
 
-        mockMvc.perform(post("/api/admin/master-data/templates")
+        mockMvc.perform(post("/api/admin/master-data/templates").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                         .with(salesUser)
                         .with(SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isForbidden());
 
-        mockMvc.perform(put("/api/space-ratio/rules/1")
+        mockMvc.perform(put("/api/space-ratio/rules/1").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                         .with(salesUser)
                         .with(SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -172,7 +172,7 @@ class RoleDynamicToggleIntegrationTest {
                 .allowedPermissions(respSalesRole.getAllowedPermissions())
                 .build();
 
-        mockMvc.perform(put("/api/admin/roles/" + respSalesRole.getId())
+        mockMvc.perform(put("/api/admin/roles/" + respSalesRole.getId()).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                         .with(adminUser)
                         .with(SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)

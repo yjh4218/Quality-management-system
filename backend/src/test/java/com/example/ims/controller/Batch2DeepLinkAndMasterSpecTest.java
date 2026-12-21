@@ -80,7 +80,7 @@ class Batch2DeepLinkAndMasterSpecTest {
                 "adhocApproverUserIds", List.of(admin.getId())
         );
 
-        MvcResult res = mockMvc.perform(post("/api/approvals")
+        MvcResult res = mockMvc.perform(post("/api/approvals").header("Origin", "https://qms-test.kro.kr")
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(submitReq)))
@@ -165,7 +165,7 @@ class Batch2DeepLinkAndMasterSpecTest {
                 "syncBoxSpec", true
         );
 
-        mockMvc.perform(post("/api/products/master-common-specs/sync")
+        mockMvc.perform(post("/api/products/master-common-specs/sync").header("Origin", "https://qms-test.kro.kr")
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(syncReq)))
@@ -180,7 +180,7 @@ class Batch2DeepLinkAndMasterSpecTest {
     @Test
     @WithMockUser(username = "b2viewer", roles = {"USER"})
     void nonEditorCannotSyncMasterCommonSpecs() throws Exception {
-        mockMvc.perform(post("/api/products/master-common-specs/sync")
+        mockMvc.perform(post("/api/products/master-common-specs/sync").header("Origin", "https://qms-test.kro.kr")
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"masterProductId\":1,\"targetProductIds\":[2]}"))

@@ -206,14 +206,14 @@ public class Batch2SimulationTest {
                 .isActive(true)
                 .build();
 
-        mockMvc.perform(post("/api/admin/approval-doc-types")
+        mockMvc.perform(post("/api/admin/approval-doc-types").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(newDocType)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value("B2_NEW_DOC"));
 
         // 2. 중복 결재 문서유형 등록 시 400 Bad Request 방어
-        mockMvc.perform(post("/api/admin/approval-doc-types")
+        mockMvc.perform(post("/api/admin/approval-doc-types").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(newDocType)))
                 .andExpect(status().isBadRequest());
@@ -233,7 +233,7 @@ public class Batch2SimulationTest {
                 ))
                 .build();
 
-        mockMvc.perform(post("/api/admin/approval-templates")
+        mockMvc.perform(post("/api/admin/approval-templates").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(templateDto)))
                 .andExpect(status().isOk())
@@ -250,7 +250,7 @@ public class Batch2SimulationTest {
                 .changeRationale("신규 제정")
                 .build();
 
-        mockMvc.perform(post("/api/controlled-documents")
+        mockMvc.perform(post("/api/controlled-documents").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(docReq)))
                 .andExpect(status().isCreated())
@@ -262,7 +262,7 @@ public class Batch2SimulationTest {
                 .title("")
                 .build();
 
-        mockMvc.perform(post("/api/controlled-documents")
+        mockMvc.perform(post("/api/controlled-documents").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(invalidDocReq)))
                 .andExpect(status().isBadRequest());
@@ -280,7 +280,7 @@ public class Batch2SimulationTest {
                 .disposalProcedure("품질부서장 승인 후 영구 파기")
                 .build();
 
-        mockMvc.perform(post("/api/official-records/policies")
+        mockMvc.perform(post("/api/official-records/policies").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(policyReq)))
                 .andExpect(status().isCreated())
@@ -294,7 +294,7 @@ public class Batch2SimulationTest {
                 .comment("검토 후 승인 바랍니다.")
                 .build();
 
-        mockMvc.perform(post("/api/approvals")
+        mockMvc.perform(post("/api/approvals").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(submitDto)))
                 .andExpect(status().isOk())
@@ -367,7 +367,7 @@ public class Batch2SimulationTest {
                 .title("결재 승인 라이프사이클 테스트 상신")
                 .build();
 
-        MvcResult submitResult = mockMvc.perform(post("/api/approvals")
+        MvcResult submitResult = mockMvc.perform(post("/api/approvals").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(submitDto)))
                 .andExpect(status().isOk())
@@ -382,7 +382,7 @@ public class Batch2SimulationTest {
         ApprovalActionRequestDto actionDto = new ApprovalActionRequestDto();
         actionDto.setComment("임의 승인 시도");
 
-        mockMvc.perform(post("/api/approvals/" + docId + "/approve")
+        mockMvc.perform(post("/api/approvals/" + docId + "/approve").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(actionDto)))
                 .andExpect(status().isConflict()); // 승인 권한 없음 IllegalStateException -> 409
@@ -395,7 +395,7 @@ public class Batch2SimulationTest {
                 .department("품질보증팀")
                 .build();
 
-        mockMvc.perform(post("/api/controlled-documents/" + seedDocument.getId() + "/revision")
+        mockMvc.perform(post("/api/controlled-documents/" + seedDocument.getId() + "/revision").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(revReq)))
                 .andExpect(status().isCreated())
@@ -408,7 +408,7 @@ public class Batch2SimulationTest {
                 .reason("최종 품질 승인 완료에 따른 배포 유효화")
                 .build();
 
-        mockMvc.perform(patch("/api/controlled-documents/" + seedDocument.getId() + "/status")
+        mockMvc.perform(patch("/api/controlled-documents/" + seedDocument.getId() + "/status").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(statusReq)))
                 .andExpect(status().isOk())
@@ -424,7 +424,7 @@ public class Batch2SimulationTest {
         seedDocument.setStatus(ControlledDocStatus.EFFECTIVE);
         controlledDocumentRepository.save(seedDocument);
 
-        mockMvc.perform(delete("/api/controlled-documents/" + seedDocument.getId()))
+        mockMvc.perform(delete("/api/controlled-documents/" + seedDocument.getId()).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message", containsString("EFFECTIVE")));
 
@@ -439,7 +439,7 @@ public class Batch2SimulationTest {
                 .isDeleted(false)
                 .build());
 
-        mockMvc.perform(delete("/api/controlled-documents/" + draftDoc.getId()))
+        mockMvc.perform(delete("/api/controlled-documents/" + draftDoc.getId()).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr"))
                 .andExpect(status().isNoContent());
 
         // 3. 삭제된 통제문서 단건 조회 시 400 Bad Request 방어
@@ -454,7 +454,7 @@ public class Batch2SimulationTest {
                 .deleted(false)
                 .build());
 
-        mockMvc.perform(delete("/api/audit-templates/" + template.getId()))
+        mockMvc.perform(delete("/api/audit-templates/" + template.getId()).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr"))
                 .andExpect(status().isNoContent());
     }
 
@@ -474,7 +474,7 @@ public class Batch2SimulationTest {
                 .password("WRONG_PASSWORD_!@#")
                 .build();
 
-        mockMvc.perform(post("/api/official-records/signatures")
+        mockMvc.perform(post("/api/official-records/signatures").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(wrongPassReq)))
                 .andExpect(status().isBadRequest())
@@ -491,7 +491,7 @@ public class Batch2SimulationTest {
                 .password("AdminPass123!@#")
                 .build();
 
-        MvcResult signResult = mockMvc.perform(post("/api/official-records/signatures")
+        MvcResult signResult = mockMvc.perform(post("/api/official-records/signatures").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(correctReq)))
                 .andExpect(status().isCreated())
@@ -504,7 +504,7 @@ public class Batch2SimulationTest {
         );
 
         // 3. 전자서명 철회 (Revoke)
-        mockMvc.perform(post("/api/official-records/signatures/" + signRes.getId() + "/revoke")
+        mockMvc.perform(post("/api/official-records/signatures/" + signRes.getId() + "/revoke").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of("reason", "테스트 사유로 인한 관리자 철회"))))
                 .andExpect(status().isOk())
@@ -533,7 +533,7 @@ public class Batch2SimulationTest {
         List<NotificationRule> rules = notificationRuleRepository.findAll();
         if (!rules.isEmpty()) {
             Long ruleId = rules.get(0).getId();
-            mockMvc.perform(put("/api/admin/notification-rules/" + ruleId)
+            mockMvc.perform(put("/api/admin/notification-rules/" + ruleId).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(objectMapper.writeValueAsString(Map.of("isActive", false))))
                     .andExpect(status().isOk())

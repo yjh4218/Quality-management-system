@@ -68,7 +68,7 @@ class InspectionGradeCriteriaControllerTest {
 
         when(qualityReportService.updateInspectionGradeCriteria(any(), anyString())).thenReturn(req);
 
-        mockMvc.perform(put("/api/quality-reports/inspection-grade-criteria")
+        mockMvc.perform(put("/api/quality-reports/inspection-grade-criteria").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isOk())
@@ -87,7 +87,7 @@ class InspectionGradeCriteriaControllerTest {
                 .reducedConsecutivePass(4)
                 .build();
 
-        mockMvc.perform(put("/api/quality-reports/inspection-grade-criteria")
+        mockMvc.perform(put("/api/quality-reports/inspection-grade-criteria").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isForbidden());
@@ -107,7 +107,7 @@ class InspectionGradeCriteriaControllerTest {
         when(qualityReportService.updateInspectionGradeCriteria(any(), anyString()))
                 .thenThrow(new IllegalArgumentException("간소화 점검 연속 적합 기준은 집중 점검 해제 기준 이상이어야 합니다."));
 
-        mockMvc.perform(put("/api/quality-reports/inspection-grade-criteria")
+        mockMvc.perform(put("/api/quality-reports/inspection-grade-criteria").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isBadRequest())

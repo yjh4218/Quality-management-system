@@ -31,6 +31,7 @@ import com.example.ims.repository.UserRepository;
 import com.example.ims.repository.ManufacturerRepository;
 import com.example.ims.repository.DocumentRequirementRepository;
 import com.example.ims.repository.ClaimRepository;
+import com.example.ims.repository.StoredFileRepository;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
 
@@ -56,6 +57,7 @@ public class FileServingController {
     private final ManufacturerRepository manufacturerRepository;
     private final DocumentRequirementRepository requirementRepository;
     private final ClaimRepository claimRepository;
+    private final StoredFileRepository storedFileRepository;
 
     /**
      * 보안 파일 서빙(/uploads) 파일 업로드/서빙 (serveUploadFile)
@@ -215,7 +217,7 @@ public class FileServingController {
     }
 
     /**
-     * 제조사 계정의 민감 파일 접근 권한 검증 (B2B 권한 격리)
+     * 제조사 계정의 파일 접근 권한 검증 (P1-11: DB 소유 회사 ID 기준 Fail-Closed 기본 차단)
      */
     private boolean canManufacturerAccessFile(String username, String relativePath) {
         if (username == null || relativePath == null) return false;
@@ -230,11 +232,12 @@ public class FileServingController {
             userMfrId = manufacturerRepository.findByName(userCompany).map(Manufacturer::getId).orElse(null);
         }
 
-        if (userCompany.isEmpty() && userMfrId == null) {
+        if (userMfrId == null) {
             return false;
         }
 
         String lowerPath = relativePath.toLowerCase();
+        String normKey = relativePath.replace('\\', '/').replaceAll("^/+", "");
         String normPath = "/" + lowerPath.replace('\\', '/').replaceAll("^/+", "");
 
         // 1. 사내 전용 관리/감사/DMS/피드백 문서는 제조사 열람 불가
@@ -243,34 +246,13 @@ public class FileServingController {
             return false;
         }
 
-        // 2. 파일 경로 자체에 타 등록 제조사명/슬러그가 포함된 경우 차단
-        List<Manufacturer> allMfrs = manufacturerRepository.findAll();
-        for (Manufacturer m : allMfrs) {
-            if (userMfrId != null && m.getId().equals(userMfrId)) continue;
-            String otherName = m.getName() != null ? m.getName().trim().toLowerCase() : "";
-            if (!otherName.isEmpty() && otherName.length() >= 2) {
-                String cleanOther = otherName.replace("(주)", "").replace("주식회사", "").trim();
-                if (!cleanOther.isEmpty()) {
-                    String cleanOtherUnderscore = cleanOther.replaceAll("\\s+", "_");
-                    String cleanOtherNoSpace = cleanOther.replaceAll("\\s+", "");
-                    if (lowerPath.contains(cleanOther)
-                            || lowerPath.contains(cleanOtherUnderscore)
-                            || lowerPath.contains(cleanOtherNoSpace)) {
-                        return false;
-                    }
-                    if (cleanOther.contains("코스맥스") && lowerPath.contains("cosmax")) return false;
-                    if (cleanOther.contains("콜마") && lowerPath.contains("kolmar")) return false;
-                }
-            }
-            if (m.getManufacturerCode() != null && !m.getManufacturerCode().trim().isEmpty()) {
-                if (lowerPath.contains(m.getManufacturerCode().trim().toLowerCase())) return false;
-            }
-            if (m.getIdentificationCode() != null && !m.getIdentificationCode().trim().isEmpty()) {
-                if (lowerPath.contains(m.getIdentificationCode().trim().toLowerCase())) return false;
-            }
+        // 2. DB 소유 회사 ID 기준 판정 (소유자 미매핑 또는 메타데이터 부재 시 기본 차단 Fail-Closed)
+        com.example.ims.entity.StoredFile storedFile = storedFileRepository.findById(normKey).orElse(null);
+        if (storedFile == null || storedFile.getManufacturerId() == null) {
+            return false;
         }
 
-        return true;
+        return storedFile.getManufacturerId().equals(userMfrId);
     }
 
 }

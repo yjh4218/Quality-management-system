@@ -90,7 +90,7 @@ class RoleDeviceAuthorizationTest {
                 .intendedUse("피부 치료용 의료기기")
                 .build();
 
-        mockMvc.perform(post("/api/medical-devices")
+        mockMvc.perform(post("/api/medical-devices").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(device)))
                 .andExpect(status().isOk())

@@ -110,7 +110,7 @@ class Phase1To4SecurityAndStabilityIntegrationTest {
                 .andExpect(status().isUnauthorized());
 
         // 2. 유효한 제조사 식별코드 인증 -> 해당 단일 회사명과 등록 부서만 반환
-        mockMvc.perform(post("/api/auth/verify-company")
+        mockMvc.perform(post("/api/auth/verify-company").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
                                 "type", "MANUFACTURER",
@@ -123,7 +123,7 @@ class Phase1To4SecurityAndStabilityIntegrationTest {
                 .andExpect(jsonPath("$.data.departments[*].name", not(hasItem("개발품질팀"))));
 
         // 3. 잘못된 식별코드 -> 400 + 존재 여부 미노출 단일 메시지
-        mockMvc.perform(post("/api/auth/verify-company")
+        mockMvc.perform(post("/api/auth/verify-company").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
                                 "type", "MANUFACTURER",
@@ -133,7 +133,7 @@ class Phase1To4SecurityAndStabilityIntegrationTest {
                 .andExpect(jsonPath("$.message").value("유효하지 않은 회사 식별코드입니다. 담당자에게 코드를 확인해 주세요."));
 
         // 4. 본사(HQ) 선택 -> 본사 부서만 반환
-        mockMvc.perform(post("/api/auth/verify-company")
+        mockMvc.perform(post("/api/auth/verify-company").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("type", "HQ"))))
                 .andExpect(status().isOk())
@@ -257,7 +257,7 @@ class Phase1To4SecurityAndStabilityIntegrationTest {
                 .revisions(List.of(rev))
                 .build();
 
-        MvcResult firstRes = mockMvc.perform(post("/api/packaging-specs/save-full")
+        MvcResult firstRes = mockMvc.perform(post("/api/packaging-specs/save-full").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                         .with(admin)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(firstPayload)))
@@ -274,7 +274,7 @@ class Phase1To4SecurityAndStabilityIntegrationTest {
         returnedDto.getSpec().setProduct(Product.builder().id(testProduct.getId()).build());
         returnedDto.getComponents().get(0).setComponentName("테스트 단상자 수정");
 
-        mockMvc.perform(post("/api/packaging-specs/save-full")
+        mockMvc.perform(post("/api/packaging-specs/save-full").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                         .with(admin)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(returnedDto)))

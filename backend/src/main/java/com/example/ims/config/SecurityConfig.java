@@ -66,15 +66,24 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(org.springframework.security.web.csrf.CookieCsrfTokenRepository.withHttpOnlyFalse())
-                        .csrfTokenRequestHandler(new org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler())
+                        .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler())
                         .ignoringRequestMatchers(
-                                "/api/**",
+                                "/api/auth/login",
+                                "/api/auth/register",
+                                "/api/auth/verify-company",
+                                "/api/auth/find-password",
+                                "/api/auth/verify-email",
+                                "/api/auth/password-reset/**",
+                                "/api/auth/resend-verification",
+                                "/api/bug-reports/**",
+                                "/api/logs/access/**",
+                                "/api/vendor-upload/**",
+                                "/api/document-requests/vendor-portal",
+                                "/api/document-requests/vendor-upload",
                                 "/actuator/**"
                         )
                 )
-                // [DEC-08 / D-1 해결] HF 배포 무영향 Origin/Referer 무결성 가드 필터
-                // Cross-Origin 환경에서 403 장애를 유발하는 CSRF 토큰 강제 적용 대신,
-                // 허용되지 않은 외부 사이트로부터의 위조된 상태 변경(POST/PUT/DELETE/PATCH) 요청을 원천 차단
+                // [P1-2] 상태 변경(POST/PUT/DELETE/PATCH) 요청에 대해 Origin/Referer 필수 및 허용 목록 엄격 검증
                 .addFilterBefore(new org.springframework.web.filter.OncePerRequestFilter() {
                     @Override
                     protected void doFilterInternal(jakarta.servlet.http.HttpServletRequest request,
@@ -99,7 +108,7 @@ public class SecurityConfig {
                                 String referer = request.getHeader("Referer");
                                 String targetOrigin = (origin != null && !origin.isBlank()) ? origin : extractOrigin(referer);
 
-                                if (targetOrigin != null && !isOriginAllowed(targetOrigin)) {
+                                if (targetOrigin == null || !isOriginAllowed(targetOrigin)) {
                                     response.setStatus(jakarta.servlet.http.HttpServletResponse.SC_FORBIDDEN);
                                     response.setContentType("application/json;charset=UTF-8");
                                     response.getWriter().write("{\"error\": \"Forbidden\", \"message\": \"허용되지 않은 출처(Origin)로부터의 요청입니다.\"}");
@@ -275,7 +284,7 @@ public class SecurityConfig {
      * @return 허용된 출처이거나 Origin이 비어 있으면 `true`, 미허가 출처이면 `false`
      */
     private boolean isOriginAllowed(String origin) {
-        if (origin == null || origin.isBlank()) return true;
+        if (origin == null || origin.isBlank()) return false;
         String trimmed = origin.trim();
         for (String allowed : getExactAllowedOrigins()) {
             if (allowed.equalsIgnoreCase(trimmed)) {
@@ -283,5 +292,31 @@ public class SecurityConfig {
             }
         }
         return false;
+    }
+
+    /**
+     * Spring Security 6 SPA 표준 CSRF 토큰 핸들러 (헤더 전달 시 plain, 폼/속성 시 XOR BREACH 보호).
+     */
+    private static final class SpaCsrfTokenRequestHandler implements org.springframework.security.web.csrf.CsrfTokenRequestHandler {
+        private final org.springframework.security.web.csrf.CsrfTokenRequestHandler plain =
+                new org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler();
+        private final org.springframework.security.web.csrf.CsrfTokenRequestHandler xor =
+                new org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler();
+
+        @Override
+        public void handle(jakarta.servlet.http.HttpServletRequest request,
+                           jakarta.servlet.http.HttpServletResponse response,
+                           java.util.function.Supplier<org.springframework.security.web.csrf.CsrfToken> csrfToken) {
+            this.xor.handle(request, response, csrfToken);
+            csrfToken.get();
+        }
+
+        @Override
+        public String resolveCsrfTokenValue(jakarta.servlet.http.HttpServletRequest request,
+                                            org.springframework.security.web.csrf.CsrfToken csrfToken) {
+            String headerValue = request.getHeader(csrfToken.getHeaderName());
+            return (org.springframework.util.StringUtils.hasText(headerValue) ? this.plain : this.xor)
+                    .resolveCsrfTokenValue(request, csrfToken);
+        }
     }
 }

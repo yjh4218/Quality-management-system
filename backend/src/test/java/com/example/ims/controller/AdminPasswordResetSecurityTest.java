@@ -58,7 +58,7 @@ class AdminPasswordResetSecurityTest {
     void manualBypassPolicyAllowsSimplePasswordAndUnlocksUser() throws Exception {
         User target = createTargetUser("qa_reset_test1", "qa1@test.com");
 
-        mockMvc.perform(put("/api/auth/reset-password/" + target.getId())
+        mockMvc.perform(put("/api/auth/reset-password/" + target.getId()).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"mode\":\"MANUAL\",\"newPassword\":\"1234\",\"bypassPolicy\":true}"))
                 .andExpect(status().isOk());
@@ -74,7 +74,7 @@ class AdminPasswordResetSecurityTest {
     void manualWithoutBypassEnforcesComplexity() throws Exception {
         User target = createTargetUser("qa_reset_test2", "qa2@test.com");
 
-        mockMvc.perform(put("/api/auth/reset-password/" + target.getId())
+        mockMvc.perform(put("/api/auth/reset-password/" + target.getId()).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"mode\":\"MANUAL\",\"newPassword\":\"1234\",\"bypassPolicy\":false}"))
                 .andExpect(status().isBadRequest());
@@ -84,13 +84,13 @@ class AdminPasswordResetSecurityTest {
     @WithMockUser(username = "admin", roles = {"ADMIN"})
     void randomEmailFailsWhenNoEmailAndSendsWhenEmailExists() throws Exception {
         User noEmailUser = createTargetUser("qa_no_email", "");
-        mockMvc.perform(put("/api/auth/reset-password/" + noEmailUser.getId())
+        mockMvc.perform(put("/api/auth/reset-password/" + noEmailUser.getId()).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"mode\":\"RANDOM_EMAIL\"}"))
                 .andExpect(status().isBadRequest());
 
         User withEmailUser = createTargetUser("qa_with_email", "qa_reset@example.com");
-        mockMvc.perform(put("/api/auth/reset-password/" + withEmailUser.getId())
+        mockMvc.perform(put("/api/auth/reset-password/" + withEmailUser.getId()).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"mode\":\"RANDOM_EMAIL\"}"))
                 .andExpect(status().isOk());
@@ -107,7 +107,7 @@ class AdminPasswordResetSecurityTest {
     void nonAdminForbiddenFromResettingPassword() throws Exception {
         User target = createTargetUser("qa_reset_forbidden", "qa_f@test.com");
 
-        mockMvc.perform(put("/api/auth/reset-password/" + target.getId())
+        mockMvc.perform(put("/api/auth/reset-password/" + target.getId()).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"mode\":\"MANUAL\",\"newPassword\":\"1234\",\"bypassPolicy\":true}"))
                 .andExpect(status().isForbidden());

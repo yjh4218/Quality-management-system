@@ -81,7 +81,7 @@ class Phase1SecurityRegressionTest {
                 today, today
         );
 
-        mockMvc.perform(post("/api/quality/request-coa")
+        mockMvc.perform(post("/api/quality/request-coa").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                         .with(user("admin").roles("ADMIN"))
                         .with(SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)

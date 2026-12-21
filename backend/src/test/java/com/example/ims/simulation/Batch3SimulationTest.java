@@ -148,7 +148,7 @@ public class Batch3SimulationTest {
                 .active(true)
                 .build();
 
-        mockMvc.perform(post("/api/manufacturer-categories")
+        mockMvc.perform(post("/api/manufacturer-categories").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(newCategory)))
                 .andExpect(status().isOk())
@@ -168,7 +168,7 @@ public class Batch3SimulationTest {
                 .occurrenceQty(5)
                 .build();
 
-        MvcResult claimResult = mockMvc.perform(post("/api/claims")
+        MvcResult claimResult = mockMvc.perform(post("/api/claims").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(newClaim)))
                 .andExpect(status().isOk())
@@ -183,7 +183,7 @@ public class Batch3SimulationTest {
                 .productName("배치3 시뮬레이션 크림")
                 .build(); // country 누락
 
-        mockMvc.perform(post("/api/claims")
+        mockMvc.perform(post("/api/claims").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(invalidClaim)))
                 .andExpect(status().isBadRequest());
@@ -203,7 +203,7 @@ public class Batch3SimulationTest {
                 .evaluationDate(LocalDate.now())
                 .build();
 
-        mockMvc.perform(post("/api/complaints/safety")
+        mockMvc.perform(post("/api/complaints/safety").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(safetyReq)))
                 .andExpect(status().isCreated())
@@ -220,7 +220,7 @@ public class Batch3SimulationTest {
                 .scopeOfSupply("기초화장품 OEM 완제품 충진/포장")
                 .build();
 
-        mockMvc.perform(post("/api/quality/suppliers/qualifications")
+        mockMvc.perform(post("/api/quality/suppliers/qualifications").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(aslReq)))
                 .andExpect(status().isCreated())
@@ -237,7 +237,7 @@ public class Batch3SimulationTest {
                 .calibrationCycleMonths(12)
                 .build();
 
-        mockMvc.perform(post("/api/facilities/equipments")
+        mockMvc.perform(post("/api/facilities/equipments").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(equipReq)))
                 .andExpect(status().isCreated())
@@ -250,7 +250,7 @@ public class Batch3SimulationTest {
         auditDTO.setManufacturerName(seedMfr.getName());
         auditDTO.setStatus("1. 감리대기");
 
-        mockMvc.perform(post("/api/production-audits")
+        mockMvc.perform(post("/api/production-audits").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(auditDTO)))
                 .andExpect(status().isOk())
@@ -321,7 +321,7 @@ public class Batch3SimulationTest {
                 .deleted(false)
                 .build();
 
-        MvcResult createResult = mockMvc.perform(post("/api/claims")
+        MvcResult createResult = mockMvc.perform(post("/api/claims").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(claimReq)))
                 .andExpect(status().isOk())
@@ -334,7 +334,7 @@ public class Batch3SimulationTest {
         createdClaim.setOccurrenceQty(12);
         createdClaim.setClaimContent("수정된 클레임 상세 내용: 12건으로 증가");
 
-        mockMvc.perform(put("/api/claims/" + createdClaim.getId())
+        mockMvc.perform(put("/api/claims/" + createdClaim.getId()).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(createdClaim)))
                 .andExpect(status().isOk())
@@ -354,7 +354,7 @@ public class Batch3SimulationTest {
                 .evaluationDate(LocalDate.now())
                 .build();
 
-        MvcResult safetyResult = mockMvc.perform(post("/api/complaints/safety")
+        MvcResult safetyResult = mockMvc.perform(post("/api/complaints/safety").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(safetyReq)))
                 .andExpect(status().isCreated())
@@ -372,7 +372,7 @@ public class Batch3SimulationTest {
                 .capaRequired(true)
                 .build();
 
-        mockMvc.perform(put("/api/complaints/safety/" + safetyRes.getId() + "/causality")
+        mockMvc.perform(put("/api/complaints/safety/" + safetyRes.getId() + "/causality").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(causalityReq)))
                 .andExpect(status().isOk())
@@ -393,7 +393,7 @@ public class Batch3SimulationTest {
         updateAuditDto.setManufacturerName(seedMfr.getName());
         updateAuditDto.setStatus("2. 감리완료");
 
-        mockMvc.perform(put("/api/production-audits/" + audit.getId())
+        mockMvc.perform(put("/api/production-audits/" + audit.getId()).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(updateAuditDto)))
                 .andExpect(status().isOk())
@@ -413,7 +413,7 @@ public class Batch3SimulationTest {
         tempAudit.setStatus("1. 감리대기");
         tempAudit = productionAuditRepository.save(tempAudit);
 
-        mockMvc.perform(delete("/api/production-audits/" + tempAudit.getId()))
+        mockMvc.perform(delete("/api/production-audits/" + tempAudit.getId()).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr"))
                 .andExpect(status().isNoContent());
 
         // 2. 임시 제조사 카테고리 비활성화 삭제 (200 OK)
@@ -422,7 +422,7 @@ public class Batch3SimulationTest {
                 .active(true)
                 .build());
 
-        mockMvc.perform(delete("/api/manufacturer-categories/" + tempCat.getId()))
+        mockMvc.perform(delete("/api/manufacturer-categories/" + tempCat.getId()).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr"))
                 .andExpect(status().isOk());
 
         // 3. 임시 클레임 정상 삭제 (204 No Content)
@@ -435,7 +435,7 @@ public class Batch3SimulationTest {
                 .deleted(false)
                 .build());
 
-        mockMvc.perform(delete("/api/claims/" + tempClaim.getId()))
+        mockMvc.perform(delete("/api/claims/" + tempClaim.getId()).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr"))
                 .andExpect(status().isNoContent());
     }
 
@@ -445,7 +445,7 @@ public class Batch3SimulationTest {
     @WithMockUser(username = "admin", roles = {"ADMIN", "QUALITY_TEAM"})
     void test05_Specialized_Workflows_And_IDOR_Defense() throws Exception {
         // 1. 제조사 협력사 초대 토큰 발급
-        MvcResult inviteResult = mockMvc.perform(post("/api/manufacturers/" + seedMfr.getId() + "/invite"))
+        MvcResult inviteResult = mockMvc.perform(post("/api/manufacturers/" + seedMfr.getId() + "/invite").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.token").isNotEmpty())
@@ -473,7 +473,7 @@ public class Batch3SimulationTest {
                 .deleted(false)
                 .build());
 
-        mockMvc.perform(post("/api/complaints/safety/from-claim/" + baseClaim.getId()))
+        mockMvc.perform(post("/api/complaints/safety/from-claim/" + baseClaim.getId()).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.itemCode").value("B3-PROD-LINK"))
                 .andExpect(jsonPath("$.claimId").value(baseClaim.getId()));

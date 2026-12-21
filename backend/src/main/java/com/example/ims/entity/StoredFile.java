@@ -42,6 +42,10 @@ public class StoredFile {
     @Column(name = "file_data", nullable = false, columnDefinition = "BYTEA")
     private byte[] fileData;
 
+    // P1-11: 파일 소유 제조사 ID (null 또는 미매핑 시 제조사 계정은 Fail-Closed 차단)
+    @Column(name = "manufacturer_id")
+    private Long manufacturerId;
+
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;

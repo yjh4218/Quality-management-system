@@ -162,7 +162,7 @@ public class UserJourneySimulationTest {
                 .andExpect(status().isForbidden());
 
         // 3. 일반 사용자의 휴지통 영구 삭제(Hard Delete) 시도 차단 (403 Forbidden)
-        mockMvc.perform(delete("/api/admin/trash/product/999"))
+        mockMvc.perform(delete("/api/admin/trash/product/999").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr"))
                 .andExpect(status().isForbidden());
 
         // 4. 일반 사용자의 관리자 감사 로그 열람 시도 차단 (403 Forbidden)
@@ -174,7 +174,7 @@ public class UserJourneySimulationTest {
                 .andExpect(status().isForbidden());
 
         // 6. 비인가 결재자의 전자결재 승인 시도 차단 (권한 없으므로 409 Conflict 또는 400)
-        mockMvc.perform(post("/api/approvals/999/approve")
+        mockMvc.perform(post("/api/approvals/999/approve").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"comment\": \"비인가 승인 시도\"}"))
                 .andExpect(status().is4xxClientError());
@@ -194,7 +194,9 @@ public class UserJourneySimulationTest {
                 "file", "webshell.jsp", "text/plain", "<% Runtime.getRuntime().exec(\"calc\"); %>".getBytes());
 
         mockMvc.perform(multipart("/api/vendor-upload/SIMULATION_TOKEN/file")
-                .file(maliciousJsp))
+                .file(maliciousJsp)
+                .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                .header("Origin", "https://qms-test.kro.kr"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message", containsString("실행 파일 및 스크립트")));
 
@@ -203,7 +205,9 @@ public class UserJourneySimulationTest {
                 "file", "payload.exe", "application/octet-stream", "MZDummyPayload".getBytes());
 
         mockMvc.perform(multipart("/api/vendor-upload/SIMULATION_TOKEN/file")
-                .file(maliciousExe))
+                .file(maliciousExe)
+                .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                .header("Origin", "https://qms-test.kro.kr"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message", containsString("실행 파일 및 스크립트")));
     }
@@ -233,7 +237,7 @@ public class UserJourneySimulationTest {
                 }
                 """;
 
-        mockMvc.perform(post("/api/traceability/links")
+        mockMvc.perform(post("/api/traceability/links").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(selfLoopPayload))
                 .andExpect(status().isBadRequest())

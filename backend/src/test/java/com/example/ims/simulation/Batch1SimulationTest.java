@@ -148,7 +148,7 @@ public class Batch1SimulationTest {
     void test01_Create_CRUD_Validation() throws Exception {
         // 1. 브랜드 정상 등록 (200 OK)
         Brand newBrand = Brand.builder().name("신규_더마_브랜드").type("더마코스메틱").build();
-        mockMvc.perform(post("/api/brands")
+        mockMvc.perform(post("/api/brands").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(newBrand)))
                 .andExpect(status().isOk())
@@ -157,14 +157,14 @@ public class Batch1SimulationTest {
 
         // 2. 브랜드 필수값 누락 시 400 Bad Request 방어
         Brand invalidBrand = Brand.builder().name("").type("더마").build();
-        mockMvc.perform(post("/api/brands")
+        mockMvc.perform(post("/api/brands").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(invalidBrand)))
                 .andExpect(status().isBadRequest());
 
         // 3. 유통 채널 정상 등록
         SalesChannel newChannel = SalesChannel.builder().name("글로벌_아마존_US").description("북미 수출 채널").build();
-        mockMvc.perform(post("/api/admin/master-data/sales-channels")
+        mockMvc.perform(post("/api/admin/master-data/sales-channels").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(newChannel)))
                 .andExpect(status().isOk())
@@ -172,14 +172,14 @@ public class Batch1SimulationTest {
 
         // 4. 유통 채널 필수값 누락 400 방어
         SalesChannel invalidChannel = SalesChannel.builder().name("").build();
-        mockMvc.perform(post("/api/admin/master-data/sales-channels")
+        mockMvc.perform(post("/api/admin/master-data/sales-channels").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(invalidChannel)))
                 .andExpect(status().isBadRequest());
 
         // 5. BOM 카테고리 정상 등록
         BomCategory bomCat = BomCategory.builder().mainType("용기").subType("헤비블로우 PET").build();
-        mockMvc.perform(post("/api/admin/bom-categories")
+        mockMvc.perform(post("/api/admin/bom-categories").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(bomCat)))
                 .andExpect(status().isOk())
@@ -195,7 +195,7 @@ public class Batch1SimulationTest {
         newProduct.setProductType(ProductType.PET_ONE_TOUCH);
         newProduct.setActive(true);
 
-        mockMvc.perform(post("/api/products")
+        mockMvc.perform(post("/api/products").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(newProduct)))
                 .andExpect(status().isOk())
@@ -259,14 +259,14 @@ public class Batch1SimulationTest {
     void test03_Update_Lifecycle() throws Exception {
         // 1. 브랜드 정보 수정
         Brand updateBrand = Brand.builder().name("시뮬레이션_테스트_브랜드_수정").type("프리미엄스킨케어").build();
-        mockMvc.perform(put("/api/brands/" + seedBrand.getId())
+        mockMvc.perform(put("/api/brands/" + seedBrand.getId()).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(updateBrand)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("시뮬레이션_테스트_브랜드_수정"));
 
         // 2. 미존재 브랜드 수정 시 404 Not Found
-        mockMvc.perform(put("/api/brands/88888888")
+        mockMvc.perform(put("/api/brands/88888888").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(updateBrand)))
                 .andExpect(status().isNotFound());
@@ -281,7 +281,7 @@ public class Batch1SimulationTest {
         updateProduct.setProductType(ProductType.PET_ONE_TOUCH);
         updateProduct.setActive(true);
 
-        mockMvc.perform(put("/api/products/" + seedProduct.getId())
+        mockMvc.perform(put("/api/products/" + seedProduct.getId()).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(updateProduct)))
                 .andExpect(status().isOk())
@@ -294,20 +294,20 @@ public class Batch1SimulationTest {
     @WithMockUser(username = "admin", roles = {"ADMIN", "QUALITY_TEAM"})
     void test04_Delete_FK_Referential_Integrity() throws Exception {
         // 1. 제품이 참조 중인 브랜드 삭제 시도 시 500 에러 대신 409 Conflict 반환 확인
-        mockMvc.perform(delete("/api/brands/" + seedBrand.getId()))
+        mockMvc.perform(delete("/api/brands/" + seedBrand.getId()).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message", containsString("참조하고 있는 제품 데이터가 존재")));
 
         // 2. 아무도 참조하지 않는 신규 브랜드 생성 후 삭제 시 정상 성공 (200 OK)
         Brand tempBrand = brandRepository.save(Brand.builder().name("삭제테스트_임시브랜드").type("기타").build());
-        mockMvc.perform(delete("/api/brands/" + tempBrand.getId()))
+        mockMvc.perform(delete("/api/brands/" + tempBrand.getId()).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr"))
                 .andExpect(status().isOk());
 
         // 3. 제품 소프트 삭제(휴지통 이동) 및 복구(Restore)
-        mockMvc.perform(delete("/api/products/" + seedProduct.getId()))
+        mockMvc.perform(delete("/api/products/" + seedProduct.getId()).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr"))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(post("/api/products/" + seedProduct.getId() + "/restore"))
+        mockMvc.perform(post("/api/products/" + seedProduct.getId() + "/restore").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr"))
                 .andExpect(status().isOk());
 
         // 4. 포장규격서가 등록된 제품의 영구 삭제(Hard Delete) 시도 시 409 Conflict 방어
@@ -319,7 +319,7 @@ public class Batch1SimulationTest {
                 .build();
         specRepository.save(spec);
 
-        mockMvc.perform(delete("/api/admin/trash/PRODUCT/" + seedProduct.getId()))
+        mockMvc.perform(delete("/api/admin/trash/PRODUCT/" + seedProduct.getId()).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message", containsString("포장규격서")));
     }
@@ -346,7 +346,7 @@ public class Batch1SimulationTest {
         zeroReq.setPackagingHeight(0.0);
         zeroReq.setNumberOfLayers(1);
 
-        mockMvc.perform(post("/api/space-ratio/calculator")
+        mockMvc.perform(post("/api/space-ratio/calculator").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(zeroReq)))
                 .andExpect(status().isOk())
@@ -357,7 +357,7 @@ public class Batch1SimulationTest {
         ComplianceScanDto.Request emptyScan = new ComplianceScanDto.Request();
         emptyScan.setIngredientsText("");
 
-        mockMvc.perform(post("/api/compliance/scan")
+        mockMvc.perform(post("/api/compliance/scan").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(emptyScan)))
                 .andExpect(status().isOk())
@@ -368,7 +368,7 @@ public class Batch1SimulationTest {
         validScan.setIngredientsText("정제수, 글리세린, 부틸렌글라이콜");
         validScan.setCountries(List.of("KR"));
 
-        mockMvc.perform(post("/api/compliance/scan")
+        mockMvc.perform(post("/api/compliance/scan").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(validScan)))
                 .andExpect(status().isOk())

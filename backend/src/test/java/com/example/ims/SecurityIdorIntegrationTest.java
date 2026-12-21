@@ -127,6 +127,7 @@ class SecurityIdorIntegrationTest {
         storedFileRepository.save(StoredFile.builder()
                 .filePath("pkg_lbl_outbox_idor_test.png")
                 .fileName("pkg_lbl_outbox_idor_test.png")
+                .manufacturerId(mfrA.getId())
                 .fileData(new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47})
                 .fileSize(4L)
                 .contentType("image/png")
@@ -138,14 +139,14 @@ class SecurityIdorIntegrationTest {
     void roleUserCannotMutateProductsOrInspectionCriteria() throws Exception {
         var normalUser = user("user_idor").roles("USER");
 
-        mockMvc.perform(post("/api/products")
+        mockMvc.perform(post("/api/products").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                         .with(normalUser)
                         .with(SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"itemCode\":\"NEW-01\",\"productName\":\"Test\"}"))
                 .andExpect(status().isForbidden());
 
-        mockMvc.perform(put("/api/products/" + mfgAProduct.getId())
+        mockMvc.perform(put("/api/products/" + mfgAProduct.getId()).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                         .with(normalUser)
                         .with(SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -159,7 +160,7 @@ class SecurityIdorIntegrationTest {
                 .reducedConsecutivePass(5)
                 .build();
 
-        mockMvc.perform(put("/api/quality-reports/inspection-grade-criteria")
+        mockMvc.perform(put("/api/quality-reports/inspection-grade-criteria").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                         .with(normalUser)
                         .with(SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)

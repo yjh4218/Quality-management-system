@@ -66,7 +66,7 @@ class ProductTestReportControllerTest {
                 .fileType("application/pdf")
                 .build();
 
-        mockMvc.perform(post("/api/products/" + testProduct.getId() + "/test-reports")
+        mockMvc.perform(post("/api/products/" + testProduct.getId() + "/test-reports").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(dto)))
                 .andExpect(status().isOk())
@@ -86,7 +86,7 @@ class ProductTestReportControllerTest {
                 .fileType("application/pdf")
                 .build();
 
-        mockMvc.perform(post("/api/products/" + testProduct.getId() + "/test-reports")
+        mockMvc.perform(post("/api/products/" + testProduct.getId() + "/test-reports").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(dto)))
                 .andExpect(status().isOk())
@@ -104,7 +104,7 @@ class ProductTestReportControllerTest {
                 .fileType("application/pdf")
                 .build();
 
-        mockMvc.perform(post("/api/products/" + testProduct.getId() + "/test-reports")
+        mockMvc.perform(post("/api/products/" + testProduct.getId() + "/test-reports").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(dto)))
                 .andExpect(status().isForbidden());

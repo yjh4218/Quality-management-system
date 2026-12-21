@@ -195,7 +195,7 @@ class SpaceRatioStrategyTest {
                 "notes", krGeneral.getNotes() != null ? krGeneral.getNotes() : ""
         ));
 
-        mockMvc.perform(put("/api/space-ratio/rules/" + krGeneral.getId())
+        mockMvc.perform(put("/api/space-ratio/rules/" + krGeneral.getId()).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isOk())
@@ -211,7 +211,7 @@ class SpaceRatioStrategyTest {
     @WithMockUser(username = "user", roles = {"USER"})
     void spaceRatioRulesEndpoint_putForbiddenForNormalUser() throws Exception {
         PackagingSpaceRule krGeneral = ruleRepository.findByRuleKey("KR_GENERAL").orElseThrow();
-        mockMvc.perform(put("/api/space-ratio/rules/" + krGeneral.getId())
+        mockMvc.perform(put("/api/space-ratio/rules/" + krGeneral.getId()).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"maxRatioPct\": 12.0}"))
                 .andExpect(status().isForbidden());
