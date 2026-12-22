@@ -150,6 +150,10 @@ public class AuditLogService {
     @org.springframework.beans.factory.annotation.Autowired
     private org.springframework.core.env.Environment environment;
 
+    /** 이 ID 이상의 감사로그는 반드시 체인에 속해야 한다. 0 이면 미설정. */
+    @org.springframework.beans.factory.annotation.Value("${app.audit.chain-start-id:${APP_AUDIT_CHAIN_START_ID:0}}")
+    private long chainStartId;
+
     /** 운영에서는 감사로그 HMAC 키가 없으면 기동을 중단한다. */
     @jakarta.annotation.PostConstruct
     void requireAuditKeyInProd() {
@@ -206,10 +210,21 @@ public class AuditLogService {
         java.util.List<AuditLog> logs = auditLogRepository.findAllByOrderByIdAsc();
         String expectedPrev = "GENESIS";
         int checked = 0;
+        int legacySkipped = 0;
         for (AuditLog entry : logs) {
             if (entry.getPrevHash() == null) {
+                // 체인이 시작된 뒤에는 모든 행에 prev_hash 가 있어야 한다. 비어 있으면 변조다.
+                if (checked > 0 || (chainStartId > 0 && entry.getId() >= chainStartId)) {
+                    return java.util.Map.of(
+                            "valid", false,
+                            "totalChecked", checked,
+                            "brokenAtId", entry.getId(),
+                            "reason", "PREV_HASH_MISSING"
+                    );
+                }
                 // 체인 도입 이전 레거시 행은 마지막 해시 기준점으로만 건너뜀
                 expectedPrev = entry.getRecordHash() != null ? entry.getRecordHash() : "GENESIS";
+                legacySkipped++;
                 continue;
             }
             checked++;
@@ -239,7 +254,9 @@ public class AuditLogService {
         }
         return java.util.Map.of(
                 "valid", true,
-                "totalChecked", checked
+                "totalChecked", checked,
+                // 검증하지 못한 체인 도입 이전 행 수. 늘어나면 조사해야 한다.
+                "legacySkipped", legacySkipped
         );
     }
 

@@ -32,14 +32,6 @@ public class MailService {
     private boolean mailEnabled;
 
     /**
-     * 메일 발송 시 보안을 위해 비밀번호의 앞 2자리만 제외하고 마스킹 처리하여 로그에 남깁니다.
-     */
-    private String maskPassword(String password) {
-        if (password == null || password.length() < 2) return "***";
-        return password.substring(0, 2) + "*".repeat(password.length() - 2);
-    }
-
-    /**
      * 회원가입 승인 완료 안내 이메일을 발송합니다.
      *
      * @param toEmail 수신자 이메일
@@ -67,15 +59,14 @@ public class MailService {
     }
 
     /**
-     * 발급된 임시 비밀번호 안내 이메일을 발송합니다. (로그에는 마스킹된 비밀번호만 기록)
+     * 발급된 임시 비밀번호 안내 이메일을 발송합니다. (로그에는 비밀번호를 남기지 않음)
      *
      * @param toEmail 수신자 이메일
      * @param name    수신자 이름
      * @param tempPw  발급된 임시 비밀번호
      */
     public void sendTemporaryPassword(String toEmail, String name, String tempPw) {
-        // [보안] 로그에는 마스킹된 비밀번호만 출력
-        log.info("[MAIL] Sending Temp Password to: {} (PW: {})", toEmail, maskPassword(tempPw));
+        log.info("[MAIL] Sending temporary password");
         
         if (mailEnabled && mailSender != null) {
             try {
@@ -106,7 +97,9 @@ public class MailService {
         log.info("[MAIL] Sending verification code");
         
         // 메일 발송 활성화 및 JavaMailSender 빈 존재 시에만 본인확인 6자리 인증번호 SMTP 발송
-        if (mailEnabled && mailSender != null) {
+        if (!mailEnabled || mailSender == null) {
+            throw new IllegalStateException("메일 발송이 설정되지 않았습니다. 시스템 관리자에게 문의하세요.");
+        } else {
             try {
                 org.springframework.mail.SimpleMailMessage message = new org.springframework.mail.SimpleMailMessage();
                 message.setFrom(fromEmail);
@@ -119,7 +112,8 @@ public class MailService {
                                 "감사합니다.");
                 mailSender.send(message);
             } catch (Exception e) {
-                log.error("[MAIL] Failed to send verification code email: {}", e.getMessage());
+                log.error("[MAIL] Failed to send verification code email: {}", e.getClass().getSimpleName());
+                throw new IllegalStateException("인증번호 메일을 보내지 못했습니다. 잠시 후 다시 시도해 주세요.");
             }
         }
     }

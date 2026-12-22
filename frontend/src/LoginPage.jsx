@@ -4,13 +4,12 @@
  * 회원가입·아이디 찾기·비밀번호 재설정·강제 비밀번호 변경 모달 연동을 담당합니다.
  * 스타일은 Tailwind 미사용 정책에 따라 인라인 스타일 객체 및 전역 CSS 클래스를 사용합니다.
  * @api login, getCurrentUser
- * @related SignUpModal, FindPasswordModal, ChangePasswordModal, PasswordResetModal
+ * @related SignUpModal, ChangePasswordModal, PasswordResetModal
  */
 
 import React, { useState } from 'react';
 import { login, getCurrentUser } from './api';
 import SignUpModal from './SignUpModal';
-import FindPasswordModal from './FindPasswordModal';
 import ChangePasswordModal from './ChangePasswordModal';
 import PasswordResetModal from './PasswordResetModal';
 
@@ -27,7 +26,6 @@ const LoginPage = ({ onLoginSuccess }) => {
     const [failedCount, setFailedCount] = useState(0);
     const [alertModal, setAlertModal] = useState({ isOpen: false, message: '', isPasswordError: false });
     const [isSignUpOpen, setIsSignUpOpen] = useState(false);
-    const [isFindPwOpen, setIsFindPwOpen] = useState(false);
     const [isForcedResetOpen, setIsForcedResetOpen] = useState(false);
     const [isPasswordResetOpen, setIsPasswordResetOpen] = useState(false);
     const [resetSuccessMessage, setResetSuccessMessage] = useState('');
@@ -216,14 +214,6 @@ const LoginPage = ({ onLoginSuccess }) => {
                         >
                             비밀번호 재설정
                         </button>
-                        <span style={{ color: '#e2e8f0' }}>|</span>
-                        <button
-                            type="button"
-                            onClick={() => setIsFindPwOpen(true)}
-                            style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', fontSize: '13px', fontWeight: '500' }}
-                        >
-                            아이디 찾기
-                        </button>
                     </div>
 
                     {failedCount >= 1 && (
@@ -271,7 +261,6 @@ const LoginPage = ({ onLoginSuccess }) => {
             </div>
 
             <SignUpModal isOpen={isSignUpOpen} onClose={() => setIsSignUpOpen(false)} />
-            <FindPasswordModal isOpen={isFindPwOpen} onClose={() => setIsFindPwOpen(false)} />
             <ChangePasswordModal
                 isOpen={isForcedResetOpen}
                 isForced={true}

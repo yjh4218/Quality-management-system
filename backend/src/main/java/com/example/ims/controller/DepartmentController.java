@@ -184,6 +184,7 @@ public class DepartmentController {
      */
     @Operation(summary = "부서·조직도 관리 목록/상세 조회 (getRoleHistory)", description = "부서·조직도 관리 GET 엔드포인트(/api/admin/departments/{id}/roles) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/api/admin/departments/{id}/roles")
+    @PreAuthorize("hasRole('ADMIN') or @perm.can('users', 'VIEW')")
     public ResponseEntity<List<DepartmentRoleDto>> getRoleHistory(@PathVariable Long id) {
         return ResponseEntity.ok(departmentService.getRoleHistory(id));
     }

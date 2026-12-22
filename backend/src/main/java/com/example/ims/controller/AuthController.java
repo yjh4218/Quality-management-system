@@ -175,22 +175,13 @@ public class AuthController {
     }
 
     /**
-     * 인증·세션·계정 등록/처리 (findPassword)
-     * - 주요 처리 흐름: 인증·세션·계정 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
-     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
+     * 사용 중지된 비밀번호 찾기. 메일을 보내지 않으므로 '비밀번호 재설정'(/password-reset/*)을 안내합니다.
      */
-    @Operation(summary = "인증·세션·계정 등록/처리 (findPassword)", description = "인증·세션·계정 POST 엔드포인트(/find-password) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
+    @Operation(summary = "비밀번호 찾기 (사용 중지)", description = "410 Gone. /password-reset/* 를 사용하세요.")
     @PostMapping("/find-password")
-    public ResponseEntity<ApiResponse<Map<String, String>>> findPassword(@Valid @RequestBody com.example.ims.dto.FindPasswordRequestDto body) {
-        String username = body.username();
-        String name = body.name();
-        String email = body.email();
-
-        authService.processFindPassword(username, name, email);
-
-        // [보안] 정보 일치 여부와 무관하게 동일한 메시지 반환 (계정 유출 방지)
-        return ResponseEntity.ok(ApiResponse.success("입력하신 정보가 회원 정보와 일치하는 경우 등록된 메일로 임시 비밀번호를 발송합니다.", null));
+    public ResponseEntity<Map<String, String>> findPassword() {
+        return ResponseEntity.status(HttpStatus.GONE)
+                .body(Map.of("message", "이 기능은 종료되었습니다. 로그인 화면의 '비밀번호 재설정'을 이용해 주세요."));
     }
 
     /**

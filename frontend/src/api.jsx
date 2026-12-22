@@ -832,7 +832,6 @@ export const checkUsername = (username) => api.post('/api/auth/check-username', 
 export const verifySignupCompany = (payload) => api.post('/api/auth/verify-company', payload);
 export const registerUser = (userData) => api.post('/api/auth/register', userData);
 export const verifyEmail = (token) => api.get(`/api/auth/verify-email?token=${encodeURIComponent(token)}`);
-export const findPassword = (data) => api.post('/api/auth/find-password', data);
 export const changePassword = (data) => api.post('/api/auth/change-password', data);
 
 // Password Reset Verification (2-Way 인증 및 신규 비밀번호 직접 재설정)

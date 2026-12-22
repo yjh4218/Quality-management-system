@@ -12,12 +12,12 @@ import org.springframework.stereotype.Service;
  * <p><b>[주요 역할]</b>
  * <ul>
  *   <li>수신 번호 및 6자리 인증번호 전달 규격 정의({@link #sendVerificationCode})</li>
- *   <li>기본 구현체({@link DefaultSmsService})를 통한 안전한 시뮬레이션 및 로그 검증 지원</li>
+ *   <li>기본 구현체({@link DefaultSmsService})를 통한 연동 전에는 발송 실패({@code false}) 반환</li>
  * </ul>
  *
  * <p><b>[트랜잭션/보안/성능 정책]</b>
  * <ul>
- *   <li>외부 SMS 게이트웨이(Aligo, CoolSMS, Twilio 등) 연동 전 단계에서는 시뮬레이션 로그로 대체하여 안전하게 동작합니다.</li>
+ *   <li>외부 SMS 게이트웨이(Aligo, CoolSMS, Twilio 등) 연동 전 단계에서는 인증번호를 보내지 않고 실패를 반환합니다.</li>
  * </ul>
  *
  * <p><b>[연관 컴포넌트]</b><br>
@@ -36,7 +36,7 @@ public interface SmsService {
 /**
  * {@link SmsService}의 기본 시뮬레이션 구현체
  *
- * <p>외부 SMS 통신사 API 연동 전 환경에서 인증코드 발송 내역을 로그로 기록하고 {@code true}를 반환합니다.
+ * <p>외부 SMS 통신사 API 연동 전 환경에서 아무것도 보내지 않고 {@code false}를 반환합니다.
  */
 @Slf4j
 @Service
@@ -44,12 +44,9 @@ class DefaultSmsService implements SmsService {
 
     @Override
     public boolean sendVerificationCode(String toPhoneNumber, String verificationCode) {
-        // [안내] 운영 환경에서는 Aligo/CoolSMS/Twilio 등 SMS 통신사 API를 호출할 수 있으며,
-        // 현재 시스템에서는 안전한 시뮬레이션 및 로깅 처리를 통해 즉시 검증할 수 있도록 지원합니다.
-        String cleanPhone = toPhoneNumber != null ? toPhoneNumber.replaceAll("[^0-9]", "") : "";
-        log.info(">>>> [SMS-SERVICE] 본인인증 번호 발송 완료 | 수신번호: {} | 인증코드: [{}] (유효시간: 3분)", 
-                toPhoneNumber, verificationCode);
-        return true;
+        // 문자 발송 연동 전: 아무것도 보내지 않으며, 번호와 인증코드는 로그에 남기지 않습니다.
+        log.warn("[SMS-SERVICE] SMS 발송이 연동되지 않아 인증번호를 보내지 않았습니다.");
+        return false;
     }
 }
 

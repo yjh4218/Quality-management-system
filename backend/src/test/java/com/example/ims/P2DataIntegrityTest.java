@@ -97,6 +97,24 @@ class P2DataIntegrityTest {
         Map<String, Object> tamperedResult = auditLogService.verifyChain();
         assertEquals(Boolean.FALSE, tamperedResult.get("valid"), "DB 직접 변조 시 체인 검증이 실패해야 합니다.");
         assertEquals(victimId, tamperedResult.get("brokenAtId"));
+
+        // prev_hash 를 비우고 고쳐도 탐지
+        jdbcTemplate.update("UPDATE audit_logs SET prev_hash = NULL WHERE id = ?", victimId);
+        Map<String, Object> strippedResult = auditLogService.verifyChain();
+        assertEquals("PREV_HASH_MISSING", strippedResult.get("reason"));
+        assertEquals(victimId, strippedResult.get("brokenAtId"));
+
+        // 처음부터 모두 비워도 체인 시작 ID 를 설정하면 탐지
+        jdbcTemplate.update("UPDATE audit_logs SET prev_hash = NULL");
+        Long firstId = all.get(0).getId();
+        org.springframework.test.util.ReflectionTestUtils.setField(
+                auditLogService, "chainStartId", firstId);
+        try {
+            assertEquals("PREV_HASH_MISSING", auditLogService.verifyChain().get("reason"));
+        } finally {
+            org.springframework.test.util.ReflectionTestUtils.setField(
+                    auditLogService, "chainStartId", 0L);
+        }
     }
 
     // P2-5: 검증 API 관리자 전용 확인

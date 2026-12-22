@@ -135,12 +135,20 @@ public class PasswordResetService {
             if (user.getEmail() == null || user.getEmail().trim().isEmpty()) {
                 throw new IllegalArgumentException("계정에 등록된 이메일 주소가 없습니다.");
             }
-            mailService.sendVerificationCode(user.getEmail(), user.getName(), code);
+            try {
+                mailService.sendVerificationCode(user.getEmail(), user.getName(), code);
+            } catch (IllegalStateException e) {
+                codeSessions.remove(username);
+                throw e;
+            }
         } else if ("PHONE".equalsIgnoreCase(method)) {
             if (user.getPhone() == null || user.getPhone().trim().isEmpty()) {
                 throw new IllegalArgumentException("계정에 등록된 휴대폰 번호가 없습니다.");
             }
-            smsService.sendVerificationCode(user.getPhone(), code);
+            if (!smsService.sendVerificationCode(user.getPhone(), code)) {
+                codeSessions.remove(username);
+                throw new IllegalStateException("문자 인증은 아직 지원하지 않습니다. 이메일 인증을 이용해 주세요.");
+            }
         } else {
             throw new IllegalArgumentException("지원하지 않는 인증 수단입니다: " + method);
         }

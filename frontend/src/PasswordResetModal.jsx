@@ -1,12 +1,11 @@
 /**
  * @fileoverview 4단계 본인인증 기반 비밀번호 재설정 모달
  * @description
- * 1단계(계정 확인 및 이메일/SMS 수신 수단 선택) → 2단계(6자리 인증번호 및 3분 타이머 검증) → 3단계(비밀번호 보안 규칙 검증 및 재설정) → 4단계(완료 안내 및 잠금 해제)를 제공하는 모달입니다.
+ * 1단계(계정 확인 및 이메일 수신 수단 선택) → 2단계(6자리 인증번호 및 3분 타이머 검증) → 3단계(비밀번호 보안 규칙 검증 및 재설정) → 4단계(완료 안내 및 잠금 해제)를 제공하는 모달입니다.
  * - Props 계약: `isOpen`(표시 여부), `onClose`(닫기 콜백), `initialUsername`(초기 아이디, 전달 시 자동 계정 조회), `onSuccess`(재설정 완료 후 아이디 전달 콜백)
  * - Portal / z-index 규칙: `createPortal(..., document.body)`로 루트 `body`에 마운트, `overlayStyle`에 `zIndex: 10000` 적용
  * - 스타일 규칙: Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용)
  * @api checkUserForPasswordReset, sendPasswordResetCode, verifyPasswordResetCode, confirmPasswordReset
- * @related FindPasswordModal
  */
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
@@ -120,7 +119,7 @@ const PasswordResetModal = ({
     };
 
     /**
-     * 1단계: 입력된 아이디로 계정 존재 여부 및 인증 수단(이메일/SMS), 잠금 상태를 조회합니다.
+     * 1단계: 입력된 아이디로 계정 존재 여부 및 인증 수단(이메일), 잠금 상태를 조회합니다.
      */
     const handleCheckUser = async (targetUsername = username) => {
         // 1. 아이디 공백 검증
@@ -138,8 +137,6 @@ const PasswordResetModal = ({
             // 3. 사용 가능한 기본 인증 수단 자동 선택 (이메일 우선)
             if (data.hasEmail) {
                 setSelectedMethod('EMAIL');
-            } else if (data.hasPhone) {
-                setSelectedMethod('SMS');
             }
         } catch (err) {
             const msg = err.response?.data?.message || err.response?.data || '일치하는 사용자 정보를 찾을 수 없습니다.';
@@ -151,7 +148,7 @@ const PasswordResetModal = ({
     };
 
     /**
-     * 1단계 → 2단계: 선택된 수단(EMAIL/SMS)으로 6자리 인증번호를 발송하고 인증 단계로 이동합니다.
+     * 1단계 → 2단계: 선택된 수단(EMAIL)으로 6자리 인증번호를 발송하고 인증 단계로 이동합니다.
      */
     const handleSendCode = async () => {
         // 1. 계정 조회 완료 및 수신 수단 선택 여부 검증
@@ -622,35 +619,11 @@ const PasswordResetModal = ({
                                         </div>
                                     </label>
 
-                                    {/* SMS Option */}
-                                    <label style={{
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: '12px',
-                                        padding: '12px',
-                                        backgroundColor: '#ffffff',
-                                        border: selectedMethod === 'SMS' ? '2px solid #0284c7' : '1px solid #e2e8f0',
-                                        borderRadius: '8px',
-                                        cursor: accountInfo.hasPhone ? 'pointer' : 'not-allowed',
-                                        opacity: accountInfo.hasPhone ? 1 : 0.5
-                                    }}>
-                                        <input
-                                            type="radio"
-                                            name="resetMethod"
-                                            value="SMS"
-                                            checked={selectedMethod === 'SMS'}
-                                            disabled={!accountInfo.hasPhone}
-                                            onChange={() => setSelectedMethod('SMS')}
-                                        />
-                                        <div style={{ flex: 1 }}>
-                                            <div style={{ fontSize: '13px', fontWeight: '600', color: '#334155' }}>
-                                                📱 등록된 휴대폰(SMS)으로 인증
-                                            </div>
-                                            <div style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
-                                                {accountInfo.hasPhone ? accountInfo.maskedPhone : '등록된 휴대폰 번호가 없습니다.'}
-                                            </div>
+                                    {!accountInfo.hasEmail && (
+                                        <div style={{ fontSize: '12px', color: '#64748b' }}>
+                                            문자 인증은 아직 지원하지 않습니다. 시스템 관리자에게 문의해 주세요.
                                         </div>
-                                    </label>
+                                    )}
                                 </div>
                             )}
                         </div>

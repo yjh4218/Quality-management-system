@@ -274,7 +274,7 @@ public class AuthService {
         userRepository.save(user);
 
         emailService.sendVerificationEmail(user.getEmail(), newToken, baseUrl + "/api/auth");
-        log.info("[AUTH] Verification email resent to: {}", user.getEmail());
+        log.info("[AUTH] Verification email resent");
     }
 
     /**
