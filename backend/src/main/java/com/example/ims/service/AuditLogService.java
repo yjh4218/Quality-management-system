@@ -233,36 +233,73 @@ public class AuditLogService {
                 && org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()
                 && !org.springframework.transaction.support.TransactionSynchronizationManager.isCurrentTransactionReadOnly()) {
             org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
-                    new org.springframework.transaction.support.TransactionSynchronization() {
-                        private boolean locked;
-
-                        @Override
-                        public void beforeCommit(boolean readOnly) {
-                            if (entityManager != null) entityManager.flush();
-                            CHAIN_LOCK.lock();
-                            locked = true;
-                            append.run();
-                        }
-
-                        @Override
-                        public void afterCompletion(int status) {
-                            if (locked) CHAIN_LOCK.unlock();
-                        }
-                    });
+                    new ChainSync(append));
             return;
         }
-        CHAIN_LOCK.lock();
-        try {
-            if (transactionManager == null) {
-                append.run();
-                return;
+        if (transactionManager == null) {
+            append.run();
+            return;
+        }
+        // 연결을 먼저 잡고(트랜잭션 시작) 그 안에서 잠근다. 순서가 반대면 연결 풀과 서로 기다린다.
+        org.springframework.transaction.support.TransactionTemplate tx =
+                new org.springframework.transaction.support.TransactionTemplate(transactionManager);
+        tx.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        tx.executeWithoutResult(status -> appendOnCommit(append));
+    }
+
+    /**
+     * 커밋 직전에 기록하고, 커밋 직후 가장 먼저 잠금을 푼다. 뒤이은 실시간 알림 전송이 느려도
+     * 다른 감사 기록이 기다리지 않는다.
+     */
+    private final class ChainSync implements org.springframework.transaction.support.TransactionSynchronization,
+            org.springframework.core.Ordered {
+        private final Runnable append;
+        private boolean locked;
+
+        private ChainSync(Runnable append) {
+            this.append = append;
+        }
+
+        @Override
+        public int getOrder() {
+            return HIGHEST_PRECEDENCE;
+        }
+
+        @Override
+        public void beforeCommit(boolean readOnly) {
+            flushBusinessChanges();
+            CHAIN_LOCK.lock();
+            locked = true;
+            append.run();
+        }
+
+        @Override
+        public void afterCommit() {
+            unlock();
+        }
+
+        @Override
+        public void afterCompletion(int status) {
+            unlock();
+        }
+
+        private void unlock() {
+            if (locked) {
+                locked = false;
+                CHAIN_LOCK.unlock();
             }
-            org.springframework.transaction.support.TransactionTemplate tx =
-                    new org.springframework.transaction.support.TransactionTemplate(transactionManager);
-            tx.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
-            tx.executeWithoutResult(status -> append.run());
-        } finally {
-            CHAIN_LOCK.unlock();
+        }
+    }
+
+    /** flush 에서 난 오류도 커밋 때와 같은 Spring 예외로 바꿔, 기존 오류 처리가 그대로 동작하게 한다. */
+    private void flushBusinessChanges() {
+        if (entityManager == null) return;
+        try {
+            entityManager.flush();
+        } catch (RuntimeException e) {
+            RuntimeException translated = new org.springframework.orm.jpa.vendor.HibernateJpaDialect()
+                    .translateExceptionIfPossible(e);
+            throw translated != null ? translated : e;
         }
     }
 
@@ -281,11 +318,15 @@ public class AuditLogService {
      */
     @Transactional(readOnly = true)
     public java.util.Map<String, Object> verifyChain() {
-        java.util.List<AuditLog> logs = auditLogRepository.findAllByOrderByIdAsc();
         String expectedPrev = "GENESIS";
         int checked = 0;
         int legacySkipped = 0;
-        for (AuditLog entry : logs) {
+        long lastId = 0;
+        java.util.List<AuditLog> page;
+        while (!(page = auditLogRepository.findTop1000ByIdGreaterThanOrderByIdAsc(lastId)).isEmpty()) {
+        for (AuditLog entry : page) {
+            lastId = entry.getId();
+            if (entityManager != null) entityManager.detach(entry);
             if (entry.getPrevHash() == null) {
                 // 체인이 시작된 뒤에는 모든 행에 prev_hash 가 있어야 한다. 비어 있으면 변조다.
                 if (checked > 0 || (chainStartId > 0 && entry.getId() >= chainStartId)) {
@@ -325,6 +366,7 @@ public class AuditLogService {
                 );
             }
             expectedPrev = entry.getRecordHash();
+        }
         }
         return java.util.Map.of(
                 "valid", true,

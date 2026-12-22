@@ -44,6 +44,9 @@ import java.util.concurrent.ConcurrentHashMap;
 @RequiredArgsConstructor
 public class PasswordResetService {
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.ims.repository.PasswordResetTokenRepository linkTokens;
+
     private final UserRepository userRepository;
     private final MailService mailService;
     private final SmsService smsService;
@@ -251,6 +254,8 @@ public class PasswordResetService {
         user.setFailedAttempts(0);
         user.setPasswordResetRequired(false);
         userRepository.save(user);
+
+        if (linkTokens != null) linkTokens.invalidateAll(username);
 
         // 사용한 토큰 즉시 파기
         resetTokenSessions.remove(resetToken);

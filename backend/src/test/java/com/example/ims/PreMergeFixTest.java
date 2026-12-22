@@ -112,11 +112,42 @@ class PreMergeFixTest {
                 .role("ROLE_USER").enabled(true).locked(false).build()).getId();
         long before = auditRows.count();
         var tx = new org.springframework.transaction.support.TransactionTemplate(transactions);
-        org.junit.jupiter.api.Assertions.assertThrows(RuntimeException.class, () -> tx.executeWithoutResult(status -> {
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.dao.DataIntegrityViolationException.class, () -> tx.executeWithoutResult(status -> {
             audit.logAction("tester", "FLUSH_FAIL_TEST", "d", "c");
             users.findById(second).orElseThrow().setUsername("dup-a");
         }));
         org.junit.jupiter.api.Assertions.assertEquals(before, auditRows.count());
+    }
+
+    @Test
+    void scheduledVerificationAlertsAdminsWhenTheChainIsBroken() {
+        var service = org.mockito.Mockito.mock(com.example.ims.service.AuditLogService.class);
+        var notifications = org.mockito.Mockito.mock(com.example.ims.service.NotificationService.class);
+        org.mockito.Mockito.when(service.verifyChain())
+                .thenReturn(java.util.Map.of("valid", true, "totalChecked", 0, "legacySkipped", 0))
+                .thenReturn(java.util.Map.of("valid", false, "brokenAtId", 7L, "reason", "RECORD_HASH_MISMATCH"));
+        var scheduler = new com.example.ims.scheduler.AuditChainVerifyScheduler(service, notifications);
+        scheduler.verifyAuditChain();
+        org.mockito.Mockito.verifyNoInteractions(notifications);
+        scheduler.verifyAuditChain();
+        org.mockito.Mockito.verify(notifications).createNotification(org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.contains("7"), org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.eq("ROLE_ADMIN"),
+                org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.isNull());
+    }
+
+    @Test
+    void resetLinkEndpointDoesNotRevealWhetherTheAccountExists() throws Exception {
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .post("/api/auth/password-reset/request-link")
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"nobody\",\"name\":\"n\",\"email\":\"n@example.com\"}"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .post("/api/auth/password-reset/token-confirm")
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content("{\"token\":\"nope\",\"newPassword\":\"New!ValidPass99\"}"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isBadRequest());
     }
 
     @Test

@@ -347,12 +347,19 @@ public class AuthService {
 
         tokenEntity.setUsed(true);
         passwordResetTokenRepository.save(tokenEntity);
+        passwordResetTokenRepository.invalidateAll(user.getUsername());
 
         user.setPassword(passwordEncoder.encode(newPassword));
         user.setLocked(false);
         user.setFailedAttempts(0);
         user.setPasswordResetRequired(false);
         userRepository.save(user);
+        try {
+            auditLogService.logAction(user.getUsername(), "PASSWORD_RESET_COMPLETED", "비밀번호 재설정 완료",
+                    "이메일 링크를 통한 비밀번호 변경 및 계정 잠금 해제");
+        } catch (Exception e) {
+            log.warn("감사 로그 적재 실패 (링크 재설정): {}", e.getClass().getSimpleName());
+        }
     }
 
     private String sha256Hex(String input) {

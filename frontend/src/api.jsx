@@ -839,6 +839,8 @@ export const checkUserForPasswordReset = (username) => api.post('/api/auth/passw
 export const sendPasswordResetCode = (username, method) => api.post('/api/auth/password-reset/send-code', { username, method });
 export const verifyPasswordResetCode = (username, code) => api.post('/api/auth/password-reset/verify-code', { username, code });
 export const confirmPasswordReset = (username, resetToken, newPassword) => api.post('/api/auth/password-reset/confirm', { username, resetToken, newPassword });
+export const requestPasswordResetLink = (username, name, email) => api.post('/api/auth/password-reset/request-link', { username, name, email });
+export const confirmPasswordResetByLink = (token, newPassword) => api.post('/api/auth/password-reset/token-confirm', { token, newPassword });
 
 // System Settings
 export const getSystemSettings = (forceRefresh = false) =>

@@ -174,6 +174,22 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.success("비밀번호가 성공적으로 변경되었습니다. 새 비밀번호로 로그인해주세요.", Map.of("status", "SUCCESS")));
     }
 
+    /** 이메일 링크 재설정 요청. 계정 존재 여부가 드러나지 않게 항상 같은 응답을 준다. */
+    @Operation(summary = "비밀번호 재설정 링크 요청", description = "아이디·이름·이메일이 일치하면 일회용 링크를 메일로 보낸다.")
+    @PostMapping("/password-reset/request-link")
+    public ResponseEntity<Map<String, String>> requestPasswordResetLink(@RequestBody Map<String, String> body) {
+        authService.processFindPassword(body.get("username"), body.get("name"), body.get("email"));
+        return ResponseEntity.ok(Map.of("message", "입력한 정보가 계정과 일치하면 재설정 링크를 메일로 보냅니다."));
+    }
+
+    /** 메일로 받은 일회용 토큰으로 새 비밀번호를 설정한다. */
+    @Operation(summary = "비밀번호 재설정 링크 확정", description = "만료 20분, 1회용.")
+    @PostMapping("/password-reset/token-confirm")
+    public ResponseEntity<Map<String, String>> confirmPasswordResetLink(@RequestBody Map<String, String> body) {
+        authService.resetPasswordWithToken(body.get("token"), body.get("newPassword"));
+        return ResponseEntity.ok(Map.of("message", "비밀번호가 변경되었습니다."));
+    }
+
     /**
      * 사용 중지된 비밀번호 찾기. 메일을 보내지 않으므로 '비밀번호 재설정'(/password-reset/*)을 안내합니다.
      */

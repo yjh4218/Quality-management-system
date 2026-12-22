@@ -104,6 +104,9 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
      */
     List<AuditLog> findAllByOrderByIdAsc();
 
+    /** 정기 검증이 전체를 한꺼번에 올리지 않도록 나눠 읽는다. */
+    List<AuditLog> findTop1000ByIdGreaterThanOrderByIdAsc(Long id);
+
     /**
      * 지정된 기준 일시(`modifiedAt`) 이후의 최근 감사 로그 상위 50건을 내림차순으로 조회합니다.
      *

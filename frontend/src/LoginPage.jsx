@@ -29,6 +29,17 @@ const LoginPage = ({ onLoginSuccess }) => {
     const [isForcedResetOpen, setIsForcedResetOpen] = useState(false);
     const [isPasswordResetOpen, setIsPasswordResetOpen] = useState(false);
     const [resetSuccessMessage, setResetSuccessMessage] = useState('');
+    const [linkToken, setLinkToken] = useState('');
+
+    // 메일의 재설정 링크(#reset-token=...)로 들어오면 바로 새 비밀번호 화면을 연다. 토큰은 주소창에서 지운다.
+    React.useEffect(() => {
+        const match = window.location.hash.match(/^#reset-token=([A-Za-z0-9_-]+)$/);
+        if (match) {
+            setLinkToken(match[1]);
+            setIsPasswordResetOpen(true);
+            window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
+    }, []);
 
     /**
      * 알림 모달을 표시합니다.
@@ -270,6 +281,7 @@ const LoginPage = ({ onLoginSuccess }) => {
                 }}
             />
             <PasswordResetModal
+                linkToken={linkToken}
                 isOpen={isPasswordResetOpen}
                 initialUsername={username}
                 onClose={() => setIsPasswordResetOpen(false)}

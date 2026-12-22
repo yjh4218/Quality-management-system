@@ -13,7 +13,9 @@ import {
     checkUserForPasswordReset,
     sendPasswordResetCode,
     verifyPasswordResetCode,
-    confirmPasswordReset
+    confirmPasswordReset,
+    requestPasswordResetLink,
+    confirmPasswordResetByLink
 } from './api';
 
 const PasswordResetModal = ({
@@ -21,6 +23,7 @@ const PasswordResetModal = ({
     isOpen,
     onClose,
     initialUsername = '',
+    linkToken = '',
     onSuccess
 }) => {
     // Current active step: 1 (Account/Method), 2 (Verification Code), 3 (New Password), 4 (Completed)
@@ -32,6 +35,11 @@ const PasswordResetModal = ({
     const [username, setUsername] = useState(initialUsername || '');
     const [accountInfo, setAccountInfo] = useState(null); // { username, maskedEmail, maskedPhone, hasEmail, hasPhone, isLocked }
     const [selectedMethod, setSelectedMethod] = useState('EMAIL'); // 'EMAIL' | 'SMS'
+
+    // 이메일 링크 요청 입력값
+    const [linkName, setLinkName] = useState('');
+    const [linkEmail, setLinkEmail] = useState('');
+    const [linkMessage, setLinkMessage] = useState('');
 
     // Step 2 State
     const [code, setCode] = useState('');
@@ -50,7 +58,10 @@ const PasswordResetModal = ({
     // Sync initial username when modal opens
     useEffect(() => {
         if (isOpen) {
-            setStep(1);
+            setStep(linkToken ? 3 : 1);
+            setLinkName('');
+            setLinkEmail('');
+            setLinkMessage('');
             setUsername(initialUsername || '');
             setAccountInfo(null);
             setSelectedMethod('EMAIL');
@@ -74,7 +85,7 @@ const PasswordResetModal = ({
             clearInterval(timerRef.current);
             clearInterval(cooldownRef.current);
         };
-    }, [isOpen, initialUsername]);
+    }, [isOpen, initialUsername, linkToken]);
 
     // Timer effect for step 2
     useEffect(() => {
@@ -273,11 +284,33 @@ const PasswordResetModal = ({
         setLoading(true);
         try {
             // 2. 비밀번호 재설정 확정 API 호출 후 4단계(완료)로 전환
-            await confirmPasswordReset(accountInfo.username, resetToken, newPassword);
+            if (linkToken) {
+                await confirmPasswordResetByLink(linkToken, newPassword);
+            } else {
+                await confirmPasswordReset(accountInfo.username, resetToken, newPassword);
+            }
             setStep(4);
         } catch (err) {
             const msg = err.response?.data?.message || err.response?.data || '비밀번호 재설정에 실패했습니다.';
             setErrorMsg(typeof msg === 'string' ? msg : '비밀번호 재설정에 실패했습니다.');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleRequestLink = async (e) => {
+        e?.preventDefault();
+        if (!username.trim() || !linkName.trim() || !linkEmail.trim()) {
+            setErrorMsg('아이디, 이름, 이메일을 모두 입력해주세요.');
+            return;
+        }
+        setErrorMsg('');
+        setLoading(true);
+        try {
+            const res = await requestPasswordResetLink(username.trim(), linkName.trim(), linkEmail.trim());
+            setLinkMessage(res.data?.message || '요청을 접수했습니다.');
+        } catch (err) {
+            setErrorMsg('재설정 링크 요청에 실패했습니다.');
         } finally {
             setLoading(false);
         }
@@ -629,6 +662,19 @@ const PasswordResetModal = ({
                         </div>
                     )}
 
+                    {step === 1 && (
+                        <details style={{ marginTop: '16px', fontSize: '13px', color: '#475569' }}>
+                            <summary style={{ cursor: 'pointer' }}>인증번호 대신 이메일 링크 받기</summary>
+                            <div onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); handleRequestLink(e); } }} style={{ display: 'grid', gap: '8px', marginTop: '10px' }}>
+                                <span>위의 아이디와 함께 가입한 이름·이메일을 입력하세요.</span>
+                                <input value={linkName} onChange={(e) => setLinkName(e.target.value)} placeholder="이름" autoComplete="name" style={{ padding: '10px', border: '1px solid #cbd5e1', borderRadius: '8px' }} />
+                                <input type="email" value={linkEmail} onChange={(e) => setLinkEmail(e.target.value)} placeholder="이메일" autoComplete="email" style={{ padding: '10px', border: '1px solid #cbd5e1', borderRadius: '8px' }} />
+                                <button type="button" onClick={handleRequestLink} disabled={loading} style={{ padding: '10px', borderRadius: '8px', border: '1px solid #0284c7', background: '#fff', color: '#0284c7', cursor: 'pointer' }}>링크 받기</button>
+                                {linkMessage && <span role="status">{linkMessage}</span>}
+                            </div>
+                        </details>
+                    )}
+
                     {/* STEP 2: 6-Digit Code Verification */}
                     {step === 2 && (
                         <div>
@@ -931,9 +977,11 @@ const PasswordResetModal = ({
 
                     {step === 3 && (
                         <>
+                            {!linkToken && (
                             <button type="button" onClick={() => setStep(2)} style={buttonSecondaryStyle}>
                                 이전
                             </button>
+                            )}
                             <button
                                 type="button"
                                 onClick={handleConfirmReset}
