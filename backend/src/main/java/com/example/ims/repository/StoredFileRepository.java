@@ -42,4 +42,14 @@ public interface StoredFileRepository extends JpaRepository<StoredFile, String> 
     /** 파일 본문을 읽지 않고 소유 제조사 ID만 조회합니다. */
     @Query("SELECT s.manufacturerId FROM StoredFile s WHERE s.filePath = :path")
     Long findOwnerId(@org.springframework.data.repository.query.Param("path") String path);
+
+    /** 소유 제조사가 없는 파일 경로 목록(본문 제외). */
+    @Query("SELECT s.filePath FROM StoredFile s WHERE s.manufacturerId IS NULL")
+    java.util.List<String> findUnownedPaths();
+
+    /** 소유자가 비어 있을 때만 채웁니다. */
+    @org.springframework.data.jpa.repository.Modifying
+    @Query("UPDATE StoredFile s SET s.manufacturerId = :ownerId WHERE s.filePath = :path AND s.manufacturerId IS NULL")
+    int assignOwnerIfMissing(@org.springframework.data.repository.query.Param("path") String path,
+                             @org.springframework.data.repository.query.Param("ownerId") Long ownerId);
 }

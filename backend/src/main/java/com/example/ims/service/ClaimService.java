@@ -553,6 +553,10 @@ public class ClaimService {
             updatedData.setProductRetrievalNeeded(existing.getProductRetrievalNeeded());
             updatedData.setExpectedRetrievalDate(existing.getExpectedRetrievalDate());
             updatedData.setClaimPhotos(existing.getClaimPhotos());
+            // 답변 PDF 경로는 upload-response 로만 바꾼다. 임의 경로를 넣으면 남의 파일이 삭제·연결될 수 있다(비우기만 허용).
+            if (updatedData.getManufacturerResponsePdf() != null && !updatedData.getManufacturerResponsePdf().isEmpty()) {
+                updatedData.setManufacturerResponsePdf(existing.getManufacturerResponsePdf());
+            }
             updatedData.setRecallDate(existing.getRecallDate());
             updatedData.setRootCauseAnalysis(existing.getRootCauseAnalysis());
             updatedData.setPreventativeAction(existing.getPreventativeAction());
