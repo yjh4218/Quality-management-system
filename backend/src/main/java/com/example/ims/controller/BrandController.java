@@ -36,6 +36,7 @@ public class BrandController {
      */
     @Operation(summary = "브랜드 마스터 목록/상세 조회 (getAll)", description = "브랜드 마스터 GET 엔드포인트(/) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping
+    @org.springframework.security.access.prepost.PreAuthorize("!hasRole('MANUFACTURER')")
     @org.springframework.cache.annotation.Cacheable(value = "brands", key = "'all'")
     public List<Brand> getAll() {
         return brandRepository.findAll();

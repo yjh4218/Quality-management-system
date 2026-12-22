@@ -151,6 +151,20 @@ class PreMergeFixTest {
     }
 
     @Test
+    void manufacturerCannotListBrandsOrSalesChannelsButOtherRolesCan() throws Exception {
+        for (String path : new String[]{"/api/brands", "/api/admin/master-data/sales-channels",
+                "/api/admin/master-data/sales-channels/active"}) {
+            // 다른 역할이 먼저 읽어 캐시가 채워진 뒤에도 제조사는 막혀야 한다.
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(path)
+                            .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user("q").roles("QUALITY")))
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk());
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(path)
+                            .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user("m").roles("MANUFACTURER")))
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isForbidden());
+        }
+    }
+
+    @Test
     void codeSendingIsCappedPerHour() {
         users.save(com.example.ims.entity.User.builder().username("pm-reset").password("x").name("r")
                 .role("ROLE_USER").email("pm-reset@example.com").phone("010-0000-0001")

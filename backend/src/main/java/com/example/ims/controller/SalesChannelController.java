@@ -34,6 +34,7 @@ public class SalesChannelController {
      */
     @Operation(summary = "유통채널 마스터 목록/상세 조회 (getAllChannels)", description = "유통채널 마스터 GET 엔드포인트(/) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping
+    @org.springframework.security.access.prepost.PreAuthorize("!hasRole('MANUFACTURER')")
     public ResponseEntity<List<SalesChannel>> getAllChannels() {
         return ResponseEntity.ok(service.getAllChannels());
     }
@@ -46,6 +47,7 @@ public class SalesChannelController {
      */
     @Operation(summary = "유통채널 마스터 목록/상세 조회 (getActiveChannels)", description = "유통채널 마스터 GET 엔드포인트(/active) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/active")
+    @org.springframework.security.access.prepost.PreAuthorize("!hasRole('MANUFACTURER')")
     public ResponseEntity<List<SalesChannel>> getActiveChannels() {
         return ResponseEntity.ok(service.getActiveChannels());
     }
