@@ -39,14 +39,14 @@ class RoleDeviceAuthorizationTest {
     private MedicalDeviceProductRepository medicalDeviceProductRepository;
 
     @Autowired
-    private com.example.ims.service.SystemInitializationService systemInitializationService;
+    private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
 
     @Autowired
     private ObjectMapper objectMapper;
 
     @BeforeEach
     void setUp() {
-        systemInitializationService.seedAndRepairRoles();
+        ReferenceRoleSeed.apply(jdbcTemplate);
     }
 
     @Test

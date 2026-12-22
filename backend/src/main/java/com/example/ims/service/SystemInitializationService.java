@@ -1,19 +1,7 @@
 package com.example.ims.service;
 
-import com.example.ims.entity.DynamicScreen;
-import com.example.ims.entity.MasterDataSource;
-import com.example.ims.entity.ScreenGridColumn;
-import com.example.ims.entity.ScreenSearchField;
-import com.example.ims.entity.SearchFieldCatalog;
 import com.example.ims.entity.User;
-import com.example.ims.entity.SalesChannel;
-import com.example.ims.repository.DynamicScreenRepository;
-import com.example.ims.repository.MasterDataSourceRepository;
-import com.example.ims.repository.ScreenGridColumnRepository;
-import com.example.ims.repository.ScreenSearchFieldRepository;
-import com.example.ims.repository.SearchFieldCatalogRepository;
 import com.example.ims.repository.UserRepository;
-import com.example.ims.repository.SalesChannelRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -22,40 +10,25 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * 멱등적(Idempotent) 시스템 초기화 및 스키마/데이터 복구 서비스
+ * 시스템 초기화 서비스
  *
  * <p>
  * <b>[기능 정의]</b><br>
- * 애플리케이션 기동 시 데이터베이스 스키마 보정, 관리자/역할/대시보드 레이아웃/페이지 가이드/메일 템플릿/유통채널/제조사 등
- * 핵심 기준 데이터의 시딩(Seeding) 및 정합성 복구를 수행합니다.
+ * 스키마와 기준 데이터(역할, 부서, 결재 문서유형, 유통채널 규정, 메일 템플릿 등)는 Flyway(V180)가 관리합니다.
+ * 이 서비스는 마이그레이션으로 넣을 수 없는 것만 처리합니다.
  *
  * <p>
  * <b>[주요 역할]</b>
  * <ul>
- * <li>각 초기화 작업을 독립 트랜잭션({@link TransactionTemplate})으로 격리
- * 실행({@link #runIsolated})하여 개별 실패가 전체 부팅을 중단시키지 않도록 보호</li>
- * <li>최상위 관리자({@code admin}) 계정 활성화·잠금 해제·초기 비밀번호 동기화</li>
- * <li>7대 시스템 역할({@code ROLE_ADMIN} ~ {@code ROLE_DEVICE}) 및 사용자 수정 권한 보존
- * 시딩({@link #seedAndRepairRoles})</li>
- * <li>{@code app.init.repair-schema-on-startup} 및
- * {@code app.init.seed-dummy-data} 플래그에 따른 선택적 스키마 보정 및 테스트 데이터 적재</li>
+ * <li>{@code admin} 계정이 없으면 {@code ADMIN_INITIAL_PASSWORD}로 생성 (기존 비밀번호는 바꾸지 않음)</li>
+ * <li>결재 양식이 없는 문서유형에 기본 양식 생성 (작성자로 사용자 참조 필요)</li>
+ * <li>부서 역할이 하나도 없는 최초 설치 때만 더파운더즈 부서장 배정</li>
+ * <li>마스터 품목의 필수 서류 동기화, {@code app.init.seed-dummy-data} 테스트 데이터 적재</li>
  * </ul>
  *
  * <p>
- * <b>[트랜잭션/보안/성능 정책]</b>
- * <ul>
- * <li>{@link TransactionTemplate}을 통해 태스크 단위로 트랜잭션을 격리합니다.</li>
- * <li>기존 역할의 {@code allowed_menus}/{@code allowed_permissions}는 비어 있는 경우에만 기본값을
- * 채워 운영 중 커스텀 권한을 영구 보존합니다.</li>
- * <li>기동 시 DB 연결 체크({@code SELECT 1})를 선행하여 환경변수 미설정 시 로그 폭주를 방지합니다.</li>
- * </ul>
- *
- * <p>
- * <b>[연관 컴포넌트]</b><br>
- * {@link JdbcTemplate}, {@link UserRepository}, {@link PasswordEncoder},
- * {@link TransactionTemplate},
- * {@link MailCategoryService}, {@link MailTemplateService},
- * {@link DocumentRequestService}
+ * <b>[실패 정책]</b><br>
+ * 작업별 트랜잭션으로 실행하며, 실패하면 예외를 그대로 던져 기동을 중단합니다.
  */
 @Service
 @RequiredArgsConstructor
@@ -66,29 +39,15 @@ public class SystemInitializationService {
         private final UserRepository userRepository;
         private final PasswordEncoder passwordEncoder;
         private final org.springframework.core.env.Environment env;
-        private final MailCategoryService mailCategoryService;
-        private final MailTemplateService mailTemplateService;
-        private final SalesChannelRepository salesChannelRepository;
         private final DocumentRequestService documentRequestService;
-        private final com.example.ims.repository.ChannelNoteCategoryRepository categoryRepository;
-        private final com.example.ims.repository.ChannelSpecialNoteRepository noteRepository;
         private final TransactionTemplate transactionTemplate;
         private final OfficialRecordPolicyService officialRecordPolicyService;
-        private final CsvValidationService csvValidationService;
-        private final DynamicScreenRepository dynamicScreenRepository;
-        private final MasterDataSourceRepository masterDataSourceRepository;
-        private final SearchFieldCatalogRepository searchFieldCatalogRepository;
-        private final ScreenSearchFieldRepository screenSearchFieldRepository;
-        private final ScreenGridColumnRepository screenGridColumnRepository;
 
         @org.springframework.beans.factory.annotation.Value("${app.init.seed-dummy-data:false}")
         private boolean seedDummyData;
 
-    @org.springframework.beans.factory.annotation.Value("${app.init.repair-schema-on-startup:false}")
-    private boolean repairSchemaOnStartup;
-
         /**
-         * 개별 초기화 태스크를 독립적인 트랜잭션 경계 내에서 실행하고 예외 발생 시 로깅 후 격리합니다.
+         * 초기화 태스크를 독립 트랜잭션에서 실행합니다. 실패하면 태스크 이름을 붙여 다시 던집니다.
          *
          * @param taskName 실행 태스크 식별명
          * @param task     실행할 Runnable 작업
@@ -96,17 +55,11 @@ public class SystemInitializationService {
         private void runIsolated(String taskName, Runnable task) {
                 try {
                         transactionTemplate.executeWithoutResult(status -> task.run());
-                } catch (Exception e) {
-                        log.error(">>>> [SYSTEM INIT] [ERROR] Failed during task '{}': {}", taskName, e.getMessage(),
-                                        e);
+                } catch (RuntimeException e) {
+                        throw new IllegalStateException("시스템 초기화 실패: " + taskName, e);
                 }
         }
 
-        /**
-         * 시스템 기동 시 DB 연결을 확인한 뒤 스키마 보정, 관리자 계정 복구, 역할·기준정보 시딩 및 데이터 정합성 점검을 순차 실행합니다.
-         *
-         * @param adminInitialPassword 환경변수로 전달된 관리자 초기 비밀번호 (선택)
-         */
         /**
          * 운영(`prod`) 프로파일 기동 시 초기 관리자 비밀번호(`ADMIN_INITIAL_PASSWORD`) 보안 정책을 검증합니다.
          * null, 공백, 8자 미만, 또는 기본 개발용 약한 비밀번호가 감지되면 즉시 {@link IllegalStateException}을
@@ -133,58 +86,66 @@ public class SystemInitializationService {
         public void seedAndRepairData(String adminInitialPassword) {
                 validateProdAdminPassword(adminInitialPassword);
 
-                // Quick connection check to avoid log spam if env vars are missing
-                try {
-                        jdbcTemplate.queryForObject("SELECT 1", Integer.class);
-                } catch (Exception e) {
-                        log.error(
-                                        ">>>> [SYSTEM INIT] [ABORTED] Database is unreachable. Please check your Environment Variables (SPRING_DATASOURCE_URL, etc.) in Space Settings.");
-                        return;
-                }
+                // DB 에 연결할 수 없으면 여기서 예외가 발생해 기동이 중단된다.
+                jdbcTemplate.queryForObject("SELECT 1", Integer.class);
 
-        log.info(">>>> [SYSTEM INIT] Schema is managed by Flyway. Seeding reference data only (no runtime DDL).");
-
-        // 필수 초기 관리자 계정 생성/보정 가드 (prod ADMIN_INITIAL_PASSWORD Fail-Fast 검증 완료 상태)
         runIsolated("repairAdminAccount", () -> repairAdminAccount(adminInitialPassword));
 
         if (seedDummyData) {
             runIsolated("seedTestUsers", this::seedTestUsers);
         }
-
-        // 기준 데이터: Flyway 마이그레이션에 없으므로 빈 DB에서 필요하다. (Flyway 이관 전까지 유지)
-        runIsolated("seedAndRepairRoles", this::seedAndRepairRoles);
-        runIsolated("migrateProductImages", this::migrateProductImages);
-        runIsolated("seedAndRepairDashboardLayouts", this::seedAndRepairDashboardLayouts);
-        runIsolated("seedAndRepairPageGuides", this::seedAndRepairPageGuides);
-        runIsolated("seedMailCategoriesAndTemplates", () -> {
-            mailCategoryService.initDefaultCategories();
-            mailTemplateService.initDefaultTemplates();
-        });
+        runIsolated("seedApprovalTemplates", this::seedApprovalTemplates);
+        runIsolated("seedDepartmentHeads", this::seedDepartmentHeads);
         if (seedDummyData) {
             runIsolated("seedDummyProducts", this::seedDummyProducts);
         }
         runIsolated("syncMasterProductRequirements", documentRequestService::syncAllMasterProductRequirements);
-        runIsolated("seedSalesChannelsAndRules", this::seedSalesChannels);
         if (seedDummyData) {
             runIsolated("alignProductsAndClaimsData", this::alignProductsAndClaimsData);
-        }
-        runIsolated("seedNotificationSettings", this::seedNotificationSettings);
-        if (seedDummyData) {
             runIsolated("seedSampleBomMaterials", this::seedSampleBomMaterials);
             runIsolated("seedMasterProductBomsAndPlanningSets", this::seedMasterProductBomsAndPlanningSets);
         }
-        runIsolated("seedAndRepairAnnouncementCategories", this::seedAndRepairAnnouncementCategories);
-        runIsolated("seedAndRepairManufacturerCategories", this::seedAndRepairManufacturerCategories);
-        runIsolated("seedAndRepairManufacturers", this::seedAndRepairManufacturers);
-        runIsolated("seedAndRepairManufacturerDepartments", this::seedAndRepairManufacturerDepartments);
-        runIsolated("ensureCoreDynamicScreensExist", this::ensureCoreDynamicScreensExist);
-        runIsolated("ensureOfficialRecordAndCsvDefaults", () -> {
-            officialRecordPolicyService.ensureDefaultsLoaded();
-            csvValidationService.ensureDefaultsLoaded();
-        });
+        runIsolated("ensureOfficialRecordDefaults", officialRecordPolicyService::ensureDefaultsLoaded);
 
         log.info(">>>> [SYSTEM INIT] Essential initialization completed.");
     }
+
+        /** 현재 양식이 없는 결재 문서유형에 부서장 1단계 양식을 만든다. 작성자가 될 사용자가 없으면 건너뛴다. */
+        private void seedApprovalTemplates() {
+                Long authorId = jdbcTemplate.queryForObject(
+                                "SELECT MIN(id) FROM users WHERE role LIKE '%ADMIN%' OR id = 1", Long.class);
+                if (authorId == null) {
+                        return;
+                }
+                java.util.List<Long> docTypeIds = jdbcTemplate.queryForList(
+                                "SELECT d.id FROM approval_doc_types d WHERE NOT EXISTS "
+                                                + "(SELECT 1 FROM approval_templates t WHERE t.doc_type_id = d.id AND t.is_current = TRUE)",
+                                Long.class);
+                for (Long docTypeId : docTypeIds) {
+                        jdbcTemplate.update(
+                                        "INSERT INTO approval_templates (doc_type_id, version, is_current, created_by, created_at) VALUES (?, 1, TRUE, ?, CURRENT_TIMESTAMP)",
+                                        docTypeId, authorId);
+                        Long templateId = jdbcTemplate.queryForObject(
+                                        "SELECT MAX(id) FROM approval_templates WHERE doc_type_id = ? AND is_current = TRUE",
+                                        Long.class, docTypeId);
+                        jdbcTemplate.update(
+                                        "INSERT INTO approval_template_steps (template_id, step_order, step_type, assignee_type, assignee_role, is_required) VALUES (?, 1, 'APPROVAL', 'ROLE', 'DEPT_HEAD', TRUE)",
+                                        templateId);
+                }
+        }
+
+        /** 부서 역할이 하나도 없는 최초 설치 때만: 더파운더즈 부서에 admin(품질 부서는 품질 계정)을 배정한다. */
+        private void seedDepartmentHeads() {
+                jdbcTemplate.update(
+                                "INSERT INTO department_roles (department_id, user_id, role_code, is_active, started_at, created_at) "
+                                                + "SELECT d.id, COALESCE("
+                                                + "  CASE WHEN d.code IN ('QC', 'QUALITY') THEN (SELECT MIN(id) FROM users WHERE username = 'qc' OR role LIKE '%QUALITY%') "
+                                                + "       WHEN d.code = 'QA' THEN (SELECT MIN(id) FROM users WHERE username = 'qa') END, "
+                                                + "  (SELECT MIN(id) FROM users WHERE username = 'admin')), "
+                                                + "'DEPT_HEAD', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP "
+                                                + "FROM departments d WHERE d.company_name = '더파운더즈' AND NOT EXISTS "
+                                                + "(SELECT 1 FROM department_roles) AND EXISTS (SELECT 1 FROM users WHERE username = 'admin')");
+        }
 
         private void alignProductsAndClaimsData() {
                 log.info(">>>> [SYSTEM INIT] Aligning products and claims data mapping...");
@@ -247,66 +208,19 @@ public class SystemInitializationService {
                 }
         }
 
-        private void appendChannelSuffixToProductNames() {
-                log.info(
-                                ">>>> [SYSTEM INIT] Assigning random channels to unmapped products & appending channel code suffix (_채널명) to product names...");
-                try {
-                        // 0. 채널 연결이 전혀 없는 품목에 대해 등록된 유통채널(sales_channels) 중 1개를 자동으로 랜덤 할당
-                        int unmappedSeeded = jdbcTemplate.update(
-                                        "INSERT INTO product_sales_channels (product_id, channel_id) " +
-                                                        "SELECT p.id, (SELECT sc.id FROM sales_channels sc WHERE sc.active = true ORDER BY sc.id ASC LIMIT 1) "
-                                                        +
-                                                        "FROM products p " +
-                                                        "WHERE NOT EXISTS (SELECT 1 FROM product_sales_channels psc WHERE psc.product_id = p.id)");
-                        log.info(">>>> [SYSTEM INIT] Assigned default channel to {} unmapped products.",
-                                        unmappedSeeded);
-
-                        // 1. 매핑된 sales_channels가 있는 제품들에 대해 product_name에 '_채널코드' 접미사 결합 (없는 경우만)
-                        int updatedMapped = jdbcTemplate.update(
-                                        "UPDATE products " +
-                                                        "SET product_name = product_name || '_' || COALESCE((" +
-                                                        "  SELECT sc.channel_code FROM product_sales_channels psc JOIN sales_channels sc ON psc.channel_id = sc.id WHERE psc.product_id = products.id AND sc.channel_code IS NOT NULL AND TRIM(sc.channel_code) != '' LIMIT 1"
-                                                        +
-                                                        "), 'GENERAL') " +
-                                                        "WHERE product_name IS NOT NULL AND TRIM(product_name) != '' " +
-                                                        "  AND EXISTS (SELECT 1 FROM product_sales_channels psc JOIN sales_channels sc ON psc.channel_id = sc.id WHERE psc.product_id = products.id) "
-                                                        +
-                                                        "  AND POSITION('_' IN product_name) = 0");
-                        log.info(">>>> [SYSTEM INIT] Updated {} mapped products with channel suffix.", updatedMapped);
-
-                        // 2. 클레임 정보의 product_name도 동일하게 동기화 갱신
-                        int updatedClaims = jdbcTemplate.update(
-                                        "UPDATE claims " +
-                                                        "SET product_name = (SELECT p.product_name FROM products p WHERE p.item_code = claims.item_code AND (p.is_deleted = false OR p.is_deleted IS NULL) LIMIT 1) "
-                                                        +
-                                                        "WHERE EXISTS (SELECT 1 FROM products p WHERE p.item_code = claims.item_code AND (p.is_deleted = false OR p.is_deleted IS NULL)) "
-                                                        +
-                                                        "  AND claims.product_name IS DISTINCT FROM (SELECT p.product_name FROM products p WHERE p.item_code = claims.item_code AND (p.is_deleted = false OR p.is_deleted IS NULL) LIMIT 1)");
-                        log.info(">>>> [SYSTEM INIT] Synchronized {} claim product names with updated product names.",
-                                        updatedClaims);
-                } catch (Exception e) {
-                        log.error(">>>> [SYSTEM INIT] [ERROR] Failed to append channel suffix to product names: {}",
-                                        e.getMessage(),
-                                        e);
-                }
-        }
-
+        /** 기존 admin 계정의 비밀번호는 바꾸지 않는다. */
         private void repairAdminAccount(String adminInitialPassword) {
                 validateProdAdminPassword(adminInitialPassword);
 
-                java.util.List<String> activeProfiles = java.util.Arrays.asList(env.getActiveProfiles());
-                java.util.List<String> defaultProfiles = java.util.Arrays.asList(env.getDefaultProfiles());
-                boolean isLocal = activeProfiles.contains("local") || activeProfiles.contains("dev") ||
-                                activeProfiles.contains("default") ||
-                                defaultProfiles.contains("local") || defaultProfiles.contains("dev");
-
                 // [보안 P1-6] 기본 비밀번호("admin") fallback 제거.
-                // 명시적인 ADMIN_INITIAL_PASSWORD 환경변수가 주어진 경우에만 비밀번호를 설정/갱신한다.
+                // 명시적인 ADMIN_INITIAL_PASSWORD 환경변수가 주어진 경우에만, 계정을 처음 만들 때 사용한다.
                 final String explicitPassword = (adminInitialPassword != null && !adminInitialPassword.trim().isEmpty())
                                 ? adminInitialPassword.trim()
                                 : null;
 
-                userRepository.findByUsername("admin").ifPresentOrElse(admin -> {
+                java.util.Optional<User> existing = userRepository.findByUsername("admin");
+                if (existing.isPresent()) {
+                        User admin = existing.get();
                         boolean changed = false;
                         if (admin.getName() == null || admin.getName().isEmpty()) {
                                 admin.setName("\uC2DC\uC2A4\uD15C \uAD00\uB9AC\uC790");
@@ -335,19 +249,14 @@ public class SystemInitializationService {
                                 changed = true;
                         }
 
-                        if (explicitPassword != null) {
-                                admin.setPassword(passwordEncoder.encode(explicitPassword));
-                                changed = true;
-                                log.info(">>>> [SYSTEM INIT] Synchronized admin password with ADMIN_INITIAL_PASSWORD.");
-                        }
-
                         if (changed) {
                                 userRepository.saveAndFlush(admin);
                                 log.info(">>>> [SYSTEM INIT] Admin account repaired and synchronized.");
                         } else {
                                 log.info(">>>> [SYSTEM INIT] Admin account verified.");
                         }
-                }, () -> {
+                        return;
+                }
                         if (explicitPassword == null) {
                                 log.warn(">>>> [SYSTEM INIT] [SECURITY] Skipping admin account creation because ADMIN_INITIAL_PASSWORD is not set.");
                                 return;
@@ -363,143 +272,6 @@ public class SystemInitializationService {
                                         .failedAttempts(0)
                                         .build());
                         log.info(">>>> [SYSTEM INIT] Initial Admin created from ADMIN_INITIAL_PASSWORD.");
-                });
-        }
-
-        /**
-         * 시스템 기본 역할(관리자, 책임판매관리자, 품질, 영업, 제조사, 일반, 디바이스)의 메뉴 및 세부 권한을 시딩·복구합니다.
-         * 이미 권한이 설정된 기존 역할은 덮어쓰지 않고 보존합니다.
-         */
-        public void seedAndRepairRoles() {
-                String allActions = "[\"VIEW\",\"EDIT\",\"DELETE\"]";
-                String viewOnly = "[\"VIEW\"]";
-
-                String eqmsAll = ",\"medicalDevices\":" + allActions + ",\"sopManual\":" + allActions
-                                + ",\"regulatoryGuide\":"
-                                + allActions
-                                + ",\"controlledDocuments\":" + allActions + ",\"trainingManagement\":" + allActions
-                                + ",\"riskManagement\":" + allActions + ",\"designControls\":" + allActions
-                                + ",\"changeControl\":" + allActions + ",\"supplierManagement\":" + allActions
-                                + ",\"traceabilityManagement\":" + allActions + ",\"ncrManagement\":" + allActions
-                                + ",\"complaintSafetyManagement\":" + allActions + ",\"capaManagement\":" + allActions
-                                + ",\"vigilanceRecallManagement\":" + allActions + ",\"facilityManagement\":"
-                                + allActions
-                                + ",\"internalAuditManagement\":" + allActions + ",\"officialRecords\":" + allActions
-                                + ",\"csvValidation\":" + allActions;
-
-                String adminJson = "{\"dashboard\":" + viewOnly + ",\"users\":" + allActions + ",\"logs\":" + viewOnly
-                                + ",\"roles\":" + allActions + ",\"brands\":" + allActions + ",\"manufacturers\":"
-                                + allActions
-                                + ",\"salesChannels\":" + allActions + ",\"products\":" + allActions + ",\"bomMaster\":"
-                                + allActions
-                                + ",\"bomCategories\":" + allActions + ",\"packagingTemplates\":" + allActions
-                                + ",\"quality\":" + allActions + ",\"releaseRecord\":" + allActions + ",\"claims\":"
-                                + allActions + ",\"claimDashboard\":" + viewOnly + ",\"ingredientCompliance\":"
-                                + allActions
-                                + ",\"qualityPhotoAudit\":" + allActions + ",\"announcements\":" + allActions
-                                + ",\"announcementCategories\":" + allActions
-                                + ",\"notifications\":" + allActions + eqmsAll + "}";
-                String generalApprovalMenus = ",\"approvalPending\":[\"VIEW\",\"EDIT\"],\"approvalSubmitted\":[\"VIEW\",\"EDIT\"],\"approvalInProgress\":[\"VIEW\",\"EDIT\"],\"approvalCompleted\":[\"VIEW\",\"EDIT\"],\"approvalRejected\":[\"VIEW\",\"EDIT\"],\"approvalReference\":[\"VIEW\",\"EDIT\"],\"approvalHistory\":[\"VIEW\",\"EDIT\"]";
-                String qualityJson = "{\"dashboard\":" + viewOnly + ",\"products\":" + viewOnly + ",\"quality\":"
-                                + allActions
-                                + ",\"releaseRecord\":" + allActions + ",\"claims\":" + allActions
-                                + ",\"claimDashboard\":" + viewOnly
-                                + ",\"ingredientCompliance\":" + allActions + ",\"qualityPhotoAudit\":" + allActions
-                                + ",\"announcements\":" + viewOnly + ",\"announcementCategories\":" + viewOnly
-                                + ",\"notifications\":" + allActions + generalApprovalMenus + eqmsAll + "}";
-                String salesJson = "{\"dashboard\":" + viewOnly + ",\"products\":" + viewOnly + ",\"quality\":"
-                                + viewOnly
-                                + ",\"claims\":" + viewOnly + ",\"claimDashboard\":" + viewOnly + ",\"announcements\":"
-                                + viewOnly
-                                + ",\"notifications\":" + viewOnly + "}";
-                String mfrJson = "{\"dashboard\":" + viewOnly + ",\"quality\":[\"VIEW\",\"EDIT\"],\"claims\":"
-                                + viewOnly
-                                + ",\"qualityPhotoAudit\":[\"VIEW\",\"EDIT\"],\"announcements\":" + viewOnly
-                                + ",\"notifications\":" + allActions + "}";
-                String respSalesApprovalAndPackaging = ",\"approvalPending\":[\"VIEW\",\"EDIT\"],\"approvalSubmitted\":[\"VIEW\",\"EDIT\"],\"approvalInProgress\":[\"VIEW\",\"EDIT\"],\"approvalCompleted\":[\"VIEW\",\"EDIT\"],\"approvalRejected\":[\"VIEW\",\"EDIT\"],\"approvalReference\":[\"VIEW\",\"EDIT\"],\"approvalHistory\":[\"VIEW\",\"EDIT\"],\"packagingTemplates\":[\"VIEW\",\"EDIT\"],\"spaceRatioCalculator\":[\"VIEW\",\"EDIT\"],\"outboxCalculator\":[\"VIEW\",\"EDIT\"]";
-                String respSalesJson = "{\"dashboard\":" + viewOnly + ",\"users\":" + allActions + ",\"brands\":"
-                                + allActions
-                                + ",\"manufacturers\":" + allActions + ",\"salesChannels\":" + allActions
-                                + ",\"products\":"
-                                + allActions + ",\"quality\":" + allActions + ",\"releaseRecord\":" + allActions
-                                + ",\"claims\":"
-                                + allActions + ",\"claimDashboard\":" + viewOnly + ",\"qualityPhotoAudit\":"
-                                + allActions
-                                + ",\"announcements\":" + allActions + ",\"announcementCategories\":" + allActions
-                                + ",\"notifications\":" + allActions + respSalesApprovalAndPackaging + eqmsAll + "}";
-
-                String adminPerms = "[\"AUDIT_DISCLOSE_MANAGE\",\"PRODUCT_DISCLOSE_MANAGE\",\"PRODUCT_MASTER_MANAGE\",\"DASHBOARD_QUALITY_VIEW\",\"DASHBOARD_SALES_VIEW\",\"SENSITIVE_DATA_VIEW\",\"PRODUCT_PACKAGING_VIEW\",\"INGREDIENT_SAFETY_VIEW\",\"ANNOUNCEMENT_ALL_VIEW\"]";
-                String qualityPerms = "[\"AUDIT_DISCLOSE_MANAGE\",\"PRODUCT_DISCLOSE_MANAGE\",\"PRODUCT_MASTER_MANAGE\",\"DASHBOARD_QUALITY_VIEW\",\"SENSITIVE_DATA_VIEW\",\"PRODUCT_PACKAGING_VIEW\",\"INGREDIENT_SAFETY_VIEW\",\"ANNOUNCEMENT_ALL_VIEW\"]";
-                String respSalesPerms = "[\"PRODUCT_MASTER_MANAGE\",\"DASHBOARD_SALES_VIEW\",\"PRODUCT_PACKAGING_VIEW\",\"INGREDIENT_SAFETY_VIEW\",\"ANNOUNCEMENT_ALL_VIEW\"]";
-
-                String deviceJson = "{\"dashboard\":" + viewOnly + ",\"products\":" + viewOnly
-                                + ",\"announcements\":" + viewOnly + ",\"notifications\":" + allActions + eqmsAll + "}";
-                String devicePerms = "[\"DASHBOARD_QUALITY_VIEW\",\"PRODUCT_PACKAGING_VIEW\",\"ANNOUNCEMENT_ALL_VIEW\"]";
-
-                updateOrInsertRole("ROLE_ADMIN", "시스템 관리자", "전체 시스템 관리 권한", adminJson, adminPerms);
-                updateOrInsertRole("ROLE_RESPONSIBLE_SALES", "화장품책임판매관리자", "영업 및 사용자 관리 권한", respSalesJson,
-                                respSalesPerms);
-                updateOrInsertRole("ROLE_QUALITY", "품질 담당자", "입고 검사 및 판정 권한", qualityJson, qualityPerms);
-                updateOrInsertRole("ROLE_SALES", "영업담당자", "데이터 조회 전용", salesJson, "[\"DASHBOARD_SALES_VIEW\"]");
-                updateOrInsertRole("ROLE_MANUFACTURER", "제조사 담당자", "제조사 데이터 입력 권한", mfrJson, "[]");
-                updateOrInsertRole("ROLE_USER", "일반 사용자", "기본 대시보드 시청",
-                                "{\"dashboard\":[\"VIEW\"],\"announcements\":[\"VIEW\"],\"notifications\":[\"VIEW\"]}",
-                                "[]");
-                updateOrInsertRole("ROLE_DEVICE", "디바이스 담당자", "의료기기 QMS 및 설계/생산 검증 전담 권한", deviceJson, devicePerms);
-        }
-
-        private void updateOrInsertRole(String key, String name, String desc, String menuJson, String permsJson) {
-                Integer exists = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM roles WHERE role_key = ?",
-                                Integer.class,
-                                key);
-                if (exists == null || exists == 0) {
-                        jdbcTemplate.update(
-                                        "INSERT INTO roles (role_key, display_name, description, is_system_role, allowed_menus, allowed_permissions) VALUES (?, ?, ?, ?, ?, ?)",
-                                        key, name, desc, true, menuJson, permsJson);
-                } else {
-                        // [권한 영구 보존] 사용자가 수정한 권한 설정을 강제 덮어쓰지 않고 영구 보존 (NULL 또는 빈 값인 경우에만 기본값 채움)
-                        jdbcTemplate.update(
-                                        "UPDATE roles SET allowed_menus = COALESCE(NULLIF(allowed_menus, ''), ?), allowed_permissions = COALESCE(NULLIF(allowed_permissions, ''), ?) WHERE role_key = ? AND (allowed_menus IS NULL OR allowed_menus = '' OR allowed_permissions IS NULL OR allowed_permissions = '')",
-                                        menuJson, permsJson, key);
-                }
-        }
-
-        private void migrateProductImages() {
-                try {
-                        jdbcTemplate.execute(
-                                        "INSERT INTO product_images (product_id, image_path) SELECT id, image_path FROM products WHERE image_path IS NOT NULL AND image_path <> '' AND NOT EXISTS (SELECT 1 FROM product_images WHERE product_images.product_id = products.id)");
-                } catch (Exception e) {
-                        log.warn(">>>> [SYSTEM INIT] Image migration check skipped.");
-                }
-        }
-
-        private void seedAndRepairDashboardLayouts() {
-                String adminWidgets = "[\"WIDGET_ANNOUNCEMENTS\",\"WIDGET_NEW_PRODUCTS\",\"WIDGET_PENDING_USERS\",\"WIDGET_AUDIT_LOGS\",\"WIDGET_QUALITY_INBOUNDS\",\"WIDGET_PENDING_DIMENSIONS\",\"WIDGET_CONFIRMED_DIMENSIONS\",\"WIDGET_RECENT_CLAIMS\",\"WIDGET_MFR_COMPLETED_CLAIMS\",\"WIDGET_AUDIT_REVIEW\",\"WIDGET_AUDIT_PROGRESS\"]";
-                String qualityWidgets = "[\"WIDGET_ANNOUNCEMENTS\",\"WIDGET_NEW_PRODUCTS\",\"WIDGET_QUALITY_INBOUNDS\",\"WIDGET_PENDING_DIMENSIONS\",\"WIDGET_CONFIRMED_DIMENSIONS\",\"WIDGET_RECENT_CLAIMS\",\"WIDGET_AUDIT_REVIEW\",\"WIDGET_AUDIT_PROGRESS\"]";
-                String salesWidgets = "[\"WIDGET_ANNOUNCEMENTS\",\"WIDGET_NEW_PRODUCTS\",\"WIDGET_CONFIRMED_DIMENSIONS\",\"WIDGET_RECENT_CLAIMS\",\"WIDGET_MFR_COMPLETED_CLAIMS\"]";
-                String mfrWidgets = "[\"WIDGET_ANNOUNCEMENTS\",\"WIDGET_QUALITY_INBOUNDS\",\"WIDGET_RECENT_CLAIMS\",\"WIDGET_AUDIT_PROGRESS\"]";
-
-                updateOrInsertLayout("관리자 기본", adminWidgets, "ROLE_ADMIN");
-                updateOrInsertLayout("품질팀 기본", qualityWidgets, "ROLE_QUALITY");
-                updateOrInsertLayout("영업팀 기본", salesWidgets, "ROLE_SALES");
-                updateOrInsertLayout("제조사 기본", mfrWidgets, "ROLE_MANUFACTURER");
-        }
-
-        private void updateOrInsertLayout(String name, String widgets, String roleKey) {
-                Integer exists = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM dashboard_layouts WHERE name = ?",
-                                Integer.class, name);
-                if (exists == null || exists == 0) {
-                        jdbcTemplate.update("INSERT INTO dashboard_layouts (name, widget_config) VALUES (?, ?)", name,
-                                        widgets);
-                } else {
-                        jdbcTemplate.update("UPDATE dashboard_layouts SET widget_config = ? WHERE name = ?", widgets,
-                                        name);
-                }
-
-                // Ensure role is linked to layout if not already
-                jdbcTemplate.update(
-                                "UPDATE roles SET dashboard_layout_id = (SELECT id FROM dashboard_layouts WHERE name = ?) WHERE role_key = ? AND (dashboard_layout_id IS NULL)",
-                                name, roleKey);
         }
 
         private void seedTestUsers() {
@@ -579,414 +351,7 @@ public class SystemInitializationService {
                 });
         }
 
-        private void seedAndRepairPageGuides() {
-                log.info(">>>> [SYSTEM INIT] Seeding & Repairing Page Guides...");
-
-                // 1. 모니터링 메뉴군
-                insertOrUpdateGuide("dashboard", "📊 QMS 통합 대시보드 사용 설명서",
-                                "[{\"subtitle\":\"실시간 품질 지표 모니터링\", \"content\":\"대시보드에서는 오늘 기준의 입고 검사 현황, 클레임 통계, 불합격률 등 핵심 품질 지표를 실시간 그래프와 요약 카드로 한눈에 파악할 수 있습니다.\"}, {\"subtitle\":\"권한별 레이아웃 위젯 설정\", \"content\":\"로그인한 사용자의 역할 권한에 따라 위젯 배치가 자동으로 맞춤 설정됩니다. 주요 현황을 클릭하면 해당 정밀 모듈로 즉시 이동할 수 있습니다.\"}]");
-                insertOrUpdateGuide("announcements", "📢 공지사항 및 품질 전파 가이드",
-                                "[{\"subtitle\":\"중요 품질 공지 등록\", \"content\":\"협력 제조사나 사내 품질 담당자들에게 품질 정보, 규제 변동 고시 등의 공지글을 올립니다.\"}, {\"subtitle\":\"공람 이력 추적\", \"content\":\"상세보기 페이지 하단에서 어떤 사용자가 언제 이 공지를 열어보고 확인(공람) 완료했는지 실시간 수집 및 현황 확인이 가능합니다.\"}]");
-                insertOrUpdateGuide("notifications", "🔔 품질 통합 알림함 사용법",
-                                "[{\"subtitle\":\"통합 알림 수신\", \"content\":\"새로운 클레임 발생, 생산감리 피드백(승인/반려), 결재 처리 알림 등이 실시간으로 보관됩니다.\"}, {\"subtitle\":\"상태 변경 및 바로가기\", \"content\":\"알림 행을 클릭하면 해당 문서를 즉시 열어볼 수 있는 경로로 이동하며, 개별 또는 전체 읽음 처리를 수행할 수 있습니다.\"}]");
-
-                // 2. 시스템 관리 메뉴군
-                insertOrUpdateGuide("users", "👥 QMS 사용자 계정 및 권한 제어",
-                                "[{\"subtitle\":\"가입 요청 계정 승인\", \"content\":\"신규 가입한 사내 및 파트너사의 회사명, 부서, 직책을 확인한 뒤 정당한 승인(Approve) 절차를 거쳐 활성화 처리합니다.\"}, {\"subtitle\":\"보안 계정 잠금 해제\", \"content\":\"비밀번호 5회 연속 오입력 등으로 보안 잠금 처리된 계정의 상태를 복구하거나, 임시 비밀번호를 발급할 수 있습니다.\"}]");
-                insertOrUpdateGuide("logs", "👥 시스템 감사 로그(Audit Trail) 활용",
-                                "[{\"subtitle\":\"데이터 변경 이력 모니터링\", \"content\":\"데이터 정합성 및 보안을 위해 누가, 언제, 어떤 데이터(제품, 클레임 등)를 변경했는지 변경 유형(CREATE, UPDATE, DELETE)별로 보관합니다.\"}, {\"subtitle\":\"이전값과 이후값 상세 비교\", \"content\":\"상세 모달을 통해 변경 이전 스냅샷과 변경 이후 스냅샷의 JSON 필드를 상세 대조하여 데이터 추적이 가능합니다.\"}]");
-                insertOrUpdateGuide("roles", "🔐 역할별 세부 메뉴 권한 구성",
-                                "[{\"subtitle\":\"메뉴 및 기능별 권한 맵 설정\", \"content\":\"각 권한 역할(ADMIN, QUALITY, MANUFACTURER)에 접근 허용할 ALLOWED_MENUS 및 읽기/쓰기/삭제 제어 옵션을 JSON 배열로 관리합니다.\"}, {\"subtitle\":\"대시보드 레이아웃 연결\", \"content\":\"해당 직군이 로그인 시 최초 노출될 대시보드 빌더 템플릿 틀을 매핑하여 기본값으로 설정합니다.\"}]");
-                insertOrUpdateGuide("guideManagement", "📖 가이드 마스터 및 도움말 관리",
-                                "[{\"subtitle\":\"사용자 설명서 동적 배포\", \"content\":\"화면별로 나타나는 물음표(?) 도움말 데이터를 마스터 테이블에서 실시간 편집하여 전 사용자에게 원클릭 배포합니다.\"}, {\"subtitle\":\"안내 섹션 유연한 구성\", \"content\":\"각 도움말 내부에 서브 타이틀과 세부 내용을 가진 섹션을 무제한 추가 및 순서 조정할 수 있어, 시스템 가이드를 항상 최신화합니다.\"}]");
-                insertOrUpdateGuide("dashboardMgmt", "🎨 대시보드 템플릿 빌더 가이드",
-                                "[{\"subtitle\":\"맞춤형 대시보드 위젯 배치\", \"content\":\"클레임 점유율, 감리 진행 상황 등 시스템에 제공되는 10여 종의 분석 위젯 중 적합한 것들을 선택 조합하여 신규 템플릿을 생성합니다.\"}]");
-                insertOrUpdateGuide("trashBin", "🗑️ 통합 휴지통(Soft Delete) 관리자 매뉴얼",
-                                "[{\"subtitle\":\"소프트 딜리트 보관 및 무결성 유지\", \"content\":\"데이터 영속성을 위해 물리적으로 정보를 즉시 삭제하지 않고 is_deleted 플래그가 세팅되어 휴지통에 보관됩니다.\"}, {\"subtitle\":\"원클릭 정합성 복구\", \"content\":\"실수로 삭제한 제품 마스터나 클레임 정보 등을 외래키 제약조건 오류 없이 정합성을 완벽하게 유지하여 안전하게 복원합니다.\"}]");
-                insertOrUpdateGuide("accessLogs", "📊 상세 페이지 접속 로그 통계",
-                                "[{\"subtitle\":\"사용자 이동 경로 추적\", \"content\":\"사용자가 어떤 화면에서 몇 초간 체류했는지, 어떤 IP 및 웹 브라우저 환경에서 페이지 이동을 일으켰는지 접속 시간 순으로 기록합니다.\"}]");
-                insertOrUpdateGuide("bugReports", "🐞 시스템 자동 버그 리포트 관리",
-                                "[{\"subtitle\":\"런타임 및 네트워크 에러 수집\", \"content\":\"사용자 화면에서 자바스크립트 런타임 오류나 API 500 예외가 발생할 때 전송된 상세 에러 스택, 매개변수 스냅샷을 분석합니다.\"}]");
-                insertOrUpdateGuide("mailTemplates", "✉️ 메일 발송 템플릿 구성 안내",
-                                "[{\"subtitle\":\"품질 이벤트 알림 메일 양식\", \"content\":\"클레임 신규 발생 통보 등 상황별 이메일 내용과 치환 예약어(예: ${claimNumber})를 정의하여 자동 발송 품질을 제어합니다.\"}]");
-
-                // 3. 제품 관리 메뉴군
-                insertOrUpdateGuide("products", "📦 제품코드 마스터 상세 가이드",
-                                "[{\"subtitle\":\"제품 체적(Dimensions) 정보 확정\", \"content\":\"최초 등록 시 가안 상태인 물류 체적(가로, 세로, 높이, 무게 등) 정보에 대해, 완제품 실측 후 반드시 확정 상태로 변환해야 물류비가 정상 집계됩니다.\"}, {\"subtitle\":\"원부자재 및 성분 정보 관리\", \"content\":\"각 완제품의 품목 상세에 성분표와 원료 규격을 정확히 입력해 규제 준수 필터링을 활성화할 수 있습니다.\"}]");
-                insertOrUpdateGuide("brands", "🏷️ 브랜드 마스터 관리자 지침",
-                                "[{\"subtitle\":\"브랜드 표준 유형 분류\", \"content\":\"화장품(스킨케어), 화장품(헤어케어), 공산품, 반려동물(사료), 기타로 엄격하게 브랜드를 구분하여 일치성을 유지합니다.\"}, {\"subtitle\":\"브랜드 수정 및 제품 전파\", \"content\":\"RDBMS 연관 관계에 의해 특정 브랜드명이 변경되면, 해당 브랜드를 외래키로 참조하는 모든 완제품들의 브랜드 정보가 일제히 자동 갱신됩니다.\"}]");
-                insertOrUpdateGuide("ingredientCompliance", "🧪 식약처 고시 및 성분 규제 안전 검사",
-                                "[{\"subtitle\":\"금지/한도 원료 크롤링 대조\", \"content\":\"식약처 고시 금지 성분 및 함량 한도 성분 정보를 시스템 크롤러 데이터베이스와 매칭하여, 개발 중인 처방의 규제 위반 여부를 실시간 사전 스캔합니다.\"}]");
-                insertOrUpdateGuide("bomMaster", "📄 제품 BOM 원부자재 명세서 매칭",
-                                "[{\"subtitle\":\"레시피 함량 정합성 검토\", \"content\":\"완제품 1개당 소요되는 원료들의 투입 함량 및 배합 백분율이 100%에 수렴하는지 배합 한도를 정밀 대조 및 계산합니다.\"}]");
-                insertOrUpdateGuide("bomCategories", "🧪 BOM 원료 및 부자재 분류 체계",
-                                "[{\"subtitle\":\"자재 속성 계층 구성\", \"content\":\"화학 원료, 기능성 파우더, 용기, 라벨 등 BOM에 매핑할 원부자재 분류 카테고리를 체계화합니다.\"}]");
-
-                // 4. 협력업체 관리 메뉴군
-                insertOrUpdateGuide("manufacturers", "🏭 제조사 및 OEM/ODM 협력사 관리",
-                                "[{\"subtitle\":\"제조 공장 사양서 영속화\", \"content\":\"제조 시설의 주소, 설비 캐파(CAPA), 보유 품질 인증(CGMP, ISO 등) 등 핵심 공장 사양 정보를 마스터로 통합 보존합니다.\"}]");
-                insertOrUpdateGuide("manufacturerCategories", "🏭 협력사 생산 특성 분류 마스터",
-                                "[{\"subtitle\":\"공장 전문 영역 세분화\", \"content\":\"스킨케어 제조, 기초색조 제조, 튜브 충전 전문 등 제조 협력사들의 생산 공정별 카테고리를 라벨링하여 관리합니다.\"}]");
-                insertOrUpdateGuide("salesChannels", "🏪 유통 채널 및 판매처 관리",
-                                "[{\"subtitle\":\"제품 유통 판매처 연동\", \"content\":\"올리브영, 다이소, 롭스 등 각 완제품이 실제로 정식 유통되어 나가는 최종 판매망 목록을 RDBMS 채널로 매핑합니다.\"}]");
-
-                // 5. Audit 관리 메뉴군
-                insertOrUpdateGuide("manufacturerAudits", "📝 협력사 품질 정기 Audit 관리",
-                                "[{\"subtitle\":\"현장 평가 및 실사 수립\", \"content\":\"제조 공장의 품질 위생 등급 향상을 위한 Audit 평가 일정을 등록하고, 평가원 매핑 및 진행 상태(대기, 평가중, 완료)를 제어합니다.\"}]");
-                insertOrUpdateGuide("manufacturerAuditDashboard", "📊 제조사 Audit 품질 등급 분석",
-                                "[{\"subtitle\":\"평가 등급 분포 분석\", \"content\":\"최근 치러진 공장별 Audit 점수를 통계 지표로 가공하여, 협력사의 강점과 취약 공정을 한눈에 비교 분석할 수 있습니다.\"}]");
-                insertOrUpdateGuide("manufacturerAuditItems", "📋 Audit 체크리스트 표준 세부 문항",
-                                "[{\"subtitle\":\"위생/원부자재 보관 정밀 문항\", \"content\":\"Audit 평가 시 실무진이 대조할 점검 항목(예: 원료실 온도, 방충 방제 등)과 항목별 중요 가중치를 부여합니다.\"}]");
-
-                // 6. 품질 및 생산감리 메뉴군
-                insertOrUpdateGuide("qualityPhotoAudit", "📸 신제품 생산감리 프로세스",
-                                "[{\"subtitle\":\"공정별 생산 사진 실시간 확인\", \"content\":\"신제품 최초 생산 시, 제조사 현장 담당자가 현장 상황(배합, 칭량, 완포장) 사진을 촬영하여 시스템에 제출하는 프로세스입니다.\"}, {\"subtitle\":\"품질팀 피드백 및 변경 이력\", \"content\":\"품질팀은 사진 해상도와 라벨 부착 규격을 상세 검토하여 즉시 승인(Approve) 또는 반려(Reject) 피드백을 전달할 수 있습니다.\"}]");
-                insertOrUpdateGuide("packagingTemplates", "📄 포장재 표준 사양서 템플릿",
-                                "[{\"subtitle\":\"박스/라벨 설계도 표준화\", \"content\":\"단상자, 용기 실크 인쇄, 아웃박스 등 사양서 양식을 미리 생성하고, 일관된 레이아웃으로 도면과 스펙 정보를 작성하도록 강제합니다.\"}]");
-                insertOrUpdateGuide("quality", "🧪 원재료 입고 품질 및 COA 검사",
-                                "[{\"subtitle\":\"시험성적서(COA) 정밀 대조\", \"content\":\"제조사로부터 제출된 시험성적서 PDF 파일 내용이 본사 내부 스펙 기준에 완전 일치하는지 정합성을 대조한 후 합격/불합격을 최종 승인합니다.\"}]");
-                insertOrUpdateGuide("releaseRecord", "🚚 제품 최종 유통 출시 승인서",
-                                "[{\"subtitle\":\"전 공정 품질 승인 여부 스캔\", \"content\":\"성분 준수 적합, 포장재 승인 완료, COA 품질 적격 승인이 모두 확인된 최종 벌크에 대해서만 시장 출시 허가를 부여합니다.\"}]");
-
-                // 7. 클레임 관리 메뉴군
-                insertOrUpdateGuide("claims", "⚠️ 고객 품질 클레임 접수 및 분석",
-                                "[{\"subtitle\":\"3단계 클레임 워크플로우\", \"content\":\"1단계: 인입 클레임 등록 및 현물 증빙 사진(최대 5장) 첨부 -> 2단계: 제조 공장과의 긴밀한 협업을 통한 불량 원인 분석 -> 3단계: 향후 재발 방지를 위한 구체적 시정 조치 방안을 보고서 형태로 영속 저장합니다.\"}]");
-                insertOrUpdateGuide("claimDashboard", "📊 클레임 통계 및 재발 방지 지표",
-                                "[{\"subtitle\":\"클레임 트렌드 및 유통 불량율\", \"content\":\"내용물 오염, 펌프 불량, 용기 깨짐 등 유형별 인입 추이와 월별 불량 추이를 시각화하여 재발율을 통계적으로 관리합니다.\"}]");
-
-                // 8. 제조사 전용 메뉴
-                insertOrUpdateGuide("manufacturerGuide", "📖 제조사 담당자 전용 업무 설명서",
-                                "[{\"subtitle\":\"생산감리 사진 실시간 제출 필수\", \"content\":\"제조 공장 담당자는 신제품 생산 가동 즉시, 생산감리 화면에서 공정별 현장 증빙 사진(원료 칭량, 제조 가마, 최종 완제품 등)을 시스템에 직접 촬영/업로드하여 본사의 검토 승인을 득해야 합니다.\"}, {\"subtitle\":\"수입 검사 시험성적서(COA) 첨부 필수\", \"content\":\"원부자재 및 벌크 입고 예정 건에 대해서, 공장 검사실에서 발행된 자체 시험성적서(COA) 원본 PDF 파일을 제품 입고 전에 QMS 시스템에 반드시 등록해야 본사 창고로 정상 입고 입고 처리가 허용됩니다.\"}, {\"subtitle\":\"품질 불량 클레임 피드백 의무\", \"content\":\"본사로부터 품질 불량에 따른 클레임 대응 통보를 수신하면, 24시간 이내에 본 시스템의 클레임 상세 페이지 내에서 공장 측 1차 원인 규명서 및 시정 조치 답변안을 성실히 작성하여 전송할 의무가 있습니다.\"}]");
-
-                // 9. 표준 업무 매뉴얼 및 규제 표준 가이드 (DEC-03, DEC-10)
-                insertOrUpdateGuide("medicalDevices", "🩺 의료기기 품목 마스터 및 UDI 관리 가이드",
-                                "[{\"subtitle\":\"의료기기 품목 분류 및 등급 체계\", \"content\":\"의료기기법 및 ISO 13485에 따라 1등급(신고), 2등급(인증), 3~4등급(허가)으로 구분 관리하며, 품목허가번호와 사용목적/적응증을 체계적으로 등록합니다.\"}, {\"subtitle\":\"고유기기식별코드(UDI) 및 멸균/SW 관리\", \"content\":\"기기식별자(UDI-DI)와 생산식별자(UDI-PI: LOT/유효기한/일련번호) 체계를 준수하고, 멸균 방식 및 SaMD/SiMD 소프트웨어 버전을 추적 관리합니다.\"}]");
-                insertOrUpdateGuide("sopManual", "📖 표준 품질경영 매뉴얼 (SOP) 가이드",
-                                "[{\"subtitle\":\"ISO 13485 & ISO 22716 표준 업무 절차서 통합\", \"content\":\"화장품 우수제조기준(ISO 22716)과 의료기기 품질경영시스템(ISO 13485)에 따른 표준 운영 절차서(SOP) 전문을 분야별로 열람하고 최신 개정 이력을 확인합니다.\"}, {\"subtitle\":\"부서별 업무 지침 및 양식 연계\", \"content\":\"품질보증, 생산관리, 시험검사, 변경관리, 부적합 및 시정조치(CAPA)에 대한 표준 지침을 전자화하여 즉시 검색하고 실무에 적용할 수 있습니다.\"}]");
-                insertOrUpdateGuide("regulatoryGuide", "⚖️ 규제 표준 및 인허가 가이드",
-                                "[{\"subtitle\":\"국내외 규제 요건 비교 및 해설\", \"content\":\"대한민국 식약처(MFDS), 미국 FDA, 유럽 MDR 등 글로벌 주요 규제 기관의 인허가 및 사후관리 요건을 상세히 안내합니다.\"}, {\"subtitle\":\"품질책임자 및 관리자 법정 의무\", \"content\":\"화장품 책임판매관리자 및 의료기기 품질책임자의 법정 직무 범위와 안전관리 조치 의무사항을 일목요연하게 제공합니다.\"}]");
-                insertOrUpdateGuide("controlledDocuments", "📂 통제문서 및 개정관리(DMS) 가이드",
-                                "[{\"subtitle\":\"통제문서 라이프사이클 및 개정 추적성\", \"content\":\"ISO 13485 §4.2.4 및 ISO 22716 §17에 부합하도록 초안(DRAFT) 작성부터 검토, 결재 승인, 배포(EFFECTIVE), 구버전 개정대체(SUPERSEDED), 폐기(OBSOLETE)까지 전 수명주기를 완벽히 추적합니다.\"}, {\"subtitle\":\"문서화 계층 체계 및 표준 서식\", \"content\":\"Level 1(품질매뉴얼), Level 2(SOP/DHF/DMR), Level 3(작업지침서/VR), Level 4(양식/서식/대외규격) 4단계 문서 체계로 품질 문서를 분류하고 변경 사유와 이력을 체계적으로 관리합니다.\"}]");
-                insertOrUpdateGuide("riskManagement", "⚠️ ISO 14971 의료기기 위험관리 가이드",
-                                "[{\"subtitle\":\"위해요인 3계층 모델 (Hazard-Hazardous Situation-Harm)\", \"content\":\"ISO 14971:2019 규정에 따라 잠재적 위해요인(근원)을 식별하고, 인체나 환경이 위해요인에 노출되는 위해상황 및 최종 초래되는 신체적 상해/피해(Harm)를 3계층 구조로 체계적 분석합니다.\"}, {\"subtitle\":\"위험 통제 조치의 우선순위 (Risk Control Priority)\", \"content\":\"1순위: 설계에 의한 본질적 안전(Inherent Safety) -> 2순위: 기기 자체 또는 제조공정의 보호 수단(Protective Measures) -> 3순위: 안전을 위한 정보제공(Information for Safety/라벨·매뉴얼) 순으로 통제 조치를 강구합니다.\"}, {\"subtitle\":\"잔여위험 평가 및 종합 수용성 판정\", \"content\":\"통제 조치 적용 후 잔여 심각도와 발생확률을 재평가하여 5x5 위험 매트릭스상 모든 잔여위험이 수용 가능한 영역(ACCEPTABLE/ALARP)으로 저감되었는지 입증하고, 필요 시 이익-위험 분석(Benefit-Risk Analysis)을 수행합니다.\"}]");
-        }
-
-        private void insertOrUpdateGuide(String key, String title, String sectionsJson) {
-                Integer count = jdbcTemplate.queryForObject(
-                                "SELECT COUNT(*) FROM system_page_guides WHERE page_key = ?",
-                                Integer.class, key);
-                if (count == null || count == 0) {
-                        jdbcTemplate.update(
-                                        "INSERT INTO system_page_guides (page_key, title, sections_json, created_at) VALUES (?, ?, ?, CURRENT_TIMESTAMP)",
-                                        key, title, sectionsJson);
-                } else {
-                        // 이미 존재하는 경우, sections_json에 "title"이 포함되어 있거나 새로운 시드 내용으로 덮어쓸 필요가 있는 경우
-                        String currentSections = jdbcTemplate.queryForObject(
-                                        "SELECT sections_json FROM system_page_guides WHERE page_key = ?",
-                                        String.class, key);
-
-                        // 기존 데이터의 "title" 키가 포함된 구형 구조를 마이그레이션하거나 새로운 시드로 덮어씀 (자세한 콘텐츠 배포 보장)
-                        if (currentSections == null || currentSections.contains("\"title\"")) {
-                                jdbcTemplate.update(
-                                                "UPDATE system_page_guides SET sections_json = ?, title = ?, updated_at = CURRENT_TIMESTAMP, updated_by = 'system' WHERE page_key = ?",
-                                                sectionsJson, title, key);
-                        }
-                }
-        }
-
         // Removed updateOrInsertGuide
-
-        private void repairProductTableSchema() {
-                log.info(">>>> [SYSTEM INIT] Aligning 'products' table schema...");
-                String[] columns = {
-                                "version BIGINT DEFAULT 0",
-                                "ingredients TEXT",
-                                "is_parent BOOLEAN DEFAULT FALSE",
-                                "is_master BOOLEAN DEFAULT FALSE",
-                                "is_planning_set BOOLEAN DEFAULT FALSE",
-                                "opened_shelf_life_months INTEGER",
-                                "capacity_fl_oz DOUBLE PRECISION",
-                                "weight_oz DOUBLE PRECISION",
-                                "status VARCHAR(255) DEFAULT '\uAC00\uC548'", // 가안
-                                "dimensions_status VARCHAR(255) DEFAULT '\uAC00\uC548'", // 가안
-                                "photo_audit_disclosed BOOLEAN DEFAULT FALSE"
-                };
-                for (String col : columns) {
-                        String name = col.split(" ")[0];
-                        try {
-                                jdbcTemplate.execute("ALTER TABLE products ADD COLUMN IF NOT EXISTS " + col);
-                        } catch (Exception e) {
-                                log.warn(">>>> [SYSTEM INIT] Could not add column '{}' to products: {}", name,
-                                                e.getMessage());
-                        }
-                }
-        }
-
-        private void repairDocumentRequirementsSchema() {
-                try {
-                        jdbcTemplate
-                                        .execute("ALTER TABLE document_requirements ADD COLUMN IF NOT EXISTS security_token VARCHAR(255)");
-                        jdbcTemplate
-                                        .execute("ALTER TABLE document_requirements ADD COLUMN IF NOT EXISTS token_expires_at TIMESTAMP");
-                        jdbcTemplate.execute(
-                                        "ALTER TABLE document_requirements ADD COLUMN IF NOT EXISTS last_uploaded_by VARCHAR(255)");
-                        jdbcTemplate
-                                        .execute("ALTER TABLE document_requirements ADD COLUMN IF NOT EXISTS last_uploaded_at TIMESTAMP");
-                        log.info(">>>> [SYSTEM INIT] 'document_requirements' schema alignment check completed.");
-                } catch (Exception e) {
-                        log.warn(">>>> [SYSTEM INIT] 'document_requirements' schema check warning: {}", e.getMessage());
-                }
-        }
-
-        private void repairChannelNoteTablesSchema() {
-                try {
-                        jdbcTemplate.execute("CREATE TABLE IF NOT EXISTS channel_note_categories (" +
-                                        "id BIGSERIAL PRIMARY KEY, " +
-                                        "category_key VARCHAR(100) NOT NULL UNIQUE, " +
-                                        "category_label VARCHAR(150) NOT NULL, " +
-                                        "display_order INT NOT NULL, " +
-                                        "is_active BOOLEAN NOT NULL DEFAULT TRUE, " +
-                                        "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, " +
-                                        "updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
-                        jdbcTemplate.execute("CREATE TABLE IF NOT EXISTS channel_special_notes (" +
-                                        "id BIGSERIAL PRIMARY KEY, " +
-                                        "channel_id BIGINT NOT NULL, " +
-                                        "category_id BIGINT NOT NULL, " +
-                                        "note_content TEXT, " +
-                                        "file_url VARCHAR(500), " +
-                                        "file_type VARCHAR(50), " +
-                                        "expiry_option VARCHAR(100), " +
-                                        "custom_expiry_format VARCHAR(200), " +
-                                        "updated_by VARCHAR(255), " +
-                                        "updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
-                        log.info(">>>> [SYSTEM INIT] 'channel_note_categories' & 'channel_special_notes' schema check completed.");
-                } catch (Exception e) {
-                        log.warn(">>>> [SYSTEM INIT] 'channel_note_tables' schema check warning: {}", e.getMessage());
-                }
-        }
-
-        private void repairPackagingSpecTableSchema() {
-                log.info(">>>> [SYSTEM INIT] Aligning 'packaging_specifications' table schema...");
-                String[] columns = {
-                                "container_marking_display VARCHAR(255)",
-                                "container_marking_location VARCHAR(255)",
-                                "container_marking_text TEXT",
-                                "container_marking_lot_format VARCHAR(255)",
-                                "container_marking_expiry_format VARCHAR(255)",
-                                "unit_box_marking_display VARCHAR(255)",
-                                "unit_box_marking_location VARCHAR(255)",
-                                "unit_box_marking_text TEXT",
-                                "unit_box_marking_lot_format VARCHAR(255)",
-                                "unit_box_marking_expiry_format VARCHAR(255)",
-                                "inbox_packaging_type VARCHAR(255)",
-                                "inbox_tape_method VARCHAR(255)",
-                                "outbox_total_qty INTEGER",
-                                "outbox_inbox_qty INTEGER",
-                                "outbox_channel_sticker_standard VARCHAR(255)",
-                                "outbox_cushioning_standard VARCHAR(255)",
-                                "pop_required_standard VARCHAR(255)",
-                                "pallet_spec VARCHAR(255)",
-                                "pallet_total_product_qty INTEGER",
-                                "apply_shipping_label BOOLEAN DEFAULT TRUE",
-                                "pallet_wrapped_layout_image VARCHAR(500)",
-                                "pallet_wrapped_view_config TEXT"
-                };
-                for (String col : columns) {
-                        String name = col.split(" ")[0];
-                        try {
-                                jdbcTemplate.execute(
-                                                "ALTER TABLE packaging_specifications ADD COLUMN IF NOT EXISTS " + col);
-                        } catch (Exception e) {
-                                log.warn(">>>> [SYSTEM INIT] Could not add column '{}' to packaging_specifications: {}",
-                                                name,
-                                                e.getMessage());
-                        }
-                }
-                try {
-                        jdbcTemplate.execute(
-                                        "UPDATE packaging_specifications SET container_marking_text = REPLACE(REPLACE(container_marking_text, 'LOT 20260801', 'LOT(제조번호)'), 'EXP 20290731', 'EXP YYYYMMDD 까지') WHERE container_marking_text LIKE '%20260801%' OR container_marking_text LIKE '%20290731%'");
-                        jdbcTemplate.execute(
-                                        "UPDATE packaging_specifications SET unit_box_marking_text = REPLACE(REPLACE(unit_box_marking_text, 'LOT 20260801', 'LOT(제조번호)'), 'EXP 20290731', 'EXP YYYYMMDD 까지') WHERE unit_box_marking_text LIKE '%20260801%' OR unit_box_marking_text LIKE '%20290731%'");
-                        jdbcTemplate.execute(
-                                        "UPDATE packaging_specifications SET container_marking_text = REPLACE(REPLACE(container_marking_text, 'LOT [생산배치번호]', 'LOT(제조번호)'), '[생산배치번호]', 'LOT(제조번호)') WHERE container_marking_text LIKE '%생산배치번호%'");
-                        jdbcTemplate.execute(
-                                        "UPDATE packaging_specifications SET unit_box_marking_text = REPLACE(REPLACE(unit_box_marking_text, 'LOT [생산배치번호]', 'LOT(제조번호)'), '[생산배치번호]', 'LOT(제조번호)') WHERE unit_box_marking_text LIKE '%생산배치번호%'");
-                } catch (Exception e) {
-                        log.warn(">>>> [SYSTEM INIT] Legacy date cleanup warning: {}", e.getMessage());
-                }
-        }
-
-        private void repairUserTableSchema() {
-                log.info(">>>> [SYSTEM INIT] Aligning 'users' table schema...");
-                String[] columns = {
-                                "name VARCHAR(255)",
-                                "company_name VARCHAR(255)",
-                                "department VARCHAR(255)",
-                                "failed_attempts INTEGER DEFAULT 0",
-                                "locked BOOLEAN DEFAULT FALSE",
-                                "password_reset_required BOOLEAN DEFAULT FALSE",
-                                "last_login TIMESTAMP"
-                };
-                for (String col : columns) {
-                        String name = col.split(" ")[0];
-                        try {
-                                jdbcTemplate.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS " + col);
-                        } catch (Exception e) {
-                                log.warn(">>>> [SYSTEM INIT] Could not add column '{}' to users: {}", name,
-                                                e.getMessage());
-                        }
-                }
-        }
-
-        private void repairRolesTableSchema() {
-                log.info(">>>> [SYSTEM INIT] Aligning 'roles' table schema...");
-                String[] columns = {
-                                "allowed_menus TEXT",
-                                "allowed_permissions TEXT",
-                                "dashboard_layout_id BIGINT"
-                };
-                for (String col : columns) {
-                        String name = col.split(" ")[0];
-                        try {
-                                jdbcTemplate.execute("ALTER TABLE roles ADD COLUMN IF NOT EXISTS " + col);
-                        } catch (Exception e) {
-                                log.warn(">>>> [SYSTEM INIT] Could not add column '{}' to roles: {}", name,
-                                                e.getMessage());
-                        }
-                }
-        }
-
-        private void repairOtherTablesSchema() {
-                log.info(">>>> [SYSTEM INIT] Aligning other tables (Soft Delete & Guides)...");
-
-                // claims 테이블에 낙관적 락을 위한 version 컬럼 보정
-                try {
-                        jdbcTemplate.execute("ALTER TABLE claims ADD COLUMN IF NOT EXISTS version BIGINT DEFAULT 0");
-                        jdbcTemplate.update("UPDATE claims SET version = 0 WHERE version IS NULL");
-                } catch (Exception e) {
-                        log.warn(">>>> [SYSTEM INIT] Could not add version column to claims: {}", e.getMessage());
-                }
-
-                // 1. 공통 소프트 델리트 컬럼 추가 (is_deleted, deleted_at)
-                String[] softDeleteTables = {
-                                "products", "wms_inbound", "claims", "production_audit",
-                                "manufacturer_audits", "audit_templates", "audit_template_items"
-                };
-
-                for (String table : softDeleteTables) {
-                        try {
-                                jdbcTemplate
-                                                .execute("ALTER TABLE " + table
-                                                                + " ADD COLUMN IF NOT EXISTS is_deleted BOOLEAN DEFAULT FALSE");
-                                jdbcTemplate.execute("ALTER TABLE " + table
-                                                + " ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMP");
-                                // 기존 데이터 중 NULL인 경우 FALSE로 보정 (SQLRestriction 필터링 누락 방지)
-                                jdbcTemplate.update(
-                                                "UPDATE " + table + " SET is_deleted = FALSE WHERE is_deleted IS NULL");
-
-                                // [추가] active/is_active 컬럼 보정 (조회 누락 방지)
-                                try {
-                                        jdbcTemplate
-                                                        .execute("ALTER TABLE " + table
-                                                                        + " ADD COLUMN IF NOT EXISTS active BOOLEAN DEFAULT TRUE");
-                                } catch (Exception e) {
-                                }
-                                try {
-                                        jdbcTemplate.execute(
-                                                        "ALTER TABLE " + table
-                                                                        + " ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT TRUE");
-                                } catch (Exception e) {
-                                }
-
-                                jdbcTemplate.update("UPDATE " + table + " SET active = TRUE WHERE active IS NULL");
-                                jdbcTemplate.update(
-                                                "UPDATE " + table + " SET is_active = TRUE WHERE is_active IS NULL");
-                        } catch (Exception e) {
-                                log.warn(">>>> [SYSTEM INIT] Could not repair soft delete/active for table '{}': {}",
-                                                table,
-                                                e.getMessage());
-                        }
-                }
-
-                // 2. system_page_guides 및 brands 컬럼 추가
-                try {
-                        jdbcTemplate.execute(
-                                        "ALTER TABLE brands ADD COLUMN IF NOT EXISTS type VARCHAR(100) DEFAULT '기타'");
-                        jdbcTemplate.execute("ALTER TABLE system_page_guides ADD COLUMN IF NOT EXISTS content TEXT");
-                        jdbcTemplate.execute(
-                                        "ALTER TABLE system_page_guides ADD COLUMN IF NOT EXISTS updated_by VARCHAR(255)");
-                        jdbcTemplate.execute(
-                                        "ALTER TABLE system_page_guides ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP");
-                } catch (Exception e) {
-                        log.warn(">>>> [SYSTEM INIT] Could not repair system_page_guides or brands table: {}",
-                                        e.getMessage());
-                }
-
-                // 3. 전체공지 일련번호 시퀀스 보정
-                try {
-                        jdbcTemplate.execute(
-                                        "CREATE SEQUENCE IF NOT EXISTS announcement_number_seq START WITH 1 INCREMENT BY 1");
-                        log.info(">>>> [SYSTEM INIT] announcement_number_seq sequence verified/created.");
-                } catch (Exception e) {
-                        log.warn(">>>> [SYSTEM INIT] Could not create announcement_number_seq sequence: {}",
-                                        e.getMessage());
-                }
-
-                // 4. 통합 알림 일련번호 시퀀스 보정
-                try {
-                        jdbcTemplate.execute(
-                                        "CREATE SEQUENCE IF NOT EXISTS notification_number_seq START WITH 1 INCREMENT BY 1");
-                        log.info(">>>> [SYSTEM INIT] notification_number_seq sequence verified/created.");
-                } catch (Exception e) {
-                        log.warn(">>>> [SYSTEM INIT] Could not create notification_number_seq sequence: {}",
-                                        e.getMessage());
-                }
-
-                // 5. 클레임 일련번호 시퀀스 보정
-                try {
-                        jdbcTemplate.execute(
-                                        "CREATE SEQUENCE IF NOT EXISTS claim_number_seq START WITH 1 INCREMENT BY 1");
-                        log.info(">>>> [SYSTEM INIT] claim_number_seq sequence verified/created.");
-                } catch (Exception e) {
-                        log.warn(">>>> [SYSTEM INIT] Could not create claim_number_seq sequence: {}", e.getMessage());
-                }
-
-                // 6. stored_files 대용량 파일 데이터 (BLOB/BYTEA) 크기 보정 (H2 기본 255바이트 초과 방지)
-                try {
-                        jdbcTemplate.execute("ALTER TABLE stored_files ALTER COLUMN file_data SET DATA TYPE BLOB");
-                        log.info(">>>> [SYSTEM INIT] stored_files.file_data column type enlarged to BLOB.");
-                } catch (Exception e) {
-                        try {
-                                jdbcTemplate.execute("ALTER TABLE stored_files ALTER COLUMN file_data TYPE BYTEA");
-                        } catch (Exception ignored) {
-                        }
-                }
-        }
-
-        private void performDataAudit() {
-                try {
-                        Long users = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM users", Long.class);
-                        Long roles = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM roles", Long.class);
-                        Long products = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM products", Long.class);
-                        Long layouts = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM dashboard_layouts",
-                                        Long.class);
-                        Long packagingSpecs = jdbcTemplate.queryForObject(
-                                        "SELECT COUNT(*) FROM packaging_specifications",
-                                        Long.class);
-
-                        log.info(">>>> [SYSTEM AUDIT] users: {}, roles: {}, products: {}, layouts: {}, packagingSpecs: {}",
-                                        users,
-                                        roles, products,
-                                        layouts, packagingSpecs);
-                        if (packagingSpecs > 0) {
-                                java.util.List<java.util.Map<String, Object>> latestSpecs = jdbcTemplate.queryForList(
-                                                "SELECT ps.id, p.item_code, p.product_name, ps.version, ps.last_modified_by FROM packaging_specifications ps JOIN products p ON ps.product_id = p.id ORDER BY ps.last_modified_at DESC LIMIT 5");
-                                log.info(">>>> [SYSTEM AUDIT] Latest packaging specifications: {}", latestSpecs);
-                        }
-                } catch (Exception e) {
-                        log.warn(">>>> [SYSTEM AUDIT] Failed to perform count audit: {}", e.getMessage());
-                }
-        }
 
         public void repairAllSequences() {
                 log.info(">>>> [SYSTEM INIT] Repairing AUTO_INCREMENT sequences after potential bulk inserts...");
@@ -1040,31 +405,6 @@ public class SystemInitializationService {
                         }
                 } catch (Exception e) {
                         log.warn(">>>> [SYSTEM INIT] Failed to repair sequences: {}", e.getMessage());
-                }
-        }
-
-        private void repairRegulatoryIngredientsTableSchema() {
-                log.info(">>>> [SYSTEM INIT] Aligning 'regulatory_ingredients' unique constraints...");
-                String[] dropStatements = {
-                                // PostgreSQL default constraint
-                                "ALTER TABLE regulatory_ingredients DROP CONSTRAINT IF EXISTS regulatory_ingredients_inci_name_key",
-                                // Hibernate auto-generated constraints
-                                "ALTER TABLE regulatory_ingredients DROP CONSTRAINT IF EXISTS uk_380bierkp83sbnh6w1e3j74nt",
-                                "ALTER TABLE regulatory_ingredients DROP CONSTRAINT IF EXISTS uk380bierkp83sbnh6w1e3j74nt",
-                                "ALTER TABLE regulatory_ingredients DROP CONSTRAINT IF EXISTS \"UK_380BIERKP83SBNH6W1E3J74NT\"",
-                                // Drop indexes
-                                "DROP INDEX IF EXISTS uk_380bierkp83sbnh6w1e3j74nt",
-                                "DROP INDEX IF EXISTS uk380bierkp83sbnh6w1e3j74nt",
-                                "DROP INDEX IF EXISTS \"UK_380BIERKP83SBNH6W1E3J74NT\"",
-                                "DROP INDEX IF EXISTS \"UK_380BIERKP83SBNH6W1E3J74NT_INDEX_C\""
-                };
-                for (String sql : dropStatements) {
-                        try {
-                                jdbcTemplate.execute(sql);
-                        } catch (Exception e) {
-                                log.debug(">>>> [SYSTEM INIT] Dropping unique constraint/index skipped: {} ({})", sql,
-                                                e.getMessage());
-                        }
                 }
         }
 
@@ -1641,344 +981,6 @@ public class SystemInitializationService {
                 }
         }
 
-        private void seedSalesChannels() {
-                log.info(">>>> [SYSTEM INIT] Checking & Seeding Sales Channels with full packaging rules...");
-                try {
-                        jdbcTemplate.execute("UPDATE sales_channels SET is_deleted = FALSE WHERE is_deleted IS NULL");
-                } catch (Exception e) {
-                        log.warn(">>>> [SYSTEM INIT] is_deleted column check/add/update failed: {}", e.getMessage());
-                }
-                Object[][] channels = {
-                                { "일반(GENERAL)", "GENERAL", "국내 일반 공용 채널", "아주팔레트", "아주팔레트 (1,100 x 1,100 mm)", false,
-                                                1500, false,
-                                                "YYYYMMDD까지", "1. 사용기한 착인 또는 압인 시 'EXP YYYYMMDD까지' 기재" },
-                                { "올리브영(OY)", "OY", "CJ 올리브영 유통", "아주팔레트", "아주팔레트 (1,100 x 1,100 mm)", false, 1050,
-                                                false, "YYYYMMDD까지",
-                                                "1. 인박스 사용 시 B형 인박스 사용, 인박스에 박스 테이프 부착 금지\n2. 아웃박스 포장 중 단상자 POP 등으로 빈공간 발생 시 비닐 에어캡으로 공간 완충 필요 (부직포, 발포지, 폐지, 신문지 등 사용 금지)\n3. 사용기한 착인 또는 압인 시 'EXP YYYYMMDD까지' 기재\n4. 인박스 현품표 사용 시 '바코드' 미기재 필수" },
-                                { "군마트(PX)", "PX", "군부대 PX/마트 유통", "아주팔레트", "아주팔레트 (1,100 x 1,100 mm)", false, 1050,
-                                                false,
-                                                "YYYYMMDD까지",
-                                                "1. 용기 및 단상자에 군마트용 문구 기재 확인 필수\n2. 아웃박스 바코드 별도 운영 -> 반드시 확인 후 아웃박스 현품표에 아웃박스 바코드 기재 필요\n3. 사용기한 착인 또는 압인 시 'EXP YYYYMMDD까지' 기재" },
-                                { "일본/온라인(JP/ON)", "JP-ON", "일본 온라인 유통", "아주팔레트", "아주팔레트 (1,100 x 1,100 mm)", false,
-                                                1500, false,
-                                                "YYYYMMDD까지",
-                                                "1. 7매 마스크 품목에 한해 제조번호만 압인하며, 사용기한 압인 금지\n2. 사용기한 착인 또는 압인 시 'EXP YYYYMMDD까지' 기재" },
-                                { "일본/오프라인(JP/OFF)", "JP-OFF", "일본 오프라인 유통", "수출용 검은색 일회용 팔레트",
-                                                "수출용 검은색 일회용 팔레트 (1,100 x 1,100 mm)",
-                                                false, 1500, true, "표기금지",
-                                                "1. 전 품목 사용기한 착인 또는 압인 금지, 제조번호만 착인 또는 압인\n2. 일문 패키지\n3. 인박스, 아웃박스, 팔레트 현품표에 사용기한 기재 금지\n4. 인박스(+현품표) 필수\n5. 기획세트의 경우, 모든 구성품의 로트 착인하며, 인박스, 아웃박스, 팔레트 현품표에도 모든 구성품의 로트 착인" },
-                                { "일본/아마존(JP/AMZ)", "JP-AMZ", "일본 아마존 온라인", "수출용 검은색 일회용 팔레트",
-                                                "수출용 검은색 일회용 팔레트 (1,100 x 1,100 mm)",
-                                                false, 1500, true, "MM-DD-YYYY",
-                                                "1. 일문 패키지 + AMZ바코드(X바코드)\n2. 7매 마스크 품목의 경우, 지퍼백 포장 시 주의사항 문구 '※ご注意ください※\nこのビニール袋には、7枚入りマスクパック가 [7袋]入っています。\n出荷時は[1袋ずつ] 取り出して出荷してください。' 표시 하고, 7매[7袋]와 1매입[1袋ずつ] 글자 굵게(bold) 필수 기재\n3. 사용기한 착인 또는 압인 시 'EXP MM-DD-YYYY' 기재" },
-                                { "글로벌(GLB)", "GLB", "글로벌 유통", "수출용 검은색 일회용 팔레트", "수출용 검은색 일회용 팔레트 (1,100 x 1,100 mm)",
-                                                false, 1500,
-                                                true, "MM-DD-YYYY", "1. 사용기한 착인 또는 압인 시 'EXP MM-DD-YYYY' 기재" },
-                                { "미국/아마존(US/AMZ)", "US-AMZ", "미국 아마존 온라인", "수출용 검은색 일회용 팔레트",
-                                                "수출용 검은색 일회용 팔레트 (1,100 x 1,100 mm)",
-                                                true, 1500, true, "MM-DD-YYYY",
-                                                "1. AMZ바코드(X바코드) 확인 필수\n2. 사용기한 착인 또는 압인 시 'EXP MM-DD-YYYY' 기재" },
-                                { "유럽(EU)", "EU", "유럽 글로벌 유통", "수출용 검은색 일회용 팔레트", "수출용 검은색 일회용 팔레트 (1,100 x 1,100 mm)",
-                                                true, 1500,
-                                                true, "DDMMYYYY", "1. 사용기한 착인 또는 압인 시 'EXP DDMMYYYY' 기재" },
-                                { "올리브영/역직구(OY/US)", "OY-US", "올리브영 미국", "수출용 검은색 일회용 팔레트",
-                                                "수출용 검은색 일회용 팔레트 (1,100 x 1,100 mm)", false,
-                                                1500, true, "YYYYMMDD까지",
-                                                "1. 인박스 사용 시 B형 인박스 사용, 인박스에 박스 테이프 부착 금지\n2. 아웃박스 포장 중 단상자 POP 등으로 빈공간 발생 시 비닐 에어캡으로 공간 완충 필요 (부직포, 발포지, 폐지, 신문지 등 사용 금지)\n3. 사용기한 착인 또는 압인 시 'EXP YYYYMMDD까지' 기재\n4. 인박스 현품표 사용 시 '바코드' 미기재 필수" },
-                                { "유럽/아마존(EU/AMZ)", "EU-AMZ", "유럽 아마존 온라인", "수출용 목재 팔렛트",
-                                                "수출용 목재 팔렛트(1219*1016*120) - 바닥보드 5개 / 훈증처리(GMA) 필수", true, 1500, true,
-                                                "DDMMYYYY",
-                                                "1. AMZ바코드(X바코드) 확인 필수\n2. 사용기한 착인 또는 압인 시 'EXP DDMMYYYY' 기재" },
-                                { "미국/OTC(OTC)", "OTC", "OTC 약국/드러그스토어", "수출용 목재 팔렛트",
-                                                "국내 생산 : 수출용 검은색 일회용 팔레트 (1,100 x 1,100 mm) / 미국 생산 : 수출용 목재 팔렛트(1219*1016*120) - 바닥보드 5개 / 훈증처리(GMA) 필수",
-                                                false, 1500, true, "YYYY-MM", "1. 사용기한 착인 또는 압인 시 'EXP  YYYY-MM' 기재" },
-                                { "할랄(HALAL)", "HALAL", "할랄 인증 유통", "수출용 검은색 일회용 팔레트",
-                                                "수출용 검은색 일회용 팔레트 (1,100 x 1,100 mm)", true, 1500,
-                                                true, "(미정)", "신설 예정" }
-                };
-
-                for (Object[] ch : channels) {
-                        String name = (String) ch[0];
-                        String code = (String) ch[1];
-                        String desc = (String) ch[2];
-                        String pType = (String) ch[3];
-                        String pSpec = (String) ch[4];
-                        Boolean stickerReq = (Boolean) ch[5];
-                        Integer heightLimit = (Integer) ch[6];
-                        Boolean padReq = (Boolean) ch[7];
-                        String expFormat = (String) ch[8];
-                        String notes = (String) ch[9];
-
-                        String inboxFmt = null;
-                        String outboxFmt = null;
-                        String palletFmt = null;
-
-                        if (!code.equalsIgnoreCase("JP-OFF") && !name.contains("오프라인")) {
-                                if (code.equalsIgnoreCase("EU") || code.equalsIgnoreCase("EU-AMZ")
-                                                || name.contains("유럽")) {
-                                        inboxFmt = "제조일자 (Mfg. Date): DD.MM.YYYY\n사용기한 (Exp. Date): DD.MM.YYYY까지";
-                                        outboxFmt = "제조일자 (Mfg. Date): DD.MM.YYYY\n사용기한 (Exp. Date): DD.MM.YYYY까지";
-                                        palletFmt = "제조일자 (Mfg. Date): DD.MM.YYYY\n사용기한 (Exp. Date): DD.MM.YYYY까지";
-                                        expFormat = "DD.MM.YYYY까지";
-                                } else if (code.equalsIgnoreCase("JP-ON") || code.equalsIgnoreCase("JP-AMZ")
-                                                || code.equalsIgnoreCase("GLB") || code.equalsIgnoreCase("US-AMZ")
-                                                || code.equalsIgnoreCase("OTC") || name.contains("온라인")
-                                                || name.contains("글로벌")
-                                                || name.contains("미국") || name.contains("OTC")) {
-                                        inboxFmt = "제조일자 (Mfg. Date): MM-DD-YYYY\n사용기한 (Exp. Date): MM-DD-YYYY까지";
-                                        outboxFmt = "제조일자 (Mfg. Date): MM-DD-YYYY\n사용기한 (Exp. Date): MM-DD-YYYY까지";
-                                        palletFmt = "제조일자 (Mfg. Date): MM-DD-YYYY\n사용기한 (Exp. Date): MM-DD-YYYY까지";
-                                        expFormat = "MM-DD-YYYY까지";
-                                } else {
-                                        inboxFmt = "제조일자 (Mfg. Date): YYYY.MM.DD\n사용기한 (Exp. Date): YYYY.MM.DD까지";
-                                        outboxFmt = "제조일자 (Mfg. Date): YYYY.MM.DD\n사용기한 (Exp. Date): YYYY.MM.DD까지";
-                                        palletFmt = "제조일자 (Mfg. Date): YYYY.MM.DD\n사용기한 (Exp. Date): YYYY.MM.DD까지";
-                                        expFormat = "YYYY.MM.DD까지";
-                                }
-                        }
-
-                        SalesChannel channel = salesChannelRepository.findByName(name).orElse(null);
-                        if (channel == null) {
-                                channel = SalesChannel.builder()
-                                                .name(name)
-                                                .channelCode(code)
-                                                .description(desc)
-                                                .palletType(pType)
-                                                .palletSpec(pSpec)
-                                                .channelStickerRequired(stickerReq)
-                                                .maxStackHeightMm(heightLimit)
-                                                .padAndFrameRequired(padReq)
-                                                .expDateFormat(expFormat)
-                                                .inboxDateFormat(inboxFmt)
-                                                .outboxDateFormat(outboxFmt)
-                                                .palletDateFormat(palletFmt)
-                                                .specialNotes(notes)
-                                                .active(true)
-                                                .updatedBy("system")
-                                                .build();
-                                salesChannelRepository.save(channel);
-                                log.info(">>>> [SYSTEM INIT] Seeded New Sales Channel: {}", name);
-                        } else {
-                                if (inboxFmt != null) {
-                                        channel.setInboxDateFormat(inboxFmt);
-                                        channel.setOutboxDateFormat(outboxFmt);
-                                        channel.setPalletDateFormat(palletFmt);
-                                        channel.setExpDateFormat(expFormat);
-                                        salesChannelRepository.save(channel);
-                                }
-                        }
-                }
-        }
-
-        private void seedNotificationSettings() {
-                log.info(">>>> [SYSTEM INIT] Seeding Notification Settings rules...");
-                try {
-
-                        String[][] settings = {
-                                        { "MFR_SUBMIT_CAPA", "제조사 대책서 제출", "제조사에서 재발방지 대책 조치 결과를 수립하여 제출했을 때 발생합니다.",
-                                                        "CLAIM", "UPDATE",
-                                                        "ROLE_QUALITY,ROLE_RESPONSIBLE_SALES,ROLE_ADMIN" },
-                                        { "NEW_CLAIM_SHARE", "신규 클레임 공유", "품질담당자가 신규 클레임을 등록하고 제조사에 공유했을 때 발생합니다.",
-                                                        "CLAIM", "CREATE",
-                                                        "ROLE_MANUFACTURER" },
-                                        { "RE_REQUEST_CAPA", "대책 재요청 (반려)",
-                                                        "제조사가 제출한 대책이 미흡하여 재발방지 대책을 다시 수립하라고 요청했을 때 발생합니다.", "CLAIM",
-                                                        "UPDATE", "ROLE_MANUFACTURER" },
-                                        { "NEW_AUDIT", "신규 생산감사 통보", "품질팀에서 신규 생산감사 일정을 수립하여 공유했을 때 발생합니다.", "AUDIT",
-                                                        "CREATE",
-                                                        "ROLE_MANUFACTURER" }
-                        };
-
-                        for (String[] setting : settings) {
-                                Integer exists = jdbcTemplate.queryForObject(
-                                                "SELECT COUNT(*) FROM notification_settings WHERE event_type = ?",
-                                                Integer.class, setting[0]);
-                                if (exists == 0) {
-                                        jdbcTemplate.update(
-                                                        "INSERT INTO notification_settings (event_type, display_name, description, source_domain, source_action, target_roles) VALUES (?, ?, ?, ?, ?, ?)",
-                                                        setting[0], setting[1], setting[2], setting[3], setting[4],
-                                                        setting[5]);
-                                } else {
-                                        jdbcTemplate.update(
-                                                        "UPDATE notification_settings SET description = ?, source_domain = ?, source_action = ? WHERE event_type = ?",
-                                                        setting[2], setting[3], setting[4], setting[0]);
-                                }
-                        }
-                        log.info(">>>> [SYSTEM INIT] Notification Settings seeded successfully.");
-                } catch (Exception e) {
-                        log.error(">>>> [SYSTEM INIT] [ERROR] Failed to seed notification settings: {}", e.getMessage(),
-                                        e);
-                }
-
-                seedChannelNoteCategoriesAndNotes();
-        }
-
-        private void seedChannelNoteCategoriesAndNotes() {
-                try {
-                        log.info(">>>> [SYSTEM INIT] Starting seedChannelNoteCategoriesAndNotes...");
-
-                        // 1. 카테고리 시드 생성 (채널 스티커 / 바코드 부착 규정 / 아웃박스 바코드 부착 규정 분리)
-                        Object[][] categories = new Object[][] {
-                                        { "INBOX_USAGE", "인박스 사용 규정", 1 },
-                                        { "OUTBOX_VOID_FILL", "아웃박스 완충재/빈공간 처리", 2 },
-                                        { "EXPIRY_MARKING", "사용기한 착인/압인 기준", 3 },
-                                        { "LABEL_CARD_MARKING", "현품표 표기 규정", 4 },
-                                        { "PACKAGE_LANGUAGE", "패키지 언어/표기 규정", 5 },
-                                        { "GIFT_SET_LOT_MARKING", "기획세트 로트 착인 규정", 6 },
-                                        { "CHANNEL_STICKER", "채널 스티커 부착 규정", 7 },
-                                        { "BARCODE_ATTACHMENT", "인박스 바코드 부착 규정", 8 },
-                                        { "OUTBOX_BARCODE_REQ", "아웃박스 바코드 부착 규정", 9 },
-                                        { "ETC", "기타 특이사항", 10 }
-                        };
-
-                        for (Object[] cat : categories) {
-                                String key = (String) cat[0];
-                                String label = (String) cat[1];
-                                Integer order = (Integer) cat[2];
-
-                                var existingOpt = categoryRepository.findByCategoryKey(key);
-                                if (existingOpt.isEmpty()) {
-                                        categoryRepository.save(com.example.ims.entity.ChannelNoteCategory.builder()
-                                                        .categoryKey(key)
-                                                        .categoryLabel(label)
-                                                        .displayOrder(order)
-                                                        .isActive(true)
-                                                        .build());
-                                } else {
-                                        var existing = existingOpt.get();
-                                        existing.setCategoryLabel(label);
-                                        existing.setDisplayOrder(order);
-                                        categoryRepository.save(existing);
-                                }
-                        }
-
-                        var catInbox = categoryRepository.findByCategoryKey("INBOX_USAGE").orElseThrow();
-                        var catOutbox = categoryRepository.findByCategoryKey("OUTBOX_VOID_FILL").orElseThrow();
-                        var catExpiry = categoryRepository.findByCategoryKey("EXPIRY_MARKING").orElseThrow();
-                        var catLabelCard = categoryRepository.findByCategoryKey("LABEL_CARD_MARKING").orElseThrow();
-                        var catPkgLang = categoryRepository.findByCategoryKey("PACKAGE_LANGUAGE").orElseThrow();
-                        var catGiftLot = categoryRepository.findByCategoryKey("GIFT_SET_LOT_MARKING").orElseThrow();
-                        var catSticker = categoryRepository.findByCategoryKey("CHANNEL_STICKER").orElseThrow();
-                        var catBarcode = categoryRepository.findByCategoryKey("BARCODE_ATTACHMENT").orElseThrow();
-                        var catOutboxBarcode = categoryRepository.findByCategoryKey("OUTBOX_BARCODE_REQ").orElseThrow();
-                        var catEtc = categoryRepository.findByCategoryKey("ETC").orElseThrow();
-
-                        // 2. 전체 채널 조회 및 바코드 부착 규정 기본값 & PX 전용 설정
-                        var channels = salesChannelRepository.findAll();
-                        for (var ch : channels) {
-                                String code = ch.getChannelCode() != null ? ch.getChannelCode().toUpperCase() : "";
-                                String name = ch.getName() != null ? ch.getName() : "";
-
-                                // 모든 채널 기본 바코드 부착 규정
-                                saveOrUpdateNote(ch, catBarcode, "아웃박스 현품표, 팔레트 현품표, 바코드 라벨에 부착 필수");
-
-                                if (code.contains("PX") || name.contains("PX") || name.contains("군납")) {
-                                        // PX 전용 아웃박스 바코드 부착 필수
-                                        saveOrUpdateNote(ch, catOutboxBarcode, "아웃박스 바코드 부착 필수");
-                                }
-
-                                if (code.contains("OY") || name.contains("올리브영")) {
-                                        // OY 매핑 (4개 항목 정확 원문)
-                                        saveOrUpdateNote(ch, catInbox, "인박스 사용 시 B형 인박스 사용, 인박스에 박스 테이프 부착 금지");
-                                        saveOrUpdateNote(ch, catOutbox,
-                                                        "아웃박스 포장 중 단상자 POP 등으로 빈공간 발생 시 비닐 에어캡으로 공간 완충 필요 (부직포, 발포지, 폐지, 신문지 등 사용 금지)");
-                                        saveOrUpdateNote(ch, catExpiry, "사용기한 착인 또는 압인 시 'EXP YYYYMMDD까지' 기재");
-                                        saveOrUpdateNote(ch, catLabelCard, "인박스 현품표 사용 시 '바코드' 미기재 필수");
-                                } else if (code.contains("JP-OFF") || (name.contains("일본") && name.contains("오프라인"))) {
-                                        // JP-OFF 매핑 (5개 항목 정확 원문)
-                                        saveOrUpdateNote(ch, catInbox, "인박스(+현품표) 필수");
-                                        saveOrUpdateNote(ch, catExpiry, "전 품목 사용기한 착인 또는 압인 금지, 제조번호만 착인 또는 압인");
-                                        saveOrUpdateNote(ch, catLabelCard, "인박스, 아웃박스, 팔레트 현품표에 사용기한 기재 금지");
-                                        saveOrUpdateNote(ch, catPkgLang, "일문 패키지");
-                                        saveOrUpdateNote(ch, catGiftLot,
-                                                        "기획세트의 경우, 모든 구성품의 로트 착인하며, 인박스, 아웃박스, 팔레트 현품표에도 모든 구성품의 로트 착인");
-                                } else {
-                                        // 기타 채널: 기존 specialNotes 통짜 원문을 문장/라인별로 분석하여 8개 항목으로 자동 이관 정리
-                                        if (ch.getSpecialNotes() != null && !ch.getSpecialNotes().trim().isEmpty()) {
-                                                String rawNotes = ch.getSpecialNotes().trim();
-                                                String[] lines = rawNotes.split("\n");
-
-                                                for (String line : lines) {
-                                                        String trimmed = line.trim();
-                                                        if (trimmed.isEmpty())
-                                                                continue;
-
-                                                        if (trimmed.contains("인박스") || trimmed.contains("내포장")) {
-                                                                appendOrCreateNote(ch, catInbox, trimmed);
-                                                        } else if (trimmed.contains("아웃박스") || trimmed.contains("완충")
-                                                                        || trimmed.contains("에어캡")
-                                                                        || trimmed.contains("빈공간")) {
-                                                                appendOrCreateNote(ch, catOutbox, trimmed);
-                                                        } else if (trimmed.contains("사용기한") || trimmed.contains("EXP")
-                                                                        || trimmed.contains("착인")
-                                                                        || trimmed.contains("압인")) {
-                                                                appendOrCreateNote(ch, catExpiry, trimmed);
-                                                        } else if (trimmed.contains("현품표") || trimmed.contains("라벨표")) {
-                                                                appendOrCreateNote(ch, catLabelCard, trimmed);
-                                                        } else if (trimmed.contains("패키지") || trimmed.contains("언어")
-                                                                        || trimmed.contains("일문")
-                                                                        || trimmed.contains("영문")) {
-                                                                appendOrCreateNote(ch, catPkgLang, trimmed);
-                                                        } else if (trimmed.contains("기획") || trimmed.contains("로트")) {
-                                                                appendOrCreateNote(ch, catGiftLot, trimmed);
-                                                        } else if (trimmed.contains("스티커") || trimmed.contains("바코드")
-                                                                        || trimmed.contains("물류")) {
-                                                                appendOrCreateNote(ch, catSticker, trimmed);
-                                                        } else {
-                                                                appendOrCreateNote(ch, catEtc, trimmed);
-                                                        }
-                                                }
-                                        }
-                                }
-                                // 이관 완료 후 레거시 통짜 specialNotes 컬럼 완전 삭제/초기화
-                                ch.setSpecialNotes(null);
-                                salesChannelRepository.save(ch);
-                        }
-                        log.info(
-                                        ">>>> [SYSTEM INIT] All channel legacy specialNotes mapped to 8 categories and legacy field cleared successfully.");
-                } catch (Exception e) {
-                        log.error(">>>> [SYSTEM INIT] [ERROR] Failed to seed channel notes: {}", e.getMessage(), e);
-                }
-        }
-
-        private void appendOrCreateNote(com.example.ims.entity.SalesChannel ch,
-                        com.example.ims.entity.ChannelNoteCategory cat, String lineContent) {
-                var existing = noteRepository.findByChannelIdAndCategoryId(ch.getId(), cat.getId());
-                if (existing.isPresent()) {
-                        var note = existing.get();
-                        if (note.getNoteContent() == null || note.getNoteContent().trim().isEmpty()) {
-                                note.setNoteContent(lineContent);
-                        } else if (!note.getNoteContent().contains(lineContent)) {
-                                note.setNoteContent(note.getNoteContent() + "\n" + lineContent);
-                        }
-                        noteRepository.save(note);
-                } else {
-                        noteRepository.save(com.example.ims.entity.ChannelSpecialNote.builder()
-                                        .channel(ch)
-                                        .category(cat)
-                                        .noteContent(lineContent)
-                                        .updatedBy("MIGRATION")
-                                        .build());
-                }
-        }
-
-        private void saveOrUpdateNote(com.example.ims.entity.SalesChannel ch,
-                        com.example.ims.entity.ChannelNoteCategory cat, String content) {
-                var existing = noteRepository.findByChannelIdAndCategoryId(ch.getId(), cat.getId());
-                if (existing.isPresent()) {
-                        var note = existing.get();
-                        note.setNoteContent(content);
-                        noteRepository.save(note);
-                } else {
-                        noteRepository.save(com.example.ims.entity.ChannelSpecialNote.builder()
-                                        .channel(ch)
-                                        .category(cat)
-                                        .noteContent(content)
-                                        .updatedBy("SYSTEM_INIT")
-                                        .build());
-                }
-        }
-
         private void seedSampleBomMaterials() {
                 try {
                         Integer count = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM master_packaging_materials",
@@ -2468,474 +1470,4 @@ public class SystemInitializationService {
                 }
         }
 
-        private void seedAndRepairAnnouncementCategories() {
-                log.info(">>>> [SYSTEM INIT] Seeding & Repairing Announcement Categories...");
-                try {
-                        String[][] defaultCats = {
-                                        { "긴급", "#dc2626", "TRUE", "1" },
-                                        { "중요", "#ea580c", "TRUE", "2" },
-                                        { "법령", "#2563eb", "FALSE", "3" },
-                                        { "일반", "#475569", "FALSE", "4" }
-                        };
-                        for (String[] cat : defaultCats) {
-                                String name = cat[0];
-                                String color = cat[1];
-                                boolean bold = Boolean.parseBoolean(cat[2]);
-                                int sortOrder = Integer.parseInt(cat[3]);
-
-                                Integer exists = jdbcTemplate.queryForObject(
-                                                "SELECT COUNT(*) FROM announcement_categories WHERE name = ? AND (is_deleted = false OR is_deleted IS NULL)",
-                                                Integer.class, name);
-                                if (exists == null || exists == 0) {
-                                        Integer countBySort = jdbcTemplate.queryForObject(
-                                                        "SELECT COUNT(*) FROM announcement_categories WHERE sort_order = ? AND (is_deleted = false OR is_deleted IS NULL)",
-                                                        Integer.class, sortOrder);
-                                        if (countBySort != null && countBySort > 0) {
-                                                jdbcTemplate.update(
-                                                                "UPDATE announcement_categories SET name = ?, color = ?, is_bold = ?, is_deleted = false, updated_at = CURRENT_TIMESTAMP WHERE sort_order = ?",
-                                                                name, color, bold, sortOrder);
-                                        } else {
-                                                jdbcTemplate.update(
-                                                                "INSERT INTO announcement_categories (name, color, is_bold, sort_order, is_deleted, created_at, updated_at) VALUES (?, ?, ?, ?, false, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
-                                                                name, color, bold, sortOrder);
-                                        }
-                                }
-                        }
-                        log.info(">>>> [SYSTEM INIT] Announcement categories seeded/repaired successfully.");
-                } catch (Exception e) {
-                        log.error(">>>> [SYSTEM INIT] Announcement categories repair failed: {}", e.getMessage(), e);
-                }
-        }
-
-        private void seedAndRepairManufacturerCategories() {
-                log.info(">>>> [SYSTEM INIT] Seeding & Repairing Manufacturer Categories...");
-                try {
-                        String[] defaultMfrCats = { "화장품", "공산품", "부자재(용기)", "사료", "동물용 의약외품" };
-                        for (String catName : defaultMfrCats) {
-                                Integer exists = jdbcTemplate.queryForObject(
-                                                "SELECT COUNT(*) FROM manufacturer_categories WHERE name = ?",
-                                                Integer.class, catName);
-                                if (exists == null || exists == 0) {
-                                        jdbcTemplate.update(
-                                                        "INSERT INTO manufacturer_categories (name, is_active, created_at) VALUES (?, TRUE, CURRENT_TIMESTAMP)",
-                                                        catName);
-                                }
-                        }
-                        log.info(">>>> [SYSTEM INIT] Manufacturer categories seeded/repaired successfully.");
-                } catch (Exception e) {
-                        log.error(">>>> [SYSTEM INIT] Manufacturer categories repair failed: {}", e.getMessage(), e);
-                }
-        }
-
-        private void seedAndRepairManufacturers() {
-                try {
-                        jdbcTemplate.update(
-                                        "UPDATE manufacturers SET name = '글로벌 코스메틱', category = '화장품' WHERE id = 1 AND (name LIKE '%?%' OR name LIKE '%\ufffd%')");
-                        jdbcTemplate.update(
-                                        "UPDATE manufacturers SET name = '퓨어 코스', category = '화장품' WHERE id = 2 AND (name LIKE '%?%' OR name LIKE '%\ufffd%')");
-                        jdbcTemplate.update(
-                                        "UPDATE manufacturers SET name = '에코 팜스', category = '동물용 의약외품' WHERE id = 3 AND (name LIKE '%?%' OR name LIKE '%\ufffd%')");
-                        jdbcTemplate.update(
-                                        "UPDATE manufacturers SET name = '한국콜마', category = '화장품' WHERE (id = 4 OR manufacturer_code = 'M001') AND (name LIKE '%?%' OR name LIKE '%\ufffd%')");
-                } catch (Exception ignored) {
-                }
-        }
-
-        private void seedAndRepairManufacturerDepartments() {
-                log.info(">>>> [SYSTEM INIT] Seeding & Repairing Departments, Approval Doc Types, and Rules...");
-                try {
-                        // Check if departments table exists (case-insensitive for H2/PostgreSQL
-                        // compatibility)
-                        Integer tableExists = jdbcTemplate.queryForObject(
-                                        "SELECT COUNT(*) FROM information_schema.tables WHERE LOWER(table_name) = 'departments'",
-                                        Integer.class);
-                        if (tableExists != null && tableExists > 0) {
-                                java.util.Set<String> targetCompanies = new java.util.LinkedHashSet<>();
-                                targetCompanies.add("더파운더즈");
-
-                                try {
-                                        java.util.List<String> mfrNames = jdbcTemplate.queryForList(
-                                                        "SELECT DISTINCT name FROM manufacturers WHERE name IS NOT NULL AND TRIM(name) != ''",
-                                                        String.class);
-                                        targetCompanies.addAll(mfrNames);
-                                } catch (Exception ex) {
-                                        log.debug("No manufacturers table or empty");
-                                }
-
-                                String[][] defaultDepts = {
-                                                { "SALES", "영업팀", "1" },
-                                                { "PROD_MGMT", "생산관리팀", "2" },
-                                                { "QC", "품질관리(QC)팀", "3" },
-                                                { "PURCHASE", "구매/SCM팀", "4" },
-                                                { "RND", "연구개발(R&D)팀", "5" },
-                                                { "MGMT", "경영지원팀", "6" },
-                                                { "ADMIN_MGMT", "관리팀", "7" },
-                                                { "QA", "QA팀", "8" },
-                                                { "QUALITY", "품질팀", "9" }
-                                };
-
-                                for (String company : targetCompanies) {
-                                        for (String[] dept : defaultDepts) {
-                                                Integer count = jdbcTemplate.queryForObject(
-                                                                "SELECT COUNT(*) FROM departments WHERE company_name = ? AND code = ?",
-                                                                Integer.class, company, dept[0]);
-                                                if (count == null || count == 0) {
-                                                        jdbcTemplate.update(
-                                                                        "INSERT INTO departments (company_name, code, name, display_order, is_active, created_at) "
-                                                                                        +
-                                                                                        "VALUES (?, ?, ?, ?, TRUE, CURRENT_TIMESTAMP)",
-                                                                        company, dept[0], dept[1],
-                                                                        Integer.parseInt(dept[2]));
-                                                }
-                                        }
-                                }
-                                log.info(">>>> [SYSTEM INIT] Departments seeded/repaired successfully for {} companies.",
-                                                targetCompanies.size());
-
-                                // Seed default department roles (DEPT_HEAD) for 더파운더즈
-                                try {
-                                        Integer adminUserId = jdbcTemplate.queryForObject(
-                                                        "SELECT MIN(id) FROM users WHERE role LIKE '%ADMIN%' OR id = 1",
-                                                        Integer.class);
-                                        if (adminUserId == null)
-                                                adminUserId = 1;
-
-                                        java.util.List<java.util.Map<String, Object>> founderDepts = jdbcTemplate
-                                                        .queryForList(
-                                                                        "SELECT id, code, name FROM departments WHERE company_name = '더파운더즈'");
-                                        for (java.util.Map<String, Object> dept : founderDepts) {
-                                                Long dId = ((Number) dept.get("id")).longValue();
-                                                String dCode = (String) dept.get("code");
-                                                Integer count = jdbcTemplate.queryForObject(
-                                                                "SELECT COUNT(*) FROM department_roles WHERE department_id = ? AND role_code = 'DEPT_HEAD' AND is_active = TRUE",
-                                                                Integer.class, dId);
-                                                if (count == null || count == 0) {
-                                                        Integer targetUserId = adminUserId;
-                                                        if ("QC".equalsIgnoreCase(dCode)
-                                                                        || "QUALITY".equalsIgnoreCase(dCode)) {
-                                                                try {
-                                                                        Integer qcId = jdbcTemplate.queryForObject(
-                                                                                        "SELECT MIN(id) FROM users WHERE username = 'qc' OR role LIKE '%QUALITY%'",
-                                                                                        Integer.class);
-                                                                        if (qcId != null)
-                                                                                targetUserId = qcId;
-                                                                } catch (Exception ignored) {
-                                                                }
-                                                        } else if ("QA".equalsIgnoreCase(dCode)) {
-                                                                try {
-                                                                        Integer qaId = jdbcTemplate.queryForObject(
-                                                                                        "SELECT MIN(id) FROM users WHERE username = 'qa'",
-                                                                                        Integer.class);
-                                                                        if (qaId != null)
-                                                                                targetUserId = qaId;
-                                                                } catch (Exception ignored) {
-                                                                }
-                                                        }
-                                                        jdbcTemplate.update(
-                                                                        "INSERT INTO department_roles (department_id, user_id, role_code, is_active, started_at, created_at) VALUES (?, ?, 'DEPT_HEAD', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
-                                                                        dId, targetUserId);
-                                                }
-                                        }
-                                        log.info(">>>> [SYSTEM INIT] Department roles (DEPT_HEAD) seeded/verified successfully.");
-                                } catch (Exception ex) {
-                                        log.warn(">>>> [SYSTEM INIT] Failed to seed department roles: {}",
-                                                        ex.getMessage());
-                                }
-                        }
-
-                        // Seed default approval doc types if empty
-                        Integer docTypesTableExists = jdbcTemplate.queryForObject(
-                                        "SELECT COUNT(*) FROM information_schema.tables WHERE LOWER(table_name) = 'approval_doc_types'",
-                                        Integer.class);
-                        if (docTypesTableExists != null && docTypesTableExists > 0) {
-                                // Ensure standard approval document types are active
-                                try {
-                                        jdbcTemplate.update(
-                                                        "UPDATE approval_doc_types SET is_active = TRUE WHERE code IN ('CLAIM_REPORT', 'MARKET_RELEASE', 'PROD_AUDIT', 'MFR_AUDIT', 'GENERAL') AND is_active = FALSE");
-                                } catch (Exception ignored) {
-                                }
-
-                                String[][] defaultDocTypes = {
-                                                { "CLAIM_REPORT", "클레임 대책보고서", "claims" },
-                                                { "MARKET_RELEASE", "출하 승인서", "market_release_records" },
-                                                { "PROD_AUDIT", "공정 품질 감사 보고서", "production_audits" },
-                                                { "MFR_AUDIT", "제조사 Audit 보고서", "manufacturer_audits" },
-                                                { "GENERAL", "일반 결재 기안서", "approval_documents" }
-                                };
-                                for (String[] dt : defaultDocTypes) {
-                                        Integer count = jdbcTemplate.queryForObject(
-                                                        "SELECT COUNT(*) FROM approval_doc_types WHERE code = ?",
-                                                        Integer.class, dt[0]);
-                                        if (count == null || count == 0) {
-                                                jdbcTemplate.update(
-                                                                "INSERT INTO approval_doc_types (code, name, source_table, is_active, created_at) VALUES (?, ?, ?, TRUE, CURRENT_TIMESTAMP)",
-                                                                dt[0], dt[1], dt[2]);
-                                        }
-                                }
-                                log.info(">>>> [SYSTEM INIT] Default approval document types verified/seeded.");
-
-                                // Seed default approval templates & steps for each doc type
-                                Integer adminUserId = jdbcTemplate
-                                                .queryForObject("SELECT MIN(id) FROM users WHERE role LIKE '%ADMIN%' OR id = 1",
-                                                                Integer.class);
-                                if (adminUserId == null)
-                                        adminUserId = 1;
-
-                                java.util.List<java.util.Map<String, Object>> allDocTypes = jdbcTemplate
-                                                .queryForList("SELECT id, code FROM approval_doc_types");
-                                for (java.util.Map<String, Object> dtRow : allDocTypes) {
-                                        Long dtId = ((Number) dtRow.get("id")).longValue();
-                                        Integer tplCount = jdbcTemplate.queryForObject(
-                                                        "SELECT COUNT(*) FROM approval_templates WHERE doc_type_id = ? AND is_current = TRUE",
-                                                        Integer.class, dtId);
-                                        if (tplCount == null || tplCount == 0) {
-                                                jdbcTemplate.update(
-                                                                "INSERT INTO approval_templates (doc_type_id, version, is_current, created_by, created_at) VALUES (?, 1, TRUE, ?, CURRENT_TIMESTAMP)",
-                                                                dtId, adminUserId);
-                                                Long tplId = jdbcTemplate.queryForObject(
-                                                                "SELECT id FROM approval_templates WHERE doc_type_id = ? AND is_current = TRUE ORDER BY id DESC LIMIT 1",
-                                                                Long.class, dtId);
-                                                if (tplId != null) {
-                                                        jdbcTemplate.update(
-                                                                        "INSERT INTO approval_template_steps (template_id, step_order, step_type, assignee_type, assignee_role, is_required) VALUES (?, 1, 'APPROVAL', 'ROLE', 'DEPT_HEAD', TRUE)",
-                                                                        tplId);
-                                                }
-                                        }
-                                }
-                                log.info(">>>> [SYSTEM INIT] Default approval templates & steps verified/seeded.");
-                        }
-
-                        // Seed default approval notification rules if empty
-                        Integer rulesTableExists = jdbcTemplate.queryForObject(
-                                        "SELECT COUNT(*) FROM information_schema.tables WHERE LOWER(table_name) = 'notification_rules'",
-                                        Integer.class);
-                        if (rulesTableExists != null && rulesTableExists > 0) {
-                                String[][] defaultRules = {
-                                                { "MY_TURN", "IN_APP" },
-                                                { "MY_TURN", "EMAIL" },
-                                                { "REFERENCE_TAGGED", "IN_APP" },
-                                                { "REFERENCE_TAGGED", "EMAIL" },
-                                                { "REJECTED", "IN_APP" },
-                                                { "REJECTED", "EMAIL" },
-                                                { "APPROVED", "IN_APP" },
-                                                { "APPROVED", "EMAIL" },
-                                                { "RECALLED", "IN_APP" },
-                                                { "RECALLED", "EMAIL" }
-                                };
-                                for (String[] rule : defaultRules) {
-                                        Integer count = jdbcTemplate.queryForObject(
-                                                        "SELECT COUNT(*) FROM notification_rules WHERE event_type = ? AND channel = ?",
-                                                        Integer.class, rule[0], rule[1]);
-                                        if (count == null || count == 0) {
-                                                jdbcTemplate.update(
-                                                                "INSERT INTO notification_rules (event_type, channel, is_active) VALUES (?, ?, TRUE)",
-                                                                rule[0], rule[1]);
-                                        }
-                                }
-                                log.info(">>>> [SYSTEM INIT] Default notification rules verified/seeded.");
-                        }
-                } catch (Exception e) {
-                        log.error(">>>> [SYSTEM INIT] Departments and approval master seeding failed: {}",
-                                        e.getMessage(), e);
-                }
-        }
-
-        private void seedAndRepairDynamicScreens() {
-                try {
-                        Integer tableExists = jdbcTemplate.queryForObject(
-                                        "SELECT COUNT(*) FROM information_schema.tables WHERE LOWER(table_name) = 'dynamic_screen'",
-                                        Integer.class);
-                        if (tableExists != null && tableExists > 0) {
-                                org.springframework.core.io.Resource res119 = new org.springframework.core.io.ClassPathResource(
-                                                "db/migration/V119__dynamic_screen_indexes_and_seeds.sql");
-                                org.springframework.core.io.Resource res120 = new org.springframework.core.io.ClassPathResource(
-                                                "db/migration/V120__seed_dynamic_claim_screen_columns.sql");
-                                org.springframework.core.io.Resource res121 = new org.springframework.core.io.ClassPathResource(
-                                                "db/migration/V121__seed_system_standard_menus.sql");
-                                org.springframework.core.io.Resource res122 = new org.springframework.core.io.ClassPathResource(
-                                                "db/migration/V122__seed_all_system_standard_submenus.sql");
-                                org.springframework.core.io.Resource res123 = new org.springframework.core.io.ClassPathResource(
-                                                "db/migration/V123__seed_menu_dividers.sql");
-                                org.springframework.core.io.Resource res124 = new org.springframework.core.io.ClassPathResource(
-                                                "db/migration/V124__update_product_search_filter_catalog_label.sql");
-                                org.springframework.core.io.Resource res125 = new org.springframework.core.io.ClassPathResource(
-                                                "db/migration/V125__sync_dynamic_screen_product_endpoint.sql");
-                                org.springframework.core.io.Resource res126 = new org.springframework.core.io.ClassPathResource(
-                                                "db/migration/V126__seed_product_bom_inquiry_submenu.sql");
-                                org.springframework.core.io.Resource res127 = new org.springframework.core.io.ClassPathResource(
-                                                "db/migration/V127__reposition_and_rename_menu_management.sql");
-                                org.springframework.core.io.Resource res128 = new org.springframework.core.io.ClassPathResource(
-                                                "db/migration/V128__rename_menu_management_to_screen_and_menu.sql");
-                                org.springframework.core.io.Resource res133 = new org.springframework.core.io.ClassPathResource(
-                                                "db/migration/V133__create_medical_device_products_and_manual_menus.sql");
-                                org.springframework.core.io.Resource res134 = new org.springframework.core.io.ClassPathResource(
-                                                "db/migration/V134__create_controlled_documents_and_dms_menus.sql");
-                                org.springframework.core.io.Resource res135 = new org.springframework.core.io.ClassPathResource(
-                                                "db/migration/V135__create_training_and_competence_management.sql");
-                                org.springframework.core.io.Resource res136 = new org.springframework.core.io.ClassPathResource(
-                                                "db/migration/V136__create_risk_management_iso14971.sql");
-                                org.springframework.core.io.Resource res137 = new org.springframework.core.io.ClassPathResource(
-                                                "db/migration/V137__create_design_controls_dhf.sql");
-                                org.springframework.core.io.Resource res138 = new org.springframework.core.io.ClassPathResource(
-                                                "db/migration/V138__create_change_control_management.sql");
-                                org.springframework.core.io.Resource res139 = new org.springframework.core.io.ClassPathResource(
-                                                "db/migration/V139__create_supplier_management.sql");
-                                org.springframework.core.io.Resource res140 = new org.springframework.core.io.ClassPathResource(
-                                                "db/migration/V140__create_traceability_and_external_integration.sql");
-                                org.springframework.core.io.Resource res141 = new org.springframework.core.io.ClassPathResource(
-                                                "db/migration/V141__create_non_conformance_and_release_controls.sql");
-                                org.springframework.core.io.Resource res142 = new org.springframework.core.io.ClassPathResource(
-                                                "db/migration/V142__create_complaint_and_adverse_event_management.sql");
-                                org.springframework.core.io.Resource res143 = new org.springframework.core.io.ClassPathResource(
-                                                "db/migration/V143__create_capa_management.sql");
-                                org.springframework.core.io.Resource res144 = new org.springframework.core.io.ClassPathResource(
-                                                "db/migration/V144__create_vigilance_and_recall_management.sql");
-                                org.springframework.core.io.Resource res157 = new org.springframework.core.io.ClassPathResource(
-                                                "db/migration/V157__add_coa_history_menu_and_permissions.sql");
-                                org.springframework.core.io.Resource res158 = new org.springframework.core.io.ClassPathResource(
-                                                "db/migration/V158__reorder_dynamic_menus.sql");
-                                org.springframework.core.io.Resource res159 = new org.springframework.core.io.ClassPathResource(
-                                                "db/migration/V159__add_bug_report_feedback_columns.sql");
-                                org.springframework.jdbc.datasource.init.ResourceDatabasePopulator populator = new org.springframework.jdbc.datasource.init.ResourceDatabasePopulator(
-                                                res119, res120, res121, res122, res123, res124, res125, res126, res127,
-                                                res128, res133, res134,
-                                                res135, res136, res137, res138, res139, res140, res141, res142, res143,
-                                                res144, res157, res158, res159);
-                                populator.setSqlScriptEncoding("UTF-8");
-                                populator.setContinueOnError(true);
-                                populator.execute(jdbcTemplate.getDataSource());
-                                log.info(
-                                                ">>>> [SYSTEM INIT] Dynamic screens, columns, menus, and dividers seeded/verified successfully.");
-                        }
-                } catch (Exception e) {
-                        log.error(">>>> [SYSTEM INIT] Failed to seed dynamic screens: {}", e.getMessage(), e);
-                }
-        }
-
-        /**
-         * 핵심 동적 화면(SCR_NOTION_PRODUCT, SCR_DYNAMIC_CLAIM) 및 검색/컬럼 메타데이터를 멱등적으로 보정합니다.
-         * 운영 DB에 이미 존재하는 화면 설정은 덮어쓰지 않고 누락된 경우에만 기본 시드를 적재합니다.
-         */
-        private void ensureCoreDynamicScreensExist() {
-                MasterDataSource productSource = ensureMasterDataSource("PRODUCT", "products", "id", "product_name",
-                                "/api/products/search", "제품 마스터");
-                MasterDataSource manufacturerSource = ensureMasterDataSource("MANUFACTURER", "manufacturers", "id",
-                                "name", "/api/manufacturers/search", "제조사 마스터");
-
-                SearchFieldCatalog textSearch = ensureSearchCatalog("TEXT_SEARCH", "통합 키워드", "TEXT", "TextInput", null);
-                SearchFieldCatalog manufacturerSearch = ensureSearchCatalog("MANUFACTURER_NAME", "제조사", "RELATION",
-                                "RelationSearch", manufacturerSource);
-                SearchFieldCatalog dateRangeSearch = ensureSearchCatalog("DATE_RANGE", "기간 검색", "DATE_RANGE",
-                                "DateRangePicker", null);
-                SearchFieldCatalog statusSearch = ensureSearchCatalog("STATUS", "진행 상태", "SELECT", "SelectBox", null);
-                ensureSearchCatalog("PRODUCT_NAME", "제품명", "RELATION", "RelationSearch", productSource);
-
-                DynamicScreen notionProduct = dynamicScreenRepository.findByScreenCode("SCR_NOTION_PRODUCT")
-                                .orElseGet(() -> dynamicScreenRepository.save(DynamicScreen.builder()
-                                                .screenCode("SCR_NOTION_PRODUCT")
-                                                .screenName("제품 메타 다이나믹 뷰 (Notion형)")
-                                                .screenType("GRID")
-                                                .apiEndpoint("/api/products")
-                                                .targetTable("products")
-                                                .description("Notion 속성형 제품 동적 그리드 및 사용자 커스텀 컬럼 뷰")
-                                                .enableRowSelection(true)
-                                                .rowSelectionMode("MULTI")
-                                                .isActive(true)
-                                                .build()));
-
-                if (screenSearchFieldRepository.findByScreenIdOrderByDisplayOrderAsc(notionProduct.getId()).isEmpty()) {
-                        screenSearchFieldRepository.save(ScreenSearchField.builder().screen(notionProduct)
-                                        .catalog(textSearch).displayOrder(1).build());
-                        screenSearchFieldRepository.save(ScreenSearchField.builder().screen(notionProduct)
-                                        .catalog(manufacturerSearch).displayOrder(2).build());
-                }
-                if (screenGridColumnRepository.findByScreenIdOrderByDisplayOrderAsc(notionProduct.getId()).isEmpty()) {
-                        screenGridColumnRepository.save(ScreenGridColumn.builder().screen(notionProduct)
-                                        .fieldKey("itemCode").label("품목코드").fieldType("TEXT").width(140).sortable(true)
-                                        .editable(false).displayOrder(1).isMeasure(false).isDimension(true).build());
-                        screenGridColumnRepository.save(ScreenGridColumn.builder().screen(notionProduct)
-                                        .fieldKey("productName").label("제품명").fieldType("TEXT").width(220)
-                                        .sortable(true).editable(true).displayOrder(2).isMeasure(false)
-                                        .isDimension(true).build());
-                        screenGridColumnRepository.save(ScreenGridColumn.builder().screen(notionProduct)
-                                        .fieldKey("brand").label("브랜드").fieldType("TEXT").width(120).sortable(true)
-                                        .editable(true).displayOrder(3).isMeasure(false).isDimension(true).build());
-                        screenGridColumnRepository.save(ScreenGridColumn.builder().screen(notionProduct)
-                                        .fieldKey("manufacturer").label("제조사").fieldType("RELATION").width(150)
-                                        .sortable(true).editable(false).displayOrder(4).isMeasure(false)
-                                        .isDimension(true).build());
-                }
-
-                DynamicScreen dynamicClaim = dynamicScreenRepository.findByScreenCode("SCR_DYNAMIC_CLAIM")
-                                .orElseGet(() -> dynamicScreenRepository.save(DynamicScreen.builder()
-                                                .screenCode("SCR_DYNAMIC_CLAIM")
-                                                .screenName("클레임 다이나믹 분석 뷰")
-                                                .screenType("GRID")
-                                                .apiEndpoint("/api/claims")
-                                                .targetTable("claims")
-                                                .description("규칙 기반 대시보드 자동 연동 클레임 그리드")
-                                                .enableRowSelection(true)
-                                                .rowSelectionMode("MULTI")
-                                                .isActive(true)
-                                                .build()));
-
-                if (screenSearchFieldRepository.findByScreenIdOrderByDisplayOrderAsc(dynamicClaim.getId()).isEmpty()) {
-                        screenSearchFieldRepository.save(ScreenSearchField.builder().screen(dynamicClaim)
-                                        .catalog(textSearch).displayOrder(1).build());
-                        screenSearchFieldRepository.save(ScreenSearchField.builder().screen(dynamicClaim)
-                                        .catalog(dateRangeSearch).displayOrder(2).build());
-                        screenSearchFieldRepository.save(ScreenSearchField.builder().screen(dynamicClaim)
-                                        .catalog(statusSearch).displayOrder(3).build());
-                }
-                if (screenGridColumnRepository.findByScreenIdOrderByDisplayOrderAsc(dynamicClaim.getId()).isEmpty()) {
-                        screenGridColumnRepository.save(ScreenGridColumn.builder().screen(dynamicClaim)
-                                        .fieldKey("claimNumber").label("클레임 번호").fieldType("TEXT").width(150)
-                                        .sortable(true).editable(false).displayOrder(1).isMeasure(false)
-                                        .isDimension(true).build());
-                        screenGridColumnRepository.save(ScreenGridColumn.builder().screen(dynamicClaim)
-                                        .fieldKey("claimType").label("클레임 유형").fieldType("TEXT").width(130)
-                                        .sortable(true).editable(true).displayOrder(2).isMeasure(false)
-                                        .isDimension(true).build());
-                        screenGridColumnRepository.save(ScreenGridColumn.builder().screen(dynamicClaim)
-                                        .fieldKey("receiptDate").label("접수일자").fieldType("DATE").width(130)
-                                        .sortable(true).editable(true).displayOrder(3).isMeasure(false)
-                                        .isDimension(true).build());
-                        screenGridColumnRepository.save(ScreenGridColumn.builder().screen(dynamicClaim)
-                                        .fieldKey("defectQuantity").label("불량 수량").fieldType("NUMBER").width(120)
-                                        .sortable(true).editable(true).displayOrder(4).isMeasure(true)
-                                        .isDimension(false).build());
-                        screenGridColumnRepository.save(ScreenGridColumn.builder().screen(dynamicClaim)
-                                        .fieldKey("claimCost").label("클레임 비용(원)").fieldType("NUMBER").width(140)
-                                        .sortable(true).editable(true).displayOrder(5).isMeasure(true)
-                                        .isDimension(false).build());
-                        screenGridColumnRepository.save(ScreenGridColumn.builder().screen(dynamicClaim)
-                                        .fieldKey("status").label("처리 상태").fieldType("SELECT").width(120).sortable(true)
-                                        .editable(true).displayOrder(6).isMeasure(false).isDimension(true).build());
-                }
-        }
-
-        private MasterDataSource ensureMasterDataSource(String sourceKey, String sourceTable, String valueField,
-                        String displayField, String endpoint, String description) {
-                return masterDataSourceRepository.findBySourceKey(sourceKey)
-                                .orElseGet(() -> masterDataSourceRepository.save(MasterDataSource.builder()
-                                                .sourceKey(sourceKey)
-                                                .sourceTable(sourceTable)
-                                                .valueField(valueField)
-                                                .displayField(displayField)
-                                                .searchApiEndpoint(endpoint)
-                                                .description(description)
-                                                .build()));
-        }
-
-        private SearchFieldCatalog ensureSearchCatalog(String catalogKey, String label, String fieldType,
-                        String componentKey, MasterDataSource relationSource) {
-                return searchFieldCatalogRepository.findByCatalogKey(catalogKey)
-                                .orElseGet(() -> searchFieldCatalogRepository.save(SearchFieldCatalog.builder()
-                                                .catalogKey(catalogKey)
-                                                .label(label)
-                                                .fieldType(fieldType)
-                                                .componentKey(componentKey)
-                                                .relationSource(relationSource)
-                                                .build()));
-        }
 }
