@@ -23,7 +23,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * V180~V182 기준 데이터 이관·권한 보강(H2 PostgreSQL 모드)과 초기화 실패 시 기동 중단을 검증한다.
+ * V180~V183 기준 데이터 이관·권한 보강(H2 PostgreSQL 모드)과 초기화 실패 시 기동 중단을 검증한다.
  * PostgreSQL 검증을 대신하지 않는다.
  */
 class ReferenceDataMigrationTest {
@@ -116,6 +116,34 @@ class ReferenceDataMigrationTest {
         assertThat(menus("ROLE_QUALITY")).doesNotContain("riskManagement")
                 .contains("trainingManagement", "csvValidation", "controlledDocuments")
                 .doesNotContain("\"claims\"");
+    }
+
+    @Test
+    @DisplayName("2-8: 메뉴를 바꾼 기존 DB 의 품질 역할에도 없는 NCR·CAPA 권한만 추가한다")
+    void ncrAndCapaAreAppendedOnlyWhenMissing() {
+        migrate("164");
+        jdbc.update("UPDATE roles SET allowed_menus = '{\"dashboard\":[\"VIEW\"],\"ncrManagement\":[\"VIEW\"]}' WHERE role_key = 'ROLE_QUALITY'");
+
+        migrate("latest");
+
+        assertThat(menus("ROLE_QUALITY"))
+                .containsOnlyOnce("\"ncrManagement\"")
+                .contains("\"ncrManagement\":[\"VIEW\"]", "\"capaManagement\":[\"VIEW\",\"EDIT\",\"DELETE\"]");
+    }
+
+    @Test
+    @DisplayName("2-8: 화면에서 끈 NCR 권한은 다시 켜지 않는다")
+    void removedNcrPermissionIsNotGrantedAgain() {
+        migrate("180");
+        Long roleId = jdbc.queryForObject("SELECT id FROM roles WHERE role_key = 'ROLE_QUALITY'", Long.class);
+        jdbc.update("UPDATE roles SET allowed_menus = '{\"dashboard\":[\"VIEW\"]}' WHERE id = ?", roleId);
+        jdbc.update("INSERT INTO audit_logs (entity_type, entity_id, action, modifier, modified_at, change_detail) "
+                        + "VALUES ('ROLE_PERMISSIONS_UPDATE', 0, 'ROLE_PERMISSIONS_UPDATE', 'admin', CURRENT_TIMESTAMP, ?)",
+                "역할 [품질 담당자](ID:" + roleId + ") 권한 변경 완료 | [메뉴] 이전:({\"ncrManagement\":[\"VIEW\"]}) -> 신규:({})");
+
+        migrate("latest");
+
+        assertThat(menus("ROLE_QUALITY")).doesNotContain("ncrManagement").contains("capaManagement");
     }
 
     private SystemInitializationService initService(DocumentRequestService documents) {

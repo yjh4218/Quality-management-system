@@ -13,7 +13,10 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** 빈 DB 를 기동 러너까지 포함해 띄우고 관리자 로그인과 재실행 시 값 보존을 확인한다. */
@@ -32,6 +35,28 @@ class EmptyDatabaseBootTest {
     @Autowired private com.example.ims.service.SystemInitializationService initializationService;
     @org.springframework.boot.test.mock.mockito.MockBean
     private com.example.ims.service.RegulatoryCrawlerService regulatoryCrawlerService;
+
+    @Autowired private com.example.ims.repository.UserRepository userRepository;
+    @Autowired private org.springframework.security.core.userdetails.UserDetailsService userDetailsService;
+
+    @Test
+    @DisplayName("2-8: 품질 담당은 NCR·CAPA 메뉴와 조회 API, 취소 승인에 필요한 ROLE_QUALITY 를 가진다")
+    void qualityUserSeesNcrAndCapa() throws Exception {
+        userRepository.save(com.example.ims.entity.User.builder()
+                .username("qa-boot").password(passwordEncoder.encode("Quality-Test-Only-1!")).name("품질 테스트")
+                .role("ROLE_QUALITY").companyName("더파운더즈").enabled(true).locked(false).build());
+        var quality = userDetailsService.loadUserByUsername("qa-boot");
+
+        assertThat(quality.getAuthorities()).extracting(Object::toString)
+                .contains("ROLE_QUALITY", "MENU_NCRMANAGEMENT_VIEW", "MENU_CAPAMANAGEMENT_VIEW");
+        mockMvc.perform(get("/api/auth/me").with(user(quality)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.allOf(
+                        org.hamcrest.Matchers.containsString("ncrManagement"),
+                        org.hamcrest.Matchers.containsString("capaManagement"))));
+        mockMvc.perform(get("/api/ncr").with(user(quality))).andExpect(status().isOk());
+        mockMvc.perform(get("/api/capa").with(user(quality))).andExpect(status().isOk());
+    }
 
     private int count(String table) {
         return jdbc.queryForObject("SELECT COUNT(*) FROM " + table, Integer.class);
