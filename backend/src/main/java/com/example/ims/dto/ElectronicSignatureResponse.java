@@ -70,6 +70,8 @@ public class ElectronicSignatureResponse {
     private String revocationReason;
     /** 서명 해시 무결성 검증 통과 여부 */
     private Boolean isIntegrityValid;
+    private com.example.ims.entity.SignatureIntegrityStatus integrityStatus;
+    private String contentHashScheme;
     /** 생성 일시 */
     private LocalDateTime createdAt;
     /** 수정 일시 */

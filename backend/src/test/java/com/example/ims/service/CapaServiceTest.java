@@ -28,6 +28,9 @@ class CapaServiceTest {
     @Mock
     private CapaActionItemRepository actionItemRepository;
 
+    @Mock
+    private com.example.ims.service.RecordCancellationService cancellationService;
+
     @InjectMocks
     private CapaService capaService;
 
@@ -106,7 +109,7 @@ class CapaServiceTest {
                 .build();
 
         given(capaRepository.findById(1L)).willReturn(Optional.of(record));
-        given(actionItemRepository.countByCapaRecordIdAndStatusNot(1L, "COMPLETED")).willReturn(2L);
+        given(actionItemRepository.countByCapaRecordIdAndStatusNotIn(1L, java.util.List.of("COMPLETED", "CANCELLED"))).willReturn(2L);
 
         CapaCloseRequest req = CapaCloseRequest.builder().closureComment("종결 승인").build();
 
@@ -128,7 +131,7 @@ class CapaServiceTest {
                 .build();
 
         given(capaRepository.findById(1L)).willReturn(Optional.of(record));
-        given(actionItemRepository.countByCapaRecordIdAndStatusNot(1L, "COMPLETED")).willReturn(0L);
+        given(actionItemRepository.countByCapaRecordIdAndStatusNotIn(1L, java.util.List.of("COMPLETED", "CANCELLED"))).willReturn(0L);
 
         CapaCloseRequest req = CapaCloseRequest.builder().closureComment("종결 시도").build();
 
@@ -150,7 +153,7 @@ class CapaServiceTest {
                 .build();
 
         given(capaRepository.findById(1L)).willReturn(Optional.of(record));
-        given(actionItemRepository.countByCapaRecordIdAndStatusNot(1L, "COMPLETED")).willReturn(0L);
+        given(actionItemRepository.countByCapaRecordIdAndStatusNotIn(1L, java.util.List.of("COMPLETED", "CANCELLED"))).willReturn(0L);
 
         CapaCloseRequest req = CapaCloseRequest.builder().closureComment("재발 0건 및 안정화 확인되어 종결함").build();
 
@@ -191,8 +194,8 @@ class CapaServiceTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("종결되었거나 무효화된 CAPA의 조치과제는 검증할 수 없습니다");
 
-        assertThatThrownBy(() -> capaService.deleteActionItem(100L))
+        assertThatThrownBy(() -> capaService.cancelActionItem(100L, "사유", "user"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("종결되었거나 무효화된 CAPA의 조치과제는 삭제할 수 없습니다");
+                .hasMessageContaining("종결되었거나 무효화된 CAPA의 조치과제는 취소할 수 없습니다");
     }
 }

@@ -1,0 +1,125 @@
+package com.example.ims.service;
+
+import com.example.ims.entity.RecordCancellationRequest;
+import com.example.ims.entity.RecordCancellationRequest.Status;
+import com.example.ims.repository.RecordCancellationRequestRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+/**
+ * NCR·CAPA 의 취소 요청 이력과 직무 분리 규칙. (4-5)
+ * 본 건의 상태 전환은 각 서비스가 하며, 감사로그는 같은 트랜잭션에서 기록된다.
+ */
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class RecordCancellationService {
+
+    private final RecordCancellationRequestRepository repository;
+    private final AuditLogService auditLogService;
+
+    @Transactional(readOnly = true)
+    public List<RecordCancellationRequest> history(String type, Long recordId) {
+        return repository.findByRecordTypeAndRecordIdOrderByIdDesc(type, recordId);
+    }
+
+    public void requireNoPending(String type, Long recordId) {
+        if (repository.existsByPendingKey(type + ":" + recordId)) {
+            throw new IllegalStateException("승인 대기 중인 취소 요청이 있습니다. 먼저 승인하거나 반려하십시오.");
+        }
+    }
+
+    /** 작성자는 본인 건을 종결·취소 승인할 수 없다. ADMIN 도 예외가 아니다. */
+    public void requireNotAuthor(String createdBy, String actor, String action) {
+        if (createdBy != null && createdBy.equalsIgnoreCase(actor)) {
+            throw new AccessDeniedException("본인이 작성한 건은 " + action + "할 수 없습니다. 다른 담당자가 처리해야 합니다.");
+        }
+    }
+
+    public RecordCancellationRequest request(String type, Long recordId, String previousStatus, String reason,
+            String actor) {
+        String cleaned = requireText(reason, "취소 사유");
+        requireNoPending(type, recordId);
+        RecordCancellationRequest saved = repository.save(RecordCancellationRequest.builder()
+                .recordType(type).recordId(recordId).status(Status.PENDING).previousStatus(previousStatus)
+                .reason(cleaned).requestedBy(actor).requestedAt(LocalDateTime.now())
+                .pendingKey(type + ":" + recordId).build());
+        audit(type, recordId, "CANCEL_REQUEST", actor, "취소 요청 #" + saved.getId(), previousStatus, cleaned);
+        return saved;
+    }
+
+    public RecordCancellationRequest approve(String type, Long recordId, Long requestId, String createdBy,
+            String comment, String actor) {
+        RecordCancellationRequest pending = pending(type, recordId, requestId);
+        if (pending.getRequestedBy().equalsIgnoreCase(actor)) {
+            throw new AccessDeniedException("취소를 요청한 본인은 승인할 수 없습니다.");
+        }
+        requireNotAuthor(createdBy, actor, "취소 승인");
+        decide(pending, Status.APPROVED, comment, actor);
+        audit(type, recordId, "CANCEL_APPROVE", actor, "취소 승인 #" + requestId, pending.getPreviousStatus(),
+                "VOID: " + pending.getReason());
+        return pending;
+    }
+
+    /** 요청자 본인의 반려는 요청 철회에 해당하며 본 건은 바뀌지 않는다. */
+    public RecordCancellationRequest reject(String type, Long recordId, Long requestId, String comment,
+            String actor) {
+        String cleaned = requireText(comment, "반려 의견");
+        RecordCancellationRequest pending = pending(type, recordId, requestId);
+        decide(pending, Status.REJECTED, cleaned, actor);
+        audit(type, recordId, "CANCEL_REJECT", actor, "취소 반려 #" + requestId, null, cleaned);
+        return pending;
+    }
+
+    public void recordItemCancel(String type, Long recordId, Long itemId, String previousStatus, String reason,
+            String actor) {
+        String cleaned = requireText(reason, "조치 항목 취소 사유");
+        LocalDateTime now = LocalDateTime.now();
+        repository.save(RecordCancellationRequest.builder()
+                .recordType(type).recordId(recordId).itemId(itemId).status(Status.ITEM_CANCELLED)
+                .previousStatus(previousStatus).reason(cleaned).requestedBy(actor).requestedAt(now).build());
+        audit(type, recordId, "ACTION_CANCEL", actor, "조치 항목 취소 #" + itemId, previousStatus, cleaned);
+    }
+
+    public void audit(String type, Long recordId, String action, String actor, String description, String oldValue,
+            String newValue) {
+        auditLogService.log(type, recordId, action, actor, null, actor, null, null, description, oldValue, newValue);
+    }
+
+    private RecordCancellationRequest pending(String type, Long recordId, Long requestId) {
+        RecordCancellationRequest request = repository.findById(requestId)
+                .filter(r -> r.getRecordType().equals(type) && r.getRecordId().equals(recordId))
+                .orElseThrow(() -> new IllegalArgumentException("취소 요청을 찾을 수 없습니다. (ID: " + requestId + ")"));
+        if (request.getStatus() != Status.PENDING) {
+            throw new IllegalStateException("이미 처리된 취소 요청입니다.");
+        }
+        return request;
+    }
+
+    private void decide(RecordCancellationRequest request, Status status, String comment, String actor) {
+        request.setStatus(status);
+        request.setDecidedBy(actor);
+        request.setDecidedAt(LocalDateTime.now());
+        request.setDecisionComment(comment == null || comment.isBlank() ? null : limit(comment.trim()));
+        request.setPendingKey(null);
+    }
+
+    private static String requireText(String value, String label) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException(label + "는 필수입니다.");
+        }
+        return limit(value.trim());
+    }
+
+    private static String limit(String value) {
+        if (value.length() > 1000) {
+            throw new IllegalArgumentException("1,000자 이내로 입력하십시오.");
+        }
+        return value;
+    }
+}

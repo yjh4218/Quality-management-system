@@ -39,6 +39,9 @@ class NonConformanceServiceTest {
     @Mock
     private WmsInboundRepository wmsInboundRepository;
 
+    @Mock
+    private RecordCancellationService cancellationService;
+
     @InjectMocks
     private NonConformanceService service;
 
@@ -373,8 +376,8 @@ class NonConformanceServiceTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("종결되었거나 무효화된 부적합 보고서의 조치 과제는 검증할 수 없습니다");
 
-        assertThatThrownBy(() -> service.deleteActionItem(20L, "user"))
+        assertThatThrownBy(() -> service.cancelActionItem(20L, "사유", "user"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("종결되었거나 무효화된 부적합 보고서의 조치 과제는 삭제할 수 없습니다");
+                .hasMessageContaining("종결되었거나 무효화된 부적합 보고서의 조치 과제는 취소할 수 없습니다");
     }
 }

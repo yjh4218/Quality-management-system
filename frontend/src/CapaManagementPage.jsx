@@ -6,10 +6,11 @@
  * 날짜 범위 정책은 `DEFAULT_RANGE_MONTHS`(3m) 프리셋을 기본으로 적용하며, MDI 탭 환경에서 `user` prop으로
  * 담당자·검증자 정보를 연동하고 `onNavigate` 콜백으로 연관 메뉴 이동을 지원합니다.
  * 스타일은 Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용) 정책을 따릅니다.
- * @api fetchCapaKpis, fetchCapas, fetchCapaById, createCapa, recordCapaRootCause, addCapaActionItem, updateCapaActionItem, verifyCapaActionItem, deleteCapaActionItem, evaluateCapaEffectiveness, closeCapa, voidCapa
+ * @api fetchCapaKpis, fetchCapas, fetchCapaById, createCapa, recordCapaRootCause, addCapaActionItem, updateCapaActionItem, verifyCapaActionItem, cancelCapaActionItem, evaluateCapaEffectiveness, closeCapa, capaCancellationApi
  * @related RegulatoryManualBanner, useDateRangePreset (DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths), Create/RootCause/Actions/Effectiveness/AuditReport 포털 모달
  * @compliance ISO 13485:2016 §8.5.2·§8.5.3 (시정조치 및 예방조치), 21 CFR 820.100 (CAPA), ISO 22716 (일탈/시정조치)
  */
+import RecordCancellationModal from './components/common/RecordCancellationModal';
 import { createPortal } from 'react-dom';
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { AgGridReact } from 'ag-grid-react';
@@ -28,10 +29,10 @@ import {
     addCapaActionItem,
     updateCapaActionItem,
     verifyCapaActionItem,
-    deleteCapaActionItem,
+    cancelCapaActionItem,
+    capaCancellationApi,
     evaluateCapaEffectiveness,
-    closeCapa,
-    voidCapa
+    closeCapa
 } from './api.jsx';
 
 // 5대 품질 소스 옵션
@@ -128,6 +129,7 @@ export default function CapaManagementPage({ user, onNavigate }) {
 
     // 선택된 CAPA 상세 데이터
     const [selectedCapa, setSelectedCapa] = useState(null);
+    const [cancelTarget, setCancelTarget] = useState(null);
 
     // 모달 폼 데이터
     const [createForm, setCreateForm] = useState({
@@ -463,21 +465,23 @@ export default function CapaManagementPage({ user, onNavigate }) {
     };
 
     /**
-     * 선택된 CAPA의 조치과제를 삭제합니다.
+     * 조치과제를 사유와 함께 취소합니다. 항목은 삭제되지 않고 취소 상태로 남습니다.
      */
-    // 조치과제 삭제
-    const handleDeleteAction = async (itemId) => {
-        // 1. 삭제 확인 대화상자
-        if (!window.confirm('해당 조치과제를 삭제하시겠습니까?')) return;
+    const handleCancelAction = async (itemId) => {
+        const reason = window.prompt('조치과제 취소 사유를 입력하십시오:');
+        if (reason === null) return;
+        if (!reason.trim()) {
+            toast.warning('취소 사유는 필수입니다.');
+            return;
+        }
         try {
-            // 2. 조치과제 삭제 API 호출 및 상세·목록 갱신
-            await deleteCapaActionItem(itemId);
-            toast.info('조치과제가 삭제되었습니다.');
+            await cancelCapaActionItem(itemId, reason.trim());
+            toast.info('조치과제를 취소했습니다.');
             const updated = await fetchCapaById(selectedCapa.id);
             setSelectedCapa(updated);
             loadData();
         } catch (err) {
-            toast.error(err?.response?.data?.message || '조치과제 삭제 실패');
+            toast.error(err?.response?.data?.message || '조치과제 취소 실패');
         }
     };
 
@@ -678,7 +682,7 @@ export default function CapaManagementPage({ user, onNavigate }) {
         {
             headerName: '관리 액션',
             pinned: 'right',
-            width: 240,
+            width: 300,
             cellRenderer: params => {
                 const capa = params.data;
                 const isClosed = capa.status === 'CLOSED' || capa.status === 'VOID';
@@ -735,6 +739,14 @@ export default function CapaManagementPage({ user, onNavigate }) {
                         >
                             ⚖️ 효과성·종결
                         </button>
+                        <button
+                        type="button"
+                        onClick={() => setCancelTarget(capa)}
+                        style={{ padding: '4px 8px', fontSize: '11px', fontWeight: 700, borderRadius: '5px', border: '1px solid #fca5a5', background: '#fef2f2', color: '#b91c1c', cursor: 'pointer' }}
+                        title="취소 요청·승인·이력"
+                    >
+                        취소
+                    </button>
                     </div>
                 );
             }
@@ -1480,7 +1492,8 @@ export default function CapaManagementPage({ user, onNavigate }) {
                                 ) : (
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                                         {selectedCapa.actionItems.map(item => {
-                                            const isDone = item.status === 'COMPLETED';
+                                            const isCancelled = item.status === 'CANCELLED';
+                                            const isDone = item.status === 'COMPLETED' || isCancelled;
                                             return (
                                                 <div
                                                     key={item.id}
@@ -1505,7 +1518,7 @@ export default function CapaManagementPage({ user, onNavigate }) {
                                                                 backgroundColor: isDone ? '#dcfce7' : '#fef3c7',
                                                                 color: isDone ? '#166534' : '#b45309'
                                                             }}>
-                                                                {isDone ? '✅ 완료 검증됨' : '⏳ 진행 중'}
+                                                                {isCancelled ? '🚫 취소됨' : isDone ? '✅ 완료 검증됨' : '⏳ 진행 중'}
                                                             </span>
                                                             <span style={{ fontSize: '11px', color: '#64748b' }}>[{item.actionTypeDescription}]</span>
                                                             <h4 style={{ margin: 0, fontSize: '14px', fontWeight: 700, color: isDone ? '#64748b' : '#0f172a' }}>{item.title}</h4>
@@ -1537,10 +1550,11 @@ export default function CapaManagementPage({ user, onNavigate }) {
                                                             </button>
                                                         )}
                                                         <button
-                                                            onClick={() => handleDeleteAction(item.id)}
+                                                            onClick={() => handleCancelAction(item.id)}
+                                                            hidden={isCancelled}
                                                             style={{ padding: '6px 12px', backgroundColor: '#ffffff', color: '#ef4444', border: '1px solid #fca5a5', borderRadius: '4px', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}
                                                         >
-                                                            삭제
+                                                            과제 취소
                                                         </button>
                                                     </div>
                                                 </div>
@@ -1830,6 +1844,22 @@ export default function CapaManagementPage({ user, onNavigate }) {
                         </div>
                     </div>
                 </div>
+            )}
+
+            {cancelTarget && (
+                <RecordCancellationModal
+                    title={`CAPA 취소 · ${cancelTarget.capaNumber}`}
+                    recordId={cancelTarget.id}
+                    closed={cancelTarget.status === 'CLOSED' || cancelTarget.status === 'VOID'}
+                    currentUsername={user?.username}
+                    createdBy={cancelTarget.createdBy}
+                    api={capaCancellationApi}
+                    onClose={() => setCancelTarget(null)}
+                    onChanged={async () => {
+                        loadData();
+                        setCancelTarget(await fetchCapaById(cancelTarget.id));
+                    }}
+                />
             )}
         </div>
     );

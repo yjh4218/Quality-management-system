@@ -83,6 +83,10 @@ public class ElectronicSignature {
     @Column(name = "content_hash", length = 64)
     private String contentHash;
 
+    /** 해시 방식. null 이면 서버 문서 내용에 결속되지 않은 이전 방식 서명 */
+    @Column(name = "content_hash_scheme", length = 20)
+    private String contentHashScheme;
+
     @Column(name = "manifest_json", columnDefinition = "TEXT")
     private String manifestJson;
 

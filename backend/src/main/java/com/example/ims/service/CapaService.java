@@ -51,6 +51,11 @@ public class CapaService {
 
     private final CapaRecordRepository capaRepository;
     private final CapaActionItemRepository actionItemRepository;
+    private final RecordCancellationService cancellationService;
+
+    private static final String RECORD_TYPE = "CAPA";
+    /** 종결 조건에서 처리 끝난 것으로 보는 조치과제 상태 */
+    private static final java.util.List<String> SETTLED_ACTION_STATUSES = java.util.List.of("COMPLETED", "CANCELLED");
 
     /**
      * CAPA 6개 핵심 KPI 요약 지표를 조회합니다.
@@ -314,6 +319,10 @@ public class CapaService {
             throw new IllegalStateException("종결되었거나 무효화된 CAPA의 조치과제는 수정할 수 없습니다.");
         }
 
+        if ("CANCELLED".equalsIgnoreCase(item.getStatus()) || "CANCELLED".equalsIgnoreCase(req.getStatus())) {
+            throw new IllegalStateException("조치과제 취소는 사유를 입력하는 취소 기능으로만 할 수 있고, 취소된 과제는 수정할 수 없습니다.");
+        }
+
         item.setActionType(req.getActionType());
         item.setTitle(req.getTitle());
         item.setDescription(req.getDescription());
@@ -357,6 +366,10 @@ public class CapaService {
             throw new IllegalStateException("종결되었거나 무효화된 CAPA의 조치과제는 검증할 수 없습니다.");
         }
 
+        if ("CANCELLED".equalsIgnoreCase(item.getStatus())) {
+            throw new IllegalStateException("취소된 조치과제는 검증할 수 없습니다.");
+        }
+
         item.setStatus("COMPLETED");
         if (item.getCompletionDate() == null) {
             item.setCompletionDate(LocalDate.now());
@@ -369,22 +382,24 @@ public class CapaService {
         return CapaActionItemResponse.fromEntity(item);
     }
 
-    /**
-     * CAPA 조치과제를 삭제합니다.
-     *
-     * @param itemId 삭제할 조치과제 ID
-     */
+    /** 조치과제는 지우지 않고 취소 상태로 남긴다. */
     @Transactional
-    public void deleteActionItem(Long itemId) {
+    public CapaActionItemResponse cancelActionItem(Long itemId, String reason, String username) {
         CapaActionItem item = actionItemRepository.findById(itemId)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 조치과제입니다. ID: " + itemId));
 
         CapaRecord parent = item.getCapaRecord();
-        if (parent != null && (parent.getStatus() == CapaStatus.CLOSED || parent.getStatus() == CapaStatus.VOID)) {
-            throw new IllegalStateException("종결되었거나 무효화된 CAPA의 조치과제는 삭제할 수 없습니다.");
+        if (parent.getStatus() == CapaStatus.CLOSED || parent.getStatus() == CapaStatus.VOID) {
+            throw new IllegalStateException("종결되었거나 무효화된 CAPA의 조치과제는 취소할 수 없습니다.");
+        }
+        if ("CANCELLED".equalsIgnoreCase(item.getStatus())) {
+            throw new IllegalStateException("이미 취소된 조치과제입니다.");
         }
 
-        actionItemRepository.delete(item);
+        cancellationService.recordItemCancel(RECORD_TYPE, parent.getId(), itemId, item.getStatus(), reason, username);
+        item.setStatus("CANCELLED");
+        item.setUpdatedBy(username);
+        return CapaActionItemResponse.fromEntity(item);
     }
 
     /**
@@ -406,7 +421,7 @@ public class CapaService {
         }
 
         // 효과성 검증 전 조치과제 완료 여부 확인
-        long pendingActions = actionItemRepository.countByCapaRecordIdAndStatusNot(id, "COMPLETED");
+        long pendingActions = actionItemRepository.countByCapaRecordIdAndStatusNotIn(id, SETTLED_ACTION_STATUSES);
         if (pendingActions > 0) {
             log.warn(">>>> [CAPA-EFF-WARN] Action items not fully completed yet ({} pending) for CAPA: {}",
                     pendingActions, record.getCapaNumber());
@@ -440,12 +455,14 @@ public class CapaService {
         CapaRecord record = capaRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 CAPA 건입니다. ID: " + id));
 
-        if (record.getStatus() == CapaStatus.CLOSED) {
-            throw new IllegalStateException("이미 최종 종결된 CAPA입니다.");
+        if (record.getStatus() == CapaStatus.CLOSED || record.getStatus() == CapaStatus.VOID) {
+            throw new IllegalStateException("이미 최종 종결되었거나 무효화된 CAPA입니다.");
         }
+        cancellationService.requireNotAuthor(record.getCreatedBy(), actor, "종결");
+        cancellationService.requireNoPending(RECORD_TYPE, id);
 
         // 1. 미완료 조치과제 잔존 가드 (ISO 13485 §8.5.2)
-        long pendingActions = actionItemRepository.countByCapaRecordIdAndStatusNot(id, "COMPLETED");
+        long pendingActions = actionItemRepository.countByCapaRecordIdAndStatusNotIn(id, SETTLED_ACTION_STATUSES);
         if (pendingActions > 0) {
             throw new IllegalStateException(
                     String.format("미완료된 조치과제가 %d건 남아 있어 종결할 수 없습니다. 모든 과제를 완료 후 검증하십시오.", pendingActions));
@@ -458,6 +475,8 @@ public class CapaService {
                             : "미평가"));
         }
 
+        cancellationService.audit(RECORD_TYPE, id, "CLOSE", actor, "CAPA 종결: " + record.getCapaNumber(),
+                record.getStatus().name(), CapaStatus.CLOSED.name());
         record.setStatus(CapaStatus.CLOSED);
         record.setClosureComment(req.getClosureComment());
         record.setClosedBy(actor);
@@ -469,43 +488,48 @@ public class CapaService {
         return CapaResponse.fromEntity(record);
     }
 
-    /**
-     * CAPA 건을 사유와 함께 무효화(VOID) 처리합니다.
-     *
-     * @param id       CAPA 레코드 ID
-     * @param reason   무효화 사유
-     * @param username 작업자 계정명
-     * @return 무효화된 CAPA 응답 DTO
-     */
+    // ─────────────────────────────────────────────────────────────
+    // 취소 요청 · 승인 (4-5)
+    // ─────────────────────────────────────────────────────────────
+
+    @Transactional(readOnly = true)
+    public java.util.List<RecordCancellationRequest> getCancellationHistory(Long id) {
+        return cancellationService.history(RECORD_TYPE, id);
+    }
+
     @Transactional
-    public CapaResponse voidCapa(Long id, String reason, String username) {
-        String actor = (username != null && !username.trim().isEmpty()) ? username.trim() : "system";
-        if (reason == null || reason.trim().isEmpty()) {
-            throw new IllegalArgumentException("CAPA 취소/무효화 사유는 필수입니다.");
-        }
-        CapaRecord record = capaRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 CAPA 건입니다. ID: " + id));
-        if (record.getStatus() == CapaStatus.CLOSED) {
-            throw new IllegalStateException("종결된 CAPA는 취소/무효화할 수 없습니다.");
-        }
-        if (record.getCreatedBy() != null && record.getCreatedBy().equalsIgnoreCase(actor)) {
-            throw new org.springframework.security.access.AccessDeniedException("기안자는 본인이 작성한 CAPA를 취소/무효화 승인할 수 없습니다.");
-        }
+    public RecordCancellationRequest requestCancellation(Long id, String reason, String username) {
+        CapaRecord record = findOpenCapa(id);
+        return cancellationService.request(RECORD_TYPE, id, record.getStatus().name(), reason, username);
+    }
 
-        String oldStatus = record.getStatus() != null ? record.getStatus().name() : null;
+    @Transactional
+    public CapaResponse approveCancellation(Long id, Long requestId, String comment, String username) {
+        CapaRecord record = findOpenCapa(id);
+        RecordCancellationRequest approved = cancellationService.approve(
+                RECORD_TYPE, id, requestId, record.getCreatedBy(), comment, username);
         record.setStatus(CapaStatus.VOID);
-        record.setClosureComment("[무효화 사유] " + reason.trim());
-        record.setClosedBy(actor);
+        record.setClosureComment("[무효화 사유] " + approved.getReason());
+        record.setClosedBy(username);
         record.setClosedDate(LocalDate.now());
-        record.setUpdatedBy(actor);
-
-        log.info(">>>> [CAPA-VOID] Voided CAPA: {} by {} (prevStatus={})", record.getCapaNumber(), actor, oldStatus);
+        record.setUpdatedBy(username);
         return CapaResponse.fromEntity(record);
     }
 
-    /**
-     * 자동 채번 생성기: CAPA-yyyyMM-001
-     */
+    @Transactional
+    public RecordCancellationRequest rejectCancellation(Long id, Long requestId, String comment, String username) {
+        return cancellationService.reject(RECORD_TYPE, id, requestId, comment, username);
+    }
+
+    private CapaRecord findOpenCapa(Long id) {
+        CapaRecord record = capaRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 CAPA 건입니다. ID: " + id));
+        if (record.getStatus() == CapaStatus.CLOSED || record.getStatus() == CapaStatus.VOID) {
+            throw new IllegalStateException("종결되었거나 무효화된 CAPA는 취소할 수 없습니다.");
+        }
+        return record;
+    }
+
     private synchronized String generateCapaNumber() {
         String prefix = "CAPA-" + LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMM")) + "-";
         return capaRepository.findTopByCapaNumberStartingWithOrderByCapaNumberDesc(prefix)

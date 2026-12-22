@@ -153,15 +153,12 @@ public class CapaController {
         return ResponseEntity.ok(capaService.verifyActionItem(itemId, verifiedBy, notes, username));
     }
 
-    /**
-     * 조치과제 삭제
-     */
-    @Operation(summary = "시정 및 예방조치(CAPA) 삭제/복구 (deleteActionItem)", description = "시정 및 예방조치(CAPA) DELETE 엔드포인트(/actions/{itemId}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_CAPA')")
-    @DeleteMapping("/actions/{itemId}")
+    @Operation(summary = "조치과제 취소 (사유 필수, 삭제하지 않음)")
+    @PostMapping("/actions/{itemId}/cancel")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_CAPA')")
-    public ResponseEntity<Void> deleteActionItem(@PathVariable Long itemId) {
-        capaService.deleteActionItem(itemId);
-        return ResponseEntity.noContent().build();
+    public ResponseEntity<CapaActionItemResponse> cancelActionItem(
+            @PathVariable Long itemId, @RequestBody java.util.Map<String, String> body, Authentication auth) {
+        return ResponseEntity.ok(capaService.cancelActionItem(itemId, body.get("reason"), auth.getName()));
     }
 
     /**
@@ -192,17 +189,41 @@ public class CapaController {
         return ResponseEntity.ok(capaService.closeCapa(id, request, username));
     }
 
-    /**
-     * CAPA 무효화 처리
-     */
-    @Operation(summary = "시정 및 예방조치(CAPA) 전체 수정 (voidCapa)", description = "시정 및 예방조치(CAPA) PUT 엔드포인트(/{id}/void) - 권한: hasAnyRole('ADMIN', 'QUALITY') or hasAuthority('MANAGE_CAPA')")
-    @PutMapping("/{id}/void")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY') or hasAuthority('MANAGE_CAPA')")
-    public ResponseEntity<CapaResponse> voidCapa(
-            @PathVariable Long id,
-            @RequestParam String reason,
-            Authentication auth) {
-        String username = (auth != null) ? auth.getName() : "system";
-        return ResponseEntity.ok(capaService.voidCapa(id, reason, username));
+    // ─── 취소 요청 · 승인 (4-5) ───
+
+    @Operation(summary = "취소 요청 이력 조회")
+    @GetMapping("/{id}/cancellation-requests")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('VIEW_CAPA')")
+    public ResponseEntity<java.util.List<com.example.ims.entity.RecordCancellationRequest>> getCancellationHistory(
+            @PathVariable Long id) {
+        return ResponseEntity.ok(capaService.getCancellationHistory(id));
+    }
+
+    @Operation(summary = "취소 요청 (사유 필수)")
+    @PostMapping("/{id}/cancellation-requests")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_CAPA')")
+    public ResponseEntity<com.example.ims.entity.RecordCancellationRequest> requestCancellation(
+            @PathVariable Long id, @RequestBody java.util.Map<String, String> body, Authentication auth) {
+        return ResponseEntity.status(org.springframework.http.HttpStatus.CREATED)
+                .body(capaService.requestCancellation(id, body.get("reason"), auth.getName()));
+    }
+
+    @Operation(summary = "취소 승인 (요청자·작성자 본인 불가)")
+    @PostMapping("/{id}/cancellation-requests/{requestId}/approve")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY')")
+    public ResponseEntity<CapaResponse> approveCancellation(
+            @PathVariable Long id, @PathVariable Long requestId,
+            @RequestBody(required = false) java.util.Map<String, String> body, Authentication auth) {
+        return ResponseEntity.ok(capaService.approveCancellation(
+                id, requestId, body == null ? null : body.get("comment"), auth.getName()));
+    }
+
+    @Operation(summary = "취소 반려 (의견 필수)")
+    @PostMapping("/{id}/cancellation-requests/{requestId}/reject")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY')")
+    public ResponseEntity<com.example.ims.entity.RecordCancellationRequest> rejectCancellation(
+            @PathVariable Long id, @PathVariable Long requestId,
+            @RequestBody java.util.Map<String, String> body, Authentication auth) {
+        return ResponseEntity.ok(capaService.rejectCancellation(id, requestId, body.get("comment"), auth.getName()));
     }
 }

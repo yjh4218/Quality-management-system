@@ -55,6 +55,10 @@ public class OfficialRecordPolicyService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final ObjectMapper objectMapper;
+    private final SignatureContentResolver contentResolver;
+    private final AuditLogService auditLogService;
+
+    private static final String CONTENT_SCHEME = "SERVER_V1";
 
     // =========================================================================
     // 1. 21 CFR Part 11 전자서명 생성 & 재인증 가드
@@ -89,7 +93,15 @@ public class OfficialRecordPolicyService {
             throw new IllegalArgumentException("21 CFR Part 11 §11.200 재인증 실패: 전자서명 비밀번호가 일치하지 않습니다. 대리 서명 방지를 위해 본인 확인이 필수입니다.");
         }
 
-        LocalDateTime now = LocalDateTime.now();
+        // 문서 내용은 클라이언트가 보낸 값이 아니라 서버가 DB에서 읽은 값으로 결속한다. (2-6)
+        if (!contentResolver.supports(req.getDocumentType())) {
+            throw new IllegalArgumentException("전자서명을 지원하지 않는 문서 유형입니다: " + req.getDocumentType());
+        }
+        SignatureContentResolver.Snapshot target = contentResolver.load(req.getDocumentType(), req.getTargetId())
+                .orElseThrow(() -> new IllegalArgumentException("서명 대상 문서를 찾을 수 없습니다. (ID: " + req.getTargetId() + ")"));
+
+        // DB 저장 정밀도와 무관하게 해시가 재현되도록 밀리초까지만 남긴다.
+        LocalDateTime now = LocalDateTime.now().truncatedTo(java.time.temporal.ChronoUnit.MILLIS);
         String datePrefix = now.format(DateTimeFormatter.ofPattern("yyyyMMdd"));
         String randomSuffix = UUID.randomUUID().toString().substring(0, 4).toUpperCase();
         String signatureNumber = "SIG-" + datePrefix + "-" + randomSuffix;
@@ -98,20 +110,19 @@ public class OfficialRecordPolicyService {
         String signerDepartment = user.getDepartment() != null ? user.getDepartment() : "품질경영본부";
         String signerRole = user.getPosition() != null ? user.getPosition() : (user.getRole() != null ? user.getRole() : "책임자");
 
-        // [Guard 2] 정규화된 문서 내용 기반 SHA-256 해시 및 서명 무결성 해시 생성 (P2-6)
-        String canonicalContent = buildCanonicalContent(req);
-        String contentHash = computeSha256(canonicalContent);
-        String rawData = buildSignatureRawData(
-                signatureNumber, username, req.getDocumentType(), req.getTargetId(), req.getSignatureMeaning(), now, contentHash);
-        String signatureHash = computeSha256(rawData);
+        // [Guard 2] 문서 내용 SHA-256 해시 및 서명 무결성 해시 생성
+        String contentHash = computeSha256(target.content());
+        String signatureHash = computeSha256(buildSignatureRawData(
+                signatureNumber, username, req.getDocumentType(), req.getTargetId(), req.getSignatureMeaning(), now,
+                contentHash, CONTENT_SCHEME));
 
         // 21 CFR §11.50 서명 매니페스트 JSON 생성
         Map<String, Object> manifestMap = new LinkedHashMap<>();
         manifestMap.put("signatureNumber", signatureNumber);
         manifestMap.put("documentType", req.getDocumentType());
         manifestMap.put("targetId", req.getTargetId());
-        manifestMap.put("targetNumber", req.getTargetNumber());
-        manifestMap.put("targetTitle", req.getTargetTitle());
+        manifestMap.put("targetNumber", target.number());
+        manifestMap.put("targetTitle", target.title());
         manifestMap.put("signerUsername", username);
         manifestMap.put("signerFullName", signerFullName);
         manifestMap.put("signerDepartment", signerDepartment);
@@ -123,6 +134,7 @@ public class OfficialRecordPolicyService {
         manifestMap.put("clientIp", clientIp);
         manifestMap.put("reauthMethod", req.getReauthMethod() != null ? req.getReauthMethod().name() : SignatureReauthMethod.PASSWORD.name());
         manifestMap.put("contentHash", contentHash);
+        manifestMap.put("contentHashScheme", CONTENT_SCHEME);
         manifestMap.put("signatureHash", signatureHash);
         manifestMap.put("legalStatement", "본 전자서명은 21 CFR Part 11 및 전자서명법에 따라 수기 서명과 법적으로 동등한 효력을 가집니다.");
 
@@ -138,8 +150,8 @@ public class OfficialRecordPolicyService {
                 .signatureNumber(signatureNumber)
                 .documentType(req.getDocumentType())
                 .targetId(req.getTargetId())
-                .targetNumber(req.getTargetNumber())
-                .targetTitle(req.getTargetTitle())
+                .targetNumber(target.number())
+                .targetTitle(target.title())
                 .signerUsername(username)
                 .signerFullName(signerFullName)
                 .signerDepartment(signerDepartment)
@@ -151,6 +163,7 @@ public class OfficialRecordPolicyService {
                 .userAgent(userAgent)
                 .reauthMethod(req.getReauthMethod() != null ? req.getReauthMethod() : SignatureReauthMethod.PASSWORD)
                 .contentHash(contentHash)
+                .contentHashScheme(CONTENT_SCHEME)
                 .signatureHash(signatureHash)
                 .manifestJson(manifestJson)
                 .isRevoked(false)
@@ -158,6 +171,9 @@ public class OfficialRecordPolicyService {
                 .build();
 
         ElectronicSignature saved = signatureRepository.save(signature);
+        audit(saved, "ESIGN", username, "전자서명 발행: " + saved.getSignatureNumber(),
+                "documentType=" + saved.getDocumentType() + ", targetId=" + saved.getTargetId()
+                        + ", contentHash=" + contentHash + ", signatureHash=" + signatureHash);
         log.info("[E-SIGN-CREATED] Successfully issued electronic signature: {} for target: {} [{}] by {}",
                 saved.getSignatureNumber(), saved.getTargetNumber(), saved.getDocumentType(), username);
 
@@ -219,26 +235,20 @@ public class OfficialRecordPolicyService {
         sig.setRevokedAt(LocalDateTime.now());
         sig.setRevokedBy(username);
         sig.setRevocationReason(reason);
+        audit(sig, "ESIGN_REVOKE", username, "전자서명 철회: " + sig.getSignatureNumber(), "reason=" + reason);
 
         log.warn("[E-SIGN-REVOKED] Revoked signature: {} by {} reason: {}", sig.getSignatureNumber(), username, reason);
         return toSignatureResponse(sig);
     }
 
     /**
-     * 서명 시점의 해시와 현재 문서 내용(선택)을 재계산하여 전자서명 무결성을 검증한다. (P2-6)
-     * DB 직접 변조(signatureHash/contentHash/메타데이터 불일치) 또는 문서 변경 시 isIntegrityValid=false를 반환한다.
+     * 저장된 해시와 현재 DB의 문서 내용을 다시 계산해 전자서명 무결성을 검증한다. (2-6)
      *
-     * @param id             전자서명 ID
-     * @param currentContent 현재 문서의 정규화된 내용 (null이면 저장된 해시 체인만 검증)
-     * @return 검증 결과가 포함된 {@link ElectronicSignatureResponse}
+     * @param id 전자서명 ID
+     * @return 검증 결과(integrityStatus)가 포함된 {@link ElectronicSignatureResponse}
      */
-    public ElectronicSignatureResponse verifySignature(Long id, String currentContent) {
-        ElectronicSignature sig = signatureRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("전자서명 기록을 찾을 수 없습니다: " + id));
-        boolean valid = isSignatureIntegrityValid(sig, currentContent);
-        ElectronicSignatureResponse response = toSignatureResponse(sig);
-        response.setIsIntegrityValid(valid);
-        return response;
+    public ElectronicSignatureResponse verifySignature(Long id) {
+        return getSignatureById(id);
     }
 
     /**
@@ -274,17 +284,6 @@ public class OfficialRecordPolicyService {
         return count;
     }
 
-    private String buildCanonicalContent(ElectronicSignatureRequest req) {
-        if (req.getDocumentContent() != null && !req.getDocumentContent().isEmpty()) {
-            return req.getDocumentContent().replace("\r\n", "\n").trim();
-        }
-        return String.format("docType=%s|targetId=%s|targetNo=%s|title=%s",
-                nullToEmpty(req.getDocumentType()),
-                req.getTargetId() != null ? req.getTargetId() : "",
-                nullToEmpty(req.getTargetNumber()),
-                nullToEmpty(req.getTargetTitle()));
-    }
-
     private String buildSignatureRawData(
             String signatureNumber,
             String username,
@@ -292,56 +291,55 @@ public class OfficialRecordPolicyService {
             Long targetId,
             SignatureMeaning meaning,
             LocalDateTime signedAt,
-            String contentHash) {
-        return String.format("%s|%s|%s|%s|%s|%s|%s",
+            String contentHash,
+            String scheme) {
+        return String.format("%s|%s|%s|%s|%s|%s|%s|%s",
                 nullToEmpty(signatureNumber),
                 nullToEmpty(username),
                 nullToEmpty(documentType),
                 targetId != null ? targetId : "",
                 meaning != null ? meaning : "",
                 signedAt != null ? signedAt : "",
-                nullToEmpty(contentHash));
+                nullToEmpty(contentHash),
+                nullToEmpty(scheme));
     }
 
     private String nullToEmpty(String s) {
         return s == null ? "" : s;
     }
 
-    private boolean isSignatureIntegrityValid(ElectronicSignature s, String currentContent) {
+    private SignatureIntegrityStatus integrityStatus(ElectronicSignature s) {
         if (Boolean.TRUE.equals(s.getIsRevoked()) || Boolean.TRUE.equals(s.getRequiresResign())) {
-            return false;
+            return SignatureIntegrityStatus.REVOKED;
         }
-        if (s.getSignatureHash() == null || s.getSignatureHash().length() != 64) {
-            return false;
+        // 서버 내용에 결속되기 전의 서명은 검증할 근거가 없으므로 변조라고 판정하지 않는다.
+        if (s.getContentHashScheme() == null) {
+            // 새 방식 서명의 방식 값만 지워 검사를 피하는 것을 막는다.
+            return s.getManifestJson() != null && s.getManifestJson().contains("\"contentHashScheme\"")
+                    ? SignatureIntegrityStatus.TAMPERED
+                    : SignatureIntegrityStatus.LEGACY;
         }
-        if (s.getContentHash() == null || s.getContentHash().length() != 64) {
-            return false;
+        String expected = computeSha256(buildSignatureRawData(
+                s.getSignatureNumber(), s.getSignerUsername(), s.getDocumentType(), s.getTargetId(),
+                s.getSignatureMeaning(), s.getSignedAt(), s.getContentHash(), s.getContentHashScheme()));
+        if (!sameHash(expected, s.getSignatureHash())) {
+            return SignatureIntegrityStatus.TAMPERED;
         }
-        // 1. 저장된 메타데이터 + contentHash로부터 signatureHash 재계산 (DB 직접 변조 탐지)
-        String expectedSigHash = computeSha256(buildSignatureRawData(
-                s.getSignatureNumber(),
-                s.getSignerUsername(),
-                s.getDocumentType(),
-                s.getTargetId(),
-                s.getSignatureMeaning(),
-                s.getSignedAt(),
-                s.getContentHash()));
-        if (!java.security.MessageDigest.isEqual(
-                expectedSigHash.getBytes(StandardCharsets.UTF_8),
-                s.getSignatureHash().getBytes(StandardCharsets.UTF_8))) {
-            return false;
-        }
-        // 2. 현재 문서 내용이 전달된 경우 contentHash 재계산 비교 (문서 변조 탐지)
-        if (currentContent != null) {
-            String normalized = currentContent.replace("\r\n", "\n").trim();
-            String currentHash = computeSha256(normalized);
-            if (!java.security.MessageDigest.isEqual(
-                    currentHash.getBytes(StandardCharsets.UTF_8),
-                    s.getContentHash().getBytes(StandardCharsets.UTF_8))) {
-                return false;
-            }
-        }
-        return true;
+        return contentResolver.load(s.getDocumentType(), s.getTargetId())
+                .map(target -> sameHash(computeSha256(target.content()), s.getContentHash())
+                        ? SignatureIntegrityStatus.VALID
+                        : SignatureIntegrityStatus.CONTENT_CHANGED)
+                .orElse(SignatureIntegrityStatus.TARGET_MISSING);
+    }
+
+    private boolean sameHash(String expected, String actual) {
+        return actual != null && MessageDigest.isEqual(
+                expected.getBytes(StandardCharsets.UTF_8), actual.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private void audit(ElectronicSignature sig, String action, String username, String description, String detail) {
+        auditLogService.log("ELECTRONIC_SIGNATURE", sig.getId(), action, username, null, username, null, null,
+                description, null, detail);
     }
 
     // =========================================================================
@@ -544,8 +542,14 @@ public class OfficialRecordPolicyService {
         double hybridRate = totalPolicies > 0 ? ((double) hybridPolicies / totalPolicies) * 100.0 : 0.0;
         hybridRate = Math.round(hybridRate * 10.0) / 10.0;
 
-        // 해시 무결성 유효율 (기본 100.0%)
-        double integrityRate = 100.0;
+        // 서명 무결성 유효율: 검증 대상(철회·이전 방식 제외) 중 VALID 비율
+        List<SignatureIntegrityStatus> checked = signatureRepository.findAll().stream()
+                .map(this::integrityStatus)
+                .filter(status -> status != SignatureIntegrityStatus.REVOKED && status != SignatureIntegrityStatus.LEGACY)
+                .toList();
+        double integrityRate = checked.isEmpty() ? 100.0
+                : Math.round(checked.stream().filter(status -> status == SignatureIntegrityStatus.VALID).count()
+                        * 1000.0 / checked.size()) / 10.0;
 
         return OfficialRecordsKpiResponse.builder()
                 .totalSignatures(totalSignatures)
@@ -816,6 +820,7 @@ public class OfficialRecordPolicyService {
     }
 
     private ElectronicSignatureResponse toSignatureResponse(ElectronicSignature s) {
+        SignatureIntegrityStatus status = integrityStatus(s);
         return ElectronicSignatureResponse.builder()
                 .id(s.getId())
                 .signatureNumber(s.getSignatureNumber())
@@ -838,11 +843,13 @@ public class OfficialRecordPolicyService {
                 .contentHash(s.getContentHash())
                 .manifestJson(s.getManifestJson())
                 .isRevoked(s.getIsRevoked())
-                .requiresResign(s.getRequiresResign())
+                .requiresResign(Boolean.TRUE.equals(s.getRequiresResign()) || status == SignatureIntegrityStatus.CONTENT_CHANGED)
                 .revokedAt(s.getRevokedAt())
                 .revokedBy(s.getRevokedBy())
                 .revocationReason(s.getRevocationReason())
-                .isIntegrityValid(isSignatureIntegrityValid(s, null))
+                .integrityStatus(status)
+                .isIntegrityValid(status == SignatureIntegrityStatus.LEGACY ? null : status == SignatureIntegrityStatus.VALID)
+                .contentHashScheme(s.getContentHashScheme())
                 .createdAt(s.getCreatedAt())
                 .updatedAt(s.getUpdatedAt())
                 .build();

@@ -29,5 +29,5 @@ public interface CapaActionItemRepository extends JpaRepository<CapaActionItem, 
      * @param status 제외할 상태 코드
      * @return 해당 상태가 아닌 실행 항목 건수
      */
-    long countByCapaRecordIdAndStatusNot(Long capaId, String status);
+    long countByCapaRecordIdAndStatusNotIn(Long capaId, java.util.Collection<String> statuses);
 }
