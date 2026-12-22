@@ -75,6 +75,7 @@ async function runComprehensiveQA() {
 
         const apiGet = (path) => context.request.get(`${API_BASE}${path}`, { headers: apiHeaders });
         const apiPost = (path, data) => context.request.post(`${API_BASE}${path}`, { headers: apiHeaders, data });
+        const apiPut = (path, data) => context.request.put(`${API_BASE}${path}`, { headers: apiHeaders, data });
         const apiDelete = (path) => context.request.delete(`${API_BASE}${path}`, { headers: apiHeaders });
 
         // ================================================================
@@ -123,7 +124,7 @@ async function runComprehensiveQA() {
                     ...kolmarMaster,
                     parentItemCode: 'PARENT-001'
                 };
-                const updateRes = await apiPost(`/api/products/${kolmarMaster.id}?_method=PUT`, updatePayload);
+                const updateRes = await apiPut(`/api/products/${kolmarMaster.id}`, updatePayload);
                 const updateStatus = updateRes.status();
                 const updateBody = await updateRes.text();
                 if (updateStatus === 200) {
@@ -137,7 +138,7 @@ async function runComprehensiveQA() {
                     ...kolmarMaster,
                     parentItemCode: kolmarMaster.itemCode
                 };
-                const selfCycleRes = await apiPost(`/api/products/${kolmarMaster.id}?_method=PUT`, selfCyclePayload);
+                const selfCycleRes = await apiPut(`/api/products/${kolmarMaster.id}`, selfCyclePayload);
                 const selfCycleStatus = selfCycleRes.status();
                 const selfCycleBody = await selfCycleRes.text();
                 if (selfCycleStatus === 400 && (selfCycleBody.includes('자기 자신') || selfCycleBody.includes('순환 참조') || selfCycleBody.includes('상위품목'))) {

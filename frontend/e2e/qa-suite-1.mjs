@@ -56,7 +56,7 @@ async function runSuite1() {
         // 1-1. 잘못된 비밀번호 입력 시 한글 에러 모달 노출 확인
         watcher.addIgnoredPattern('/api/auth/login'); // 401 의도적 테스트
         await page.fill('input[placeholder*="아이디"]', 'admin');
-        await page.fill('input[placeholder*="비밀번호"]', process.env.QA_PW);
+        await page.fill('input[placeholder*="비밀번호"]', `${process.env.QA_PW}-wrong`);
         await page.click('button:has-text("로그인")');
         await page.waitForTimeout(1000);
 

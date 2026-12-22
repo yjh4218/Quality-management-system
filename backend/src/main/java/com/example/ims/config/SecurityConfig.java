@@ -69,7 +69,6 @@ public class SecurityConfig {
                         .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler())
                         .ignoringRequestMatchers(
                                 new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/api/bug-reports", "POST"),
-                                new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/api/bug-reports/feedback", "POST"),
                                 new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/api/auth/login"),
                                 new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/api/auth/register"),
                                 new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/api/auth/verify-company"),
@@ -102,7 +101,7 @@ public class SecurityConfig {
                             if (!uri.startsWith("/api/auth/login") && !uri.startsWith("/api/auth/register") &&
                                 !uri.startsWith("/api/auth/verify-company") &&
                                 !uri.startsWith("/api/auth/find-password") && !uri.startsWith("/api/auth/verify-email") && !uri.startsWith("/api/auth/password-reset") && !uri.startsWith("/api/auth/resend-verification") &&
-                                !uri.equals("/api/bug-reports") && !uri.equals("/api/bug-reports/feedback") && !uri.startsWith("/api/logs/access") &&
+                                !uri.equals("/api/bug-reports") && !uri.startsWith("/api/logs/access") &&
                                 !uri.startsWith("/api/vendor-upload") && !uri.startsWith("/api/document-requests/vendor-")) {
 
                                 String origin = request.getHeader("Origin");

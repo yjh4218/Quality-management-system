@@ -317,8 +317,10 @@ public class FileStorageService {
 
     private void saveToDatabaseAsync(byte[] data, String relativePath, String originalFileName, String contentType) {
         if (storedFileRepository == null || data == null || data.length == 0) return;
+        // 로그인 정보는 요청 스레드에만 있으므로 비동기 작업 전에 소유자를 확정한다.
+        Long ownerId = currentManufacturerId();
         java.util.concurrent.CompletableFuture.runAsync(() -> {
-            saveToDatabase(data, relativePath, originalFileName, contentType);
+            saveToDatabase(data, relativePath, originalFileName, contentType, ownerId);
         }, DB_FILE_BACKUP_EXECUTOR);
     }
 
@@ -377,7 +379,7 @@ public class FileStorageService {
                 .orElse(null);
     }
 
-    private void saveToDatabase(byte[] data, String relativePath, String originalFileName, String contentType) {
+    private void saveToDatabase(byte[] data, String relativePath, String originalFileName, String contentType, Long ownerId) {
         if (storedFileRepository == null || data == null || data.length == 0) return;
         try {
             String normalizedPath = normalizeRelativePath(relativePath);
@@ -393,7 +395,8 @@ public class FileStorageService {
                     .contentType(detectedType)
                     .fileSize((long) data.length)
                     .fileData(data)
-                    .manufacturerId(currentManufacturerId())
+                    // 소유자를 알 수 없는 재저장(로컬 복원, 내부 사용자 덮어쓰기)은 기존 소유자를 유지한다.
+                    .manufacturerId(ownerId != null ? ownerId : storedFileRepository.findOwnerId(normalizedPath))
                     .build();
             storedFileRepository.save(storedFile);
             log.info("[FILE-PERSISTENCE] Stored in DB: {} ({} bytes)", normalizedPath, data.length);
@@ -500,7 +503,7 @@ public class FileStorageService {
             String fileName = String.format("%s_%s_%s.png", safePrefix, timeStamp, uuidPart);
 
             saveToLocal(bytes, fileName);
-            saveToDatabase(bytes, fileName, fileName, "image/png");
+            saveToDatabase(bytes, fileName, fileName, "image/png", currentManufacturerId());
             if ("s3".equalsIgnoreCase(storageType) && s3Client != null) {
                 uploadToS3(bytes, fileName, "image/png");
             }
@@ -776,7 +779,7 @@ public class FileStorageService {
                                     String normalizedPath = normalizeRelativePath(relativePathStr);
                                     if (!existingPaths.contains(normalizedPath)) {
                                         byte[] bytes = Files.readAllBytes(path);
-                                        saveToDatabase(bytes, normalizedPath, path.getFileName().toString(), null);
+                                        saveToDatabase(bytes, normalizedPath, path.getFileName().toString(), null, null);
                                         existingPaths.add(normalizedPath);
                                     }
                                 } catch (Exception e) {

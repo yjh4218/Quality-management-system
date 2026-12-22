@@ -17,7 +17,7 @@ import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest(properties = "com.example.ims.util.SystemStartupRunner.enabled=false")
+@SpringBootTest(properties = {"com.example.ims.util.SystemStartupRunner.enabled=false", "cors.allowed-origins=https://trusted.example.com"})
 @AutoConfigureMockMvc
 @ActiveProfiles("ci")
 @Transactional
@@ -47,7 +47,9 @@ class BugReportFeedbackSecurityTest {
         mockMvc.perform(get("/api/bug-reports/" + saved.getId()))
                 .andExpect(status().isForbidden());
 
-        mockMvc.perform(delete("/api/bug-reports/" + saved.getId()))
+        mockMvc.perform(delete("/api/bug-reports/" + saved.getId())
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                        .header("Origin", "https://trusted.example.com"))
                 .andExpect(status().isForbidden());
     }
 
@@ -83,8 +85,17 @@ class BugReportFeedbackSecurityTest {
                 "file", "capture.png", "image/png",
                 new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D}
         );
+        // CSRF 토큰 없는 피드백 제출은 거부
         mockMvc.perform(multipart("/api/bug-reports/feedback")
                         .file(screenshot)
+                        .param("description", "no token")
+                        .header("Origin", "https://trusted.example.com"))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(multipart("/api/bug-reports/feedback")
+                        .file(screenshot)
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                        .header("Origin", "https://trusted.example.com")
                         .param("screenName", "클레임 조회")
                         .param("url", "http://localhost:5173/claims")
                         .param("description", "버튼 위치 개선 요청")
@@ -119,6 +130,8 @@ class BugReportFeedbackSecurityTest {
         );
         mockMvc.perform(multipart("/api/bug-reports/feedback")
                         .file(svgFile)
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                        .header("Origin", "https://trusted.example.com")
                         .param("description", "SVG 차단 테스트"))
                 .andExpect(status().isBadRequest());
     }

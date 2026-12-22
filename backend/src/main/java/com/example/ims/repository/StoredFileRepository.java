@@ -38,4 +38,8 @@ public interface StoredFileRepository extends JpaRepository<StoredFile, String> 
      */
     @Query("SELECT COALESCE(SUM(s.fileSize), 0) FROM StoredFile s")
     Long getTotalStorageSize();
+
+    /** 파일 본문을 읽지 않고 소유 제조사 ID만 조회합니다. */
+    @Query("SELECT s.manufacturerId FROM StoredFile s WHERE s.filePath = :path")
+    Long findOwnerId(@org.springframework.data.repository.query.Param("path") String path);
 }
