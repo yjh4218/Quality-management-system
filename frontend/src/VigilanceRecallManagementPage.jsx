@@ -1199,7 +1199,7 @@ export default function VigilanceRecallManagementPage({ user, onNavigate }) {
             {/* ----------------------------------------------------------------- */}
             {/* 모달 1: Vigilance 보고서 등록/수정 모달 (96vw × 92vh) */}
             {/* ----------------------------------------------------------------- */}
-            {vigilanceModalOpen && (
+            {vigilanceModalOpen && createPortal(
                 <VigilanceEditModal
                     editingItem={editingVigilance}
                     onClose={() => setVigilanceModalOpen(false)}
@@ -1208,12 +1208,12 @@ export default function VigilanceRecallManagementPage({ user, onNavigate }) {
                         loadAllData();
                     }}
                 />
-            )}
+            , document.body)}
 
             {/* ----------------------------------------------------------------- */}
             {/* 모달 2: 제품 회수 (Product Recall) 등록/수정 모달 (96vw × 92vh) */}
             {/* ----------------------------------------------------------------- */}
-            {recallModalOpen && (
+            {recallModalOpen && createPortal(
                 <RecallEditModal
                     editingItem={editingRecall}
                     onClose={() => setRecallModalOpen(false)}
@@ -1222,12 +1222,12 @@ export default function VigilanceRecallManagementPage({ user, onNavigate }) {
                         loadAllData();
                     }}
                 />
-            )}
+            , document.body)}
 
             {/* ----------------------------------------------------------------- */}
             {/* 모달 3: 수량 대사 (Reconciliation) 모달 (96vw × 92vh) */}
             {/* ----------------------------------------------------------------- */}
-            {reconciliationModalOpen && reconcilingRecall && (
+            {reconciliationModalOpen && reconcilingRecall && createPortal(
                 <ReconciliationModal
                     recall={reconcilingRecall}
                     onClose={() => setReconciliationModalOpen(false)}
@@ -1236,12 +1236,12 @@ export default function VigilanceRecallManagementPage({ user, onNavigate }) {
                         loadAllData();
                     }}
                 />
-            )}
+            , document.body)}
 
             {/* ----------------------------------------------------------------- */}
             {/* 모달 4: 당국 제출 처리 모달 */}
             {/* ----------------------------------------------------------------- */}
-            {submitModalOpen && submittingVig && (
+            {submitModalOpen && submittingVig && createPortal(
                 <div className="modal-overlay" style={{ zIndex: 5100 }}>
                     <div style={{
                         backgroundColor: '#fff', borderRadius: '12px', width: '500px', padding: '24px',
@@ -1295,18 +1295,18 @@ export default function VigilanceRecallManagementPage({ user, onNavigate }) {
                         </div>
                     </div>
                 </div>
-            )}
+            , document.body)}
 
             {/* ----------------------------------------------------------------- */}
             {/* 모달 5: 공식 A4 보고서 인쇄 모달 (96vw × 92vh) */}
             {/* ----------------------------------------------------------------- */}
-            {printModalOpen && printingDoc && (
+            {printModalOpen && printingDoc && createPortal(
                 <PrintReportModal
                     doc={printingDoc}
                     type={printType}
                     onClose={() => setPrintModalOpen(false)}
                 />
-            )}
+            , document.body)}
         </div>
     );
 }
