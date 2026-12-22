@@ -90,8 +90,8 @@ public class CapaService {
      * @param riskLevel  위험 등급
      * @param assignedTo 담당자
      * @param overdueOnly 기한 초과 건만 조회 여부
-     * @param startDate  목표 완료일 시작
-     * @param endDate    목표 완료일 종료
+     * @param startDate  등록일 시작
+     * @param endDate    등록일 종료
      * @param pageable   페이징 정보
      * @return 검색된 CAPA 응답 페이지
      */
@@ -150,11 +150,11 @@ public class CapaService {
             }
 
             if (startDate != null) {
-                predicates.add(cb.greaterThanOrEqualTo(root.get("targetCompletionDate"), startDate));
+                predicates.add(cb.greaterThanOrEqualTo(root.get("createdAt"), startDate.atStartOfDay()));
             }
 
             if (endDate != null) {
-                predicates.add(cb.lessThanOrEqualTo(root.get("targetCompletionDate"), endDate));
+                predicates.add(cb.lessThan(root.get("createdAt"), endDate.plusDays(1).atStartOfDay()));
             }
 
             return cb.and(predicates.toArray(new Predicate[0]));

@@ -879,7 +879,7 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
                             cursor: 'pointer'
                         }}
                     >
-                        🛠️ 과제({p.data.actionItems ? p.data.actionItems.length : 0})
+                        🛠️ 과제({(p.data.actionItems || []).filter(a => a.status !== 'CANCELLED').length})
                     </button>
                     <button
                         type="button"

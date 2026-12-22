@@ -184,4 +184,15 @@ class RecordCancellationFlowTest {
         call(put("/api/capa/" + capa.getId() + "/close"), "approver", "QUALITY", Map.of("closureComment", "완료"))
                 .andExpect(status().isOk());
     }
+
+    @Test
+    void capaListDateRangeUsesCreatedDate() throws Exception {
+        CapaRecord capa = newCapa("CAPA-RANGE-1", "author");
+        capa.setTargetCompletionDate(LocalDate.now().plusMonths(2));
+        capaRepository.save(capa);
+        String today = LocalDate.now().toString();
+
+        call(get("/api/capa?keyword=CAPA-RANGE-1&startDate=" + today + "&endDate=" + today), "approver", "QUALITY", null)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content.length()").value(1));
+    }
 }
