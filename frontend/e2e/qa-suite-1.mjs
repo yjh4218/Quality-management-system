@@ -1,7 +1,7 @@
 import { chromium } from 'playwright';
 import { TestWatcher } from './test-watcher-helper.mjs';
+import { BASE_URL, ADMIN_PASSWORD, USER_PASSWORD } from './helpers/env.mjs';
 
-const BASE_URL = 'http://localhost:5173';
 
 async function runSuite1() {
     console.log('===============================================================');
@@ -56,7 +56,7 @@ async function runSuite1() {
         // 1-1. 잘못된 비밀번호 입력 시 한글 에러 모달 노출 확인
         watcher.addIgnoredPattern('/api/auth/login'); // 401 의도적 테스트
         await page.fill('input[placeholder*="아이디"]', 'admin');
-        await page.fill('input[placeholder*="비밀번호"]', `${process.env.QA_PW}-wrong`);
+        await page.fill('input[placeholder*="비밀번호"]', `${ADMIN_PASSWORD}-wrong`);
         await page.click('button:has-text("로그인")');
         await page.waitForTimeout(1000);
 
@@ -76,7 +76,7 @@ async function runSuite1() {
 
         // 1-2. 관리자(admin/admin) 정상 로그인
         await page.fill('input[placeholder*="아이디"]', 'admin');
-        await page.fill('input[placeholder*="비밀번호"]', process.env.QA_PW);
+        await page.fill('input[placeholder*="비밀번호"]', ADMIN_PASSWORD);
         await page.click('button:has-text("로그인")');
         await page.waitForLoadState('networkidle');
         await page.waitForTimeout(1500);
@@ -121,7 +121,7 @@ async function runSuite1() {
 
         // 다시 admin으로 재로그인
         await page.fill('input[placeholder*="아이디"]', 'admin');
-        await page.fill('input[placeholder*="비밀번호"]', process.env.QA_PW);
+        await page.fill('input[placeholder*="비밀번호"]', ADMIN_PASSWORD);
         await page.click('button:has-text("로그인")');
         await page.waitForLoadState('networkidle');
         await page.waitForTimeout(1500);
@@ -319,7 +319,7 @@ async function runSuite1() {
 
         // qc 로그인
         await page.fill('input[placeholder*="아이디"]', 'qc');
-        await page.fill('input[placeholder*="비밀번호"]', process.env.QA_PW);
+        await page.fill('input[placeholder*="비밀번호"]', USER_PASSWORD);
         await page.click('button:has-text("로그인")');
         await page.waitForLoadState('networkidle');
         await page.waitForTimeout(1500);
@@ -327,8 +327,8 @@ async function runSuite1() {
         // 만약 임시 비밀번호 모달이 뜨면 변경 완료
         const isForcedModal = await page.isVisible('h2:has-text("임시 비밀번호 필수 변경")');
         if (isForcedModal) {
-            await page.fill('input[placeholder*="최소 8자 이상"]', process.env.QA_PW);
-            await page.fill('input[placeholder*="동일하게 입력"]', process.env.QA_PW);
+            await page.fill('input[placeholder*="최소 8자 이상"]', USER_PASSWORD);
+            await page.fill('input[placeholder*="동일하게 입력"]', USER_PASSWORD);
             await page.click('button:has-text("비밀번호 변경 완료")');
             await page.waitForTimeout(1500);
         }
@@ -365,7 +365,7 @@ async function runSuite1() {
 
         // 다시 admin으로 재로그인
         await page.fill('input[placeholder*="아이디"]', 'admin');
-        await page.fill('input[placeholder*="비밀번호"]', process.env.QA_PW);
+        await page.fill('input[placeholder*="비밀번호"]', ADMIN_PASSWORD);
         await page.click('button:has-text("로그인")');
         await page.waitForLoadState('networkidle');
         await page.waitForTimeout(1500);

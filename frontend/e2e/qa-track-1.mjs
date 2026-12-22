@@ -1,8 +1,8 @@
 import { chromium } from 'playwright';
 import { TestWatcher } from './test-watcher-helper.mjs';
+import { BASE_URL, BACKEND_URL, ADMIN_PASSWORD, USER_PASSWORD } from './helpers/env.mjs';
+import { waitForPage } from './helpers/waitForPage.mjs';
 
-const BASE_URL = 'http://localhost:5173';
-const BACKEND_URL = 'http://localhost:8080';
 
 async function runTrack1() {
     console.log('=================================================================================');
@@ -52,6 +52,7 @@ async function runTrack1() {
                 window.__QMS_NAVIGATE__(key);
             }
         }, pageKey);
+        await waitForPage(page);
         await page.waitForLoadState('networkidle');
         await page.waitForTimeout(1000);
         checkRateLimitHalt();
@@ -75,7 +76,7 @@ async function runTrack1() {
 
     const uniqueSuffix = Date.now().toString().slice(-6);
     const testNewUsername = `qatest_${uniqueSuffix}`;
-    const testNewPassword = `TestQa1234!@`;
+    const testNewPassword = `${USER_PASSWORD}Zz9!`;
 
     try {
         // =============================================================
@@ -129,7 +130,7 @@ async function runTrack1() {
 
         // 1-4. 관리자 정상 로그인
         await usernameInput.fill('admin');
-        await page.locator('input[placeholder*="비밀번호"]').fill('admin');
+        await page.locator('input[placeholder*="비밀번호"]').fill(ADMIN_PASSWORD);
         await submitBtn.click();
         await page.waitForLoadState('networkidle');
         await page.waitForTimeout(1500);
@@ -184,7 +185,7 @@ async function runTrack1() {
         // 1-8. 401 세션 만료 시뮬레이션
         // 다시 로그인 후 401 이벤트 디스패치
         await page.fill('input[placeholder*="아이디"]', 'admin');
-        await page.fill('input[placeholder*="비밀번호"]', 'admin');
+        await page.fill('input[placeholder*="비밀번호"]', ADMIN_PASSWORD);
         await page.click('button[type="submit"]:has-text("로그인")');
         await page.waitForLoadState('networkidle');
         await page.waitForTimeout(1500);
@@ -290,7 +291,13 @@ async function runTrack1() {
         if (await companySelect.isVisible()) {
             await companySelect.selectOption({ index: 1 });
         }
-        await page.locator('.modal-body input[placeholder*="품질관리팀"]').fill('QA품질팀');
+        // 등록된 부서가 있으면 선택 목록, 없으면 직접 입력칸이 나온다.
+        const deptSelect = page.locator('.modal-body select').filter({ hasText: '부서 / 팀을 선택하세요' });
+        if (await deptSelect.count()) {
+            await deptSelect.selectOption({ index: 1 });
+        } else {
+            await page.locator('.modal-body input[placeholder*="품질관리팀"]').fill('QA품질팀');
+        }
         await page.locator('.modal-body input[placeholder*="010-0000-0000"]').fill('010-9876-5432');
         await page.locator('.modal-body input[placeholder*="example@email.com"]').fill(`qa_${uniqueSuffix}@example.com`);
 
@@ -334,7 +341,7 @@ async function runTrack1() {
 
         // 2-7. 관리자 화면에서 해당 계정 승인 처리
         await usernameInput.fill('admin');
-        await page.locator('input[placeholder*="비밀번호"]').fill('admin');
+        await page.locator('input[placeholder*="비밀번호"]').fill(ADMIN_PASSWORD);
         await submitBtn.click();
         await page.waitForLoadState('networkidle');
         await page.waitForTimeout(1500);
@@ -407,7 +414,7 @@ async function runTrack1() {
         await page.waitForSelector('input[placeholder*="아이디"]', { timeout: 10000 });
 
         await page.fill('input[placeholder*="아이디"]', 'admin');
-        await page.fill('input[placeholder*="비밀번호"]', 'admin');
+        await page.fill('input[placeholder*="비밀번호"]', ADMIN_PASSWORD);
         await page.click('button[type="submit"]:has-text("로그인")');
         await page.waitForLoadState('networkidle');
         await page.waitForTimeout(1500);
