@@ -108,6 +108,7 @@ const LogManagementPage = lazyRetry(() => import('./LogManagementPage'));
 const BomCategoryManagementPage = lazyRetry(() => import('./BomCategoryManagementPage.jsx'));
 const PackagingTemplatePage = lazyRetry(() => import('./PackagingTemplatePage.jsx'));
 const SalesChannelManagement = lazyRetry(() => import('./SalesChannelManagement.jsx'));
+const ChannelNotesViewPage = lazyRetry(() => import('./ChannelNotesViewPage.jsx'));
 const RoleManagementPage = lazyRetry(() => import('./RoleManagementPage.jsx'));
 const GuideManagementPage = lazyRetry(() => import('./GuideManagementPage.jsx'));
 const DashboardManagementPage = lazyRetry(() => import('./DashboardManagementPage.jsx'));
@@ -178,6 +179,7 @@ const PAGE_INFO = {
     productionAuditDashboard: { title: '📊 생산감리 대시보드' },
     claims: { title: '🔍 클레임 조회/입력' },
     claimDashboard: { title: '📈 클레임 대시보드' },
+    channelNotes: { title: '📌 채널별 특이사항' },
     lotPpmDashboard: { title: '📉 LOT PPM 분석 & 근본원인' },
     qualityDashboard: { title: '📊 입고 품질 검사 대시보드' },
     productDashboard: { title: '📊 제품코드 마스터 대시보드' },
@@ -1276,6 +1278,7 @@ const App = () => {
 
     const canAccess = (menuKey) => {
         if (menuKey === 'apiDocs') return isAdmin;
+        if (menuKey === 'channelNotes') return isManufacturer; // 메뉴 권한 설정과 무관하게 제조사에게 항상 제공
         if (isAdmin) return true;
         const approvalPagesList = [
             'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress',
@@ -2311,6 +2314,9 @@ const App = () => {
                         </div>
                         )}
 
+                        {/* 제조사용 채널 기준 조회(읽기 전용) */}
+                        {isManufacturer && renderSidebarItem('channelNotes', '📌 채널별 특이사항')}
+
                         {/* [생산감리 관리] */}
                         {hasQualityAccess && (
                         <div className="sidebar-group">
@@ -2778,6 +2784,7 @@ const App = () => {
                                         {canAccess('brands') && tab.page === 'brands' && <BrandManagementPage user={user} onNavigate={handleNavigate} isActive={tab.id === activeTabId} />}
                                         {canAccess('manufacturers') && tab.page === 'manufacturers' && <ManufacturerManagementPage user={user} isActive={tab.id === activeTabId} />}
                                         {canAccess('salesChannels') && tab.page === 'salesChannels' && <SalesChannelManagement user={user} isActive={tab.id === activeTabId} />}
+                                        {isManufacturer && tab.page === 'channelNotes' && <ChannelNotesViewPage />}
                                         {canAccess('channelNoteConfig') && tab.page === 'channelNoteConfig' && <ChannelNoteCategoryConfigPage user={user} />}
                                         {canAccess('manufacturerCategories') && tab.page === 'manufacturerCategories' && <ManufacturerCategoryPage user={user} />}
                                         {canAccess('products') && tab.page === 'products' && (

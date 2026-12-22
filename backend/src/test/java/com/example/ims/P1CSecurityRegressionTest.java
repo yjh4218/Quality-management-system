@@ -114,7 +114,7 @@ class P1CSecurityRegressionTest {
         when(storedFileRepo.findById("uuid-orphan.pdf")).thenReturn(Optional.of(orphanFile));
         when(storedFileRepo.findById("uuid-missing.pdf")).thenReturn(Optional.empty());
 
-        FileServingController controller = new FileServingController(null, userRepo, mfrRepo, null, null, storedFileRepo);
+        FileServingController controller = new FileServingController(null, userRepo, mfrRepo, null, null, storedFileRepo, null);
 
         assertTrue(Boolean.TRUE.equals(ReflectionTestUtils.invokeMethod(controller, "canManufacturerAccessFile", "mfr_a", "uuid-own.pdf")),
                 "본인 소유 파일은 허용되어야 합니다.");

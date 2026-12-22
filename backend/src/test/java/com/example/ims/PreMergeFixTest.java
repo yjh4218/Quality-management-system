@@ -164,6 +164,49 @@ class PreMergeFixTest {
         }
     }
 
+    @Autowired com.example.ims.repository.SalesChannelRepository salesChannels;
+
+    @Test
+    void manufacturerCanReadChannelNotesButOnlyNamesOfChannels() throws Exception {
+        var channel = new com.example.ims.entity.SalesChannel();
+        channel.setName("NOTE-CH");
+        channel.setSpecialNotes("pallet rule");
+        Long id = salesChannels.save(channel).getId();
+        var mfr = org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
+                .user("m").roles("MANUFACTURER");
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/sales-channels/names").with(mfr))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$[?(@.name=='NOTE-CH')]").isNotEmpty())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$[0].specialNotes").doesNotExist());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/api/sales-channels/" + id + "/special-notes").with(mfr))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.legacySpecialNotes").value("pallet rule"));
+    }
+
+    @Test
+    void manufacturerCanOpenOnlyStickerFilesAttachedToChannelNotes() {
+        var userRepo = org.mockito.Mockito.mock(com.example.ims.repository.UserRepository.class);
+        var mfrRepo = org.mockito.Mockito.mock(com.example.ims.repository.ManufacturerRepository.class);
+        var files = org.mockito.Mockito.mock(com.example.ims.repository.StoredFileRepository.class);
+        var notes = org.mockito.Mockito.mock(com.example.ims.repository.ChannelSpecialNoteRepository.class);
+        var manufacturer = new com.example.ims.entity.Manufacturer();
+        manufacturer.setId(1L);
+        manufacturer.setName("mfr");
+        org.mockito.Mockito.when(userRepo.findByUsername("m")).thenReturn(java.util.Optional.of(
+                com.example.ims.entity.User.builder().username("m").password("x").name("m").role("ROLE_MANUFACTURER")
+                        .manufacturer(manufacturer).build()));
+        org.mockito.Mockito.when(notes.existsByFileUrl("/uploads/channel_stickers/a.png")).thenReturn(true);
+        var controller = new com.example.ims.controller.FileServingController(null, userRepo, mfrRepo, null, null, files, notes);
+        org.junit.jupiter.api.Assertions.assertTrue((Boolean) org.springframework.test.util.ReflectionTestUtils
+                .invokeMethod(controller, "canManufacturerAccessFile", "m", "channel_stickers/a.png"));
+        org.junit.jupiter.api.Assertions.assertFalse((Boolean) org.springframework.test.util.ReflectionTestUtils
+                .invokeMethod(controller, "canManufacturerAccessFile", "m", "channel_stickers/other.png"));
+    }
+
     @Test
     void codeSendingIsCappedPerHour() {
         users.save(com.example.ims.entity.User.builder().username("pm-reset").password("x").name("r")

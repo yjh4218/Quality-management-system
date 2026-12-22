@@ -58,6 +58,7 @@ public class FileServingController {
     private final DocumentRequirementRepository requirementRepository;
     private final ClaimRepository claimRepository;
     private final StoredFileRepository storedFileRepository;
+    private final com.example.ims.repository.ChannelSpecialNoteRepository channelNoteRepository;
 
     /**
      * 보안 파일 서빙(/uploads) 파일 업로드/서빙 (serveUploadFile)
@@ -244,6 +245,11 @@ public class FileServingController {
         if (normPath.contains("/dms/") || normPath.contains("/audits/internal/") || normPath.contains("/internal/")
                 || normPath.contains("/users/") || normPath.contains("/feedback/") || normPath.contains("/bug-reports/")) {
             return false;
+        }
+
+        // 채널 특이사항에 등록된 첨부는 모든 제조사가 지켜야 할 기준이라 열람할 수 있다.
+        if (normKey.startsWith("channel_stickers/") && channelNoteRepository.existsByFileUrl("/uploads/" + normKey)) {
+            return true;
         }
 
         // 2. DB 소유 회사 ID 기준 판정 (소유자 미매핑 또는 메타데이터 부재 시 기본 차단 Fail-Closed)

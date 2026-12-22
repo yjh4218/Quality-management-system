@@ -35,4 +35,6 @@ public interface ChannelSpecialNoteRepository extends JpaRepository<ChannelSpeci
      * @param channelId 유통채널 식별자
      */
     void deleteByChannelId(Long channelId);
+
+    boolean existsByFileUrl(String fileUrl);
 }

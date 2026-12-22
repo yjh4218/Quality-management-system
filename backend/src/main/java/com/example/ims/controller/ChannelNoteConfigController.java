@@ -144,6 +144,17 @@ public class ChannelNoteConfigController {
         }
     }
 
+    /** 특이사항 조회 화면용. 제조사도 쓰므로 번호와 이름만 준다. */
+    @Operation(summary = "특이사항 조회용 채널 이름 목록", description = "사용 중인 채널의 id, name - 권한: isAuthenticated()")
+    @GetMapping("/sales-channels/names")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<List<Map<String, Object>>> getChannelNames() {
+        return ResponseEntity.ok(channelRepository.findByActiveTrue().stream()
+                .filter(c -> !Boolean.TRUE.equals(c.getIsDeleted()))
+                .map(c -> Map.<String, Object>of("id", c.getId(), "name", c.getName()))
+                .collect(Collectors.toList()));
+    }
+
     /**
      * 특정 유통 채널의 항목별 특이사항 목록 조회
      */
