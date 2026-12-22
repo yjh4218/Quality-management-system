@@ -20,7 +20,7 @@ import java.net.URI;
  * [기능 정의] 첨부파일 저장소 타입(`local` 또는 `s3`)에 따라 원격 저장소 빈을 구성하는 설정 클래스입니다.
  *
  * [주요 역할]
- * - `storage.type`이 `s3`인 경우에만 자격 증명(`accessKey`, `secretKey`)과 엔드포인트/리전 설정으로 원격 저장소를 생성합니다.
+ * - `storage.type`이 `s3`인 경우에만 자격 증명(액세스 키 또는 IAM 역할)과 엔드포인트/리전 설정으로 원격 저장소를 생성합니다.
  * - 커스텀 S3 호환 스토리지(`storage.s3.endpoint`) 및 표준 AWS 리전(`storage.s3.region`)을 모두 지원합니다.
  *
  * [트랜잭션/보안/성능 정책]
@@ -62,10 +62,11 @@ public class StorageConfig {
             return null; // Local mode
         }
 
-        // 2. S3 자격 증명 기반 빌더 초기화
-        S3ClientBuilder builder = S3Client.builder()
-                .region(Region.of(region))
-                .credentialsProvider(StaticCredentialsProvider.create(AwsBasicCredentials.create(accessKey, secretKey)));
+        // 2. 액세스 키가 없으면 SDK 기본 자격 증명(EC2/ECS의 IAM 역할 등)을 사용한다
+        S3ClientBuilder builder = S3Client.builder().region(Region.of(region));
+        if (accessKey != null && !accessKey.isBlank()) {
+            builder.credentialsProvider(StaticCredentialsProvider.create(AwsBasicCredentials.create(accessKey, secretKey)));
+        }
 
         // 3. 커스텀 S3 호환 엔드포인트(Supabase/MinIO 등): 경로 방식 주소를 쓰고, 호환 저장소가 지원하지 않는 기본 체크섬은 끈다
         if (endpoint != null && !endpoint.isEmpty()) {

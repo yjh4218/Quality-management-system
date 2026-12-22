@@ -21,6 +21,8 @@ import java.util.stream.Collectors;
  * - `JdbcTemplate.batchUpdate`를 사용하여 대량 행 삽입 성능을 확보합니다.
  * [연관 컴포넌트] {@link DataSyncController}, {@link SupabaseSyncConfig}, {@link com.example.ims.service.SystemInitializationService}
  */
+// 운영 DB를 로컬 H2로 내려받는 개발용 기능이라 운영 프로파일에서는 등록하지 않는다.
+@org.springframework.context.annotation.Profile({"local", "dev"})
 @Service
 @Slf4j
 public class DataSyncDownService {

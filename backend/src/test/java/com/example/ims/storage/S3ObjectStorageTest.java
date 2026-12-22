@@ -28,6 +28,7 @@ class S3ObjectStorageTest {
     private final Map<String, String> dispositions = new ConcurrentHashMap<>();
     private final Map<String, String> types = new ConcurrentHashMap<>();
     private final List<String> requests = new ArrayList<>();
+    private final List<String> authorizations = new ArrayList<>();
     private HttpServer server;
     private ObjectStorage storage;
 
@@ -41,6 +42,7 @@ class S3ObjectStorageTest {
             String path = exchange.getRequestURI().getPath();
             String method = exchange.getRequestMethod();
             requests.add(method + " " + path);
+            authorizations.add(exchange.getRequestHeaders().getFirst("Authorization"));
             byte[] body = exchange.getRequestBody().readAllBytes();
             if (method.equals("PUT")) {
                 objects.put(path, body);
@@ -103,6 +105,28 @@ class S3ObjectStorageTest {
         }
         storage.delete("coa/report 1.pdf");
         assertThat(objects).isEmpty();
+    }
+
+    @Test
+    void blankKeysUseDefaultCredentialChain() throws Exception {
+        System.setProperty("aws.accessKeyId", "role-access");
+        System.setProperty("aws.secretAccessKey", "role-secret");
+        try {
+            StorageConfig config = new StorageConfig();
+            ReflectionTestUtils.setField(config, "storageType", "s3");
+            ReflectionTestUtils.setField(config, "endpoint", "http://127.0.0.1:" + server.getAddress().getPort());
+            ReflectionTestUtils.setField(config, "region", "ap-northeast-2");
+            ReflectionTestUtils.setField(config, "bucket", "qms-bucket");
+            ReflectionTestUtils.setField(config, "accessKey", "");
+            ReflectionTestUtils.setField(config, "secretKey", "");
+
+            config.objectStorage().delete("x.pdf");
+
+            assertThat(authorizations).last().asString().contains("Credential=role-access/");
+        } finally {
+            System.clearProperty("aws.accessKeyId");
+            System.clearProperty("aws.secretAccessKey");
+        }
     }
 
     @Test
