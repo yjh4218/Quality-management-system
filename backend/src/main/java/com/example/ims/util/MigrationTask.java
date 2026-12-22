@@ -237,55 +237,6 @@ public class MigrationTask implements CommandLineRunner {
         }
     }
 
-    /** 로컬 개발용 기본 계정(admin, qa, ko, device)을 생성합니다. */
-    private void seedUsers() {
-        try {
-            log.info("Seeding initial users for local development...");
-            
-            // Check if admin exists
-            Integer adminCount = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM users WHERE username = 'admin'", Integer.class);
-            if (adminCount != null && adminCount == 0) {
-                log.info("Creating default 'admin' user...");
-                String encodedPw = passwordEncoder.encode("admin");
-                jdbcTemplate.update(
-                    "INSERT INTO users (username, password, name, company_name, department, role, enabled, locked, failed_attempts, password_reset_required, created_at) " +
-                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)",
-                    "admin", encodedPw, "시스템 관리자", "더파운더즈", "관리팀", "ROLE_ADMIN", true, false, 0, false
-                );
-            }
-
-            // Seed other essential local users
-            seedLocalUser("qa", "qa", "품질담당자", "더파운더즈", "품질팀", "ROLE_QUALITY");
-            seedLocalUser("ko", "ko", "제조사담당자", "한국콜마", "영업팀", "ROLE_MANUFACTURER");
-            seedLocalUser("device", "device", "디바이스담당자", "더파운더즈", "의료기기팀", "ROLE_DEVICE");
-            
-        } catch (Exception e) {
-            log.warn("User seeding failed: {}", e.getMessage());
-        }
-    }
-
-    /**
-     * 지정된 사용자명이 존재하지 않을 경우 비밀번호를 인코딩하여 로컬 계정을 생성합니다.
-     *
-     * @param username 로그인 아이디
-     * @param rawPw 평문 비밀번호
-     * @param name 사용자 이름
-     * @param company 소속 회사명
-     * @param dept 소속 부서명
-     * @param role 부여할 권한 코드
-     */
-    private void seedLocalUser(String username, String rawPw, String name, String company, String dept, String role) {
-        Integer count = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM users WHERE username = ?", Integer.class, username);
-        if (count != null && count == 0) {
-            String encodedPw = passwordEncoder.encode(rawPw);
-            jdbcTemplate.update(
-                "INSERT INTO users (username, password, name, company_name, department, role, enabled, locked, failed_attempts, password_reset_required, created_at) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)",
-                username, encodedPw, name, company, dept, role, true, false, 0, false
-            );
-        }
-    }
-
     /** 제조사 Audit 템플릿, 점검 그룹 및 세부 점검 항목 초기 데이터를 시딩합니다. */
     private void seedAuditTemplates() {
         try {

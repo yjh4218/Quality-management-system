@@ -30,8 +30,8 @@ public class ProdLoginCookieTest {
                 "Cross-origin 통신을 위해 same-site=none이어야 합니다.");
 
         // 2. 리버스 프록시 헤더 전략 검증 (HF Spaces SSL termination)
-        assertEquals("framework", props.getProperty("server.forward-headers-strategy"),
-                "HF 리버스 프록시 뒤에서 HTTPS 및 클라이언트 IP 복원을 위해 forward-headers-strategy=framework여야 합니다.");
+        assertEquals("native", props.getProperty("server.forward-headers-strategy"),
+                "HF 리버스 프록시 뒤에서 HTTPS 및 클라이언트 IP 복원을 위해 forward-headers-strategy=native여야 합니다.");
 
         // 3. CORS 운영 허용 도메인 검증
         String corsOrigins = props.getProperty("cors.allowed-origins");

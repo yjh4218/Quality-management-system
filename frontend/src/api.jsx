@@ -1,7 +1,6 @@
 /**
  * @fileoverview QMS 전역 Axios HTTP 클라이언트 및 도메인 API 모듈
  * @description 동일 출처 프록시(`getBaseURL`) 우선 정책, CSRF(`X-XSRF-TOKEN`) 자동 주입,
- * Hugging Face 프록시 CORS Preflight 우회(`PUT`/`PATCH`/`DELETE` -> `POST + _method` 및 `text/plain` 변환),
  * CUD 성공 시 도메인별 SWR 캐시 자동 무효화(`swrCache.invalidateByPrefix`), 전역 로딩/프로그레스 바 제어 및 도메인 API 함수군을 제공합니다.
  * @api 프록시 경로 `/api/*`, `/uploads/*` (로컬 개발 시 `http://localhost:8080` 또는 `VITE_API_BASE_URL`)
  * @related ../lib/cfProxy.js, ./App.jsx, ./utils/swrCache.js
@@ -374,11 +373,11 @@ const bugReportAxios = axios.create({
     baseURL: getBaseURL(),
     withCredentials: false,
     headers: {
-        'Content-Type': 'text/plain;charset=UTF-8'
+        'Content-Type': 'application/json'
     }
 });
 
-// [고도화 3] Request 인프라: 로딩 시작, CSRF 토큰 헤더 주입 및 HTTP 메서드 우회
+// [고도화 3] Request 인프라: 로딩 시작, CSRF 토큰 헤더 주입
 api.interceptors.request.use(
     (config) => {
         // [성능 측정] E2E 레이턴시 분해 측정을 위한 시작 시각 기록
@@ -401,16 +400,6 @@ api.interceptors.request.use(
             config.headers['X-XSRF-TOKEN'] = xsrfToken;
         }
 
-        // [CORS SIMPLE REQUEST & HTTP METHOD OVERRIDE]
-        // Hugging Face 프록시의 OPTIONS Preflight 가로채기(Credentials 누락)를 방어하기 위해
-        // PUT, PATCH, DELETE를 POST + _method 조합으로 변환하고 JSON 페이로드를 text/plain으로 전송
-        // (백엔드 PreflightBypassFilter에서 application/json으로 자동 복원)
-        if (['PUT', 'PATCH', 'DELETE'].includes(upperMethod)) {
-            const separator = config.url.includes('?') ? '&' : '?';
-            config.url = `${config.url}${separator}_method=${upperMethod}`;
-            config.method = 'post';
-        }
-
         const isFormData = config.data instanceof FormData;
         if (isFormData && config.headers) {
             if (typeof config.headers.delete === 'function') {
@@ -419,19 +408,6 @@ api.interceptors.request.use(
                 delete config.headers['Content-Type'];
             }
         }
-        const isUrlSearchParams = config.data instanceof URLSearchParams;
-        const isLoginEndpoint = config.url && config.url.includes('/auth/login');
-
-        // 순수 JSON 객체/배열에 대해서만 text/plain 우회 적용 (URLSearchParams 및 폼 로그인은 기존 포맷 보존)
-        if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(upperMethod) &&
-            config.data &&
-            typeof config.data === 'object' &&
-            !isFormData &&
-            !isUrlSearchParams &&
-            !isLoginEndpoint) {
-            config.headers['Content-Type'] = 'text/plain;charset=UTF-8';
-        }
-
         return config;
     },
     (error) => {
@@ -491,10 +467,7 @@ api.interceptors.response.use(
 
         // [SWR CUD 자동 캐시 무효화] POST, PUT, DELETE, PATCH 성공 시 연관 도메인 캐시 자동 파기
         const method = (response.config?.method || 'GET').toUpperCase();
-        const originalMethod = response.config?.url?.includes('_method=')
-            ? response.config.url.split('_method=')[1].split('&')[0].toUpperCase()
-            : method;
-        if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(originalMethod) && response.config?.url) {
+                if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(method) && response.config?.url) {
             const domainPrefix = extractDomainPrefix(response.config.url);
             if (domainPrefix && !domainPrefix.includes('/auth') && !domainPrefix.includes('/bug-reports') && !domainPrefix.includes('/logs')) {
                 swrCache.invalidateByPrefix(domainPrefix);

@@ -68,19 +68,20 @@ public class SecurityConfig {
                         .csrfTokenRepository(org.springframework.security.web.csrf.CookieCsrfTokenRepository.withHttpOnlyFalse())
                         .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler())
                         .ignoringRequestMatchers(
-                                "/api/auth/login",
-                                "/api/auth/register",
-                                "/api/auth/verify-company",
-                                "/api/auth/find-password",
-                                "/api/auth/verify-email",
-                                "/api/auth/password-reset/**",
-                                "/api/auth/resend-verification",
-                                "/api/bug-reports/**",
-                                "/api/logs/access/**",
-                                "/api/vendor-upload/**",
-                                "/api/document-requests/vendor-portal",
-                                "/api/document-requests/vendor-upload",
-                                "/actuator/**"
+                                new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/api/bug-reports", "POST"),
+                                new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/api/bug-reports/feedback", "POST"),
+                                new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/api/auth/login"),
+                                new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/api/auth/register"),
+                                new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/api/auth/verify-company"),
+                                new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/api/auth/find-password"),
+                                new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/api/auth/verify-email"),
+                                new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/api/auth/password-reset/**"),
+                                new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/api/auth/resend-verification"),
+                                new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/api/logs/access/**"),
+                                new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/api/vendor-upload/**"),
+                                new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/api/document-requests/vendor-portal"),
+                                new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/api/document-requests/vendor-upload"),
+                                new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/actuator/**")
                         )
                 )
                 // [P1-2] 상태 변경(POST/PUT/DELETE/PATCH) 요청에 대해 Origin/Referer 필수 및 허용 목록 엄격 검증
@@ -101,7 +102,7 @@ public class SecurityConfig {
                             if (!uri.startsWith("/api/auth/login") && !uri.startsWith("/api/auth/register") &&
                                 !uri.startsWith("/api/auth/verify-company") &&
                                 !uri.startsWith("/api/auth/find-password") && !uri.startsWith("/api/auth/verify-email") && !uri.startsWith("/api/auth/password-reset") && !uri.startsWith("/api/auth/resend-verification") &&
-                                !uri.startsWith("/api/bug-reports") && !uri.startsWith("/api/logs/access") &&
+                                !uri.equals("/api/bug-reports") && !uri.equals("/api/bug-reports/feedback") && !uri.startsWith("/api/logs/access") &&
                                 !uri.startsWith("/api/vendor-upload") && !uri.startsWith("/api/document-requests/vendor-")) {
 
                                 String origin = request.getHeader("Origin");

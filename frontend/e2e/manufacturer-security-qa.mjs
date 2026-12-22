@@ -57,7 +57,7 @@ async function runManufacturerSecurityQA() {
         await pageKo.goto('http://localhost:5173/');
         await pageKo.waitForSelector('input[type="text"]', { timeout: 10000 });
         await pageKo.fill('input[type="text"]', 'ko');
-        await pageKo.fill('input[type="password"]', 'Qc123456!');
+        await pageKo.fill('input[type="password"]', process.env.QA_PW);
         console.log('[DEBUG] Submitting login form for ko...');
         await Promise.all([
             pageKo.waitForResponse(r => r.url().includes('/api/auth/login'), { timeout: 10000 }),
@@ -171,7 +171,7 @@ async function runManufacturerSecurityQA() {
         await pageCosmax.goto('http://localhost:5173/');
         await pageCosmax.waitForSelector('input[type="text"]', { timeout: 10000 });
         await pageCosmax.fill('input[type="text"]', 'cosmax');
-        await pageCosmax.fill('input[type="password"]', 'Qc123456!');
+        await pageCosmax.fill('input[type="password"]', process.env.QA_PW);
         await Promise.all([
             pageCosmax.waitForResponse(r => r.url().includes('/api/auth/login'), { timeout: 10000 }),
             pageCosmax.click('button[type="submit"]')

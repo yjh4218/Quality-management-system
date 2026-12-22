@@ -67,17 +67,12 @@ public class CustomAuthenticationSuccessHandler extends SimpleUrlAuthenticationS
     }
 
     /**
-     * `X-Forwarded-For` 헤더 또는 `remoteAddr`에서 실제 클라이언트 IP를 추출합니다.
+     * 신뢰 프록시 설정이 반영된 `remoteAddr`로 클라이언트 IP를 확인합니다.
      *
      * @param request 현재 HTTP 요청
      * @return 추출된 클라이언트 IP 문자열
      */
     private String getClientIp(HttpServletRequest request) {
-        // 프록시(Cloudflare/HF) 경유 시 첫 번째 원본 클라이언트 IP 우선 사용
-        String xf = request.getHeader("X-Forwarded-For");
-        if (xf != null && !xf.isEmpty()) {
-            return xf.split(",")[0].trim();
-        }
         return request.getRemoteAddr();
     }
 }

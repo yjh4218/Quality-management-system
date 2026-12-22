@@ -1,6 +1,6 @@
 # P2-3: Flyway 설정 정상화 및 170개 마이그레이션 Baseline 정리 전략
 
-> **상태**: 설계안 제출 (승인 전 `out-of-order=false` / `validate-on-migrate=true` 전환 및 기존 마이그레이션 통합 미적용)
+> **상태**: 보류 (2026-12-22). 기준선 통합(7d5b071)은 되돌렸습니다. 기존 운영 DB에서 Flyway 검증 실패로 기동하지 못하고 V165~V171이 적용되지 않는 것이 재현됐습니다. `validate-on-migrate`/`out-of-order` 운영 설정도 이전 값으로 복원했습니다.
 > **현황 실측**: `backend/src/main/resources/db/migration/` 내 총 **170개** SQL 파일 (`V1`~`V166`, 신규 `V167` 포함)
 
 ## 1. 현황 및 리스크

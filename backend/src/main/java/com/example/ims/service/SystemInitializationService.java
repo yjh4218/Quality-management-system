@@ -142,22 +142,48 @@ public class SystemInitializationService {
                         return;
                 }
 
-        log.info(">>>> [SYSTEM INIT] P2-1 mode: runtime ALTER TABLE & automatic seeding are disabled (managed by Flyway).");
+        log.info(">>>> [SYSTEM INIT] Schema is managed by Flyway. Seeding reference data only (no runtime DDL).");
 
-        // 필수 초기 관리자 계정 생성/보정 가드만 유지 (prod ADMIN_INITIAL_PASSWORD Fail-Fast 검증 완료 상태)
+        // 필수 초기 관리자 계정 생성/보정 가드 (prod ADMIN_INITIAL_PASSWORD Fail-Fast 검증 완료 상태)
         runIsolated("repairAdminAccount", () -> repairAdminAccount(adminInitialPassword));
 
         if (seedDummyData) {
             runIsolated("seedTestUsers", this::seedTestUsers);
-            runIsolated("seedDummyProducts", this::seedDummyProducts);
-            runIsolated("alignProductsAndClaimsData", this::alignProductsAndClaimsData);
-            runIsolated("seedSampleBomMaterials", this::seedSampleBomMaterials);
-            runIsolated("seedMasterProductBomsAndPlanningSets", this::seedMasterProductBomsAndPlanningSets);
-        } else {
-            log.info(">>>> [SYSTEM INIT] Skipping optional dummy data seeding (app.init.seed-dummy-data=false).");
         }
 
-        log.info(">>>> [SYSTEM INIT] Essential admin guard completed.");
+        // 기준 데이터: Flyway 마이그레이션에 없으므로 빈 DB에서 필요하다. (Flyway 이관 전까지 유지)
+        runIsolated("seedAndRepairRoles", this::seedAndRepairRoles);
+        runIsolated("migrateProductImages", this::migrateProductImages);
+        runIsolated("seedAndRepairDashboardLayouts", this::seedAndRepairDashboardLayouts);
+        runIsolated("seedAndRepairPageGuides", this::seedAndRepairPageGuides);
+        runIsolated("seedMailCategoriesAndTemplates", () -> {
+            mailCategoryService.initDefaultCategories();
+            mailTemplateService.initDefaultTemplates();
+        });
+        if (seedDummyData) {
+            runIsolated("seedDummyProducts", this::seedDummyProducts);
+        }
+        runIsolated("syncMasterProductRequirements", documentRequestService::syncAllMasterProductRequirements);
+        runIsolated("seedSalesChannelsAndRules", this::seedSalesChannels);
+        if (seedDummyData) {
+            runIsolated("alignProductsAndClaimsData", this::alignProductsAndClaimsData);
+        }
+        runIsolated("seedNotificationSettings", this::seedNotificationSettings);
+        if (seedDummyData) {
+            runIsolated("seedSampleBomMaterials", this::seedSampleBomMaterials);
+            runIsolated("seedMasterProductBomsAndPlanningSets", this::seedMasterProductBomsAndPlanningSets);
+        }
+        runIsolated("seedAndRepairAnnouncementCategories", this::seedAndRepairAnnouncementCategories);
+        runIsolated("seedAndRepairManufacturerCategories", this::seedAndRepairManufacturerCategories);
+        runIsolated("seedAndRepairManufacturers", this::seedAndRepairManufacturers);
+        runIsolated("seedAndRepairManufacturerDepartments", this::seedAndRepairManufacturerDepartments);
+        runIsolated("ensureCoreDynamicScreensExist", this::ensureCoreDynamicScreensExist);
+        runIsolated("ensureOfficialRecordAndCsvDefaults", () -> {
+            officialRecordPolicyService.ensureDefaultsLoaded();
+            csvValidationService.ensureDefaultsLoaded();
+        });
+
+        log.info(">>>> [SYSTEM INIT] Essential initialization completed.");
     }
 
         private void alignProductsAndClaimsData() {
@@ -1618,8 +1644,6 @@ public class SystemInitializationService {
         private void seedSalesChannels() {
                 log.info(">>>> [SYSTEM INIT] Checking & Seeding Sales Channels with full packaging rules...");
                 try {
-                        jdbcTemplate
-                                        .execute("ALTER TABLE sales_channels ADD COLUMN IF NOT EXISTS is_deleted BOOLEAN DEFAULT FALSE");
                         jdbcTemplate.execute("UPDATE sales_channels SET is_deleted = FALSE WHERE is_deleted IS NULL");
                 } catch (Exception e) {
                         log.warn(">>>> [SYSTEM INIT] is_deleted column check/add/update failed: {}", e.getMessage());
@@ -1749,30 +1773,6 @@ public class SystemInitializationService {
         private void seedNotificationSettings() {
                 log.info(">>>> [SYSTEM INIT] Seeding Notification Settings rules...");
                 try {
-                        jdbcTemplate.execute("CREATE TABLE IF NOT EXISTS notification_settings (" +
-                                        "id BIGSERIAL PRIMARY KEY, " +
-                                        "event_type VARCHAR(100) NOT NULL UNIQUE, " +
-                                        "display_name VARCHAR(255) NOT NULL, " +
-                                        "description VARCHAR(1000), " +
-                                        "source_domain VARCHAR(100), " +
-                                        "source_action VARCHAR(50) DEFAULT 'CREATE', " +
-                                        "target_roles VARCHAR(500)" +
-                                        ")");
-
-                        try {
-                                jdbcTemplate.execute(
-                                                "ALTER TABLE notification_settings ADD COLUMN IF NOT EXISTS description VARCHAR(1000)");
-                        } catch (Exception ex) {
-                                // Ignore if already exists in target H2 database
-                        }
-                        try {
-                                jdbcTemplate.execute(
-                                                "ALTER TABLE notification_settings ADD COLUMN IF NOT EXISTS source_domain VARCHAR(100)");
-                                jdbcTemplate.execute(
-                                                "ALTER TABLE notification_settings ADD COLUMN IF NOT EXISTS source_action VARCHAR(50) DEFAULT 'CREATE'");
-                        } catch (Exception ex) {
-                                // Ignore
-                        }
 
                         String[][] settings = {
                                         { "MFR_SUBMIT_CAPA", "제조사 대책서 제출", "제조사에서 재발방지 대책 조치 결과를 수립하여 제출했을 때 발생합니다.",
@@ -2641,18 +2641,6 @@ public class SystemInitializationService {
                                         log.warn(">>>> [SYSTEM INIT] Failed to seed department roles: {}",
                                                         ex.getMessage());
                                 }
-                        }
-
-                        // Ensure source_record_id and template_id are nullable on approval_documents
-                        try {
-                                jdbcTemplate.execute(
-                                                "ALTER TABLE approval_documents ALTER COLUMN source_record_id DROP NOT NULL");
-                        } catch (Exception ignored) {
-                        }
-                        try {
-                                jdbcTemplate.execute(
-                                                "ALTER TABLE approval_documents ALTER COLUMN template_id DROP NOT NULL");
-                        } catch (Exception ignored) {
                         }
 
                         // Seed default approval doc types if empty

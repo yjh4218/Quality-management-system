@@ -405,6 +405,12 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
 
+    @ExceptionHandler(org.springframework.web.HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<Map<String, String>> handleMediaType(org.springframework.web.HttpMediaTypeNotSupportedException ex) {
+        return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+                .body(Map.of("error", "Unsupported Media Type", "message", "지원하지 않는 Content-Type 입니다."));
+    }
+
     /**
      * 미처리 최상위 예외를 500 Internal Server Error로 처리하고 Correlation-ID 발급 및 자동 버그 리포트를 적재합니다.
      *

@@ -147,6 +147,18 @@ public class AuditLogService {
     @org.springframework.beans.factory.annotation.Value("${APP_AUDIT_HMAC_KEY:}")
     private String auditHmacKey;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private org.springframework.core.env.Environment environment;
+
+    /** 운영에서는 감사로그 HMAC 키가 없으면 기동을 중단한다. */
+    @jakarta.annotation.PostConstruct
+    void requireAuditKeyInProd() {
+        if (environment.acceptsProfiles(org.springframework.core.env.Profiles.of("prod"))
+                && (auditHmacKey == null || auditHmacKey.isBlank())) {
+            throw new IllegalStateException("prod 환경에서는 APP_AUDIT_HMAC_KEY 환경변수 설정이 필수입니다.");
+        }
+    }
+
     @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     public void log(String entityType, Long entityId, String action, String modifier, 
             Long modifierId, String modifierUsername, String modifierName, String modifierCompany,

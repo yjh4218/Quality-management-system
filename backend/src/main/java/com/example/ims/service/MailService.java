@@ -103,7 +103,7 @@ public class MailService {
      * @param code    6자리 인증번호
      */
     public void sendVerificationCode(String toEmail, String name, String code) {
-        log.info("[MAIL] Sending Verification Code to: {} (Code: [{}])", toEmail, code);
+        log.info("[MAIL] Sending verification code");
         
         // 메일 발송 활성화 및 JavaMailSender 빈 존재 시에만 본인확인 6자리 인증번호 SMTP 발송
         if (mailEnabled && mailSender != null) {

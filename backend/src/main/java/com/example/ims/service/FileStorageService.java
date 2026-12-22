@@ -365,6 +365,18 @@ public class FileStorageService {
         return clean;
     }
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.ims.repository.UserRepository userRepository;
+
+    /** 업로드한 사용자가 제조사 계정이면 그 제조사 ID를 파일 소유자로 기록한다. 그 외에는 null. */
+    private Long currentManufacturerId() {
+        var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (userRepository == null || auth == null) return null;
+        return userRepository.findByUsername(auth.getName())
+                .map(u -> u.getManufacturer() != null ? u.getManufacturer().getId() : null)
+                .orElse(null);
+    }
+
     private void saveToDatabase(byte[] data, String relativePath, String originalFileName, String contentType) {
         if (storedFileRepository == null || data == null || data.length == 0) return;
         try {
@@ -381,6 +393,7 @@ public class FileStorageService {
                     .contentType(detectedType)
                     .fileSize((long) data.length)
                     .fileData(data)
+                    .manufacturerId(currentManufacturerId())
                     .build();
             storedFileRepository.save(storedFile);
             log.info("[FILE-PERSISTENCE] Stored in DB: {} ({} bytes)", normalizedPath, data.length);

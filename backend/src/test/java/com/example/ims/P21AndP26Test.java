@@ -88,8 +88,14 @@ class P21AndP26Test {
 
         initService.seedAndRepairData("SafeAdminPass123!");
 
-        verify(jdbcTemplate, never()).execute(anyString());
-        verify(jdbcTemplate, never()).update(anyString(), any(Object[].class));
+        // 기준 데이터(DML) 시딩은 허용하되, 런타임 스키마 변경(DDL)은 없어야 한다.
+        org.mockito.Mockito.mockingDetails(jdbcTemplate).getInvocations().forEach(inv -> {
+            Object first = inv.getArguments().length > 0 ? inv.getArguments()[0] : null;
+            if (first instanceof String sql) {
+                org.junit.jupiter.api.Assertions.assertFalse(
+                        sql.trim().toUpperCase().matches("(?s)^(ALTER|CREATE|DROP|TRUNCATE)\\b.*"), sql);
+            }
+        });
 
         // prod Fail-Fast 유지 검증
         MockEnvironment prodEnv = new MockEnvironment();
