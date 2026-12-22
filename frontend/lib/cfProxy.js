@@ -122,6 +122,14 @@ export async function proxyToBackend(context) {
     forwardHeaders.set('X-Forwarded-For', clientIp);
   }
 
+  // 실제 사용자 IP 전달: 브라우저가 보낸 값은 항상 버리고, 공유 비밀값이 설정된 경우에만 프록시가 새로 붙인다.
+  forwardHeaders.delete('X-QMS-Client-IP');
+  forwardHeaders.delete('X-QMS-Proxy-Secret');
+  if (clientIp && env?.PROXY_SHARED_SECRET) {
+    forwardHeaders.set('X-QMS-Client-IP', clientIp);
+    forwardHeaders.set('X-QMS-Proxy-Secret', env.PROXY_SHARED_SECRET);
+  }
+
   // 3. 요청 메서드·본문(GET/HEAD 제외 스트리밍) 구성 후 백엔드 fetch 호출
   const method = request.method.toUpperCase();
   const hasBody = method !== 'GET' && method !== 'HEAD';
