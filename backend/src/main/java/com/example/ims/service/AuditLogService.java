@@ -38,7 +38,7 @@ import java.util.Map;
  *
  * <p><b>[트랜잭션/보안/성능 정책]</b></p>
  * <ul>
- *   <li>{@code @TransactionalEventListener(phase = AFTER_COMMIT)}로 비동기 큐 유실 방지</li>
+ *   <li>업무 트랜잭션 커밋 직전에 동기 기록(업무와 원자적으로 커밋)</li>
  *   <li>{@code log(...)}는 {@code Propagation.REQUIRES_NEW}를 사용하여 호출자 트랜잭션 롤백과 무관하게 감사 기록 가능</li>
  *   <li>GMP 규정상 스냅샷 직접 덮어쓰기 복원({@code restoreFromLog}) 및 메인 테이블 물리 삭제 금지</li>
  *   <li>페이지 뷰 기록({@code logPageView})은 {@code @Async("auditExecutor")}로 분리</li>
@@ -69,11 +69,11 @@ public class AuditLogService {
      *
      * @param event 엔티티 변경 이벤트
      */
-    // [D-6 해결] 비동기 분기 유실 방지: 트랜잭션 커밋 완료 후 동기 실행하여 큐 포화 유실 0% 달성
-    @org.springframework.transaction.event.TransactionalEventListener(phase = org.springframework.transaction.event.TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    // 감사 로그는 업무 트랜잭션 안(커밋 직전)에서 기록해, 업무와 함께 커밋되거나 함께 취소되게 한다.
+    @org.springframework.context.event.EventListener
     public void handleEntityChangeEvent(EntityChangeEvent event) {
         log.debug("[AUDIT] Event received: {} on {} (ID: {})", event.getAction(), event.getEntityType(), event.getEntityId());
-        logEntityChange(
+        appendOnCommit(() -> write(
                 event.getEntityType(),
                 event.getEntityId(),
                 event.getAction(),
@@ -83,11 +83,14 @@ public class AuditLogService {
                 event.getModifierName(),
                 event.getModifierCompany(),
                 event.getDescription(),
-                event.getOldEntity(),
-                event.getNewEntity(),
+                jsonOf(event.getOldEntity()),
+                jsonOf(event.getNewEntity()),
                 event.getChangeDetail()
-        );
+        ));
+    }
 
+    @org.springframework.transaction.event.TransactionalEventListener(phase = org.springframework.transaction.event.TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    public void broadcastEntityChange(EntityChangeEvent event) {
         // [SWR 실시간 동기화] DB 커밋 완료 후 연결된 모든 클라이언트에게 도메인 캐시 무효화 브로드캐스트
         try {
             String domain = resolveApiDomain(event.getEntityType());
@@ -127,7 +130,7 @@ public class AuditLogService {
     }
 
     /**
-     * 독립 트랜잭션({@code REQUIRES_NEW})으로 무결성 해시가 포함된 감사 로그를 저장합니다.
+     * 무결성 해시가 포함된 감사 로그를 저장합니다. 트랜잭션 안에서 부르면 함께 커밋됩니다.
      *
      * @param entityType       엔티티 유형
      * @param entityId         엔티티 ID
@@ -143,6 +146,17 @@ public class AuditLogService {
      * @param changeDetail     세부 변경 내역
      */
     private static final java.util.concurrent.locks.ReentrantLock CHAIN_LOCK = new java.util.concurrent.locks.ReentrantLock(true);
+
+    private static final long CHAIN_ADVISORY_KEY = 7_160_501L;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.transaction.PlatformTransactionManager transactionManager;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager entityManager;
 
     @org.springframework.beans.factory.annotation.Value("${APP_AUDIT_HMAC_KEY:}")
     private String auditHmacKey;
@@ -163,12 +177,18 @@ public class AuditLogService {
         }
     }
 
-    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     public void log(String entityType, Long entityId, String action, String modifier, 
             Long modifierId, String modifierUsername, String modifierName, String modifierCompany,
             String description, String oldValue, String newValue, String changeDetail) {
-        CHAIN_LOCK.lock();
-        try {
+        appendOnCommit(() -> write(entityType, entityId, action, modifier, modifierId, modifierUsername, modifierName,
+                modifierCompany, description, oldValue, newValue, changeDetail));
+    }
+
+    /** 호출 전에 {@link #appendOnCommit}이 잠금과 트랜잭션을 준비해야 한다. */
+    private void write(String entityType, Long entityId, String action, String modifier, 
+            Long modifierId, String modifierUsername, String modifierName, String modifierCompany,
+            String description, String oldValue, String newValue, String changeDetail) {
+        lockChainAcrossInstances();
             LocalDateTime now = LocalDateTime.now().truncatedTo(java.time.temporal.ChronoUnit.MILLIS);
             String prevHash = auditLogRepository.findTopByOrderByIdDesc()
                     .map(AuditLog::getRecordHash)
@@ -197,8 +217,62 @@ public class AuditLogService {
                     .recordHash(hash)
                     .build();
             auditLogRepository.saveAndFlush(auditLog);
+    }
+
+    private String jsonOf(Object value) {
+        return (value instanceof String) ? (String) value : toCompactJson(value);
+    }
+
+    /**
+     * 진행 중인 트랜잭션이 있으면 커밋 직전에 같은 트랜잭션(같은 DB 연결)에서 기록하고, 없으면 새 트랜잭션으로 기록한다.
+     * 업무를 먼저 flush 하므로 제약 위반·버전 충돌로 취소되는 변경은 기록되지 않는다.
+     * 체인 잠금은 커밋이 끝난 뒤에 풀린다.
+     */
+    private void appendOnCommit(Runnable append) {
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()
+                && org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()
+                && !org.springframework.transaction.support.TransactionSynchronizationManager.isCurrentTransactionReadOnly()) {
+            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                    new org.springframework.transaction.support.TransactionSynchronization() {
+                        private boolean locked;
+
+                        @Override
+                        public void beforeCommit(boolean readOnly) {
+                            if (entityManager != null) entityManager.flush();
+                            CHAIN_LOCK.lock();
+                            locked = true;
+                            append.run();
+                        }
+
+                        @Override
+                        public void afterCompletion(int status) {
+                            if (locked) CHAIN_LOCK.unlock();
+                        }
+                    });
+            return;
+        }
+        CHAIN_LOCK.lock();
+        try {
+            if (transactionManager == null) {
+                append.run();
+                return;
+            }
+            org.springframework.transaction.support.TransactionTemplate tx =
+                    new org.springframework.transaction.support.TransactionTemplate(transactionManager);
+            tx.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+            tx.executeWithoutResult(status -> append.run());
         } finally {
             CHAIN_LOCK.unlock();
+        }
+    }
+
+    /** PostgreSQL 트랜잭션 잠금(커밋 때 자동 해제). H2 는 단일 인스턴스라 JVM 잠금으로 충분하다. */
+    private void lockChainAcrossInstances() {
+        if (jdbcTemplate == null) return;
+        Boolean postgres = jdbcTemplate.execute((java.sql.Connection c) ->
+                "PostgreSQL".equalsIgnoreCase(c.getMetaData().getDatabaseProductName()));
+        if (Boolean.TRUE.equals(postgres)) {
+            jdbcTemplate.query("SELECT pg_advisory_xact_lock(?)", rs -> {}, CHAIN_ADVISORY_KEY);
         }
     }
 
@@ -263,7 +337,6 @@ public class AuditLogService {
     /**
      * [추가] 하위 호환성을 위한 오버로딩 메서드 (changeDetail 누락 대응)
      */
-    @Transactional
     public void log(String entityType, Long entityId, String action, String modifier, 
             Long modifierId, String modifierUsername, String modifierName, String modifierCompany,
             String description, String oldValue, String newValue) {
@@ -274,7 +347,6 @@ public class AuditLogService {
     /**
      * [추가] 간편 액션 로그 기록용 헬퍼 메서드 (SecurityContext 자동 추출 포함)
      */
-    @Transactional
     public void logAction(String modifier, String action, String description, String changeDetail) {
         String effectiveModifier = modifier;
         if (effectiveModifier == null || effectiveModifier.isBlank() || "SYSTEM".equalsIgnoreCase(effectiveModifier)) {
@@ -290,7 +362,8 @@ public class AuditLogService {
         if (effectiveModifier == null || effectiveModifier.isBlank()) {
             effectiveModifier = "SYSTEM";
         }
-        log(action, null, action, effectiveModifier, null, effectiveModifier, effectiveModifier, null, description, null, null, changeDetail);
+        String actor = effectiveModifier;
+        log(action, null, action, actor, null, actor, actor, null, description, null, null, changeDetail);
     }
 
     /**
@@ -309,15 +382,14 @@ public class AuditLogService {
      * @param newEntity        변경 후 객체 또는 문자열
      * @param changeDetail     세부 변경 내역
      */
-    @Transactional
     public void logEntityChange(String entityType, Long entityId, String action, String modifier,
             Long modifierId, String modifierUsername, String modifierName, String modifierCompany,
             String description, Object oldEntity, Object newEntity, String changeDetail) {
-        String oldJson = (oldEntity instanceof String) ? (String) oldEntity : toCompactJson(oldEntity);
-        String newJson = (newEntity instanceof String) ? (String) newEntity : toCompactJson(newEntity);
+        String oldJson = jsonOf(oldEntity);
+        String newJson = jsonOf(newEntity);
 
-        log(entityType, entityId, action, modifier, modifierId, modifierUsername, modifierName, modifierCompany, 
-            description, oldJson, newJson, changeDetail);
+        log(entityType, entityId, action, modifier, modifierId, modifierUsername, modifierName,
+                modifierCompany, description, oldJson, newJson, changeDetail);
     }
 
     /**
@@ -339,7 +411,6 @@ public class AuditLogService {
      * @param newEntity        변경 후 객체 또는 문자열
      * @param changeDetail     세부 변경 내역
      */
-    @Transactional
     public void logEntityChange(String entityType, Long entityId, String action, String modifier,
             Long modifierId, String modifierUsername, String modifierName, String modifierCompany,
             String description, Object oldEntity, Object newEntity) {

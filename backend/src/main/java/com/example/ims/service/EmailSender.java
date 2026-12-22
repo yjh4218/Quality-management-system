@@ -52,4 +52,9 @@ public interface EmailSender {
      * @return 설정 완료 여부
      */
     boolean isConfigured();
+
+    /** 인증번호처럼 본인만 받아야 하는 메일. 다른 주소로 대신 보내면 안 된다. */
+    default void sendSecret(String to, String subject, String body) throws Exception {
+        send(to, subject, body);
+    }
 }

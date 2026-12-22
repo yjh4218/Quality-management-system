@@ -331,7 +331,7 @@ public class DocumentRequestService {
                 "</html>";
 
         // EmailService의 공용 비동기 발송 활용
-        emailService.sendCustomEmailAsync(emailAddress, subject, body);
+        emailService.sendSecretEmailAsync(emailAddress, subject, body);
 
         try {
             auditLogService.logAction(
@@ -411,7 +411,7 @@ public class DocumentRequestService {
                 "</body>" +
                 "</html>";
 
-        emailService.sendCustomEmailAsync(emailAddress, subject, body);
+        emailService.sendSecretEmailAsync(emailAddress, subject, body);
         return reqs.size();
     }
 

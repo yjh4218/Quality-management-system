@@ -440,7 +440,7 @@ public class AuthService {
                     user.getUsername(),
                     rawPasswordToEncode);
             try {
-                sender.send(user.getEmail().trim(), subject, body);
+                sender.sendSecret(user.getEmail().trim(), subject, body);
             } catch (Exception e) {
                 throw new IllegalStateException("임시 비밀번호 메일 발송에 실패하여 초기화가 취소되었습니다: " + e.getMessage(), e);
             }

@@ -122,7 +122,16 @@ public class EmailService {
                 "<p>" + verifyUrl + "</p>" +
                 "</body></html>";
 
-        sendCustomEmail(toEmail, subject, content);
+        // 인증 링크는 본인에게만 보낸다(다른 주소로 대신 보내지 않음).
+        if (!emailSender.isConfigured()) {
+            log.warn("[MAIL] Verification email not sent: mail sender is not configured");
+            return;
+        }
+        try {
+            emailSender.sendSecret(toEmail, subject, content);
+        } catch (Exception e) {
+            log.error("[MAIL] Failed to send verification email: {}", e.getClass().getSimpleName());
+        }
     }
 
     /**
@@ -267,6 +276,20 @@ public class EmailService {
      * @param subject 메일 제목
      * @param body    메일 본문
      */
+    /** 일회용 링크처럼 지정한 수신자 외에는 보내면 안 되는 메일. */
+    @Async("mailExecutor")
+    public void sendSecretEmailAsync(String toEmail, String subject, String body) {
+        if (!emailSender.isConfigured()) {
+            log.warn("[MAIL] Secret email not sent: mail sender is not configured");
+            return;
+        }
+        try {
+            emailSender.sendSecret(toEmail, subject, body);
+        } catch (Exception e) {
+            log.error("[MAIL] Failed to send secret email: {}", e.getClass().getSimpleName());
+        }
+    }
+
     @Async("mailExecutor")
     public void sendCustomEmailAsync(String toEmail, String subject, String body) {
         sendCustomEmail(toEmail, subject, body);

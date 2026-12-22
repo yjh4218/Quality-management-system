@@ -93,6 +93,7 @@ public class MasterDataController {
      */
     @Operation(summary = "마스터 기준데이터 관리 목록/상세 조회 (getMaterials)", description = "마스터 기준데이터 관리 GET 엔드포인트(/materials) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/materials")
+    @PreAuthorize("!hasRole('MANUFACTURER')")
     public ResponseEntity<List<MasterPackagingMaterial>> getMaterials(@AuthenticationPrincipal UserDetails userDetails) {
         return ResponseEntity.ok(masterDataService.getAllMaterials(userDetails.getUsername()));
     }
@@ -120,6 +121,7 @@ public class MasterDataController {
      */
     @Operation(summary = "마스터 기준데이터 관리 목록/상세 조회 (searchMaterials)", description = "마스터 기준데이터 관리 GET 엔드포인트(/materials/search) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/materials/search")
+    @PreAuthorize("!hasRole('MANUFACTURER')")
     public ResponseEntity<List<MasterPackagingMaterial>> searchMaterials(
             @AuthenticationPrincipal UserDetails userDetails,
             @RequestParam(required = false) String bomCode,
@@ -139,6 +141,7 @@ public class MasterDataController {
      */
     @Operation(summary = "마스터 기준데이터 관리 조회 (checkBomCode)", description = "마스터 기준데이터 관리 GET 엔드포인트(/materials/check-bom-code) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/materials/check-bom-code")
+    @PreAuthorize("!hasRole('MANUFACTURER')")
     public ResponseEntity<?> checkBomCode(@RequestParam String bomCode) {
         try {
             return ResponseEntity.ok(masterDataService.checkBomCodeExists(bomCode));
@@ -155,6 +158,7 @@ public class MasterDataController {
      */
     @Operation(summary = "마스터 기준데이터 관리 조회 (generateBomCode)", description = "마스터 기준데이터 관리 GET 엔드포인트(/materials/generate-code) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/materials/generate-code")
+    @PreAuthorize("!hasRole('MANUFACTURER')")
     public ResponseEntity<?> generateBomCode(@RequestParam(required = false, defaultValue = "기타") String type) {
         try {
             return ResponseEntity.ok(masterDataService.generateNextBomCode(type));
@@ -172,6 +176,7 @@ public class MasterDataController {
      */
     @Operation(summary = "마스터 기준데이터 관리 목록/상세 조회 (getActiveBomCategories)", description = "마스터 기준데이터 관리 GET 엔드포인트(/bom-categories/active) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/bom-categories/active")
+    @PreAuthorize("!hasRole('MANUFACTURER')")
     public ResponseEntity<?> getActiveBomCategories() {
         try {
             return ResponseEntity.ok(ApiResponse.success(bomCategoryService.getAllActiveCategories()));
@@ -259,6 +264,7 @@ public class MasterDataController {
      */
     @Operation(summary = "마스터 기준데이터 관리 목록/상세 조회 (getStickers)", description = "마스터 기준데이터 관리 GET 엔드포인트(/stickers) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/stickers")
+    @PreAuthorize("!hasRole('MANUFACTURER')")
     public ResponseEntity<List<ChannelStickerImage>> getStickers() {
         return ResponseEntity.ok(masterDataService.getAllStickers());
     }

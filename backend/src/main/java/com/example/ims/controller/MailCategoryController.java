@@ -20,6 +20,7 @@ import io.swagger.v3.oas.annotations.Operation;
 @Tag(name = "05-메일 분류 관리", description = "제조사 안내 메일 카테고리 마스터 관리 API")
 @RestController
 @RequestMapping("/api/mail-categories")
+@PreAuthorize("!hasRole('MANUFACTURER')")
 @RequiredArgsConstructor
 public class MailCategoryController {
 

@@ -58,6 +58,30 @@ public class PasswordResetService {
 
     private final SecureRandom secureRandom = new SecureRandom();
 
+    private static final int MAX_CODES_PER_HOUR = 5;
+
+    // username -> 최근 1시간 발송 시각
+    private final Map<String, java.util.Deque<Instant>> sendHistory = new ConcurrentHashMap<>();
+
+    /** 재발송 간격과 시간당 횟수를 확인하고 새 코드를 원자적으로 등록한다. */
+    private synchronized void reserveCode(String username, String code, String method) {
+        Instant now = Instant.now();
+        VerificationSession existing = codeSessions.get(username);
+        if (existing != null && now.isBefore(existing.lastSentAt().plusSeconds(60))) {
+            long remaining = 60 - (now.getEpochSecond() - existing.lastSentAt().getEpochSecond());
+            throw new IllegalStateException(String.format("인증번호가 이미 발송되었습니다. %d초 후에 다시 시도해주세요.", Math.max(1, remaining)));
+        }
+        java.util.Deque<Instant> sent = sendHistory.computeIfAbsent(username, k -> new java.util.ArrayDeque<>());
+        while (!sent.isEmpty() && sent.peekFirst().isBefore(now.minusSeconds(3600))) {
+            sent.pollFirst();
+        }
+        if (sent.size() >= MAX_CODES_PER_HOUR) {
+            throw new IllegalStateException("인증번호 요청이 너무 많습니다. 1시간 후에 다시 시도해주세요.");
+        }
+        sent.addLast(now);
+        codeSessions.put(username, new VerificationSession(code, method, now.plusSeconds(180), now, 0));
+    }
+
     private record VerificationSession(
             String code,
             String method,
@@ -116,20 +140,9 @@ public class PasswordResetService {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new IllegalArgumentException("계정을 찾을 수 없습니다."));
 
-        Instant now = Instant.now();
-
-        // 1분 내 재발송 제한 (Rate Limiting)
-        VerificationSession existing = codeSessions.get(username);
-        if (existing != null && existing.lastSentAt() != null && now.isBefore(existing.lastSentAt().plusSeconds(60))) {
-            long remaining = 60 - (now.getEpochSecond() - existing.lastSentAt().getEpochSecond());
-            throw new IllegalStateException(String.format("인증번호가 이미 발송되었습니다. %d초 후에 다시 시도해주세요.", Math.max(1, remaining)));
-        }
-
         // 6자리 난수 생성 (000000 ~ 999999)
         String code = String.format("%06d", secureRandom.nextInt(1000000));
-        Instant expiresAt = now.plusSeconds(180); // 3분 유효
-
-        codeSessions.put(username, new VerificationSession(code, method, expiresAt, now, 0));
+        reserveCode(username, code, method);
 
         if ("EMAIL".equalsIgnoreCase(method)) {
             if (user.getEmail() == null || user.getEmail().trim().isEmpty()) {
@@ -169,7 +182,7 @@ public class PasswordResetService {
      * @return 발급된 재설정 토큰 및 유효시간(초) 응답 DTO
      * @throws IllegalArgumentException 코드 만료, 5회 오류 초과 또는 코드 불일치 시
      */
-    public PasswordResetDto.VerifyCodeResponse verifyCode(String username, String code) {
+    public synchronized PasswordResetDto.VerifyCodeResponse verifyCode(String username, String code) {
         VerificationSession session = codeSessions.get(username);
         Instant now = Instant.now();
 
@@ -179,7 +192,6 @@ public class PasswordResetService {
         }
 
         if (session.attemptCount() >= 5) {
-            codeSessions.remove(username);
             throw new IllegalArgumentException("인증번호 입력 오류 5회 초과로 인증이 취소되었습니다. 인증번호를 다시 발송해주세요.");
         }
 

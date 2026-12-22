@@ -97,7 +97,7 @@ class AdminPasswordResetSecurityTest {
 
         ArgumentCaptor<String> toCap = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<String> bodyCap = ArgumentCaptor.forClass(String.class);
-        verify(emailSender).send(toCap.capture(), anyString(), bodyCap.capture());
+        verify(emailSender).sendSecret(toCap.capture(), anyString(), bodyCap.capture());
         assertEquals("qa_reset@example.com", toCap.getValue());
         assertFalse(bodyCap.getValue().isBlank());
     }

@@ -307,6 +307,18 @@ public class ResendEmailSender implements EmailSender {
      * @param body    HTML 본문
      * @throws Exception API 키 미설정 또는 발송 실패 시
      */
+    /** 샌드박스 대체 발송을 하지 않는다. 수신자 본인에게 못 보내면 실패한다. */
+    @Override
+    public void sendSecret(String to, String subject, String body) throws Exception {
+        String apiKey = resolveApiKey();
+        if (apiKey == null || apiKey.isEmpty()) {
+            throw new MailSendException("Resend API Key가 설정되어 있지 않습니다.");
+        }
+        String fromAddr = resolveFromAddress();
+        String formattedFrom = fromAddr.contains("<") ? fromAddr : (fromName + " <" + fromAddr + ">");
+        executePost(apiKey, formattedFrom, to.trim(), subject, body);
+    }
+
     @Override
     public void send(String to, String subject, String body) throws Exception {
         if (to == null || to.trim().isEmpty()) {

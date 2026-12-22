@@ -28,6 +28,9 @@ public class MailService {
     @org.springframework.beans.factory.annotation.Value("${spring.mail.username:noreply@example.com}")
     private String fromEmail;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private EmailSender emailSender;
+
     @org.springframework.beans.factory.annotation.Value("${mail.enabled:false}")
     private boolean mailEnabled;
 
@@ -38,23 +41,16 @@ public class MailService {
      * @param name    수신자 이름
      */
     public void sendApprovalEmail(String toEmail, String name) {
-        log.info("[MAIL] Sending Approval Email to: {} (Enabled: {})", toEmail, mailEnabled);
-        
-        // 메일 발송 활성화 및 JavaMailSender 빈 존재 시에만 실제 SMTP 전송 수행
-        if (mailEnabled && mailSender != null) {
-            try {
-                org.springframework.mail.SimpleMailMessage message = new org.springframework.mail.SimpleMailMessage();
-                message.setFrom(fromEmail);
-                message.setTo(toEmail);
-                message.setSubject("[TND \uAD00\uB9AC\uC790 \uC2DC\uC2A4\uD15C] \uD68C\uC6D0\uAC00\uC785\uC774 \uC2B9\uC778\uB418\uC5C8\uC2B8\uB2C8\uB2E4.");
-                message.setText("\uC548\uD558\uC138\uC694, " + name + "\uB2D8.\n\n" +
-                                "\uC2E0\uCCAD\uD558\uC120 \uD68C\uC6D0\uAC00\uC785\uC774 \uAD00\uB9AC\uC790\uC5D0 \uC758\uD574 \uC2B9\uC778\uB418\uC5C8\uC2B8\uB2C8\uB2E4.\n" +
-                                "\uC774\uC81C \uC815\uC0C1\uC801\uC73C\uB85C \uB85C\uADF8\uC778\uD558\uC5EC \uC2DC\uC2A4\uD15C\uC744 \uC774\uC6A9\uD558\uC2E4 \uC218 \uC748\uC2B5\uB2C8\uB2E4.\n\n" +
-                                "\uAC10\uC0AC\uD569\uB2C8\uB2E4.");
-                mailSender.send(message);
-            } catch (Exception e) {
-                log.error("[MAIL] Failed to send approval email: {}", e.getMessage());
-            }
+        log.info("[MAIL] Sending approval email");
+        if (!emailSender.isConfigured()) {
+            log.warn("[MAIL] Approval email not sent: mail sender is not configured");
+            return;
+        }
+        try {
+            emailSender.send(toEmail, "[QMS] 회원가입이 승인되었습니다.",
+                    "<p>안녕하세요, " + escape(name) + "님.</p><p>회원가입이 승인되었습니다. 로그인해 시스템을 이용하실 수 있습니다.</p>");
+        } catch (Exception e) {
+            log.error("[MAIL] Failed to send approval email: {}", e.getClass().getSimpleName());
         }
     }
 
@@ -95,26 +91,20 @@ public class MailService {
      */
     public void sendVerificationCode(String toEmail, String name, String code) {
         log.info("[MAIL] Sending verification code");
-        
-        // 메일 발송 활성화 및 JavaMailSender 빈 존재 시에만 본인확인 6자리 인증번호 SMTP 발송
-        if (!mailEnabled || mailSender == null) {
+        if (!emailSender.isConfigured()) {
             throw new IllegalStateException("메일 발송이 설정되지 않았습니다. 시스템 관리자에게 문의하세요.");
-        } else {
-            try {
-                org.springframework.mail.SimpleMailMessage message = new org.springframework.mail.SimpleMailMessage();
-                message.setFrom(fromEmail);
-                message.setTo(toEmail);
-                message.setSubject("[TND 관리자 시스템] 본인확인 인증번호 안내");
-                message.setText("안녕하세요, " + (name != null ? name : "회원") + "님.\n\n" +
-                                "요청하신 본인확인 인증번호는 다음과 같습니다.\n\n" +
-                                "인증번호: " + code + "\n\n" +
-                                "본 인증번호는 3분간 유효합니다. 화면에 입력해 주세요.\n\n" +
-                                "감사합니다.");
-                mailSender.send(message);
-            } catch (Exception e) {
-                log.error("[MAIL] Failed to send verification code email: {}", e.getClass().getSimpleName());
-                throw new IllegalStateException("인증번호 메일을 보내지 못했습니다. 잠시 후 다시 시도해 주세요.");
-            }
         }
+        try {
+            emailSender.sendSecret(toEmail, "[QMS] 본인확인 인증번호 안내",
+                    "<p>안녕하세요, " + escape(name != null ? name : "회원") + "님.</p>"
+                            + "<p>인증번호: <b>" + code + "</b></p><p>3분간 유효합니다.</p>");
+        } catch (Exception e) {
+            log.error("[MAIL] Failed to send verification code email: {}", e.getClass().getSimpleName());
+            throw new IllegalStateException("인증번호 메일을 보내지 못했습니다. 잠시 후 다시 시도해 주세요.");
+        }
+    }
+
+    private static String escape(String value) {
+        return org.springframework.web.util.HtmlUtils.htmlEscape(value == null ? "" : value, "UTF-8");
     }
 }

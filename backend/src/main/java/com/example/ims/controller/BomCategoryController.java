@@ -34,7 +34,7 @@ public class BomCategoryController {
      */
     @Operation(summary = "BOM 유형 관리 목록/상세 조회 (getActiveCategories)", description = "BOM 유형 관리 GET 엔드포인트(/active) - 권한: isAuthenticated()")
     @GetMapping("/active")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("isAuthenticated() and !hasRole('MANUFACTURER')")
     public ResponseEntity<List<BomCategory>> getActiveCategories() {
         return ResponseEntity.ok(service.getAllActiveCategories());
     }

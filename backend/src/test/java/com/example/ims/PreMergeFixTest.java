@@ -27,6 +27,12 @@ class PreMergeFixTest {
     @Autowired SmsService sms;
     @Autowired MockMvc mvc;
     @Autowired com.example.ims.service.MailService mail;
+    @Autowired com.example.ims.service.AuditLogService audit;
+    @Autowired com.example.ims.repository.UserRepository users;
+    @Autowired com.example.ims.repository.DepartmentRepository departments;
+    @Autowired org.springframework.transaction.PlatformTransactionManager transactions;
+    @Autowired com.example.ims.repository.AuditLogRepository auditRows;
+    @Autowired com.example.ims.service.PasswordResetService passwordReset;
 
     @Test
     void smsDoesNotPretendToSendOrLogTheCode(CapturedOutput output) {
@@ -40,6 +46,92 @@ class PreMergeFixTest {
         org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
                 () -> mail.sendVerificationCode("x@example.com", "n", "564738"));
         assertFalse(output.getAll().contains("564738"));
+    }
+
+    @Test
+    void auditChainStaysValidWhenOuterTransactionsCommitLate() throws Exception {
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(4);
+        var template = new org.springframework.transaction.support.TransactionTemplate(transactions);
+        var jobs = new java.util.ArrayList<java.util.concurrent.Future<?>>();
+        for (int i = 0; i < 12; i++) {
+            jobs.add(pool.submit(() -> template.executeWithoutResult(status -> {
+                audit.logAction("tester", "CHAIN_TEST", "d", "c");
+                try {
+                    Thread.sleep(30);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            })));
+        }
+        for (var job : jobs) job.get();
+        pool.shutdown();
+
+        var result = audit.verifyChain();
+        org.junit.jupiter.api.Assertions.assertEquals(Boolean.TRUE, result.get("valid"), result.toString());
+    }
+
+    @Test
+    void manufacturerCannotReadMasterData() throws Exception {
+        for (String url : new String[]{"/api/mail-categories", "/api/admin/master-data/materials",
+                "/api/admin/master-data/stickers", "/api/admin/master-data/bom-categories/active",
+                "/api/admin/bom-categories/active"}) {
+            mvc.perform(get(url).with(org.springframework.security.test.web.servlet.request
+                    .SecurityMockMvcRequestPostProcessors.user("m").roles("MANUFACTURER")))
+                    .andExpect(status().isForbidden());
+        }
+    }
+
+    @Test
+    void userManagerCannotReadAnotherCompanysDepartment() throws Exception {
+        users.save(com.example.ims.entity.User.builder().username("pm-sales").password("x").name("s")
+                .role("ROLE_RESPONSIBLE_SALES").companyName("A사").enabled(true).locked(false).build());
+        var other = departments.save(com.example.ims.entity.Department.builder()
+                .companyName("B사").name("품질").code("PM-B").build());
+        var caller = org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
+                .user("pm-sales").authorities(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_ADMIN"));
+
+        mvc.perform(get("/api/admin/departments/" + other.getId()).with(caller)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/departments/" + other.getId() + "/roles").with(caller)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void auditEntryIsDroppedWhenTheBusinessTransactionRollsBack() {
+        long before = auditRows.count();
+        new org.springframework.transaction.support.TransactionTemplate(transactions).executeWithoutResult(status -> {
+            audit.logAction("tester", "ROLLBACK_TEST", "d", "c");
+            status.setRollbackOnly();
+        });
+        org.junit.jupiter.api.Assertions.assertEquals(before, auditRows.count());
+    }
+
+    @Test
+    void auditEntryIsNotWrittenWhenTheChangeFailsAtCommitTime() {
+        users.save(com.example.ims.entity.User.builder().username("dup-a").password("x").name("a")
+                .role("ROLE_USER").enabled(true).locked(false).build());
+        Long second = users.save(com.example.ims.entity.User.builder().username("dup-b").password("x").name("b")
+                .role("ROLE_USER").enabled(true).locked(false).build()).getId();
+        long before = auditRows.count();
+        var tx = new org.springframework.transaction.support.TransactionTemplate(transactions);
+        org.junit.jupiter.api.Assertions.assertThrows(RuntimeException.class, () -> tx.executeWithoutResult(status -> {
+            audit.logAction("tester", "FLUSH_FAIL_TEST", "d", "c");
+            users.findById(second).orElseThrow().setUsername("dup-a");
+        }));
+        org.junit.jupiter.api.Assertions.assertEquals(before, auditRows.count());
+    }
+
+    @Test
+    void codeSendingIsCappedPerHour() {
+        users.save(com.example.ims.entity.User.builder().username("pm-reset").password("x").name("r")
+                .role("ROLE_USER").email("pm-reset@example.com").phone("010-0000-0001")
+                .enabled(true).locked(false).build());
+        // SMS 미연동이라 발송은 실패하고 코드는 남지 않는다. 시간당 횟수 제한은 적용된다.
+        for (int i = 0; i < 5; i++) {
+            org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
+                    () -> passwordReset.sendVerificationCode("pm-reset", "PHONE"));
+        }
+        var sixth = org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
+                () -> passwordReset.sendVerificationCode("pm-reset", "PHONE"));
+        org.junit.jupiter.api.Assertions.assertTrue(sixth.getMessage().contains("1시간"));
     }
 
     @Test

@@ -89,7 +89,8 @@ public class DepartmentController {
     @Operation(summary = "부서·조직도 관리 목록/상세 조회 (getDepartment)", description = "부서·조직도 관리 GET 엔드포인트(/api/admin/departments/{id}) - 권한: hasRole('ADMIN') or @perm.can('users', 'VIEW')")
     @GetMapping("/api/admin/departments/{id}")
     @PreAuthorize("hasRole('ADMIN') or @perm.can('users', 'VIEW')")
-    public ResponseEntity<DepartmentDto> getDepartment(@PathVariable Long id) {
+    public ResponseEntity<DepartmentDto> getDepartment(@PathVariable Long id, Principal principal) {
+        requireOwnDepartment(id, principal);
         return ResponseEntity.ok(departmentService.getDepartment(id));
     }
 
@@ -106,6 +107,8 @@ public class DepartmentController {
         if (!isAdmin(user) && (dto.getCompanyName() == null || !dto.getCompanyName().equalsIgnoreCase(user.getCompanyName()))) {
             dto.setCompanyName(user.getCompanyName());
         }
+        dto.setId(null); // 생성 요청의 id 로 기존(타사) 부서를 덮어쓰지 못하게 한다
+        requireSameCompanyHead(dto, user);
         return ResponseEntity.ok(departmentService.saveDepartment(dto, principal.getName()));
     }
 
@@ -119,7 +122,13 @@ public class DepartmentController {
             @PathVariable Long id,
             @RequestBody DepartmentDto dto,
             Principal principal) {
+        requireOwnDepartment(id, principal);
+        User caller = getUser(principal.getName());
+        if (!isAdmin(caller)) {
+            dto.setCompanyName(caller.getCompanyName());
+        }
         dto.setId(id);
+        requireSameCompanyHead(dto, caller);
         return ResponseEntity.ok(departmentService.saveDepartment(dto, principal.getName()));
     }
 
@@ -132,6 +141,7 @@ public class DepartmentController {
     public ResponseEntity<Void> deleteDepartment(
             @PathVariable Long id,
             Principal principal) {
+        requireOwnDepartment(id, principal);
         departmentService.deleteDepartment(id, principal.getName());
         return ResponseEntity.ok().build();
     }
@@ -161,6 +171,12 @@ public class DepartmentController {
         if (roleDto.getRoleCode() == null || roleDto.getUserId() == null) {
             throw new IllegalArgumentException("역할 코드(roleCode)와 대상 사용자(userId)는 필수입니다.");
         }
+        requireOwnDepartment(id, principal);
+        User caller = getUser(principal.getName());
+        if (!isAdmin(caller) && userRepository.findById(roleDto.getUserId())
+                .map(u -> !sameCompany(u.getCompanyName(), caller.getCompanyName())).orElse(true)) {
+            throw new org.springframework.security.access.AccessDeniedException("같은 회사 사용자만 지정할 수 있습니다.");
+        }
         return ResponseEntity.ok(departmentService.assignRole(
                 id, roleDto.getRoleCode(), roleDto.getUserId(), principal.getName()));
     }
@@ -175,6 +191,7 @@ public class DepartmentController {
             @PathVariable Long id,
             @PathVariable String roleCode,
             Principal principal) {
+        requireOwnDepartment(id, principal);
         departmentService.removeRole(id, roleCode, principal.getName());
         return ResponseEntity.ok().build();
     }
@@ -185,7 +202,8 @@ public class DepartmentController {
     @Operation(summary = "부서·조직도 관리 목록/상세 조회 (getRoleHistory)", description = "부서·조직도 관리 GET 엔드포인트(/api/admin/departments/{id}/roles) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/api/admin/departments/{id}/roles")
     @PreAuthorize("hasRole('ADMIN') or @perm.can('users', 'VIEW')")
-    public ResponseEntity<List<DepartmentRoleDto>> getRoleHistory(@PathVariable Long id) {
+    public ResponseEntity<List<DepartmentRoleDto>> getRoleHistory(@PathVariable Long id, Principal principal) {
+        requireOwnDepartment(id, principal);
         return ResponseEntity.ok(departmentService.getRoleHistory(id));
     }
 
@@ -194,7 +212,31 @@ public class DepartmentController {
         if (isAdmin(user)) {
             return (requestedCompany != null && !requestedCompany.isBlank()) ? requestedCompany : user.getCompanyName();
         }
+        if (user.getCompanyName() == null || user.getCompanyName().isBlank()) {
+            // 회사가 없으면 전체 회사가 조회되므로 거부한다
+            throw new org.springframework.security.access.AccessDeniedException("소속 회사가 지정되지 않은 계정입니다.");
+        }
         return user.getCompanyName();
+    }
+
+    private void requireOwnDepartment(Long departmentId, Principal principal) {
+        User user = getUser(principal.getName());
+        if (!isAdmin(user)
+                && !sameCompany(departmentService.getDepartment(departmentId).getCompanyName(), user.getCompanyName())) {
+            throw new org.springframework.security.access.AccessDeniedException("다른 회사의 부서에는 접근할 수 없습니다.");
+        }
+    }
+
+    private void requireSameCompanyHead(DepartmentDto dto, User caller) {
+        if (!isAdmin(caller) && dto.getDepartmentHeadUserId() != null
+                && userRepository.findById(dto.getDepartmentHeadUserId())
+                        .map(u -> !sameCompany(u.getCompanyName(), caller.getCompanyName())).orElse(true)) {
+            throw new org.springframework.security.access.AccessDeniedException("같은 회사 사용자만 지정할 수 있습니다.");
+        }
+    }
+
+    private boolean sameCompany(String a, String b) {
+        return a != null && b != null && a.trim().equalsIgnoreCase(b.trim());
     }
 
     private User getUser(String username) {
