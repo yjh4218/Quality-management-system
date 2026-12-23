@@ -58,14 +58,14 @@ class RoleServicePermissionTest {
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "ROLE_QUALITY           | AUDIT_DISCLOSE_MANAGE,PRODUCT_MASTER_MANAGE,DASHBOARD_QUALITY_VIEW,ANNOUNCEMENT_ALL_VIEW",
-            "ROLE_RESPONSIBLE_SALES | PRODUCT_MASTER_MANAGE,DASHBOARD_SALES_VIEW,ANNOUNCEMENT_ALL_VIEW",
+            "ROLE_RESPONSIBLE_SALES | AUDIT_DISCLOSE_MANAGE,PRODUCT_MASTER_MANAGE,DASHBOARD_SALES_VIEW,ANNOUNCEMENT_ALL_VIEW",
             "ROLE_DEVICE            | DASHBOARD_QUALITY_VIEW,ANNOUNCEMENT_ALL_VIEW",
             "ROLE_SALES             | DASHBOARD_SALES_VIEW",
             "ROLE_MANUFACTURER      | ''",
     })
-    @DisplayName("V180 기본값: 설정된 세부 권한만 허용")
+    @DisplayName("V180 기본값에 V194 적용: 설정된 세부 권한만 허용")
     void seededRolesGetExactlyTheirPermissions(String roleKey, String allowed) throws Exception {
-        role(roleKey, seededPermissions(roleKey));
+        role(roleKey, V194.apply(roleKey, seededPermissions(roleKey)));
         List<String> expected = Arrays.asList(allowed.split(","));
 
         for (String key : KEYS) {
@@ -113,7 +113,7 @@ class RoleServicePermissionTest {
     }
 
     /** V180 이 빈 값에 채우는 역할별 allowed_permissions */
-    private static String seededPermissions(String roleKey) throws Exception {
+    static String seededPermissions(String roleKey) throws Exception {
         String sql = new ClassPathResource("db/migration/V180__seed_reference_data.sql")
                 .getContentAsString(StandardCharsets.UTF_8).replace("\r", "");
         Matcher m = Pattern.compile("NULLIF\\(allowed_permissions, ''\\), '(\\[[^']*])'\\)\\nWHERE role_key = '"
