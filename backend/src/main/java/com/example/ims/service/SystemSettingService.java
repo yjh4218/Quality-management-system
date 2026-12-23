@@ -5,6 +5,8 @@ import com.example.ims.repository.SystemSettingRepository;
 import com.example.ims.util.EncryptionUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -76,8 +78,31 @@ public class SystemSettingService {
         try {
             return encryptionUtil.decrypt(encrypted);
         } catch (Exception e) {
-            log.error("[SETTINGS] SMTP Password decryption failed (key mismatch/change). Returning empty password.", e);
+            log.error("[SETTINGS] 저장된 SMTP 비밀번호를 읽을 수 없습니다. 관리자 화면에서 다시 저장 필요. ({})", e.getMessage());
             return "";
+        }
+    }
+
+    /**
+     * 기동 시 저장된 SMTP 비밀번호의 저장 방식을 확인해 로그로 알립니다. 값은 기록하지 않으며 기동을 막지 않습니다.
+     */
+    @EventListener(ApplicationReadyEvent.class)
+    public void checkStoredSmtpPassword() {
+        try {
+            String encrypted = getSettingValue(SMTP_PASSWORD);
+            if (encrypted == null || encrypted.isEmpty()) {
+                log.info("[SETTINGS] SMTP 비밀번호: 저장된 값 없음");
+                return;
+            }
+            try {
+                encryptionUtil.decrypt(encrypted);
+                log.info("[SETTINGS] SMTP 비밀번호: AES-GCM 저장 확인");
+            } catch (IllegalStateException e) {
+                log.warn("[SETTINGS] SMTP 비밀번호를 AES-GCM으로 읽을 수 없습니다(옛 방식이거나 암호화 키 불일치). "
+                        + "관리자 화면에서 다시 저장 필요. 그 전까지 이 값을 쓰는 메일 발송은 실패합니다.");
+            }
+        } catch (Exception e) {
+            log.warn("[SETTINGS] SMTP 비밀번호 저장 방식을 확인하지 못했습니다. ({})", e.getClass().getSimpleName());
         }
     }
 
