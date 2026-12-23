@@ -171,6 +171,7 @@ async function main() {
     const suites = [
       ['playwright', [playwrightCli, 'test', '--project=local']],
       ...[1, 2, 3, 4, 5].map((n) => [`track${n}`, [path.join(e2eDir, `qa-track-${n}.mjs`)]]),
+      ['roles', [path.join(e2eDir, 'qa-roles-approval.mjs')]],
     ];
     for (const [name, commandArgs] of suites) {
       if (!only || only.includes(name)) results.push(runSuite(name, commandArgs));
