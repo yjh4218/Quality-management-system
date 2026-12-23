@@ -8,23 +8,30 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** 결재선: 파트장 → 팀장, 자기 직책 이하는 생략, 팀장 상신은 본부장, 대신 결재할 사람을 자동 지정하지 않는다. */
 @SpringBootTest
+@AutoConfigureMockMvc
 @ActiveProfiles("ci")
 @Transactional
 class ApprovalLineTest {
 
     @Autowired private ApprovalService approvalService;
     @Autowired private EntityManager entityManager;
+    @Autowired private MockMvc mockMvc;
 
     private Department dept;
     private User staff;
@@ -170,4 +177,26 @@ class ApprovalLineTest {
                 .setParameter("id", id).getSingleResult())
                 .contains("v1", "line_part", "line_team");
     }
+
+    @Test
+    @DisplayName("상세 응답에 결재자·처리자 이름이 들어가고, 참여자가 아닌 계정은 열람할 수 없다")
+    void detailContainsNames() throws Exception {
+        assign("DEPUTY_HEAD", partLeader);
+        assign("DEPT_HEAD", teamLeader);
+        Long id = approvalService.submitApproval(ApprovalSubmitRequestDto.builder().docTypeCode("LINE_TEST")
+                .title("시험").build(), staff.getUsername()).getId();
+        entityManager.flush();
+        entityManager.clear();
+
+        // 메뉴 권한 검사는 통과시키고, 열람 권한은 서비스가 DB 사용자(관리자 아님)로 판정하게 한다.
+        mockMvc.perform(get("/api/approvals/" + id).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user(staff.getUsername()).roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.steps[0].assigneeUsername").value("line_part"))
+                .andExpect(jsonPath("$.steps[0].assigneeUserName").value("line_part"))
+                .andExpect(jsonPath("$.historyLogs[0].actorUsername").value("line_staff"))
+                .andExpect(jsonPath("$.historyLogs[0].actorUserName").value("line_staff"));
+        mockMvc.perform(get("/api/approvals/" + id).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user(divisionHead.getUsername()).roles("ADMIN")))
+                .andExpect(status().isForbidden());
+    }
+
 }

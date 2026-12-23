@@ -33,4 +33,13 @@ public class ApprovalHistoryLogDto {
     private String detailJson;
     /** 이력 기록 일시 */
     private LocalDateTime createdAt;
+
+    // Lombok 은 대소문자만 다른 이름의 접근자를 하나만 만들어 actorUserName 가 응답에서 빠졌다. 둘 다 직접 선언한다.
+    public String getActorUsername() {
+        return actorUsername;
+    }
+
+    public String getActorUserName() {
+        return actorUserName;
+    }
 }
