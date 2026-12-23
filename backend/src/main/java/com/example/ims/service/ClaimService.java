@@ -72,7 +72,8 @@ public class ClaimService {
     public List<Claim> getClaims(String role, String companyName) {
         List<Claim> claims;
         if (role != null && role.contains("MANUFACTURER")) {
-            claims = claimRepository.findByManufacturerAndSharedWithManufacturerTrue(cleanCompanyName(companyName));
+            claims = claimRepository.findByManufacturerAndSharedWithManufacturerTrue(
+                    ManufacturerScope.filterName(cleanCompanyName(companyName)));
         } else {
             claims = claimRepository.findAll();
         }
@@ -227,9 +228,8 @@ public class ClaimService {
 
                 // 1. [권한 필터] 제조사 권한은 오로지 본인 회사의 '공유된' 항목만 접근 가능
                 if (role != null && (role.equals("ROLE_MANUFACTURER") || role.equals("MANUFACTURER"))) {
-                    if (companyName != null) {
-                        predicates.add(cb.equal(root.get("manufacturer"), cleanCompanyName(companyName)));
-                    }
+                    String company = cleanCompanyName(companyName);
+                    predicates.add(company.isEmpty() ? cb.disjunction() : cb.equal(root.get("manufacturer"), company));
                     predicates.add(cb.isTrue(root.get("sharedWithManufacturer")));
                 }
 

@@ -116,8 +116,8 @@ public class MasterDataService {
         User user = userRepository.findByUsername(username).orElseThrow();
         boolean isManufacturer = user.getRole().contains("ROLE_MANUFACTURER") || "제조사".equals(user.getDepartment());
         
-        if (isManufacturer && user.getCompanyName() != null) {
-            return materialRepository.findByManufacturer(user.getCompanyName());
+        if (isManufacturer) {
+            return materialRepository.findByManufacturer(companyFilterOf(user));
         }
         return materialRepository.findAll();
     }
@@ -292,7 +292,7 @@ public class MasterDataService {
     public List<MasterPackagingMaterial> searchMaterials(String username, String bomCode, String componentName, String type, String detailedType, String detailedMaterial, String manufacturer) {
         User user = userRepository.findByUsername(username).orElseThrow();
         boolean isManufacturer = user.getRole().contains("ROLE_MANUFACTURER") || "제조사".equals(user.getDepartment());
-        String companyFilter = isManufacturer ? user.getCompanyName() : null;
+        String companyFilter = isManufacturer ? companyFilterOf(user) : null;
 
         return materialRepository.searchMaterials(companyFilter, bomCode, componentName, type, detailedType, detailedMaterial, manufacturer);
     }
@@ -343,5 +343,11 @@ public class MasterDataService {
     public ChannelStickerImage saveSticker(ChannelStickerImage sticker, String username) {
         sticker.setUploadedBy(username);
         return stickerRepository.save(sticker);
+    }
+
+    private static String companyFilterOf(User user) {
+        return ManufacturerScope.filterName(
+                user.getCompanyName() != null && !user.getCompanyName().isBlank() ? user.getCompanyName()
+                        : (user.getManufacturer() != null ? user.getManufacturer().getName() : null));
     }
 }

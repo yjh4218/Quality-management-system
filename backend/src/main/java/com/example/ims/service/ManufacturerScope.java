@@ -13,7 +13,15 @@ import java.util.Locale;
  */
 public final class ManufacturerScope {
 
+    /** 제조사 계정에 회사 정보가 없을 때 조회 조건으로 쓰는 값. 어떤 회사명과도 맞지 않는다. */
+    public static final String NO_COMPANY = "__NO_COMPANY__";
+
     private ManufacturerScope() {
+    }
+
+    /** 제조사 계정의 조회 조건. 비어 있으면 조건 없음이 되지 않도록 NO_COMPANY 를 돌려준다. */
+    public static String filterName(String companyName) {
+        return companyName == null || companyName.isBlank() ? NO_COMPANY : companyName;
     }
 
     public static boolean isManufacturer(User user) {

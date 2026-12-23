@@ -126,7 +126,8 @@ public class ProductionAuditService {
                     : user.getCompanyName();
             log.info(">>>> [AUDIT DEBUG] Manufacturer Audits request. User: '{}', User Company: '{}'", username,
                     mfrName);
-            audits = repository.findByManufacturerNameAndIsDisclosedTrueAndIsDeletedFalse(cleanCompanyName(mfrName));
+            audits = repository.findByManufacturerNameAndIsDisclosedTrueAndIsDeletedFalse(
+                    ManufacturerScope.filterName(cleanCompanyName(mfrName)));
             log.info(">>>> [AUDIT DEBUG] Found Manufacturer Audits count: {}", audits.size());
         }
 
@@ -239,7 +240,8 @@ public class ProductionAuditService {
             String mfrName = (user.getManufacturer() != null) ? user.getManufacturer().getName()
                     : user.getCompanyName();
             log.info(">>>> [AUDIT] Pending Audits request. User: '{}', User Company: '{}'", username, mfrName);
-            products = repository.findPendingProductsByManufacturerAndIsDisclosedTrue(cleanCompanyName(mfrName));
+            products = repository.findPendingProductsByManufacturerAndIsDisclosedTrue(
+                    ManufacturerScope.filterName(cleanCompanyName(mfrName)));
             log.debug(">>>> [AUDIT] Found Pending count: {}", products.size());
         }
 

@@ -140,7 +140,7 @@ public class QualityReportController {
 
     private String resolveManufacturerFilter(User user) {
         if ((user.getRole() != null && user.getRole().toUpperCase().contains("MANUFACTURER")) || "제조사".equals(user.getDepartment())) {
-            return getEffectiveCompanyName(user);
+            return com.example.ims.service.ManufacturerScope.filterName(getEffectiveCompanyName(user));
         }
         return null;
     }
@@ -160,10 +160,7 @@ public class QualityReportController {
             @RequestParam(required = false) String endDate) {
         User user = userRepository.findByUsername(userDetails.getUsername())
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
-        String companyFilter = null;
-        if ((user.getRole() != null && user.getRole().toUpperCase().contains("MANUFACTURER")) || "제조사".equals(user.getDepartment())) {
-            companyFilter = getEffectiveCompanyName(user);
-        }
+        String companyFilter = resolveManufacturerFilter(user);
         if ((startDate != null && !startDate.isBlank()) || (endDate != null && !endDate.isBlank())) {
             return ResponseEntity.ok(qualityReportService.getReleaseRecords(date, startDate, endDate, companyFilter));
         }
@@ -197,8 +194,7 @@ public class QualityReportController {
                     .orElseThrow(() -> new UsernameNotFoundException("User not found"));
             
             String role = user.getRole();
-            boolean isMfr = (role != null && role.toUpperCase().contains("MANUFACTURER")) || "제조사".equals(user.getDepartment());
-            String companyFilter = isMfr ? getEffectiveCompanyName(user) : null;
+            String companyFilter = resolveManufacturerFilter(user);
             
             log.info(">>>> [EXPORT] Quality Excel - Role: {}, CompanyFilter: {}", role, companyFilter);
             

@@ -1,6 +1,9 @@
 package com.example.ims;
 
 import com.example.ims.entity.Claim;
+import com.example.ims.entity.ManufacturerAudit;
+import com.example.ims.entity.Manufacturer;
+import com.example.ims.entity.MasterPackagingMaterial;
 import com.example.ims.entity.CoaRequestLog;
 import com.example.ims.entity.MedicalDeviceProduct;
 import com.example.ims.entity.PackagingSpecification;
@@ -10,6 +13,9 @@ import com.example.ims.entity.User;
 import com.example.ims.entity.WmsInbound;
 import com.example.ims.entity.WmsInboundHistory;
 import com.example.ims.repository.ClaimRepository;
+import com.example.ims.repository.ManufacturerAuditRepository;
+import com.example.ims.repository.ManufacturerRepository;
+import com.example.ims.repository.MasterPackagingMaterialRepository;
 import com.example.ims.repository.CoaRequestLogRepository;
 import com.example.ims.repository.MedicalDeviceProductRepository;
 import com.example.ims.repository.PackagingSpecificationRepository;
@@ -68,6 +74,9 @@ class AccessScopeRegressionTest {
     @Autowired private MedicalDeviceProductRepository devices;
     @Autowired private CoaRequestLogRepository coaLogs;
     @Autowired private ClaimRepository claims;
+    @Autowired private MasterPackagingMaterialRepository materials;
+    @Autowired private ManufacturerRepository manufacturers;
+    @Autowired private ManufacturerAuditRepository audits;
 
     private Product mine;
     private Product others;
@@ -304,6 +313,91 @@ class AccessScopeRegressionTest {
         return mockMvc.perform(request.with(user(username).roles(role)).with(csrf())
                         .header("Origin", "https://qms-test.kro.kr"))
                 .andReturn().getResponse().getStatus();
+    }
+
+    // ---- 회사 정보가 없는 제조사 계정 ----
+
+    private void companyData() {
+        claim(true);
+        materials.save(MasterPackagingMaterial.builder().bomCode("BOM-SCOPE").componentName("SCOPE-PART")
+                .manufacturer(MINE).build());
+        Manufacturer company = manufacturers.save(Manufacturer.builder().name(MINE).build());
+        mine.setManufacturerInfo(company);
+        products.save(mine);
+        audits.save(ManufacturerAudit.builder().manufacturer(company).auditDate(java.time.LocalDate.now())
+                .auditType("정기").grade("A").build());
+        Product master = product("SCOPE-M", MINE);
+        master.setMaster(true);
+        master.setParentItemCode("SCOPE-M");
+        products.save(master);
+        Product derived = product("SCOPE-M1", MINE);
+        derived.setParentItemCode("SCOPE-M");
+        products.save(derived);
+    }
+
+    /** 목록 주소와, 응답에서 목록이 담긴 위치 */
+    private static final String[][] COMPANY_LISTS = {
+            {"/api/quality/inbound", ""},
+            {"/api/quality/inbound/release-record", ""},
+            {"/api/claims", ""},
+            {"/api/claims/paged", "/content"},
+            {"/api/products/search", "/content"},
+            {"/api/products/master-common-specs", ""}};
+
+    /** 화면 권한을 추가로 받은 제조사만 쓰는 목록 */
+    private static final String[][] GRANTED_LISTS = {
+            {"/api/admin/master-data/materials", ""},
+            {"/api/admin/master-data/materials/search", ""},
+            {"/api/manufacturer-audits/search", ""}};
+
+    private void grantedAccounts() {
+        role("ROLE_MANUFACTURER_EXT", "{\"packagingTemplates\":[\"VIEW\"],\"manufacturerAudits\":[\"VIEW\"]}");
+        account("scope_mfr_ext", "ROLE_MANUFACTURER_EXT", MINE);
+        account("scope_mfr_ext_blank", "ROLE_MANUFACTURER_EXT", null);
+    }
+
+    @Test
+    @DisplayName("회사 정보가 없는 제조사 계정에는 목록이 비어 있다")
+    void blankCompanySeesNothing() throws Exception {
+        companyData();
+        org.assertj.core.api.SoftAssertions softly = new org.assertj.core.api.SoftAssertions();
+        for (String[] list : COMPANY_LISTS) {
+            var json = objectMapper.readTree(body(list[0], "scope_mfr_blank", "MANUFACTURER")).at(list[1]);
+            softly.assertThat(json.isArray()).as(list[0] + " 응답 형식: " + json).isTrue();
+            softly.assertThat(json.size()).as(list[0]).isZero();
+        }
+        Product unnamed = product("SCOPE-NOMFR", "");
+        unnamed.setPhotoAuditDisclosed(true);
+        products.save(unnamed);
+        var pending = objectMapper.readTree(body("/api/production-audits/pending", "scope_mfr_blank", "MANUFACTURER"));
+        softly.assertThat(pending.isArray() && pending.isEmpty()).as("생산감리 대기: " + pending).isTrue();
+        grantedAccounts();
+        for (String[] list : GRANTED_LISTS) {
+            var json = objectMapper.readTree(body(list[0], "scope_mfr_ext_blank", "MANUFACTURER_EXT")).at(list[1]);
+            softly.assertThat(json.isArray()).as(list[0] + " 응답 형식: " + json).isTrue();
+            softly.assertThat(json.size()).as(list[0]).isZero();
+        }
+        var stats = objectMapper.readTree(body("/api/dashboard/stats", "scope_mfr_blank", "MANUFACTURER"));
+        softly.assertThat(stats.get("auditGradeDistribution")).as("대시보드 평가 등급: " + stats).isEmpty();
+        softly.assertAll();
+    }
+
+    @Test
+    @DisplayName("회사 정보가 있는 제조사 계정은 자사 목록을 본다")
+    void manufacturerSeesOwnLists() throws Exception {
+        companyData();
+        org.assertj.core.api.SoftAssertions softly = new org.assertj.core.api.SoftAssertions();
+        for (String[] list : COMPANY_LISTS) {
+            var json = objectMapper.readTree(body(list[0], "scope_mfr", "MANUFACTURER")).at(list[1]);
+            softly.assertThat(json.size()).as(list[0]).isPositive();
+            softly.assertThat(json.toString()).as(list[0]).doesNotContain(OTHERS);
+        }
+        grantedAccounts();
+        for (String[] list : GRANTED_LISTS) {
+            var json = objectMapper.readTree(body(list[0], "scope_mfr_ext", "MANUFACTURER_EXT")).at(list[1]);
+            softly.assertThat(json.isArray() && !json.isEmpty()).as(list[0] + " " + json).isTrue();
+        }
+        softly.assertAll();
     }
 
     // ---- 클레임 상세의 메일 링크 ----

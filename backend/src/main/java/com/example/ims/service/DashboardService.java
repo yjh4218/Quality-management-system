@@ -430,7 +430,7 @@ public class DashboardService {
                 .collect(Collectors.groupingBy(Claim::getPrimaryCategory, Collectors.counting()));
 
         // 3. 제조사 등급 및 Audit 현황 (DB 레벨 GROUP BY 집계 쿼리로 N+1 및 메모리 풀스캔 제거)
-        String auditMfrName = "ROLE_MANUFACTURER".equals(role) ? company : null;
+        String auditMfrName = "ROLE_MANUFACTURER".equals(role) ? ManufacturerScope.filterName(company) : null;
         List<Object[]> gradeCounts = manufacturerAuditRepository.countByGradeGrouped(auditMfrName);
         java.util.Map<String, Long> auditGradeDistribution = new java.util.HashMap<>();
         if (gradeCounts != null) {
