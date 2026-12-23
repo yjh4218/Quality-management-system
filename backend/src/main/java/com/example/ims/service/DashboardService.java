@@ -85,7 +85,7 @@ public class DashboardService {
     @org.springframework.cache.annotation.Cacheable(value = "dashboard", key = "#user.username + ':' + #user.role")
     @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public DashboardDTO getDashboardData(User user) {
-        String role = user.getRole();
+        String role = effectiveRole(user);
         String company = (user.getCompanyName() != null && !user.getCompanyName().trim().isEmpty())
                 ? user.getCompanyName().trim()
                 : ((user.getManufacturer() != null && user.getManufacturer().getName() != null)
@@ -211,7 +211,7 @@ public class DashboardService {
      * @return 위젯 키 리스트 (예: ["WIDGET_NEW_PRODUCTS", ...])
      */
     private List<String> getWidgetConfigForUser(User user) {
-        String roleKey = user.getRole();
+        String roleKey = effectiveRole(user);
         if (roleKey == null || roleKey.isEmpty()) {
             return getDefaultWidgetsForRole("");
         }
@@ -267,6 +267,11 @@ public class DashboardService {
             // Default for any other role
             return List.of("WIDGET_ANNOUNCEMENTS", "WIDGET_QUALITY_STATS", "WIDGET_CLAIM_TREND", "WIDGET_NEW_PRODUCTS", "WIDGET_RECENT_CLAIMS");
         }
+    }
+
+    /** 역할이 여러 개("ROLE_ADMIN,...")여도 관리자 역할이 있으면 관리자 화면을 보여 준다. */
+    private static String effectiveRole(User user) {
+        return DepartmentPositionService.isAdmin(user) ? RoleConstants.ADMIN : user.getRole();
     }
 
     private boolean isQualityDept(String role) {
