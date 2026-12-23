@@ -47,12 +47,12 @@ public class OfficialRecordPolicyController {
     /**
      * 공식 원본 & 전자서명(Part 11) 통계/KPI 조회 (getKpi)
      * - 주요 처리 흐름: 공식 원본 & 전자서명(Part 11) 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('POLICY_VIEW')
+     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "공식 원본 & 전자서명(Part 11) 통계/KPI 조회 (getKpi)", description = "공식 원본 & 전자서명(Part 11) GET 엔드포인트(/kpi) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('POLICY_VIEW')")
+    @Operation(summary = "공식 원본 & 전자서명(Part 11) 통계/KPI 조회 (getKpi)", description = "공식 원본 & 전자서명(Part 11) GET 엔드포인트(/kpi) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_VIEW')")
     @GetMapping("/kpi")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('POLICY_VIEW')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_VIEW')")
     public ResponseEntity<OfficialRecordsKpiResponse> getKpi() {
         return ResponseEntity.ok(policyService.getKpi());
     }
@@ -86,12 +86,12 @@ public class OfficialRecordPolicyController {
     /**
      * 공식 원본 & 전자서명(Part 11) 목록/상세 조회 (getAllSignatures)
      * - 주요 처리 흐름: 공식 원본 & 전자서명(Part 11) 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('POLICY_VIEW')
+     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "공식 원본 & 전자서명(Part 11) 목록/상세 조회 (getAllSignatures)", description = "공식 원본 & 전자서명(Part 11) GET 엔드포인트(/signatures) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('POLICY_VIEW')")
+    @Operation(summary = "공식 원본 & 전자서명(Part 11) 목록/상세 조회 (getAllSignatures)", description = "공식 원본 & 전자서명(Part 11) GET 엔드포인트(/signatures) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_VIEW')")
     @GetMapping("/signatures")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('POLICY_VIEW')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_VIEW')")
     public ResponseEntity<List<ElectronicSignatureResponse>> getAllSignatures() {
         return ResponseEntity.ok(policyService.getAllSignatures());
     }
@@ -99,12 +99,12 @@ public class OfficialRecordPolicyController {
     /**
      * 공식 원본 & 전자서명(Part 11) 목록/상세 조회 (getSignatureById)
      * - 주요 처리 흐름: 공식 원본 & 전자서명(Part 11) 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('POLICY_VIEW')
+     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "공식 원본 & 전자서명(Part 11) 목록/상세 조회 (getSignatureById)", description = "공식 원본 & 전자서명(Part 11) GET 엔드포인트(/signatures/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('POLICY_VIEW')")
+    @Operation(summary = "공식 원본 & 전자서명(Part 11) 목록/상세 조회 (getSignatureById)", description = "공식 원본 & 전자서명(Part 11) GET 엔드포인트(/signatures/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_VIEW')")
     @GetMapping("/signatures/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('POLICY_VIEW')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_VIEW')")
     public ResponseEntity<ElectronicSignatureResponse> getSignatureById(@PathVariable Long id) {
         return ResponseEntity.ok(policyService.getSignatureById(id));
     }
@@ -112,12 +112,12 @@ public class OfficialRecordPolicyController {
     /**
      * 공식 원본 & 전자서명(Part 11) 목록/상세 조회 (getSignaturesByTarget)
      * - 주요 처리 흐름: 공식 원본 & 전자서명(Part 11) 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('POLICY_VIEW')
+     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "공식 원본 & 전자서명(Part 11) 목록/상세 조회 (getSignaturesByTarget)", description = "공식 원본 & 전자서명(Part 11) GET 엔드포인트(/signatures/by-target) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('POLICY_VIEW')")
+    @Operation(summary = "공식 원본 & 전자서명(Part 11) 목록/상세 조회 (getSignaturesByTarget)", description = "공식 원본 & 전자서명(Part 11) GET 엔드포인트(/signatures/by-target) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_VIEW')")
     @GetMapping("/signatures/by-target")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('POLICY_VIEW')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_VIEW')")
     public ResponseEntity<List<ElectronicSignatureResponse>> getSignaturesByTarget(
             @RequestParam String documentType,
             @RequestParam Long targetId) {
@@ -147,7 +147,7 @@ public class OfficialRecordPolicyController {
      */
     @Operation(summary = "전자서명 무결성 및 문서 내용 해시 검증 (verifySignature)", description = "저장된 해시와 서버의 현재 문서 내용을 재계산하여 위변조 여부를 검증합니다.")
     @PostMapping("/signatures/{id}/verify")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('POLICY_VIEW')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_VIEW')")
     public ResponseEntity<ElectronicSignatureResponse> verifySignature(@PathVariable Long id) {
         return ResponseEntity.ok(policyService.verifySignature(id));
     }
@@ -159,12 +159,12 @@ public class OfficialRecordPolicyController {
     /**
      * 공식 원본 & 전자서명(Part 11) 목록/상세 조회 (getAllPart11Assessments)
      * - 주요 처리 흐름: 공식 원본 & 전자서명(Part 11) 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('POLICY_VIEW')
+     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "공식 원본 & 전자서명(Part 11) 목록/상세 조회 (getAllPart11Assessments)", description = "공식 원본 & 전자서명(Part 11) GET 엔드포인트(/part11-assessments) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('POLICY_VIEW')")
+    @Operation(summary = "공식 원본 & 전자서명(Part 11) 목록/상세 조회 (getAllPart11Assessments)", description = "공식 원본 & 전자서명(Part 11) GET 엔드포인트(/part11-assessments) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_VIEW')")
     @GetMapping("/part11-assessments")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('POLICY_VIEW')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_VIEW')")
     public ResponseEntity<List<Part11AssessmentItemResponse>> getAllPart11Assessments() {
         return ResponseEntity.ok(policyService.getAllPart11Assessments());
     }
@@ -224,12 +224,12 @@ public class OfficialRecordPolicyController {
     /**
      * 공식 원본 & 전자서명(Part 11) 목록/상세 조회 (getAllPolicies)
      * - 주요 처리 흐름: 공식 원본 & 전자서명(Part 11) 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('POLICY_VIEW')
+     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "공식 원본 & 전자서명(Part 11) 목록/상세 조회 (getAllPolicies)", description = "공식 원본 & 전자서명(Part 11) GET 엔드포인트(/policies) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('POLICY_VIEW')")
+    @Operation(summary = "공식 원본 & 전자서명(Part 11) 목록/상세 조회 (getAllPolicies)", description = "공식 원본 & 전자서명(Part 11) GET 엔드포인트(/policies) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_VIEW')")
     @GetMapping("/policies")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('POLICY_VIEW')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_VIEW')")
     public ResponseEntity<List<OfficialRecordPolicyResponse>> getAllPolicies() {
         return ResponseEntity.ok(policyService.getAllPolicies());
     }

@@ -191,12 +191,12 @@ public class ClaimController {
     /**
      * 클레임 관리 신규 등록/제출 (createClaim)
      * - 주요 처리 흐름: 클레임 관리 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('MENU_CLAIMS_EDIT')
+     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_CLAIMS_EDIT')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "클레임 관리 신규 등록/제출 (createClaim)", description = "클레임 관리 POST 엔드포인트(/) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('MENU_CLAIMS_EDIT')")
+    @Operation(summary = "클레임 관리 신규 등록/제출 (createClaim)", description = "클레임 관리 POST 엔드포인트(/) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_CLAIMS_EDIT')")
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('MENU_CLAIMS_EDIT')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_CLAIMS_EDIT')")
     public ResponseEntity<Claim> createClaim(
             @jakarta.validation.Valid @RequestBody Claim claim,
             @AuthenticationPrincipal UserDetails userDetails) {
@@ -274,12 +274,12 @@ public class ClaimController {
     /**
      * 클레임 관리 수정/상태 전이 (updateClaim)
      * - 주요 처리 흐름: 클레임 관리 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'MANUFACTURER', 'USER') or hasAuthority('MENU_CLAIMS_EDIT')
+     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'MANUFACTURER') or hasAuthority('MENU_CLAIMS_EDIT')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "클레임 관리 수정/상태 전이 (updateClaim)", description = "클레임 관리 PUT 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'MANUFACTURER', 'USER') or hasAuthority('MENU_CLAIMS_EDIT')")
+    @Operation(summary = "클레임 관리 수정/상태 전이 (updateClaim)", description = "클레임 관리 PUT 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'MANUFACTURER') or hasAuthority('MENU_CLAIMS_EDIT')")
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'MANUFACTURER', 'USER') or hasAuthority('MENU_CLAIMS_EDIT')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'MANUFACTURER') or hasAuthority('MENU_CLAIMS_EDIT')")
     public ResponseEntity<Claim> updateClaim(
             @PathVariable Long id, 
             @jakarta.validation.Valid @RequestBody Claim claim, 
@@ -339,12 +339,12 @@ public class ClaimController {
     /**
      * 클레임 관리 파일 업로드/서빙 (uploadPhoto)
      * - 주요 처리 흐름: 클레임 관리 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'MANUFACTURER', 'USER')
+     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'MANUFACTURER')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "클레임 관리 파일 업로드/서빙 (uploadPhoto)", description = "클레임 관리 POST 엔드포인트(/upload-photo) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'MANUFACTURER', 'USER')")
+    @Operation(summary = "클레임 관리 파일 업로드/서빙 (uploadPhoto)", description = "클레임 관리 POST 엔드포인트(/upload-photo) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'MANUFACTURER')")
     @PostMapping("/upload-photo")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'MANUFACTURER', 'USER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'MANUFACTURER')")
     public ResponseEntity<String> uploadPhoto(@RequestParam("file") MultipartFile file) {
         if (file.isEmpty()) {
             return ResponseEntity.badRequest().body("File is empty");

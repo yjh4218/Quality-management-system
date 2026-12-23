@@ -22,6 +22,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -34,6 +35,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
@@ -46,6 +48,8 @@ class AccessScopeRegressionTest {
 
     private static final String MINE = "범위제조A";
     private static final String OTHERS = "범위제조B";
+    private static final String VALID_CLAIM = "{\"receiptDate\":\"2026-01-02\",\"country\":\"KR\",\"itemCode\":\"SCOPE-A\","
+            + "\"productName\":\"SCOPE-A\",\"manufacturer\":\"범위제조A\"}";
 
     @Autowired private MockMvc mockMvc;
     @Autowired private ObjectMapper objectMapper;
@@ -65,11 +69,19 @@ class AccessScopeRegressionTest {
 
     @BeforeEach
     void setUp() {
+        // 관리 화면 조회 권한 (V180 의 품질 담당자 기본 메뉴)
+        role("ROLE_QUALITY", java.util.stream.Stream.of("capaManagement", "changeControl", "complaintSafetyManagement",
+                        "designControls", "facilityManagement", "internalAuditManagement", "officialRecords",
+                        "riskManagement", "supplierManagement", "traceabilityManagement", "trainingManagement",
+                        "vigilanceRecallManagement", "products", "quality", "claims")
+                .map(menu -> "\"" + menu + "\":[\"VIEW\"]")
+                .collect(java.util.stream.Collectors.joining(",", "{", "}")));
         role("ROLE_SCOPE_VIEW", "{\"products\":[\"VIEW\"],\"quality\":[\"VIEW\"]}");
         role("ROLE_SCOPE_NONE", "{\"dashboard\":[\"VIEW\"]}");
         account("scope_viewer", "ROLE_SCOPE_VIEW", null);
         account("scope_none", "ROLE_SCOPE_NONE", null);
         account("scope_quality", "ROLE_QUALITY", null);
+        account("scope_plain", "ROLE_USER", null);
         account("scope_mfr", "ROLE_MANUFACTURER", MINE);
         account("scope_mfr_blank", "ROLE_MANUFACTURER", null);
 
@@ -101,6 +113,31 @@ class AccessScopeRegressionTest {
 
     private MockHttpServletRequestBuilder mailRequest() {
         return post("/api/claims/999999/send-email").contentType(MediaType.APPLICATION_JSON).content("{}");
+    }
+
+    // ---- 관리 화면 API 의 고정 역할 ----
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/capa/kpis", "/api/quality/change-controls/requests", "/api/complaints/safety/kpis",
+            "/api/quality/design-controls/projects", "/api/facilities/kpi", "/api/internal-audits/kpi",
+            "/api/official-records/kpi", "/api/quality/risks", "/api/quality/suppliers/qualifications",
+            "/api/traceability/kpis", "/api/training/courses", "/api/vigilance-recall/kpi"})
+    @DisplayName("일반 사용자 역할만으로는 관리 화면 API 를 쓸 수 없고 품질 담당자는 쓴다")
+    void plainUserIsNotAFixedRole(String url) throws Exception {
+        assertThat(status(get(url), "scope_plain", "USER")).isEqualTo(403);
+        assertThat(status(get(url), "scope_quality", "QUALITY")).isEqualTo(200);
+    }
+
+    @Test
+    @DisplayName("일반 사용자 역할만으로는 클레임을 등록·수정·사진 업로드할 수 없다")
+    void plainUserCannotWriteClaims() throws Exception {
+        assertThat(status(post("/api/claims").contentType(MediaType.APPLICATION_JSON).content(VALID_CLAIM),
+                "scope_plain", "USER")).isEqualTo(403);
+        assertThat(status(put("/api/claims/999999").contentType(MediaType.APPLICATION_JSON).content(VALID_CLAIM),
+                "scope_plain", "USER")).isEqualTo(403);
+        assertThat(status(multipart("/api/claims/upload-photo")
+                .file(new MockMultipartFile("file", "a.png", "image/png", new byte[] {1})),
+                "scope_plain", "USER")).isEqualTo(403);
     }
 
     // ---- 포장사양서·라벨 조회 ----

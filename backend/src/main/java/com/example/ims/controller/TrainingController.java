@@ -43,12 +43,12 @@ public class TrainingController {
     /**
      * 교육훈련 및 자격관리 목록/상세 조회 (getCourses)
      * - 주요 처리 흐름: 교육훈련 및 자격관리 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "교육훈련 및 자격관리 목록/상세 조회 (getCourses)", description = "교육훈련 및 자격관리 GET 엔드포인트(/courses) - 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "교육훈련 및 자격관리 목록/상세 조회 (getCourses)", description = "교육훈련 및 자격관리 GET 엔드포인트(/courses) - 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')")
     @GetMapping("/courses")
-    @PreAuthorize("@perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')")
     public ResponseEntity<List<TrainingCourse>> getCourses(
             @RequestParam(required = false) TrainingCategory category,
             @RequestParam(required = false) ProductFamily targetFamily,
@@ -60,12 +60,12 @@ public class TrainingController {
     /**
      * 교육훈련 및 자격관리 목록/상세 조회 (getCourseById)
      * - 주요 처리 흐름: 교육훈련 및 자격관리 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "교육훈련 및 자격관리 목록/상세 조회 (getCourseById)", description = "교육훈련 및 자격관리 GET 엔드포인트(/courses/{id}) - 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "교육훈련 및 자격관리 목록/상세 조회 (getCourseById)", description = "교육훈련 및 자격관리 GET 엔드포인트(/courses/{id}) - 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')")
     @GetMapping("/courses/{id}")
-    @PreAuthorize("@perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')")
     public ResponseEntity<TrainingCourse> getCourseById(@PathVariable Long id) {
         return ResponseEntity.ok(service.getCourseById(id));
     }
@@ -127,12 +127,12 @@ public class TrainingController {
     /**
      * 교육훈련 및 자격관리 목록/상세 조회 (getRecords)
      * - 주요 처리 흐름: 교육훈련 및 자격관리 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "교육훈련 및 자격관리 목록/상세 조회 (getRecords)", description = "교육훈련 및 자격관리 GET 엔드포인트(/records) - 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "교육훈련 및 자격관리 목록/상세 조회 (getRecords)", description = "교육훈련 및 자격관리 GET 엔드포인트(/records) - 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')")
     @GetMapping("/records")
-    @PreAuthorize("@perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')")
     public ResponseEntity<List<TrainingRecord>> getRecords(
             @RequestParam(required = false) Long courseId,
             @RequestParam(required = false) TrainingCategory category,
@@ -146,12 +146,12 @@ public class TrainingController {
     /**
      * 교육훈련 및 자격관리 목록/상세 조회 (getRecordById)
      * - 주요 처리 흐름: 교육훈련 및 자격관리 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "교육훈련 및 자격관리 목록/상세 조회 (getRecordById)", description = "교육훈련 및 자격관리 GET 엔드포인트(/records/{id}) - 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "교육훈련 및 자격관리 목록/상세 조회 (getRecordById)", description = "교육훈련 및 자격관리 GET 엔드포인트(/records/{id}) - 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')")
     @GetMapping("/records/{id}")
-    @PreAuthorize("@perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')")
     public ResponseEntity<TrainingRecord> getRecordById(@PathVariable Long id) {
         return ResponseEntity.ok(service.getRecordById(id));
     }
@@ -213,12 +213,12 @@ public class TrainingController {
     /**
      * 교육훈련 및 자격관리 목록/상세 조회 (getQualifications)
      * - 주요 처리 흐름: 교육훈련 및 자격관리 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "교육훈련 및 자격관리 목록/상세 조회 (getQualifications)", description = "교육훈련 및 자격관리 GET 엔드포인트(/qualifications) - 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "교육훈련 및 자격관리 목록/상세 조회 (getQualifications)", description = "교육훈련 및 자격관리 GET 엔드포인트(/qualifications) - 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')")
     @GetMapping("/qualifications")
-    @PreAuthorize("@perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')")
     public ResponseEntity<List<UserQualification>> getQualifications(
             @RequestParam(required = false) QualificationType type,
             @RequestParam(required = false) QualificationStatus status,
@@ -230,12 +230,12 @@ public class TrainingController {
     /**
      * 교육훈련 및 자격관리 목록/상세 조회 (getQualificationById)
      * - 주요 처리 흐름: 교육훈련 및 자격관리 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "교육훈련 및 자격관리 목록/상세 조회 (getQualificationById)", description = "교육훈련 및 자격관리 GET 엔드포인트(/qualifications/{id}) - 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "교육훈련 및 자격관리 목록/상세 조회 (getQualificationById)", description = "교육훈련 및 자격관리 GET 엔드포인트(/qualifications/{id}) - 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')")
     @GetMapping("/qualifications/{id}")
-    @PreAuthorize("@perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')")
     public ResponseEntity<UserQualification> getQualificationById(@PathVariable Long id) {
         return ResponseEntity.ok(service.getQualificationById(id));
     }
@@ -297,12 +297,12 @@ public class TrainingController {
     /**
      * 교육훈련 및 자격관리 목록/상세 조회 (getMetrics)
      * - 주요 처리 흐름: 교육훈련 및 자격관리 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "교육훈련 및 자격관리 목록/상세 조회 (getMetrics)", description = "교육훈련 및 자격관리 GET 엔드포인트(/metrics) - 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "교육훈련 및 자격관리 목록/상세 조회 (getMetrics)", description = "교육훈련 및 자격관리 GET 엔드포인트(/metrics) - 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')")
     @GetMapping("/metrics")
-    @PreAuthorize("@perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')")
     public ResponseEntity<TrainingMetricsResponse> getMetrics() {
         return ResponseEntity.ok(service.getMetrics());
     }

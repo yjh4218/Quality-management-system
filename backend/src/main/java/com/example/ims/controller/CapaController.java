@@ -39,9 +39,9 @@ public class CapaController {
     /**
      * 6대 핵심 KPI 요약 조회
      */
-    @Operation(summary = "시정 및 예방조치(CAPA) 통계/KPI 조회 (getKpiSummary)", description = "시정 및 예방조치(CAPA) GET 엔드포인트(/kpis) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('VIEW_CAPA')")
+    @Operation(summary = "시정 및 예방조치(CAPA) 통계/KPI 조회 (getKpiSummary)", description = "시정 및 예방조치(CAPA) GET 엔드포인트(/kpis) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('VIEW_CAPA')")
     @GetMapping("/kpis")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('VIEW_CAPA')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('VIEW_CAPA')")
     public ResponseEntity<CapaKpiResponse> getKpiSummary() {
         return ResponseEntity.ok(capaService.getKpiSummary());
     }
@@ -49,9 +49,9 @@ public class CapaController {
     /**
      * 다차원 검색 및 페이징 목록 조회
      */
-    @Operation(summary = "시정 및 예방조치(CAPA) 목록/상세 조회 (searchCapas)", description = "시정 및 예방조치(CAPA) GET 엔드포인트(/) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('VIEW_CAPA')")
+    @Operation(summary = "시정 및 예방조치(CAPA) 목록/상세 조회 (searchCapas)", description = "시정 및 예방조치(CAPA) GET 엔드포인트(/) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('VIEW_CAPA')")
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('VIEW_CAPA')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('VIEW_CAPA')")
     public ResponseEntity<Page<CapaResponse>> searchCapas(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) CapaSourceType sourceType,
@@ -75,9 +75,9 @@ public class CapaController {
     /**
      * 상세 조회
      */
-    @Operation(summary = "시정 및 예방조치(CAPA) 목록/상세 조회 (getCapaById)", description = "시정 및 예방조치(CAPA) GET 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('VIEW_CAPA')")
+    @Operation(summary = "시정 및 예방조치(CAPA) 목록/상세 조회 (getCapaById)", description = "시정 및 예방조치(CAPA) GET 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('VIEW_CAPA')")
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('VIEW_CAPA')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('VIEW_CAPA')")
     public ResponseEntity<CapaResponse> getCapaById(@PathVariable Long id) {
         return ResponseEntity.ok(capaService.getCapaById(id));
     }
@@ -194,7 +194,7 @@ public class CapaController {
 
     @Operation(summary = "취소 요청 이력 조회")
     @GetMapping("/{id}/cancellation-requests")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('VIEW_CAPA')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('VIEW_CAPA')")
     public ResponseEntity<java.util.List<com.example.ims.entity.RecordCancellationRequest>> getCancellationHistory(
             @PathVariable Long id) {
         return ResponseEntity.ok(capaService.getCancellationHistory(id));

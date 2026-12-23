@@ -44,12 +44,12 @@ public class RiskAssessmentController {
     /**
      * 위험관리 (ISO 14971 FMEA) 목록/상세 조회 (getAssessments)
      * - 주요 처리 흐름: 위험관리 (ISO 14971 FMEA) 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('riskManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('riskManagement', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "위험관리 (ISO 14971 FMEA) 목록/상세 조회 (getAssessments)", description = "위험관리 (ISO 14971 FMEA) GET 엔드포인트(/) - 권한: @perm.can('riskManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "위험관리 (ISO 14971 FMEA) 목록/상세 조회 (getAssessments)", description = "위험관리 (ISO 14971 FMEA) GET 엔드포인트(/) - 권한: @perm.can('riskManagement', 'VIEW') or hasAnyRole('ADMIN')")
     @GetMapping
-    @PreAuthorize("@perm.can('riskManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('riskManagement', 'VIEW') or hasAnyRole('ADMIN')")
     public ResponseEntity<Page<RiskAssessmentResponse>> getAssessments(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String targetFamily,
@@ -63,12 +63,12 @@ public class RiskAssessmentController {
     /**
      * 위험관리 (ISO 14971 FMEA) 목록/상세 조회 (getAssessmentById)
      * - 주요 처리 흐름: 위험관리 (ISO 14971 FMEA) 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('riskManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('riskManagement', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "위험관리 (ISO 14971 FMEA) 목록/상세 조회 (getAssessmentById)", description = "위험관리 (ISO 14971 FMEA) GET 엔드포인트(/{id}) - 권한: @perm.can('riskManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "위험관리 (ISO 14971 FMEA) 목록/상세 조회 (getAssessmentById)", description = "위험관리 (ISO 14971 FMEA) GET 엔드포인트(/{id}) - 권한: @perm.can('riskManagement', 'VIEW') or hasAnyRole('ADMIN')")
     @GetMapping("/{id}")
-    @PreAuthorize("@perm.can('riskManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('riskManagement', 'VIEW') or hasAnyRole('ADMIN')")
     public ResponseEntity<RiskAssessmentResponse> getAssessmentById(@PathVariable Long id) {
         return ResponseEntity.ok(service.getAssessmentById(id));
     }
@@ -147,12 +147,12 @@ public class RiskAssessmentController {
     /**
      * 위험관리 (ISO 14971 FMEA) 목록/상세 조회 (getHazardItems)
      * - 주요 처리 흐름: 위험관리 (ISO 14971 FMEA) 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('riskManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('riskManagement', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "위험관리 (ISO 14971 FMEA) 목록/상세 조회 (getHazardItems)", description = "위험관리 (ISO 14971 FMEA) GET 엔드포인트(/{id}/hazards) - 권한: @perm.can('riskManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "위험관리 (ISO 14971 FMEA) 목록/상세 조회 (getHazardItems)", description = "위험관리 (ISO 14971 FMEA) GET 엔드포인트(/{id}/hazards) - 권한: @perm.can('riskManagement', 'VIEW') or hasAnyRole('ADMIN')")
     @GetMapping("/{id}/hazards")
-    @PreAuthorize("@perm.can('riskManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('riskManagement', 'VIEW') or hasAnyRole('ADMIN')")
     public ResponseEntity<List<RiskHazardItem>> getHazardItems(@PathVariable Long id) {
         return ResponseEntity.ok(service.getHazardItems(id));
     }
@@ -217,12 +217,12 @@ public class RiskAssessmentController {
     /**
      * 위험관리 (ISO 14971 FMEA) 통계/KPI 조회 (getKpiMetrics)
      * - 주요 처리 흐름: 위험관리 (ISO 14971 FMEA) 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('riskManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('riskManagement', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "위험관리 (ISO 14971 FMEA) 통계/KPI 조회 (getKpiMetrics)", description = "위험관리 (ISO 14971 FMEA) GET 엔드포인트(/kpi) - 권한: @perm.can('riskManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "위험관리 (ISO 14971 FMEA) 통계/KPI 조회 (getKpiMetrics)", description = "위험관리 (ISO 14971 FMEA) GET 엔드포인트(/kpi) - 권한: @perm.can('riskManagement', 'VIEW') or hasAnyRole('ADMIN')")
     @GetMapping("/kpi")
-    @PreAuthorize("@perm.can('riskManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('riskManagement', 'VIEW') or hasAnyRole('ADMIN')")
     public ResponseEntity<RiskKpiResponse> getKpiMetrics() {
         return ResponseEntity.ok(service.getKpiMetrics());
     }
