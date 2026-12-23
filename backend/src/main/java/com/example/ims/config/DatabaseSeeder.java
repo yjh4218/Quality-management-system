@@ -113,7 +113,7 @@ public class DatabaseSeeder {
         }
         if (userRepository.findByUsername("qc").isEmpty()) {
             userRepository.save(User.builder().username("qc").password(passwordEncoder.encode(defaultPassword))
-                    .name("화장품책임판매관리자").companyName("더파운더즈").department("품질팀")
+                    .name("책임판매관리자").companyName("더파운더즈").department("품질팀")
                     .role(RoleConstants.RESPONSIBLE_SALES).enabled(true).build());
         }
         if (userRepository.findByUsername("mc").isEmpty()) {

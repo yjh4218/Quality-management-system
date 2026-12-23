@@ -212,6 +212,16 @@ public class DepartmentService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다. ID: " + userId));
 
+        if (!java.util.Set.of("DEPUTY_HEAD", "DEPT_HEAD", "DIVISION_HEAD", "TEAM_LEAD").contains(roleCode)) {
+            throw new IllegalArgumentException("지원하지 않는 직책입니다: " + roleCode);
+        }
+        // 결재 권한이 되는 직책을 스스로 부여하지 못한다.
+        userRepository.findByUsername(username)
+                .filter(actor -> actor.getId().equals(userId) && !DepartmentPositionService.isAdmin(actor))
+                .ifPresent(actor -> {
+                    throw new org.springframework.security.access.AccessDeniedException("본인에게 직책을 지정할 수 없습니다.");
+                });
+
         // 1. 기존 활성 역할 비활성화 및 종료일시 갱신 (Soft Transition)
         departmentRoleRepository.findByDepartmentIdAndRoleCodeAndIsActiveTrue(departmentId, roleCode)
                 .ifPresent(existing -> {
@@ -380,9 +390,10 @@ public class DepartmentService {
      */
     private DepartmentRoleDto toRoleDto(DepartmentRole role) {
         String roleName = switch (role.getRoleCode()) {
-            case "DEPT_HEAD" -> "부서장";
-            case "DEPUTY_HEAD" -> "부부서장";
-            case "TEAM_LEAD" -> "팀장";
+            case "DEPUTY_HEAD" -> "파트장";
+            case "DEPT_HEAD" -> "팀장";
+            case "DIVISION_HEAD" -> "본부장";
+            case "TEAM_LEAD" -> "팀 리더";
             default -> role.getRoleCode();
         };
 

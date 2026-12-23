@@ -39,9 +39,7 @@ class ApprovalServiceTest {
     @Mock
     private ApprovalTemplateRepository templateRepository;
     @Mock
-    private DepartmentRepository departmentRepository;
-    @Mock
-    private DepartmentRoleRepository departmentRoleRepository;
+    private com.example.ims.service.DepartmentPositionService positions;
     @Mock
     private NotificationRuleRepository notificationRuleRepository;
     @Mock
@@ -149,9 +147,8 @@ class ApprovalServiceTest {
         when(documentRepository.findFirstByDocTypeCodeAndSourceRecordIdAndStatusInOrderByCreatedAtDesc(anyString(), anyLong(), anyList()))
                 .thenReturn(Optional.empty());
 
-        when(departmentRepository.findByCompanyNameAndName("더파운더즈", "품질")).thenReturn(Optional.of(dept));
-        when(departmentRoleRepository.findByDepartmentIdAndRoleCodeAndIsActiveTrue(10L, "DEPT_HEAD"))
-                .thenReturn(Optional.of(deptRole));
+        when(positions.departmentOf(submitter)).thenReturn(Optional.of(dept));
+        when(positions.head(10L, "DEPT_HEAD")).thenReturn(Optional.of(deptRole.getUser()));
 
         ApprovalDocument savedDoc = ApprovalDocument.builder()
                 .id(500L)

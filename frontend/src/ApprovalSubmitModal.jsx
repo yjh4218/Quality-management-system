@@ -13,6 +13,7 @@ import { toast } from 'react-toastify';
 import {
     fetchApprovalDocTypes,
     fetchApprovalTemplate,
+    fetchDivisionHead,
     submitApproval,
     resubmitApprovalDocument,
     fetchApprovalDocumentDetail,
@@ -22,6 +23,8 @@ import {
 } from './api';
 import ApprovalLineModal from './ApprovalLineModal';
 import { hasApprovalReference, openApprovalReferenceDocument } from './utils/approvalDeepLink';
+
+const POSITION_LABELS = { DEPUTY_HEAD: '파트장', DEPT_HEAD: '팀장', DIVISION_HEAD: '본부장' };
 
 /**
  * HTML 문자열에서 태그를 안전하게 제거하고 줄바꿈/기호를 보존하여 모노스페이스 ERP 서식으로 정제하는 유틸리티
@@ -117,6 +120,13 @@ const ApprovalSubmitModal = ({
     const [content, setContent] = useState(stripHtmlToPlainText(initialContent || ''));
     const [comment, setComment] = useState('');
     const [retentionPeriod, setRetentionPeriod] = useState('5년');
+    const [addDivisionHead, setAddDivisionHead] = useState(false);
+    const [divisionHead, setDivisionHead] = useState({ assigned: false });
+
+    useEffect(() => {
+        if (mode === 'VIEW') return;
+        fetchDivisionHead().then(res => setDivisionHead(res.data)).catch(() => setDivisionHead({ assigned: false }));
+    }, [mode]);
 
     // 결재선 상태 ({ id, name, department, position, companyName, stepType })
     const [approverList, setApproverList] = useState([]);
@@ -164,7 +174,8 @@ const ApprovalSubmitModal = ({
                         stepType: s.stepType,
                         status: s.status,
                         processedAt: s.processedAt,
-                        comment: s.comment
+                        comment: s.comment,
+                        isAdhoc: s.isAdhoc
                     };
                     if (s.stepType === 'REFERENCE') refs.push(item);
                     else if (s.stepType === 'CONSENSUS') cons.push(item);
@@ -237,9 +248,9 @@ const ApprovalSubmitModal = ({
                 tpl.steps.forEach(st => {
                     const assignee = {
                         id: st.assigneeUserId || 0,
-                        name: st.assigneeUserName || (st.assigneeRole ? `[${st.assigneeDepartmentName || '소속부서'}] ${st.assigneeRole}` : '부서장'),
+                        name: st.assigneeUserName || `[${st.assigneeDepartmentName || '소속부서'}] ${POSITION_LABELS[st.assigneeRole] || st.assigneeRole || '팀장'}`,
                         department: st.assigneeDepartmentName || currentUser?.department || '소속부서',
-                        position: st.assigneeRole || '팀장/부서장',
+                        position: POSITION_LABELS[st.assigneeRole] || st.assigneeRole || '팀장',
                         companyName: userCompany,
                         stepType: st.stepType || 'APPROVAL'
                     };
@@ -320,7 +331,8 @@ const ApprovalSubmitModal = ({
                 comment: comment.trim(),
                 adhocApproverUserIds: approverList.map(u => Number(u.id)).filter(id => id > 0),
                 adhocConsensusUserIds: consensusList.map(u => Number(u.id)).filter(id => id > 0),
-                adhocReferenceUserIds: referenceList.map(u => Number(u.id)).filter(id => id > 0)
+                adhocReferenceUserIds: referenceList.map(u => Number(u.id)).filter(id => id > 0),
+                addDivisionHead
             });
 
             // 3. 상신 완료 알림 및 부모 콜백 실행 후 모달 닫기
@@ -354,6 +366,7 @@ const ApprovalSubmitModal = ({
         // 2. 재상신 API 호출
         try {
             setSubmitting(true);
+            const manual = (list) => list.filter(u => u.isAdhoc !== false).map(u => Number(u.id)).filter(id => id > 0);
             await resubmitApprovalDocument(detail.id, {
                 title: title.trim(),
                 content: content.trim(),
@@ -362,9 +375,10 @@ const ApprovalSubmitModal = ({
                 referenceType: referenceType || docTypeCode || null,
                 referenceId: (referenceId || sourceRecordId) ? Number(referenceId || sourceRecordId) : null,
                 comment: comment.trim(),
-                adhocApproverUserIds: approverList.map(u => Number(u.id)).filter(id => id > 0),
-                adhocConsensusUserIds: consensusList.map(u => Number(u.id)).filter(id => id > 0),
-                adhocReferenceUserIds: referenceList.map(u => Number(u.id)).filter(id => id > 0)
+                adhocApproverUserIds: manual(approverList),
+                adhocConsensusUserIds: manual(consensusList),
+                adhocReferenceUserIds: manual(referenceList),
+                addDivisionHead
             });
 
             // 3. 재상신 완료 후 상세 정보 재조회 및 VIEW 모드 전환
@@ -1037,6 +1051,18 @@ const ApprovalSubmitModal = ({
                             <span style={{ fontSize: '12px', color: '#64748b' }}>
                                 결재라인: 기안(1) ➔ 결재(<b>{approverList.length}</b>명) ➔ 합의(<b>{consensusList.length}</b>명) ➔ 참조(<b>{referenceList.length}</b>명)
                             </span>
+                            {mode !== 'VIEW' && (
+                                <label style={{ fontSize: '12px', color: divisionHead.assigned ? '#334155' : '#94a3b8' }}>
+                                    <input
+                                        type="checkbox"
+                                        checked={addDivisionHead}
+                                        disabled={!divisionHead.assigned}
+                                        onChange={(e) => setAddDivisionHead(e.target.checked)}
+                                    />
+                                    {' '}본부장 결재 추가
+                                    {divisionHead.assigned ? ` (${divisionHead.name})` : ' (소속 부서에 본부장이 지정되어 있지 않습니다)'}
+                                </label>
+                            )}
                         </div>
 
                         <div style={{ display: 'flex', gap: '10px' }}>

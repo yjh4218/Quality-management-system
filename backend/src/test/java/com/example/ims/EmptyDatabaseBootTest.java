@@ -68,10 +68,10 @@ class EmptyDatabaseBootTest {
     }
 
     @Test
-    @DisplayName("빈 DB 기동 후 관리자 로그인, 재기동 시 비밀번호·부서장 해제 보존")
+    @DisplayName("빈 DB 기동 후 관리자 로그인, 재기동 시 비밀번호 보존, 직책은 자동 지정하지 않음")
     void bootLoginAndRestart() throws Exception {
         assertThat(count("approval_templates")).isEqualTo(7);
-        assertThat(count("department_roles")).isEqualTo(16);
+        assertThat(count("department_roles")).isZero();
 
         mockMvc.perform(post("/api/auth/login").with(csrf())
                         .param("username", "admin").param("password", "Boot-Test-Only-1!"))
@@ -79,13 +79,12 @@ class EmptyDatabaseBootTest {
 
         String changed = passwordEncoder.encode("Changed-By-Admin-2!");
         jdbc.update("UPDATE users SET password = ? WHERE username = 'admin'", changed);
-        jdbc.update("UPDATE department_roles SET is_active = FALSE");
 
         initializationService.seedAndRepairData("Boot-Test-Only-1!");
 
         assertThat(jdbc.queryForObject("SELECT password FROM users WHERE username = 'admin'", String.class))
                 .isEqualTo(changed);
-        assertThat(count("department_roles")).isEqualTo(16);
+        assertThat(count("department_roles")).isZero();
         assertThat(count("approval_templates")).isEqualTo(7);
     }
 }

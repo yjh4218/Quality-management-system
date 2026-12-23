@@ -296,7 +296,7 @@ const DepartmentManagementTab = ({
         { headerName: '부서 코드', field: 'code', width: 110, cellStyle: { fontWeight: 'bold' } },
         { headerName: '부서명', field: 'name', width: 150, cellStyle: { color: '#1e40af', fontWeight: 'bold' } },
         {
-            headerName: '현재 부서장', field: 'departmentHeadName', width: 140,
+            headerName: '현재 팀장', field: 'departmentHeadName', width: 140,
             cellRenderer: (p) => p.value ? (
                 <span style={{ backgroundColor: '#e0f2fe', color: '#0369a1', padding: '3px 8px', borderRadius: '4px', fontWeight: 'bold', fontSize: '12px' }}>
                     👑 {p.value}
@@ -681,9 +681,9 @@ const DepartmentManagementTab = ({
                                     onChange={(e) => setRoleForm({ ...roleForm, roleCode: e.target.value })}
                                     style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px' }}
                                 >
-                                    <option value="DEPT_HEAD">부서장 (DEPT_HEAD)</option>
-                                    <option value="DEPUTY_HEAD">부부서장 (DEPUTY_HEAD)</option>
-                                    <option value="TEAM_LEAD">팀장 (TEAM_LEAD)</option>
+                                    <option value="DEPUTY_HEAD">파트장</option>
+                                    <option value="DEPT_HEAD">팀장</option>
+                                    <option value="DIVISION_HEAD">본부장</option>
                                 </select>
                             </div>
                             <div>

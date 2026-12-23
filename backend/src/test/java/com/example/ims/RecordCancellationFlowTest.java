@@ -48,6 +48,17 @@ class RecordCancellationFlowTest {
     @Autowired private CapaActionItemRepository capaActionRepository;
     @MockitoSpyBean private AuditLogService auditLogService;
 
+    @org.junit.jupiter.api.BeforeEach
+    void teamLeader() {
+        // 취소 승인·반려는 부서 직책자만 할 수 있다.
+        User approver = User.builder().username("approver").name("팀장").password("x").role("ROLE_QUALITY")
+                .companyName("더파운더즈").department("취소시험팀").enabled(true).build();
+        entityManager.persist(approver);
+        Department dept = Department.builder().companyName("더파운더즈").code("CXL").name("취소시험팀").build();
+        entityManager.persist(dept);
+        entityManager.persist(DepartmentRole.builder().department(dept).roleCode("DEPT_HEAD").user(approver).build());
+    }
+
     private ResultActions call(MockHttpServletRequestBuilder request, String username, String role, Object body)
             throws Exception {
         request.with(user(username).roles(role)).with(csrf()).header("Origin", "https://qms-test.kro.kr");
@@ -103,6 +114,8 @@ class RecordCancellationFlowTest {
 
         call(post(base + "/" + id + "/approve"), "requester", "QUALITY", null).andExpect(status().isForbidden());
         call(post(base + "/" + id + "/approve"), "author", "ADMIN", null).andExpect(status().isForbidden());
+        // 직책이 없는 품질 담당자는 승인할 수 없다.
+        call(post(base + "/" + id + "/approve"), "staff", "QUALITY", null).andExpect(status().isForbidden());
         call(post(base + "/" + id + "/approve"), "approver", "QUALITY_TEAM", null).andExpect(status().isForbidden());
         assertThat(ncrRepository.findById(ncr.getId()).orElseThrow().getStatus()).isEqualTo(NcrStatus.SUBMITTED);
 

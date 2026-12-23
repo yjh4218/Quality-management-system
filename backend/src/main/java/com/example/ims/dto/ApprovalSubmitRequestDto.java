@@ -41,4 +41,6 @@ public class ApprovalSubmitRequestDto {
     private List<Long> adhocConsensusUserIds;
     /** 수동 추가 참조자 사용자 ID 목록 */
     private List<Long> adhocReferenceUserIds;
+    /** 상신자 부서의 본부장 결재를 마지막 단계로 추가 (기본 미선택) */
+    private Boolean addDivisionHead;
 }

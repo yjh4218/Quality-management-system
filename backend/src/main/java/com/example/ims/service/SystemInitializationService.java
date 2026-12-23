@@ -95,7 +95,6 @@ public class SystemInitializationService {
             runIsolated("seedTestUsers", this::seedTestUsers);
         }
         runIsolated("seedApprovalTemplates", this::seedApprovalTemplates);
-        runIsolated("seedDepartmentHeads", this::seedDepartmentHeads);
         if (seedDummyData) {
             runIsolated("seedDummyProducts", this::seedDummyProducts);
         }
@@ -129,22 +128,9 @@ public class SystemInitializationService {
                                         "SELECT MAX(id) FROM approval_templates WHERE doc_type_id = ? AND is_current = TRUE",
                                         Long.class, docTypeId);
                         jdbcTemplate.update(
-                                        "INSERT INTO approval_template_steps (template_id, step_order, step_type, assignee_type, assignee_role, is_required) VALUES (?, 1, 'APPROVAL', 'ROLE', 'DEPT_HEAD', TRUE)",
-                                        templateId);
+                                        "INSERT INTO approval_template_steps (template_id, step_order, step_type, assignee_type, assignee_role, is_required) VALUES (?, 1, 'APPROVAL', 'ROLE', 'DEPUTY_HEAD', TRUE), (?, 2, 'APPROVAL', 'ROLE', 'DEPT_HEAD', TRUE)",
+                                        templateId, templateId);
                 }
-        }
-
-        /** 부서 역할이 하나도 없는 최초 설치 때만: 더파운더즈 부서에 admin(품질 부서는 품질 계정)을 배정한다. */
-        private void seedDepartmentHeads() {
-                jdbcTemplate.update(
-                                "INSERT INTO department_roles (department_id, user_id, role_code, is_active, started_at, created_at) "
-                                                + "SELECT d.id, COALESCE("
-                                                + "  CASE WHEN d.code IN ('QC', 'QUALITY') THEN (SELECT MIN(id) FROM users WHERE username = 'qc' OR role LIKE '%QUALITY%') "
-                                                + "       WHEN d.code = 'QA' THEN (SELECT MIN(id) FROM users WHERE username = 'qa') END, "
-                                                + "  (SELECT MIN(id) FROM users WHERE username = 'admin')), "
-                                                + "'DEPT_HEAD', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP "
-                                                + "FROM departments d WHERE d.company_name = '더파운더즈' AND NOT EXISTS "
-                                                + "(SELECT 1 FROM department_roles) AND EXISTS (SELECT 1 FROM users WHERE username = 'admin')");
         }
 
         private void alignProductsAndClaimsData() {

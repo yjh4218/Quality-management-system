@@ -210,7 +210,7 @@ public class CapaController {
 
     @Operation(summary = "취소 승인 (요청자·작성자 본인 불가)")
     @PostMapping("/{id}/cancellation-requests/{requestId}/approve")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY')")
+    @PreAuthorize("hasAnyRole('QUALITY', 'RESPONSIBLE_SALES')")
     public ResponseEntity<CapaResponse> approveCancellation(
             @PathVariable Long id, @PathVariable Long requestId,
             @RequestBody(required = false) java.util.Map<String, String> body, Authentication auth) {
@@ -220,7 +220,7 @@ public class CapaController {
 
     @Operation(summary = "취소 반려 (의견 필수)")
     @PostMapping("/{id}/cancellation-requests/{requestId}/reject")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'RESPONSIBLE_SALES')")
     public ResponseEntity<com.example.ims.entity.RecordCancellationRequest> rejectCancellation(
             @PathVariable Long id, @PathVariable Long requestId,
             @RequestBody java.util.Map<String, String> body, Authentication auth) {

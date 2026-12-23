@@ -54,8 +54,7 @@ public class ApprovalService {
     private final ApprovalHistoryLogRepository historyLogRepository;
     private final ApprovalDocTypeRepository docTypeRepository;
     private final ApprovalTemplateRepository templateRepository;
-    private final DepartmentRepository departmentRepository;
-    private final DepartmentRoleRepository departmentRoleRepository;
+    private final DepartmentPositionService positions;
     private final NotificationRuleRepository notificationRuleRepository;
     private final UserRepository userRepository;
     private final NotificationService notificationService;
@@ -761,6 +760,16 @@ public class ApprovalService {
         User targetUser = userRepository.findById(targetUserId)
                 .orElseThrow(() -> new IllegalArgumentException("추가할 사용자를 찾을 수 없습니다: " + targetUserId));
 
+        boolean onLine = doc.getSubmittedBy().getId().equals(actor.getId())
+                || stepInstanceRepository.findByDocumentIdOrderByStepOrderAscIdAsc(documentId).stream()
+                .anyMatch(s -> !"REFERENCE".equalsIgnoreCase(s.getStepType()) && s.getAssigneeUser().getId().equals(actor.getId()));
+        if (!onLine) {
+            throw new AccessDeniedException("상신자 또는 결재선의 결재자만 결재자를 추가할 수 있습니다.");
+        }
+        if (!"REFERENCE".equalsIgnoreCase(stepType)) {
+            requireApprover(targetUser, doc.getSubmittedBy());
+        }
+
         if (!validateSameCompany(actor, targetUser)) {
             throw new IllegalArgumentException("같은 회사 소속 사용자만 결재선에 추가할 수 있습니다.");
         }
@@ -1094,6 +1103,9 @@ public class ApprovalService {
         List<ApprovalStepInstance> instances = new ArrayList<>();
         int maxOrder = 0;
 
+        Long submitterDeptId = positions.departmentOf(submitter).map(Department::getId).orElse(null);
+        int submitterRank = positions.rankIn(submitter, submitterDeptId);
+
         if (template != null && template.getSteps() != null) {
             for (ApprovalTemplateStep tStep : template.getSteps()) {
                 if ("REFERENCE".equalsIgnoreCase(tStep.getStepType())) {
@@ -1109,7 +1121,16 @@ public class ApprovalService {
                                 .build());
                     }
                 } else {
+                    // 상신자 자신의 직책 이하 단계는 건너뛴다(파트장 상신 → 파트장 단계 생략).
+                    if (isPositionStep(tStep) && submitterRank > 0 && DepartmentPositionService.rank(stepRoleCode(tStep)) > 0
+                            && java.util.Objects.equals(stepDepartmentId(tStep, submitterDeptId), submitterDeptId)
+                            && DepartmentPositionService.rank(stepRoleCode(tStep)) <= submitterRank) {
+                        continue;
+                    }
                     User approver = resolveStepAssignee(tStep, submitter);
+                    if (approver != null && approver.getId().equals(submitter.getId())) {
+                        continue;
+                    }
                     if (approver != null) {
                         int order = tStep.getStepOrder() != null ? tStep.getStepOrder() : 1;
                         if (order > maxOrder) maxOrder = order;
@@ -1123,7 +1144,9 @@ public class ApprovalService {
                                 .status("PENDING")
                                 .build());
                     } else if (Boolean.TRUE.equals(tStep.getIsRequired())) {
-                        log.warn("필수 결재자 resolve 실패: stepOrder={}, type={}", tStep.getStepOrder(), tStep.getAssigneeType());
+                        String target = isPositionStep(tStep) ? DepartmentPositionService.label(stepRoleCode(tStep)) : "결재자";
+                        throw new IllegalStateException("결재자를 지정하세요. " + tStep.getStepOrder() + "단계의 " + target
+                                + "이(가) 지정되어 있지 않아 상신할 수 없습니다. (부서 관리에서 직책을 지정)");
                     }
                 }
             }
@@ -1134,7 +1157,7 @@ public class ApprovalService {
             int adhocOrder = maxOrder + 1;
             for (Long uid : dto.getAdhocApproverUserIds()) {
                 User adhocUser = userRepository.findById(uid).orElse(null);
-                if (adhocUser != null && !isManufacturerUser(adhocUser) && validateSameCompany(submitter, adhocUser)) {
+                if (adhocUser != null && requireApprover(adhocUser, submitter) && !isManufacturerUser(adhocUser) && validateSameCompany(submitter, adhocUser)) {
                     instances.add(ApprovalStepInstance.builder()
                             .document(doc)
                             .stepOrder(adhocOrder++)
@@ -1153,7 +1176,7 @@ public class ApprovalService {
             int consensusOrder = maxOrder + 1;
             for (Long uid : dto.getAdhocConsensusUserIds()) {
                 User adhocUser = userRepository.findById(uid).orElse(null);
-                if (adhocUser != null && !isManufacturerUser(adhocUser) && validateSameCompany(submitter, adhocUser)) {
+                if (adhocUser != null && requireApprover(adhocUser, submitter) && !isManufacturerUser(adhocUser) && validateSameCompany(submitter, adhocUser)) {
                     instances.add(ApprovalStepInstance.builder()
                             .document(doc)
                             .stepOrder(consensusOrder++)
@@ -1189,7 +1212,7 @@ public class ApprovalService {
                 int adhocOrder = 1;
                 for (Long uid : dto.getAdhocApproverUserIds()) {
                     User adhocUser = userRepository.findById(uid).orElse(null);
-                    if (adhocUser != null && !isManufacturerUser(adhocUser) && validateSameCompany(submitter, adhocUser)) {
+                    if (adhocUser != null && requireApprover(adhocUser, submitter) && !isManufacturerUser(adhocUser) && validateSameCompany(submitter, adhocUser)) {
                         instances.add(ApprovalStepInstance.builder()
                                 .document(doc)
                                 .stepOrder(adhocOrder++)
@@ -1203,6 +1226,30 @@ public class ApprovalService {
             }
         }
 
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        instances.removeIf(s -> !seen.add(s.getStepType().toUpperCase() + ":" + s.getAssigneeUser().getId()));
+
+        // 팀장이 상신하면 본부장이 승인한다. 그 밖에는 상신자가 선택한 경우에만 마지막 단계로 붙인다.
+        boolean teamLeaderSubmits = submitterRank == DepartmentPositionService.rank(DepartmentPositionService.TEAM_LEADER);
+        if (teamLeaderSubmits || Boolean.TRUE.equals(dto.getAddDivisionHead())) {
+            User divisionHead = positions.head(submitterDeptId, DepartmentPositionService.DIVISION_HEAD)
+                    .filter(u -> !u.getId().equals(submitter.getId()))
+                    .orElseThrow(() -> new IllegalStateException(
+                            "결재자를 지정하세요. 상신자 부서의 본부장이 지정되어 있지 않아 상신할 수 없습니다. (부서 관리에서 직책을 지정)"));
+            // 앞 순서에 이미 있어도 마지막 단계가 되도록 옮긴다.
+            instances.removeIf(s -> !"REFERENCE".equalsIgnoreCase(s.getStepType())
+                    && s.getAssigneeUser().getId().equals(divisionHead.getId()));
+            int lastOrder = instances.stream().mapToInt(ApprovalStepInstance::getStepOrder).max().orElse(0);
+            instances.add(ApprovalStepInstance.builder()
+                    .document(doc)
+                    .stepOrder(lastOrder + 1)
+                    .stepType("APPROVAL")
+                    .assigneeUser(divisionHead)
+                    .isAdhoc(false) // 재상신 때 선택을 다시 하도록 자동 단계로 둔다
+                    .status("PENDING")
+                    .build());
+        }
+
         if (instances.stream().noneMatch(s -> !"REFERENCE".equalsIgnoreCase(s.getStepType()))) {
             throw new IllegalArgumentException("유효한 결재선이 지정되지 않았습니다. [결재라인 지정]에서 결재자를 선택해 주십시오.");
         }
@@ -1211,81 +1258,55 @@ public class ApprovalService {
     }
 
     /**
-     * 템플릿 단계 설정(지정 사용자, 부서 역할, 부서원, 관리자 Fallback 순)에 따라 실제 결재자를 결정합니다.
+     * 템플릿 단계의 결재자를 결정한다. 지정된 사용자·직책이 없으면 다른 사람으로 대신하지 않는다.
      *
-     * @param tStep     템플릿 단계 정보
-     * @param submitter 상신자 엔티티
-     * @return 결정된 결재자 엔티티 (없으면 {@code null})
+     * @return 결정된 결재자 (없으면 {@code null})
      */
     private User resolveStepAssignee(ApprovalTemplateStep tStep, User submitter) {
-        String assigneeType = tStep.getAssigneeType();
-
-        if ("USER".equalsIgnoreCase(assigneeType) && tStep.getAssigneeUserId() != null) {
+        if ("USER".equalsIgnoreCase(tStep.getAssigneeType()) && tStep.getAssigneeUserId() != null) {
             return userRepository.findById(tStep.getAssigneeUserId())
-                    .filter(User::isEnabled)
+                    .filter(u -> u.isEnabled() && !DepartmentPositionService.isAdmin(u))
                     .orElse(null);
         }
-
-        if ("SUBMITTER_MANAGER".equalsIgnoreCase(assigneeType) || "ROLE".equalsIgnoreCase(assigneeType)) {
-            String roleCode = tStep.getAssigneeRole() != null ? tStep.getAssigneeRole() : "DEPT_HEAD";
-
-            // 1단계: 지정된 부서 ID 또는 상신자 소속 부서명 기반 부서 엔티티 탐색
-            Long deptId = tStep.getAssigneeDepartmentId();
-            String compName = submitter.getCompanyName() != null ? submitter.getCompanyName().trim() : "";
-            String deptName = submitter.getDepartment() != null ? submitter.getDepartment().trim() : "";
-
-            if (deptId == null && !deptName.isEmpty()) {
-                deptId = departmentRepository.findByCompanyNameAndName(compName, deptName)
-                        .map(Department::getId)
-                        .orElseGet(() -> departmentRepository.findAll().stream()
-                                .filter(d -> d.getName() != null && (
-                                        d.getName().equalsIgnoreCase(deptName)
-                                        || d.getName().contains(deptName)
-                                        || deptName.contains(d.getName())
-                                ))
-                                .findFirst()
-                                .map(Department::getId)
-                                .orElse(null));
-            }
-
-            // 2단계: 부서 역할(DEPT_HEAD) 매핑 탐색
-            if (deptId != null) {
-                User deptRoleUser = departmentRoleRepository.findByDepartmentIdAndRoleCodeAndIsActiveTrue(deptId, roleCode)
-                        .map(DepartmentRole::getUser)
-                        .filter(u -> u != null && u.isEnabled())
-                        .orElse(null);
-                if (deptRoleUser != null) {
-                    return deptRoleUser;
-                }
-            }
-
-            // 3단계 Fallback: 동일 부서 내 다른 활성 사용자 탐색 (상신자 본인 제외 우선)
-            if (!deptName.isEmpty() && !compName.isEmpty()) {
-                User sameDeptUser = userRepository.findByEnabledTrueAndCompanyNameIgnoreCaseAndDepartmentIgnoreCase(compName, deptName).stream()
-                        .filter(u -> !u.getId().equals(submitter.getId()))
-                        .findFirst()
-                        .orElse(null);
-                if (sameDeptUser != null) {
-                    return sameDeptUser;
-                }
-            }
-
-            // 4단계 Fallback: 동일 회사 내 최고 관리자(ROLE_ADMIN) 탐색
-            User fallbackAdmin = userRepository.findActiveAdminsByCompany(compName).stream()
-                    .filter(u -> !u.getId().equals(submitter.getId()))
-                    .findFirst()
-                    .orElseGet(() -> userRepository.findActiveAdmins().stream()
-                            .filter(u -> !u.getId().equals(submitter.getId()))
-                            .findFirst()
-                            .orElse(null));
-
-            if (fallbackAdmin != null) {
-                log.info("부서장 미지정으로 관리자(id={})로 결재선 Fallback 배정", fallbackAdmin.getId());
-                return fallbackAdmin;
-            }
+        if (isPositionStep(tStep)) {
+            Long ownDeptId = positions.departmentOf(submitter).map(Department::getId).orElse(null);
+            return positions.head(stepDepartmentId(tStep, ownDeptId), stepRoleCode(tStep)).orElse(null);
         }
-
         return null;
+    }
+
+    private boolean requireApprover(User approver, User submitter) {
+        if (approver.getId().equals(submitter.getId())) {
+            throw new IllegalArgumentException("본인은 결재자로 지정할 수 없습니다. 결재자를 지정하세요.");
+        }
+        if (!approver.isEnabled() || DepartmentPositionService.isAdmin(approver)) {
+            throw new IllegalArgumentException("비활성 계정과 시스템 관리자는 결재자로 지정할 수 없습니다: " + approver.getName());
+        }
+        return true;
+    }
+
+    private boolean isPositionStep(ApprovalTemplateStep tStep) {
+        return "SUBMITTER_MANAGER".equalsIgnoreCase(tStep.getAssigneeType()) || "ROLE".equalsIgnoreCase(tStep.getAssigneeType());
+    }
+
+    private String stepRoleCode(ApprovalTemplateStep tStep) {
+        return tStep.getAssigneeRole() != null ? tStep.getAssigneeRole() : DepartmentPositionService.TEAM_LEADER;
+    }
+
+    private Long stepDepartmentId(ApprovalTemplateStep tStep, Long submitterDeptId) {
+        return tStep.getAssigneeDepartmentId() != null ? tStep.getAssigneeDepartmentId() : submitterDeptId;
+    }
+
+    /** 상신 화면의 "본부장 결재 추가" 선택 가능 여부. */
+    @Transactional(readOnly = true)
+    public java.util.Map<String, Object> getDivisionHead(String username) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다: " + username));
+        return positions.departmentOf(user)
+                .flatMap(d -> positions.head(d.getId(), DepartmentPositionService.DIVISION_HEAD))
+                .filter(u -> !u.getId().equals(user.getId()))
+                .<java.util.Map<String, Object>>map(u -> java.util.Map.of("assigned", true, "name", String.valueOf(u.getName())))
+                .orElse(java.util.Map.of("assigned", false));
     }
 
     private boolean isManufacturerUser(User user) {

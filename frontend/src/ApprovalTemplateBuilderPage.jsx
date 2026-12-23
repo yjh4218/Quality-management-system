@@ -106,17 +106,15 @@ const ApprovalTemplateBuilderPage = ({
             } else {
                 // 3. 미등록 문서유형인 경우 기본 1단계(부서장 결재) 프리셋 제공
                 setCurrentTemplate(null);
-                setSteps([
-                    {
-                        stepOrder: 1,
-                        stepType: 'APPROVAL',
-                        assigneeType: 'SUBMITTER_MANAGER',
-                        assigneeRole: 'DEPT_HEAD',
-                        assigneeDepartmentId: '',
-                        assigneeUserId: '',
-                        isRequired: true
-                    }
-                ]);
+                setSteps(['DEPUTY_HEAD', 'DEPT_HEAD'].map((assigneeRole, i) => ({
+                    stepOrder: i + 1,
+                    stepType: 'APPROVAL',
+                    assigneeType: 'SUBMITTER_MANAGER',
+                    assigneeRole,
+                    assigneeDepartmentId: '',
+                    assigneeUserId: '',
+                    isRequired: true
+                })));
             }
         } catch (err) {
             setCurrentTemplate(null);
@@ -404,7 +402,7 @@ const ApprovalTemplateBuilderPage = ({
                                             disabled={!hasEdit}
                                             style={{ width: '100%', padding: '6px', borderRadius: '4px', border: '1px solid #cbd5e1', fontSize: '12px', backgroundColor: !hasEdit ? '#f1f5f9' : '#fff' }}
                                         >
-                                            <option value="SUBMITTER_MANAGER">상신자 부서장</option>
+                                            <option value="SUBMITTER_MANAGER">상신자 부서 직책</option>
                                             <option value="ROLE">부서 역할 마스터</option>
                                             <option value="USER">특정 사용자</option>
                                         </select>
@@ -433,9 +431,10 @@ const ApprovalTemplateBuilderPage = ({
                                                     disabled={!hasEdit}
                                                     style={{ width: '100%', padding: '6px', borderRadius: '4px', border: '1px solid #cbd5e1', fontSize: '12px', backgroundColor: !hasEdit ? '#f1f5f9' : '#fff' }}
                                                 >
-                                                    <option value="DEPT_HEAD">부서장 (DEPT_HEAD)</option>
-                                                    <option value="DEPUTY_HEAD">부부서장 (DEPUTY_HEAD)</option>
-                                                    <option value="TEAM_LEAD">팀장 (TEAM_LEAD)</option>
+                                                    <option value="DEPUTY_HEAD">파트장</option>
+                                                    <option value="DEPT_HEAD">팀장</option>
+                                                    <option value="DIVISION_HEAD">본부장</option>
+                                                    {step.assigneeRole === 'TEAM_LEAD' && <option value="TEAM_LEAD">팀 리더(이전 값)</option>}
                                                 </select>
                                             </div>
                                         </>

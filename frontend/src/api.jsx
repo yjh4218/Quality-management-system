@@ -1744,6 +1744,9 @@ export const saveApprovalDocType = (data) => {
 export const fetchApprovalTemplate = (docTypeCode) =>
     api.get(`/api/approval-templates/${docTypeCode}`);
 
+export const fetchDivisionHead = () =>
+    api.get('/api/approvals/division-head');
+
 export const fetchAdminApprovalTemplateByDocTypeId = (docTypeId) =>
     api.get(`/api/admin/approval-templates/${docTypeId}`);
 

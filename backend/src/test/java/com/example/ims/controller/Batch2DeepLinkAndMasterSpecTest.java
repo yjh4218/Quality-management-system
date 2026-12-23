@@ -70,6 +70,9 @@ class Batch2DeepLinkAndMasterSpecTest {
         rawAudit.setStatus("SUBMITTED");
         ProductionAudit audit = productionAuditRepository.save(rawAudit);
 
+        User lineApprover = userRepository.save(User.builder().username("b2approver").password("encoded")
+                .name("결재자").companyName(admin.getCompanyName()).role("ROLE_QUALITY").enabled(true).build());
+
         Map<String, Object> submitReq = Map.of(
                 "docTypeCode", "PROD_AUDIT",
                 "sourceRecordId", audit.getId(),
@@ -77,7 +80,7 @@ class Batch2DeepLinkAndMasterSpecTest {
                 "referenceId", audit.getId(),
                 "title", "[생산감리] Batch2 Audit",
                 "content", "감리 내용",
-                "adhocApproverUserIds", List.of(admin.getId())
+                "adhocApproverUserIds", List.of(lineApprover.getId())
         );
 
         MvcResult res = mockMvc.perform(post("/api/approvals").header("Origin", "https://qms-test.kro.kr")

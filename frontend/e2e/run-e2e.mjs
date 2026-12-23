@@ -97,7 +97,8 @@ function startBackend(workDir) {
       '--spring.sql.init.encoding=UTF-8',
       '--spring.jpa.defer-datasource-initialization=true',
       `--spring.sql.init.data-locations=file:${path.join(e2eDir, 'seed-prereq.sql')},${['V180__seed_reference_data', 'V181__grant_quality_module_permissions',
-        'V182__grant_responsible_sales_default_menus', 'V183__grant_quality_ncr_capa_permissions']
+        'V182__grant_responsible_sales_default_menus', 'V183__grant_quality_ncr_capa_permissions',
+        'V193__approval_roles_and_line']
         .map((n) => `classpath:db/migration/${n}.sql`)
         .join(',')}`,
       '--com.example.ims.util.SystemStartupRunner.enabled=true',

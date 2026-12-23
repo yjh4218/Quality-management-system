@@ -69,6 +69,11 @@ public class ApprovalController {
         return ResponseEntity.ok(approvalService.getInbox(tab, principal.getName(), pageable, startDate, endDate));
     }
 
+    @GetMapping("/division-head")
+    public ResponseEntity<Map<String, Object>> getDivisionHead(Principal principal) {
+        return ResponseEntity.ok(approvalService.getDivisionHead(principal.getName()));
+    }
+
     /**
      * 결재함별 미열람 문서 건수 조회 (정적 경로이므로 /{id}보다 위에 위치)
      */
