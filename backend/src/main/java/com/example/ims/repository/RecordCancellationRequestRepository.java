@@ -10,4 +10,7 @@ public interface RecordCancellationRequestRepository extends JpaRepository<Recor
     List<RecordCancellationRequest> findByRecordTypeAndRecordIdOrderByIdDesc(String recordType, Long recordId);
 
     boolean existsByPendingKey(String pendingKey);
+
+    boolean existsByRecordTypeAndRecordIdAndStatus(String recordType, Long recordId,
+            RecordCancellationRequest.Status status);
 }

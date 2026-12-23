@@ -31,7 +31,7 @@ public class RecordCancellationService {
     }
 
     public void requireNoPending(String type, Long recordId) {
-        if (repository.existsByPendingKey(type + ":" + recordId)) {
+        if (repository.existsByRecordTypeAndRecordIdAndStatus(type, recordId, Status.PENDING)) {
             throw new IllegalStateException("승인 대기 중인 취소 요청이 있습니다. 먼저 승인하거나 반려하십시오.");
         }
     }
@@ -64,8 +64,10 @@ public class RecordCancellationService {
         requireNotAuthor(createdBy, actor, "취소 승인");
         requirePositionHolder(actor, pending.getRequestedBy());
         decide(pending, Status.APPROVED, comment, actor);
-        audit(type, recordId, "CANCEL_APPROVE", actor, "취소 승인 #" + requestId, pending.getPreviousStatus(),
-                "VOID: " + pending.getReason());
+        boolean item = pending.getItemId() != null;
+        audit(type, recordId, item ? "ACTION_CANCEL" : "CANCEL_APPROVE", actor,
+                (item ? "조치 항목 #" + pending.getItemId() + " " : "") + "취소 승인 #" + requestId,
+                pending.getPreviousStatus(), (item ? "CANCELLED: " : "VOID: ") + pending.getReason());
         return pending;
     }
 
@@ -98,14 +100,31 @@ public class RecordCancellationService {
         }
     }
 
-    public void recordItemCancel(String type, Long recordId, Long itemId, String previousStatus, String reason,
-            String actor) {
+    /** 조치 항목 취소도 건 취소와 같은 요청·승인 절차를 거친다. */
+    public RecordCancellationRequest requestItem(String type, Long recordId, Long itemId, String previousStatus,
+            String reason, String actor) {
         String cleaned = requireText(reason, "조치 항목 취소 사유");
-        LocalDateTime now = LocalDateTime.now();
-        repository.save(RecordCancellationRequest.builder()
-                .recordType(type).recordId(recordId).itemId(itemId).status(Status.ITEM_CANCELLED)
-                .previousStatus(previousStatus).reason(cleaned).requestedBy(actor).requestedAt(now).build());
-        audit(type, recordId, "ACTION_CANCEL", actor, "조치 항목 취소 #" + itemId, previousStatus, cleaned);
+        if (repository.existsByPendingKey(type + ":" + recordId)) {
+            throw new IllegalStateException("승인 대기 중인 취소 요청이 있습니다. 먼저 승인하거나 반려하십시오.");
+        }
+        requireNoPendingItem(type, recordId, itemId);
+        RecordCancellationRequest saved = repository.save(RecordCancellationRequest.builder()
+                .recordType(type).recordId(recordId).itemId(itemId).status(Status.PENDING)
+                .previousStatus(previousStatus).reason(cleaned).requestedBy(actor).requestedAt(LocalDateTime.now())
+                .pendingKey(itemKey(type, recordId, itemId)).build());
+        audit(type, recordId, "ACTION_CANCEL_REQUEST", actor, "조치 항목 #" + itemId + " 취소 요청 #" + saved.getId(),
+                previousStatus, cleaned);
+        return saved;
+    }
+
+    public void requireNoPendingItem(String type, Long recordId, Long itemId) {
+        if (repository.existsByPendingKey(itemKey(type, recordId, itemId))) {
+            throw new IllegalStateException("이 조치 항목은 취소 승인 대기 중입니다. 먼저 승인하거나 반려하십시오.");
+        }
+    }
+
+    private static String itemKey(String type, Long recordId, Long itemId) {
+        return type + ":" + recordId + ":" + itemId;
     }
 
     public void audit(String type, Long recordId, String action, String actor, String description, String oldValue,

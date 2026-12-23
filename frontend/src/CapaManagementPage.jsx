@@ -476,7 +476,7 @@ export default function CapaManagementPage({ user, onNavigate }) {
         }
         try {
             await cancelCapaActionItem(itemId, reason.trim());
-            toast.info('조치과제를 취소했습니다.');
+            toast.info('취소 요청을 등록했습니다. 목록의 [취소] 버튼에서 승인하면 취소됩니다.');
             const updated = await fetchCapaById(selectedCapa.id);
             setSelectedCapa(updated);
             loadData();
@@ -1853,6 +1853,7 @@ export default function CapaManagementPage({ user, onNavigate }) {
                     closed={cancelTarget.status === 'CLOSED' || cancelTarget.status === 'VOID'}
                     currentUsername={user?.username}
                     createdBy={cancelTarget.createdBy}
+                    items={cancelTarget.actionItems}
                     api={capaCancellationApi}
                     onClose={() => setCancelTarget(null)}
                     onChanged={async () => {

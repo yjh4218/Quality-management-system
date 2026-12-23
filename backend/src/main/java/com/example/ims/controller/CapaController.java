@@ -153,12 +153,13 @@ public class CapaController {
         return ResponseEntity.ok(capaService.verifyActionItem(itemId, verifiedBy, notes, username));
     }
 
-    @Operation(summary = "조치과제 취소 (사유 필수, 삭제하지 않음)")
+    @Operation(summary = "조치과제 취소 요청 (사유 필수, 다른 직책자의 승인 필요)")
     @PostMapping("/actions/{itemId}/cancel")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_CAPA')")
-    public ResponseEntity<CapaActionItemResponse> cancelActionItem(
+    public ResponseEntity<com.example.ims.entity.RecordCancellationRequest> cancelActionItem(
             @PathVariable Long itemId, @RequestBody java.util.Map<String, String> body, Authentication auth) {
-        return ResponseEntity.ok(capaService.cancelActionItem(itemId, body.get("reason"), auth.getName()));
+        return ResponseEntity.status(org.springframework.http.HttpStatus.CREATED)
+                .body(capaService.requestActionItemCancel(itemId, body.get("reason"), auth.getName()));
     }
 
     /**
