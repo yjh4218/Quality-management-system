@@ -1,5 +1,6 @@
 package com.example.ims;
 
+import com.example.ims.entity.Claim;
 import com.example.ims.entity.CoaRequestLog;
 import com.example.ims.entity.MedicalDeviceProduct;
 import com.example.ims.entity.PackagingSpecification;
@@ -8,6 +9,7 @@ import com.example.ims.entity.Role;
 import com.example.ims.entity.User;
 import com.example.ims.entity.WmsInbound;
 import com.example.ims.entity.WmsInboundHistory;
+import com.example.ims.repository.ClaimRepository;
 import com.example.ims.repository.CoaRequestLogRepository;
 import com.example.ims.repository.MedicalDeviceProductRepository;
 import com.example.ims.repository.PackagingSpecificationRepository;
@@ -65,6 +67,7 @@ class AccessScopeRegressionTest {
     @Autowired private WmsInboundHistoryRepository histories;
     @Autowired private MedicalDeviceProductRepository devices;
     @Autowired private CoaRequestLogRepository coaLogs;
+    @Autowired private ClaimRepository claims;
 
     private Product mine;
     private Product others;
@@ -301,6 +304,30 @@ class AccessScopeRegressionTest {
         return mockMvc.perform(request.with(user(username).roles(role)).with(csrf())
                         .header("Origin", "https://qms-test.kro.kr"))
                 .andReturn().getResponse().getStatus();
+    }
+
+    // ---- 클레임 상세의 메일 링크 ----
+
+    @Test
+    @DisplayName("제조사: 공개되지 않은 클레임은 메일 링크로 열어도 공개되지 않는다")
+    void mailLinkDoesNotShare() throws Exception {
+        Claim hidden = claim(false);
+        assertThat(status(get("/api/claims/" + hidden.getId() + "?fromEmail=true"), "scope_mfr", "MANUFACTURER"))
+                .isEqualTo(403);
+        assertThat(claims.findById(hidden.getId()).orElseThrow().isSharedWithManufacturer()).isFalse();
+    }
+
+    @Test
+    @DisplayName("제조사: 공개된 클레임은 기존 메일 링크로 그대로 연다")
+    void mailLinkOpensSharedClaim() throws Exception {
+        assertThat(status(get("/api/claims/" + claim(true).getId() + "?fromEmail=true"), "scope_mfr", "MANUFACTURER"))
+                .isEqualTo(200);
+    }
+
+    private Claim claim(boolean shared) {
+        return claims.save(Claim.builder().receiptDate(java.time.LocalDate.of(2026, 1, 2)).country("KR")
+                .itemCode("SCOPE-A").productName("SCOPE-A").manufacturer(MINE)
+                .sharedWithManufacturer(shared).build());
     }
 
     // ---- 회사명 전체 일치 ----

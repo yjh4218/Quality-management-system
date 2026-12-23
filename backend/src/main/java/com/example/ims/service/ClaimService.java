@@ -438,7 +438,7 @@ public class ClaimService {
      *
      * @param id        클레임 ID
      * @param user      조회 요청 사용자
-     * @param fromEmail 이메일 링크를 통한 접근 여부
+     * @param fromEmail 기존 메일 링크 호환용 (사용하지 않음)
      * @return 조회된 클레임 엔티티
      */
     @Transactional
@@ -449,14 +449,6 @@ public class ClaimService {
         if (isManufacturer) {
             String userMfrName = (user.getManufacturer() != null) ? user.getManufacturer().getName() : user.getCompanyName();
             boolean nameMatches = Objects.equals(cleanCompanyName(userMfrName), cleanCompanyName(claim.getManufacturer()));
-
-            // 메일 링크로 들어왔고 제조사명이 일치한다면 자동으로 공개 처리
-            if (fromEmail && nameMatches) {
-                if (!claim.isSharedWithManufacturer()) {
-                    claim.setSharedWithManufacturer(true);
-                    claimRepository.save(claim);
-                }
-            }
 
             if (!nameMatches || !claim.isSharedWithManufacturer()) {
                 throw new org.springframework.security.access.AccessDeniedException("해당 클레임에 대한 접근 권한이 없습니다.");
