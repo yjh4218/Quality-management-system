@@ -261,7 +261,7 @@ public class RoleService {
     @Transactional(readOnly = true)
     public boolean hasPermission(String roleKey, String permissionKey) {
         if (roleKey == null || permissionKey == null) return false;
-        if (roleKey.contains(RoleConstants.ADMIN) || RoleConstants.ADMIN.equals(roleKey) || RoleConstants.ADMIN_NAME.equals(roleKey)) return true;
+        if (RoleConstants.isSystemAdmin(roleKey)) return true;
         
         Optional<Role> roleOpt = roleRepository.findByRoleKey(roleKey);
         if (roleOpt.isEmpty()) return false;

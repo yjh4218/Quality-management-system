@@ -1,5 +1,6 @@
 package com.example.ims.service;
 
+import com.example.ims.config.RoleConstants;
 import com.example.ims.dto.ProductionAuditDTO;
 import com.example.ims.entity.ProductionAudit;
 import com.example.ims.entity.Product;
@@ -107,7 +108,7 @@ public class ProductionAuditService {
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
         boolean hasDiscloseManage = roleService.hasPermission(user.getRole(), "AUDIT_DISCLOSE_MANAGE");
-        boolean isManager = hasDiscloseManage || DepartmentPositionService.isAdmin(user);
+        boolean isManager = hasDiscloseManage || RoleConstants.isSystemAdmin(user.getRole());
         List<ProductionAudit> audits;
 
         if (isManager) {
@@ -193,7 +194,7 @@ public class ProductionAuditService {
                 .orElseThrow(() -> new IllegalArgumentException("생산감리 내역을 찾을 수 없습니다. ID: " + id));
 
         boolean hasDiscloseManage = roleService.hasPermission(user.getRole(), "AUDIT_DISCLOSE_MANAGE");
-        boolean isManager = hasDiscloseManage || DepartmentPositionService.isAdmin(user);
+        boolean isManager = hasDiscloseManage || RoleConstants.isSystemAdmin(user.getRole());
         if (!isManager) {
             String mfrName = (user.getManufacturer() != null) ? user.getManufacturer().getName() : user.getCompanyName();
             if (!audit.isDisclosed() || !cleanCompanyName(mfrName).equalsIgnoreCase(cleanCompanyName(audit.getManufacturerName()))) {
@@ -221,7 +222,7 @@ public class ProductionAuditService {
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
         boolean hasDiscloseManage = roleService.hasPermission(user.getRole(), "AUDIT_DISCLOSE_MANAGE");
-        boolean isManager = hasDiscloseManage || DepartmentPositionService.isAdmin(user);
+        boolean isManager = hasDiscloseManage || RoleConstants.isSystemAdmin(user.getRole());
         List<Product> products;
 
         if (isManager) {
@@ -483,7 +484,7 @@ public class ProductionAuditService {
     private boolean isAdmin(User user) {
         if (user == null || user.getRole() == null)
             return false;
-        return DepartmentPositionService.isAdmin(user) || "admin".equalsIgnoreCase(user.getUsername());
+        return RoleConstants.isSystemAdmin(user.getRole()) || "admin".equalsIgnoreCase(user.getUsername());
     }
 
     private boolean isManufacturerUser(User user) {

@@ -51,4 +51,16 @@ public final class RoleConstants {
         }
         return false;
     }
+
+    /**
+     * 시스템 관리자 판정. 쉼표로 구분한 역할 중 `ROLE_ADMIN` 또는 `ADMIN` 과 정확히 같은 것이 있어야 한다 (부분 일치 금지).
+     * 결재자 제외 규칙은 {@code DepartmentPositionService.isAdmin} 을 쓴다.
+     */
+    public static boolean isSystemAdmin(String roleValue) {
+        if (roleValue == null) return false;
+        for (String r : roleValue.split(",")) {
+            if (ADMIN.equals(r.trim()) || ADMIN_NAME.equals(r.trim())) return true;
+        }
+        return false;
+    }
 }

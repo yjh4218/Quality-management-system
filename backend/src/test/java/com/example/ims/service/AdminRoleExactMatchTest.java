@@ -28,6 +28,7 @@ class AdminRoleExactMatchTest {
 
     private static final String ADMIN = "ROLE_ADMIN";
     private static final String MULTI = "ROLE_QUALITY,ROLE_ADMIN";
+    private static final String BARE = "ADMIN";
     private static final String LOOKALIKE = "ROLE_ADMIN_VIEWER";
 
     private final UserRepository users = mock(UserRepository.class);
@@ -53,7 +54,7 @@ class AdminRoleExactMatchTest {
     }
 
     private static boolean isAllowed(String role) {
-        return ADMIN.equals(role) || MULTI.equals(role);
+        return ADMIN.equals(role) || MULTI.equals(role) || BARE.equals(role);
     }
 
     private static UserDetails principal() {
@@ -64,7 +65,7 @@ class AdminRoleExactMatchTest {
 
     @ParameterizedTest
     @NullSource
-    @ValueSource(strings = {ADMIN, MULTI, LOOKALIKE})
+    @ValueSource(strings = {ADMIN, MULTI, BARE, LOOKALIKE})
     @DisplayName("품질검사 수정·일괄수정·권한검사")
     void qualityReportController(String role) {
         user(role);
@@ -93,7 +94,7 @@ class AdminRoleExactMatchTest {
 
     @ParameterizedTest
     @NullSource
-    @ValueSource(strings = {ADMIN, MULTI, LOOKALIKE})
+    @ValueSource(strings = {ADMIN, MULTI, BARE, LOOKALIKE})
     @DisplayName("공지사항 전체 열람")
     void announcements(String role) {
         user(role);
@@ -107,7 +108,7 @@ class AdminRoleExactMatchTest {
 
     @ParameterizedTest
     @NullSource
-    @ValueSource(strings = {ADMIN, MULTI, LOOKALIKE})
+    @ValueSource(strings = {ADMIN, MULTI, BARE, LOOKALIKE})
     @DisplayName("제조사 완전 삭제")
     void manufacturerHardDelete(String role) {
         user(role);
@@ -128,7 +129,7 @@ class AdminRoleExactMatchTest {
 
     @ParameterizedTest
     @NullSource
-    @ValueSource(strings = {ADMIN, MULTI, LOOKALIKE})
+    @ValueSource(strings = {ADMIN, MULTI, BARE, LOOKALIKE})
     @DisplayName("제품 완전 삭제")
     void productHardDelete(String role) {
         user(role);
@@ -141,7 +142,7 @@ class AdminRoleExactMatchTest {
 
     @ParameterizedTest
     @NullSource
-    @ValueSource(strings = {ADMIN, MULTI, LOOKALIKE})
+    @ValueSource(strings = {ADMIN, MULTI, BARE, LOOKALIKE})
     @DisplayName("결재 문서 열람")
     void approvalDocumentDetail(String role) {
         user(role);
@@ -162,7 +163,7 @@ class AdminRoleExactMatchTest {
 
     @ParameterizedTest
     @NullSource
-    @ValueSource(strings = {ADMIN, MULTI, LOOKALIKE})
+    @ValueSource(strings = {ADMIN, MULTI, BARE, LOOKALIKE})
     @DisplayName("생산감리 목록·단건·미진행 조회")
     void productionAuditReads(String role) {
         user(role);
@@ -191,7 +192,7 @@ class AdminRoleExactMatchTest {
 
     @ParameterizedTest
     @NullSource
-    @ValueSource(strings = {ADMIN, MULTI, LOOKALIKE})
+    @ValueSource(strings = {ADMIN, MULTI, BARE, LOOKALIKE})
     @DisplayName("승인 완료된 생산감리 삭제 잠금")
     void approvedProductionAuditLock(String role) {
         User u = user(role);

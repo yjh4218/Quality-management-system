@@ -1,5 +1,6 @@
 package com.example.ims.service;
 
+import com.example.ims.config.RoleConstants;
 import com.example.ims.dto.*;
 import com.example.ims.entity.*;
 import com.example.ims.repository.*;
@@ -1049,7 +1050,7 @@ public class ApprovalService {
         List<ApprovalHistoryLog> history = historyLogRepository.findByDocumentIdOrderByCreatedAtAsc(documentId);
 
         // IDOR 방어: ADMIN이 아닌 경우, 기안자 또는 결재선(결재/합의/참조) 참여자만 열람 가능
-        boolean isAdminUser = DepartmentPositionService.isAdmin(user);
+        boolean isAdminUser = RoleConstants.isSystemAdmin(user.getRole());
         if (!isAdminUser) {
             boolean isSubmitter = doc.getSubmittedBy() != null && doc.getSubmittedBy().getId().equals(user.getId());
             boolean isInApprovalLine = steps.stream().anyMatch(s -> s.getAssigneeUser() != null && s.getAssigneeUser().getId().equals(user.getId()));

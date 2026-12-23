@@ -1,5 +1,6 @@
 package com.example.ims.service;
 
+import com.example.ims.config.RoleConstants;
 import com.example.ims.dto.UserRecipientDto;
 import com.example.ims.entity.Announcement;
 import com.example.ims.entity.User;
@@ -88,7 +89,7 @@ public class AnnouncementService {
         }
 
         // Admin은 모든 공지사항을 볼 수 있습니다.
-        if (DepartmentPositionService.isAdmin(user)) {
+        if (RoleConstants.isSystemAdmin(user.getRole())) {
             return allActive;
         }
 

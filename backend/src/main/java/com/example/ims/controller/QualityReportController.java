@@ -1,12 +1,12 @@
 package com.example.ims.controller;
 
+import com.example.ims.config.RoleConstants;
 import com.example.ims.entity.QualityReport;
 import com.example.ims.entity.User;
 import com.example.ims.entity.WmsInbound;
 import com.example.ims.entity.WmsInboundHistory;
 import com.example.ims.repository.UserRepository;
 import com.example.ims.service.FileStorageService;
-import com.example.ims.service.DepartmentPositionService;
 import com.example.ims.service.QualityReportService;
 import com.example.ims.service.WmsService;
 import com.example.ims.util.UploadType;
@@ -230,7 +230,7 @@ public class QualityReportController {
         boolean isInternalQuality = (user.getRole() != null && (user.getRole().contains("QUALITY") || user.getRole().contains("QUALITY_TEAM")))
                 || "Quality".equalsIgnoreCase(user.getDepartment());
         boolean isResponsibleSales = user.getRole() != null && user.getRole().contains("RESPONSIBLE_SALES");
-        boolean isAdmin = DepartmentPositionService.isAdmin(user);
+        boolean isAdmin = RoleConstants.isSystemAdmin(user.getRole());
         boolean isManufacturer = user.getRole() != null && user.getRole().contains("MANUFACTURER");
         
         if (!isAdmin && !isInternalQuality && !isResponsibleSales && !isManufacturer) {
@@ -255,7 +255,7 @@ public class QualityReportController {
         boolean isInternalQuality = (user.getRole() != null && (user.getRole().contains("QUALITY") || user.getRole().contains("QUALITY_TEAM")))
                 || "Quality".equalsIgnoreCase(user.getDepartment());
         boolean isResponsibleSales = user.getRole() != null && user.getRole().contains("RESPONSIBLE_SALES");
-        boolean isAdmin = DepartmentPositionService.isAdmin(user);
+        boolean isAdmin = RoleConstants.isSystemAdmin(user.getRole());
         boolean isManufacturer = user.getRole() != null && user.getRole().contains("MANUFACTURER");
         
         if (!isAdmin && !isInternalQuality && !isResponsibleSales && !isManufacturer) {
@@ -541,7 +541,7 @@ public class QualityReportController {
         boolean isInternalQuality = (user.getRole() != null && (user.getRole().contains("QUALITY") || user.getRole().contains("QUALITY_TEAM")))
                 || "Quality".equalsIgnoreCase(user.getDepartment());
         boolean isResponsibleSales = user.getRole() != null && user.getRole().contains("RESPONSIBLE_SALES");
-        boolean isAdmin = DepartmentPositionService.isAdmin(user);
+        boolean isAdmin = RoleConstants.isSystemAdmin(user.getRole());
         if (!isAdmin && !isInternalQuality && !isResponsibleSales) {
             throw new RuntimeException("품질 검사 및 수정을 위한 권한이 없습니다. (품질팀 또는 책임판매관리자만 가능)");
         }

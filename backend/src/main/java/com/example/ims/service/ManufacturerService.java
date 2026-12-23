@@ -1,5 +1,6 @@
 package com.example.ims.service;
 
+import com.example.ims.config.RoleConstants;
 import com.example.ims.entity.Manufacturer;
 import com.example.ims.repository.ManufacturerRepository;
 import com.example.ims.repository.UserRepository;
@@ -235,7 +236,7 @@ public class ManufacturerService {
         com.example.ims.entity.User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new org.springframework.security.core.userdetails.UsernameNotFoundException(
                          "User not found"));
-        if (!DepartmentPositionService.isAdmin(user)) {
+        if (!RoleConstants.isSystemAdmin(user.getRole())) {
             throw new RuntimeException("완전 삭제 권한이 없습니다. (관리자 전용)");
         }
         Manufacturer manufacturer = getById(id);
