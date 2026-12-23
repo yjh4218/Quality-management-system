@@ -4,6 +4,11 @@ import com.example.ims.config.RoleConstants;
 import com.example.ims.entity.Role;
 import com.example.ims.event.EntityChangeEvent;
 import com.example.ims.repository.RoleRepository;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.ObjectReader;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -40,6 +45,9 @@ import java.util.Optional;
 @RequiredArgsConstructor
 @Slf4j
 public class RoleService {
+
+    private static final ObjectReader PERMISSION_READER =
+            new ObjectMapper().reader().with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
 
     private final RoleRepository roleRepository;
     private final ApplicationEventPublisher eventPublisher;
@@ -268,16 +276,22 @@ public class RoleService {
         
         String permissionsJson = roleOpt.get().getAllowedPermissions();
         if (permissionsJson == null || permissionsJson.isEmpty()) return false;
-        if ("ALL".equalsIgnoreCase(permissionsJson) || permissionsJson.contains("ALL")) return true;
-        
+        if ("ALL".equalsIgnoreCase(permissionsJson)) return true;
+
+        // JSON 문자열 배열의 항목이 정확히 같을 때만 허용한다. 읽을 수 없는 값은 거부.
         try {
-            // Simplified JSON check to avoid heavy dependency if possible
-            // but since we have Jackson, let's use it or a simple contains check for now
-            // since it's a JSON array of strings: ["PERM1", "PERM2"]
-            return permissionsJson.contains("\"" + permissionKey + "\"") || permissionsJson.contains(permissionKey);
-        } catch (Exception e) {
-            log.error("Error checking permission: {}", e.getMessage());
-            return false;
+            JsonNode items = PERMISSION_READER.readTree(permissionsJson);
+            if (items.isArray()) {
+                for (JsonNode item : items) {
+                    String value = item.textValue();
+                    if ("ALL".equals(value) || permissionKey.equals(value)) return true;
+                }
+                return false;
+            }
+        } catch (JsonProcessingException e) {
+            // 아래에서 로그를 남기고 거부
         }
+        log.warn("역할의 세부 권한 값을 JSON 배열로 읽을 수 없어 거부합니다. roleId={}", roleOpt.get().getId());
+        return false;
     }
 }
