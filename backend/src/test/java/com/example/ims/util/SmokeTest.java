@@ -116,7 +116,7 @@ public class SmokeTest {
      * 3. 대시보드 5종 마운트 검증
      */
     @Test
-    @WithMockUser(username = "admin", roles = {"ADMIN"})
+    @WithMockUser(username = "smoke_admin", roles = {"ADMIN"})
     public void testDashboardDataLoadsSuccessfully() throws Exception {
         roleRepository.findByRoleKey("ROLE_ADMIN")
                 .orElseGet(() -> roleRepository.save(com.example.ims.entity.Role.builder()
@@ -126,9 +126,9 @@ public class SmokeTest {
                         .allowedPermissions("ALL")
                         .build()));
 
-        if (userRepository.findByUsername("admin").isEmpty()) {
+        if (userRepository.findByUsername("smoke_admin").isEmpty()) {
             userRepository.saveAndFlush(com.example.ims.entity.User.builder()
-                    .username("admin")
+                    .username("smoke_admin")
                     .password("password")
                     .role("ROLE_ADMIN")
                     .enabled(true)

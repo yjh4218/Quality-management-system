@@ -92,6 +92,14 @@ function startBackend(workDir) {
         .map((n) => `CREATE SEQUENCE IF NOT EXISTS ${n}_number_seq`)
         .join('\\;')}`,
       `--server.port=${backendPort}`,
+      // Flyway 가 꺼져 있으므로 역할 시드 SQL 은 스키마 생성 뒤에 직접 실행한다.
+      '--spring.sql.init.mode=always',
+      '--spring.sql.init.encoding=UTF-8',
+      '--spring.jpa.defer-datasource-initialization=true',
+      `--spring.sql.init.data-locations=file:${path.join(e2eDir, 'seed-prereq.sql')},${['V180__seed_reference_data', 'V181__grant_quality_module_permissions',
+        'V182__grant_responsible_sales_default_menus', 'V183__grant_quality_ncr_capa_permissions']
+        .map((n) => `classpath:db/migration/${n}.sql`)
+        .join(',')}`,
       '--com.example.ims.util.SystemStartupRunner.enabled=true',
     ],
     { cwd: workDir, env, stdio: ['ignore', log, log] },

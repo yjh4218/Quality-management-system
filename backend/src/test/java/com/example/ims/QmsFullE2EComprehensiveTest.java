@@ -165,7 +165,10 @@ public class QmsFullE2EComprehensiveTest {
         assertThat(savedMfr.getId()).isNotNull();
 
         // 2. 제조사 심사(Audit) 생성 및 체크리스트 평가
+        com.example.ims.entity.AuditTemplate template = com.example.ims.entity.AuditTemplate.builder().classificationName("E2E 분류").build();
+        entityManager.persist(template);
         ManufacturerAudit audit = ManufacturerAudit.builder()
+                .template(template)
                 .manufacturer(savedMfr)
                 .auditDate(LocalDate.now())
                 .auditType("정기심사")

@@ -80,7 +80,9 @@ class FileOwnerBackfillTest {
         em.persist(claim("BF-C4").manufacturer("없는회사").claimPhotos(List.of("/uploads/bf/unknown.png")).build());
         product.getImagePaths().add("/uploads/bf/unknown.png");
         // 제조사 감사 자료는 연결하지 않는다
-        em.persist(ManufacturerAudit.builder().manufacturer(a).auditType("정기").reportFileUrl("/uploads/bf/audit.pdf")
+        var template = com.example.ims.entity.AuditTemplate.builder().classificationName("BF 분류").build();
+        em.persist(template);
+        em.persist(ManufacturerAudit.builder().template(template).manufacturer(a).auditType("정기").reportFileUrl("/uploads/bf/audit.pdf")
                 .auditDate(java.time.LocalDate.of(2026, 1, 1)).build());
         for (String p : List.of("bf/unknown.png", "bf/audit.pdf", "bf/msds a.pdf", "bf/product.png", "bf/shared.png", "bf/internal/x.png",
                 "bf/label.png", "bf/claim-shared.png", "bf/claim-hidden.png", "bf/unreferenced.png")) {

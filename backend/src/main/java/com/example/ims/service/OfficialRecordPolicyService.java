@@ -58,7 +58,10 @@ public class OfficialRecordPolicyService {
     private final SignatureContentResolver contentResolver;
     private final AuditLogService auditLogService;
 
-    private static final String CONTENT_SCHEME = "SERVER_V1";
+    private static final String CONTENT_SCHEME = "SERVER_HMAC_V2";
+
+    @org.springframework.beans.factory.annotation.Value("${APP_AUDIT_HMAC_KEY:}")
+    private String hmacKey;
 
     // =========================================================================
     // 1. 21 CFR Part 11 전자서명 생성 & 재인증 가드
@@ -112,9 +115,9 @@ public class OfficialRecordPolicyService {
 
         // [Guard 2] 문서 내용 SHA-256 해시 및 서명 무결성 해시 생성
         String contentHash = computeSha256(target.content());
-        String signatureHash = computeSha256(buildSignatureRawData(
+        String signatureHash = computeSignatureHmac(buildSignatureRawData(
                 signatureNumber, username, req.getDocumentType(), req.getTargetId(), req.getSignatureMeaning(), now,
-                contentHash, CONTENT_SCHEME));
+                contentHash, CONTENT_SCHEME, signerFullName, signerDepartment, signerRole, req.getSignatureReason()));
 
         // 21 CFR §11.50 서명 매니페스트 JSON 생성
         Map<String, Object> manifestMap = new LinkedHashMap<>();
@@ -292,8 +295,12 @@ public class OfficialRecordPolicyService {
             SignatureMeaning meaning,
             LocalDateTime signedAt,
             String contentHash,
-            String scheme) {
-        return String.format("%s|%s|%s|%s|%s|%s|%s|%s",
+            String scheme,
+            String signerFullName,
+            String signerDepartment,
+            String signerRole,
+            String reason) {
+        return String.format("%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s",
                 nullToEmpty(signatureNumber),
                 nullToEmpty(username),
                 nullToEmpty(documentType),
@@ -301,7 +308,23 @@ public class OfficialRecordPolicyService {
                 meaning != null ? meaning : "",
                 signedAt != null ? signedAt : "",
                 nullToEmpty(contentHash),
-                nullToEmpty(scheme));
+                nullToEmpty(scheme),
+                nullToEmpty(signerFullName),
+                nullToEmpty(signerDepartment),
+                nullToEmpty(signerRole),
+                nullToEmpty(reason));
+    }
+
+    /** DB 쓰기 권한만으로는 해시를 다시 만들 수 없도록 서버 키를 쓴다. prod 키 필수 여부는 AuditLogService 가 검사한다. */
+    private String computeSignatureHmac(String data) {
+        String key = hmacKey != null && !hmacKey.isBlank() ? hmacKey : "non-prod-signature-key";
+        try {
+            javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+            mac.init(new javax.crypto.spec.SecretKeySpec(key.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            return java.util.HexFormat.of().formatHex(mac.doFinal(("esign|" + data).getBytes(StandardCharsets.UTF_8)));
+        } catch (java.security.GeneralSecurityException e) {
+            throw new IllegalStateException("전자서명 해시를 계산할 수 없습니다.", e);
+        }
     }
 
     private String nullToEmpty(String s) {
@@ -319,9 +342,10 @@ public class OfficialRecordPolicyService {
                     ? SignatureIntegrityStatus.TAMPERED
                     : SignatureIntegrityStatus.LEGACY;
         }
-        String expected = computeSha256(buildSignatureRawData(
+        String expected = computeSignatureHmac(buildSignatureRawData(
                 s.getSignatureNumber(), s.getSignerUsername(), s.getDocumentType(), s.getTargetId(),
-                s.getSignatureMeaning(), s.getSignedAt(), s.getContentHash(), s.getContentHashScheme()));
+                s.getSignatureMeaning(), s.getSignedAt(), s.getContentHash(), s.getContentHashScheme(),
+                s.getSignerFullName(), s.getSignerDepartment(), s.getSignerRole(), s.getSignatureReason()));
         if (!sameHash(expected, s.getSignatureHash())) {
             return SignatureIntegrityStatus.TAMPERED;
         }

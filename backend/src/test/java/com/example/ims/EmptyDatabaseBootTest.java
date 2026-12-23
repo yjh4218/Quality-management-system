@@ -25,6 +25,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("local")
 @TestPropertySource(properties = {
         "spring.datasource.url=jdbc:h2:mem:empty_boot_db;DB_CLOSE_DELAY=-1;MODE=PostgreSQL",
+        // PostgreSQL 전체 테스트에서 환경변수가 덮지 않도록 H2 접속 정보를 모두 고정한다.
+        "spring.datasource.driver-class-name=org.h2.Driver",
+        "spring.datasource.username=sa",
+        "spring.datasource.password=",
+        "com.example.ims.util.SystemStartupRunner.enabled=true",
         "spring.jpa.hibernate.ddl-auto=validate"
 })
 class EmptyDatabaseBootTest {

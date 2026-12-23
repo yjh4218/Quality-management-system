@@ -380,6 +380,12 @@ async function runTrack1() {
         }
 
         // 2-8. 승인된 계정으로 로그아웃 후 실제 로그인 성공 검증
+        // 승인 확인창과 결과 알림창이 사이드바까지 덮으므로 차례로 "확인"을 누른 뒤 로그아웃한다.
+        const okButton = page.locator('.modal-overlay button').filter({ hasText: /^확인$/ }).first();
+        for (let i = 0; i < 2 && await okButton.isVisible(); i++) {
+            await okButton.click();
+            await page.waitForTimeout(1200);
+        }
         const logoutAdminBtn = page.locator('.logout-btn-full, button:has-text("로그아웃")').first();
         if (await logoutAdminBtn.isVisible()) {
             await logoutAdminBtn.click();
@@ -569,7 +575,12 @@ async function runTrack1() {
         const targetUser = (allUsersList || []).find(u => u.username === testNewUsername);
         if (targetUser) {
             const uid = targetUser.id;
-            await context.request.post(`${BACKEND_URL}/api/admin/users/${uid}/toggle-status`);
+            // CSRF·Origin 없이 보내면 요청이 거부되어 계정이 그대로 남으므로 함께 보낸다.
+            const xsrf = (await context.cookies()).find((c) => c.name === 'XSRF-TOKEN')?.value;
+            const toggleRes = await context.request.post(`${BACKEND_URL}/api/admin/users/${uid}/toggle-status`, {
+                headers: { Origin: new URL(BASE_URL).origin, ...(xsrf ? { 'X-XSRF-TOKEN': decodeURIComponent(xsrf) } : {}) },
+            });
+            recordTest('4-5a. 계정 비활성화 요청 성공', toggleRes.ok(), `응답: ${toggleRes.status()}`);
             
             // userPage에서 API 호출 시 즉시 401 또는 403으로 차단되는지 확인
             const immediateRes = await userContext.request.get(`${BACKEND_URL}/api/announcements`);

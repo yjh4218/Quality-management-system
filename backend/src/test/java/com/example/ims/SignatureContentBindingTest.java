@@ -22,6 +22,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** 2-6: 서명은 서버가 DB에서 읽은 문서 내용에 결속되고, 서명 후 변경은 탐지된다. */
 @SpringBootTest
+@org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc
 @ActiveProfiles("ci")
 @Transactional
 class SignatureContentBindingTest {
@@ -36,6 +37,7 @@ class SignatureContentBindingTest {
     @Autowired private UserRepository userRepository;
     @Autowired private PasswordEncoder passwordEncoder;
     @Autowired private EntityManager entityManager;
+    @Autowired private org.springframework.test.web.servlet.MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
@@ -126,6 +128,28 @@ class SignatureContentBindingTest {
         legacy.setManifestJson("{}");
         assertThat(statusOf(id)).isEqualTo(SignatureIntegrityStatus.LEGACY);
         assertThat(service.getSignatureById(id).getIsIntegrityValid()).isNull();
+    }
+
+    @Test
+    @DisplayName("서명자 정보를 바꾸면 TAMPERED")
+    void signerFieldsAreBound() {
+        Long id = sign("CONTROLLED_DOCUMENT", newDocument().getId()).getId();
+        assertThat(statusOf(id)).isEqualTo(SignatureIntegrityStatus.VALID);
+        signatureRepository.findById(id).orElseThrow().setSignerFullName("다른 사람");
+        assertThat(statusOf(id)).isEqualTo(SignatureIntegrityStatus.TAMPERED);
+    }
+
+    @Test
+    @DisplayName("제조사 계정은 전자서명을 만들 수 없다")
+    void manufacturerCannotSign() throws Exception {
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .post("/api/official-records/signatures")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
+                                .user("maker").roles("MANUFACTURER"))
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                        .contentType("application/json")
+                        .content("{\"documentType\":\"NCR\",\"targetId\":1,\"signatureMeaning\":\"APPROVER\",\"password\":\"x\"}"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isForbidden());
     }
 
     @Test

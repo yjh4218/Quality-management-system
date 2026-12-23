@@ -37,10 +37,10 @@ public class DatabaseSeeder {
     private final ClaimRepository claimRepository;
     private final PasswordEncoder passwordEncoder;
 
-    @org.springframework.beans.factory.annotation.Value("${app.seed.admin-password:admin}")
+    @org.springframework.beans.factory.annotation.Value("${app.seed.admin-password:#{T(java.util.UUID).randomUUID().toString()}}")
     private String adminPassword;
 
-    @org.springframework.beans.factory.annotation.Value("${app.seed.default-password:qms1234!}")
+    @org.springframework.beans.factory.annotation.Value("${app.seed.default-password:#{T(java.util.UUID).randomUUID().toString()}}")
     private String defaultPassword;
 
     /**

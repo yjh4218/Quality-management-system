@@ -16,6 +16,10 @@ import static org.assertj.core.api.Assertions.assertThat;
         "spring.flyway.enabled=true",
         "spring.flyway.clean-disabled=false",
         "spring.datasource.url=jdbc:h2:mem:flyway_test_db;DB_CLOSE_DELAY=-1;MODE=PostgreSQL",
+        // PostgreSQL 전체 테스트에서 환경변수가 덮지 않도록 H2 접속 정보를 모두 고정한다.
+        "spring.datasource.driver-class-name=org.h2.Driver",
+        "spring.datasource.username=sa",
+        "spring.datasource.password=",
         "spring.jpa.hibernate.ddl-auto=validate",
         "com.example.ims.util.SystemStartupRunner.enabled=false"
 })

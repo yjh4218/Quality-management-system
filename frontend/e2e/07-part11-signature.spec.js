@@ -10,12 +10,15 @@ test.describe('07. 21 CFR Part 11 전자서명 발행', () => {
     await navigate(page, 'officialRecords');
 
     const targetNumber = `REL-E2E-${Date.now()}`;
+    const { id: documentId } = await api(page, 'POST', '/api/controlled-documents',
+      { docNo: targetNumber, title: 'E2E 서명 대상', docType: 'SOP', content: 'E2E 본문' });
     const find = async () =>
       (await api(page, 'GET', '/api/official-records/signatures')).filter((s) => s.targetNumber === targetNumber);
 
     await page.locator('.tab-page-wrapper.tab-active button').filter({ hasText: '전자서명 발행' }).first().click();
     const drawer = page.locator('.drawer-overlay');
-    await drawer.locator('form input[type="text"]').first().fill(targetNumber);
+    await drawer.locator('form select').first().selectOption('CONTROLLED_DOCUMENT');
+    await drawer.locator('form select').nth(1).selectOption(String(documentId));
     await drawer.locator('textarea').fill('E2E 서명 검증');
     const passwordInput = drawer.locator('input[type="password"]');
     const submit = drawer.locator('button[type="submit"]');

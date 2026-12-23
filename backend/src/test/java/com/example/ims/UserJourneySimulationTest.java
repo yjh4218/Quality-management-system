@@ -115,6 +115,8 @@ public class UserJourneySimulationTest {
 
             PackagingSpecBomItem bomItem = PackagingSpecBomItem.builder()
                     .packagingSpec(spec)
+                    .masterMaterial(com.example.ims.entity.MasterPackagingMaterial.builder()
+                            .bomCode("UJ-CAP-24").componentName("캡").weight(1.0).thickness(1.0).build())
                     .specification("24파이 플라스틱 캡")
                     .usageCount(1.0)
                     .sortOrder(1)

@@ -64,12 +64,12 @@ public class OfficialRecordPolicyController {
     /**
      * 공식 원본 & 전자서명(Part 11) 신규 등록/제출 (createSignature)
      * - 주요 처리 흐름: 공식 원본 & 전자서명(Part 11) 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: isAuthenticated()
+     * - 접근 권한: 사내 인증 사용자(제조사 제외)
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "공식 원본 & 전자서명(Part 11) 신규 등록/제출 (createSignature)", description = "공식 원본 & 전자서명(Part 11) POST 엔드포인트(/signatures) - 권한: isAuthenticated()")
+    @Operation(summary = "공식 원본 & 전자서명(Part 11) 신규 등록/제출 (createSignature)", description = "공식 원본 & 전자서명(Part 11) POST 엔드포인트(/signatures) - 권한: 사내 인증 사용자(제조사 제외)")
     @PostMapping("/signatures")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("isAuthenticated() and !hasRole('MANUFACTURER')")
     public ResponseEntity<ElectronicSignatureResponse> createSignature(
             @Valid @RequestBody ElectronicSignatureRequest req,
             Authentication authentication,

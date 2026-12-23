@@ -19,7 +19,8 @@ const BACKEND_URL = process.env.QA_BACKEND_URL || 'http://localhost:8080';
 const FRONTEND_URL = process.env.QA_BASE_URL || 'http://localhost:4173';
 const isWindows = process.platform === 'win32';
 const QA_USER = process.env.QA_LOCAL_USERNAME || 'admin';
-const QA_PASS = process.env.QA_LOCAL_PASSWORD || 'admin';
+const QA_PASS = process.env.QA_LOCAL_PASSWORD;
+if (!QA_PASS) throw new Error('QA_LOCAL_PASSWORD 환경변수를 지정하세요.');
 
 function ensureArtifactsReady() {
   if (!fs.existsSync(jarPath)) {

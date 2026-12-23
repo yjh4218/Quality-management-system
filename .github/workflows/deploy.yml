@@ -3,6 +3,9 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   test:
     name: Build & Run Test Suite
@@ -47,7 +50,7 @@ jobs:
         env:
           POSTGRES_DB: ims_ci
           POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: ci_test_password
+          POSTGRES_PASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
         ports:
           - 5432:5432
         options: >-
@@ -71,7 +74,7 @@ jobs:
         env:
           SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/ims_ci
           SPRING_DATASOURCE_USERNAME: postgres
-          SPRING_DATASOURCE_PASSWORD: ci_test_password
+          SPRING_DATASOURCE_PASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
           SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
           # 테스트 컨텍스트가 여러 개 캐시되므로 풀을 줄이지 않으면 "too many clients"가 난다.
           SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE: '5'
@@ -101,7 +104,7 @@ jobs:
         env:
           PGHOST: localhost
           PGUSER: postgres
-          PGPASSWORD: ci_test_password
+          PGPASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
         run: |
           createdb ims_empty
           bash .github/workflows/pg-boot-check.sh backend/target/demo-0.0.1-SNAPSHOT.jar ims_empty "$LATEST_MIGRATION"
@@ -111,7 +114,7 @@ jobs:
         env:
           PGHOST: localhost
           PGUSER: postgres
-          PGPASSWORD: ci_test_password
+          PGPASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
           V164_COMMIT: ab3fce0
         run: |
           git worktree add ../v164 "$V164_COMMIT"
@@ -131,7 +134,7 @@ jobs:
         env:
           POSTGRES_DB: ims_ci
           POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: ci_test_password
+          POSTGRES_PASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
         ports:
           - 5432:5432
         options: >-
@@ -154,7 +157,7 @@ jobs:
         env:
           SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/ims_ci
           SPRING_DATASOURCE_USERNAME: postgres
-          SPRING_DATASOURCE_PASSWORD: ci_test_password
+          SPRING_DATASOURCE_PASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
           SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
           # 테스트 컨텍스트가 여러 개 캐시되므로 풀을 줄이지 않으면 "too many clients"가 난다.
           SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE: '5'
