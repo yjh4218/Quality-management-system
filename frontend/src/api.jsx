@@ -2260,8 +2260,15 @@ export const completeNcrActionItem = (actionId) =>
 export const verifyNcrActionItem = (actionId, result, notes = '') =>
     api.patch(`/api/ncr/actions/${actionId}/verify`, null, { params: { result, notes } }).then(res => res.data);
 
-export const deleteNcrActionItem = (actionId) =>
-    api.delete(`/api/ncr/actions/${actionId}`);
+export const cancelNcrActionItem = (actionId, reason) =>
+    api.post(`/api/ncr/actions/${actionId}/cancel`, { reason }).then(res => res.data);
+
+export const ncrCancellationApi = {
+    history: (id) => api.get(`/api/ncr/${id}/cancellation-requests`).then(res => res.data),
+    request: (id, reason) => api.post(`/api/ncr/${id}/cancellation-requests`, { reason }).then(res => res.data),
+    approve: (id, requestId, comment) => api.post(`/api/ncr/${id}/cancellation-requests/${requestId}/approve`, { comment }).then(res => res.data),
+    reject: (id, requestId, comment) => api.post(`/api/ncr/${id}/cancellation-requests/${requestId}/reject`, { comment }).then(res => res.data)
+};
 
 // =========================================================================
 // [고객 불만 및 시판 후 이상사례 평가 (ISO 13485:2016 §8.2.2 / ISO 22716:2007 §10) API - Step 15]
@@ -2335,8 +2342,8 @@ export const updateCapaActionItem = (itemId, data) =>
 export const verifyCapaActionItem = (itemId, verifiedBy, notes) =>
     api.put(`/api/capa/actions/${itemId}/verify`, null, { params: { verifiedBy, notes } }).then(res => res.data);
 
-export const deleteCapaActionItem = (itemId) =>
-    api.delete(`/api/capa/actions/${itemId}`);
+export const cancelCapaActionItem = (itemId, reason) =>
+    api.post(`/api/capa/actions/${itemId}/cancel`, { reason }).then(res => res.data);
 
 export const evaluateCapaEffectiveness = (id, data) =>
     api.put(`/api/capa/${id}/effectiveness`, data).then(res => res.data);
@@ -2344,8 +2351,12 @@ export const evaluateCapaEffectiveness = (id, data) =>
 export const closeCapa = (id, data) =>
     api.put(`/api/capa/${id}/close`, data).then(res => res.data);
 
-export const voidCapa = (id, reason) =>
-    api.put(`/api/capa/${id}/void`, null, { params: { reason } }).then(res => res.data);
+export const capaCancellationApi = {
+    history: (id) => api.get(`/api/capa/${id}/cancellation-requests`).then(res => res.data),
+    request: (id, reason) => api.post(`/api/capa/${id}/cancellation-requests`, { reason }).then(res => res.data),
+    approve: (id, requestId, comment) => api.post(`/api/capa/${id}/cancellation-requests/${requestId}/approve`, { comment }).then(res => res.data),
+    reject: (id, requestId, comment) => api.post(`/api/capa/${id}/cancellation-requests/${requestId}/reject`, { comment }).then(res => res.data)
+};
 
 // =========================================================================
 // 17. 규제보고 (Vigilance & MDR) 및 제품 회수 (Product Recall) API

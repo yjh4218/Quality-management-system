@@ -319,33 +319,49 @@ public class NonConformanceController {
         return ResponseEntity.ok(service.verifyActionItem(actionId, result, notes, username));
     }
 
-    /**
-     * 부적합품 관리(NCR) 삭제/복구 (deleteActionItem)
-     * - 주요 처리 흐름: 부적합품 관리(NCR) 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('ncrManagement', 'DELETE') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')
-     * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
-     */
-    @Operation(summary = "부적합품 관리(NCR) 취소/무효화 (voidNcr)", description = "P2-9: 물리 삭제 대체 논리 취소/무효화 (사유 필수, 기안자 본인 승인 차단)")
-    @PutMapping("/{id}/void")
-    @PreAuthorize("@perm.can('ncrManagement', 'APPROVE') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
-    public ResponseEntity<NonConformanceReportResponse> voidNcr(
-            @PathVariable Long id,
-            @RequestParam String reason,
-            Authentication auth
-    ) {
-        String username = auth != null ? auth.getName() : "system";
-        return ResponseEntity.ok(service.voidNcr(id, reason, username));
+    // ─── 취소 요청 · 승인 (4-5) ───
+
+    @Operation(summary = "취소 요청 이력 조회")
+    @GetMapping("/{id}/cancellation-requests")
+    @PreAuthorize("@perm.can('ncrManagement', 'VIEW') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
+    public ResponseEntity<java.util.List<com.example.ims.entity.RecordCancellationRequest>> getCancellationHistory(
+            @PathVariable Long id) {
+        return ResponseEntity.ok(service.getCancellationHistory(id));
     }
 
-    @Operation(summary = "부적합품 관리(NCR) 삭제/복구 (deleteActionItem)", description = "부적합품 관리(NCR) DELETE 엔드포인트(/actions/{actionId}) - 권한: @perm.can('ncrManagement', 'DELETE') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
-    @DeleteMapping("/actions/{actionId}")
+    @Operation(summary = "취소 요청 (사유 필수)")
+    @PostMapping("/{id}/cancellation-requests")
+    @PreAuthorize("@perm.can('ncrManagement', 'UPDATE') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
+    public ResponseEntity<com.example.ims.entity.RecordCancellationRequest> requestCancellation(
+            @PathVariable Long id, @RequestBody java.util.Map<String, String> body, Authentication auth) {
+        return ResponseEntity.status(org.springframework.http.HttpStatus.CREATED)
+                .body(service.requestCancellation(id, body.get("reason"), auth.getName()));
+    }
+
+    @Operation(summary = "취소 승인 (요청자·작성자 본인 불가)")
+    @PostMapping("/{id}/cancellation-requests/{requestId}/approve")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY')")
+    public ResponseEntity<NonConformanceReportResponse> approveCancellation(
+            @PathVariable Long id, @PathVariable Long requestId,
+            @RequestBody(required = false) java.util.Map<String, String> body, Authentication auth) {
+        return ResponseEntity.ok(service.approveCancellation(
+                id, requestId, body == null ? null : body.get("comment"), auth.getName()));
+    }
+
+    @Operation(summary = "취소 반려 (의견 필수)")
+    @PostMapping("/{id}/cancellation-requests/{requestId}/reject")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY')")
+    public ResponseEntity<com.example.ims.entity.RecordCancellationRequest> rejectCancellation(
+            @PathVariable Long id, @PathVariable Long requestId,
+            @RequestBody java.util.Map<String, String> body, Authentication auth) {
+        return ResponseEntity.ok(service.rejectCancellation(id, requestId, body.get("comment"), auth.getName()));
+    }
+
+    @Operation(summary = "조치 과제 취소 (사유 필수, 삭제하지 않음)")
+    @PostMapping("/actions/{actionId}/cancel")
     @PreAuthorize("@perm.can('ncrManagement', 'DELETE') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
-    public ResponseEntity<Void> deleteActionItem(
-            @PathVariable Long actionId,
-            Authentication auth
-    ) {
-        String username = auth != null ? auth.getName() : "system";
-        service.deleteActionItem(actionId, username);
-        return ResponseEntity.noContent().build();
+    public ResponseEntity<NcrActionItemResponse> cancelActionItem(
+            @PathVariable Long actionId, @RequestBody java.util.Map<String, String> body, Authentication auth) {
+        return ResponseEntity.ok(service.cancelActionItem(actionId, body.get("reason"), auth.getName()));
     }
 }

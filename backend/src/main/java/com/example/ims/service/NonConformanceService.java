@@ -37,6 +37,9 @@ public class NonConformanceService {
     private final NonConformanceReportRepository ncrRepository;
     private final NcrActionItemRepository actionItemRepository;
     private final WmsInboundRepository wmsInboundRepository;
+    private final RecordCancellationService cancellationService;
+
+    private static final String RECORD_TYPE = "NCR";
 
     private static final List<NcrStatus> BLOCKING_STATUSES = Arrays.asList(
             NcrStatus.SUBMITTED,
@@ -450,6 +453,12 @@ public class NonConformanceService {
         NonConformanceReport ncr = ncrRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("부적합 보고서를 찾을 수 없습니다. (ID: " + id + ")"));
 
+        if (ncr.getStatus() == NcrStatus.CLOSED || ncr.getStatus() == NcrStatus.VOID) {
+            throw new IllegalStateException("이미 종결되었거나 무효화된 NCR입니다.");
+        }
+        cancellationService.requireNotAuthor(ncr.getCreatedBy(), username, "종결");
+        cancellationService.requireNoPending(RECORD_TYPE, id);
+
         if (ncr.getDispositionType() == NcrDispositionType.PENDING) {
             throw new IllegalStateException("처리 방안(Disposition)이 결정되지 않은 NCR은 종결할 수 없습니다.");
         }
@@ -464,6 +473,8 @@ public class NonConformanceService {
             }
         }
 
+        cancellationService.audit(RECORD_TYPE, id, "CLOSE", username, "NCR 종결: " + ncr.getNcrNumber(),
+                ncr.getStatus().name(), NcrStatus.CLOSED.name());
         ncr.setStatus(NcrStatus.CLOSED);
         ncr.setClosedBy(username);
         ncr.setClosedAt(LocalDateTime.now());
@@ -593,6 +604,10 @@ public class NonConformanceService {
             throw new IllegalStateException("종결되었거나 무효화된 부적합 보고서의 조치 과제는 완료 처리할 수 없습니다.");
         }
 
+        if (item.getStatus() == NcrActionStatus.CANCELLED) {
+            throw new IllegalStateException("취소된 조치 과제는 처리할 수 없습니다.");
+        }
+
         item.setStatus(NcrActionStatus.COMPLETED);
         item.setCompletedAt(LocalDateTime.now());
         item.setUpdatedBy(username);
@@ -610,6 +625,10 @@ public class NonConformanceService {
             throw new IllegalStateException("종결되었거나 무효화된 부적합 보고서의 조치 과제는 검증할 수 없습니다.");
         }
 
+        if (item.getStatus() == NcrActionStatus.CANCELLED) {
+            throw new IllegalStateException("취소된 조치 과제는 처리할 수 없습니다.");
+        }
+
         item.setVerificationResult(result);
         item.setVerifiedBy(username);
         item.setVerifiedAt(LocalDateTime.now());
@@ -618,50 +637,66 @@ public class NonConformanceService {
         return NcrActionItemResponse.from(item);
     }
 
-    /**
-     * P2-9: NCR 물리 삭제 대체 논리 취소/무효화 (사유 필수, 종결 건 불가, 기안자 본인 승인 차단)
-     */
+    // ─────────────────────────────────────────────────────────────
+    // 취소 요청 · 승인 (4-5)
+    // ─────────────────────────────────────────────────────────────
+
+    public List<RecordCancellationRequest> getCancellationHistory(Long id) {
+        return cancellationService.history(RECORD_TYPE, id);
+    }
+
     @Transactional
-    public NonConformanceReportResponse voidNcr(Long id, String reason, String username) {
-        String actor = (username != null && !username.trim().isEmpty()) ? username.trim() : "system";
-        if (reason == null || reason.trim().isEmpty()) {
-            throw new IllegalArgumentException("NCR 취소/무효화 사유는 필수입니다.");
-        }
+    public RecordCancellationRequest requestCancellation(Long id, String reason, String username) {
+        NonConformanceReport ncr = findOpenNcr(id);
+        return cancellationService.request(RECORD_TYPE, id, ncr.getStatus().name(), reason, username);
+    }
+
+    @Transactional
+    public NonConformanceReportResponse approveCancellation(Long id, Long requestId, String comment, String username) {
+        NonConformanceReport ncr = findOpenNcr(id);
+        RecordCancellationRequest approved = cancellationService.approve(
+                RECORD_TYPE, id, requestId, ncr.getCreatedBy(), comment, username);
+        ncr.setStatus(NcrStatus.VOID);
+        ncr.setClosureRemarks("[무효화 사유] " + approved.getReason());
+        ncr.setClosedBy(username);
+        ncr.setClosedAt(LocalDateTime.now());
+        ncr.setUpdatedBy(username);
+        return NonConformanceReportResponse.from(ncr);
+    }
+
+    @Transactional
+    public RecordCancellationRequest rejectCancellation(Long id, Long requestId, String comment, String username) {
+        return cancellationService.reject(RECORD_TYPE, id, requestId, comment, username);
+    }
+
+    private NonConformanceReport findOpenNcr(Long id) {
         NonConformanceReport ncr = ncrRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("부적합 보고서를 찾을 수 없습니다. (ID: " + id + ")"));
         if (ncr.getStatus() == NcrStatus.CLOSED || ncr.getStatus() == NcrStatus.VOID) {
-            throw new IllegalStateException("종결되었거나 이미 무효화된 NCR은 취소/무효화할 수 없습니다.");
+            throw new IllegalStateException("종결되었거나 무효화된 NCR은 취소할 수 없습니다.");
         }
-        if (ncr.getCreatedBy() != null && ncr.getCreatedBy().equalsIgnoreCase(actor)) {
-            throw new org.springframework.security.access.AccessDeniedException("기안자는 본인이 작성한 NCR을 취소/무효화 승인할 수 없습니다.");
-        }
-
-        ncr.setStatus(NcrStatus.VOID);
-        ncr.setClosureRemarks("[무효화 사유] " + reason.trim());
-        ncr.setClosedBy(actor);
-        ncr.setClosedAt(LocalDateTime.now());
-        ncr.setUpdatedBy(actor);
-        NonConformanceReport saved = ncrRepository.save(ncr);
-        log.info(">>>> [NCR-VOID] Voided NCR: {} by {}", saved.getNcrNumber(), actor);
-        return NonConformanceReportResponse.from(saved);
+        return ncr;
     }
 
+    /** 조치 과제는 지우지 않고 취소 상태로 남긴다. */
     @Transactional
-    public void deleteActionItem(Long actionId, String username) {
+    public NcrActionItemResponse cancelActionItem(Long actionId, String reason, String username) {
         NcrActionItem item = actionItemRepository.findById(actionId)
                 .orElseThrow(() -> new IllegalArgumentException("조치 과제를 찾을 수 없습니다. (ID: " + actionId + ")"));
-
-        if (item.getNcrReport() != null && (item.getNcrReport().getStatus() == NcrStatus.CLOSED
-                || item.getNcrReport().getStatus() == NcrStatus.VOID)) {
-            throw new IllegalStateException("종결되었거나 무효화된 부적합 보고서의 조치 과제는 삭제할 수 없습니다.");
+        NonConformanceReport ncr = item.getNcrReport();
+        if (ncr.getStatus() == NcrStatus.CLOSED || ncr.getStatus() == NcrStatus.VOID) {
+            throw new IllegalStateException("종결되었거나 무효화된 부적합 보고서의 조치 과제는 취소할 수 없습니다.");
         }
-
-        actionItemRepository.delete(item);
+        if (item.getStatus() == NcrActionStatus.CANCELLED) {
+            throw new IllegalStateException("이미 취소된 조치 과제입니다.");
+        }
+        cancellationService.recordItemCancel(
+                RECORD_TYPE, ncr.getId(), actionId, item.getStatus().name(), reason, username);
+        item.setStatus(NcrActionStatus.CANCELLED);
+        item.setUpdatedBy(username);
+        return NcrActionItemResponse.from(item);
     }
 
-    /**
-     * NCR 자동 채번 생성기 (예: NCR-202610-001) - 동시성 경합 방어 (synchronized)
-     */
     private synchronized String generateNcrNumber() {
         String yearMonth = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMM"));
         String prefix = "NCR-" + yearMonth + "-";

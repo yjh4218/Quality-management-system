@@ -18,6 +18,12 @@ import {
     fetchOfficialRecordsKpi,
     fetchElectronicSignatures,
     createElectronicSignature,
+    fetchControlledDocuments,
+    fetchNcrs,
+    fetchCapas,
+    fetchChangeRequests,
+    fetchInternalAudits,
+    getInboundData,
     revokeElectronicSignature,
     fetchPart11Assessments,
     createPart11Assessment,
@@ -208,13 +214,12 @@ export default function OfficialRecordPolicyPage() {
         },
         {
             headerName: '서명 상태',
-            field: 'isRevoked',
-            width: 110,
-            cellRenderer: (p) => p.value ? (
-                <span style={{ backgroundColor: '#fee2e2', color: '#dc2626', padding: '4px 8px', borderRadius: '6px', fontWeight: '700', fontSize: '12px' }}>철회됨</span>
-            ) : (
-                <span style={{ backgroundColor: '#dcfce7', color: '#16a34a', padding: '4px 8px', borderRadius: '6px', fontWeight: '700', fontSize: '12px' }}>유효 (VALID)</span>
-            )
+            field: 'integrityStatus',
+            width: 150,
+            cellRenderer: (p) => {
+                const state = integrityOf(p.data);
+                return <span style={{ backgroundColor: state.bg, color: state.color, padding: '4px 8px', borderRadius: '6px', fontWeight: '700', fontSize: '12px' }}>{state.label}</span>;
+            }
         },
         {
             headerName: '관리',
@@ -887,26 +892,67 @@ export default function OfficialRecordPolicyPage() {
     );
 }
 
+// 서명 무결성 판정(서버 integrityStatus)의 화면 표시
+const INTEGRITY_STATES = {
+    VALID: { label: '유효 (VALID)', color: '#15803d', bg: '#dcfce7', detail: '서명 당시의 문서 내용과 현재 내용이 같습니다.' },
+    CONTENT_CHANGED: { label: '문서 변경 · 재서명 필요', color: '#b45309', bg: '#fef3c7', detail: '서명 후 문서 내용이 바뀌었습니다.' },
+    TAMPERED: { label: '서명 기록 불일치', color: '#b91c1c', bg: '#fee2e2', detail: '서명 기록이 저장된 해시와 일치하지 않습니다.' },
+    TARGET_MISSING: { label: '대상 없음', color: '#b91c1c', bg: '#fee2e2', detail: '서명 대상 문서를 찾을 수 없습니다.' },
+    REVOKED: { label: '철회·무효', color: '#dc2626', bg: '#fee2e2', detail: '철회되었거나 문서 수정으로 무효화된 서명입니다.' },
+    LEGACY: { label: '이전 방식 서명', color: '#475569', bg: '#f1f5f9', detail: '문서 내용 결속 기능 이전의 서명이라 내용 변경 여부를 검증할 수 없습니다.' }
+};
+const integrityOf = (signature) => INTEGRITY_STATES[signature.integrityStatus] || INTEGRITY_STATES.LEGACY;
+
+// 문서 유형별 서명 대상 목록
+const TARGET_SOURCES = {
+    CONTROLLED_DOCUMENT: { load: () => fetchControlledDocuments({ size: 200 }), label: (d) => `${d.docNo} ${d.title} (${d.revisionNo})` },
+    NCR: { load: () => fetchNcrs({ size: 200 }), label: (n) => `${n.ncrNumber} ${n.title}` },
+    CAPA: { load: () => fetchCapas({ size: 200 }), label: (c) => `${c.capaNumber} ${c.title}` },
+    CHANGE_CONTROL: { load: () => fetchChangeRequests({ size: 200 }), label: (c) => `${c.changeNumber} ${c.title}` },
+    INTERNAL_AUDIT: { load: () => fetchInternalAudits(), label: (a) => `${a.auditNumber} ${a.title}` },
+    RELEASE: { load: () => getInboundData({ startDate: '2000-01-01', endDate: '2999-12-31' }), label: (i) => `${i.grnNumber || i.id} ${i.productName} (LOT ${i.lotNumber || '-'})` }
+};
+
 // =========================================================================
 // Modal 1: 전자서명 발행 모달 (21 CFR Part 11 §11.200 비밀번호 재인증)
 // =========================================================================
 function CreateSignatureModal({ onClose, onSuccess }) {
+    const [targets, setTargets] = useState([]);
+    const [loadingTargets, setLoadingTargets] = useState(false);
     const [form, setForm] = useState({
-        documentType: 'RELEASE',
-        targetId: 1,
-        targetNumber: 'REL-20261025-001',
-        targetTitle: '완제품 출하승인 판정서 (Lot 20261025-01)',
+        documentType: 'CONTROLLED_DOCUMENT',
+        targetId: '',
         signatureMeaning: 'QUALITY_AUTHORITY',
-        signatureReason: '시험성적서 및 배치제조기록 적합 확인 완료에 따른 최종 출하 인가',
+        signatureReason: '',
         password: '',
         reauthMethod: 'PASSWORD'
     });
     const [submitting, setSubmitting] = useState(false);
 
+    // 서명 대상은 서버에 실제로 있는 문서 중에서 고른다. 번호·제목·내용 해시는 서버가 읽는다.
+    useEffect(() => {
+        let ignore = false;
+        const source = TARGET_SOURCES[form.documentType];
+        setTargets([]);
+        setLoadingTargets(true);
+        source.load()
+            .then((res) => {
+                const list = res?.data?.content ?? res?.content ?? res?.data ?? res;
+                if (!ignore) setTargets((Array.isArray(list) ? list : []).map((item) => ({ id: item.id, label: source.label(item) })));
+            })
+            .catch(() => { if (!ignore) toast.error('서명 대상 목록을 불러오지 못했습니다.'); })
+            .finally(() => { if (!ignore) setLoadingTargets(false); });
+        return () => { ignore = true; };
+    }, [form.documentType]);
+
     /** 21 CFR Part 11 §11.200 비밀번호 재인증을 검증한 뒤 신규 전자서명을 실행·기록합니다. */
     const handleSubmit = async (e) => {
         // 1. 기본 폼 제출 차단 및 비밀번호 재인증 필수 입력 검증
         e.preventDefault();
+        if (!form.targetId) {
+            toast.error('서명할 대상 문서를 선택하세요.');
+            return;
+        }
         if (!form.password) {
             toast.error('21 CFR Part 11 §11.200 규정에 따라 비밀번호 재인증은 필수입니다.');
             return;
@@ -915,7 +961,7 @@ function CreateSignatureModal({ onClose, onSuccess }) {
         // 2. 전자서명 발행 API 호출 및 성공 콜백 실행
         setSubmitting(true);
         try {
-            await createElectronicSignature(form);
+            await createElectronicSignature({ ...form, targetId: Number(form.targetId) });
             toast.success('21 CFR Part 11 전자서명이 성공적으로 발행되었습니다.');
             onSuccess();
         } catch (err) {
@@ -955,11 +1001,11 @@ function CreateSignatureModal({ onClose, onSuccess }) {
                             <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#334155', marginBottom: '4px' }}>대상 모듈</label>
                             <select
                                 value={form.documentType}
-                                onChange={(e) => setForm({ ...form, documentType: e.target.value })}
+                                onChange={(e) => setForm({ ...form, documentType: e.target.value, targetId: '' })}
                                 style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px' }}
                             >
                                 <option value="RELEASE">출하승인 (RELEASE)</option>
-                                <option value="DOCUMENT">통제문서 (DOCUMENT)</option>
+                                <option value="CONTROLLED_DOCUMENT">통제문서 (DOCUMENT)</option>
                                 <option value="CAPA">시정조치 (CAPA)</option>
                                 <option value="NCR">부적합품 (NCR)</option>
                                 <option value="CHANGE_CONTROL">변경관리 (CCB)</option>
@@ -967,26 +1013,17 @@ function CreateSignatureModal({ onClose, onSuccess }) {
                             </select>
                         </div>
                         <div>
-                            <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#334155', marginBottom: '4px' }}>관리 번호</label>
-                            <input
-                                type="text"
-                                value={form.targetNumber}
-                                onChange={(e) => setForm({ ...form, targetNumber: e.target.value })}
+                            <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#334155', marginBottom: '4px' }}>대상 문서/기록</label>
+                            <select
+                                value={form.targetId}
+                                onChange={(e) => setForm({ ...form, targetId: e.target.value })}
                                 style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px' }}
                                 required
-                            />
+                            >
+                                <option value="">{loadingTargets ? '불러오는 중...' : targets.length ? '선택하세요' : '대상이 없습니다'}</option>
+                                {targets.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+                            </select>
                         </div>
-                    </div>
-
-                    <div>
-                        <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#334155', marginBottom: '4px' }}>대상 문서/기록 제목</label>
-                        <input
-                            type="text"
-                            value={form.targetTitle}
-                            onChange={(e) => setForm({ ...form, targetTitle: e.target.value })}
-                            style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px' }}
-                            required
-                        />
                     </div>
 
                     <div>
@@ -1104,23 +1141,9 @@ function SignatureDetailModal({ signature, onClose, onRevoked }) {
                 {/* 바디 */}
                 <div style={{ padding: '24px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '16px' }}>
                     {/* 무결성 상태 배너 */}
-                    <div style={{
-                        backgroundColor: signature.isRevoked ? '#fee2e2' : '#dcfce7',
-                        border: signature.isRevoked ? '1px solid #fca5a5' : '1px solid #86efac',
-                        padding: '14px 18px',
-                        borderRadius: '8px',
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center'
-                    }}>
-                        <div>
-                            <div style={{ fontWeight: '800', fontSize: '14px', color: signature.isRevoked ? '#dc2626' : '#16a34a' }}>
-                                {signature.isRevoked ? '⚠️ [철회됨] 서명이 무효화 처리된 상태입니다' : '✓ [유효] 21 CFR §11.70 전자서명 결합 및 SHA-256 무결성 검증 통과'}
-                            </div>
-                            <div style={{ fontSize: '12px', color: '#475569', marginTop: '2px' }}>
-                                대상 레코드와 타임스탬프가 암호학적으로 결합되어 위조 및 분리가 불가능합니다.
-                            </div>
-                        </div>
+                    <div style={{ backgroundColor: integrityOf(signature).bg, border: `1px solid ${integrityOf(signature).color}`, padding: '14px 18px', borderRadius: '8px' }}>
+                        <div style={{ fontWeight: '800', fontSize: '14px', color: integrityOf(signature).color }}>{integrityOf(signature).label}</div>
+                        <div style={{ fontSize: '12px', color: '#475569', marginTop: '2px' }}>{integrityOf(signature).detail}</div>
                     </div>
 
                     {/* 그리드 정보 */}

@@ -11,6 +11,7 @@ import com.example.ims.repository.OfficialRecordPolicyRepository;
 import com.example.ims.repository.Part11AssessmentItemRepository;
 import com.example.ims.repository.UserRepository;
 import com.example.ims.service.OfficialRecordPolicyService;
+import com.example.ims.service.SignatureContentResolver;
 import com.example.ims.service.SystemInitializationService;
 import com.example.ims.util.MigrationTask;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -107,8 +108,10 @@ class P21AndP26Test {
         OfficialRecordPolicyRepository policyRepo = mock(OfficialRecordPolicyRepository.class);
         UserRepository userRepo = mock(UserRepository.class);
         PasswordEncoder encoder = mock(PasswordEncoder.class);
+        SignatureContentResolver resolver = mock(SignatureContentResolver.class);
         OfficialRecordPolicyService service = new OfficialRecordPolicyService(
-                sigRepo, part11Repo, policyRepo, userRepo, encoder, new ObjectMapper()
+                sigRepo, part11Repo, policyRepo, userRepo, encoder, new ObjectMapper(), resolver,
+                mock(com.example.ims.service.AuditLogService.class)
         );
 
         User signer = User.builder()
@@ -125,13 +128,15 @@ class P21AndP26Test {
             return s;
         });
 
-        String originalContent = "title=SOP-001;version=1.0;body=원본 절차서 내용";
+        var original = new SignatureContentResolver.Snapshot("SOP-001", "원본 SOP", "원본 절차서 내용");
+        var changed = new SignatureContentResolver.Snapshot("SOP-001", "원본 SOP", "변조된 내용");
+        when(resolver.supports("CONTROLLED_DOCUMENT")).thenReturn(true);
+        when(resolver.load("CONTROLLED_DOCUMENT", 555L)).thenReturn(Optional.of(original));
         ElectronicSignatureRequest req = ElectronicSignatureRequest.builder()
                 .documentType("CONTROLLED_DOCUMENT")
                 .targetId(555L)
                 .targetNumber("SOP-001")
                 .targetTitle("원본 SOP")
-                .documentContent(originalContent)
                 .signatureMeaning(SignatureMeaning.APPROVER)
                 .signatureReason("승인")
                 .password("validPw!")
@@ -147,17 +152,19 @@ class P21AndP26Test {
         ElectronicSignature stored = holder[0];
         when(sigRepo.findById(99L)).thenReturn(Optional.of(stored));
 
-        ElectronicSignatureResponse verifiedOk = service.verifySignature(99L, originalContent);
+        ElectronicSignatureResponse verifiedOk = service.verifySignature(99L);
         assertThat(verifiedOk.getIsIntegrityValid()).isTrue();
 
         // 2. 문서 본문 변경 시 검증 실패
-        ElectronicSignatureResponse verifiedChanged = service.verifySignature(99L, "title=SOP-001;version=1.1;body=변조된 내용");
+        when(resolver.load("CONTROLLED_DOCUMENT", 555L)).thenReturn(Optional.of(changed));
+        ElectronicSignatureResponse verifiedChanged = service.verifySignature(99L);
         assertThat(verifiedChanged.getIsIntegrityValid()).isFalse();
+        when(resolver.load("CONTROLLED_DOCUMENT", 555L)).thenReturn(Optional.of(original));
 
         // 3. DB 직접 변조(예: signatureHash 훼손) 시 검증 실패
         String origHash = stored.getSignatureHash();
         stored.setSignatureHash("0".repeat(64));
-        ElectronicSignatureResponse verifiedTampered = service.verifySignature(99L, originalContent);
+        ElectronicSignatureResponse verifiedTampered = service.verifySignature(99L);
         assertThat(verifiedTampered.getIsIntegrityValid()).isFalse();
         stored.setSignatureHash(origHash);
 
@@ -170,7 +177,7 @@ class P21AndP26Test {
         assertThat(stored.getIsRevoked()).isTrue();
         assertThat(stored.getRequiresResign()).isTrue();
 
-        ElectronicSignatureResponse afterInvalidation = service.verifySignature(99L, originalContent);
+        ElectronicSignatureResponse afterInvalidation = service.verifySignature(99L);
         assertThat(afterInvalidation.getIsIntegrityValid()).isFalse();
         assertThat(afterInvalidation.getRequiresResign()).isTrue();
     }

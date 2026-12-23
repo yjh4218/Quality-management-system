@@ -45,6 +45,12 @@ class OfficialRecordPolicyServiceTest {
     @Mock
     private PasswordEncoder passwordEncoder;
 
+    @Mock
+    private com.example.ims.service.SignatureContentResolver contentResolver;
+
+    @Mock
+    private com.example.ims.service.AuditLogService auditLogService;
+
     @Spy
     private ObjectMapper objectMapper = new ObjectMapper();
 
@@ -89,6 +95,10 @@ class OfficialRecordPolicyServiceTest {
             s.setId(1L);
             return s;
         });
+
+        when(contentResolver.supports("RELEASE")).thenReturn(true);
+        when(contentResolver.load("RELEASE", 101L)).thenReturn(Optional.of(
+                new com.example.ims.service.SignatureContentResolver.Snapshot("GRN-101", "시험 제품", "content")));
 
         // when
         ElectronicSignatureResponse res = policyService.createSignature(req, "admin", "127.0.0.1", "Mozilla/5.0");

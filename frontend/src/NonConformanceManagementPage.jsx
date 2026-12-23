@@ -6,10 +6,11 @@
  * 출하 게이트 검증)과 AG-Grid 기반으로 제공합니다.
  * 날짜 범위 정책은 `DEFAULT_RANGE_MONTHS`(3m) 프리셋을 기본으로 적용하며, MDI 탭 환경에서 `user` prop을 통해
  * 발견자/담당자 기본값을 연동합니다. 스타일은 Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용) 정책을 따릅니다.
- * @api fetchNcrKpis, fetchNcrs, fetchNcrById, createNcr, createNcrFromInbound, updateNcr, submitNcrInvestigation, decideNcrDisposition, updateNcrQuarantine, closeNcr, checkReleaseEligibility, addNcrActionItem, completeNcrActionItem, verifyNcrActionItem, deleteNcrActionItem
+ * @api fetchNcrKpis, fetchNcrs, fetchNcrById, createNcr, createNcrFromInbound, updateNcr, submitNcrInvestigation, decideNcrDisposition, updateNcrQuarantine, closeNcr, checkReleaseEligibility, addNcrActionItem, completeNcrActionItem, verifyNcrActionItem, cancelNcrActionItem
  * @related RegulatoryManualBanner, useDateRangePreset (DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths), CREATE/EDIT/INVESTIGATION/DISPOSITION/QUARANTINE/CLOSE/ACTIONS/REPORT 포털 모달
  * @compliance ISO 13485:2016 §8.3 (부적합품 관리), 21 CFR 820.90 (Nonconforming Product), ISO 22716 (화장품 GMP 부적합 및 격리)
  */
+import RecordCancellationModal from './components/common/RecordCancellationModal';
 import { createPortal } from 'react-dom';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { AgGridReact } from 'ag-grid-react';
@@ -34,7 +35,8 @@ import {
     addNcrActionItem,
     completeNcrActionItem,
     verifyNcrActionItem,
-    deleteNcrActionItem
+    cancelNcrActionItem,
+    ncrCancellationApi
 } from './api';
 
 // =========================================================================
@@ -118,6 +120,7 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
 
     // 선택된 NCR 상세 및 모달 제어
     const [selectedNcr, setSelectedNcr] = useState(null);
+    const [cancelTarget, setCancelTarget] = useState(null);
     const [modalMode, setModalMode] = useState(null); // 'CREATE', 'EDIT', 'INVESTIGATION', 'DISPOSITION', 'QUARANTINE', 'CLOSE', 'ACTIONS', 'REPORT'
 
     // 폼 상태: 신규 등록 / 수정
@@ -582,20 +585,20 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
         }
     };
 
-    /** NCR 조치 과제를 삭제하고 상세 정보를 재조회합니다. */
-    const handleDeleteAction = async (actionId) => {
-        // 1. 삭제 확인 대화상자
-        if (!window.confirm('해당 조치 과제를 삭제하시겠습니까?')) return;
+    /** NCR 조치 과제를 사유와 함께 취소합니다. 항목은 삭제되지 않고 취소 상태로 남습니다. */
+    const handleCancelAction = async (actionId) => {
+        const reason = window.prompt('조치 과제 취소 사유를 입력하십시오:');
+        if (reason === null) return;
+        if (!reason.trim()) return toast.warning('취소 사유는 필수입니다.');
         try {
-            // 2. 조치 과제 삭제 API 호출 및 상세·목록 재조회
-            await deleteNcrActionItem(actionId);
-            toast.info('조치 과제가 삭제되었습니다.');
+            await cancelNcrActionItem(actionId, reason.trim());
+            toast.info('조치 과제를 취소했습니다.');
             const fresh = await fetchNcrById(selectedNcr.id);
             setSelectedNcr(fresh);
             loadNcrs();
         } catch (err) {
             console.error(err);
-            toast.error('삭제 실패');
+            toast.error(err.response?.data?.message || '조치 과제 취소 실패');
         }
     };
 
@@ -826,7 +829,7 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
         },
         {
             headerName: '관리 및 심의 조치',
-            width: 320,
+            width: 370,
             pinned: 'right',
             cellRenderer: (p) => (
                 <div style={{ display: 'flex', alignItems: 'center', height: '100%', gap: '5px' }}>
@@ -876,7 +879,7 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
                             cursor: 'pointer'
                         }}
                     >
-                        🛠️ 과제({p.data.actionItems ? p.data.actionItems.length : 0})
+                        🛠️ 과제({(p.data.actionItems || []).filter(a => a.status !== 'CANCELLED').length})
                     </button>
                     <button
                         type="button"
@@ -894,7 +897,7 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
                     >
                         🛑 격리
                     </button>
-                    {p.data.status !== 'CLOSED' && (
+                    {p.data.status !== 'CLOSED' && p.data.status !== 'VOID' && (
                         <button
                             type="button"
                             onClick={() => openCloseModal(p.data)}
@@ -912,6 +915,14 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
                             종결
                         </button>
                     )}
+                    <button
+                        type="button"
+                        onClick={() => setCancelTarget(p.data)}
+                        style={{ padding: '4px 8px', fontSize: '11px', fontWeight: 700, borderRadius: '5px', border: '1px solid #fca5a5', background: '#fef2f2', color: '#b91c1c', cursor: 'pointer' }}
+                        title="취소 요청·승인·이력"
+                    >
+                        취소
+                    </button>
                 </div>
             )
         }
@@ -2404,7 +2415,7 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
                                             </div>
 
                                             <div style={{ display: 'flex', gap: '6px' }}>
-                                                {act.status !== 'COMPLETED' && (
+                                                {act.status !== 'COMPLETED' && act.status !== 'CANCELLED' && (
                                                     <button
                                                         type="button"
                                                         onClick={() => handleCompleteActionItem(act.id)}
@@ -2433,10 +2444,11 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
                                                 )}
                                                 <button
                                                     type="button"
-                                                    onClick={() => handleDeleteAction(act.id)}
+                                                    onClick={() => handleCancelAction(act.id)}
+                                                    hidden={act.status === 'CANCELLED'}
                                                     style={{ padding: '5px 8px', fontSize: '11px', fontWeight: 600, borderRadius: '5px', backgroundColor: '#f1f5f9', color: '#64748b', border: '1px solid #cbd5e1', cursor: 'pointer' }}
                                                 >
-                                                    삭제
+                                                    과제 취소
                                                 </button>
                                             </div>
                                         </div>
@@ -2724,6 +2736,23 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
                         </div>
                     </div>
                 </div>
+            )}
+
+            {cancelTarget && (
+                <RecordCancellationModal
+                    title={`NCR 취소 · ${cancelTarget.ncrNumber}`}
+                    recordId={cancelTarget.id}
+                    closed={cancelTarget.status === 'CLOSED' || cancelTarget.status === 'VOID'}
+                    currentUsername={user?.username}
+                    createdBy={cancelTarget.createdBy}
+                    api={ncrCancellationApi}
+                    onClose={() => setCancelTarget(null)}
+                    onChanged={async () => {
+                        loadKpis();
+                        loadNcrs();
+                        setCancelTarget(await fetchNcrById(cancelTarget.id));
+                    }}
+                />
             )}
         </div>
     );
