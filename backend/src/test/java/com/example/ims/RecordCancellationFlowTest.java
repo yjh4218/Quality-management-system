@@ -28,6 +28,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -196,17 +197,39 @@ class RecordCancellationFlowTest {
 
         call(post("/api/ncr/actions/" + ncrAction.getId() + "/cancel"), "approver", "QUALITY", Map.of("reason", ""))
                 .andExpect(status().isBadRequest());
-        call(post("/api/ncr/actions/" + ncrAction.getId() + "/cancel"), "approver", "QUALITY",
-                Map.of("reason", "불필요")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CANCELLED"));
-        call(post("/api/capa/actions/" + capaAction.getId() + "/cancel"), "approver", "QUALITY",
-                Map.of("reason", "불필요")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CANCELLED"));
+        String ncrCancel = "/api/ncr/actions/" + ncrAction.getId() + "/cancel";
+        long ncrRequest = requestId(call(post(ncrCancel), "requester", "QUALITY", Map.of("reason", "불필요"))
+                .andExpect(status().isCreated()));
+        long capaRequest = requestId(call(post("/api/capa/actions/" + capaAction.getId() + "/cancel"),
+                "requester", "QUALITY", Map.of("reason", "불필요")).andExpect(status().isCreated()));
+        call(post(ncrCancel), "requester", "QUALITY", Map.of("reason", "또")).andExpect(status().isConflict());
         entityManager.clear();
 
-        assertThat(ncrActionRepository.findById(ncrAction.getId())).isPresent();
-        assertThat(capaActionRepository.findById(capaAction.getId())).isPresent();
+        // 승인 전에는 과제가 그대로이고, 처리와 종결이 막힌다.
+        assertThat(ncrActionRepository.findById(ncrAction.getId()).orElseThrow().getStatus())
+                .isNotEqualTo(NcrActionStatus.CANCELLED);
+        call(patch("/api/ncr/actions/" + ncrAction.getId() + "/complete"), "approver", "QUALITY", null)
+                .andExpect(status().isConflict());
+        call(put("/api/capa/" + capa.getId() + "/close"), "approver", "QUALITY", Map.of("closureComment", "완료"))
+                .andExpect(status().isConflict());
+
+        String ncrApprove = "/api/ncr/" + ncr.getId() + "/cancellation-requests/" + ncrRequest + "/approve";
+        String capaApprove = "/api/capa/" + capa.getId() + "/cancellation-requests/" + capaRequest + "/approve";
+        call(post(ncrApprove), "requester", "QUALITY", null).andExpect(status().isForbidden());
+        call(post(ncrApprove), "outsider", "QUALITY", null).andExpect(status().isForbidden());
+        call(post(ncrApprove), "approver", "QUALITY", null)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("SUBMITTED"));
+        call(post(capaApprove), "approver", "QUALITY", null)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("INITIATED"));
+        entityManager.clear();
+
+        assertThat(ncrActionRepository.findById(ncrAction.getId()).orElseThrow().getStatus())
+                .isEqualTo(NcrActionStatus.CANCELLED);
+        assertThat(capaActionRepository.findById(capaAction.getId()).orElseThrow().getStatus()).isEqualTo("CANCELLED");
         call(get("/api/capa/" + capa.getId() + "/cancellation-requests"), "approver", "QUALITY", null)
-                .andExpect(jsonPath("$[0].status").value("ITEM_CANCELLED"))
-                .andExpect(jsonPath("$[0].reason").value("불필요"));
+                .andExpect(jsonPath("$[0].status").value("APPROVED"))
+                .andExpect(jsonPath("$[0].itemId").value(capaAction.getId()))
+                .andExpect(jsonPath("$[0].decidedBy").value("approver"));
         call(put("/api/capa/" + capa.getId() + "/close"), "approver", "QUALITY", Map.of("closureComment", "완료"))
                 .andExpect(status().isOk());
     }

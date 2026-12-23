@@ -194,7 +194,7 @@ class CapaServiceTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("종결되었거나 무효화된 CAPA의 조치과제는 검증할 수 없습니다");
 
-        assertThatThrownBy(() -> capaService.cancelActionItem(100L, "사유", "user"))
+        assertThatThrownBy(() -> capaService.requestActionItemCancel(100L, "사유", "user"))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("종결되었거나 무효화된 CAPA의 조치과제는 취소할 수 없습니다");
     }

@@ -357,11 +357,12 @@ public class NonConformanceController {
         return ResponseEntity.ok(service.rejectCancellation(id, requestId, body.get("comment"), auth.getName()));
     }
 
-    @Operation(summary = "조치 과제 취소 (사유 필수, 삭제하지 않음)")
+    @Operation(summary = "조치과제 취소 요청 (사유 필수, 다른 직책자의 승인 필요)")
     @PostMapping("/actions/{actionId}/cancel")
     @PreAuthorize("@perm.can('ncrManagement', 'DELETE') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
-    public ResponseEntity<NcrActionItemResponse> cancelActionItem(
+    public ResponseEntity<com.example.ims.entity.RecordCancellationRequest> cancelActionItem(
             @PathVariable Long actionId, @RequestBody java.util.Map<String, String> body, Authentication auth) {
-        return ResponseEntity.ok(service.cancelActionItem(actionId, body.get("reason"), auth.getName()));
+        return ResponseEntity.status(org.springframework.http.HttpStatus.CREATED)
+                .body(service.requestActionItemCancel(actionId, body.get("reason"), auth.getName()));
     }
 }

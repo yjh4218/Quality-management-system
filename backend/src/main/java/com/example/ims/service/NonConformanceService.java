@@ -604,6 +604,7 @@ public class NonConformanceService {
             throw new IllegalStateException("종결되었거나 무효화된 부적합 보고서의 조치 과제는 완료 처리할 수 없습니다.");
         }
 
+        cancellationService.requireNoPendingItem(RECORD_TYPE, item.getNcrReport().getId(), actionId);
         if (item.getStatus() == NcrActionStatus.CANCELLED) {
             throw new IllegalStateException("취소된 조치 과제는 처리할 수 없습니다.");
         }
@@ -625,6 +626,7 @@ public class NonConformanceService {
             throw new IllegalStateException("종결되었거나 무효화된 부적합 보고서의 조치 과제는 검증할 수 없습니다.");
         }
 
+        cancellationService.requireNoPendingItem(RECORD_TYPE, item.getNcrReport().getId(), actionId);
         if (item.getStatus() == NcrActionStatus.CANCELLED) {
             throw new IllegalStateException("취소된 조치 과제는 처리할 수 없습니다.");
         }
@@ -656,6 +658,13 @@ public class NonConformanceService {
         NonConformanceReport ncr = findOpenNcr(id);
         RecordCancellationRequest approved = cancellationService.approve(
                 RECORD_TYPE, id, requestId, ncr.getCreatedBy(), comment, username);
+        if (approved.getItemId() != null) {
+            NcrActionItem item = actionItemRepository.findById(approved.getItemId())
+                    .orElseThrow(() -> new IllegalArgumentException("조치 과제를 찾을 수 없습니다."));
+            item.setStatus(NcrActionStatus.CANCELLED);
+            item.setUpdatedBy(username);
+            return NonConformanceReportResponse.from(ncr);
+        }
         ncr.setStatus(NcrStatus.VOID);
         ncr.setClosureRemarks("[무효화 사유] " + approved.getReason());
         ncr.setClosedBy(username);
@@ -678,9 +687,9 @@ public class NonConformanceService {
         return ncr;
     }
 
-    /** 조치 과제는 지우지 않고 취소 상태로 남긴다. */
+    /** 조치 과제는 지우지 않는다. 취소는 요청 후 다른 직책자의 승인을 거친다. */
     @Transactional
-    public NcrActionItemResponse cancelActionItem(Long actionId, String reason, String username) {
+    public RecordCancellationRequest requestActionItemCancel(Long actionId, String reason, String username) {
         NcrActionItem item = actionItemRepository.findById(actionId)
                 .orElseThrow(() -> new IllegalArgumentException("조치 과제를 찾을 수 없습니다. (ID: " + actionId + ")"));
         NonConformanceReport ncr = item.getNcrReport();
@@ -690,11 +699,8 @@ public class NonConformanceService {
         if (item.getStatus() == NcrActionStatus.CANCELLED) {
             throw new IllegalStateException("이미 취소된 조치 과제입니다.");
         }
-        cancellationService.recordItemCancel(
+        return cancellationService.requestItem(
                 RECORD_TYPE, ncr.getId(), actionId, item.getStatus().name(), reason, username);
-        item.setStatus(NcrActionStatus.CANCELLED);
-        item.setUpdatedBy(username);
-        return NcrActionItemResponse.from(item);
     }
 
     private synchronized String generateNcrNumber() {

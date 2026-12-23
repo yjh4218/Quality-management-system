@@ -319,6 +319,7 @@ public class CapaService {
             throw new IllegalStateException("종결되었거나 무효화된 CAPA의 조치과제는 수정할 수 없습니다.");
         }
 
+        cancellationService.requireNoPendingItem(RECORD_TYPE, item.getCapaRecord().getId(), itemId);
         if ("CANCELLED".equalsIgnoreCase(item.getStatus()) || "CANCELLED".equalsIgnoreCase(req.getStatus())) {
             throw new IllegalStateException("조치과제 취소는 사유를 입력하는 취소 기능으로만 할 수 있고, 취소된 과제는 수정할 수 없습니다.");
         }
@@ -366,6 +367,7 @@ public class CapaService {
             throw new IllegalStateException("종결되었거나 무효화된 CAPA의 조치과제는 검증할 수 없습니다.");
         }
 
+        cancellationService.requireNoPendingItem(RECORD_TYPE, item.getCapaRecord().getId(), itemId);
         if ("CANCELLED".equalsIgnoreCase(item.getStatus())) {
             throw new IllegalStateException("취소된 조치과제는 검증할 수 없습니다.");
         }
@@ -384,7 +386,7 @@ public class CapaService {
 
     /** 조치과제는 지우지 않고 취소 상태로 남긴다. */
     @Transactional
-    public CapaActionItemResponse cancelActionItem(Long itemId, String reason, String username) {
+    public RecordCancellationRequest requestActionItemCancel(Long itemId, String reason, String username) {
         CapaActionItem item = actionItemRepository.findById(itemId)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 조치과제입니다. ID: " + itemId));
 
@@ -396,10 +398,7 @@ public class CapaService {
             throw new IllegalStateException("이미 취소된 조치과제입니다.");
         }
 
-        cancellationService.recordItemCancel(RECORD_TYPE, parent.getId(), itemId, item.getStatus(), reason, username);
-        item.setStatus("CANCELLED");
-        item.setUpdatedBy(username);
-        return CapaActionItemResponse.fromEntity(item);
+        return cancellationService.requestItem(RECORD_TYPE, parent.getId(), itemId, item.getStatus(), reason, username);
     }
 
     /**
@@ -508,6 +507,13 @@ public class CapaService {
         CapaRecord record = findOpenCapa(id);
         RecordCancellationRequest approved = cancellationService.approve(
                 RECORD_TYPE, id, requestId, record.getCreatedBy(), comment, username);
+        if (approved.getItemId() != null) {
+            CapaActionItem item = actionItemRepository.findById(approved.getItemId())
+                    .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 조치과제입니다."));
+            item.setStatus("CANCELLED");
+            item.setUpdatedBy(username);
+            return CapaResponse.fromEntity(record);
+        }
         record.setStatus(CapaStatus.VOID);
         record.setClosureComment("[무효화 사유] " + approved.getReason());
         record.setClosedBy(username);

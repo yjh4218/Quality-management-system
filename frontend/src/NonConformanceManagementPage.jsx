@@ -592,7 +592,7 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
         if (!reason.trim()) return toast.warning('취소 사유는 필수입니다.');
         try {
             await cancelNcrActionItem(actionId, reason.trim());
-            toast.info('조치 과제를 취소했습니다.');
+            toast.info('취소 요청을 등록했습니다. 목록의 [취소] 버튼에서 승인하면 취소됩니다.');
             const fresh = await fetchNcrById(selectedNcr.id);
             setSelectedNcr(fresh);
             loadNcrs();
@@ -2745,6 +2745,7 @@ export default function NonConformanceManagementPage({ user, onNavigate }) {
                     closed={cancelTarget.status === 'CLOSED' || cancelTarget.status === 'VOID'}
                     currentUsername={user?.username}
                     createdBy={cancelTarget.createdBy}
+                    items={cancelTarget.actionItems}
                     api={ncrCancellationApi}
                     onClose={() => setCancelTarget(null)}
                     onChanged={async () => {
