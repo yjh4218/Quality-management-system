@@ -57,6 +57,18 @@ class RecordCancellationFlowTest {
         Department dept = Department.builder().companyName("더파운더즈").code("CXL").name("취소시험팀").build();
         entityManager.persist(dept);
         entityManager.persist(DepartmentRole.builder().department(dept).roleCode("DEPT_HEAD").user(approver).build());
+        // 요청자들은 같은 부서, outsider 는 다른 부서의 팀장이다.
+        for (String name : new String[] {"requester", "cxl_admin"}) {
+            entityManager.persist(User.builder().username(name + "").name(name).password("x")
+                    .role("cxl_admin".equals(name) ? "ROLE_ADMIN" : "ROLE_QUALITY")
+                    .companyName("더파운더즈").department("취소시험팀").enabled(true).build());
+        }
+        User outsider = User.builder().username("outsider").name("타부서 팀장").password("x").role("ROLE_QUALITY")
+                .companyName("더파운더즈").department("다른팀").enabled(true).build();
+        entityManager.persist(outsider);
+        Department other = Department.builder().companyName("더파운더즈").code("OTH").name("다른팀").build();
+        entityManager.persist(other);
+        entityManager.persist(DepartmentRole.builder().department(other).roleCode("DEPT_HEAD").user(outsider).build());
     }
 
     private ResultActions call(MockHttpServletRequestBuilder request, String username, String role, Object body)
@@ -116,6 +128,7 @@ class RecordCancellationFlowTest {
         call(post(base + "/" + id + "/approve"), "author", "ADMIN", null).andExpect(status().isForbidden());
         // 직책이 없는 품질 담당자는 승인할 수 없다.
         call(post(base + "/" + id + "/approve"), "staff", "QUALITY", null).andExpect(status().isForbidden());
+        call(post(base + "/" + id + "/approve"), "outsider", "QUALITY", null).andExpect(status().isForbidden());
         call(post(base + "/" + id + "/approve"), "approver", "QUALITY_TEAM", null).andExpect(status().isForbidden());
         assertThat(ncrRepository.findById(ncr.getId()).orElseThrow().getStatus()).isEqualTo(NcrStatus.SUBMITTED);
 
@@ -137,15 +150,15 @@ class RecordCancellationFlowTest {
         CapaRecord capa = newCapa("CAPA-CXL-001", "author");
         String base = "/api/capa/" + capa.getId() + "/cancellation-requests";
 
-        long first = requestId(call(post(base), "admin", "ADMIN", Map.of("reason", "오입력")));
-        call(post(base + "/" + first + "/approve"), "admin", "ADMIN", null).andExpect(status().isForbidden());
+        long first = requestId(call(post(base), "cxl_admin", "ADMIN", Map.of("reason", "오입력")));
+        call(post(base + "/" + first + "/approve"), "cxl_admin", "ADMIN", null).andExpect(status().isForbidden());
         call(post(base + "/" + first + "/reject"), "approver", "QUALITY", Map.of("comment", ""))
                 .andExpect(status().isBadRequest());
         call(post(base + "/" + first + "/reject"), "approver", "QUALITY", Map.of("comment", "유지 필요"))
                 .andExpect(status().isOk());
         assertThat(capaRepository.findById(capa.getId()).orElseThrow().getStatus()).isEqualTo(CapaStatus.INITIATED);
 
-        long second = requestId(call(post(base), "admin", "ADMIN", Map.of("reason", "재요청")));
+        long second = requestId(call(post(base), "cxl_admin", "ADMIN", Map.of("reason", "재요청")));
         call(put("/api/capa/" + capa.getId() + "/close"), "approver", "QUALITY", Map.of("closureComment", "완료"))
                 .andExpect(status().isConflict());
         call(post(base + "/" + second + "/approve"), "approver", "QUALITY", null)
@@ -207,5 +220,16 @@ class RecordCancellationFlowTest {
 
         call(get("/api/capa?keyword=CAPA-RANGE-1&startDate=" + today + "&endDate=" + today), "approver", "QUALITY", null)
                 .andExpect(status().isOk()).andExpect(jsonPath("$.content.length()").value(1));
+    }
+
+    @Test
+    @DisplayName("작성자는 직책이 있어도 남의 취소 요청을 반려할 수 없다")
+    void authorCannotReject() throws Exception {
+        NonConformanceReport ncr = newNcr("NCR-CXL-AUTHOR", "approver");
+        String base = "/api/ncr/" + ncr.getId() + "/cancellation-requests";
+        long id = requestId(call(post(base), "requester", "QUALITY", Map.of("reason", "중복 접수"))
+                .andExpect(status().isCreated()));
+        call(post(base + "/" + id + "/reject"), "approver", "QUALITY", Map.of("comment", "유지"))
+                .andExpect(status().isForbidden());
     }
 }

@@ -518,7 +518,7 @@ public class CapaService {
 
     @Transactional
     public RecordCancellationRequest rejectCancellation(Long id, Long requestId, String comment, String username) {
-        return cancellationService.reject(RECORD_TYPE, id, requestId, comment, username);
+        return cancellationService.reject(RECORD_TYPE, id, requestId, findOpenCapa(id).getCreatedBy(), comment, username);
     }
 
     private CapaRecord findOpenCapa(Long id) {

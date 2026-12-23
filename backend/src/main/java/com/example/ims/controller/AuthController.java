@@ -254,8 +254,13 @@ public class AuthController {
         User user = userRepository.findByUsername(auth.getName())
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
+        // [보안] 부서는 결재선을 정하므로 여기서 바꾸지 않는다. 관리자가 사용자 관리에서 변경한다(감사 기록).
+        String current = user.getDepartment() == null ? "" : user.getDepartment().trim();
+        String requested = dto.department() == null ? "" : dto.department().trim();
+        if (!current.equals(requested)) {
+            throw new org.springframework.security.access.AccessDeniedException("부서는 관리자만 변경할 수 있습니다.");
+        }
         user.setName(dto.name());
-        user.setDepartment(dto.department());
         user.setPosition(dto.position());
 
         // [보안] companyName 및 manufacturer_id는 셀프서비스 변경 금지 (관리자 승인으로만 변경 가능)

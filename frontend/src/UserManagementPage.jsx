@@ -10,7 +10,7 @@
  */
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { AgGridReact } from 'ag-grid-react'; // React Grid Logic
-import { getUsers, getRoles, approveUser, toggleUserStatus, updateUserRole, unlockUser, resetUserPassword, getSystemSettings, saveSystemSettings, testSendEmail, getManufacturers, adminResendVerification, adminVerifyEmailManual } from './api';
+import { getUsers, getRoles, approveUser, toggleUserStatus, updateUserRole, updateUserDepartment, unlockUser, resetUserPassword, getSystemSettings, saveSystemSettings, testSendEmail, getManufacturers, adminResendVerification, adminVerifyEmailManual } from './api';
 import { usePermissions } from './usePermissions';
 import { matchesAllTokens, matchesMultiFieldTokens } from './utils/searchUtils';
 import DepartmentManagementTab from './DepartmentManagementTab';
@@ -471,7 +471,22 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
         { field: "username", headerName: "아이디", filter: true, width: 140 },
         { field: "name", headerName: "성명", filter: true, width: 110 },
         { field: "companyName", headerName: "업체명", filter: true, width: 150 },
-        { field: "department", headerName: "부서", width: 120 },
+        {
+            field: "department", headerName: "부서", width: 120,
+            editable: () => !!currentUser?.roles?.some(r => (r.authority || r).includes('ROLE_ADMIN')),
+            valueSetter: (p) => {
+                const next = (p.newValue || '').trim();
+                if (next === (p.data.department || '')) return false;
+                const before = p.data.department;
+                p.data.department = next;
+                updateUserDepartment(p.data.id, next).catch(() => {
+                    p.data.department = before;
+                    p.api.refreshCells({ rowNodes: [p.node] });
+                    showAlert('부서 변경에 실패했습니다.');
+                });
+                return true;
+            }
+        },
         { field: "email", headerName: "이메일", filter: true, width: 180 },
         {
             field: "role", headerName: "현재 권한", width: 150, valueFormatter: p => {
@@ -503,7 +518,7 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
             sortable: false,
             filter: false
         }
-    ], [roles]);
+    ], [roles, currentUser, showAlert]);
 
     return (
         <div style={{ padding: '20px', height: '100%', width: '100%', minWidth: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: '#f1f5f9' }}>

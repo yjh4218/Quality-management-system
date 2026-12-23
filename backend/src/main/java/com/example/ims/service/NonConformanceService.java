@@ -666,7 +666,7 @@ public class NonConformanceService {
 
     @Transactional
     public RecordCancellationRequest rejectCancellation(Long id, Long requestId, String comment, String username) {
-        return cancellationService.reject(RECORD_TYPE, id, requestId, comment, username);
+        return cancellationService.reject(RECORD_TYPE, id, requestId, findOpenNcr(id).getCreatedBy(), comment, username);
     }
 
     private NonConformanceReport findOpenNcr(Long id) {

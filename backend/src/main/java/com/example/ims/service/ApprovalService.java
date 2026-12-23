@@ -766,12 +766,11 @@ public class ApprovalService {
         if (!onLine) {
             throw new AccessDeniedException("상신자 또는 결재선의 결재자만 결재자를 추가할 수 있습니다.");
         }
-        if (!"REFERENCE".equalsIgnoreCase(stepType)) {
-            requireApprover(targetUser, doc.getSubmittedBy());
-        }
-
         if (!validateSameCompany(actor, targetUser)) {
             throw new IllegalArgumentException("같은 회사 소속 사용자만 결재선에 추가할 수 있습니다.");
+        }
+        if (!"REFERENCE".equalsIgnoreCase(stepType)) {
+            requireApprover(targetUser, doc.getSubmittedBy());
         }
 
         List<ApprovalStepInstance> allSteps = stepInstanceRepository.findByDocumentIdOrderByStepOrderAscIdAsc(documentId);
@@ -1157,7 +1156,7 @@ public class ApprovalService {
             int adhocOrder = maxOrder + 1;
             for (Long uid : dto.getAdhocApproverUserIds()) {
                 User adhocUser = userRepository.findById(uid).orElse(null);
-                if (adhocUser != null && requireApprover(adhocUser, submitter) && !isManufacturerUser(adhocUser) && validateSameCompany(submitter, adhocUser)) {
+                if (adhocUser != null && !isManufacturerUser(adhocUser) && validateSameCompany(submitter, adhocUser) && requireApprover(adhocUser, submitter)) {
                     instances.add(ApprovalStepInstance.builder()
                             .document(doc)
                             .stepOrder(adhocOrder++)
@@ -1176,7 +1175,7 @@ public class ApprovalService {
             int consensusOrder = maxOrder + 1;
             for (Long uid : dto.getAdhocConsensusUserIds()) {
                 User adhocUser = userRepository.findById(uid).orElse(null);
-                if (adhocUser != null && requireApprover(adhocUser, submitter) && !isManufacturerUser(adhocUser) && validateSameCompany(submitter, adhocUser)) {
+                if (adhocUser != null && !isManufacturerUser(adhocUser) && validateSameCompany(submitter, adhocUser) && requireApprover(adhocUser, submitter)) {
                     instances.add(ApprovalStepInstance.builder()
                             .document(doc)
                             .stepOrder(consensusOrder++)
@@ -1212,7 +1211,7 @@ public class ApprovalService {
                 int adhocOrder = 1;
                 for (Long uid : dto.getAdhocApproverUserIds()) {
                     User adhocUser = userRepository.findById(uid).orElse(null);
-                    if (adhocUser != null && requireApprover(adhocUser, submitter) && !isManufacturerUser(adhocUser) && validateSameCompany(submitter, adhocUser)) {
+                    if (adhocUser != null && !isManufacturerUser(adhocUser) && validateSameCompany(submitter, adhocUser) && requireApprover(adhocUser, submitter)) {
                         instances.add(ApprovalStepInstance.builder()
                                 .document(doc)
                                 .stepOrder(adhocOrder++)

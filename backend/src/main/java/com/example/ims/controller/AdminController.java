@@ -120,6 +120,33 @@ public class AdminController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    @PutMapping("/{id}/department")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> updateUserDepartment(
+            @PathVariable Long id,
+            @RequestBody java.util.Map<String, String> payload,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        String department = payload.get("department");
+        if (department == null) {
+            return ResponseEntity.badRequest().body("department 값이 필요합니다.");
+        }
+        String cleaned = department.trim();
+        if (cleaned.length() > 100) {
+            return ResponseEntity.badRequest().body("부서명은 100자 이내여야 합니다.");
+        }
+        return userRepository.findById(id)
+                .map(user -> {
+                    String before = user.getDepartment();
+                    user.setDepartment(cleaned);
+                    userRepository.save(user);
+                    auditLogService.logAction(userDetails != null ? userDetails.getUsername() : "ADMIN",
+                            "USER_DEPARTMENT_UPDATE", "사용자 부서 변경",
+                            String.format("사용자 ID:%d 부서 변경: [%s] -> [%s]", user.getId(), before, cleaned));
+                    return ResponseEntity.ok("부서가 변경되었습니다.");
+                })
+                .orElse(ResponseEntity.notFound().build());
+    }
+
     /**
      * 관리자 사용자 관리 수정/상태 전이 (updateUserRole)
      * - 주요 처리 흐름: 관리자 사용자 관리 도메인 비즈니스 로직 수행 및 표준 응답 반환
@@ -142,8 +169,16 @@ public class AdminController {
         }
 
         log.info("[ADMIN] Updating user {} role to {}", id, newRole);
+        boolean callerIsAdmin = userDetails != null && userDetails.getAuthorities().stream()
+                .anyMatch(a -> RoleConstants.ADMIN.equals(a.getAuthority()));
         return userRepository.findById(id)
                 .map(user -> {
+                    // [보안] 관리자가 아니면 본인 권한·관리자 계정은 바꿀 수 없고 관리자 권한을 줄 수도 없다.
+                    if (!callerIsAdmin && (userDetails == null || userDetails.getUsername().equalsIgnoreCase(user.getUsername())
+                            || newRole.contains(RoleConstants.ADMIN)
+                            || (user.getRole() != null && user.getRole().contains(RoleConstants.ADMIN)))) {
+                        return ResponseEntity.status(403).body("본인 권한과 관리자 권한은 시스템 관리자만 변경할 수 있습니다.");
+                    }
                     // [보안] 마스터 관리자('admin') 계정의 역할 강등 방어
                     if ("admin".equalsIgnoreCase(user.getUsername()) && !RoleConstants.ADMIN.equals(newRole)) {
                         return ResponseEntity.badRequest().body("시스템 최고 관리자(admin) 계정의 기본 권한은 강등할 수 없습니다.");

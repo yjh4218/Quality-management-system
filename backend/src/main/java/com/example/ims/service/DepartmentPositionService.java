@@ -72,9 +72,4 @@ public class DepartmentPositionService {
                 .max()
                 .orElse(0);
     }
-
-    public boolean holdsAnyPosition(User user) {
-        return departmentRoleRepository.findByUserIdAndIsActiveTrue(user.getId()).stream()
-                .anyMatch(r -> rank(r.getRoleCode()) > 0);
-    }
 }

@@ -871,6 +871,7 @@ export const getRoleLogs = (id) => api.get(`/api/admin/roles/${id}/logs`);
 export const approveUser = (id) => api.post(`/api/admin/users/${id}/approve`);
 export const toggleUserStatus = (id) => api.post(`/api/admin/users/${id}/toggle-status`);
 export const updateUserRole = (id, role) => api.put(`/api/admin/users/${id}/role`, { role });
+export const updateUserDepartment = (id, department) => api.put(`/api/admin/users/${id}/department`, { department });
 export const adminResendVerification = (id) => api.post(`/api/admin/users/${id}/resend-verification`);
 export const adminVerifyEmailManual = (id) => api.post(`/api/admin/users/${id}/verify-email-manual`);
 export const resendVerificationEmail = (username) => api.post('/api/auth/resend-verification', { username });

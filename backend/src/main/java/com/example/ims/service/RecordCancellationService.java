@@ -62,7 +62,7 @@ public class RecordCancellationService {
             throw new AccessDeniedException("취소를 요청한 본인은 승인할 수 없습니다.");
         }
         requireNotAuthor(createdBy, actor, "취소 승인");
-        requirePositionHolder(actor);
+        requirePositionHolder(actor, pending.getRequestedBy());
         decide(pending, Status.APPROVED, comment, actor);
         audit(type, recordId, "CANCEL_APPROVE", actor, "취소 승인 #" + requestId, pending.getPreviousStatus(),
                 "VOID: " + pending.getReason());
@@ -70,26 +70,31 @@ public class RecordCancellationService {
     }
 
     /** 요청자 본인의 반려는 요청 철회에 해당하며 본 건은 바뀌지 않는다. */
-    public RecordCancellationRequest reject(String type, Long recordId, Long requestId, String comment,
-            String actor) {
+    public RecordCancellationRequest reject(String type, Long recordId, Long requestId, String createdBy,
+            String comment, String actor) {
         String cleaned = requireText(comment, "반려 의견");
         RecordCancellationRequest pending = pending(type, recordId, requestId);
         if (!pending.getRequestedBy().equalsIgnoreCase(actor)) {
-            requirePositionHolder(actor);
+            requireNotAuthor(createdBy, actor, "취소 반려");
+            requirePositionHolder(actor, pending.getRequestedBy());
         }
         decide(pending, Status.REJECTED, cleaned, actor);
         audit(type, recordId, "CANCEL_REJECT", actor, "취소 반려 #" + requestId, null, cleaned);
         return pending;
     }
 
-    /** 취소 승인·반려는 파트장·팀장·본부장만 한다. 시스템 관리자는 업무 결재에서 제외한다. */
-    private void requirePositionHolder(String actor) {
+    /** 취소 승인·반려는 요청자 부서의 파트장·팀장·본부장만 한다. 시스템 관리자는 업무 결재에서 제외한다. */
+    private void requirePositionHolder(String actor, String requester) {
+        Long departmentId = userRepository.findByUsername(requester)
+                .flatMap(positions::departmentOf)
+                .map(com.example.ims.entity.Department::getId)
+                .orElse(null);
         boolean allowed = userRepository.findByUsername(actor)
-                .filter(u -> u.getRole() == null || !u.getRole().contains("ROLE_ADMIN"))
-                .map(positions::holdsAnyPosition)
+                .filter(u -> !DepartmentPositionService.isAdmin(u))
+                .map(u -> positions.rankIn(u, departmentId) > 0)
                 .orElse(false);
         if (!allowed) {
-            throw new AccessDeniedException("NCR·CAPA 취소 승인·반려는 파트장·팀장·본부장만 할 수 있습니다.");
+            throw new AccessDeniedException("NCR·CAPA 취소 승인·반려는 요청자 부서의 파트장·팀장·본부장만 할 수 있습니다.");
         }
     }
 

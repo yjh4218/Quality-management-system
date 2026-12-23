@@ -103,7 +103,8 @@ const ProfileModal = ({
 
                         <div className="form-group">
                             <label style={{ fontWeight: '700', color: '#4a5568' }}>소속팀 / 부서</label>
-                            <input name="department" value={formData.department} onChange={handleChange} required placeholder="예: 품질관리팀, 생산실 등" />
+                            <input name="department" value={formData.department} onChange={handleChange} required={!!formData.department}
+                                readOnly title="부서는 관리자가 사용자 관리에서 변경합니다." placeholder="예: 품질관리팀, 생산실 등" />
                         </div>
 
                         <div className="form-group">
