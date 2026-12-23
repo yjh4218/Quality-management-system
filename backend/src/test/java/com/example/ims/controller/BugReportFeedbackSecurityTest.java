@@ -17,7 +17,7 @@ import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest(properties = {"com.example.ims.util.SystemStartupRunner.enabled=false", "cors.allowed-origins=https://trusted.example.com"})
+@SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("ci")
 @Transactional

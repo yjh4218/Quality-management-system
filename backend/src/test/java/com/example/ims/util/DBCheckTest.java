@@ -2,6 +2,7 @@ package com.example.ims.util;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import com.example.ims.repository.RoleRepository;
@@ -14,6 +15,7 @@ import java.util.Optional;
 
 @org.junit.jupiter.api.Disabled("Local diagnostic utility only - disabled during CI builds")
 @SpringBootTest(properties = "com.example.ims.util.SystemStartupRunner.enabled=false")
+@AutoConfigureMockMvc
 public class DBCheckTest {
 
     @Autowired

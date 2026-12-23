@@ -22,7 +22,7 @@ import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = "com.example.ims.util.SystemStartupRunner.enabled=false")
+@SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("ci")
 @Transactional

@@ -3,6 +3,7 @@ package com.example.ims.controller;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Profile;
@@ -17,6 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * [보안 격리 검증] prod 및 ci 프로파일에서 디버그 전용 컨트롤러 빈이 등록되지 않음을 검증합니다.
  */
 @SpringBootTest
+@AutoConfigureMockMvc
 @ActiveProfiles("ci")
 class DebugControllerProfileIsolationTest {
 

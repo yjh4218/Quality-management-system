@@ -18,7 +18,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = "cors.allowed-origins=https://trusted.example.com")
+@SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("ci")
 @ExtendWith(OutputCaptureExtension.class)

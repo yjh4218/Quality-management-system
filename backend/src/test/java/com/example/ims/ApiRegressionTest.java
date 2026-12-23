@@ -35,7 +35,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 보완계획 3-4: 점검 때 손으로 재현한 CRUD·권한·타사 접근·업로드 방어를 회귀 테스트로 고정한다.
  * (읽기 IDOR·파일 다운로드·CSRF는 SecurityIdorIntegrationTest, P1*SecurityRegressionTest가 이미 본다.)
  */
-@SpringBootTest(properties = "cors.allowed-origins=https://trusted.example.com")
+@SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("ci")
 @Transactional

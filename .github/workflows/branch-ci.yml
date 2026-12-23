@@ -14,12 +14,12 @@ jobs:
     name: Backend tests (H2)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           java-version: '17'
           distribution: 'temurin'
@@ -35,12 +35,12 @@ jobs:
     name: Frontend lint and build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - name: Set up Node.js 20
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '20'
           cache: 'npm'
@@ -53,3 +53,82 @@ jobs:
           npm run lint:undef
           npm run check:licenses
           npm run build
+
+  postgres17:
+    name: Backend tests (PostgreSQL 17)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: ims_ci
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: maven
+
+      # deploy.yml 의 postgres17-full-tests 와 같은 설정. H2 전용 2건은 backend 잡에서만 돈다.
+      - name: Run tests
+        env:
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/ims_ci
+          SPRING_DATASOURCE_USERNAME: postgres
+          SPRING_DATASOURCE_PASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+          SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
+          SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE: '5'
+          SPRING_DATASOURCE_HIKARI_MINIMUMIDLE: '0'
+          SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+          SPRING_FLYWAY_ENABLED: 'true'
+          SPRING_SESSION_JDBC_INITIALIZE_SCHEMA: always
+          COM_EXAMPLE_IMS_UTIL_SYSTEMSTARTUPRUNNER_ENABLED: 'false'
+          APP_INIT_SEED_DUMMY_DATA: 'false'
+        run: |
+          cd backend
+          chmod +x mvnw
+          ./mvnw test -Dtest='!FlywayMigrationValidationTest,!DBCheckTest' -Dsurefire.failIfNoSpecifiedTests=false
+
+  e2e:
+    name: E2E (H2)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v7
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Run E2E
+        run: |
+          chmod +x backend/mvnw
+          cd frontend
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run qa:local
