@@ -1,5 +1,6 @@
 package com.example.ims.service;
 
+import static com.example.ims.util.EmailMask.mask;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -91,10 +92,7 @@ public class ResendEmailSender implements EmailSender {
         if (activeKey == null || activeKey.isEmpty()) {
             log.warn("[MAIL INIT] RESEND_API_KEY is not configured yet. It can be dynamically configured in System Settings UI.");
         } else {
-            String masked = activeKey.length() > 6 
-                    ? activeKey.substring(0, Math.min(4, activeKey.length())) + "..." + activeKey.substring(activeKey.length() - 2) 
-                    : "***";
-            log.info("[MAIL INIT] Active mail sender: ResendEmailSender (API Mode, ActiveKey={})", masked);
+            log.info("[MAIL INIT] Active mail sender: ResendEmailSender (API Mode, API key configured)");
         }
     }
 
@@ -225,7 +223,7 @@ public class ResendEmailSender implements EmailSender {
             if (item == null || item.to() == null || item.to().trim().isEmpty()) continue;
             String recipient = item.to().trim();
             if (recipient.endsWith("@example.com") || recipient.endsWith("@test.com") || recipient.contains("example.com")) {
-                log.info("[MAIL SKIP] 더미 도메인 수신자({}) 대상 배치 메일 스킵", recipient);
+                log.info("[MAIL SKIP] 더미 도메인 수신자({}) 대상 배치 메일 스킵", mask(recipient));
                 continue;
             }
             List<String> toList = Arrays.stream(recipient.split("[,;]"))
@@ -288,7 +286,7 @@ public class ResendEmailSender implements EmailSender {
                                 redirected.add(copy);
                             }
                             restTemplate.postForEntity(batchUrl, new HttpEntity<>(redirected, headers), String.class);
-                            log.info("[MAIL BATCH] Resend sandbox redirect batch sent {} emails to={}", redirected.size(), detectedSandboxEmail);
+                            log.info("[MAIL BATCH] Resend sandbox redirect batch sent {} emails to={}", redirected.size(), mask(detectedSandboxEmail));
                             continue;
                         }
                     }
@@ -328,7 +326,7 @@ public class ResendEmailSender implements EmailSender {
 
         String recipient = to.trim();
         if (recipient.endsWith("@example.com") || recipient.endsWith("@test.com") || recipient.contains("example.com")) {
-            log.info("[MAIL SKIP] 더미 도메인 수신자({}) 대상 메일 발송 스킵 (Subject: {})", recipient, subject);
+            log.info("[MAIL SKIP] 더미 도메인 수신자({}) 대상 메일 발송 스킵 (Subject: {})", mask(recipient), mask(subject));
             return;
         }
 
@@ -350,15 +348,15 @@ public class ResendEmailSender implements EmailSender {
             targetEmail = cachedSandboxEmail;
             targetSubject = "[전달 -> " + recipient + "] " + subject;
             isSandboxRedirect = true;
-            log.info("[MAIL SANDBOX AUTO-REDIRECT] Resend 무료 플랜 제한으로 원래 수신자({}) 대신 검증된 계정({})으로 자동 전달 발송합니다.", recipient, cachedSandboxEmail);
+            log.info("[MAIL SANDBOX AUTO-REDIRECT] Resend 무료 플랜 제한으로 원래 수신자({}) 대신 검증된 계정({})으로 자동 전달 발송합니다.", mask(recipient), mask(cachedSandboxEmail));
         }
 
         try {
             executePost(apiKey, formattedFrom, targetEmail, targetSubject, body);
             if (isSandboxRedirect) {
-                log.info("[MAIL] Resend sent email successfully via sandbox redirect to={} (original: {})", targetEmail, recipient);
+                log.info("[MAIL] Resend sent email successfully via sandbox redirect to={} (original: {})", mask(targetEmail), mask(recipient));
             } else {
-                log.info("[MAIL] Resend sent email successfully to={}", recipient);
+                log.info("[MAIL] Resend sent email successfully to={}", mask(recipient));
             }
         } catch (HttpClientErrorException | HttpServerErrorException e) {
             String responseBody = e.getResponseBodyAsString();
@@ -371,18 +369,18 @@ public class ResendEmailSender implements EmailSender {
                     String detectedSandboxEmail = matcher.group(1).trim();
                     if (!detectedSandboxEmail.isEmpty() && !detectedSandboxEmail.equalsIgnoreCase(recipient)) {
                         this.cachedSandboxEmail = detectedSandboxEmail;
-                        log.warn("[MAIL FALLBACK] Resend 무료 샌드박스 정책 감지됨: 외부 도메인({}) 발송 차단. 계정 인증 이메일({})로 자동 전달 발송을 1회 재시도합니다.", recipient, detectedSandboxEmail);
+                        log.warn("[MAIL FALLBACK] Resend 무료 샌드박스 정책 감지됨: 외부 도메인({}) 발송 차단. 계정 인증 이메일({})로 자동 전달 발송을 1회 재시도합니다.", mask(recipient), mask(detectedSandboxEmail));
                         try {
                             String fallbackSubject = "[전달 -> " + recipient + "] " + subject;
                             executePost(apiKey, formattedFrom, detectedSandboxEmail, fallbackSubject, body);
-                            log.info("[MAIL SUCCESS] Resend 샌드박스 전달 발송 성공: to={} (원래 수신자: {})", detectedSandboxEmail, recipient);
+                            log.info("[MAIL SUCCESS] Resend 샌드박스 전달 발송 성공: to={} (원래 수신자: {})", mask(detectedSandboxEmail), mask(recipient));
                             return;
                         } catch (Exception retryEx) {
-                            log.warn("[MAIL FALLBACK FAILED] Resend 샌드박스 전달 발송 재시도 실패: {}", retryEx.getMessage());
+                            log.warn("[MAIL FALLBACK FAILED] Resend 샌드박스 전달 발송 재시도 실패: {}", mask(retryEx.getMessage()));
                         }
                     }
                 }
-                log.warn("[MAIL WARN] Resend 무료 계정 발신 제한 (403 Forbidden): 외부 수신자({}) 전송 제한됨.", recipient);
+                log.warn("[MAIL WARN] Resend 무료 계정 발신 제한 (403 Forbidden): 외부 수신자({}) 전송 제한됨.", mask(recipient));
                 throw new MailSendException("Resend 발신 권한/도메인 제한 (403 Forbidden): Resend 무료 기본 발신자(onboarding@resend.dev)는 Resend 계정 가입 시 등록한 본인 이메일로만 발송이 허용됩니다. 다른 주소로 발송하시려면 Resend 대시보드에서 도메인 인증을 완료해 주십시오.", e);
             }
 
@@ -393,8 +391,8 @@ public class ResendEmailSender implements EmailSender {
             log.error("[MAIL ERROR] Resend REST API failed. Status: {}", statusCode);
             throw new MailSendException("Resend API error status=" + statusCode, e);
         } catch (Exception e) {
-            log.error("[MAIL ERROR] Error calling Resend API: {}", e.getMessage());
-            throw new MailSendException(e.getMessage(), e);
+            log.error("[MAIL ERROR] Error calling Resend API: {}", mask(e.getMessage()));
+            throw new MailSendException(mask(e.getMessage()), e);
         }
     }
 }

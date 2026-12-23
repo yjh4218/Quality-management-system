@@ -1,5 +1,6 @@
 package com.example.ims.service;
 
+import static com.example.ims.util.EmailMask.mask;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -56,27 +57,27 @@ public class EmailService {
                 || errMsg.contains("example.com"));
 
         if (isResendFreeTierRestriction) {
-            log.warn("[MAIL NOTICE] Resend 무료 플랜 정책 제한으로 외부 도메인 수신자({}) 메일 발송이 스킵되었습니다. (Subject: {}) - 시스템 및 인앱 알림은 정상 동작합니다.", toEmail, mailSubject);
+            log.warn("[MAIL NOTICE] Resend 무료 플랜 정책 제한으로 외부 도메인 수신자({}) 메일 발송이 스킵되었습니다. (Subject: {}) - 시스템 및 인앱 알림은 정상 동작합니다.", mask(toEmail), mask(mailSubject));
             return;
         }
 
-        log.error("[MAIL ERROR] Failed to send email to: {}, Subject: {}", toEmail, mailSubject, e);
+        log.error("[MAIL ERROR] Failed to send email to: {}, Subject: {}, Error: {}", mask(toEmail), mask(mailSubject), mask(e));
 
         // 1. 버그 리포트 등록 (DB 직접 입력으로 CORS 우회)
         try {
             com.example.ims.entity.BugReport bug = com.example.ims.entity.BugReport.builder()
                     .description("[시스템 자동 감지 - 메일 전송 실패]")
                     .steps(String.format("메일 발송에 실패했습니다. (이메일: %s)\n제목: %s\n\n[예외 내용]\n%s", 
-                            toEmail, mailSubject, e.toString()))
+                            mask(toEmail), mask(mailSubject), mask(e)))
                     .screenName("QMS 메일 발송기 (EmailService)")
                     .url("EmailService.java")
                     .severity("CRITICAL")
-                    .serverError(e.getMessage() != null ? e.getMessage() : e.toString())
+                    .serverError(mask(errMsg))
                     .build();
             bugReportRepository.save(bug);
-            log.info("BugReport generated directly for mail failure: to={}", toEmail);
+            log.info("BugReport generated directly for mail failure: to={}", mask(toEmail));
         } catch (Exception bugErr) {
-            log.error("Failed to create BugReport for mail failure", bugErr);
+            log.error("Failed to create BugReport for mail failure: {}", mask(bugErr));
         }
 
         // 2. 실시간 알림 등록
@@ -88,7 +89,7 @@ public class EmailService {
             if (currentUsername != null && !"anonymousUser".equals(currentUsername)) {
                 notificationService.createNotification(
                         "이메일 발송 실패 알림",
-                        String.format("수신자 %s 대상 메일('%s') 발송에 실패했습니다. 잠시 후 다시 시도해 주십시오.", toEmail, mailSubject),
+                        String.format("수신자 %s 대상 메일('%s') 발송에 실패했습니다. 잠시 후 다시 시도해 주십시오.", mask(toEmail), mask(mailSubject)),
                         "EMAIL_FAILURE",
                         currentUsername,
                         null,
@@ -97,7 +98,7 @@ public class EmailService {
                 );
             }
         } catch (Exception notifErr) {
-            log.error("Failed to create User Notification for mail failure", notifErr);
+            log.error("Failed to create User Notification for mail failure: {}", mask(notifErr));
         }
     }
 
@@ -347,7 +348,7 @@ public class EmailService {
         // 2. 발송기 미설정 환경에서는 Mock 로그만 출력하고 종료
         if (!emailSender.isConfigured()) {
             for (EmailSender.EmailBatchItem item : prepared) {
-                log.info("[MOCK BATCH EMAIL] To: {}, Subject: {}", item.to(), item.subject());
+                log.info("[MOCK BATCH EMAIL] To: {}, Subject: {}", mask(item.to()), mask(item.subject()));
             }
             return;
         }
@@ -385,9 +386,9 @@ public class EmailService {
                 String safeSubject = subject.replaceAll("[\\\\/:*?\"<>|]", "_");
                 java.io.File file = new java.io.File(dir, "email_" + System.currentTimeMillis() + "_" + safeSubject + ".html");
                 java.nio.file.Files.writeString(file.toPath(), "To: " + toEmail + "\nSubject: " + subject + "\n\n" + htmlBody);
-                log.info("Mock email saved to: {}", file.getAbsolutePath());
+                log.info("Mock email saved to: {}", mask(file.getAbsolutePath()));
             } catch (Exception ex) {
-                log.error("Failed to write mock email to file", ex);
+                log.error("Failed to write mock email to file: {}", mask(ex));
             }
             return true;
         }
