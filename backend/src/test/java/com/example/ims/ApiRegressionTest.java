@@ -60,6 +60,11 @@ class ApiRegressionTest {
 
     private final RequestPostProcessor admin = user("api_admin").roles("ADMIN");
     private final RequestPostProcessor vendor = user("api_vendor").roles("MANUFACTURER");
+    // 업로드 한도(IP별 분당 10회)를 서버를 공유하는 다른 테스트와 나눠 쓰지 않도록 주소를 따로 쓴다.
+    private final RequestPostProcessor uploadIp = request -> {
+        request.setRemoteAddr("10.0.0.30");
+        return request;
+    };
 
     @BeforeEach
     void setUp() {
@@ -113,15 +118,15 @@ class ApiRegressionTest {
     @DisplayName("정상 PNG 업로드는 통과한다 (거부 시험이 모두 거부로 통과하는 것을 막는 대조군)")
     void validPngIsAccepted() throws Exception {
         mockMvc.perform(multipart("/api/quality/inbound/upload-coa").file(new MockMultipartFile("file", "ok.png", "image/png", PNG))
-                        .with(admin).with(csrf()).header("Origin", ORIGIN))
+                        .with(admin).with(uploadIp).with(csrf()).header("Origin", ORIGIN))
                 .andExpect(status().isOk());
     }
 
     private void assertRejected(MockMultipartFile file) throws Exception {
         int code = mockMvc.perform(multipart("/api/quality/inbound/upload-coa").file(file)
-                        .with(admin).with(csrf()).header("Origin", ORIGIN))
+                        .with(admin).with(uploadIp).with(csrf()).header("Origin", ORIGIN))
                 .andReturn().getResponse().getStatus();
-        assertThat(code).isGreaterThanOrEqualTo(400);
+        assertThat(code).isGreaterThanOrEqualTo(400).as("요청 한도 초과가 아니라 업로드 검사로 거부되어야 한다").isNotEqualTo(429);
         // 저장은 비동기라 행 수를 비교하지 않고, 이 파일이 저장되지 않았는지 크기와 내용으로 확인한다.
         byte[] content = file.getBytes();
         assertThat(storedFileRepository.findAll()).noneMatch(stored -> java.util.Arrays.equals(stored.getFileData(), content));
