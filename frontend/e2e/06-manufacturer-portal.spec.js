@@ -40,6 +40,7 @@ test.describe('06. 제조사 포털: 공유된 클레임 조회와 원인·대�
     await drawer.locator('textarea[name="mfrPreventativeAction"]').fill(`재발방지 대책 ${stamp}`);
     const saved = page.waitForResponse((r) => r.url().includes(`/api/claims/${own.id}`) && r.request().method() !== 'GET');
     await drawer.locator('button').filter({ hasText: '저장하기' }).click();
+    await page.locator('.save-confirm-modal-overlay button').last().click();
     expect((await saved).status()).toBe(200);
 
     const stored = await api(adminPage, 'GET', `/api/claims/${own.id}`);

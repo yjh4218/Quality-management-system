@@ -11,6 +11,7 @@ test.describe('08. 3D 포장 뷰어 조작', () => {
     await loginUI(page, username, password);
     await navigate(page, 'outboxCalculator');
 
+    await page.locator('.tab-page-wrapper.tab-active button').filter({ hasText: '적재 산출' }).click();
     const canvas = page.locator('.tab-page-wrapper.tab-active canvas').first();
     await canvas.scrollIntoViewIfNeeded();
     await expect(canvas).toBeVisible();

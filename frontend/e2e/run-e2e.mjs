@@ -87,6 +87,10 @@ function startBackend(workDir) {
       '-Dhttp.nonProxyHosts=localhost|127.0.0.1',
       '-jar', jar,
       '--spring.profiles.active=ci',
+      // ci 프로필은 Flyway를 끄므로 엔티티가 아닌 채번 시퀀스를 직접 만든다(없으면 클레임 등록이 500).
+      `--spring.datasource.url=jdbc:h2:mem:e2edb;DB_CLOSE_DELAY=-1;MODE=PostgreSQL;INIT=${['claim', 'notification', 'announcement']
+        .map((n) => `CREATE SEQUENCE IF NOT EXISTS ${n}_number_seq`)
+        .join('\\;')}`,
       `--server.port=${backendPort}`,
       '--com.example.ims.util.SystemStartupRunner.enabled=true',
     ],
