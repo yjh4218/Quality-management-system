@@ -21377,7 +21377,7 @@
     },
     "/api/claims/{id}/email-preview" : {
       "get" : {
-        "description" : "클레임 관리 GET 엔드포인트(/{id}/email-preview) - 권한: SecurityConfig 전역 인증/인가 정책 적용",
+        "description" : "클레임 관리 GET 엔드포인트(/{id}/email-preview) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')",
         "operationId" : "getClaimEmailPreview",
         "parameters" : [ {
           "in" : "path",
@@ -21488,7 +21488,7 @@
     },
     "/api/claims/{id}/send-email" : {
       "post" : {
-        "description" : "클레임 관리 POST 엔드포인트(/{id}/send-email) - 권한: SecurityConfig 전역 인증/인가 정책 적용",
+        "description" : "클레임 관리 POST 엔드포인트(/{id}/send-email) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')",
         "operationId" : "sendEmailToManufacturer",
         "parameters" : [ {
           "in" : "path",
@@ -28772,7 +28772,7 @@
     },
     "/api/packaging-specs/master-copy/{itemCode}" : {
       "get" : {
-        "description" : "포장사양서 & 엑셀/PDF 출력 GET 엔드포인트(/master-copy/{itemCode}) - 권한: SecurityConfig 전역 인증/인가 정책 적용",
+        "description" : "포장사양서 & 엑셀/PDF 출력 GET 엔드포인트(/master-copy/{itemCode}) - 권한: hasRole('MANUFACTURER') or @perm.canAny('VIEW', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator')",
         "operationId" : "getMasterSpecTemplate",
         "parameters" : [ {
           "in" : "path",
@@ -28948,7 +28948,7 @@
     },
     "/api/packaging-specs/product-info/{itemCode}" : {
       "get" : {
-        "description" : "포장사양서 & 엑셀/PDF 출력 GET 엔드포인트(/product-info/{itemCode}) - 권한: SecurityConfig 전역 인증/인가 정책 적용",
+        "description" : "포장사양서 & 엑셀/PDF 출력 GET 엔드포인트(/product-info/{itemCode}) - 권한: hasRole('MANUFACTURER') or @perm.canAny('VIEW', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator')",
         "operationId" : "getProductInfoByItemCode",
         "parameters" : [ {
           "in" : "path",
@@ -29138,7 +29138,7 @@
     },
     "/api/packaging-specs/{specId}/method-images" : {
       "get" : {
-        "description" : "포장사양서 & 엑셀/PDF 출력 GET 엔드포인트(/{specId}/method-images) - 권한: SecurityConfig 전역 인증/인가 정책 적용",
+        "description" : "포장사양서 & 엑셀/PDF 출력 GET 엔드포인트(/{specId}/method-images) - 권한: hasRole('MANUFACTURER') or @perm.canAny('VIEW', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator', 'bomMaster', 'productBomInquiry', 'claims', 'claimDashboard', 'quality', 'qualityDashboard', 'lotPpmDashboard', 'documentRequests', 'qualityPhotoAudit', 'productionAuditDashboard', 'dynScreenProduct', 'dynScreenClaim')",
         "operationId" : "getMethodImages",
         "parameters" : [ {
           "in" : "path",
@@ -32302,7 +32302,7 @@
     },
     "/api/quality/inbound/{id}/label-info" : {
       "get" : {
-        "description" : "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/inbound/{id}/label-info) - 권한: SecurityConfig 전역 인증/인가 정책 적용",
+        "description" : "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/inbound/{id}/label-info) - 권한: hasRole('MANUFACTURER') or @perm.can('quality', 'VIEW')",
         "operationId" : "getInboundLabelInfo",
         "parameters" : [ {
           "in" : "path",

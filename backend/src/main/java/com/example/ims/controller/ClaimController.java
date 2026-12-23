@@ -227,8 +227,9 @@ public class ClaimController {
      * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "클레임 관리 메일/독촉 발송 (sendEmailToManufacturer)", description = "클레임 관리 POST 엔드포인트(/{id}/send-email) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
+    @Operation(summary = "클레임 관리 메일/독촉 발송 (sendEmailToManufacturer)", description = "클레임 관리 POST 엔드포인트(/{id}/send-email) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
     @PostMapping("/{id}/send-email")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
     public ResponseEntity<java.util.Map<String, Object>> sendEmailToManufacturer(
             @PathVariable Long id,
             @RequestBody java.util.Map<String, String> emailRequest,
@@ -256,8 +257,9 @@ public class ClaimController {
      * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "클레임 관리 메일/독촉 발송 (getClaimEmailPreview)", description = "클레임 관리 GET 엔드포인트(/{id}/email-preview) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
+    @Operation(summary = "클레임 관리 메일/독촉 발송 (getClaimEmailPreview)", description = "클레임 관리 GET 엔드포인트(/{id}/email-preview) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
     @GetMapping("/{id}/email-preview")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
     public ResponseEntity<java.util.Map<String, Object>> getClaimEmailPreview(
             @PathVariable Long id,
             @RequestParam String templateCode) {

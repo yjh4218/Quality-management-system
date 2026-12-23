@@ -82,8 +82,9 @@ public class ProductionAuditController {
     @GetMapping("/packaging-context/{itemCode}")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'SALES', 'MANUFACTURER', 'RESPONSIBLE_SALES')")
     public ResponseEntity<ProductionAuditService.PackagingAuditContext> getPackagingContext(
-            @PathVariable String itemCode) {
-        return ResponseEntity.ok(service.getPackagingContext(itemCode));
+            @PathVariable String itemCode,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        return ResponseEntity.ok(service.getPackagingContextFor(itemCode, userDetails.getUsername()));
     }
 
     /**

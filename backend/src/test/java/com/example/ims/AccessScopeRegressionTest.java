@@ -1,0 +1,284 @@
+package com.example.ims;
+
+import com.example.ims.entity.PackagingSpecification;
+import com.example.ims.entity.Product;
+import com.example.ims.entity.Role;
+import com.example.ims.entity.User;
+import com.example.ims.entity.WmsInbound;
+import com.example.ims.entity.WmsInboundHistory;
+import com.example.ims.repository.PackagingSpecificationRepository;
+import com.example.ims.repository.ProductRepository;
+import com.example.ims.repository.RoleRepository;
+import com.example.ims.repository.UserRepository;
+import com.example.ims.repository.WmsInboundHistoryRepository;
+import com.example.ims.repository.WmsInboundRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+
+/** 조회·수정 범위: 사내 역할의 화면 권한과 제조사 계정의 자사 범위. */
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("ci")
+@Transactional
+class AccessScopeRegressionTest {
+
+    private static final String MINE = "범위제조A";
+    private static final String OTHERS = "범위제조B";
+
+    @Autowired private MockMvc mockMvc;
+    @Autowired private ObjectMapper objectMapper;
+    @Autowired private UserRepository users;
+    @Autowired private RoleRepository roles;
+    @Autowired private ProductRepository products;
+    @Autowired private PackagingSpecificationRepository specs;
+    @Autowired private WmsInboundRepository inbounds;
+    @Autowired private WmsInboundHistoryRepository histories;
+
+    private Product mine;
+    private Product others;
+    private PackagingSpecification mySpec;
+    private PackagingSpecification otherSpec;
+    private WmsInbound myInbound;
+    private WmsInbound otherInbound;
+
+    @BeforeEach
+    void setUp() {
+        role("ROLE_SCOPE_VIEW", "{\"products\":[\"VIEW\"],\"quality\":[\"VIEW\"]}");
+        role("ROLE_SCOPE_NONE", "{\"dashboard\":[\"VIEW\"]}");
+        account("scope_viewer", "ROLE_SCOPE_VIEW", null);
+        account("scope_none", "ROLE_SCOPE_NONE", null);
+        account("scope_quality", "ROLE_QUALITY", null);
+        account("scope_mfr", "ROLE_MANUFACTURER", MINE);
+        account("scope_mfr_blank", "ROLE_MANUFACTURER", null);
+
+        mine = product("SCOPE-A", MINE);
+        others = product("SCOPE-B", OTHERS);
+        mySpec = specs.save(PackagingSpecification.builder().product(mine).version(1).build());
+        otherSpec = specs.save(PackagingSpecification.builder().product(others).version(1).build());
+        myInbound = inbound("SCOPE-A", MINE);
+        otherInbound = inbound("SCOPE-B", OTHERS);
+    }
+
+    // ---- 클레임 메일 ----
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ADMIN", "QUALITY", "QUALITY_TEAM", "RESPONSIBLE_SALES"})
+    @DisplayName("클레임 메일 미리보기·발송: 허용 역할은 권한 검사를 통과한다")
+    void claimMailAllowed(String role) throws Exception {
+        assertThat(status(get("/api/claims/999999/email-preview?templateCode=NONE"), "scope_quality", role)).isNotEqualTo(403);
+        assertThat(status(mailRequest(), "scope_quality", role)).isNotEqualTo(403);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"SALES", "USER", "MANUFACTURER", "DEVICE"})
+    @DisplayName("클레임 메일 미리보기·발송: 그 밖의 역할은 거부한다")
+    void claimMailDenied(String role) throws Exception {
+        assertThat(status(get("/api/claims/999999/email-preview?templateCode=NONE"), "scope_viewer", role)).isEqualTo(403);
+        assertThat(status(mailRequest(), "scope_viewer", role)).isEqualTo(403);
+    }
+
+    private MockHttpServletRequestBuilder mailRequest() {
+        return post("/api/claims/999999/send-email").contentType(MediaType.APPLICATION_JSON).content("{}");
+    }
+
+    // ---- 포장사양서·라벨 조회 ----
+
+    private List<String> urls(Product product, PackagingSpecification spec, WmsInbound inbound) {
+        return List.of(
+                "/api/packaging-specs/product-info/" + product.getItemCode(),
+                "/api/packaging-specs/master-copy/" + product.getItemCode(),
+                "/api/packaging-specs/" + spec.getId() + "/method-images",
+                "/api/quality/inbound/" + inbound.getId() + "/label-info");
+    }
+
+    @Test
+    @DisplayName("사내 역할: 화면 조회 권한이 있으면 조회한다")
+    void internalWithMenuCanView() throws Exception {
+        for (String url : urls(mine, mySpec, myInbound)) {
+            assertThat(status(get(url), "scope_viewer", "SCOPE_VIEW")).as(url).isEqualTo(200);
+        }
+    }
+
+    @Test
+    @DisplayName("사내 역할: 화면 조회 권한이 없으면 거부한다")
+    void internalWithoutMenuIsDenied() throws Exception {
+        for (String url : urls(mine, mySpec, myInbound)) {
+            assertThat(status(get(url), "scope_none", "SCOPE_NONE")).as(url).isEqualTo(403);
+        }
+    }
+
+    @Test
+    @DisplayName("제조사: 자사 건은 조회한다")
+    void manufacturerCanViewOwn() throws Exception {
+        for (String url : urls(mine, mySpec, myInbound)) {
+            assertThat(status(get(url), "scope_mfr", "MANUFACTURER")).as(url).isEqualTo(200);
+        }
+    }
+
+    @Test
+    @DisplayName("제조사: 자사가 아닌 건은 없는 건과 같게 응답한다")
+    void manufacturerCannotViewOthers() throws Exception {
+        for (String url : urls(others, otherSpec, otherInbound)) {
+            assertThat(status(get(url), "scope_mfr", "MANUFACTURER")).as(url).isEqualTo(404);
+        }
+        for (String url : List.of("/api/packaging-specs/product-info/SCOPE-NONE",
+                "/api/packaging-specs/master-copy/SCOPE-NONE",
+                "/api/packaging-specs/999999/method-images",
+                "/api/quality/inbound/999999/label-info")) {
+            assertThat(status(get(url), "scope_mfr", "MANUFACTURER")).as(url).isEqualTo(404);
+        }
+        for (String url : urls(mine, mySpec, myInbound)) {
+            assertThat(status(get(url), "scope_mfr_blank", "MANUFACTURER")).as(url).isEqualTo(404);
+        }
+    }
+
+    // ---- 생산감리 포장 기준 ----
+
+    @Test
+    @DisplayName("생산감리 포장 기준: 고정 역할은 조회하고, 제조사는 자사 품목만 조회한다")
+    void packagingContextScope() throws Exception {
+        String base = "/api/production-audits/packaging-context/";
+        assertThat(status(get(base + "SCOPE-B"), "scope_quality", "QUALITY")).isEqualTo(200);
+        assertThat(status(get(base + "SCOPE-B"), "scope_viewer", "USER")).isEqualTo(403);
+        assertThat(status(get(base + "SCOPE-A"), "scope_mfr", "MANUFACTURER")).isEqualTo(200);
+        assertThat(status(get(base + "SCOPE-B"), "scope_mfr", "MANUFACTURER")).isEqualTo(404);
+        assertThat(status(get(base + "SCOPE-NONE"), "scope_mfr", "MANUFACTURER")).isEqualTo(404);
+    }
+
+    // ---- 입고 수정 ----
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    @DisplayName("제조사 저장: 제조사 입력 항목만 반영하고 이력에도 그 항목만 남긴다")
+    void manufacturerUpdatesOwnFieldsOnly(boolean batch) throws Exception {
+        assertThat(update(batch, changed(myInbound), "scope_mfr", "MANUFACTURER")).isEqualTo(200);
+
+        WmsInbound saved = inbounds.findById(myInbound.getId()).orElseThrow();
+        assertThat(saved.getSpecificGravity()).isEqualTo(1.05);
+        assertThat(saved.getCoaDecisionDate()).isEqualTo("2026-01-02");
+        assertThat(saved.getTestReportNumbers()).isEqualTo("TR-1");
+        assertThat(saved.getMfrRemarks()).isEqualTo("제조사 비고");
+        assertThat(saved.getRemark()).isEqualTo("비고");
+        assertThat(saved.getCoaFileUrl()).isEqualTo("/uploads/coa.pdf");
+        assertThat(saved.getCoaFileUrlEng()).isEqualTo("/uploads/coa-en.pdf");
+
+        assertThat(saved.getItemCode()).isEqualTo("SCOPE-A");
+        assertThat(saved.getManufacturer()).isEqualTo(MINE);
+        assertThat(saved.getQuantity()).isEqualTo(100);
+        assertThat(saved.getLotNumber()).isEqualTo("LOT-1");
+        assertThat(saved.getOverallStatus()).isEqualTo(WmsInbound.OverallStatus.STEP1_WAITING);
+        assertThat(saved.getInboundInspectionStatus()).isEqualTo("검사 대기");
+        assertThat(saved.getInboundInspectionResult()).isEqualTo("판정 중");
+        assertThat(saved.getControlSampleStatus()).isEqualTo("검사 대기");
+        assertThat(saved.getFinalInspectionResult()).isEqualTo("판정 중");
+        assertThat(saved.getQualityDecisionDate()).isNull();
+
+        assertThat(histories.findByWmsInboundIdOrderByModifiedAtDesc(myInbound.getId()))
+                .extracting(WmsInboundHistory::getFieldName)
+                .containsExactlyInAnyOrder("specificGravity", "coaDecisionDate", "testReportNumbers",
+                        "mfrRemarks", "remark", "coaFileUrl", "coaFileUrlEng");
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    @DisplayName("제조사 저장: 자사가 아닌 입고 건은 거부한다")
+    void manufacturerCannotUpdateOthers(boolean batch) throws Exception {
+        assertThat(update(batch, changed(otherInbound), "scope_mfr", "MANUFACTURER")).isGreaterThanOrEqualTo(400);
+        assertThat(inbounds.findById(otherInbound.getId()).orElseThrow().getMfrRemarks()).isNull();
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    @DisplayName("회사명이 없는 제조사 계정은 제조사명이 없는 입고 건을 수정할 수 없다")
+    void blankCompanyCannotUpdateBlankManufacturer(boolean batch) throws Exception {
+        WmsInbound blank = inbound("SCOPE-C", "");
+
+        assertThat(update(batch, changed(blank), "scope_mfr_blank", "MANUFACTURER")).isGreaterThanOrEqualTo(400);
+        assertThat(inbounds.findById(blank.getId()).orElseThrow().getMfrRemarks()).isNull();
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    @DisplayName("사내 사용자 저장은 기존대로 모든 항목을 반영한다")
+    void internalUpdatesAllFields(boolean batch) throws Exception {
+        assertThat(update(batch, changed(myInbound), "scope_quality", "QUALITY")).isEqualTo(200);
+
+        WmsInbound saved = inbounds.findById(myInbound.getId()).orElseThrow();
+        assertThat(saved.getQuantity()).isEqualTo(999);
+        assertThat(saved.getManufacturer()).isEqualTo(OTHERS);
+        assertThat(saved.getInboundInspectionResult()).isEqualTo("적합");
+        assertThat(saved.getMfrRemarks()).isEqualTo("제조사 비고");
+    }
+
+    /** 화면처럼 행 전체를 보내되 모든 항목을 바꾼 값 */
+    private WmsInbound changed(WmsInbound row) {
+        return WmsInbound.builder().id(row.getId()).grnNumber(row.getGrnNumber()).inboundDate(row.getInboundDate())
+                .itemCode("CHANGED").productName("CHANGED").manufacturer(OTHERS).quantity(999).lotNumber("CHANGED")
+                .expirationDate("2030-01-01").mfgDate("2025-01-01")
+                .overallStatus(WmsInbound.OverallStatus.STEP5_FINAL_COMPLETE)
+                .inboundInspectionStatus("검사 완료").inboundInspectionResult("적합")
+                .controlSampleStatus("검사 완료").finalInspectionResult("적합").qualityDecisionDate("2026-01-01")
+                .controlSampleRemarks("CHANGED").finalInspectionRemarks("CHANGED")
+                .specificGravity(1.05).coaDecisionDate("2026-01-02").testReportNumbers("TR-1")
+                .mfrRemarks("제조사 비고").remark("비고")
+                .coaFileUrl("/uploads/coa.pdf").coaFileUrlEng("/uploads/coa-en.pdf")
+                .build();
+    }
+
+    private int update(boolean batch, WmsInbound payload, String username, String role) throws Exception {
+        MockHttpServletRequestBuilder request = batch
+                ? put("/api/quality/inbound/batch").content(objectMapper.writeValueAsString(List.of(payload)))
+                : put("/api/quality/inbound/" + payload.getId()).content(objectMapper.writeValueAsString(payload));
+        return status(request.contentType(MediaType.APPLICATION_JSON), username, role);
+    }
+
+    private int status(MockHttpServletRequestBuilder request, String username, String role) throws Exception {
+        return mockMvc.perform(request.with(user(username).roles(role)).with(csrf())
+                        .header("Origin", "https://qms-test.kro.kr"))
+                .andReturn().getResponse().getStatus();
+    }
+
+    private void role(String key, String menus) {
+        if (roles.findByRoleKey(key).isEmpty()) {
+            roles.save(Role.builder().roleKey(key).displayName(key).allowedMenus(menus).build());
+        }
+    }
+
+    private void account(String username, String role, String company) {
+        users.save(User.builder().username(username).password("encoded").name(username)
+                .companyName(company).role(role).enabled(true).build());
+    }
+
+    private Product product(String itemCode, String manufacturer) {
+        return products.save(Product.builder().itemCode(itemCode).productName(itemCode)
+                .manufacturer(manufacturer).active(true).build());
+    }
+
+    private WmsInbound inbound(String itemCode, String manufacturer) {
+        return inbounds.save(WmsInbound.builder().grnNumber("GRN-" + itemCode).inboundDate(LocalDateTime.now())
+                .itemCode(itemCode).productName(itemCode).lotNumber("LOT-1").manufacturer(manufacturer)
+                .quantity(100).build());
+    }
+}

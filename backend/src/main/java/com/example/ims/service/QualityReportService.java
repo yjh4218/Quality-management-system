@@ -250,12 +250,12 @@ public class QualityReportService {
                 .orElseThrow(() -> new RuntimeException("해당 입고 정보를 찾을 수 없습니다."));
 
         try {
-            boolean isManufacturer = modifierUser.getRole().contains("ROLE_MANUFACTURER") || "제조사".equals(modifierUser.getDepartment());
+            boolean isManufacturer = ManufacturerScope.isManufacturer(modifierUser);
             if (isManufacturer) {
-                String effectiveMfr = modifierUser.getManufacturer() != null ? modifierUser.getManufacturer().getName() : modifierUser.getCompanyName();
-                if (!java.util.Objects.equals(effectiveMfr, original.getManufacturer())) {
+                if (!ManufacturerScope.owns(modifierUser, original)) {
                     throw new RuntimeException("해당 입고 정보에 대한 수정 권한이 없습니다.");
                 }
+                updatedData = manufacturerChanges(original, updatedData);
             }
 
             // 최종 검사 완료 상태에서는 관리자를 제외하고 더 이상 수정 불가
@@ -321,8 +321,10 @@ public class QualityReportService {
             
             original.setLastModifiedBy(modifier);
 
-            // 통합 상태 자동 업데이트 로직
-            updateOverallStatus(original);
+            // 통합 상태 자동 업데이트 로직 (제조사 저장은 판정·상태를 바꾸지 않는다)
+            if (!isManufacturer) {
+                updateOverallStatus(original);
+            }
 
             WmsInbound saved = inboundRepository.save(original);
 
@@ -372,6 +374,27 @@ public class QualityReportService {
             log.error("Failed to update quality report for inbound ID {}: {}", id, e.getMessage(), e);
             throw new RuntimeException("수정 중 오류 발생: " + e.getMessage(), e);
         }
+    }
+
+    /** 기존 값에 제조사가 입력하는 항목만 덮어쓴 값 */
+    private static WmsInbound manufacturerChanges(WmsInbound original, WmsInbound requested) {
+        WmsInbound merged = new WmsInbound();
+        org.springframework.beans.BeanUtils.copyProperties(original, merged);
+        merged.setSpecificGravity(requested.getSpecificGravity());
+        merged.setCoaDecisionDate(requested.getCoaDecisionDate());
+        merged.setTestReportNumbers(requested.getTestReportNumbers());
+        merged.setMfrRemarks(requested.getMfrRemarks());
+        merged.setRemark(requested.getRemark());
+        merged.setCoaFileUrl(requested.getCoaFileUrl());
+        merged.setCoaFileUrlEng(requested.getCoaFileUrlEng());
+        return merged;
+    }
+
+    /** 사내 사용자는 모두, 제조사는 자사 입고 건만 */
+    public boolean isInboundVisible(Long inboundId, User user) {
+        return !ManufacturerScope.isManufacturer(user) || inboundRepository.findById(inboundId)
+                .filter(inbound -> ManufacturerScope.owns(user, inbound))
+                .isPresent();
     }
 
     private static final ThreadLocal<java.util.List<WmsInboundHistory>> INBOUND_HISTORY_BATCH = new ThreadLocal<>();

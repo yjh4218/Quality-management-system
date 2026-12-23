@@ -527,9 +527,16 @@ public class QualityReportController {
      * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "입고 품질검사 & COA 일괄 요청 목록/상세 조회 (getInboundLabelInfo)", description = "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/inbound/{id}/label-info) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 목록/상세 조회 (getInboundLabelInfo)", description = "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/inbound/{id}/label-info) - 권한: hasRole('MANUFACTURER') or @perm.can('quality', 'VIEW')")
     @GetMapping("/inbound/{id}/label-info")
-    public ResponseEntity<java.util.Map<String, Object>> getInboundLabelInfo(@PathVariable Long id) {
+    @PreAuthorize("hasRole('MANUFACTURER') or @perm.can('quality', 'VIEW')")
+    public ResponseEntity<java.util.Map<String, Object>> getInboundLabelInfo(@PathVariable Long id,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        User user = userRepository.findByUsername(userDetails.getUsername())
+                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
+        if (!qualityReportService.isInboundVisible(id, user)) {
+            return ResponseEntity.notFound().build();
+        }
         java.util.Map<String, Object> labelInfo = qualityReportService.getInboundLabelInfo(id);
         return ResponseEntity.ok(labelInfo);
     }

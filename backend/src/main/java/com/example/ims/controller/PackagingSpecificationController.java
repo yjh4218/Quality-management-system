@@ -16,6 +16,7 @@ import org.springframework.http.MediaType;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 import org.springframework.security.access.prepost.PreAuthorize;
+import com.example.ims.service.ManufacturerScope;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
@@ -81,6 +82,21 @@ public class PackagingSpecificationController {
             return false;
         return userCompany.equalsIgnoreCase(productCompany) || userCompany.contains(productCompany)
                 || productCompany.contains(userCompany);
+    }
+
+    private boolean isVisible(Product product, UserDetails userDetails) {
+        return userRepository.findByUsername(userDetails.getUsername())
+                .filter(user -> ManufacturerScope.canView(user, product))
+                .isPresent();
+    }
+
+    private boolean isSpecVisible(Long specId, UserDetails userDetails) {
+        return userRepository.findByUsername(userDetails.getUsername())
+                .filter(user -> !ManufacturerScope.isManufacturer(user) || specRepository.findById(specId)
+                        .flatMap(spec -> productRepository.findById(spec.getProduct().getId()))
+                        .filter(product -> ManufacturerScope.owns(user, product))
+                        .isPresent())
+                .isPresent();
     }
 
     private void evictSpecCaches(PackagingSpecification spec) {
@@ -241,10 +257,13 @@ public class PackagingSpecificationController {
      * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "포장사양서 & 엑셀/PDF 출력 목록/상세 조회 (getMasterSpecTemplate)", description = "포장사양서 & 엑셀/PDF 출력 GET 엔드포인트(/master-copy/{itemCode}) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
+    @Operation(summary = "포장사양서 & 엑셀/PDF 출력 목록/상세 조회 (getMasterSpecTemplate)", description = "포장사양서 & 엑셀/PDF 출력 GET 엔드포인트(/master-copy/{itemCode}) - 권한: hasRole('MANUFACTURER') or @perm.canAny('VIEW', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator')")
     @GetMapping("/master-copy/{itemCode}")
-    public ResponseEntity<PackagingSpecification> getMasterSpecTemplate(@PathVariable String itemCode) {
+    @PreAuthorize("hasRole('MANUFACTURER') or @perm.canAny('VIEW', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator')")
+    public ResponseEntity<PackagingSpecification> getMasterSpecTemplate(@PathVariable String itemCode,
+            @AuthenticationPrincipal UserDetails userDetails) {
         return productRepository.findByItemCode(itemCode)
+                .filter(p -> isVisible(p, userDetails))
                 .map((Product p) -> {
                     List<PackagingSpecification> specs = specRepository.findByProductId(p.getId());
                     if (specs.isEmpty())
@@ -396,10 +415,13 @@ public class PackagingSpecificationController {
      * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "포장사양서 & 엑셀/PDF 출력 목록/상세 조회 (getProductInfoByItemCode)", description = "포장사양서 & 엑셀/PDF 출력 GET 엔드포인트(/product-info/{itemCode}) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
+    @Operation(summary = "포장사양서 & 엑셀/PDF 출력 목록/상세 조회 (getProductInfoByItemCode)", description = "포장사양서 & 엑셀/PDF 출력 GET 엔드포인트(/product-info/{itemCode}) - 권한: hasRole('MANUFACTURER') or @perm.canAny('VIEW', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator')")
     @GetMapping("/product-info/{itemCode}")
-    public ResponseEntity<Product> getProductInfoByItemCode(@PathVariable String itemCode) {
+    @PreAuthorize("hasRole('MANUFACTURER') or @perm.canAny('VIEW', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator')")
+    public ResponseEntity<Product> getProductInfoByItemCode(@PathVariable String itemCode,
+            @AuthenticationPrincipal UserDetails userDetails) {
         return productRepository.findByItemCode(itemCode)
+                .filter(p -> isVisible(p, userDetails))
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
@@ -412,10 +434,15 @@ public class PackagingSpecificationController {
      * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "포장사양서 & 엑셀/PDF 출력 파일 업로드/서빙 (getMethodImages)", description = "포장사양서 & 엑셀/PDF 출력 GET 엔드포인트(/{specId}/method-images) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
+    @Operation(summary = "포장사양서 & 엑셀/PDF 출력 파일 업로드/서빙 (getMethodImages)", description = "포장사양서 & 엑셀/PDF 출력 GET 엔드포인트(/{specId}/method-images) - 권한: hasRole('MANUFACTURER') or @perm.canAny('VIEW', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator', 'bomMaster', 'productBomInquiry', 'claims', 'claimDashboard', 'quality', 'qualityDashboard', 'lotPpmDashboard', 'documentRequests', 'qualityPhotoAudit', 'productionAuditDashboard', 'dynScreenProduct', 'dynScreenClaim')")
     @GetMapping("/{specId}/method-images")
+    @PreAuthorize("hasRole('MANUFACTURER') or @perm.canAny('VIEW', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator', 'bomMaster', 'productBomInquiry', 'claims', 'claimDashboard', 'quality', 'qualityDashboard', 'lotPpmDashboard', 'documentRequests', 'qualityPhotoAudit', 'productionAuditDashboard', 'dynScreenProduct', 'dynScreenClaim')")
     public ResponseEntity<List<com.example.ims.entity.PackagingMethodImage>> getMethodImages(
-            @PathVariable Long specId) {
+            @PathVariable Long specId,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        if (!isSpecVisible(specId, userDetails)) {
+            return ResponseEntity.notFound().build();
+        }
         List<com.example.ims.entity.PackagingMethodImage> activeList = methodImageRepository.findActiveBySpecId(specId);
         log.info(">>>> [METHOD-IMAGES] GET specId={}, activeCount={}", specId, activeList.size());
         return ResponseEntity.ok(activeList);

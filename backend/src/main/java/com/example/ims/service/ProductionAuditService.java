@@ -893,7 +893,21 @@ public class ProductionAuditService {
      *
      * @param itemCode 품목코드
      * @return 포장 감리 컨텍스트 레코드
+     * @throws org.springframework.web.server.ResponseStatusException 제조사가 자사 품목이 아닌 것을 조회할 때(404)
      */
+    @Transactional(readOnly = true)
+    public PackagingAuditContext getPackagingContextFor(String itemCode, String username) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
+        if (ManufacturerScope.isManufacturer(user) && productRepository.findByItemCode(itemCode)
+                .filter(product -> ManufacturerScope.owns(user, product))
+                .isEmpty()) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.NOT_FOUND, "품목을 찾을 수 없습니다.");
+        }
+        return getPackagingContext(itemCode);
+    }
+
     @Transactional(readOnly = true)
     public PackagingAuditContext getPackagingContext(String itemCode) {
         if (itemCode == null || itemCode.isBlank()) {
