@@ -33,7 +33,21 @@
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 		<lombok.version>1.18.34</lombok.version>
+		<!-- AWS SDK v2 apache5 클라이언트가 가져오는 HTTP 라이브러리의 취약점 수정 버전 -->
+		<httpclient5.version>5.6.4</httpclient5.version>
+		<httpcore5.version>5.4.3</httpcore5.version>
 	</properties>
+	<dependencyManagement>
+		<dependencies>
+			<dependency>
+				<groupId>software.amazon.awssdk</groupId>
+				<artifactId>bom</artifactId>
+				<version>2.61.5</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
 	<dependencies>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -87,7 +101,7 @@
 		<dependency>
 			<groupId>org.apache.poi</groupId>
 			<artifactId>poi-ooxml</artifactId>
-			<version>5.2.3</version>
+			<version>5.5.1</version>
 		</dependency>
 		<!-- PDF Generation (Apache PDFBox - Apache-2.0) -->
 		<dependency>
@@ -105,18 +119,23 @@
 			<artifactId>caffeine</artifactId>
 		</dependency>
 
-		<!-- AWS S3 SDK for Supabase Storage (S3-Compatible) -->
+		<!-- AWS SDK v2 S3 (AWS S3 및 S3 호환 스토리지) -->
 		<dependency>
-			<groupId>com.amazonaws</groupId>
-			<artifactId>aws-java-sdk-s3</artifactId>
-			<version>1.12.650</version>
+			<groupId>software.amazon.awssdk</groupId>
+			<artifactId>s3</artifactId>
+			<exclusions>
+				<exclusion>
+					<groupId>software.amazon.awssdk</groupId>
+					<artifactId>netty-nio-client</artifactId>
+				</exclusion>
+			</exclusions>
 		</dependency>
 
 		<!-- Apache Tika for MIME type validation -->
 		<dependency>
 			<groupId>org.apache.tika</groupId>
 			<artifactId>tika-core</artifactId>
-			<version>2.9.1</version>
+			<version>3.4.0</version>
 		</dependency>
 
 		<!-- Bean Validation -->
@@ -145,7 +164,7 @@
 		<dependency>
 			<groupId>org.jsoup</groupId>
 			<artifactId>jsoup</artifactId>
-			<version>1.16.1</version>
+			<version>1.24.1</version>
 		</dependency>
 
 		<!-- Jackson Hibernate6 Module for Lazy Proxy Serialization -->

@@ -1,10 +1,8 @@
 package com.example.ims.service;
 
-import com.amazonaws.services.s3.AmazonS3;
-import com.amazonaws.services.s3.model.ObjectMetadata;
-import com.amazonaws.services.s3.model.PutObjectRequest;
 import com.example.ims.entity.StoredFile;
 import com.example.ims.repository.StoredFileRepository;
+import com.example.ims.storage.ObjectStorage;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.tika.Tika;
 import org.springframework.beans.factory.annotation.Value;
@@ -34,7 +32,7 @@ import java.util.Set;
  *   <li>[기능 정의] Multipart/바이트/Base64 이미지 저장, 다중 파일 일괄 DB 복원, 리소스 로드 및 삭제, DB 스토리지 용량 임계치 모니터링을 제공합니다.</li>
  *   <li>[주요 역할] Apache Tika 매직 넘버 및 확장자 화이트리스트 기반 보안 검증, Path Traversal 차단, SVG/XML 격리(PostConstruct), 로컬 캐시 미스 시 PostgreSQL(stored_files) 또는 S3에서 자동 복원을 수행합니다.</li>
  *   <li>[트랜잭션/보안/성능 정책] 최대 업로드 용량 10MB 제한, 비동기 데몬 스레드풀(4 스레드)을 통한 DB 백업, 부팅 시 3초 지연 후 벌크 Set 기반 O(1) 초기 동기화 및 배치 복원({@code batchRestoreFilesFromDb})을 지원합니다.</li>
- *   <li>[연관 컴포넌트] {@link StoredFileRepository}, {@link AmazonS3}, Apache {@link Tika}</li>
+ *   <li>[연관 컴포넌트] {@link StoredFileRepository}, {@link ObjectStorage}, Apache {@link Tika}</li>
  * </ul>
  */
 @Service
@@ -42,7 +40,7 @@ import java.util.Set;
 public class FileStorageService {
 
     private final Path fileStorageLocation;
-    private final AmazonS3 s3Client;
+    private final ObjectStorage objectStorage;
     private final StoredFileRepository storedFileRepository;
     private final Tika tika = new Tika();
     private static final long MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
@@ -50,20 +48,17 @@ public class FileStorageService {
     @Value("${storage.type:local}")
     private String storageType;
 
-    @Value("${storage.s3.bucket:}")
-    private String bucketName;
-
     /**
      * FileStorageService 생성자: 업로드 루트 디렉터리를 초기화합니다.
      *
      * @param uploadDir            로컬 파일 저장 기본 경로
-     * @param s3Client             Amazon S3 클라이언트 (선택)
+     * @param objectStorage        원격 객체 저장소 (선택)
      * @param storedFileRepository DB 영구 백업용 리포지토리 (선택)
      */
     public FileStorageService(@Value("${file.upload-dir:uploads}") String uploadDir,
-            @org.springframework.lang.Nullable AmazonS3 s3Client,
+            @org.springframework.lang.Nullable ObjectStorage objectStorage,
             @org.springframework.lang.Nullable StoredFileRepository storedFileRepository) {
-        this.s3Client = s3Client;
+        this.objectStorage = objectStorage;
         this.storedFileRepository = storedFileRepository;
         this.fileStorageLocation = Paths.get(uploadDir).toAbsolutePath().normalize();
         try {
@@ -299,7 +294,7 @@ public class FileStorageService {
             saveToLocal(fileBytes, fileName);
             saveToDatabaseAsync(fileBytes, fileName, originalFileName, file.getContentType());
 
-            if ("s3".equalsIgnoreCase(storageType) && s3Client != null) {
+            if ("s3".equalsIgnoreCase(storageType) && objectStorage != null) {
                 uploadToS3(fileBytes, fileName, file.getContentType());
             }
             return fileName;
@@ -425,7 +420,7 @@ public class FileStorageService {
             String normalizedPath = normalizeRelativePath(relativePath);
             saveToLocal(bytes, normalizedPath);
             saveToDatabaseAsync(bytes, normalizedPath, originalName != null ? originalName : Paths.get(normalizedPath).getFileName().toString(), contentType);
-            if ("s3".equalsIgnoreCase(storageType) && s3Client != null) {
+            if ("s3".equalsIgnoreCase(storageType) && objectStorage != null) {
                 uploadToS3(bytes, normalizedPath, contentType);
             }
             return normalizedPath;
@@ -435,7 +430,6 @@ public class FileStorageService {
     }
 
     private String uploadToS3(byte[] data, String fileName, String mimeType) throws IOException {
-        ObjectMetadata metadata = new ObjectMetadata();
         String contentType = mimeType;
         if (contentType == null || contentType.isEmpty() || "application/octet-stream".equals(contentType)) {
             try {
@@ -445,21 +439,13 @@ public class FileStorageService {
         if (contentType == null || contentType.isEmpty()) {
             contentType = "application/octet-stream";
         }
-        metadata.setContentType(contentType);
-        metadata.setContentLength(data.length);
 
         // 비이미지 파일(PDF, 엑셀, Word, HWP 등)은 강제 다운로드(attachment) 설정
         boolean isImage = contentType.startsWith("image/") && !contentType.contains("svg");
-        if (!isImage) {
-            String safeHeaderFilename = fileName.replaceAll("[^a-zA-Z0-9._-]", "_");
-            metadata.setContentDisposition("attachment; filename=\"" + safeHeaderFilename + "\"");
-        } else {
-            metadata.setContentDisposition("inline");
-        }
+        String disposition = isImage ? "inline"
+                : "attachment; filename=\"" + fileName.replaceAll("[^a-zA-Z0-9._-]", "_") + "\"";
 
-        try (java.io.ByteArrayInputStream bais = new java.io.ByteArrayInputStream(data)) {
-            s3Client.putObject(new PutObjectRequest(bucketName, fileName, bais, metadata));
-        }
+        objectStorage.put(fileName, data, contentType, disposition);
         return fileName;
     }
 
@@ -504,7 +490,7 @@ public class FileStorageService {
 
             saveToLocal(bytes, fileName);
             saveToDatabase(bytes, fileName, fileName, "image/png", currentManufacturerId());
-            if ("s3".equalsIgnoreCase(storageType) && s3Client != null) {
+            if ("s3".equalsIgnoreCase(storageType) && objectStorage != null) {
                 uploadToS3(bytes, fileName, "image/png");
             }
             return fileName;
@@ -642,15 +628,14 @@ public class FileStorageService {
             }
 
             // 3. Fallback: S3 check (if configured)
-            if ("s3".equalsIgnoreCase(storageType) && s3Client != null) {
+            if ("s3".equalsIgnoreCase(storageType) && objectStorage != null) {
                 try {
                     String fileName = Paths.get(decodedPath).getFileName().toString();
-                    if (!s3Client.doesObjectExist(bucketName, fileName)) {
+                    if (!objectStorage.exists(fileName)) {
                         fileName = Paths.get(normalizedPath).getFileName().toString();
                     }
-                    if (s3Client.doesObjectExist(bucketName, fileName)) {
-                        com.amazonaws.services.s3.model.S3Object s3Object = s3Client.getObject(bucketName, fileName);
-                        try (var is = s3Object.getObjectContent()) {
+                    if (objectStorage.exists(fileName)) {
+                        try (var is = objectStorage.open(fileName)) {
                             if (decodedLocation.getParent() != null && !Files.exists(decodedLocation.getParent())) {
                                 Files.createDirectories(decodedLocation.getParent());
                             }
@@ -682,9 +667,9 @@ public class FileStorageService {
         try {
             String normalizedPath = normalizeRelativePath(fileName);
             boolean deleted = false;
-            if ("s3".equalsIgnoreCase(storageType) && s3Client != null) {
+            if ("s3".equalsIgnoreCase(storageType) && objectStorage != null) {
                 try {
-                    s3Client.deleteObject(bucketName, normalizedPath);
+                    objectStorage.delete(normalizedPath);
                     deleted = true;
                 } catch (Exception e) {
                     log.warn("S3 delete failed for {}: {}", normalizedPath, e.getMessage());

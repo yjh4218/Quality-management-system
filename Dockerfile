@@ -42,10 +42,10 @@ RUN chown qmsuser:qmsuser app.jar
 # [보안] 컨테이너 실행 유저를 qmsuser로 변경
 USER qmsuser
 
-# 외부 노출 포트 설정 (Hugging Face / Render 표준)
+# 외부 노출 포트 (Hugging Face 표준 7860). 사내 환경에서 바꾸려면 SERVER_PORT를 설정한다.
 EXPOSE 7860
 
 # 애플리케이션 실행 설정
 # [JVM 메모리 최적화] Hugging Face 컨테이너 cgroup 메모리 자동 인식 및 G1GC 저지연 가비지 컬렉션 적용
 ENV JAVA_OPTS="-XX:MaxRAMPercentage=75.0 -XX:+UseG1GC -XX:+ExitOnOutOfMemoryError"
-ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -Djava.awt.headless=true -Dspring.profiles.active=prod -Dserver.port=7860 -jar app.jar"]
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -Djava.awt.headless=true -Dspring.profiles.active=prod -Dserver.port=${SERVER_PORT:-7860} -jar app.jar"]

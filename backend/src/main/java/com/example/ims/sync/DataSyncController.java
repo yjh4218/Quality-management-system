@@ -21,6 +21,8 @@ import java.util.Map;
  * - 클래스 내 모든 엔드포인트는 `@PreAuthorize("hasRole('ADMIN')")`로 관리자 권한을 엄격히 제한합니다.
  * [연관 컴포넌트] {@link DataSyncDownService}
  */
+// 운영 DB를 로컬 H2로 내려받는 개발용 기능이라 운영 프로파일에서는 등록하지 않는다.
+@org.springframework.context.annotation.Profile({"local", "dev"})
 @RestController
 @RequestMapping("/api/admin/system")
 @RequiredArgsConstructor

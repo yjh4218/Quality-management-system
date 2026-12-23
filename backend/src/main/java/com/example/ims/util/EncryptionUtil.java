@@ -17,7 +17,7 @@ import java.util.Base64;
  * [기능 정의] 민감 데이터 보호를 위한 AES-GCM 인증 암호화/복호화 유틸리티 컴포넌트.
  * [주요 역할]
  * - 매 암호화마다 {@link SecureRandom}으로 12바이트 IV를 생성하여 `AES/GCM/NoPadding`(128비트 인증 태그) 방식으로 암호화합니다.
- * - 복호화 시 `[IV(12B) + 암호문]` 포맷을 우선 처리하며, 기존 AES-ECB 레거시 암호문에 대한 폴백 복호화를 지원합니다.
+ * - 복호화는 `[IV(12B) + 암호문]` 형식만 지원합니다. 읽을 수 없는 값은 예외로 알립니다(옛 AES-ECB 값은 다시 저장해야 합니다).
  * [트랜잭션/보안/성능 정책]
  * - `@PostConstruct`에서 비밀키(`app.encryption.secret-key`)가 16자 미만이면 `IllegalStateException`을 발생시켜 기동을 차단합니다.
  * - 키는 앞 16바이트(AES-128)로 절단하여 사용합니다.
@@ -94,21 +94,16 @@ public class EncryptionUtil {
     }
 
     /**
-     * Base64 인코딩된 AES-GCM 암호문을 복호화하며, 실패 시 레거시 AES-ECB 복호화를 시도합니다.
+     * Base64 인코딩된 AES-GCM 암호문을 복호화합니다.
      *
      * @param combinedText 복호화할 암호문 문자열
      * @return 복호화된 평문 문자열 (null 또는 빈 문자열인 경우 입력값 그대로 반환)
+     * @throws IllegalStateException AES-GCM 형식이 아니거나 키가 맞지 않는 경우
      */
     public String decrypt(String combinedText) {
         if (combinedText == null || combinedText.isEmpty()) return combinedText;
         try {
             byte[] combined = Base64.getDecoder().decode(combinedText);
-            
-            // 데이터 길이 확인 (최소 IV 길이)
-            if (combined.length < IV_LENGTH_BYTE) {
-                log.warn("Encrypted data too short. Checking legacy format...");
-                return decryptLegacy(combinedText);
-            }
 
             ByteBuffer buffer = ByteBuffer.wrap(combined);
             byte[] iv = new byte[IV_LENGTH_BYTE];
@@ -123,26 +118,8 @@ public class EncryptionUtil {
 
             return new String(cipher.doFinal(cipherText), StandardCharsets.UTF_8);
         } catch (Exception e) {
-            log.error("Decryption failed. Attempting legacy recovery...", e);
-            return decryptLegacy(combinedText);
-        }
-    }
-
-    /**
-     * 이전 AES-ECB 방식의 레거시 암호화 데이터를 복호화하기 위한 폴백 메서드입니다.
-     *
-     * @param encryptedText 레거시 암호문
-     * @return 복호화된 평문 (복호화 완전 실패 시 원본 문자열 반환)
-     */
-    private String decryptLegacy(String encryptedText) {
-        try {
-            Cipher cipher = Cipher.getInstance("AES");
-            cipher.init(Cipher.DECRYPT_MODE, getSecretKey());
-            byte[] decryptedBytes = cipher.doFinal(Base64.getDecoder().decode(encryptedText));
-            return new String(decryptedBytes, StandardCharsets.UTF_8);
-        } catch (Exception ex) {
-            // 복호화가 완전히 불가능한 경우 원본 반환
-            return encryptedText; 
+            // 원인 예외는 입력값 일부를 담을 수 있어 연결하지 않는다.
+            throw new IllegalStateException("AES-GCM 복호화 실패 (" + e.getClass().getSimpleName() + ")");
         }
     }
 

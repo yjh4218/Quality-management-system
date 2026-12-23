@@ -70,24 +70,25 @@ public class RegulatoryCrawlerService {
                 return restTemplate.getForObject(urlString, String.class);
             } catch (Exception e) {
                 lastException = e;
-                log.warn(">>>> [CRAWLER] API call attempt {}/{} failed: {} - {}", attempt, maxRetries, e.getClass().getSimpleName(), e.getMessage());
-                if (attempt == 1 && urlString.startsWith("https://")) {
-                    // 첫 번째 시도 실패 시 HTTP 폴백 시도
-                    urlString = urlString.replace("https://", "http://");
-                    log.info(">>>> [CRAWLER] Falling back to HTTP...");
-                }
+                log.warn(">>>> [CRAWLER] API call attempt {}/{} failed: {} - {}", attempt, maxRetries, e.getClass().getSimpleName(), maskServiceKey(e.getMessage()));
                 if (attempt < maxRetries) {
                     try { Thread.sleep(2000L * attempt); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); }
                 }
             }
         }
-        throw new RuntimeException("API call failed after " + maxRetries + " attempts", lastException);
+        // 원인 예외에는 인증키가 포함된 URL이 들어 있어 연결하지 않고, 가린 메시지만 남긴다.
+        throw new RuntimeException("API call failed after " + maxRetries + " attempts: "
+                + maskServiceKey(lastException != null ? lastException.getMessage() : null));
+    }
+
+    private static String maskServiceKey(String message) {
+        return message == null ? "" : message.replaceAll("serviceKey=[^&\\s\"]+", "serviceKey=***");
     }
     
     // Sync status flag
     private final java.util.concurrent.atomic.AtomicBoolean isSyncing = new java.util.concurrent.atomic.AtomicBoolean(false);
 
-    @org.springframework.beans.factory.annotation.Value("${korea.data.service-key:3f76de32c189ceca588b1e5482c91ce247e0e07b56778bd48a90aca9039a6932}")
+    @org.springframework.beans.factory.annotation.Value("${korea.data.service-key:}")
     private String serviceKey;
 
     @org.springframework.beans.factory.annotation.Value("${korea.data.regl-api-url:https://apis.data.go.kr/1471000/CsmtcsReglMaterialInfoService/getCsmtcsReglMaterialInfoService}")
@@ -246,6 +247,9 @@ public class RegulatoryCrawlerService {
     }
 
     private void updateKoreaRegulations(boolean isSystemAuto) {
+        if (serviceKey == null || serviceKey.isBlank()) {
+            throw new IllegalStateException("KOREA_DATA_SERVICE_KEY가 설정되지 않아 식약처(KR) 규제 동기화를 실행하지 않습니다.");
+        }
         try {
             log.info(">>>> [CRAWLER] Syncing Korea (MFDS) Regulations via Open API...");
             
