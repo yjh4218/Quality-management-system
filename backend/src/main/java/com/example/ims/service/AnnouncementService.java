@@ -88,7 +88,7 @@ public class AnnouncementService {
         }
 
         // Admin은 모든 공지사항을 볼 수 있습니다.
-        if (user.getRole() != null && user.getRole().contains("ADMIN")) {
+        if (DepartmentPositionService.isAdmin(user)) {
             return allActive;
         }
 

@@ -1,6 +1,7 @@
 import { chromium } from 'playwright';
 import { TestWatcher } from './test-watcher-helper.mjs';
 import { BASE_URL, ADMIN_PASSWORD, USER_PASSWORD } from './helpers/env.mjs';
+import { expireSession } from './helpers/expireSession.mjs';
 
 
 async function runSuite1() {
@@ -110,14 +111,12 @@ async function runSuite1() {
         }
 
         // 1-5. 401 세션 만료 시 로그인 페이지 안전 전환 확인
-        await page.evaluate(() => {
-            window.dispatchEvent(new CustomEvent('auth-unauthorized'));
-        });
-        await page.waitForTimeout(1000);
+        const sessionExpired = await expireSession(context);
+        await navigateTo('users'); // 화면에서 요청을 보내면 401 을 받는다
         const redirectedToLogin = await page.evaluate(() => {
             return !!document.querySelector('input[placeholder*="아이디"]');
         });
-        recordTest('1-5. 401 세션 만료 시 로그인 페이지 안전 전환', redirectedToLogin);
+        recordTest('1-5. 401 세션 만료 시 로그인 페이지 안전 전환', sessionExpired && redirectedToLogin);
 
         // 다시 admin으로 재로그인
         await page.fill('input[placeholder*="아이디"]', 'admin');

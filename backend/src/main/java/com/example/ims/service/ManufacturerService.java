@@ -235,7 +235,7 @@ public class ManufacturerService {
         com.example.ims.entity.User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new org.springframework.security.core.userdetails.UsernameNotFoundException(
                          "User not found"));
-        if (!user.getRole().contains("ADMIN")) {
+        if (!DepartmentPositionService.isAdmin(user)) {
             throw new RuntimeException("완전 삭제 권한이 없습니다. (관리자 전용)");
         }
         Manufacturer manufacturer = getById(id);

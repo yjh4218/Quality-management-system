@@ -1,7 +1,7 @@
 # 01. 사용 기술 스택 & 개발·보안 규칙 정의서 (`1Q-L1`)
 
 > **연계 4DX 선행지표**: **`1Q-L1`** (매주 1Q 설계·보안 산출물 2개 영역 문서화)  
-> **기준 저장소**: Spring Boot `3.4.13` + Java `17` + PostgreSQL `17` + React `18.3.1` + Vite `4.5.14` + AG-Grid `35.1.0` + MUI `7.3.9`
+> **기준 저장소**: Spring Boot `3.5.16`(목표 `4.2`) + Java `17` + PostgreSQL `17` + React `18.3.1` + Vite `4.5.14` + AG-Grid `35.1.0` + MUI `7.3.9`
 
 ---
 
@@ -9,7 +9,7 @@
 
 | 계층 | 기술 / 라이브러리 | 버전 | 용도 및 선정 근거 | 출처 |
 |---|---|---:|---|---|
-| **Backend Runtime** | Java / Spring Boot | `17` / `3.4.13` | LTS 기반 안정성, Virtual/Async 및 Spring Security 6 지원 | `backend/pom.xml:8, 30` |
+| **Backend Runtime** | Java / Spring Boot | `17` / `3.5.16` (목표 `4.2`) | LTS 기반 안정성, Virtual/Async 및 Spring Security 6 지원 | `backend/pom.xml:8, 30` |
 | **DB & Migration** | PostgreSQL / Flyway / Spring Data JPA | `17` / Boot managed | 168개 SQL 마이그레이션(`V2`~`V164`) 기반 무중단 DDL 관리 | `application-prod.properties:6-15` |
 | **Auth & Session** | Spring Security + Spring Session JDBC | Boot managed | 쿠키(`QMS_SESSION_V2`) DB 영속 세션, 동시 세션 최대 5개 | `application-prod.properties:18-22`, `SecurityConfig.java:166-170` |
 | **Security & RateLimit** | Bucket4j + Caffeine + Jsoup + Tika + AES-GCM | `7.6.0` / `1.16.1` / `2.9.1` | API 속도 제한(429), XSS 정제, MIME 검증, AES-GCM 암호화 | `backend/pom.xml:104-162` |
@@ -34,7 +34,7 @@
                                                                             |
                                                                             v (HTTPS / Internal)
 +---------------------------------------------------------------------------------------------+
-|  Spring Boot 3.4.13 WAS (Dockerfile: eclipse-temurin:17-jre, non-root qmsuser, port 7860)   |
+|  Spring Boot 3.5.16 WAS (Dockerfile: eclipse-temurin:17-jre, non-root qmsuser, port 7860)   |
 |  1) PreflightBypassFilter (HIGHEST_PRECEDENCE): Origin 검증 + POST _method/text/plain 복원  |
 |  2) RateLimitFilter (HIGHEST_PRECEDENCE+1): Bucket4j IP+Category 429 차단                    |
 |  3) SecurityConfig: Spring Session JDBC + Origin/Referer 가드 + 동적 RBAC(@perm.can)        |

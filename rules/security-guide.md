@@ -1,6 +1,6 @@
 # 🔒 QMS 보안 가이드 (security-guide.md)
 
-**목적**: Spring Security 기반 인증/인가 체계, JWT 운영 규칙, API 보호 정책, 민감 정보 관리를 표준화하여  
+**목적**: Spring Security 기반 인증/인가 체계, 세션 운영 규칙, API 보호 정책, 민감 정보 관리를 표준화하여  
 일관되고 유지보수가 쉬운 보안 구조를 유지한다.  
 **대원칙**: 모든 API는 기본적으로 인증 필요. 예외 허용 경로만 명시적으로 열 것.
 
@@ -45,122 +45,32 @@ public class ClaimController {
 
 ## 2. Spring Security 설정 표준
 
-### 2-1. SecurityConfig 표준 구조
+### 2-1. SecurityConfig 구성 (실제 구현: `config/SecurityConfig.java`)
 
-```java
-/**
- * QMS Spring Security 핵심 보안 설정
- * - 모든 API 기본 인증 필요 (화이트리스트 방식)
- * - JWT 필터를 UsernamePasswordAuthenticationFilter 앞에 삽입
- * - CSRF 비활성화 (REST API + JWT 방식이므로 불필요)
- */
-@Configuration
-@EnableWebSecurity
-@EnableMethodSecurity  // @PreAuthorize 활성화
-public class SecurityConfig {
+- 모든 API 기본 인증 필요. 로그인은 폼 로그인(`/api/auth/login`), 로그아웃은 `/api/auth/logout`
+- 서버 세션(Spring Session JDBC) + 쿠키. 세션 고정 보호, 사용자당 동시 세션 최대 5개
+- CSRF 보호 사용: `XSRF-TOKEN` 쿠키 값을 `X-XSRF-TOKEN` 헤더로 전달
+- 상태 변경 요청(`/api/**`)은 Origin/Referer 허용 목록 검증
+- 메서드 권한은 `@PreAuthorize`, 관리자 판정은 역할 목록에서 `ROLE_ADMIN` 정확 비교(부분 일치 금지)
 
-    private final JwtAuthenticationFilter jwtFilter;
-
-    @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        return http
-            .csrf(csrf -> csrf.disable())
-            .sessionManagement(sm -> sm.sessionCreationPolicy(STATELESS))
-            .authorizeHttpRequests(auth -> auth
-                // ① 인증 불필요 경로 (명시적 화이트리스트)
-                .requestMatchers("/api/auth/login").permitAll()
-                .requestMatchers("/api/admin/system/health").permitAll()
-                // ② 나머지 전부 인증 필요
-                .anyRequest().authenticated()
-            )
-            .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
-            .build();
-    }
-}
-```
-
-### 2-2. 화이트리스트 관리 원칙
+### 2-2. 허용 경로 관리 원칙
 
 - **추가 시**: PR + 코드 리뷰 후 반영 (임의 추가 금지)
-- 현재 허용 경로: `/api/auth/login`, `/api/admin/system/health`
+- 인증 없는 경로 목록은 `SecurityConfig`의 `permitAll` 선언이 기준
 - 신규 공개 API 필요 시 SecurityConfig에 명시적으로 추가하고 주석으로 사유 기재
 
 ---
 
-## 3. JWT 표준
+## 3. 세션 표준
 
-### 3-1. JWT 구조
+| 항목 | 값 |
+|------|-----|
+| 쿠키 이름 | `QMS_SESSION_V2` |
+| 속성(운영) | `HttpOnly`, `Secure`, `SameSite=None`, 만료 30분 |
+| 속성(로컬) | `HttpOnly`, `SameSite=Lax` |
+| 저장 | Spring Session JDBC |
 
-```
-Header.Payload.Signature
-
-Payload 클레임:
-{
-  "sub": "user123",          // 사용자 ID
-  "role": "QUALITY",         // 단일 역할
-  "iat": 1716000000,         // 발급 시각
-  "exp": 1716086400          // 만료 시각 (24시간)
-}
-```
-
-### 3-2. JWT 설정값
-
-```properties
-# application-prod.properties (Secret은 환경변수로 주입)
-jwt.secret=${JWT_SECRET}        # 256bit 이상 랜덤 문자열, 환경변수 필수
-jwt.expiration=86400000         # 24시간 (ms)
-jwt.refresh-expiration=604800000 # 7일 (Refresh Token)
-```
-
-### 3-3. JWT 필터 표준
-
-```java
-/**
- * JWT 인증 필터
- * 매 요청마다 Authorization 헤더에서 JWT를 추출하여 유효성을 검증한다.
- *
- * 처리 흐름:
- *   요청 수신 → Bearer 토큰 추출 → 서명 검증 → 만료 확인 → SecurityContext 등록
- *
- * 비즈니스 근거:
- *   Stateless REST API 환경에서 세션 없이 사용자를 인증하기 위해 사용.
- *   토큰 위변조는 서명 검증(HMAC-SHA256)으로 방지.
- */
-@Component
-public class JwtAuthenticationFilter extends OncePerRequestFilter {
-
-    @Override
-    protected void doFilterInternal(HttpServletRequest request,
-                                    HttpServletResponse response,
-                                    FilterChain chain) throws IOException, ServletException {
-        try {
-            String token = extractToken(request);
-            if (token != null && jwtService.isValid(token)) {
-                Authentication auth = jwtService.getAuthentication(token);
-                SecurityContextHolder.getContext().setAuthentication(auth);
-            }
-        } catch (ExpiredJwtException e) {
-            // 만료된 토큰: 401 반환 (프론트에서 재로그인 유도)
-            response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Token expired");
-            return;
-        } catch (JwtException e) {
-            // 위변조된 토큰: 401 반환
-            response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid token");
-            return;
-        }
-        chain.doFilter(request, response);
-    }
-
-    /** Authorization 헤더에서 "Bearer {token}" 추출 */
-    private String extractToken(HttpServletRequest request) {
-        String header = request.getHeader("Authorization");
-        if (header != null && header.startsWith("Bearer ")) {
-            return header.substring(7);
-        }
-        return null;
-    }
-}
-```
+토큰(JWT) 방식은 사용하지 않는다.
 
 ---
 
@@ -240,7 +150,7 @@ public class ClaimService {
 
 ```
 ❌ 절대 코드 또는 Git에 포함 금지:
-   - JWT_SECRET 값
+   - APP_ENCRYPTION_SECRET_KEY, APP_AUDIT_HMAC_KEY 값
    - DB 비밀번호
    - Supabase API Key
    - 외부 API Key 전체
@@ -259,7 +169,7 @@ backend/src/main/resources/
 # application-prod.properties 예시 (값 없음, 환경변수 참조)
 spring.datasource.url=${SUPABASE_URL}
 spring.datasource.password=${SUPABASE_KEY}
-jwt.secret=${JWT_SECRET}
+app.encryption.secret-key=${APP_ENCRYPTION_SECRET_KEY}
 cors.allowed-origins=${CORS_ALLOWED_ORIGINS}
 ```
 
@@ -283,42 +193,16 @@ frontend/dist/
 
 ## 6. CORS 설정 표준
 
-```java
-/**
- * CORS 설정
- * - 허용 출처는 환경변수로 관리 (하드코딩 금지)
- * - 운영 환경: Cloudflare Pages 도메인만 허용
- * - 로컬 환경: localhost:5173 허용
- *
- * 비즈니스 근거: 허가되지 않은 도메인의 API 호출 차단
- */
-@Configuration
-public class CorsConfig {
-
-    @Value("${cors.allowed-origins}")
-    private String allowedOrigins;
-
-    @Bean
-    public CorsConfigurationSource corsConfigurationSource() {
-        CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of(allowedOrigins.split(",")));
-        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH"));
-        config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
-        config.setAllowCredentials(false); // JWT 사용이므로 Credentials 불필요
-
-        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        source.registerCorsConfiguration("/api/**", config);
-        return source;
-    }
-}
-```
+- 허용 출처는 `cors.allowed-origins`(`CORS_ALLOWED_ORIGINS`) 정확한 목록만 사용. 와일드카드 금지
+- 세션 쿠키를 보내야 하므로 credentials 허용
+- 구현: `config/SecurityConfig.java`의 `corsConfigurationSource()`
 
 ---
 
 ## 7. 보안 체크리스트 (배포 전 필수 확인)
 
 ```
-□ JWT_SECRET 환경변수 등록 확인 (256bit 이상)
+□ APP_ENCRYPTION_SECRET_KEY(16자 이상), APP_AUDIT_HMAC_KEY 환경변수 등록 확인
 □ 운영 DB 비밀번호 환경변수 처리 확인
 □ application-prod.properties에 하드코딩된 비밀 정보 없음
 □ 인증 불필요 경로가 최소화되어 있음 (화이트리스트 검토)

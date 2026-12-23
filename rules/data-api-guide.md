@@ -182,7 +182,8 @@ DELETE /api/claims/{id}        → 부적합 삭제 (is_deleted=true)
 ### 4-2. 표준 응답 형식
 
 ```java
-// 성공 응답: HTTP 200/201 + 데이터 직접 반환
+// 성공 응답: HTTP 200/201 + 데이터 직접 반환 (전체 응답을 {status, data, message}로 감싸지 않음)
+// 목록만 PageResponse<T> 사용 (S3-6에서 도입 예정, 현재는 Page<T>)
 ResponseEntity.ok(claimResponse)
 ResponseEntity.status(201).body(claimResponse)
 

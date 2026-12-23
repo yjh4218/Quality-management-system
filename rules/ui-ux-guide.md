@@ -308,13 +308,9 @@ import axios from 'axios';
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL,
   timeout: 30000,
-});
-
-// JWT 자동 첨부
-api.interceptors.request.use(config => {
-  const token = localStorage.getItem('token');
-  if (token) config.headers.Authorization = `Bearer ${token}`;
-  return config;
+  withCredentials: true,          // 세션 쿠키 전송
+  xsrfCookieName: 'XSRF-TOKEN',   // CSRF 토큰
+  xsrfHeaderName: 'X-XSRF-TOKEN',
 });
 
 // 401 시 로그인 페이지 이동
@@ -322,7 +318,6 @@ api.interceptors.response.use(
   res => res,
   err => {
     if (err.response?.status === 401) {
-      localStorage.removeItem('token');
       window.location.href = '/login';
     }
     return Promise.reject(err);

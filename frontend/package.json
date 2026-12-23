@@ -6,6 +6,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint:undef": "node scripts/check-no-undef.mjs",
+    "check:licenses": "node scripts/check-licenses.mjs",
     "preview": "vite preview",
     "qa:local": "node e2e/run-e2e.mjs",
     "qa:prod": "npx playwright test --project=prod",

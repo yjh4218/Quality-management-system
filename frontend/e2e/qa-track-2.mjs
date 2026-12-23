@@ -488,13 +488,13 @@ async function runTrack2() {
         // 전자결재 상신 버튼 확인 (설정된 경우)
         const approvalBtn = page.locator('.tab-page-wrapper.tab-active button:has-text("전자결재 상신"), .tab-page-wrapper.tab-active button:has-text("결재 상신")').first();
         if (await approvalBtn.isVisible()) {
-            await approvalBtn.click({ force: true, timeout: 5000 });
+            await approvalBtn.click({ timeout: 5000 });
             await page.waitForTimeout(600);
             const isApprovalModalOpen = await page.isVisible('.approval-submit-modal, .modal-overlay, div:has-text("전자결재"), div:has-text("결재라인")');
             recordTest('9-4. 시장출하 전자결재 상신 모달 오픈 확인', isApprovalModalOpen);
             const closeApproval = page.locator('.approval-submit-modal button:has-text("✕"), .approval-submit-modal button:has-text("닫기"), button:has-text("취소")').first();
             if (await closeApproval.count() > 0) {
-                await closeApproval.click({ force: true });
+                await closeApproval.click({ timeout: 5000 });
                 await page.waitForTimeout(400);
             }
         } else {

@@ -75,8 +75,8 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 ## 🛠 Tech Stack
 - **Frontend**: React 18 (Vite), MUI (@mui/material), AG Grid (Theme: legacy), Emotion, Recharts, React-Toastify, Standard Inline Styles & Design Tokens (`index.css`).
-  - ⚠️ **Tailwind CSS 미사용**: 빌드 환경에 Tailwind 컴파일러가 없으므로 `className="grid grid-cols-6 ..."` 등 Tailwind 클래스 단독 작성을 절대 금지하며, `ControlledDocumentManagementPage.jsx`와 동일하게 인라인 스타일(`style={{ ... }}`)을 필수로 사용함.
-- **Backend**: Java 17 (Spring Boot), Spring Security, H2 (Local) / Supabase (Prod).
+  - ⚠️ **Tailwind CSS 미사용**: 빌드 환경에 Tailwind 컴파일러가 없으므로 `className="grid grid-cols-6 ..."` 등 Tailwind 클래스 단독 작성을 절대 금지하며, 새 공통 화면 틀부터는 MUI `sx`와 프로젝트 CSS를 사용하고, 틀을 적용하기 전의 기존 화면은 인라인 스타일(`style={{ ... }}`)을 유지함.
+- **Backend**: Java 17, Spring Boot(현재 3.5.16, 목표 4.2), Spring Security(세션 쿠키 로그인), PostgreSQL 17(기준) / H2(빠른 확인용) / Supabase(Prod).
 - **Infrastructure**: Cloudflare Pages (Frontend), Hugging Face Spaces (Backend).
 
 ## 🚀 Operating Principles (Token Efficiency Protocol)
@@ -101,7 +101,7 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 ## 📊 Development Status
 - **Current Ruleset**: Established `QMS-AI-RULES.md` as the absolute standard.
-- **Database**: Local development uses H2 (`spring.profiles.active=local`), production uses Supabase.
+- **Database**: PostgreSQL 17 is the baseline; H2 (`spring.profiles.active=local`) is kept only for quick local checks. Production uses Supabase.
 - **Recent Work**: 
   - **통합 eQMS 구축 로드맵 (00~21단계 전원 ✅ 100.0% 완결! 프로덕션 운영 인가 완료)**:
     - Step 00~01: 기준선 수립 및 회귀 테스트 프레임워크 구축.

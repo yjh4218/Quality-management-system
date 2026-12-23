@@ -48,7 +48,8 @@
 | **SUPABASE_URL** | `jdbc:postgresql://xxx.supabase.co:5432/postgres` | Secret으로 등록 |
 | **SUPABASE_USERNAME** | `postgres.xxx` | Secret으로 등록 |
 | **SUPABASE_PASSWORD** | `실제비밀번호` | Secret으로 등록 |
-| **JWT_SECRET** | `{랜덤 256bit 값}` | Secret으로 등록 (Security) |
+| **APP_ENCRYPTION_SECRET_KEY** | `{랜덤 값, 16자 이상}` | Secret으로 등록 (Security) |
+| **APP_AUDIT_HMAC_KEY** | `{랜덤 값}` | Secret으로 등록 (Security) |
 | **CORS_ALLOWED_ORIGINS** | `https://{project}.pages.dev` | Cloudflare Pages 프론트 도메인 |
 
 ### 2-2. Dockerfile 구조 이해
@@ -155,7 +156,7 @@ SPA 라우팅: /* → /index.html (rewrite 규칙 자동 적용)
 ### 4-1. 백엔드 플랫폼 전환 시 체크리스트
 
 * [ ] 새 플랫폼의 포트 정책 확인 후 Dockerfile `EXPOSE` 및 `ENTRYPOINT` 포트 수정
-* [ ] 데이터베이스 자격증명 및 JWT 환경 변수(Secrets) 새 플랫폼에 재등록
+* [ ] 데이터베이스 자격증명 및 암호화 키 환경 변수(Secrets) 새 플랫폼에 재등록
 * [ ] `application-prod.properties`의 DB URL, CORS 설정 확인
 * [ ] Health Check 경로(`/api/admin/system/health`) 새 플랫폼 모니터링에 등록
 * [ ] 프론트엔드의 `VITE_API_BASE_URL` 새 API 서버 URL로 업데이트 후 재배포
@@ -230,7 +231,7 @@ main ─────────────────────────
 | 증상 | 원인 | 해결 방법 |
 | :--- | :--- | :--- |
 | **HF Space가 무한 빌드 중** | Dockerfile 빌드 실패 | HF Space 로그 확인, `mvn clean package` 오류 분석 |
-| **401 Unauthorized API 응답** | CORS 또는 JWT 설정 오류 | `CORS_ALLOWED_ORIGINS` 및 `JWT_SECRET` 환경변수 확인 |
+| **401 Unauthorized API 응답** | CORS 또는 세션 쿠키 설정 오류 | `CORS_ALLOWED_ORIGINS` 및 세션 쿠키(`secure`, `same-site`) 설정 확인 |
 | **프론트 빈 화면 (흰 화면)** | `VITE_API_BASE_URL` 미설정 | Cloudflare Pages 환경변수 확인 후 재배포 |
 | **Health Check 실패** | Spring Boot 기동 실패 | HF 로그에서 `APPLICATION FAILED TO START` 메시지 확인 |
 | **DB 연결 오류** | Supabase 환경변수 누락/오류 | Secrets 재등록 후 Space restart |

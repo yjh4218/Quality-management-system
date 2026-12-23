@@ -13,7 +13,7 @@
 | `qms-skill.md` | 개발 마스터 지침 | 항상, 두 번째로 |
 | `deployment.md` | 배포 가이드 (HuggingFace/Cloudflare) | 배포, 환경 설정, 플랫폼 전환 시 |
 | `ui-ux-guide.md` | UI/UX 표준 (화면 구조, React 패턴) | 신규 화면 개발, 컴포넌트 수정 시 |
-| `security-guide.md` | 보안 가이드 (Spring Security, JWT) | 인증/인가, API 보안, 권한 설정 시 |
+| `security-guide.md` | 보안 가이드 (Spring Security, 세션 쿠키) | 인증/인가, API 보안, 권한 설정 시 |
 | `comment-guide.md` | 주석 표준 (Javadoc/JSDoc) | 코드 작성 및 수정 시 항상 |
 | `data-api-guide.md` | 데이터 모델 & API 설계 표준 | Entity, DTO, API 신규 설계 시 |
 
@@ -25,13 +25,13 @@
 Quality-management-system/
 ├── backend/                  # Spring Boot (Java)
 │   └── src/main/java/
-│       ├── config/           # Security, CORS, JWT 설정
+│       ├── config/           # Security, CORS, 세션 설정
 │       ├── controller/       # REST API 엔드포인트
 │       ├── service/          # 비즈니스 로직
 │       ├── repository/       # JPA Repository
 │       ├── entity/           # DB Entity
 │       ├── dto/              # Request/Response DTO
-│       └── security/         # JWT 필터, UserDetails
+│       └── security/         # UserDetails
 ├── frontend/                 # React + Vite
 │   └── src/
 │       ├── pages/            # 페이지 컴포넌트 (라우팅 단위)
@@ -85,7 +85,7 @@ Quality-management-system/
 ### 보안 기능 수정
 
 ```
-1. security-guide.md  → RBAC, JWT, CORS 전체 검토
+1. security-guide.md  → RBAC, 세션, CORS 전체 검토
 2. qmsguide.md        → 보안 원칙 재확인
 ```
 
@@ -115,7 +115,7 @@ Quality-management-system/
 | 백엔드 포트 (로컬) | `8080` | application.properties |
 | 프론트엔드 포트 (로컬) | `5173` | vite.config.js |
 | 파일 업로드 최대 크기 | `5MB` | ClaimConstants.java |
-| JWT 만료 시간 | `12시간` | application-prod.properties |
+| 세션 만료 시간 (운영) | `30분` | application-prod.properties |
 | 그리드 기본 페이지 크기 | `100건` | ui-ux-guide.md |
 | 워크플로우 최대 단계 | `5단계 (0~5)` | ClaimConstants.java |
 

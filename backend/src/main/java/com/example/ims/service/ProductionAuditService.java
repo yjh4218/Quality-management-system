@@ -107,7 +107,7 @@ public class ProductionAuditService {
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
         boolean hasDiscloseManage = roleService.hasPermission(user.getRole(), "AUDIT_DISCLOSE_MANAGE");
-        boolean isManager = hasDiscloseManage || (user.getRole() != null && user.getRole().contains("ROLE_ADMIN"));
+        boolean isManager = hasDiscloseManage || DepartmentPositionService.isAdmin(user);
         List<ProductionAudit> audits;
 
         if (isManager) {
@@ -193,7 +193,7 @@ public class ProductionAuditService {
                 .orElseThrow(() -> new IllegalArgumentException("생산감리 내역을 찾을 수 없습니다. ID: " + id));
 
         boolean hasDiscloseManage = roleService.hasPermission(user.getRole(), "AUDIT_DISCLOSE_MANAGE");
-        boolean isManager = hasDiscloseManage || (user.getRole() != null && user.getRole().contains("ROLE_ADMIN"));
+        boolean isManager = hasDiscloseManage || DepartmentPositionService.isAdmin(user);
         if (!isManager) {
             String mfrName = (user.getManufacturer() != null) ? user.getManufacturer().getName() : user.getCompanyName();
             if (!audit.isDisclosed() || !cleanCompanyName(mfrName).equalsIgnoreCase(cleanCompanyName(audit.getManufacturerName()))) {
@@ -221,7 +221,7 @@ public class ProductionAuditService {
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
         boolean hasDiscloseManage = roleService.hasPermission(user.getRole(), "AUDIT_DISCLOSE_MANAGE");
-        boolean isManager = hasDiscloseManage || (user.getRole() != null && user.getRole().contains("ROLE_ADMIN"));
+        boolean isManager = hasDiscloseManage || DepartmentPositionService.isAdmin(user);
         List<Product> products;
 
         if (isManager) {
@@ -483,8 +483,7 @@ public class ProductionAuditService {
     private boolean isAdmin(User user) {
         if (user == null || user.getRole() == null)
             return false;
-        String role = user.getRole().toUpperCase();
-        return role.contains("ADMIN") || "admin".equalsIgnoreCase(user.getUsername());
+        return DepartmentPositionService.isAdmin(user) || "admin".equalsIgnoreCase(user.getUsername());
     }
 
     private boolean isManufacturerUser(User user) {

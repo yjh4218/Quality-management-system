@@ -8,9 +8,9 @@
 AI가 코드를 작성하고 수정할 때의 기본 태도와 코드 스타일을 정의합니다.
 
 - **기술 스택 명시**:
-  - Frontend: React 18 (Vite), MUI (@mui/material), AG Grid (Theme: legacy), Emotion, React-Toastify, Recharts, 표준 인라인 스타일 & CSS 토큰 (`index.css`).
-  - ⚠️ **Tailwind CSS 절대 단독 사용 금지**: 현재 Vite 빌드 환경에는 Tailwind CSS 컴파일러가 설치되어 있지 않습니다. `className="grid grid-cols-6 ..."` 등 Tailwind 클래스만 작성하면 스타일이 완전히 무시되어 화면이 깨집니다. 모든 화면은 `ControlledDocumentManagementPage.jsx` 및 `TrainingManagementPage.jsx`와 같이 **인라인 스타일(`style={{ ... }}`)과 CSS 토큰**을 사용하여 시각적 완성도를 100% 보장해야 합니다.
-  - Backend: Java 17+, Spring Boot, Spring Security.
+  - Frontend: React 18 (Vite), MUI (@mui/material), AG Grid (Theme: legacy), Emotion, React-Toastify, Recharts, MUI `sx`·프로젝트 CSS(새 공통 화면 틀부터) / 기존 화면은 인라인 스타일, CSS 토큰 (`index.css`).
+  - ⚠️ **Tailwind CSS 절대 단독 사용 금지**: 현재 Vite 빌드 환경에는 Tailwind CSS 컴파일러가 설치되어 있지 않습니다. `className="grid grid-cols-6 ..."` 등 Tailwind 클래스만 작성하면 스타일이 완전히 무시되어 화면이 깨집니다. 새 공통 화면 틀부터는 MUI `sx`와 프로젝트 CSS를 사용하고, 틀을 적용하기 전의 기존 화면은 인라인 스타일(`style={{ ... }}`)을 유지함(CSS 토큰 `index.css` 사용).
+  - Backend: Java 17, Spring Boot(현재 3.5.16, 목표 4.2), Spring Security.
 - **프론트엔드 UI/UX 필수 5대 절대 표준 (UI/UX MANDATORY SPEC)**:
   1. **3단계 표준 헤더 (Page Header)**:
      - 컨테이너: `#ffffff`, `borderRadius: '16px'`, `border: '1px solid #e2e8f0'`, `boxShadow: '0 2px 4px rgba(0,0,0,0.05)'`, `padding: '20px 24px'`, `marginBottom: '16px'`.
@@ -66,9 +66,9 @@ ERP/QMS 시스템 특유의 업무 프로세스와 특수 제약 조건을 정�
 - **배포 정규화 (CI/CD)**:
   - GitHub `main` 브랜치에 코드가 푸시되면 Cloudflare와 Hugging Face Webhook을 통해 자동으로 무중단 배포됨.
 - **환경 변수 및 격리 기준 (Dev vs Prod)**:
-  - **Local Dev**: 개발 중에는 본 서버에 영향을 주지 않도록 반드시 **로컬 H2 DB**(`spring.profiles.active=local`)를 사용.
+  - **Local Dev**: 개발 중에는 본 서버에 영향을 주지 않도록 로컬 DB를 사용. 기준은 **PostgreSQL 17**이며, H2(`spring.profiles.active=local`)는 빠른 확인용으로만 사용.
   - **Production**: Supabase 연결.
-  - 필수 환경 변수: `SPRING_DATASOURCE_URL`, `JWT_SECRET_KEY`, `VITE_API_BASE_URL` 등. (Github Secret 및 플랫폼 대시보드에서 관리).
+  - 필수 환경 변수: `SPRING_DATASOURCE_URL`, `APP_ENCRYPTION_SECRET_KEY`, `APP_AUDIT_HMAC_KEY`, `VITE_API_BASE_URL` 등. (Github Secret 및 플랫폼 대시보드에서 관리).
 
 ---
 
@@ -82,11 +82,8 @@ ERP/QMS 시스템 특유의 업무 프로세스와 특수 제약 조건을 정�
 - **문서 채번 시스템**:
   - 모든 문서는 `[모듈 접두사]-[YYYYMMDD]-[3자리 일련번호]` 규격을 따름 (예: `CLM-20260509-001`).
 - **API 통신 표준**:
-  - 응답 포맷: 성공/실패 시 일관된 JSON 구조 사용.
-    ```json
-    { "status": 200, "data": { ... }, "message": "Success", "timestamp": "2026-05-09T..." }
-    ```
-  - 인증/인가: 모든 API 요청 헤더에 `Authorization: Bearer <JWT_TOKEN>` 필수. 역할 기반(Admin, Quality, Manufacturer) 통제(`@PreAuthorize`).
+  - 응답 포맷: 성공 응답은 전체를 감싸지 않고 데이터를 직접 반환. 목록만 `PageResponse<T>`를 사용(S3-6에서 도입 예정, 현재는 `Page<T>`). 에러는 `GlobalExceptionHandler`의 표준 JSON.
+  - 인증/인가: 서버 세션 쿠키(`QMS_SESSION_V2`) 로그인, 상태 변경 요청은 CSRF 토큰(`X-XSRF-TOKEN`) 필수. 역할 기반(Admin, Quality, Manufacturer) 통제(`@PreAuthorize`).
 
 ---
 
@@ -94,7 +91,7 @@ ERP/QMS 시스템 특유의 업무 프로세스와 특수 제약 조건을 정�
 반복되는 문제 해결과 AI 성능 극대화를 위한 섹션입니다.
 
 - **마스터 프롬프트 (Prompt Book)**:
-  - 신규 화면/기능 개발 지시 시: *"QMS-AI-RULES.md를 기반으로, H2 로컬 DB에서 작동하는 [기능명] 모듈의 Service 로직과 React Component를 작성해. 변경된 코드 블록만 설명 없이 출력해."*
+  - 신규 화면/기능 개발 지시 시: *"QMS-AI-RULES.md를 기반으로, 로컬 DB에서 작동하는 [기능명] 모듈의 Service 로직과 React Component를 작성해. 변경된 코드 블록만 설명 없이 출력해."*
   - 문서화(주석) 지시 시: *"이 로직에 대해 Javadoc/JSDoc 주석을 추가하되, 영문 코드를 한국어로 설명하고 '왜(비즈니스적 근거)' 이 로직이 들어갔는지 명시해."*
 - **알려진 이슈 및 해결책 (Known Issues)**:
   - **DB 연결 오류**: Supabase 환경 변수 누락 시 발생. Render/Hugging Face 대시보드 환경변수 및 로컬 `application-local.yml`의 H2 설정 분리 여부 확인.

@@ -788,7 +788,7 @@ public class ProductService {
     public void hardDeleteProduct(Long id, String username) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
-        if (!user.getRole().contains("ADMIN")) {
+        if (!DepartmentPositionService.isAdmin(user)) {
             throw new RuntimeException("완전 삭제 권한이 없습니다. (관리자 전용)");
         }
         Product product = productRepository.findProductIncludingDeleted(id)

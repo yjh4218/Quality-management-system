@@ -1049,7 +1049,7 @@ public class ApprovalService {
         List<ApprovalHistoryLog> history = historyLogRepository.findByDocumentIdOrderByCreatedAtAsc(documentId);
 
         // IDOR 방어: ADMIN이 아닌 경우, 기안자 또는 결재선(결재/합의/참조) 참여자만 열람 가능
-        boolean isAdminUser = user.getRole() != null && user.getRole().contains("ROLE_ADMIN");
+        boolean isAdminUser = DepartmentPositionService.isAdmin(user);
         if (!isAdminUser) {
             boolean isSubmitter = doc.getSubmittedBy() != null && doc.getSubmittedBy().getId().equals(user.getId());
             boolean isInApprovalLine = steps.stream().anyMatch(s -> s.getAssigneeUser() != null && s.getAssigneeUser().getId().equals(user.getId()));

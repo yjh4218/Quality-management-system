@@ -2,6 +2,7 @@ import { chromium } from 'playwright';
 import { TestWatcher } from './test-watcher-helper.mjs';
 import { BASE_URL, BACKEND_URL, ADMIN_PASSWORD, USER_PASSWORD } from './helpers/env.mjs';
 import { waitForPage } from './helpers/waitForPage.mjs';
+import { expireSession } from './helpers/expireSession.mjs';
 
 
 async function runTrack1() {
@@ -182,22 +183,19 @@ async function runTrack1() {
         });
         recordTest('1-8. 로그아웃 후 브라우저 뒤로가기 시 내부 데이터 미노출 확인', !internalDataLeaked);
 
-        // 1-8. 401 세션 만료 시뮬레이션
-        // 다시 로그인 후 401 이벤트 디스패치
+        // 1-9. 401 세션 만료
+        // 다시 로그인 후 서버 세션을 끊고 화면에서 요청을 보낸다
         await page.fill('input[placeholder*="아이디"]', 'admin');
         await page.fill('input[placeholder*="비밀번호"]', ADMIN_PASSWORD);
         await page.click('button[type="submit"]:has-text("로그인")');
         await page.waitForLoadState('networkidle');
         await page.waitForTimeout(1500);
 
-        // 401 세션 만료 이벤트 트리거
-        await page.evaluate(() => {
-            window.dispatchEvent(new Event('auth-unauthorized'));
-        });
-        await page.waitForTimeout(1200);
+        const sessionExpired = await expireSession(context);
+        await navigateTo('users');
 
         const returnedToLogin = await page.locator('input[placeholder*="아이디"]').isVisible();
-        recordTest('1-9. 401 세션 만료 시 화면 먹통 없이 로그인 페이지로 안전 전환', returnedToLogin);
+        recordTest('1-9. 401 세션 만료 시 화면 먹통 없이 로그인 페이지로 안전 전환', sessionExpired && returnedToLogin);
 
         // 1-9. 비밀번호 재설정 & 아이디 찾기 모달 확인
         const findIdBtn = page.locator('button:has-text("아이디 찾기")').first();
