@@ -125,6 +125,11 @@ public class DepartmentController {
         requireOwnDepartment(id, principal);
         User caller = getUser(principal.getName());
         if (!isAdmin(caller)) {
+            // [보안] 사용자는 부서 이름으로 연결되므로 이름을 바꾸면 직책 적용 대상이 달라진다.
+            if (dto.getName() == null
+                    || !dto.getName().trim().equals(departmentService.getDepartment(id).getName())) {
+                throw new org.springframework.security.access.AccessDeniedException("부서 이름은 시스템 관리자만 변경할 수 있습니다.");
+            }
             dto.setCompanyName(caller.getCompanyName());
         }
         dto.setId(id);

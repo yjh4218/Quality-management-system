@@ -631,6 +631,8 @@ const DepartmentManagementTab = ({
                                 <input
                                     type="text"
                                     value={deptForm.name}
+                                    disabled={!!editingDept && !isAdmin}
+                                    title={editingDept && !isAdmin ? '부서 이름은 시스템 관리자만 바꿀 수 있습니다.' : undefined}
                                     onChange={(e) => setDeptForm({ ...deptForm, name: e.target.value })}
                                     placeholder="예: 품질관리팀, 영업팀"
                                     style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px' }}

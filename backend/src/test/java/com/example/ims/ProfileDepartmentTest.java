@@ -1,6 +1,8 @@
 package com.example.ims;
 
+import com.example.ims.entity.Department;
 import com.example.ims.entity.User;
+import com.example.ims.repository.DepartmentRepository;
 import com.example.ims.repository.UserRepository;
 import com.example.ims.service.PermissionService;
 import com.example.ims.service.RoleService;
@@ -32,6 +34,7 @@ class ProfileDepartmentTest {
 
     @Autowired private MockMvc mockMvc;
     @Autowired private UserRepository userRepository;
+    @Autowired private DepartmentRepository departmentRepository;
     @MockitoBean(name = "perm") private PermissionService perm;
     @MockitoBean private RoleService roleService;
 
@@ -58,6 +61,36 @@ class ProfileDepartmentTest {
                         .contentType("application/json").content("{\"department\":\"QC파트\"}"))
                 .andExpect(status().isOk());
         assertThat(userRepository.findById(me.getId()).orElseThrow().getDepartment()).isEqualTo("QC파트");
+    }
+
+    @Test
+    @DisplayName("부서 이름은 관리자만 바꾸고, 다른 항목은 편집 권한으로 바꿀 수 있다")
+    void onlyAdminRenamesDepartment() throws Exception {
+        when(perm.can(any(), any())).thenReturn(true);
+        userRepository.save(User.builder().username("dept_editor").name("편집자").password("x")
+                .role("ROLE_QUALITY").companyName("더파운더즈").enabled(true).build());
+        userRepository.save(User.builder().username("dept_boss").name("관리자").password("x")
+                .role("ROLE_ADMIN").companyName("더파운더즈").enabled(true).build());
+        Department dept = departmentRepository.save(
+                Department.builder().companyName("더파운더즈").code("RENAME").name("이름시험팀").build());
+        String path = "/api/admin/departments/" + dept.getId();
+        String renamed = "{\"companyName\":\"더파운더즈\",\"code\":\"RENAME\",\"name\":\"바꾼팀\"}";
+
+        mockMvc.perform(put(path).with(user("dept_editor").roles("QUALITY")).with(csrf())
+                        .header("Origin", "https://trusted.example.com")
+                        .contentType("application/json").content(renamed))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(put(path).with(user("dept_editor").roles("QUALITY")).with(csrf())
+                        .header("Origin", "https://trusted.example.com").contentType("application/json")
+                        .content(renamed.replace("바꾼팀", "이름시험팀").replace("}", ",\"displayOrder\":3}")))
+                .andExpect(status().isOk());
+        assertThat(departmentRepository.findById(dept.getId()).orElseThrow().getName()).isEqualTo("이름시험팀");
+
+        mockMvc.perform(put(path).with(user("dept_boss").roles("ADMIN")).with(csrf())
+                        .header("Origin", "https://trusted.example.com")
+                        .contentType("application/json").content(renamed))
+                .andExpect(status().isOk());
+        assertThat(departmentRepository.findById(dept.getId()).orElseThrow().getName()).isEqualTo("바꾼팀");
     }
 
     @Test
