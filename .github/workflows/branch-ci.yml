@@ -51,6 +51,9 @@ jobs:
           cd frontend
           npm ci
           npm run lint:undef
+          npm run lint
+          npm run typecheck
+          npm run test:unit
           npm run check:licenses
           npm run build
 
