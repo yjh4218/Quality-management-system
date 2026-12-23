@@ -49,6 +49,7 @@ public class SecurityConfig {
     private final CustomLogoutSuccessHandler logoutSuccessHandler;
     private final org.springframework.session.FindByIndexNameSessionRepository<? extends org.springframework.session.Session> sessionRepository;
     private final org.springframework.core.env.Environment env;
+    private final org.springframework.security.core.userdetails.UserDetailsService userDetailsService;
 
     @Value("${cors.allowed-origins:}")
     private String allowedOrigins;
@@ -133,6 +134,9 @@ public class SecurityConfig {
                         filterChain.doFilter(request, response);
                     }
                 }, org.springframework.security.web.authentication.www.BasicAuthenticationFilter.class)
+                // 권한 검사 전에 현재 계정의 권한으로 교체
+                .addFilterBefore(new SessionAuthorityRefreshFilter(userDetailsService),
+                        org.springframework.security.web.authentication.AnonymousAuthenticationFilter.class)
                 .authorizeHttpRequests(auth -> auth
                         // [CORS & Static Resources PATCH] 정적 업로드 파일 및 OPTIONS 허용
                         .requestMatchers(org.springframework.http.HttpMethod.OPTIONS, "/**").permitAll()

@@ -66,19 +66,19 @@ public class CustomUserDetailsService implements UserDetailsService {
         // 1. Add Primary Role (e.g. ROLE_ADMIN, ROLE_USER)
         String roleKey = user.getRole();
         if (roleKey != null) {
-            log.info("[RBAC] User '{}' has primary role: {}", username, roleKey);
+            log.debug("[RBAC] User '{}' has primary role: {}", username, roleKey);
             authorities.add(new SimpleGrantedAuthority(roleKey));
             
             // 2. Add Dynamic Authorities from Role JSON Mapping
             roleRepository.findByRoleKey(roleKey).ifPresentOrElse(roleEntity -> {
-                log.info("[RBAC] Found Role entity for '{}'. Parsing dynamic permissions...", roleKey);
+                log.debug("[RBAC] Found Role entity for '{}'. Parsing dynamic permissions...", roleKey);
                 addDynamicAuthorities(authorities, roleEntity);
             }, () -> {
                 log.warn("[RBAC] Role entity NOT found for '{}' in database.", roleKey);
             });
         }
         
-        log.info("[RBAC] Final Authorities for '{}': {}", username, authorities);
+        log.debug("[RBAC] Final Authorities for '{}': {}", username, authorities);
 
         return org.springframework.security.core.userdetails.User.builder()
                 .username(user.getUsername())

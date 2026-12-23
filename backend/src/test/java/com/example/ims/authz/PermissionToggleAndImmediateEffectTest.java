@@ -164,7 +164,7 @@ class PermissionToggleAndImmediateEffectTest extends AuthzTestBase {
         Cookie session = login(target.getUsername());
         assertEquals(200, withSession(session, "/api/admin/logs/verify-chain"));
 
-        changeRole(target, "ROLE_USER");
+        changeRole(target, "ROLE_SALES");
         int fixed = withSession(session, "/api/admin/logs/verify-chain");
         int menu = withSession(session, "/api/quality/suppliers/qualifications");
         assertEquals(true, (fixed == 403 || fixed == 401) && (menu == 403 || menu == 401), fixed + " / " + menu);

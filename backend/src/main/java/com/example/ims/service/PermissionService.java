@@ -12,6 +12,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import com.example.ims.config.RoleConstants;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.List;
 import java.util.Map;
@@ -154,5 +156,14 @@ public class PermissionService {
      */
     public void invalidateCache() {
         permCache.invalidateAll();
+        // 커밋 전에 다른 요청이 이전 값을 다시 담을 수 있으므로 커밋 뒤에 한 번 더 비운다
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    permCache.invalidateAll();
+                }
+            });
+        }
     }
 }
