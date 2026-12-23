@@ -11,7 +11,7 @@ package com.example.ims.config;
  * - 오타로 인한 권한 오판 및 보안 우회를 방지하기 위해 상수화를 강제하며, private 생성자로 인스턴스화를 차단합니다.
  *
  * [연관 컴포넌트]
- * - `SecurityConfig`, `DatabaseSeeder`, 사용자/역할 관리 서비스 및 컨트롤러 전반
+ * - `SecurityConfig`, 사용자/역할 관리 서비스 및 컨트롤러 전반
  */
 public final class RoleConstants {
 

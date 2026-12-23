@@ -78,37 +78,6 @@ public class ProductService {
     private final AuditLogService auditLogService;
 
     /**
-     * 유통기한/개봉후사용기한이 누락된 기존 제품에 기본값을 자동 초기화합니다.
-     */
-    public void seedShelfLife() {
-        try {
-            log.info("Starting automatic initialization of shelf life for existing products...");
-            List<Product> products = productRepository.findAll();
-            java.util.Random random = new java.util.Random();
-            int[] options = { 24, 30, 36 };
-            int updatedCount = 0;
-            for (Product p : products) {
-                boolean changed = false;
-                if (p.getShelfLifeMonths() == null || p.getShelfLifeMonths() == 0) {
-                    p.setShelfLifeMonths(options[random.nextInt(options.length)]);
-                    changed = true;
-                }
-                if (p.getOpenedShelfLifeMonths() == null || p.getOpenedShelfLifeMonths() == 0) {
-                    p.setOpenedShelfLifeMonths(random.nextInt(6) + 1); // 1 to 6
-                    changed = true;
-                }
-                if (changed) {
-                    productRepository.save(p);
-                    updatedCount++;
-                }
-            }
-            log.info("Initialized shelf life data for {} products.", updatedCount);
-        } catch (Exception e) {
-            log.error("Failed to seed shelf lives: {}", e.getMessage());
-        }
-    }
-
-    /**
      * 사용자 권한(제조사 격리 포함)에 따라 활성 제품 요약 목록을 페이징 조회합니다.
      *
      * @param username 요청 사용자명
