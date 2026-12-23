@@ -199,6 +199,8 @@ ResponseEntity.noContent().build()
 }
 ```
 
+> API 구조를 의도적으로 바꿨으면 `backend/`에서 `./mvnw test -Dtest=OpenApiSnapshotTest -Dopenapi.snapshot.update=true` 로 스냅샷을 갱신해 함께 커밋한다.
+
 ### 4-3. 검색 파라미터 표준 (QueryString)
 
 ```
