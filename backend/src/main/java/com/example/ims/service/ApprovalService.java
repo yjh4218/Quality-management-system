@@ -1398,7 +1398,7 @@ public class ApprovalService {
                                     "<p style='margin-top:20px;'><a href='%s' style='background:#003366;color:#fff;padding:10px 20px;text-decoration:none;border-radius:4px;'>결재 문서 바로가기</a></p>" +
                                     "</div></body></html>", title, message, linkUrl));
                 } catch (Exception e) {
-                    log.error("결재 이메일 발송 실패 (email: {}): {}", u.getEmail(), e.getMessage());
+                    log.error("결재 이메일 발송 실패 (email: {}): {}", com.example.ims.util.EmailMask.mask(u.getEmail()), com.example.ims.util.EmailMask.mask(e.getMessage()));
                 }
             }
         }
