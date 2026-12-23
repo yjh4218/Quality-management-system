@@ -674,6 +674,17 @@ public class ApprovalService {
         doc.setSubmittedAt(LocalDateTime.now());
         doc.setCompletedAt(null);
 
+        // 단계 행은 새 결재선으로 바뀌므로, 지우기 전에 이전 결재선과 처리 결과를 이력에 남긴다.
+        String previousLine = describeLine(doc);
+        if (!previousLine.isEmpty()) {
+            historyLogRepository.save(ApprovalHistoryLog.builder()
+                    .document(doc)
+                    .actorUser(user)
+                    .action("PREVIOUS_LINE")
+                    .detailJson(previousLine)
+                    .build());
+        }
+
         // 기존 결재 단계 초기화 및 신규 단계 등록 (orphanRemoval 자동 처리)
         if (doc.getStepInstances() != null) {
             doc.getStepInstances().clear();
@@ -682,7 +693,10 @@ public class ApprovalService {
         }
 
         // 신규 결재선 생성 및 컬렉션에 추가
-        ApprovalTemplate template = doc.getTemplate();
+        // 옛 결재선이 아니라 지금의 최신 결재선을 쓴다.
+        ApprovalTemplate template = templateRepository.findByDocTypeCodeAndIsCurrentTrue(doc.getDocType().getCode())
+                .orElse(null);
+        doc.setTemplate(template);
         List<ApprovalStepInstance> newInstances = createStepInstances(doc, template, dto, user);
         for (ApprovalStepInstance step : newInstances) {
             step.setDocument(doc);
@@ -1127,8 +1141,10 @@ public class ApprovalService {
                         continue;
                     }
                     User approver = resolveStepAssignee(tStep, submitter);
+                    // 지정 결재자가 상신자 본인이면 단계를 조용히 빼지 않고 상신을 막는다.
                     if (approver != null && approver.getId().equals(submitter.getId())) {
-                        continue;
+                        throw new IllegalStateException("결재자를 다시 지정하세요. " + tStep.getStepOrder()
+                                + "단계의 결재자가 상신자 본인이어서 상신할 수 없습니다. (결재선 관리 또는 부서 관리에서 다른 결재자를 지정)");
                     }
                     if (approver != null) {
                         int order = tStep.getStepOrder() != null ? tStep.getStepOrder() : 1;
@@ -1272,6 +1288,20 @@ public class ApprovalService {
             return positions.head(stepDepartmentId(tStep, ownDeptId), stepRoleCode(tStep)).orElse(null);
         }
         return null;
+    }
+
+    private String describeLine(ApprovalDocument doc) {
+        if (doc.getStepInstances() == null || doc.getStepInstances().isEmpty()) {
+            return "";
+        }
+        String version = doc.getTemplate() != null ? "v" + doc.getTemplate().getVersion() : "직접 지정";
+        return "이전 결재선(" + version + "): " + doc.getStepInstances().stream()
+                .sorted(java.util.Comparator.comparing(ApprovalStepInstance::getStepOrder))
+                .map(s -> s.getStepOrder() + "단계 " + s.getStepType() + " " + s.getAssigneeUser().getName()
+                        + "(" + s.getAssigneeUser().getUsername() + ") " + s.getStatus()
+                        + (s.getProcessedAt() != null ? " " + s.getProcessedAt().withNano(0) : "")
+                        + (s.getComment() != null && !s.getComment().isBlank() ? " \"" + s.getComment() + "\"" : ""))
+                .collect(java.util.stream.Collectors.joining(", "));
     }
 
     private boolean requireApprover(User approver, User submitter) {

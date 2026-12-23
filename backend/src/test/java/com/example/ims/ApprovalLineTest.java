@@ -119,4 +119,55 @@ class ApprovalLineTest {
         assign("DIVISION_HEAD", divisionHead);
         assertThat(submit(teamLeader, false)).containsExactly(divisionHead.getId());
     }
+
+    @Test
+    @DisplayName("지정 결재자가 상신자 본인이면 단계를 빼지 않고 상신을 막는다")
+    void blocksSelfAsDesignatedApprover() {
+        assign("DEPUTY_HEAD", partLeader);
+        assign("DEPT_HEAD", teamLeader);
+        entityManager.createQuery("update ApprovalTemplateStep s set s.assigneeType = 'USER', s.assigneeUserId = :uid "
+                        + "where s.stepOrder = 2 and s.template.docType.code = 'LINE_TEST'")
+                .setParameter("uid", staff.getId()).executeUpdate();
+        entityManager.clear();
+        assertThatThrownBy(() -> submit(staff, false))
+                .hasMessageContaining("결재자를 다시 지정하세요").hasMessageContaining("본인");
+    }
+
+    @Test
+    @DisplayName("재상신은 최신 결재선을 쓰고 이전 결재선을 이력에 남긴다")
+    void resubmitUsesCurrentLine() {
+        assign("DEPUTY_HEAD", partLeader);
+        assign("DEPT_HEAD", teamLeader);
+        Long id = approvalService.submitApproval(ApprovalSubmitRequestDto.builder().docTypeCode("LINE_TEST")
+                .title("시험").build(), staff.getUsername()).getId();
+        entityManager.flush();
+        approvalService.recall(id, staff.getUsername());
+        entityManager.flush();
+        entityManager.clear();
+
+        ApprovalTemplate old = entityManager.createQuery(
+                "select t from ApprovalTemplate t where t.docType.code = 'LINE_TEST'", ApprovalTemplate.class)
+                .getSingleResult();
+        old.setIsCurrent(false);
+        ApprovalTemplate next = ApprovalTemplate.builder().docType(old.getDocType()).version(2).isCurrent(true)
+                .createdBy(old.getCreatedBy()).build();
+        entityManager.persist(next);
+        entityManager.persist(ApprovalTemplateStep.builder().template(next).stepOrder(1).stepType("APPROVAL")
+                .assigneeType("SUBMITTER_MANAGER").assigneeRole("DEPT_HEAD").isRequired(true).build());
+        entityManager.flush();
+        entityManager.clear();
+
+        approvalService.resubmit(id, ApprovalSubmitRequestDto.builder().docTypeCode("LINE_TEST").build(),
+                staff.getUsername());
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(entityManager.createQuery("select s.assigneeUser.id from ApprovalStepInstance s "
+                        + "where s.document.id = :id", Long.class).setParameter("id", id).getResultList())
+                .containsExactly(teamLeader.getId());
+        assertThat(entityManager.createQuery("select l.detailJson from ApprovalHistoryLog l "
+                        + "where l.document.id = :id and l.action = 'PREVIOUS_LINE'", String.class)
+                .setParameter("id", id).getSingleResult())
+                .contains("v1", "line_part", "line_team");
+    }
 }
