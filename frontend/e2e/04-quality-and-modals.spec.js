@@ -41,17 +41,19 @@ test.describe('04. Quality Dropdown Alignment, COA Staging, Role Modal & Packagi
     await openSidebarMenu(page, '입고 품질 관리');
     await page.locator('.tab-page-wrapper.tab-active .ag-center-cols-container .ag-row').first().waitFor({ state: 'visible', timeout: 15_000 });
 
-    await page.evaluate(() => {
-      const hvp = document.querySelector('.tab-page-wrapper.tab-active .ag-body-horizontal-scroll-viewport');
-      if (hvp) hvp.scrollLeft = 450;
-    });
-    await page.waitForTimeout(250);
-
     const gridContainer = page.locator('.tab-page-wrapper.tab-active .ag-theme-alpine').first();
     const heightBefore = (await gridContainer.boundingBox()).height;
 
     const stageCell = page.locator('.tab-page-wrapper.tab-active .ag-row[row-index="0"] [col-id="inboundInspectionStatus"]').first();
-    await stageCell.scrollIntoViewIfNeeded();
+    // 그리드가 열 너비를 잡기 전에 준 가로 스크롤은 무시되고, 화면 밖 열은 DOM에 없으므로 나타날 때까지 다시 스크롤한다.
+    await expect(async () => {
+      await page.evaluate(() => {
+        const hvp = document.querySelector('.tab-page-wrapper.tab-active .ag-body-horizontal-scroll-viewport');
+        if (hvp) hvp.scrollLeft = 450;
+      });
+      await expect(stageCell).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 15_000 });
+    await page.waitForTimeout(250);
     const initialStageText = (await stageCell.innerText()).trim();
     const targetStageText = initialStageText.includes('검사 중') ? '검사 완료' : '검사 중';
     const cellBox = await stageCell.boundingBox();
