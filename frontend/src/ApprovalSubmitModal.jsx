@@ -133,6 +133,8 @@ const ApprovalSubmitModal = ({
     const [consensusList, setConsensusList] = useState([]);
     const [referenceList, setReferenceList] = useState([]);
 
+    const [lineNotice, setLineNotice] = useState('');
+
     // 조직도 결재라인 모달
     const [lineModalOpen, setLineModalOpen] = useState(false);
 
@@ -232,7 +234,52 @@ const ApprovalSubmitModal = ({
         };
 
         init();
-    }, [isOpen, initialMode, documentId, initialDocTypeCode, initialSourceRecordId, initialTitle, initialContent, loadDetail, showAlert, onClose]);
+    // loadDetail·showAlert·onClose 는 부모가 다시 그릴 때마다 새로 만들어진다. 의존성에 넣으면 수정 화면이 조회 화면으로 되돌아간다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isOpen, initialMode, documentId, initialDocTypeCode, initialSourceRecordId, initialTitle, initialContent]);
+
+    const toLine = useCallback((steps) => {
+        const apps = [];
+        const cons = [];
+        const refs = [];
+        steps.forEach(st => {
+            const assignee = {
+                id: st.assigneeUserId || 0,
+                name: st.assigneeUserName || `[${st.assigneeDepartmentName || '소속부서'}] ${POSITION_LABELS[st.assigneeRole] || st.assigneeRole || '팀장'}`,
+                department: st.assigneeDepartmentName || currentUser?.department || '소속부서',
+                position: POSITION_LABELS[st.assigneeRole] || st.assigneeRole || '팀장',
+                companyName: userCompany,
+                stepType: st.stepType || 'APPROVAL',
+                isAdhoc: false // 결재선 단계는 서버가 만들므로 직접 지정으로 다시 보내지 않는다
+            };
+            if (st.stepType === 'REFERENCE') refs.push(assignee);
+            else if (st.stepType === 'CONSENSUS') cons.push(assignee);
+            else apps.push(assignee);
+        });
+        return { apps, cons, refs };
+    }, [currentUser, userCompany]);
+
+    // 재상신은 서버가 최신 결재선을 적용하므로, 수정 화면도 최신 결재선 + 직접 지정한 사람으로 보여준다.
+    useEffect(() => {
+        setLineNotice('');
+        if (mode !== 'EDIT' || !detail?.id) return;
+        let cancelled = false;
+        fetchApprovalTemplate(detail.docTypeCode).then(res => {
+            if (cancelled) return;
+            const tpl = res.data || null;
+            const line = toLine(tpl?.steps || []);
+            const withManual = (fresh) => (prev) => [...fresh, ...prev.filter(u => u.isAdhoc !== false)];
+            setApproverList(withManual(line.apps));
+            setConsensusList(withManual(line.cons));
+            setReferenceList(withManual(line.refs));
+            if ((tpl?.id || null) !== (detail.templateId || null)) {
+                setLineNotice('결재선이 이전 상신 때와 달라졌습니다. 아래의 최신 결재선으로 재상신됩니다.');
+            }
+        }).catch(() => {
+            if (!cancelled) setLineNotice('최신 결재선을 불러오지 못했습니다. 재상신하면 서버의 최신 결재선이 적용됩니다.');
+        });
+        return () => { cancelled = true; };
+    }, [mode, detail, toLine]);
 
     // CREATE 모드 시 템플릿 로드
     const loadPreview = useCallback(async (code) => {
@@ -241,25 +288,7 @@ const ApprovalSubmitModal = ({
             const res = await fetchApprovalTemplate(code);
             const tpl = res.data;
             if (tpl && tpl.steps) {
-                const apps = [];
-                const cons = [];
-                const refs = [];
-
-                tpl.steps.forEach(st => {
-                    const assignee = {
-                        id: st.assigneeUserId || 0,
-                        name: st.assigneeUserName || `[${st.assigneeDepartmentName || '소속부서'}] ${POSITION_LABELS[st.assigneeRole] || st.assigneeRole || '팀장'}`,
-                        department: st.assigneeDepartmentName || currentUser?.department || '소속부서',
-                        position: POSITION_LABELS[st.assigneeRole] || st.assigneeRole || '팀장',
-                        companyName: userCompany,
-                        stepType: st.stepType || 'APPROVAL'
-                    };
-
-                    if (st.stepType === 'REFERENCE') refs.push(assignee);
-                    else if (st.stepType === 'CONSENSUS') cons.push(assignee);
-                    else apps.push(assignee);
-                });
-
+                const { apps, cons, refs } = toLine(tpl.steps);
                 setApproverList(apps);
                 setConsensusList(cons);
                 setReferenceList(refs);
@@ -267,7 +296,7 @@ const ApprovalSubmitModal = ({
         } catch (err) {
             // 템플릿 없을 시 기본 유지
         }
-    }, [mode, currentUser, userCompany]);
+    }, [mode, toLine]);
 
     // CREATE 모드에서 문서 유형 변경 시 기본 결재선 템플릿 및 기본 제목 자동 반영
     useEffect(() => {
@@ -590,6 +619,12 @@ const ApprovalSubmitModal = ({
                                     {currentDocTypeName.toUpperCase()}
                                 </h1>
                             </div>
+
+                            {lineNotice && (
+                                <div role="status" style={{ marginBottom: '12px', padding: '8px 12px', borderRadius: '6px', backgroundColor: '#fef3c7', color: '#92400e', fontSize: '12px', fontWeight: 'bold' }}>
+                                    {lineNotice}
+                                </div>
+                            )}
 
                             {/* 결의서 상단 영역: [좌측 메타 정보표] + [우측 직인 결재란] */}
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '20px', alignItems: 'stretch' }}>
@@ -1166,7 +1201,7 @@ const ApprovalSubmitModal = ({
                                     </button>
                                     <button
                                         type="button"
-                                        onClick={() => setMode('VIEW')}
+                                        onClick={() => { setMode('VIEW'); loadDetail(detail?.id); }}
                                         style={{
                                             padding: '10px 18px', backgroundColor: '#fff', border: '1px solid #cbd5e1',
                                             borderRadius: '6px', fontSize: '13px', fontWeight: '600', color: '#64748b', cursor: 'pointer'
