@@ -82,9 +82,9 @@ public class AdminController {
      * - 접근 권한: @perm.can('users', 'EDIT')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "관리자 사용자 관리 수정/상태 전이 (approveUser)", description = "관리자 사용자 관리 POST 엔드포인트(/{id}/approve) - 권한: @perm.can('users', 'EDIT')")
+    @Operation(summary = "관리자 사용자 관리 수정/상태 전이 (approveUser)", description = "관리자 사용자 관리 POST 엔드포인트(/{id}/approve) - 권한: hasRole('ADMIN')")
     @PostMapping("/{id}/approve")
-    @PreAuthorize("@perm.can('users', 'EDIT')")
+    @PreAuthorize("hasRole('ADMIN')")
     @org.springframework.cache.annotation.CacheEvict(value = { "dashboard", "dashboard_stats" }, allEntries = true)
     public ResponseEntity<?> approveUser(
             @PathVariable Long id,
@@ -153,9 +153,9 @@ public class AdminController {
      * - 접근 권한: @perm.can('users', 'EDIT')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "관리자 사용자 관리 수정/상태 전이 (updateUserRole)", description = "관리자 사용자 관리 PUT 엔드포인트(/{id}/role) - 권한: @perm.can('users', 'EDIT')")
+    @Operation(summary = "관리자 사용자 관리 수정/상태 전이 (updateUserRole)", description = "관리자 사용자 관리 PUT 엔드포인트(/{id}/role) - 권한: hasRole('ADMIN')")
     @PutMapping("/{id}/role")
-    @PreAuthorize("@perm.can('users', 'EDIT')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> updateUserRole(
             @PathVariable Long id,
             @jakarta.validation.Valid @RequestBody RoleUpdateRequestDto payload,
@@ -169,16 +169,8 @@ public class AdminController {
         }
 
         log.info("[ADMIN] Updating user {} role to {}", id, newRole);
-        boolean callerIsAdmin = userDetails != null && userDetails.getAuthorities().stream()
-                .anyMatch(a -> RoleConstants.ADMIN.equals(a.getAuthority()));
         return userRepository.findById(id)
                 .map(user -> {
-                    // [보안] 관리자가 아니면 본인 권한·관리자 계정은 바꿀 수 없고 관리자 권한을 줄 수도 없다.
-                    if (!callerIsAdmin && (userDetails == null || userDetails.getUsername().equalsIgnoreCase(user.getUsername())
-                            || newRole.contains(RoleConstants.ADMIN)
-                            || (user.getRole() != null && user.getRole().contains(RoleConstants.ADMIN)))) {
-                        return ResponseEntity.status(403).body("본인 권한과 관리자 권한은 시스템 관리자만 변경할 수 있습니다.");
-                    }
                     // [보안] 마스터 관리자('admin') 계정의 역할 강등 방어
                     if ("admin".equalsIgnoreCase(user.getUsername()) && !RoleConstants.ADMIN.equals(newRole)) {
                         return ResponseEntity.badRequest().body("시스템 최고 관리자(admin) 계정의 기본 권한은 강등할 수 없습니다.");
@@ -224,6 +216,11 @@ public class AdminController {
                     // Prevent deactivating admin accounts
                     if ("admin".equalsIgnoreCase(user.getUsername()) || RoleConstants.ADMIN.equals(user.getRole())) {
                         return ResponseEntity.badRequest().body("Admin accounts cannot be deactivated");
+                    }
+                    // [보안] 계정을 켜는 것은 가입 승인과 같으므로 시스템 관리자만 한다. 끄는 것은 사용자 편집 권한으로 가능.
+                    if (!user.isEnabled() && (userDetails == null || userDetails.getAuthorities().stream()
+                            .noneMatch(a -> RoleConstants.ADMIN.equals(a.getAuthority())))) {
+                        return ResponseEntity.status(403).body("계정 활성화는 시스템 관리자만 할 수 있습니다.");
                     }
                     user.setEnabled(!user.isEnabled());
                     userRepository.save(user);

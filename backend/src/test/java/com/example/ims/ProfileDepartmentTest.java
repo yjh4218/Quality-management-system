@@ -19,6 +19,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -59,7 +61,7 @@ class ProfileDepartmentTest {
     }
 
     @Test
-    @DisplayName("사용자 편집 권한만으로는 본인 권한 변경과 관리자 권한 부여를 할 수 없다")
+    @DisplayName("사용자 편집 권한만으로는 권한 변경·가입 승인·직책 지정을 할 수 없다")
     void onlyAdminGrantsAdminRole() throws Exception {
         when(perm.can(any(), any())).thenReturn(true);
         when(roleService.isValidRole(any())).thenReturn(true);
@@ -75,6 +77,22 @@ class ProfileDepartmentTest {
                             .contentType("application/json").content("{\"role\":\"ROLE_ADMIN\"}"))
                     .andExpect(status().isForbidden());
         }
+        User pending = userRepository.save(User.builder().username("role_pending").name("가입 대기").password("x")
+                .role("ROLE_QUALITY").companyName("더파운더즈").enabled(false).build());
+        for (String path : new String[] {"/api/admin/users/" + pending.getId() + "/approve",
+                "/api/admin/users/" + pending.getId() + "/toggle-status",
+                "/api/admin/departments/1/roles"}) {
+            mockMvc.perform(post(path).with(user("role_self").roles("RESPONSIBLE_SALES")).with(csrf())
+                            .header("Origin", "https://trusted.example.com")
+                            .contentType("application/json")
+                            .content("{\"roleCode\":\"DEPT_HEAD\",\"userId\":" + other.getId() + "}"))
+                    .andExpect(status().isForbidden());
+        }
+        mockMvc.perform(delete("/api/admin/departments/1/roles/DEPT_HEAD")
+                        .with(user("role_self").roles("RESPONSIBLE_SALES")).with(csrf())
+                        .header("Origin", "https://trusted.example.com"))
+                .andExpect(status().isForbidden());
+        assertThat(userRepository.findById(pending.getId()).orElseThrow().isEnabled()).isFalse();
         assertThat(userRepository.findById(me.getId()).orElseThrow().getRole()).isEqualTo("ROLE_RESPONSIBLE_SALES");
         assertThat(userRepository.findById(other.getId()).orElseThrow().getRole()).isEqualTo("ROLE_QUALITY");
     }

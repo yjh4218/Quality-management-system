@@ -108,7 +108,7 @@ public class DepartmentController {
             dto.setCompanyName(user.getCompanyName());
         }
         dto.setId(null); // 생성 요청의 id 로 기존(타사) 부서를 덮어쓰지 못하게 한다
-        requireSameCompanyHead(dto, user);
+        requireAdminForHead(dto, user);
         return ResponseEntity.ok(departmentService.saveDepartment(dto, principal.getName()));
     }
 
@@ -128,7 +128,7 @@ public class DepartmentController {
             dto.setCompanyName(caller.getCompanyName());
         }
         dto.setId(id);
-        requireSameCompanyHead(dto, caller);
+        requireAdminForHead(dto, caller);
         return ResponseEntity.ok(departmentService.saveDepartment(dto, principal.getName()));
     }
 
@@ -163,19 +163,13 @@ public class DepartmentController {
      */
     @Operation(summary = "부서·조직도 관리 등록/처리 (assignRole)", description = "부서·조직도 관리 POST 엔드포인트(/api/admin/departments/{id}/roles) - 권한: hasRole('ADMIN') or @perm.can('users', 'EDIT')")
     @PostMapping("/api/admin/departments/{id}/roles")
-    @PreAuthorize("hasRole('ADMIN') or @perm.can('users', 'EDIT')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<DepartmentRoleDto> assignRole(
             @PathVariable Long id,
             @RequestBody DepartmentRoleDto roleDto,
             Principal principal) {
         if (roleDto.getRoleCode() == null || roleDto.getUserId() == null) {
             throw new IllegalArgumentException("역할 코드(roleCode)와 대상 사용자(userId)는 필수입니다.");
-        }
-        requireOwnDepartment(id, principal);
-        User caller = getUser(principal.getName());
-        if (!isAdmin(caller) && userRepository.findById(roleDto.getUserId())
-                .map(u -> !sameCompany(u.getCompanyName(), caller.getCompanyName())).orElse(true)) {
-            throw new org.springframework.security.access.AccessDeniedException("같은 회사 사용자만 지정할 수 있습니다.");
         }
         return ResponseEntity.ok(departmentService.assignRole(
                 id, roleDto.getRoleCode(), roleDto.getUserId(), principal.getName()));
@@ -186,7 +180,7 @@ public class DepartmentController {
      */
     @Operation(summary = "부서·조직도 관리 삭제/복구 (removeRole)", description = "부서·조직도 관리 DELETE 엔드포인트(/api/admin/departments/{id}/roles/{roleCode}) - 권한: hasRole('ADMIN') or @perm.can('users', 'EDIT')")
     @DeleteMapping("/api/admin/departments/{id}/roles/{roleCode}")
-    @PreAuthorize("hasRole('ADMIN') or @perm.can('users', 'EDIT')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> removeRole(
             @PathVariable Long id,
             @PathVariable String roleCode,
@@ -227,11 +221,10 @@ public class DepartmentController {
         }
     }
 
-    private void requireSameCompanyHead(DepartmentDto dto, User caller) {
-        if (!isAdmin(caller) && dto.getDepartmentHeadUserId() != null
-                && userRepository.findById(dto.getDepartmentHeadUserId())
-                        .map(u -> !sameCompany(u.getCompanyName(), caller.getCompanyName())).orElse(true)) {
-            throw new org.springframework.security.access.AccessDeniedException("같은 회사 사용자만 지정할 수 있습니다.");
+    /** 부서장 지정은 직책 지정이므로 시스템 관리자만 한다. */
+    private void requireAdminForHead(DepartmentDto dto, User caller) {
+        if (!isAdmin(caller) && dto.getDepartmentHeadUserId() != null) {
+            throw new org.springframework.security.access.AccessDeniedException("직책은 시스템 관리자만 지정할 수 있습니다.");
         }
     }
 
@@ -245,6 +238,6 @@ public class DepartmentController {
     }
 
     private boolean isAdmin(User user) {
-        return user.getRole() != null && user.getRole().contains("ADMIN");
+        return com.example.ims.service.DepartmentPositionService.isAdmin(user);
     }
 }

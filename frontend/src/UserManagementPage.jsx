@@ -366,12 +366,14 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
         const actionStyle = cannotEdit ? { opacity: 0.5, cursor: 'not-allowed' } : { cursor: 'pointer' };
         const isPendingApproval = !user.enabled && !user.lastLogin;
         const isDeactivated = !user.enabled && user.lastLogin;
+        // 가입 승인·재활성화·권한 변경은 시스템 관리자만 한다.
+        const notAdmin = !currentUser?.roles?.some(r => (r.authority || r).includes('ROLE_ADMIN'));
 
         return (
             <div style={{ display: 'flex', gap: '4px', alignItems: 'center', height: '100%', opacity: cannotEdit ? 0.7 : 1, flexWrap: 'nowrap' }}>
                 {isPendingApproval ? (
                     <button
-                        disabled={cannotEdit}
+                        disabled={cannotEdit || notAdmin}
                         onClick={(e) => {
                             e.stopPropagation();
                             if (!cannotEdit) handleApprove(user);
@@ -382,7 +384,7 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
                     </button>
                 ) : isDeactivated ? (
                     <button
-                        disabled={cannotEdit}
+                        disabled={cannotEdit || notAdmin}
                         onClick={(e) => {
                             e.stopPropagation();
                             if (!cannotEdit) handleToggleStatus(user.id, user.enabled);
@@ -427,7 +429,7 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
                     </button>
                 )}
                 <select
-                    disabled={cannotEdit || user.username === 'admin'}
+                    disabled={cannotEdit || notAdmin || user.username === 'admin'}
                     value={user.role || 'ROLE_USER'}
                     onChange={(e) => {
                         e.stopPropagation();
@@ -740,7 +742,7 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
                             quickFilterText={quickFilterText}
                             onRowDoubleClicked={(e) => {
                                 if (e?.data) {
-                                    if (!e.data.enabled && !e.data.lastLogin) {
+                                    if (!e.data.enabled && !e.data.lastLogin && currentUser?.roles?.some(r => (r.authority || r).includes('ROLE_ADMIN'))) {
                                         handleApprove(e.data);
                                     } else {
                                         showAlert(`[${e.data.name}] 계정: ${e.data.username} | 소속: ${e.data.companyName || '-'} / ${e.data.department || '-'} | 권한: ${e.data.roleName || e.data.role}`);

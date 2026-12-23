@@ -40,7 +40,7 @@ const DepartmentManagementTab = ({
     showConfirm = (msg, fn) => { if (window.confirm(msg)) fn?.(); } 
 }) => {
     // 관리자 여부 및 로그인 사용자 소속 회사 판별
-    const isAdmin = currentUser?.role?.includes('ADMIN') || currentUser?.roles?.some(r => (r.authority || r).includes('ROLE_ADMIN'));
+    const isAdmin = currentUser?.roles?.some(r => (r.authority || r) === 'ROLE_ADMIN') || currentUser?.role === 'ROLE_ADMIN';
     const userCompany = currentUser?.companyName || '';
 
     // 제조원, 부서 목록, 선택 부서 및 역할 이력 상태
@@ -512,6 +512,8 @@ const DepartmentManagementTab = ({
                                         부서장·팀장 지정 시 결재선에서 동적으로 매핑됩니다.
                                     </span>
                                     <button
+                                        disabled={!isAdmin}
+                                        title={isAdmin ? undefined : '직책은 시스템 관리자만 지정할 수 있습니다.'}
                                         onClick={() => {
                                             setRoleForm({ roleCode: 'DEPT_HEAD', userId: '' });
                                             setUserSearchText('');
@@ -550,6 +552,7 @@ const DepartmentManagementTab = ({
                                                     </div>
                                                 </div>
                                                 <button
+                                                    disabled={!isAdmin}
                                                     onClick={() => handleRemoveRole(r)}
                                                     style={{ padding: '4px 8px', fontSize: '11px', backgroundColor: '#fee2e2', color: '#b91c1c', border: '1px solid #fca5a5', borderRadius: '4px', cursor: 'pointer' }}
                                                 >
