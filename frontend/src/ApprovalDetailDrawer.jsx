@@ -356,7 +356,7 @@ const ApprovalDetailDrawer = ({ documentId, onClose, onActionCompleted, showAler
                                     <div key={log.id} style={{ fontSize: '12px', padding: '8px 12px', backgroundColor: '#f8fafc', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
                                         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                                             <span style={{ fontWeight: 'bold', color: '#0f172a' }}>
-                                                {log.actorUserName} [{log.action}]
+                                                {log.actorUserName} [{log.action === 'PREVIOUS_LINE' ? '이전 결재선' : log.action}]
                                             </span>
                                             <span style={{ color: '#94a3b8', fontSize: '11px' }}>
                                                 {log.createdAt ? new Date(log.createdAt).toLocaleString() : ''}

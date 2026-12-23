@@ -46,7 +46,7 @@ public interface DepartmentRepository extends JpaRepository<Department, Long> {
      * @param name        부서명
      * @return 조회된 부서(없으면 빈 Optional)
      */
-    Optional<Department> findByCompanyNameAndName(String companyName, String name);
+    List<Department> findByCompanyNameAndName(String companyName, String name);
 
     /**
      * 동일 회사 내에 해당 부서 코드가 이미 존재하는지 확인합니다.

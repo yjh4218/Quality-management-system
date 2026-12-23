@@ -1057,7 +1057,7 @@ const ApprovalSubmitModal = ({
                                                                     backgroundColor: log.action === 'APPROVE' ? '#dcfce7' : log.action === 'REJECT' ? '#fee2e2' : '#f1f5f9',
                                                                     color: log.action === 'APPROVE' ? '#15803d' : log.action === 'REJECT' ? '#b91c1c' : '#475569'
                                                                 }}>
-                                                                    {log.action}
+                                                                    {log.action === 'PREVIOUS_LINE' ? '이전 결재선' : log.action}
                                                                 </span>
                                                             </td>
                                                             <td style={{ padding: '6px 10px', fontWeight: 'bold', color: '#1e293b' }}>

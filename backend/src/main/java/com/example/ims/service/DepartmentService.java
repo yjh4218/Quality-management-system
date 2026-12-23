@@ -141,6 +141,7 @@ public class DepartmentService {
             if (departmentRepository.existsByCompanyNameAndCode(dto.getCompanyName(), dto.getCode())) {
                 throw new IllegalArgumentException("해당 회사에 이미 존재하는 부서 코드입니다: " + dto.getCode());
             }
+            requireUniqueName(dto.getCompanyName(), dto.getName(), null);
             dept = Department.builder()
                     .companyName(dto.getCompanyName())
                     .code(dto.getCode().trim().toUpperCase())
@@ -151,6 +152,10 @@ public class DepartmentService {
         } else {
             dept = departmentRepository.findById(dto.getId())
                     .orElseThrow(() -> new IllegalArgumentException("부서를 찾을 수 없습니다. ID: " + dto.getId()));
+            // 이름이 그대로면 검사하지 않는다(이미 중복인 부서도 다른 항목은 고칠 수 있다).
+            if (!dto.getName().trim().equals(dept.getName().trim())) {
+                requireUniqueName(dept.getCompanyName(), dto.getName(), dept.getId());
+            }
             dept.setName(dto.getName().trim());
             if (dto.getIsActive() != null) {
                 dept.setIsActive(dto.getIsActive());
@@ -173,6 +178,15 @@ public class DepartmentService {
         }
 
         return getDepartment(saved.getId());
+    }
+
+    /** 사용자는 부서 이름으로 연결되므로 같은 회사에 같은 이름(비활성 포함)을 둘 수 없다. */
+    private void requireUniqueName(String companyName, String name, Long selfId) {
+        String cleaned = name.trim();
+        if (departmentRepository.findByCompanyNameOrderByDisplayOrderAsc(companyName).stream()
+                .anyMatch(d -> !d.getId().equals(selfId) && d.getName().trim().equals(cleaned))) {
+            throw new IllegalArgumentException("해당 회사에 이미 같은 이름의 부서가 있습니다: " + cleaned);
+        }
     }
 
     /**
@@ -359,7 +373,8 @@ public class DepartmentService {
                 String name = deptInfo[1];
                 int order = Integer.parseInt(deptInfo[2]);
 
-                if (!departmentRepository.existsByCompanyNameAndCode(comp, code)) {
+                if (!departmentRepository.existsByCompanyNameAndCode(comp, code)
+                        && departmentRepository.findByCompanyNameAndName(comp, name).isEmpty()) {
                     Department newDept = Department.builder()
                             .companyName(comp)
                             .code(code)

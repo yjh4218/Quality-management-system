@@ -22,7 +22,7 @@ const primaryButton = { padding: '10px 18px', backgroundColor: '#b91c1c', color:
 export default function RecordCancellationModal({ title, recordId, closed, currentUsername, createdBy, items, api, onClose, onChanged }) {
     const [history, setHistory] = useState([]);
     const [reason, setReason] = useState('');
-    const [comment, setComment] = useState('');
+    const [comments, setComments] = useState({}); // 요청 id 별 의견
     const [busy, setBusy] = useState(false);
 
     const load = useCallback(async () => {
@@ -63,9 +63,11 @@ export default function RecordCancellationModal({ title, recordId, closed, curre
         return run(() => api.request(recordId, reason.trim()), '취소 요청을 등록했습니다. 다른 담당자의 승인이 필요합니다.');
     };
 
+    const commentOf = (requestId) => (comments[requestId] || '').trim();
+
     const submitReject = (requestId) => {
-        if (!comment.trim()) return toast.warning('반려 의견을 입력하세요.');
-        return run(() => api.reject(recordId, requestId, comment.trim()), '취소 요청을 반려했습니다.');
+        if (!commentOf(requestId)) return toast.warning('반려 의견을 입력하세요.');
+        return run(() => api.reject(recordId, requestId, commentOf(requestId)), '취소 요청을 반려했습니다.');
     };
 
     return createPortal(
@@ -103,11 +105,11 @@ export default function RecordCancellationModal({ title, recordId, closed, curre
                                     </div>
                                 )}
                                 <label style={{ display: 'block', fontWeight: 700, fontSize: '13px', marginBottom: '6px' }}>승인·반려 의견 (반려 시 필수)</label>
-                                <textarea rows={2} maxLength={1000} value={comment} onChange={(e) => setComment(e.target.value)} style={inputStyle} />
+                                <textarea rows={2} maxLength={1000} value={comments[pending.id] || ''} onChange={(e) => setComments((prev) => ({ ...prev, [pending.id]: e.target.value }))} style={inputStyle} />
                                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '8px' }}>
                                     <button type="button" disabled={busy} onClick={() => submitReject(pending.id)} style={outlineButton}>반려</button>
                                     <button type="button" disabled={busy || blocked}
-                                        onClick={() => run(() => api.approve(recordId, pending.id, comment.trim()), '취소를 승인했습니다.')}
+                                        onClick={() => run(() => api.approve(recordId, pending.id, commentOf(pending.id)), '취소를 승인했습니다.')}
                                         style={{ ...primaryButton, opacity: blocked ? 0.5 : 1 }}>취소 승인</button>
                                 </div>
                             </div>

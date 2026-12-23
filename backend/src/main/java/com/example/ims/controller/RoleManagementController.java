@@ -43,12 +43,12 @@ public class RoleManagementController {
     /**
      * 역할·권한 매트릭스 관리 신규 등록/제출 (createRole)
      * - 주요 처리 흐름: 역할·권한 매트릭스 관리 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('roles', 'EDIT')
+     * - 접근 권한: hasRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "역할·권한 매트릭스 관리 신규 등록/제출 (createRole)", description = "역할·권한 매트릭스 관리 POST 엔드포인트(/) - 권한: @perm.can('roles', 'EDIT')")
+    @Operation(summary = "역할·권한 매트릭스 관리 신규 등록/제출 (createRole)", description = "역할·권한 매트릭스 관리 POST 엔드포인트(/) - 권한: hasRole('ADMIN')")
     @PostMapping
-    @PreAuthorize("@perm.can('roles', 'EDIT')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Role> createRole(@jakarta.validation.Valid @RequestBody Role role, @AuthenticationPrincipal UserDetails userDetails) {
         return ResponseEntity.ok(roleService.createRole(role, userDetails.getUsername()));
     }
@@ -56,12 +56,12 @@ public class RoleManagementController {
     /**
      * 역할·권한 매트릭스 관리 수정/상태 전이 (updateRole)
      * - 주요 처리 흐름: 역할·권한 매트릭스 관리 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('roles', 'EDIT')
+     * - 접근 권한: hasRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "역할·권한 매트릭스 관리 수정/상태 전이 (updateRole)", description = "역할·권한 매트릭스 관리 PUT 엔드포인트(/{id}) - 권한: @perm.can('roles', 'EDIT')")
+    @Operation(summary = "역할·권한 매트릭스 관리 수정/상태 전이 (updateRole)", description = "역할·권한 매트릭스 관리 PUT 엔드포인트(/{id}) - 권한: hasRole('ADMIN')")
     @PutMapping("/{id}")
-    @PreAuthorize("@perm.can('roles', 'EDIT')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Role> updateRole(@PathVariable Long id, @jakarta.validation.Valid @RequestBody Role role, @AuthenticationPrincipal UserDetails userDetails) {
         return ResponseEntity.ok(roleService.updateRole(id, role, userDetails.getUsername()));
     }
@@ -69,12 +69,12 @@ public class RoleManagementController {
     /**
      * 역할·권한 매트릭스 관리 삭제/복구 (deleteRole)
      * - 주요 처리 흐름: 역할·권한 매트릭스 관리 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('roles', 'EDIT')
+     * - 접근 권한: hasRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "역할·권한 매트릭스 관리 삭제/복구 (deleteRole)", description = "역할·권한 매트릭스 관리 DELETE 엔드포인트(/{id}) - 권한: @perm.can('roles', 'EDIT')")
+    @Operation(summary = "역할·권한 매트릭스 관리 삭제/복구 (deleteRole)", description = "역할·권한 매트릭스 관리 DELETE 엔드포인트(/{id}) - 권한: hasRole('ADMIN')")
     @DeleteMapping("/{id}")
-    @PreAuthorize("@perm.can('roles', 'EDIT')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> deleteRole(@PathVariable Long id, @AuthenticationPrincipal UserDetails userDetails) {
         roleService.deleteRole(id, userDetails.getUsername());
         return ResponseEntity.noContent().build();

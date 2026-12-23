@@ -18,6 +18,9 @@ import useGridTabRecovery from './hooks/useGridTabRecovery';
 import useGridStatePersistence from './hooks/useGridStatePersistence';
 import SearchActionButtons from './components/common/SearchActionButtons';
 
+/** 역할이 쉼표로 여러 개여도 정확히 ROLE_ADMIN 인 항목만 관리자로 본다. */
+const hasAdminRole = (u) => !!u?.roles?.some(r => String(r.authority || r).split(',').some(x => x.trim() === 'ROLE_ADMIN'));
+
 const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, isActive = true }) => {
     // 그리드 참조 및 탭 복구/컬럼 상태 영속화 훅 초기화
     const gridRef = useRef(null);
@@ -367,7 +370,7 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
         const isPendingApproval = !user.enabled && !user.lastLogin;
         const isDeactivated = !user.enabled && user.lastLogin;
         // 가입 승인·재활성화·권한 변경은 시스템 관리자만 한다.
-        const notAdmin = !currentUser?.roles?.some(r => (r.authority || r).includes('ROLE_ADMIN'));
+        const notAdmin = !hasAdminRole(currentUser);
 
         return (
             <div style={{ display: 'flex', gap: '4px', alignItems: 'center', height: '100%', opacity: cannotEdit ? 0.7 : 1, flexWrap: 'nowrap' }}>
@@ -475,7 +478,7 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
         { field: "companyName", headerName: "업체명", filter: true, width: 150 },
         {
             field: "department", headerName: "부서", width: 120,
-            editable: () => !!currentUser?.roles?.some(r => (r.authority || r).includes('ROLE_ADMIN')),
+            editable: () => !!hasAdminRole(currentUser),
             valueSetter: (p) => {
                 const next = (p.newValue || '').trim();
                 if (next === (p.data.department || '')) return false;
@@ -589,7 +592,7 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
                                 📊 결과 다운로드
                             </button>
                         )}
-                        {currentUser?.roles?.some(r => (r.authority || r).includes('ROLE_ADMIN')) && (
+                        {hasAdminRole(currentUser) && (
                             <div style={{ display: 'flex', gap: '4px', backgroundColor: '#f1f5f9', padding: '4px', borderRadius: '8px' }}>
                                 <button
                                     onClick={() => setActiveTab('users')}
@@ -742,7 +745,7 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
                             quickFilterText={quickFilterText}
                             onRowDoubleClicked={(e) => {
                                 if (e?.data) {
-                                    if (!e.data.enabled && !e.data.lastLogin && currentUser?.roles?.some(r => (r.authority || r).includes('ROLE_ADMIN'))) {
+                                    if (!e.data.enabled && !e.data.lastLogin && hasAdminRole(currentUser)) {
                                         handleApprove(e.data);
                                     } else {
                                         showAlert(`[${e.data.name}] 계정: ${e.data.username} | 소속: ${e.data.companyName || '-'} / ${e.data.department || '-'} | 권한: ${e.data.roleName || e.data.role}`);

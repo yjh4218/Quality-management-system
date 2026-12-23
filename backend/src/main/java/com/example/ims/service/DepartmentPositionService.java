@@ -9,6 +9,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -44,7 +46,12 @@ public class DepartmentPositionService {
             return Optional.empty();
         }
         String company = user.getCompanyName() != null ? user.getCompanyName().trim() : "";
-        return departmentRepository.findByCompanyNameAndName(company, user.getDepartment().trim());
+        List<Department> matches = departmentRepository.findByCompanyNameAndName(company, user.getDepartment().trim());
+        if (matches.size() > 1) {
+            // 어느 부서인지 임의로 고르지 않는다.
+            throw new IllegalStateException("같은 이름의 부서가 여러 개입니다. 부서 관리에서 정리하세요");
+        }
+        return matches.stream().findFirst();
     }
 
     public Optional<User> head(Long departmentId, String roleCode) {
@@ -58,7 +65,8 @@ public class DepartmentPositionService {
 
     /** 시스템 관리자는 업무 결재자가 아니다. */
     public static boolean isAdmin(User user) {
-        return user.getRole() != null && user.getRole().contains("ROLE_ADMIN");
+        return user.getRole() != null
+                && Arrays.stream(user.getRole().split(",")).anyMatch(r -> "ROLE_ADMIN".equals(r.trim()));
     }
 
     /** 해당 부서에서 사용자가 가진 가장 높은 직책 순위. 직책이 없으면 0. */

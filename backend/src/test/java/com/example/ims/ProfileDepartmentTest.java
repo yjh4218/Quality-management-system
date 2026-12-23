@@ -35,6 +35,7 @@ class ProfileDepartmentTest {
     @Autowired private MockMvc mockMvc;
     @Autowired private UserRepository userRepository;
     @Autowired private DepartmentRepository departmentRepository;
+    @Autowired private com.example.ims.service.DepartmentPositionService positions;
     @MockitoBean(name = "perm") private PermissionService perm;
     @MockitoBean private RoleService roleService;
 
@@ -128,5 +129,47 @@ class ProfileDepartmentTest {
         assertThat(userRepository.findById(pending.getId()).orElseThrow().isEnabled()).isFalse();
         assertThat(userRepository.findById(me.getId()).orElseThrow().getRole()).isEqualTo("ROLE_RESPONSIBLE_SALES");
         assertThat(userRepository.findById(other.getId()).orElseThrow().getRole()).isEqualTo("ROLE_QUALITY");
+    }
+
+    @Test
+    @DisplayName("역할 추가·수정·삭제는 편집 권한이 있어도 관리자만 할 수 있다")
+    void onlyAdminEditsRoles() throws Exception {
+        when(perm.can(any(), any())).thenReturn(true);
+        String body = "{\"roleKey\":\"ROLE_T\",\"displayName\":\"시험\"}";
+        for (String role : new String[] {"QUALITY", "ADMIN"}) {
+            var expected = "ADMIN".equals(role) ? status().is2xxSuccessful() : status().isForbidden();
+            for (var request : java.util.List.of(post("/api/admin/roles"), put("/api/admin/roles/1"),
+                    delete("/api/admin/roles/1"))) {
+                mockMvc.perform(request.with(user("role_editor").roles(role)).with(csrf())
+                                .header("Origin", "https://trusted.example.com")
+                                .contentType("application/json").content(body))
+                        .andExpect(expected);
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("같은 회사에 같은 이름의 부서는 만들거나 바꿀 수 없고, 이미 중복이면 임의로 고르지 않는다")
+    void duplicateDepartmentName() throws Exception {
+        userRepository.save(User.builder().username("dup_boss").name("관리자").password("x")
+                .role("ROLE_ADMIN").companyName("더파운더즈").enabled(true).build());
+        Department first = departmentRepository.save(Department.builder().companyName("더파운더즈")
+                .code("DUP1").name("중복시험팀").isActive(false).build());
+        Department second = departmentRepository.save(Department.builder().companyName("더파운더즈")
+                .code("DUP2").name("다른시험팀").build());
+        String body = "{\"companyName\":\"더파운더즈\",\"code\":\"DUP3\",\"name\":\" 중복시험팀 \"}";
+        for (var request : java.util.List.of(post("/api/admin/departments"),
+                put("/api/admin/departments/" + second.getId()))) {
+            mockMvc.perform(request.with(user("dup_boss").roles("ADMIN")).with(csrf())
+                            .header("Origin", "https://trusted.example.com")
+                            .contentType("application/json").content(body))
+                    .andExpect(status().isBadRequest());
+        }
+
+        second.setName(first.getName());
+        departmentRepository.saveAndFlush(second);
+        User member = User.builder().username("dup_member").companyName("더파운더즈").department("중복시험팀").build();
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> positions.departmentOf(member))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("같은 이름의 부서가 여러 개");
     }
 }

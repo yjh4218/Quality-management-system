@@ -69,9 +69,10 @@ const FP_DEPENDENCIES = {
  */
 const RoleManagementPage = ({ user }) => {
     // 역할 관리 메뉴 편집/삭제 권한 및 그리드·모달·선택 역할 상태
-    const { canEdit: canEditRole, canDelete: canDeleteRole, isAdmin } = usePermissions(user);
-    const canEdit = canEditRole('roles');
-    const canDelete = canDeleteRole('roles');
+    const { isAdmin } = usePermissions(user);
+    // 역할 추가·수정·삭제는 시스템 관리자만 한다(자기 역할 권한 확대 방지). 서버도 같은 기준으로 막는다.
+    const canEdit = isAdmin;
+    const canDelete = isAdmin;
     const [rowData, setRowData] = useState([]);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isEditMode, setIsEditMode] = useState(false);
