@@ -339,61 +339,6 @@ public class SystemInitializationService {
 
         // Removed updateOrInsertGuide
 
-        public void repairAllSequences() {
-                log.info(">>>> [SYSTEM INIT] Repairing AUTO_INCREMENT sequences after potential bulk inserts...");
-                boolean isPostgres = env.getProperty("spring.datasource.url", "").contains("postgresql");
-
-                try {
-                        if (isPostgres) {
-                                java.util.List<String> tables = jdbcTemplate.queryForList(
-                                                "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'",
-                                                String.class);
-                                for (String table : tables) {
-                                        try {
-                                                Integer count = jdbcTemplate.queryForObject(
-                                                                "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'public' AND table_name = ? AND column_name = 'id'",
-                                                                Integer.class, table);
-                                                if (count != null && count > 0) {
-                                                        jdbcTemplate.execute("SELECT setval(pg_get_serial_sequence('"
-                                                                        + table
-                                                                        + "', 'id'), COALESCE((SELECT MAX(id) FROM "
-                                                                        + table + "), 0) + 1, false)");
-                                                }
-                                        } catch (Exception e) {
-                                                log.debug("Could not repair postgres sequence for table {}: {}", table,
-                                                                e.getMessage());
-                                        }
-                                }
-                                log.info(">>>> [SYSTEM INIT] Handled POSTGRESQL sequence repairs for {} tables.",
-                                                tables.size());
-                        } else {
-                                java.util.List<String> tables = jdbcTemplate.queryForList(
-                                                "SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = 'PUBLIC' AND TABLE_TYPE = 'BASE TABLE'",
-                                                String.class);
-                                for (String table : tables) {
-                                        try {
-                                                Integer count = jdbcTemplate.queryForObject(
-                                                                "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = 'PUBLIC' AND TABLE_NAME = ? AND COLUMN_NAME = 'ID'",
-                                                                Integer.class, table);
-                                                if (count != null && count > 0) {
-                                                        jdbcTemplate.execute("ALTER TABLE " + table
-                                                                        + " ALTER COLUMN ID RESTART WITH (SELECT COALESCE(MAX(ID), 0) + 1 FROM "
-                                                                        + table
-                                                                        + ")");
-                                                }
-                                        } catch (Exception e) {
-                                                log.debug("Could not repair h2 sequence for table {}: {}", table,
-                                                                e.getMessage());
-                                        }
-                                }
-                                log.info(">>>> [SYSTEM INIT] Handled H2 sequence repairs for {} tables.",
-                                                tables.size());
-                        }
-                } catch (Exception e) {
-                        log.warn(">>>> [SYSTEM INIT] Failed to repair sequences: {}", e.getMessage());
-                }
-        }
-
         private void seedDummyProducts() {
                 log.info(">>>> [SYSTEM INIT] Seeding Dummy Products for testing...");
                 try {
