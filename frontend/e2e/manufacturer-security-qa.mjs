@@ -1,4 +1,5 @@
 import { chromium } from 'playwright';
+import { BASE_URL, BACKEND_URL, USER_PASSWORD } from './helpers/env.mjs';
 
 async function runManufacturerSecurityQA() {
     console.log('================================================================');
@@ -54,10 +55,10 @@ async function runManufacturerSecurityQA() {
         attachWatchers(pageKo, 'Manufacturer_A_Colmar');
 
         // 1-1. Login as Manufacturer A (ko)
-        await pageKo.goto('http://localhost:5173/');
+        await pageKo.goto(`${BASE_URL}/`);
         await pageKo.waitForSelector('input[type="text"]', { timeout: 10000 });
         await pageKo.fill('input[type="text"]', 'ko');
-        await pageKo.fill('input[type="password"]', process.env.QA_PW);
+        await pageKo.fill('input[type="password"]', USER_PASSWORD);
         console.log('[DEBUG] Submitting login form for ko...');
         await Promise.all([
             pageKo.waitForResponse(r => r.url().includes('/api/auth/login'), { timeout: 10000 }),
@@ -125,7 +126,7 @@ async function runManufacturerSecurityQA() {
         ];
 
         for (const target of directUrls) {
-            await pageKo.goto(`http://localhost:5173${target.path}`);
+            await pageKo.goto(`${BASE_URL}${target.path}`);
             await pageKo.waitForTimeout(500);
 
             // Check if page rendered forbidden content or access-denied
@@ -168,10 +169,10 @@ async function runManufacturerSecurityQA() {
         const pageCosmax = await contextCosmax.newPage();
         attachWatchers(pageCosmax, 'Manufacturer_B_Cosmax');
 
-        await pageCosmax.goto('http://localhost:5173/');
+        await pageCosmax.goto(`${BASE_URL}/`);
         await pageCosmax.waitForSelector('input[type="text"]', { timeout: 10000 });
         await pageCosmax.fill('input[type="text"]', 'cosmax');
-        await pageCosmax.fill('input[type="password"]', process.env.QA_PW);
+        await pageCosmax.fill('input[type="password"]', USER_PASSWORD);
         await Promise.all([
             pageCosmax.waitForResponse(r => r.url().includes('/api/auth/login'), { timeout: 10000 }),
             pageCosmax.click('button[type="submit"]')
@@ -181,7 +182,7 @@ async function runManufacturerSecurityQA() {
 
         // 2-1. Product List Isolation Test
         // Manufacturer A (ko): Should see Colmar (SET-KOLMAR-DUO-01), NOT Cosmax (COSMAX-DISCLOSED-001)
-        const koProductsRes = await contextKo.request.get('http://localhost:8080/api/products');
+        const koProductsRes = await contextKo.request.get(`${BACKEND_URL}/api/products`);
         const koProductsData = await koProductsRes.json();
         const koProductList = koProductsData.content || koProductsData || [];
         const koSeesCosmax = koProductList.some(p => (p.manufacturer && p.manufacturer.includes('코스맥스')) || (p.itemCode && p.itemCode.includes('COSMAX')));
@@ -212,7 +213,7 @@ async function runManufacturerSecurityQA() {
         }
 
         // Manufacturer B (cosmax): Should see Cosmax, NOT Colmar
-        const cosmaxProductsRes = await contextCosmax.request.get('http://localhost:8080/api/products');
+        const cosmaxProductsRes = await contextCosmax.request.get(`${BACKEND_URL}/api/products`);
         const cosmaxProductsData = await cosmaxProductsRes.json();
         const cosmaxProductList = cosmaxProductsData.content || cosmaxProductsData || [];
         const cosmaxSeesColmar = cosmaxProductList.some(p => (p.manufacturer && p.manufacturer.includes('한국콜마')) || (p.itemCode && p.itemCode.includes('KOLMAR')));
@@ -243,7 +244,7 @@ async function runManufacturerSecurityQA() {
         }
 
         // 2-2. Claim List Isolation Test
-        const koClaimsRes = await contextKo.request.get('http://localhost:8080/api/claims');
+        const koClaimsRes = await contextKo.request.get(`${BACKEND_URL}/api/claims`);
         const koClaims = await koClaimsRes.json();
         const koClaimsList = Array.isArray(koClaims) ? koClaims : (koClaims.content || []);
         const koSeesCosmaxClaim = koClaimsList.some(c => c.claimNumber && c.claimNumber.includes('COSMAX'));
@@ -278,7 +279,7 @@ async function runManufacturerSecurityQA() {
         console.log('\n--- [Scenario 3] Horizontal IDOR Direct API Attack ---');
 
         // Test 3-1. Direct access to Cosmax Product (ID: 4) by Colmar user
-        const idorProdRes = await contextKo.request.get('http://localhost:8080/api/products/4');
+        const idorProdRes = await contextKo.request.get(`${BACKEND_URL}/api/products/4`);
         const idorProdStatus = idorProdRes.status();
         const idorProdData = idorProdStatus === 200 ? await idorProdRes.text() : '';
         const idorProdBlocked = idorProdStatus === 404 || idorProdStatus === 403 || idorProdData === '' || idorProdData === '{}';
@@ -295,7 +296,7 @@ async function runManufacturerSecurityQA() {
         );
 
         // Test 3-2. Direct access to Cosmax Packaging Spec (ID: 4) by Colmar user
-        const idorSpecRes = await contextKo.request.get('http://localhost:8080/api/packaging-specs/product/4');
+        const idorSpecRes = await contextKo.request.get(`${BACKEND_URL}/api/packaging-specs/product/4`);
         const idorSpecStatus = idorSpecRes.status();
         recordResult(
             '시나리오 3',
@@ -309,7 +310,7 @@ async function runManufacturerSecurityQA() {
         );
 
         // Test 3-3. Direct download Cosmax Packaging Spec PDF (ID: 4)
-        const idorPdfRes = await contextKo.request.get('http://localhost:8080/api/packaging-specs/export-pdf/4');
+        const idorPdfRes = await contextKo.request.get(`${BACKEND_URL}/api/packaging-specs/export-pdf/4`);
         const idorPdfStatus = idorPdfRes.status();
         recordResult(
             '시나리오 3',
@@ -323,7 +324,7 @@ async function runManufacturerSecurityQA() {
         );
 
         // Test 3-4. Direct download Cosmax Packaging Spec Excel (ID: 4)
-        const idorExcelRes = await contextKo.request.get('http://localhost:8080/api/packaging-specs/export-excel/4');
+        const idorExcelRes = await contextKo.request.get(`${BACKEND_URL}/api/packaging-specs/export-excel/4`);
         const idorExcelStatus = idorExcelRes.status();
         recordResult(
             '시나리오 3',
@@ -337,7 +338,7 @@ async function runManufacturerSecurityQA() {
         );
 
         // Test 3-5. Direct access to Cosmax Claim (ID: 3) by Colmar user
-        const idorClaimRes = await contextKo.request.get('http://localhost:8080/api/claims/3');
+        const idorClaimRes = await contextKo.request.get(`${BACKEND_URL}/api/claims/3`);
         const idorClaimStatus = idorClaimRes.status();
         recordResult(
             '시나리오 3',
@@ -351,7 +352,7 @@ async function runManufacturerSecurityQA() {
         );
 
         // Test 3-6. Query departments of another manufacturer
-        const idorDeptRes = await contextKo.request.get('http://localhost:8080/api/manufacturers/departments?companyName=코스맥스');
+        const idorDeptRes = await contextKo.request.get(`${BACKEND_URL}/api/manufacturers/departments?companyName=코스맥스`);
         const idorDeptStatus = idorDeptRes.status();
         recordResult(
             '시나리오 3',
@@ -365,7 +366,7 @@ async function runManufacturerSecurityQA() {
         );
 
         // Test 3-7. Query scorecard of another manufacturer
-        const idorScorecardRes = await contextKo.request.get('http://localhost:8080/api/manufacturers/2/scorecard');
+        const idorScorecardRes = await contextKo.request.get(`${BACKEND_URL}/api/manufacturers/2/scorecard`);
         const idorScorecardStatus = idorScorecardRes.status();
         recordResult(
             '시나리오 3',
@@ -384,7 +385,7 @@ async function runManufacturerSecurityQA() {
         console.log('\n--- [Scenario 4] File Download Authorization Isolation ---');
 
         // Test 4-1. Colmar attempts to access other manufacturer document path
-        const fileCosmaxDocRes = await contextKo.request.get('http://localhost:8080/uploads/documents/cosmax_secret_spec.pdf');
+        const fileCosmaxDocRes = await contextKo.request.get(`${BACKEND_URL}/uploads/documents/cosmax_secret_spec.pdf`);
         const fileCosmaxDocStatus = fileCosmaxDocRes.status();
         recordResult(
             '시나리오 4',
@@ -398,7 +399,7 @@ async function runManufacturerSecurityQA() {
         );
 
         // Test 4-2. Colmar attempts to access internal DMS path
-        const fileInternalRes = await contextKo.request.get('http://localhost:8080/uploads/dms/confidential_audit_guide.pdf');
+        const fileInternalRes = await contextKo.request.get(`${BACKEND_URL}/uploads/dms/confidential_audit_guide.pdf`);
         const fileInternalStatus = fileInternalRes.status();
         recordResult(
             '시나리오 4',
@@ -413,7 +414,7 @@ async function runManufacturerSecurityQA() {
 
         // Test 4-3. Unauthenticated access to sensitive document
         const anonContext = await browser.newContext();
-        const anonRes = await anonContext.request.get('http://localhost:8080/uploads/specs/confidential_formula.pdf');
+        const anonRes = await anonContext.request.get(`${BACKEND_URL}/uploads/specs/confidential_formula.pdf`);
         const anonStatus = anonRes.status();
         recordResult(
             '시나리오 4',
@@ -433,7 +434,7 @@ async function runManufacturerSecurityQA() {
         console.log('\n--- [Scenario 5] Vertical Privilege Escalation Defense ---');
 
         // 5-1. Attempt to create product (Admin/Quality only)
-        const vpeCreateProdRes = await contextKo.request.post('http://localhost:8080/api/products', {
+        const vpeCreateProdRes = await contextKo.request.post(`${BACKEND_URL}/api/products`, {
             data: { itemCode: 'HACK-001', productName: '해킹 제품' }
         });
         recordResult(
@@ -448,7 +449,7 @@ async function runManufacturerSecurityQA() {
         );
 
         // 5-2. Attempt to delete product
-        const vpeDeleteProdRes = await contextKo.request.delete('http://localhost:8080/api/products/2');
+        const vpeDeleteProdRes = await contextKo.request.delete(`${BACKEND_URL}/api/products/2`);
         recordResult(
             '시나리오 5',
             'DELETE /api/products/2',
@@ -461,7 +462,7 @@ async function runManufacturerSecurityQA() {
         );
 
         // 5-3. Attempt to approve user
-        const vpeApproveRes = await contextKo.request.post('http://localhost:8080/api/admin/users/1/approve', { data: {} });
+        const vpeApproveRes = await contextKo.request.post(`${BACKEND_URL}/api/admin/users/1/approve`, { data: {} });
         recordResult(
             '시나리오 5',
             'POST /api/admin/users/1/approve',
@@ -474,7 +475,7 @@ async function runManufacturerSecurityQA() {
         );
 
         // 5-4. Attempt to toggle production audit disclosure
-        const vpeDiscloseRes = await contextKo.request.patch('http://localhost:8080/api/production-audits/pending/COLMAR-HIDDEN-002/disclosure', {
+        const vpeDiscloseRes = await contextKo.request.patch(`${BACKEND_URL}/api/production-audits/pending/COLMAR-HIDDEN-002/disclosure`, {
             data: { isDisclosed: true }
         });
         recordResult(
@@ -494,7 +495,7 @@ async function runManufacturerSecurityQA() {
         console.log('\n--- [Scenario 6] Legitimate Manufacturer Operations Function Normally ---');
 
         // 6-1. View own dashboard
-        const legitDashboardRes = await contextKo.request.get('http://localhost:8080/api/dashboard');
+        const legitDashboardRes = await contextKo.request.get(`${BACKEND_URL}/api/dashboard`);
         const legitDashboardStatus = legitDashboardRes.status();
         recordResult(
             '시나리오 6',
@@ -508,7 +509,7 @@ async function runManufacturerSecurityQA() {
         );
 
         // 6-2. View own claim list & detail
-        const legitClaimRes = await contextKo.request.get('http://localhost:8080/api/claims/2');
+        const legitClaimRes = await contextKo.request.get(`${BACKEND_URL}/api/claims/2`);
         const legitClaimStatus = legitClaimRes.status();
         recordResult(
             '시나리오 6',
@@ -522,7 +523,7 @@ async function runManufacturerSecurityQA() {
         );
 
         // 6-3. View own packaging spec
-        const legitSpecRes = await contextKo.request.get('http://localhost:8080/api/packaging-specs/product/2');
+        const legitSpecRes = await contextKo.request.get(`${BACKEND_URL}/api/packaging-specs/product/2`);
         const legitSpecStatus = legitSpecRes.status();
         recordResult(
             '시나리오 6',
@@ -536,7 +537,7 @@ async function runManufacturerSecurityQA() {
         );
 
         // 6-4. Query own company departments
-        const legitDeptRes = await contextKo.request.get('http://localhost:8080/api/manufacturers/departments?companyName=한국콜마');
+        const legitDeptRes = await contextKo.request.get(`${BACKEND_URL}/api/manufacturers/departments?companyName=한국콜마`);
         const legitDeptStatus = legitDeptRes.status();
         recordResult(
             '시나리오 6',
@@ -550,7 +551,7 @@ async function runManufacturerSecurityQA() {
         );
 
         // 6-5. Query own company scorecard
-        const legitScorecardRes = await contextKo.request.get('http://localhost:8080/api/manufacturers/1/scorecard');
+        const legitScorecardRes = await contextKo.request.get(`${BACKEND_URL}/api/manufacturers/1/scorecard`);
         const legitScorecardStatus = legitScorecardRes.status();
         recordResult(
             '시나리오 6',

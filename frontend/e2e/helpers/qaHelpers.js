@@ -59,10 +59,9 @@ export function attachDiagnostics(page, testInfo) {
 }
 
 export function getLocalCredentials() {
-  return {
-    username: process.env.QA_LOCAL_USERNAME || 'admin',
-    password: process.env.QA_LOCAL_PASSWORD || 'admin',
-  };
+  const password = process.env.QA_LOCAL_PASSWORD;
+  if (!password) throw new Error('환경변수 QA_LOCAL_PASSWORD가 필요합니다. e2e/run-e2e.mjs로 실행하세요.');
+  return { username: process.env.QA_LOCAL_USERNAME || 'admin', password };
 }
 
 export async function loginUI(page, username, password) {

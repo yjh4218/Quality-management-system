@@ -16,8 +16,9 @@
 
 import { chromium } from 'playwright';
 import { TestWatcher } from './test-watcher-helper.mjs';
+import { BASE_URL, ADMIN_PASSWORD } from './helpers/env.mjs';
+import { waitForPage } from './helpers/waitForPage.mjs';
 
-const BASE_URL = 'http://localhost:5173';
 
 async function runTrack5() {
     console.log('\n=================================================================================');
@@ -50,6 +51,7 @@ async function runTrack5() {
                 window.__QMS_NAVIGATE__(key);
             }
         }, pageKey);
+        await waitForPage(page);
         await page.waitForLoadState('networkidle');
         await page.waitForTimeout(1000);
     };
@@ -78,7 +80,7 @@ async function runTrack5() {
         await page.goto(BASE_URL);
         await page.waitForLoadState('networkidle');
         await page.fill('input[placeholder*="아이디"]', 'admin');
-        await page.fill('input[placeholder*="비밀번호"]', 'admin');
+        await page.fill('input[placeholder*="비밀번호"]', ADMIN_PASSWORD);
         await page.click('button:has-text("로그인")');
         await page.waitForLoadState('networkidle');
         await page.waitForTimeout(1000);

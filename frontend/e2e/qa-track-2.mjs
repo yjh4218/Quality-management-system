@@ -1,8 +1,8 @@
 import { chromium } from 'playwright';
 import { TestWatcher } from './test-watcher-helper.mjs';
+import { BASE_URL, ADMIN_PASSWORD } from './helpers/env.mjs';
+import { waitForPage } from './helpers/waitForPage.mjs';
 
-const BASE_URL = 'http://localhost:5173';
-const BACKEND_URL = 'http://localhost:8080';
 
 async function runTrack2() {
     console.log('=================================================================================');
@@ -50,6 +50,7 @@ async function runTrack2() {
                 window.__QMS_NAVIGATE__(key);
             }
         }, pageKey);
+        await waitForPage(page);
         await page.waitForLoadState('networkidle');
         await page.waitForTimeout(1000);
         checkRateLimitHalt();
@@ -75,7 +76,7 @@ async function runTrack2() {
         await page.goto(BASE_URL);
         await page.waitForLoadState('networkidle');
         await page.fill('input[placeholder*="아이디"]', 'admin');
-        await page.fill('input[placeholder*="비밀번호"]', 'admin');
+        await page.fill('input[placeholder*="비밀번호"]', ADMIN_PASSWORD);
         await page.click('button:has-text("로그인")');
         await page.waitForLoadState('networkidle');
         await page.waitForTimeout(1500);
@@ -261,10 +262,10 @@ async function runTrack2() {
             recordTest('2-4. 신규 의료기기 등록 모달 오픈', isMedModalOpen);
 
             if (isMedModalOpen) {
-                const isItemCodeReq = await page.locator('.modal-overlay input[placeholder*="MD-"]').evaluate(el => el.required && !el.checkValidity());
+                const isItemCodeReq = await page.locator('.drawer-overlay input[placeholder*="MD-"]').evaluate(el => el.required && !el.checkValidity());
                 recordTest('2-5. 의료기기 필수값(HTML5 required) 누락 가드 확인', isItemCodeReq);
 
-                const closeMedModal = page.locator('.modal-overlay button:has-text("닫기"), .modal-overlay button:has-text("취소"), .modal-overlay button:has-text("×")').first();
+                const closeMedModal = page.locator('.drawer-overlay button:has-text("닫기"), .drawer-overlay button:has-text("취소"), .drawer-overlay button:has-text("×")').first();
                 if (await closeMedModal.count() > 0) {
                     await closeMedModal.click();
                     await page.waitForTimeout(400);
@@ -463,6 +464,7 @@ async function runTrack2() {
 
         // 제조사 카테고리 관리 화면 검증
         await navigateTo('manufacturerCategories');
+        await page.locator('.tab-page-wrapper.tab-active').filter({ hasText: /카테고리|분류|구분/ }).waitFor({ timeout: 15000 }).catch(() => {});
         const mfrCatContent = await getActiveTabContent();
         recordTest('8-7. 제조사 카테고리 설정 화면 로딩', mfrCatContent.includes('카테고리') || mfrCatContent.includes('분류') || mfrCatContent.includes('구분'));
 
@@ -471,6 +473,7 @@ async function runTrack2() {
         // =============================================================
         console.log('\n--- 9. 시장출하 적부판정 기록 및 전자결재 연동 검증 ---');
         await navigateTo('releaseRecord');
+        await page.locator('.tab-page-wrapper.tab-active').filter({ hasText: /시장출하|적부판정/ }).waitFor({ timeout: 15000 }).catch(() => {});
         const releaseContent = await getActiveTabContent();
         recordTest('9-1. 시장출하 적부판정 기록 화면 진입', releaseContent.includes('시장출하') || releaseContent.includes('적부판정'));
 

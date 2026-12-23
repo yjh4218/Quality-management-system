@@ -57,6 +57,8 @@ jobs:
           --health-retries 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -71,6 +73,9 @@ jobs:
           SPRING_DATASOURCE_USERNAME: postgres
           SPRING_DATASOURCE_PASSWORD: ci_test_password
           SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
+          # 테스트 컨텍스트가 여러 개 캐시되므로 풀을 줄이지 않으면 "too many clients"가 난다.
+          SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE: '5'
+          SPRING_DATASOURCE_HIKARI_MINIMUMIDLE: '0'
           SPRING_JPA_HIBERNATE_DDL_AUTO: validate
           SPRING_FLYWAY_ENABLED: 'true'
           SPRING_SESSION_JDBC_INITIALIZE_SCHEMA: always
@@ -80,6 +85,89 @@ jobs:
           cd backend
           chmod +x mvnw
           ./mvnw test -Dtest=Phase1To4SecurityAndStabilityIntegrationTest
+
+      - name: Prepare boot check
+        run: |
+          cd backend
+          ./mvnw -q package -DskipTests
+          for name in ADMIN_INITIAL_PASSWORD APP_ENCRYPTION_SECRET_KEY APP_AUDIT_HMAC_KEY PROXY_SHARED_SECRET; do
+            value="Ci1!$(openssl rand -hex 16)"
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+          echo "LATEST_MIGRATION=$(ls src/main/resources/db/migration | sed 's/^V\([0-9]*\)__.*/\1/' | sort -n | tail -1)" >> "$GITHUB_ENV"
+
+      - name: Boot on empty database (login and menus)
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: ci_test_password
+        run: |
+          createdb ims_empty
+          bash .github/workflows/pg-boot-check.sh backend/target/demo-0.0.1-SNAPSHOT.jar ims_empty "$LATEST_MIGRATION"
+
+      # 운영 DB 상태(V164)는 당시 코드로 만든 뒤, 현재 코드로 올려 기동한다.
+      - name: Upgrade boot from V164
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: ci_test_password
+          V164_COMMIT: ab3fce0
+        run: |
+          git worktree add ../v164 "$V164_COMMIT"
+          (cd ../v164/backend && chmod +x mvnw && ./mvnw -q package -DskipTests)
+          createdb ims_upgrade
+          bash .github/workflows/pg-boot-check.sh ../v164/backend/target/demo-0.0.1-SNAPSHOT.jar ims_upgrade 164
+          bash .github/workflows/pg-boot-check.sh backend/target/demo-0.0.1-SNAPSHOT.jar ims_upgrade "$LATEST_MIGRATION"
+
+  # 백엔드 전체 테스트를 PostgreSQL 17에서 실행한다. 기존 테스트 일부가 PG 스키마와 맞지 않아 아직 실패하므로
+  # 배포 job의 needs에 넣지 않았다. 실패가 해소되면 needs에 추가한다.
+  postgres17-full-tests:
+    name: PostgreSQL 17 Full Backend Tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: ims_ci
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: maven
+
+      # H2 전용 2건은 test 잡(H2)에서만 돈다.
+      - name: Run Backend Tests on PostgreSQL 17
+        env:
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/ims_ci
+          SPRING_DATASOURCE_USERNAME: postgres
+          SPRING_DATASOURCE_PASSWORD: ci_test_password
+          SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
+          # 테스트 컨텍스트가 여러 개 캐시되므로 풀을 줄이지 않으면 "too many clients"가 난다.
+          SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE: '5'
+          SPRING_DATASOURCE_HIKARI_MINIMUMIDLE: '0'
+          SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+          SPRING_FLYWAY_ENABLED: 'true'
+          SPRING_SESSION_JDBC_INITIALIZE_SCHEMA: always
+          COM_EXAMPLE_IMS_UTIL_SYSTEMSTARTUPRUNNER_ENABLED: 'false'
+          APP_INIT_SEED_DUMMY_DATA: 'false'
+        run: |
+          cd backend
+          chmod +x mvnw
+          ./mvnw test -Dtest='!FlywayMigrationValidationTest,!DBCheckTest' -Dsurefire.failIfNoSpecifiedTests=false
 
   deploy:
     name: Deploy to Hugging Face

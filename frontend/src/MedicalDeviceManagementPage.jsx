@@ -9,6 +9,7 @@
  * @compliance ISO 13485:2016 §7.3(설계·개발), ISO 14971(위험관리), 의료기기법 제6조·제31조의2·제31조의3, UDI(GS1 GTIN-14/GS1-128) 및 식약처 IMDS 연동·Audit Trail(소프트 삭제) 기준 준수
  */
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import CommonLoadingView from './components/common/CommonLoadingView';
 import { finishLoadingAfterPaint } from './hooks/useDataLoading';
 import { 
@@ -1277,7 +1278,7 @@ const MedicalDeviceManagementPage = ({ user, onNavigate }) => {
             {/* ================================================================= */}
             {/* 5. 모달: 신규 등록 및 수정 (96vw x 92vh 최대화 표준) */}
             {/* ================================================================= */}
-            {isModalOpen && (
+            {isModalOpen && createPortal(
                 <div
                     className="drawer-overlay"
                     role="dialog"
@@ -1803,12 +1804,12 @@ const MedicalDeviceManagementPage = ({ user, onNavigate }) => {
                         </form>
                     </div>
                 </div>
-            )}
+            , document.body)}
 
             {/* ================================================================= */}
             {/* 6. 모달: 품목 상세 제원 및 UDI 라벨 사양서 열람 */}
             {/* ================================================================= */}
-            {viewDevice && (
+            {viewDevice && createPortal(
                 <div style={{
                     position: 'fixed',
                     inset: 0,
@@ -2038,12 +2039,12 @@ const MedicalDeviceManagementPage = ({ user, onNavigate }) => {
                         </div>
                     </div>
                 </div>
-            )}
+            , document.body)}
 
             {/* ================================================================= */}
             {/* 7. 모달: 소프트 삭제 확인 (Audit Trail 보존 안내 및 표준 버튼 순서) */}
             {/* ================================================================= */}
-            {deleteTarget && (
+            {deleteTarget && createPortal(
                 <div style={{
                     position: 'fixed',
                     inset: 0,
@@ -2124,7 +2125,7 @@ const MedicalDeviceManagementPage = ({ user, onNavigate }) => {
                         </div>
                     </div>
                 </div>
-            )}
+            , document.body)}
         </div>
     );
 };

@@ -14,8 +14,9 @@
 
 import { chromium } from 'playwright';
 import { TestWatcher } from './test-watcher-helper.mjs';
+import { BASE_URL, ADMIN_PASSWORD } from './helpers/env.mjs';
+import { waitForPage } from './helpers/waitForPage.mjs';
 
-const BASE_URL = 'http://localhost:5173';
 
 async function runTrack4() {
     console.log('\n=================================================================================');
@@ -48,6 +49,7 @@ async function runTrack4() {
                 window.__QMS_NAVIGATE__(key);
             }
         }, pageKey);
+        await waitForPage(page);
         await page.waitForLoadState('networkidle');
         await page.waitForTimeout(1000);
     };
@@ -76,7 +78,7 @@ async function runTrack4() {
         await page.goto(BASE_URL);
         await page.waitForLoadState('networkidle');
         await page.fill('input[placeholder*="아이디"]', 'admin');
-        await page.fill('input[placeholder*="비밀번호"]', 'admin');
+        await page.fill('input[placeholder*="비밀번호"]', ADMIN_PASSWORD);
         await page.click('button:has-text("로그인")');
         await page.waitForLoadState('networkidle');
         await page.waitForTimeout(1000);
@@ -111,6 +113,7 @@ async function runTrack4() {
 
         // 클레임 분석 대시보드
         await navigateTo('claimDashboard');
+        await page.locator('.tab-page-wrapper.tab-active').filter({ hasText: /클레임/ }).waitFor({ timeout: 15000 }).catch(() => {});
         const claimDashContent = await getActiveTabContent();
         recordTest('1-5. 클레임 분석 대시보드(claimDashboard) 진입', claimDashContent.includes('클레임') || claimDashContent.includes('현황') || claimDashContent.includes('분석'));
 
@@ -235,7 +238,7 @@ async function runTrack4() {
             recordTest('6-3. 신규 Vigilance 규제보고서 접수 모달 오픈', isVrModalOpen);
 
             await closeAnyDrawerOrModal();
-            recordTest('6-4. Vigilance 모달 안전 닫기 확인', true);
+            recordTest('6-4. Vigilance 모달 안전 닫기 확인', await page.locator('.drawer-overlay, .modal-overlay').count() === 0);
         }
 
         const openRecallBtn = page.locator('.tab-page-wrapper.tab-active button:has-text("신규 제품회수 발의"), .tab-page-wrapper.tab-active button:has-text("제품회수")').first();
@@ -247,7 +250,7 @@ async function runTrack4() {
             recordTest('6-5. 신규 제품 회수(Product Recall) 발의 모달 오픈', isRecallModalOpen);
 
             await closeAnyDrawerOrModal();
-            recordTest('6-6. 제품 회수 모달 안전 닫기 확인', true);
+            recordTest('6-6. 제품 회수 모달 안전 닫기 확인', await page.locator('.drawer-overlay, .modal-overlay').count() === 0);
         }
 
         // =============================================================

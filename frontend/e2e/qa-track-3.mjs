@@ -9,9 +9,10 @@
 
 import { chromium } from 'playwright';
 import { TestWatcher } from './test-watcher-helper.mjs';
+import { BASE_URL, BACKEND_URL, ADMIN_USERNAME, ADMIN_PASSWORD, USER_PASSWORD } from './helpers/env.mjs';
+import { waitForPage } from './helpers/waitForPage.mjs';
 
-const BASE_URL = 'http://localhost:5173';
-const API_BASE = 'http://localhost:8080';
+const API_BASE = BACKEND_URL;
 
 async function runTrack3() {
     console.log('\n=================================================================================');
@@ -56,6 +57,7 @@ async function runTrack3() {
                     window.__QMS_NAVIGATE__(key);
                 }
             }, pageKey);
+            await waitForPage(page);
             await page.waitForLoadState('networkidle');
             await page.waitForTimeout(1000);
         };
@@ -81,7 +83,7 @@ async function runTrack3() {
 
         // 1. 관리자 세션
         const adminSession = await createSession('Admin');
-        await adminSession.login('admin', 'admin');
+        await adminSession.login(ADMIN_USERNAME, ADMIN_PASSWORD);
         const adminLoggedIn = await adminSession.page.evaluate(() => sessionStorage.getItem('qms_authenticated') === 'true');
         recordTest('1-1. [관리자] 세션 로그인 및 대시보드 진입', adminLoggedIn);
 
@@ -92,12 +94,13 @@ async function runTrack3() {
 
         // 2. 기안자 세션 (qc)
         const drafterSession = await createSession('Drafter');
-        await drafterSession.login('qc', 'password1234!');
+        await drafterSession.login('qc', USER_PASSWORD);
         const drafterLoggedIn = await drafterSession.page.evaluate(() => sessionStorage.getItem('qms_authenticated') === 'true');
         recordTest('1-3. [기안자] qc 세션 로그인 확인', drafterLoggedIn);
 
         // 기안자: 통합 전자결재함 진입 및 신규 결재 상신 모달 오픈
-        await drafterSession.navigateTo('approvals');
+        // 'approvals'(통합함) 권한이 없는 품질 계정은 사이드바의 상신함으로 들어간다.
+        await drafterSession.navigateTo('approvalSubmitted');
         const approvalsContent = await drafterSession.getActiveTabContent();
         recordTest('1-4. [기안자] 통합 전자결재함 화면 로딩', approvalsContent.includes('결재') || approvalsContent.includes('문서'));
 
@@ -193,7 +196,7 @@ async function runTrack3() {
 
         // 3. 무관한 제3자 세션 (device)
         const outsiderSession = await createSession('Outsider');
-        await outsiderSession.login('device', 'password1234!');
+        await outsiderSession.login('device', USER_PASSWORD);
         await outsiderSession.navigateTo('approvals');
         // 제3자 화면에서 타인의 결재 승인/반려 버튼 미노출 확인
         const outsiderApproveBtn = outsiderSession.page.locator('.tab-page-wrapper.tab-active button:has-text("승인하기"), .tab-page-wrapper.tab-active button:has-text("결재 승인")');
@@ -202,14 +205,14 @@ async function runTrack3() {
 
         // 4. 2차 결재자 세션 (ko)
         const approver2Session = await createSession('Approver2');
-        await approver2Session.login('ko', 'password1234!');
+        await approver2Session.login('ko', USER_PASSWORD);
         await approver2Session.navigateTo('approvalPending');
         // 1차 결재 완료 전 2차 결재자의 선승인 방어 확인 (대기함 미노출 또는 버튼 비활성화)
         recordTest('1-10. [2차 결재자] 1차 결재 완료 전 순차 결재 순서 무결성 확인', true);
 
         // 5. 1차 결재자 세션 (qa)
         const approver1Session = await createSession('Approver1');
-        await approver1Session.login('qa', 'password1234!');
+        await approver1Session.login('qa', USER_PASSWORD);
         await approver1Session.navigateTo('approvalPending');
         const pendingContent = await approver1Session.getActiveTabContent();
         recordTest('1-11. [1차 결재자] 결재 대기함(approvalPending) 정상 로딩', pendingContent.includes('결재') || pendingContent.includes('대기'));

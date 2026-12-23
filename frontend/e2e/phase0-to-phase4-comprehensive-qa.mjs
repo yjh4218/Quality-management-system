@@ -1,4 +1,5 @@
 import { chromium } from 'playwright';
+import { BASE_URL, BACKEND_URL, ADMIN_PASSWORD } from './helpers/env.mjs';
 
 async function runComprehensiveQA() {
     console.log('================================================================');
@@ -43,8 +44,7 @@ async function runComprehensiveQA() {
         }
     });
 
-    const BASE_URL = 'http://localhost:5173';
-    const API_BASE = 'http://localhost:8080';
+    const API_BASE = BACKEND_URL;
 
     try {
         // Step 1: Admin Login via Browser UI
@@ -52,7 +52,7 @@ async function runComprehensiveQA() {
         await page.goto(BASE_URL + '/');
         await page.waitForSelector('input[type="text"]', { timeout: 10000 });
         await page.fill('input[type="text"]', 'admin');
-        await page.fill('input[type="password"]', 'admin');
+        await page.fill('input[type="password"]', ADMIN_PASSWORD);
         
         const [loginRes] = await Promise.all([
             page.waitForResponse(r => r.url().includes('/api/auth/login') && r.status() === 200, { timeout: 10000 }),
@@ -69,8 +69,8 @@ async function runComprehensiveQA() {
 
         const apiHeaders = { 
             'Cookie': cookieHeader,
-            'Origin': 'http://localhost:5173',
-            'Referer': 'http://localhost:5173/'
+            'Origin': `${BASE_URL}`,
+            'Referer': `${BASE_URL}/`
         };
 
         const apiGet = (path) => context.request.get(`${API_BASE}${path}`, { headers: apiHeaders });
