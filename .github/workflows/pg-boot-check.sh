@@ -30,7 +30,8 @@ grep -q "Background initialization complete" "$log" || { echo "초기화가 끝�
 # 초기화 작업은 실패를 로그만 남기고 넘어가므로 여기서 잡는다.
 if grep -q "Failed during task" "$log"; then grep "Failed during task" "$log"; exit 1; fi
 
-version=$(psql -d "$db" -tAc "SELECT max(version::int) FROM flyway_schema_history WHERE success")
+# 19.1 같은 점 버전이 있어 앞자리만 비교한다.
+version=$(psql -d "$db" -tAc "SELECT max(split_part(version, '.', 1)::int) FROM flyway_schema_history WHERE success")
 failed=$(psql -d "$db" -tAc "SELECT count(*) FROM flyway_schema_history WHERE NOT success")
 [ "$version" = "$expected" ] && [ "$failed" = "0" ] || { echo "Flyway 버전 $version (기대 $expected), 실패 $failed건"; exit 1; }
 
