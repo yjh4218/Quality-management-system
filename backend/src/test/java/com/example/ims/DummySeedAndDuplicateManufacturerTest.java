@@ -22,6 +22,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 @ExtendWith(OutputCaptureExtension.class)
 @TestPropertySource(properties = {
         "spring.datasource.url=jdbc:h2:mem:dummy_seed_db;DB_CLOSE_DELAY=-1;MODE=PostgreSQL",
+        // PG17 전체 테스트의 SPRING_DATASOURCE_* 환경변수가 섞이지 않게 H2 접속 정보를 함께 고정한다.
+        "spring.datasource.driver-class-name=org.h2.Driver",
+        "spring.datasource.username=sa",
+        "spring.datasource.password=",
         "spring.jpa.hibernate.ddl-auto=validate"
 })
 class DummySeedAndDuplicateManufacturerTest {
