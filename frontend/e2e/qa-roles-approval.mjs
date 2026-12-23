@@ -171,7 +171,8 @@ async function actionItemCancel() {
         await lead.locator('textarea').last().fill('E2E 승인');
         await lead.locator('button:has-text("취소 승인")').click();
         await lead.getByText('취소를 승인했습니다').first().waitFor();
-        check(`${t.label} 부서 팀장 승인 후 과제 취소`, await status() === 'CANCELLED');
+        check(`${t.label} 부서 팀장 승인 후 과제 취소`, await status() === 'CANCELLED'
+            && await lead.getByText('처리에 실패했습니다').count() === 0);
         await lead.reload();
         await lead.locator('.sidebar').waitFor();
     }

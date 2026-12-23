@@ -48,7 +48,7 @@ export default function RecordCancellationModal({ title, recordId, closed, curre
             await action();
             toast.success(message);
             setReason('');
-            setComment('');
+            setComments({});
             await load();
             onChanged();
         } catch (err) {
