@@ -12,11 +12,16 @@ import java.util.Optional;
 public interface ManufacturerRepository extends JpaRepository<Manufacturer, Long> {
     /**
      * 제조사명으로 제조사 정보를 단건 조회합니다.
+     * DB 에 이름 유니크 제약이 없어 동명 행이 있을 수 있으므로 미삭제 → 활성 → 먼저 등록된 순으로 하나를 고릅니다.
      *
      * @param name 제조사명
      * @return 제조사 Optional
      */
-    Optional<Manufacturer> findByName(String name);
+    default Optional<Manufacturer> findByName(String name) {
+        return findFirstByNameOrderByDeletedAscActiveDescIdAsc(name);
+    }
+
+    Optional<Manufacturer> findFirstByNameOrderByDeletedAscActiveDescIdAsc(String name);
 
     /**
      * 활성 상태(`active = true`)인 제조사 목록을 조회합니다.

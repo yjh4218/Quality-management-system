@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
  * [트랜잭션/보안/성능 정책]
  * - `@Transactional` 내에서 H2 참조 무결성 검사(`REFERENTIAL_INTEGRITY`)를 일시 해제 후 복구하며, 예외 발생 시에도 무결성 설정을 재활성화합니다.
  * - `JdbcTemplate.batchUpdate`를 사용하여 대량 행 삽입 성능을 확보합니다.
- * [연관 컴포넌트] {@link DataSyncController}, {@link SupabaseSyncConfig}, {@link com.example.ims.service.SystemInitializationService}
+ * [연관 컴포넌트] {@link DataSyncController}, {@link SupabaseSyncConfig}
  */
 // 운영 DB를 로컬 H2로 내려받는 개발용 기능이라 운영 프로파일에서는 등록하지 않는다.
 @org.springframework.context.annotation.Profile({"local", "dev"})
@@ -27,22 +27,18 @@ import java.util.stream.Collectors;
 @Slf4j
 public class DataSyncDownService {
 
-    private final com.example.ims.service.SystemInitializationService systemInitializationService;
     private final JdbcTemplate h2JdbcTemplate;
     private final JdbcTemplate supabaseJdbcTemplate;
 
     /**
      * DataSyncDownService 생성자.
      *
-     * @param systemInitializationService H2 시퀀스 복구를 위한 시스템 초기화 서비스
      * @param h2JdbcTemplate 로컬 H2 기본 JdbcTemplate
      * @param supabaseJdbcTemplate 원격 Supabase 전용 JdbcTemplate
      */
     public DataSyncDownService(
-            com.example.ims.service.SystemInitializationService systemInitializationService,
             @Qualifier("jdbcTemplate") JdbcTemplate h2JdbcTemplate,
             @Qualifier("supabaseJdbcTemplate") JdbcTemplate supabaseJdbcTemplate) {
-        this.systemInitializationService = systemInitializationService;
         this.h2JdbcTemplate = h2JdbcTemplate;
         this.supabaseJdbcTemplate = supabaseJdbcTemplate;
     }
@@ -91,7 +87,7 @@ public class DataSyncDownService {
             h2JdbcTemplate.execute("SET REFERENTIAL_INTEGRITY TRUE");
             
             // 4. Critical: Repair sequences in H2 so identity columns don't clash with imported data
-            systemInitializationService.repairAllSequences();
+            repairSequences();
             
             log.info(">>>> [SYNC-DOWN] Full migration completed successfully.");
 
@@ -207,5 +203,17 @@ public class DataSyncDownService {
             log.error("Failed to fetch Supabase tables", e);
             return List.of("ERROR: " + e.getMessage());
         }
+    }
+
+    /** 원격에서 가져온 id 뒤부터 번호가 매겨지도록 H2 identity 시퀀스를 다시 맞춘다. */
+    void repairSequences() {
+        List<String> tables = h2JdbcTemplate.queryForList(
+                "SELECT TABLE_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE UPPER(TABLE_SCHEMA) = 'PUBLIC' "
+                        + "AND UPPER(COLUMN_NAME) = 'ID' AND IS_IDENTITY = 'YES'", String.class);
+        for (String table : tables) {
+            Long next = h2JdbcTemplate.queryForObject("SELECT COALESCE(MAX(id), 0) + 1 FROM " + table, Long.class);
+            h2JdbcTemplate.execute("ALTER TABLE " + table + " ALTER COLUMN id RESTART WITH " + next);
+        }
+        log.info(">>>> [SYNC-DOWN] Repaired identity sequences for {} tables.", tables.size());
     }
 }

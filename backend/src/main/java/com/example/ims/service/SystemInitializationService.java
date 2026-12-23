@@ -339,61 +339,6 @@ public class SystemInitializationService {
 
         // Removed updateOrInsertGuide
 
-        public void repairAllSequences() {
-                log.info(">>>> [SYSTEM INIT] Repairing AUTO_INCREMENT sequences after potential bulk inserts...");
-                boolean isPostgres = env.getProperty("spring.datasource.url", "").contains("postgresql");
-
-                try {
-                        if (isPostgres) {
-                                java.util.List<String> tables = jdbcTemplate.queryForList(
-                                                "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'",
-                                                String.class);
-                                for (String table : tables) {
-                                        try {
-                                                Integer count = jdbcTemplate.queryForObject(
-                                                                "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'public' AND table_name = ? AND column_name = 'id'",
-                                                                Integer.class, table);
-                                                if (count != null && count > 0) {
-                                                        jdbcTemplate.execute("SELECT setval(pg_get_serial_sequence('"
-                                                                        + table
-                                                                        + "', 'id'), COALESCE((SELECT MAX(id) FROM "
-                                                                        + table + "), 0) + 1, false)");
-                                                }
-                                        } catch (Exception e) {
-                                                log.debug("Could not repair postgres sequence for table {}: {}", table,
-                                                                e.getMessage());
-                                        }
-                                }
-                                log.info(">>>> [SYSTEM INIT] Handled POSTGRESQL sequence repairs for {} tables.",
-                                                tables.size());
-                        } else {
-                                java.util.List<String> tables = jdbcTemplate.queryForList(
-                                                "SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = 'PUBLIC' AND TABLE_TYPE = 'BASE TABLE'",
-                                                String.class);
-                                for (String table : tables) {
-                                        try {
-                                                Integer count = jdbcTemplate.queryForObject(
-                                                                "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = 'PUBLIC' AND TABLE_NAME = ? AND COLUMN_NAME = 'ID'",
-                                                                Integer.class, table);
-                                                if (count != null && count > 0) {
-                                                        jdbcTemplate.execute("ALTER TABLE " + table
-                                                                        + " ALTER COLUMN ID RESTART WITH (SELECT COALESCE(MAX(ID), 0) + 1 FROM "
-                                                                        + table
-                                                                        + ")");
-                                                }
-                                        } catch (Exception e) {
-                                                log.debug("Could not repair h2 sequence for table {}: {}", table,
-                                                                e.getMessage());
-                                        }
-                                }
-                                log.info(">>>> [SYSTEM INIT] Handled H2 sequence repairs for {} tables.",
-                                                tables.size());
-                        }
-                } catch (Exception e) {
-                        log.warn(">>>> [SYSTEM INIT] Failed to repair sequences: {}", e.getMessage());
-                }
-        }
-
         private void seedDummyProducts() {
                 log.info(">>>> [SYSTEM INIT] Seeding Dummy Products for testing...");
                 try {
@@ -505,7 +450,7 @@ public class SystemInitializationService {
                                                                                 +
                                                                                 "pallet_type_str, pallet_spec, pallet_height_limit, one_pallet_height, one_pallet_weight, pallet_precautions, remarks, "
                                                                                 +
-                                                                                "is_deleted, created_at, last_modified_at, version) "
+                                                                                "created_at, last_modified_at, version) "
                                                                                 +
                                                                                 "VALUES (?, '8809123456789', 'LAB-2026-001', '김개발', '이디자인', '박품질', '러닝', '최바코드', "
                                                                                 +
@@ -521,7 +466,7 @@ public class SystemInitializationService {
                                                                                 +
                                                                                 "'AJU 11형 플라스틱', '1100x1100x150', '1200', 1200.0, 272.0, '패드 및 각대 부착 필수 / 랩핑 4회 밀봉', '기준 마스터 표준 사양서', "
                                                                                 +
-                                                                                "false, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)",
+                                                                                "CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)",
                                                                 parentProdId);
                                                 log.info(">>>> [SYSTEM INIT] Created complete master packaging specification for PARENT-001.");
                                         } else {
@@ -1181,7 +1126,7 @@ public class SystemInitializationService {
                                                                         +
                                                                         "outbox_type, outbox_qty, outbox_size, outbox_material, outbox_channel_sticker_standard, outbox_cushioning_standard, pop_required_standard, "
                                                                         +
-                                                                        "pallet_type_str, pallet_spec, pallet_height_limit, one_pallet_height, one_pallet_weight, pallet_precautions, remarks, is_deleted, created_at, last_modified_at, version) "
+                                                                        "pallet_type_str, pallet_spec, pallet_height_limit, one_pallet_height, one_pallet_weight, pallet_precautions, remarks, created_at, last_modified_at, version) "
                                                                         +
                                                                         "VALUES (?, '8809998881023', 'LAB-2026-002', '이연구', '최디자인', '정품질', '러닝', '박바코드', "
                                                                         +
@@ -1193,7 +1138,7 @@ public class SystemInitializationService {
                                                                         +
                                                                         "'A형 박스', 40, '420x320x260', 'KLB.S.S.K.K', '채널 전용 스티커 부착 필수', '상단 에어캡 완충재 투입', 'POP 부착 필수', "
                                                                         +
-                                                                        "'AJU 11형 플라스틱', '1100x1100x150', '1200', 1200.0, 220.0, '패드 및 각대 부착 필수', '한국콜마 에센스 표준 사양서', false, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)",
+                                                                        "'AJU 11형 플라스틱', '1100x1100x150', '1200', 1200.0, 220.0, '패드 및 각대 부착 필수', '한국콜마 에센스 표준 사양서', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)",
                                                         kolmarProdId);
                                         specIds = jdbcTemplate.queryForList(
                                                         "SELECT id FROM packaging_specifications WHERE product_id = ?",

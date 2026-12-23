@@ -108,30 +108,6 @@ public class DataTransferService {
     public String getMigrationError() { return lastError; }
 
     /**
-     * {@code page_guides} 및 {@code system_page_guides} 테이블을 정리하고 최신 스키마로 재생성합니다.
-     */
-    public void applySchemaHotfixes() {
-        log.info(">>>> [TRANSFER] Applying V14 Clean Sweep...");
-        try {
-            jdbcTemplate.execute("DROP TABLE IF EXISTS page_guides CASCADE");
-            jdbcTemplate.execute("DROP TABLE IF EXISTS system_page_guides CASCADE");
-            
-            jdbcTemplate.execute(
-                "CREATE TABLE system_page_guides (" +
-                "id SERIAL PRIMARY KEY, " +
-                "page_key VARCHAR(255) NOT NULL UNIQUE, " +
-                "title VARCHAR(255) NOT NULL, " +
-                "sections_json TEXT, " +
-                "created_at TIMESTAMP" +
-                ")"
-            );
-            log.info(">>>> [TRANSFER] Clean sweep complete.");
-        } catch (Exception e) {
-            log.error(">>>> [TRANSFER] Clean sweep FAILED: {}", e.getMessage());
-        }
-    }
-
-    /**
      * 기존 데이터를 모두 비운 뒤 전달된 {@link DataTransferDto}의 모든 도메인 데이터를 참조 순서대로 일괄 적재합니다.
      *
      * @param data 이관할 전체 도메인 데이터 DTO

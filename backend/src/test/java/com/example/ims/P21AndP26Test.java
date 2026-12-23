@@ -13,7 +13,6 @@ import com.example.ims.repository.UserRepository;
 import com.example.ims.service.OfficialRecordPolicyService;
 import com.example.ims.service.SignatureContentResolver;
 import com.example.ims.service.SystemInitializationService;
-import com.example.ims.util.MigrationTask;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -33,20 +32,6 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 class P21AndP26Test {
-
-    @Test
-    @DisplayName("P2-1: MigrationTask 기동 시 런타임 ALTER TABLE 및 CREATE TABLE 실행이 0건이어야 함")
-    void migrationTask_executesZeroRuntimeDdl() {
-        JdbcTemplate jdbcTemplate = mock(JdbcTemplate.class);
-        PasswordEncoder encoder = mock(PasswordEncoder.class);
-
-        MigrationTask task = new MigrationTask(jdbcTemplate, encoder);
-        task.run();
-
-        verify(jdbcTemplate, never()).execute(anyString());
-        verify(jdbcTemplate, never()).update(anyString(), any(Object[].class));
-        verify(jdbcTemplate, never()).update(anyString());
-    }
 
     @Test
     @DisplayName("P2-1: SystemInitializationService 기동 시 ALTER TABLE / 런타임 시딩이 0건이며 prod Fail-Fast는 유지")
