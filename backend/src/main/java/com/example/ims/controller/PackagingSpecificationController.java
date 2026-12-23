@@ -63,25 +63,9 @@ public class PackagingSpecificationController {
         if (user == null)
             return false;
 
-        Product product = productRepository.findById(productId).orElse(null);
-        if (product == null)
-            return true;
-
-        String userCompany = (user.getCompanyName() != null && !user.getCompanyName().trim().isEmpty())
-                ? user.getCompanyName().trim()
-                : ((user.getManufacturer() != null && user.getManufacturer().getName() != null)
-                        ? user.getManufacturer().getName().trim()
-                        : "");
-        String productCompany = (product.getManufacturer() != null && !product.getManufacturer().trim().isEmpty())
-                ? product.getManufacturer().trim()
-                : ((product.getManufacturerInfo() != null && product.getManufacturerInfo().getName() != null)
-                        ? product.getManufacturerInfo().getName().trim()
-                        : "");
-
-        if (userCompany.isEmpty() || productCompany.isEmpty())
-            return false;
-        return userCompany.equalsIgnoreCase(productCompany) || userCompany.contains(productCompany)
-                || productCompany.contains(userCompany);
+        return productRepository.findById(productId)
+                .map(product -> ManufacturerScope.owns(user, product))
+                .orElse(false);
     }
 
     private boolean isVisible(Product product, UserDetails userDetails) {

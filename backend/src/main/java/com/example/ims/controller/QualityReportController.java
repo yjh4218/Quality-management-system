@@ -465,13 +465,6 @@ public class QualityReportController {
             @RequestParam(required = false) String startDate,
             @RequestParam(required = false) String endDate) {
         String effectiveManufacturer = normalizeFilterParam(manufacturer);
-        if (userDetails != null) {
-            User user = userRepository.findByUsername(userDetails.getUsername()).orElse(null);
-            if (user != null && user.getRole() != null && user.getRole().contains("MANUFACTURER")) {
-                String company = getEffectiveCompanyName(user);
-                effectiveManufacturer = (company != null && !company.isBlank()) ? company.trim() : "__NO_COMPANY__";
-            }
-        }
         String effectiveStatus = normalizeFilterParam(status);
         java.time.LocalDate start;
         java.time.LocalDate end;
@@ -481,7 +474,12 @@ public class QualityReportController {
         } catch (java.time.format.DateTimeParseException e) {
             return ResponseEntity.badRequest().body(java.util.Map.of("message", "날짜 형식이 올바르지 않습니다. (YYYY-MM-DD)"));
         }
-        java.util.Map<String, Object> history = qualityReportService.getCoaRequestHistory(effectiveManufacturer, effectiveStatus, start, end);
+        User user = userDetails != null
+                ? userRepository.findByUsername(userDetails.getUsername()).orElse(null)
+                : null;
+        java.util.Map<String, Object> history = user != null && user.getRole() != null && user.getRole().contains("MANUFACTURER")
+                ? qualityReportService.getCoaRequestHistoryFor(user, effectiveStatus, start, end)
+                : qualityReportService.getCoaRequestHistory(effectiveManufacturer, effectiveStatus, start, end);
         return ResponseEntity.ok(history);
     }
 

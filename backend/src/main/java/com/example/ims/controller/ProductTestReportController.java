@@ -42,23 +42,9 @@ public class ProductTestReportController {
         Product product = productRepository.findById(productId).orElse(null);
         if (product == null) return false;
 
-        String productCompany = (product.getManufacturer() != null && !product.getManufacturer().trim().isEmpty())
-                ? product.getManufacturer().trim()
-                : ((product.getManufacturerInfo() != null && product.getManufacturerInfo().getName() != null)
-                        ? product.getManufacturerInfo().getName().trim() : "");
-        if (productCompany.isEmpty()) return true;
-
-        if (userDetails == null) return false;
-        com.example.ims.entity.User user = userRepository.findByUsername(userDetails.getUsername()).orElse(null);
-        if (user == null) return false;
-
-        String userCompany = (user.getCompanyName() != null && !user.getCompanyName().trim().isEmpty())
-                ? user.getCompanyName().trim()
-                : ((user.getManufacturer() != null && user.getManufacturer().getName() != null)
-                        ? user.getManufacturer().getName().trim() : "");
-
-        if (userCompany.isEmpty() || productCompany.isEmpty()) return false;
-        return userCompany.equalsIgnoreCase(productCompany) || userCompany.contains(productCompany) || productCompany.contains(userCompany);
+        return userRepository.findByUsername(userDetails.getUsername())
+                .filter(user -> com.example.ims.service.ManufacturerScope.owns(user, product))
+                .isPresent();
     }
 
     /**

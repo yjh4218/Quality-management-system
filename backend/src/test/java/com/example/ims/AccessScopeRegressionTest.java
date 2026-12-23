@@ -1,11 +1,15 @@
 package com.example.ims;
 
+import com.example.ims.entity.CoaRequestLog;
+import com.example.ims.entity.MedicalDeviceProduct;
 import com.example.ims.entity.PackagingSpecification;
 import com.example.ims.entity.Product;
 import com.example.ims.entity.Role;
 import com.example.ims.entity.User;
 import com.example.ims.entity.WmsInbound;
 import com.example.ims.entity.WmsInboundHistory;
+import com.example.ims.repository.CoaRequestLogRepository;
+import com.example.ims.repository.MedicalDeviceProductRepository;
 import com.example.ims.repository.PackagingSpecificationRepository;
 import com.example.ims.repository.ProductRepository;
 import com.example.ims.repository.RoleRepository;
@@ -59,6 +63,8 @@ class AccessScopeRegressionTest {
     @Autowired private PackagingSpecificationRepository specs;
     @Autowired private WmsInboundRepository inbounds;
     @Autowired private WmsInboundHistoryRepository histories;
+    @Autowired private MedicalDeviceProductRepository devices;
+    @Autowired private CoaRequestLogRepository coaLogs;
 
     private Product mine;
     private Product others;
@@ -295,6 +301,79 @@ class AccessScopeRegressionTest {
         return mockMvc.perform(request.with(user(username).roles(role)).with(csrf())
                         .header("Origin", "https://qms-test.kro.kr"))
                 .andReturn().getResponse().getStatus();
+    }
+
+    // ---- 회사명 전체 일치 ----
+
+    private List<String> productUrls(Product product) {
+        return List.of(
+                "/api/packaging-specs/product/" + product.getId(),
+                "/api/products/" + product.getId() + "/test-reports",
+                "/api/products/" + product.getId(),
+                "/api/products/" + product.getId() + "/history");
+    }
+
+    @Test
+    @DisplayName("제조사: 법인 표기만 다른 회사명의 품목은 조회한다")
+    void manufacturerViewsSameCompany() throws Exception {
+        for (String url : productUrls(product("SCOPE-SAME", "(주) " + MINE))) {
+            assertThat(status(get(url), "scope_mfr", "MANUFACTURER")).as(url).isEqualTo(200);
+        }
+    }
+
+    @Test
+    @DisplayName("제조사: 회사명 일부만 겹치거나 제조사가 빈 품목은 거부한다")
+    void manufacturerNeedsFullName() throws Exception {
+        for (Product p : List.of(product("SCOPE-LONG", MINE + "트레이딩"), product("SCOPE-EMPTY", ""))) {
+            for (String url : productUrls(p)) {
+                assertThat(status(get(url), "scope_mfr", "MANUFACTURER")).as(url).isIn(403, 404);
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("의료기기 품목: 제조사는 회사명이 전체 일치하는 것만, 사내는 모두 조회한다")
+    void medicalDeviceScope() throws Exception {
+        MedicalDeviceProduct same = device("DEV-SAME", "(주) " + MINE);
+        MedicalDeviceProduct longer = device("DEV-LONG", MINE + "트레이딩");
+        MedicalDeviceProduct empty = device("DEV-EMPTY", "");
+
+        String list = body("/api/medical-devices?keyword=DEV-", "scope_mfr", "MANUFACTURER");
+        assertThat(objectMapper.readTree(list).get("content").findValuesAsText("itemCode")).containsExactly("DEV-SAME");
+        assertThat(status(get("/api/medical-devices/" + same.getId()), "scope_mfr", "MANUFACTURER")).isEqualTo(200);
+        assertThat(status(get("/api/medical-devices/" + longer.getId()), "scope_mfr", "MANUFACTURER")).isEqualTo(404);
+        assertThat(status(get("/api/medical-devices/" + empty.getId()), "scope_mfr", "MANUFACTURER")).isEqualTo(404);
+        assertThat(objectMapper.readTree(body("/api/medical-devices?keyword=DEV-", "scope_quality", "QUALITY"))
+                .get("content")).hasSize(3);
+    }
+
+    @Test
+    @DisplayName("COA 요청 이력: 제조사는 회사명 전체 일치, 사내 검색은 부분 일치")
+    void coaHistoryScope() throws Exception {
+        coaLog("COA-SAME", "(주) " + MINE);
+        coaLog("COA-LONG", MINE + "트레이딩");
+        String url = "/api/quality/coa-requests/history";
+
+        assertThat(objectMapper.readTree(body(url, "scope_mfr", "MANUFACTURER")).get("logs").findValuesAsText("itemCode"))
+                .containsExactly("COA-SAME");
+        assertThat(objectMapper.readTree(body(url, "scope_mfr_blank", "MANUFACTURER")).get("logs")).isEmpty();
+        assertThat(objectMapper.readTree(body(url + "?manufacturer=" + MINE, "scope_quality", "QUALITY"))
+                .get("logs").findValuesAsText("itemCode")).containsExactlyInAnyOrder("COA-SAME", "COA-LONG");
+    }
+
+    private String body(String url, String username, String role) throws Exception {
+        return mockMvc.perform(get(url).with(user(username).roles(role)))
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    private MedicalDeviceProduct device(String itemCode, String manufacturer) {
+        return devices.save(MedicalDeviceProduct.builder().itemCode(itemCode).productName(itemCode)
+                .manufacturer(manufacturer).build());
+    }
+
+    private void coaLog(String itemCode, String manufacturer) {
+        coaLogs.save(CoaRequestLog.builder().itemCode(itemCode).manufacturer(manufacturer)
+                .requestedAt(LocalDateTime.now()).build());
     }
 
     private void role(String key, String menus) {

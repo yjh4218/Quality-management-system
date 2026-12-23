@@ -41,6 +41,9 @@ class ProductTestReportControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    @Autowired
+    private com.example.ims.repository.UserRepository userRepository;
+
     private Product testProduct;
 
     @BeforeEach
@@ -49,10 +52,20 @@ class ProductTestReportControllerTest {
                 .itemCode("TEST-PROD-MFR-01")
                 .productName("제조사 성적서 테스트 제품")
                 .productType(ProductType.PET_REGULAR)
+                .manufacturer("성적서제조사")
                 .active(true)
                 .deleted(false)
                 .build();
         testProduct = productRepository.save(testProduct);
+        manufacturerAccount("mfr_user");
+        manufacturerAccount("any_user");
+    }
+
+    private void manufacturerAccount(String username) {
+        if (userRepository.findByUsername(username).isEmpty()) {
+            userRepository.save(com.example.ims.entity.User.builder().username(username).password("encoded")
+                    .name(username).companyName("성적서제조사").role("ROLE_MANUFACTURER").enabled(true).build());
+        }
     }
 
     @Test

@@ -38,7 +38,12 @@ public final class ManufacturerScope {
 
     /** 입고 건에는 제조사 id 가 없어 회사명으로만 판정한다. */
     public static boolean owns(User user, WmsInbound inbound) {
-        return sameName(companyName(user), inbound.getManufacturer());
+        return owns(user, inbound.getManufacturer());
+    }
+
+    /** 제조사가 이름으로만 기록된 자료 */
+    public static boolean owns(User user, String manufacturerName) {
+        return sameName(companyName(user), manufacturerName);
     }
 
     private static String companyName(User user) {

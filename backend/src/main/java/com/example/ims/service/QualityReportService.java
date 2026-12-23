@@ -1123,6 +1123,17 @@ public class QualityReportService {
      */
     @Transactional(readOnly = true)
     public java.util.Map<String, Object> getCoaRequestHistory(String manufacturer, String status, java.time.LocalDate startDate, java.time.LocalDate endDate) {
+        return coaRequestHistory(manufacturer, null, status, startDate, endDate);
+    }
+
+    /** 제조사 계정용: 자사(회사명 전체 일치) 이력만 조회합니다. */
+    @Transactional(readOnly = true)
+    public java.util.Map<String, Object> getCoaRequestHistoryFor(com.example.ims.entity.User manufacturerUser, String status, java.time.LocalDate startDate, java.time.LocalDate endDate) {
+        return coaRequestHistory(null, manufacturerUser, status, startDate, endDate);
+    }
+
+    private java.util.Map<String, Object> coaRequestHistory(String manufacturer, com.example.ims.entity.User manufacturerUser,
+            String status, java.time.LocalDate startDate, java.time.LocalDate endDate) {
         java.time.LocalDateTime start = startDate != null ? startDate.atStartOfDay() : null;
         java.time.LocalDateTime end = endDate != null ? endDate.atTime(23, 59, 59) : null;
         String cleanManufacturer = (manufacturer != null && !manufacturer.isBlank()
@@ -1149,14 +1160,15 @@ public class QualityReportService {
             return cb.and(predicates.toArray(new jakarta.persistence.criteria.Predicate[0]));
         };
 
-        List<com.example.ims.entity.CoaRequestLog> logs = coaRequestLogRepository.findAll(
-                spec,
-                org.springframework.data.domain.PageRequest.of(
-                        0,
-                        500,
-                        org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "requestedAt")
-                )
-        ).getContent();
+        org.springframework.data.domain.Sort newestFirst = org.springframework.data.domain.Sort.by(
+                org.springframework.data.domain.Sort.Direction.DESC, "requestedAt");
+        List<com.example.ims.entity.CoaRequestLog> logs = manufacturerUser == null
+                ? coaRequestLogRepository.findAll(spec,
+                        org.springframework.data.domain.PageRequest.of(0, 500, newestFirst)).getContent()
+                : coaRequestLogRepository.findAll(spec, newestFirst).stream()
+                        .filter(l -> ManufacturerScope.owns(manufacturerUser, l.getManufacturer()))
+                        .limit(500)
+                        .toList();
 
         long total = logs.size();
         long fulfilled = logs.stream().filter(l -> "FULFILLED".equalsIgnoreCase(l.getStatus())).count();

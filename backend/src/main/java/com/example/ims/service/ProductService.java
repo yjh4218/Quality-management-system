@@ -204,21 +204,9 @@ public class ProductService {
                     boolean isMfr = (user.getRole() != null && user.getRole().contains("ROLE_MANUFACTURER"))
                             || "제조사".equalsIgnoreCase(user.getDepartment());
                     if (isMfr) {
-                        String userCompany = (user.getManufacturer() != null
-                                && user.getManufacturer().getName() != null)
-                                        ? user.getManufacturer().getName().trim()
-                                        : (user.getCompanyName() != null ? user.getCompanyName().trim() : "");
-                        String productCompany = (product.getManufacturerInfo() != null
-                                && product.getManufacturerInfo().getName() != null)
-                                        ? product.getManufacturerInfo().getName().trim()
-                                        : (product.getManufacturer() != null ? product.getManufacturer().trim() : "");
-
-                        if (userCompany.isEmpty() || productCompany.isEmpty()
-                                || (!userCompany.equalsIgnoreCase(productCompany)
-                                        && !userCompany.contains(productCompany)
-                                        && !productCompany.contains(userCompany))) {
-                            log.warn(">>>> [SECURITY] Manufacturer {} attempted to access product {} owned by {}",
-                                    userCompany, product.getItemCode(), productCompany);
+                        if (!ManufacturerScope.owns(user, product)) {
+                            log.warn(">>>> [SECURITY] Manufacturer {} attempted to access product {}",
+                                    username, product.getItemCode());
                             return java.util.Optional.empty();
                         }
                     }
@@ -904,19 +892,9 @@ public class ProductService {
         if (!isMfr) {
             return true;
         }
-        String userCompany = (user.getManufacturer() != null && user.getManufacturer().getName() != null)
-                ? user.getManufacturer().getName().trim()
-                : (user.getCompanyName() != null ? user.getCompanyName().trim() : "");
-        String productCompany = (product.getManufacturerInfo() != null
-                && product.getManufacturerInfo().getName() != null)
-                        ? product.getManufacturerInfo().getName().trim()
-                        : (product.getManufacturer() != null ? product.getManufacturer().trim() : "");
-        if (userCompany.isEmpty() || productCompany.isEmpty()
-                || (!userCompany.equalsIgnoreCase(productCompany)
-                        && !userCompany.contains(productCompany)
-                        && !productCompany.contains(userCompany))) {
-            log.warn(">>>> [SECURITY] Manufacturer {} attempted to access product {} owned by {}",
-                    userCompany, product.getItemCode(), productCompany);
+        if (!ManufacturerScope.owns(user, product)) {
+            log.warn(">>>> [SECURITY] Manufacturer {} attempted to access product {}",
+                    username, product.getItemCode());
             return false;
         }
         return true;
