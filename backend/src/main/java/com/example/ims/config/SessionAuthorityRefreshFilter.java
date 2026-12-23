@@ -23,7 +23,7 @@ import java.io.IOException;
 
 /**
  * 세션으로 로그인한 요청마다 현재 계정의 상태와 권한을 DB에서 다시 읽는다.
- * 정지·잠금·삭제된 계정은 세션을 끝내고, 조회에 실패하면 요청을 처리하지 않는다.
+ * 정지·삭제된 계정은 세션을 끝내고, 조회에 실패하면 요청을 처리하지 않는다.
  */
 @Slf4j
 @RequiredArgsConstructor
@@ -65,7 +65,8 @@ public class SessionAuthorityRefreshFilter extends OncePerRequestFilter {
                     "{\"error\": \"Service Unavailable\", \"message\": \"잠시 후 다시 시도해 주세요.\"}");
             return;
         }
-        if (!user.isEnabled() || !user.isAccountNonLocked()) {
+        // 잠금은 새 로그인만 막는다
+        if (!user.isEnabled()) {
             endSession(session, response);
             return;
         }
