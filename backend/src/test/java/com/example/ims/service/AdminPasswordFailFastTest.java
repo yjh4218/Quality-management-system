@@ -1,11 +1,5 @@
 package com.example.ims.service;
 
-import com.example.ims.repository.DynamicScreenRepository;
-import com.example.ims.repository.MasterDataSourceRepository;
-import com.example.ims.repository.SalesChannelRepository;
-import com.example.ims.repository.ScreenGridColumnRepository;
-import com.example.ims.repository.ScreenSearchFieldRepository;
-import com.example.ims.repository.SearchFieldCatalogRepository;
 import com.example.ims.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -29,20 +23,9 @@ class AdminPasswordFailFastTest {
                 mock(UserRepository.class),
                 mock(PasswordEncoder.class),
                 env,
-                mock(MailCategoryService.class),
-                mock(MailTemplateService.class),
-                mock(SalesChannelRepository.class),
                 mock(DocumentRequestService.class),
-                null,
-                null,
                 mock(TransactionTemplate.class),
-                mock(OfficialRecordPolicyService.class),
-                mock(CsvValidationService.class),
-                mock(DynamicScreenRepository.class),
-                mock(MasterDataSourceRepository.class),
-                mock(SearchFieldCatalogRepository.class),
-                mock(ScreenSearchFieldRepository.class),
-                mock(ScreenGridColumnRepository.class)
+                mock(OfficialRecordPolicyService.class)
         );
     }
 

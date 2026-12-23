@@ -4,7 +4,6 @@ import com.example.ims.entity.Role;
 import com.example.ims.entity.User;
 import com.example.ims.repository.RoleRepository;
 import com.example.ims.repository.UserRepository;
-import com.example.ims.service.SystemInitializationService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -32,14 +31,14 @@ class RoleDynamicToggleIntegrationTest {
     @Autowired private ObjectMapper objectMapper;
     @Autowired private RoleRepository roleRepository;
     @Autowired private UserRepository userRepository;
-    @Autowired private SystemInitializationService initializationService;
+    @Autowired private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
 
     private Role respSalesRole;
     private String originalAllowedMenus;
 
     @BeforeEach
     void setUp() {
-        initializationService.seedAndRepairRoles();
+        ReferenceRoleSeed.apply(jdbcTemplate);
 
         respSalesRole = roleRepository.findByRoleKey("ROLE_RESPONSIBLE_SALES")
                 .orElseThrow();

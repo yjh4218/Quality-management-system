@@ -9,11 +9,8 @@ import com.example.ims.entity.User;
 import com.example.ims.repository.ManufacturerRepository;
 import com.example.ims.repository.UserRepository;
 import com.example.ims.service.AnnouncementService;
-import com.example.ims.service.CsvValidationService;
 import com.example.ims.service.DocumentRequestService;
 import com.example.ims.service.DynamicMenuService;
-import com.example.ims.service.MailCategoryService;
-import com.example.ims.service.MailTemplateService;
 import com.example.ims.service.OfficialRecordPolicyService;
 import com.example.ims.service.SystemInitializationService;
 import com.example.ims.service.SystemSettingService;
@@ -293,20 +290,9 @@ class P1ASecurityRegressionTest {
                 userRepo,
                 encoder,
                 env,
-                mock(MailCategoryService.class),
-                mock(MailTemplateService.class),
-                null,
                 mock(DocumentRequestService.class),
-                null,
-                null,
                 mock(TransactionTemplate.class),
-                mock(OfficialRecordPolicyService.class),
-                mock(CsvValidationService.class),
-                null,
-                null,
-                null,
-                null,
-                null
+                mock(OfficialRecordPolicyService.class)
         );
     }
 }

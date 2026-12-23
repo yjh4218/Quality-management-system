@@ -70,20 +70,9 @@ class P21AndP26Test {
 
         SystemInitializationService initService = new SystemInitializationService(
                 jdbcTemplate, userRepo, encoder, localEnv,
-                mock(com.example.ims.service.MailCategoryService.class),
-                mock(com.example.ims.service.MailTemplateService.class),
-                mock(com.example.ims.repository.SalesChannelRepository.class),
                 mock(com.example.ims.service.DocumentRequestService.class),
-                mock(com.example.ims.repository.ChannelNoteCategoryRepository.class),
-                mock(com.example.ims.repository.ChannelSpecialNoteRepository.class),
                 txTemplate,
-                mock(OfficialRecordPolicyService.class),
-                mock(com.example.ims.service.CsvValidationService.class),
-                mock(com.example.ims.repository.DynamicScreenRepository.class),
-                mock(com.example.ims.repository.MasterDataSourceRepository.class),
-                mock(com.example.ims.repository.SearchFieldCatalogRepository.class),
-                mock(com.example.ims.repository.ScreenSearchFieldRepository.class),
-                mock(com.example.ims.repository.ScreenGridColumnRepository.class)
+                mock(OfficialRecordPolicyService.class)
         );
 
         initService.seedAndRepairData("SafeAdminPass123!");
@@ -102,20 +91,9 @@ class P21AndP26Test {
         prodEnv.setActiveProfiles("prod");
         SystemInitializationService prodService = new SystemInitializationService(
                 jdbcTemplate, userRepo, encoder, prodEnv,
-                mock(com.example.ims.service.MailCategoryService.class),
-                mock(com.example.ims.service.MailTemplateService.class),
-                mock(com.example.ims.repository.SalesChannelRepository.class),
                 mock(com.example.ims.service.DocumentRequestService.class),
-                mock(com.example.ims.repository.ChannelNoteCategoryRepository.class),
-                mock(com.example.ims.repository.ChannelSpecialNoteRepository.class),
                 txTemplate,
-                mock(OfficialRecordPolicyService.class),
-                mock(com.example.ims.service.CsvValidationService.class),
-                mock(com.example.ims.repository.DynamicScreenRepository.class),
-                mock(com.example.ims.repository.MasterDataSourceRepository.class),
-                mock(com.example.ims.repository.SearchFieldCatalogRepository.class),
-                mock(com.example.ims.repository.ScreenSearchFieldRepository.class),
-                mock(com.example.ims.repository.ScreenGridColumnRepository.class)
+                mock(OfficialRecordPolicyService.class)
         );
         assertThatThrownBy(() -> prodService.validateProdAdminPassword("admin"))
                 .isInstanceOf(IllegalStateException.class);
