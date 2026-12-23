@@ -26,6 +26,8 @@ import static org.assertj.core.api.Assertions.assertThat;
         "spring.datasource.driver-class-name=org.h2.Driver",
         "spring.datasource.username=sa",
         "spring.datasource.password=",
+        // 시드가 만드는 관리자 계정을 전제하므로, 기동 러너를 끄는 환경변수도 덮어쓴다.
+        "com.example.ims.util.SystemStartupRunner.enabled=true",
         "spring.jpa.hibernate.ddl-auto=validate"
 })
 class DummySeedAndDuplicateManufacturerTest {
