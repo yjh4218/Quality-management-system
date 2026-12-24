@@ -30721,7 +30721,7 @@
         "tags" : [ "03-입고검사 난이도 기준 설정" ]
       },
       "put" : {
-        "description" : "입고검사 난이도 기준 설정 PUT 엔드포인트(/inspection-grade-criteria) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'QA', 'QC', 'RESPONSIBLE_SALES') or hasAuthority('MENU_QUALITY_EDIT')",
+        "description" : "입고검사 난이도 기준 설정 PUT 엔드포인트(/inspection-grade-criteria) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'QA', 'QC', 'RESPONSIBLE_SALES') or hasAuthority('MENU_QUALITY_EDIT'), 제조사 제외",
         "operationId" : "updateCriteria",
         "requestBody" : {
           "content" : {
@@ -34185,7 +34185,7 @@
     },
     "/api/space-ratio/logs" : {
       "get" : {
-        "description" : "포장공간비율 계산기 GET 엔드포인트(/space-ratio/logs) - 권한: hasRole('ADMIN') or @perm.canAny('VIEW', 'spaceRatioCalculator', 'quality') or hasAuthority('MENU_PACKAGING_VIEW')",
+        "description" : "포장공간비율 계산기 GET 엔드포인트(/space-ratio/logs) - 권한: hasRole('ADMIN') or @perm.canAny('VIEW', 'spaceRatioCalculator', 'quality') or hasAuthority('MENU_PACKAGING_VIEW'), 제조사 제외",
         "operationId" : "getLogs",
         "parameters" : [ {
           "in" : "query",
@@ -34236,7 +34236,7 @@
     },
     "/api/space-ratio/rules/{id}" : {
       "put" : {
-        "description" : "포장공간비율 계산기 PUT 엔드포인트(/space-ratio/rules/{id}) - 권한: hasRole('ADMIN') or @perm.canAny('EDIT', 'spaceRatioCalculator', 'quality') or hasAuthority('MENU_PACKAGING_EDIT') or hasAuthority('MENU_QUALITY_EDIT')",
+        "description" : "포장공간비율 계산기 PUT 엔드포인트(/space-ratio/rules/{id}) - 권한: hasRole('ADMIN') or @perm.canAny('EDIT', 'spaceRatioCalculator', 'quality') or hasAuthority('MENU_PACKAGING_EDIT') or hasAuthority('MENU_QUALITY_EDIT'), 제조사 제외",
         "operationId" : "updateSpaceRatioRule",
         "parameters" : [ {
           "in" : "path",

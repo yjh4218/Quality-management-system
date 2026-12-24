@@ -67,9 +67,9 @@ public class SpaceRatioController {
     /**
      * 포장공간비율 검증 이력 최신순 조회 API (페이징 필수 정책 준수)
      */
-    @Operation(summary = "포장공간비율 계산기 목록/상세 조회 (getLogs)", description = "포장공간비율 계산기 GET 엔드포인트(/space-ratio/logs) - 권한: hasRole('ADMIN') or @perm.canAny('VIEW', 'spaceRatioCalculator', 'quality') or hasAuthority('MENU_PACKAGING_VIEW')")
+    @Operation(summary = "포장공간비율 계산기 목록/상세 조회 (getLogs)", description = "포장공간비율 계산기 GET 엔드포인트(/space-ratio/logs) - 권한: hasRole('ADMIN') or @perm.canAny('VIEW', 'spaceRatioCalculator', 'quality') or hasAuthority('MENU_PACKAGING_VIEW'), 제조사 제외")
     @GetMapping("/space-ratio/logs")
-    @PreAuthorize("hasRole('ADMIN') or @perm.canAny('VIEW', 'spaceRatioCalculator', 'quality') or hasAuthority('MENU_PACKAGING_VIEW')")
+    @PreAuthorize("!@perm.isManufacturer() and (hasRole('ADMIN') or @perm.canAny('VIEW', 'spaceRatioCalculator', 'quality') or hasAuthority('MENU_PACKAGING_VIEW'))")
     public ResponseEntity<Page<SpaceRatioCheckLog>> getLogs(
             @PageableDefault(size = 20, sort = "checkedAt") Pageable pageable) {
         Page<SpaceRatioCheckLog> logs = spaceRatioService.getCheckLogs(com.example.ims.util.PageableUtils.clamp(pageable));

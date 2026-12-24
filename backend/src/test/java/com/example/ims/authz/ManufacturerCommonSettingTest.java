@@ -10,9 +10,10 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
-/** 전사 공통 기준 저장은 역할 권한을 더 받아도 제조사 계정에 열지 않는다. */
+/** 전사 공통 기준 저장과 검사 이력은 역할 권한을 더 받아도 제조사 계정에 열지 않는다. */
 class ManufacturerCommonSettingTest extends AuthzTestBase {
 
     private static final String ALL_EDIT = "{\"quality\":[\"VIEW\",\"EDIT\"],\"spaceRatioCalculator\":[\"VIEW\",\"EDIT\"]}";
@@ -35,7 +36,8 @@ class ManufacturerCommonSettingTest extends AuthzTestBase {
         return List.of(
                 put("/api/quality-reports/inspection-grade-criteria").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"lookbackDays\":90,\"tightenedDefectCount\":2,\"releaseConsecutivePass\":2,\"reducedConsecutivePass\":4}"),
-                put("/api/space-ratio/rules/{id}", 999999999L).contentType(MediaType.APPLICATION_JSON).content("{}"));
+                put("/api/space-ratio/rules/{id}", 999999999L).contentType(MediaType.APPLICATION_JSON).content("{}"),
+                get("/api/space-ratio/logs"));
     }
 
     private int status(String username, MockHttpServletRequestBuilder builder) throws Exception {
