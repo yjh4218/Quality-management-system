@@ -687,8 +687,11 @@ public class PackagingSpecificationController {
     @Operation(summary = "포장사양서 & 엑셀/PDF 출력 등록/처리 (aggregateBom)", description = "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/components/aggregate-bom) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @PostMapping("/components/aggregate-bom")
     public ResponseEntity<List<java.util.Map<String, Object>>> aggregateBom(
-            @RequestBody List<java.util.Map<String, Object>> components) {
-        List<java.util.Map<String, Object>> aggregated = specService.aggregateBomByComponents(components);
+            @RequestBody List<java.util.Map<String, Object>> components,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        com.example.ims.entity.User user = userRepository.findByUsername(userDetails.getUsername()).orElse(null);
+        List<java.util.Map<String, Object>> aggregated = specService.aggregateBomByComponents(components,
+                product -> user != null && ManufacturerScope.canView(user, product));
         return ResponseEntity.ok(aggregated);
     }
 

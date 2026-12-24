@@ -1037,10 +1037,12 @@ public class PackagingSpecService {
      * 기획세트 구성품 목록으로부터 각 구성품의 BOM 정보를 우선순위(구성품 -> BOM 아이템 -> 제품 포장재)에 따라 취합 반환합니다.
      *
      * @param components 기획세트 구성품 정보 목록(itemCode, productName, quantity 포함)
+     * @param visible 요청자가 볼 수 있는 품목인지. 아니면 없는 품목처럼 건너뛴다.
      * @return 수량이 반영된 취합 BOM 맵 목록
      */
     @Transactional(readOnly = true)
-    public List<java.util.Map<String, Object>> aggregateBomByComponents(List<java.util.Map<String, Object>> components) {
+    public List<java.util.Map<String, Object>> aggregateBomByComponents(List<java.util.Map<String, Object>> components,
+            java.util.function.Predicate<Product> visible) {
         if (components == null || components.isEmpty()) {
             return java.util.Collections.emptyList();
         }
@@ -1057,7 +1059,7 @@ public class PackagingSpecService {
             if (itemCode == null || itemCode.trim().isEmpty()) continue;
 
             Product product = productRepository.findByItemCode(itemCode.trim()).orElse(null);
-            if (product == null) continue;
+            if (product == null || !visible.test(product)) continue;
 
             List<PackagingSpecification> specs = specRepository.findByProductId(product.getId());
             PackagingSpecification latestSpec = specs.stream()
