@@ -73,10 +73,16 @@ class MedicalDeviceProductServiceTest {
                 .build();
     }
 
+    private void givenInternalUser(String username) {
+        when(userRepository.findByUsername(username)).thenReturn(Optional.of(
+                com.example.ims.entity.User.builder().username(username).role("ROLE_ADMIN").build()));
+    }
+
     @Test
     @DisplayName("의료기기 품목 신규 등록 및 중복 코드 검증")
     void testCreateDeviceSuccessAndDuplicateValidation() {
         // Given
+        givenInternalUser("admin");
         when(repository.existsByItemCode("MD-2026-001")).thenReturn(false);
         when(repository.save(any(MedicalDeviceProduct.class))).thenAnswer(invocation -> {
             MedicalDeviceProduct entity = invocation.getArgument(0);
@@ -107,6 +113,7 @@ class MedicalDeviceProductServiceTest {
     @DisplayName("의료기기 품목 수정 및 필드 업데이트 검증")
     void testUpdateDevice() {
         // Given
+        givenInternalUser("admin");
         when(repository.findById(1L)).thenReturn(Optional.of(sampleDevice));
         when(repository.save(any(MedicalDeviceProduct.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -138,6 +145,7 @@ class MedicalDeviceProductServiceTest {
     @DisplayName("의료기기 품목 소프트 삭제(Soft Delete) 동작 검증")
     void testSoftDelete() {
         // Given
+        givenInternalUser("admin");
         when(repository.findById(1L)).thenReturn(Optional.of(sampleDevice));
 
         // When

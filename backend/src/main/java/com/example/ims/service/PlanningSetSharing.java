@@ -330,18 +330,32 @@ public class PlanningSetSharing {
 
     /** 기획세트의 등록·수정·삭제·업로드는 제조사 계정 중 자사만 할 수 있습니다. */
     @Transactional(readOnly = true)
-    public void requireOwnerForPlanningSet(String username, Long productId) {
-        if (username == null || productId == null) {
+    /** 제조사 계정은 자사 품목만 변경할 수 있다. 없는 품목도 같은 응답을 준다. */
+    public void requireOwner(String username, Long productId) {
+        User user = manufacturerUser(username);
+        if (user == null) {
             return;
         }
-        User user = userRepository.findByUsername(username).orElse(null);
-        if (user == null || !ManufacturerScope.isManufacturer(user)) {
-            return;
-        }
-        Product product = productRepository.findById(productId).orElse(null);
-        if (product != null && product.isPlanningSet() && !ManufacturerScope.owns(user, product)) {
+        if (productId == null || productRepository.findById(productId).filter(product -> ManufacturerScope.owns(user, product)).isEmpty()) {
             throw new AccessDeniedException("이 품목을 변경할 권한이 없습니다.");
         }
+    }
+
+    /** 제조사 계정이면 그 계정, 사내 계정이면 null. 계정을 확인할 수 없으면 거부한다. */
+    public User manufacturerUser(String username) {
+        return ManufacturerScope.manufacturerOf(userRepository.findByUsername(username));
+    }
+
+    /** 제조사 계정의 자사 품목 id. 사내 계정은 null(제한 없음). */
+    public Set<Long> ownProductIds(String username) {
+        User user = manufacturerUser(username);
+        if (user == null) {
+            return null;
+        }
+        return productRepository.findAll().stream()
+                .filter(product -> ManufacturerScope.owns(user, product))
+                .map(Product::getId)
+                .collect(java.util.stream.Collectors.toSet());
     }
 
     /** 지정·자동 연결 현황 (사내·대표 제조사 화면용) */

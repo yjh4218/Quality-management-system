@@ -46,7 +46,7 @@ public class MedicalDeviceProductController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "50") int size,
             @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.core.userdetails.UserDetails userDetails) {
-        if (userDetails != null && userDetails.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_MANUFACTURER"))) {
+        if (userDetails != null) {
             return ResponseEntity.ok(service.getDevicesPaginated(keyword, deviceClass, page, size, userDetails.getUsername()));
         }
         return ResponseEntity.ok(service.getDevicesPaginated(keyword, deviceClass, page, size));
@@ -60,7 +60,7 @@ public class MedicalDeviceProductController {
     public ResponseEntity<MedicalDeviceProduct> getDeviceById(
             @PathVariable Long id,
             @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.core.userdetails.UserDetails userDetails) {
-        if (userDetails != null && userDetails.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_MANUFACTURER"))) {
+        if (userDetails != null) {
             return service.getDeviceById(id, userDetails.getUsername())
                     .map(ResponseEntity::ok)
                     .orElse(ResponseEntity.notFound().build());

@@ -80,7 +80,7 @@ class MedicalDeviceProductControllerTest {
     @DisplayName("GET /api/medical-devices - 목록 페이징 조회")
     void testGetDevices() throws Exception {
         Page<MedicalDeviceProduct> page = new PageImpl<>(List.of(sampleDevice), PageRequest.of(0, 10), 1);
-        when(service.getDevicesPaginated(any(), any(), anyInt(), anyInt())).thenReturn(page);
+        when(service.getDevicesPaginated(any(), any(), anyInt(), anyInt(), eq("admin"))).thenReturn(page);
 
         mockMvc.perform(get("/api/medical-devices")
                         .param("page", "0")

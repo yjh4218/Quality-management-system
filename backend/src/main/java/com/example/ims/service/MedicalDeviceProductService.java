@@ -113,14 +113,10 @@ public class MedicalDeviceProductService {
         Optional<MedicalDeviceProduct> opt = repository.findById(id);
         if (opt.isEmpty()) return opt;
         // 2. 제조사 계정의 경우 타사 의료기기 IDOR 접근 여부 검증 후 차단
-        if (username != null && !username.trim().isEmpty() && !username.equalsIgnoreCase("anonymousUser")) {
-            User user = userRepository.findByUsername(username).orElse(null);
-            if (user != null && user.getRole() != null && user.getRole().contains("ROLE_MANUFACTURER")) {
-                if (!ManufacturerScope.owns(user, opt.get().getManufacturer())) {
-                    log.warn("[SECURITY] Manufacturer {} attempted to access medical device {}", username, id);
-                    return Optional.empty();
-                }
-            }
+        User user = manufacturerRequester(username);
+        if (user != null && !ManufacturerScope.owns(user, opt.get().getManufacturer())) {
+            log.warn("[SECURITY] Manufacturer {} attempted to access medical device {}", username, id);
+            return Optional.empty();
         }
         return opt;
     }
@@ -157,6 +153,11 @@ public class MedicalDeviceProductService {
             throw new IllegalArgumentException("이미 등록된 품목코드입니다: " + device.getItemCode());
         }
 
+        requireOwnManufacturer(device, username);
+        if (manufacturerWriter(username) != null) {
+            device.setId(null);
+        }
+
         // 2. 활성/미삭제 기본 상태 초기화 후 저장 및 감사 이벤트 발행
         device.setItemCode(device.getItemCode().trim());
         device.setActive(true);
@@ -180,8 +181,8 @@ public class MedicalDeviceProductService {
      */
     @Transactional
     public MedicalDeviceProduct updateDevice(Long id, MedicalDeviceProduct updated, String username) {
-        MedicalDeviceProduct existing = repository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("해당 의료기기 품목을 찾을 수 없습니다. (ID: " + id + ")"));
+        MedicalDeviceProduct existing = findWritable(id, username);
+        requireOwnManufacturer(updated, username);
 
         // 품목코드가 변경되었을 경우 중복 검사
         if (!existing.getItemCode().equalsIgnoreCase(updated.getItemCode().trim())) {
@@ -227,8 +228,7 @@ public class MedicalDeviceProductService {
      */
     @Transactional
     public void deleteDevice(Long id, String username) {
-        MedicalDeviceProduct existing = repository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("해당 의료기기 품목을 찾을 수 없습니다. (ID: " + id + ")"));
+        MedicalDeviceProduct existing = findWritable(id, username);
 
         existing.setDeleted(true);
         existing.setActive(false);
@@ -276,12 +276,32 @@ public class MedicalDeviceProductService {
     }
 
     /** 요청자가 제조사 계정이면 그 계정, 아니면 null */
+    /** 조회용: 요청자 없는 내부 호출은 null. */
     private User manufacturerRequester(String username) {
-        if (username == null || username.trim().isEmpty() || username.equalsIgnoreCase("anonymousUser")) {
+        if (username == null || username.trim().isEmpty()) {
             return null;
         }
-        User user = userRepository.findByUsername(username).orElse(null);
-        return user != null && user.getRole() != null && user.getRole().contains("ROLE_MANUFACTURER") ? user : null;
+        return ManufacturerScope.manufacturerOf(userRepository.findByUsername(username));
+    }
+
+    /** 변경용: 계정을 확인할 수 없으면 거부한다. */
+    private User manufacturerWriter(String username) {
+        return ManufacturerScope.manufacturerOf(userRepository.findByUsername(username));
+    }
+
+    /** 변경 대상 조회. 제조사 계정에게 타사 품목은 없는 품목과 같은 응답을 준다. */
+    private MedicalDeviceProduct findWritable(Long id, String username) {
+        User manufacturer = manufacturerWriter(username);
+        return repository.findById(id)
+                .filter(device -> manufacturer == null || ManufacturerScope.owns(manufacturer, device.getManufacturer()))
+                .orElseThrow(() -> new IllegalArgumentException("해당 의료기기 품목을 찾을 수 없습니다. (ID: " + id + ")"));
+    }
+
+    private void requireOwnManufacturer(MedicalDeviceProduct device, String username) {
+        User manufacturer = manufacturerWriter(username);
+        if (manufacturer != null && !ManufacturerScope.owns(manufacturer, device.getManufacturer())) {
+            throw new org.springframework.security.access.AccessDeniedException("이 품목을 변경할 권한이 없습니다.");
+        }
     }
 
     private List<MedicalDeviceProduct> ownDevices(User user, String keyword, String deviceClass) {

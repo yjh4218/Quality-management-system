@@ -1169,11 +1169,22 @@ public class PackagingSpecService {
      */
     @Transactional(readOnly = true)
     public List<ProductBomSummaryDto> getProductBomSummaries(Long productId, String itemCode, String keyword, String bomType, Boolean latestOnly) {
+        return getProductBomSummaries(productId, itemCode, keyword, bomType, latestOnly, null);
+    }
+
+    /** @param allowedIds 조회할 수 있는 품목 id. null 이면 제한 없음. */
+    @Transactional(readOnly = true)
+    public List<ProductBomSummaryDto> getProductBomSummaries(Long productId, String itemCode, String keyword, String bomType,
+            Boolean latestOnly, Set<Long> allowedIds) {
         List<ProductBomSummaryDto> result = new java.util.ArrayList<>();
+        if (allowedIds != null && (allowedIds.isEmpty() || (productId != null && !allowedIds.contains(productId)))) {
+            return result;
+        }
 
         // 1. PackagingSpecBomItem 경로 조회 (PostgreSQL/H2 상호 호환 페치 및 필터링)
         List<PackagingSpecBomItem> items = (productId != null)
                 ? bomItemRepository.findAllByProductIdWithProduct(productId)
+                : allowedIds != null ? bomItemRepository.findAllByProductIdsWithProduct(allowedIds)
                 : bomItemRepository.findAllWithProduct();
 
         if (items == null) {
@@ -1252,6 +1263,7 @@ public class PackagingSpecService {
         // 2. PackagingSpecComponent 경로 조회 (사양서 시트1 구성품 탭 데이터)
         List<PackagingSpecification> allSpecs = (productId != null)
                 ? specRepository.findByProductId(productId)
+                : allowedIds != null ? specRepository.findByProductIdIn(allowedIds)
                 : specRepository.findAll();
 
         if (allSpecs != null && !allSpecs.isEmpty()) {

@@ -95,29 +95,20 @@ public class ProductService {
 
         String companyFilter = null;
         boolean isManufacturerUser = false;
-        if (username != null && !username.trim().isEmpty() && !username.equalsIgnoreCase("anonymousUser")) {
-            org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder
-                    .getContext().getAuthentication();
-            boolean isManufacturerRole = auth != null && auth.getAuthorities().stream()
-                    .anyMatch(a -> a.getAuthority().equals("ROLE_MANUFACTURER"));
-            if (isManufacturerRole) {
-                User user = userRepository.findByUsername(username).orElse(null);
-                if (user != null
-                        && (user.getRole().contains("ROLE_MANUFACTURER") || "제조사".equals(user.getDepartment()))) {
-                    isManufacturerUser = true;
-                    if (user.getManufacturer() != null && user.getManufacturer().getName() != null) {
-                        companyFilter = user.getManufacturer().getName().trim();
-                    } else if (user.getCompanyName() != null) {
-                        companyFilter = user.getCompanyName().trim();
-                    }
-                }
+        User requester = manufacturerRequester(username);
+        if (requester != null) {
+            isManufacturerUser = true;
+            if (requester.getManufacturer() != null && requester.getManufacturer().getName() != null) {
+                companyFilter = requester.getManufacturer().getName().trim();
+            } else if (requester.getCompanyName() != null) {
+                companyFilter = requester.getCompanyName().trim();
             }
         }
 
         if (isManufacturerUser) {
             if (companyFilter != null && !companyFilter.isEmpty()) {
                 return productRepository.findActiveProductsSummaryByManufacturer(companyFilter,
-                        planningSetSharing.sharedSetIds(userRepository.findByUsername(username).orElseThrow()), pageable);
+                        planningSetSharing.sharedSetIds(requester), pageable);
             }
             return new org.springframework.data.domain.PageImpl<>(java.util.Collections.emptyList(), pageable, 0);
         }
@@ -135,8 +126,8 @@ public class ProductService {
     @Transactional(readOnly = true)
     public List<Product> getProducts(String username) {
         if (username != null && !username.trim().isEmpty()) {
-            User user = userRepository.findByUsername(username).orElse(null);
-            if (user != null && (user.getRole().contains("ROLE_MANUFACTURER") || "제조사".equals(user.getDepartment()))) {
+            User user = manufacturerRequester(username);
+            if (user != null) {
                 String companyName = (user.getManufacturer() != null && user.getManufacturer().getName() != null)
                         ? user.getManufacturer().getName().trim()
                         : (user.getCompanyName() != null ? user.getCompanyName().trim() : null);
@@ -194,29 +185,15 @@ public class ProductService {
             }
         }
 
-        // 2. 제조사 권한 보안 검증 (ROLE_MANUFACTURER 인 경우에만 User 조회)
-        if (username != null && !username.trim().isEmpty() && !username.equalsIgnoreCase("anonymousUser")) {
-            org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder
-                    .getContext().getAuthentication();
-            boolean isManufacturerRole = auth != null && auth.getAuthorities().stream()
-                    .anyMatch(a -> a.getAuthority().equals("ROLE_MANUFACTURER"));
-            if (isManufacturerRole) {
-                User user = userRepository.findByUsername(username).orElse(null);
-                if (user != null) {
-                    boolean isMfr = (user.getRole() != null && user.getRole().contains("ROLE_MANUFACTURER"))
-                            || "제조사".equalsIgnoreCase(user.getDepartment());
-                    if (isMfr) {
-                        if (!ManufacturerScope.owns(user, product)) {
-                            if (planningSetSharing.access(user, product) == PlanningSetSharing.Access.SHARED) {
-                                return java.util.Optional.of(planningSetSharing.redactedCopy(product, true));
-                            }
-                            log.warn(">>>> [SECURITY] Manufacturer {} attempted to access product {}",
-                                    username, product.getItemCode());
-                            return java.util.Optional.empty();
-                        }
-                    }
-                }
+        // 2. 제조사 계정의 조회 범위 확인
+        User user = manufacturerRequester(username);
+        if (user != null && !ManufacturerScope.owns(user, product)) {
+            if (planningSetSharing.access(user, product) == PlanningSetSharing.Access.SHARED) {
+                return java.util.Optional.of(planningSetSharing.redactedCopy(product, true));
             }
+            log.warn(">>>> [SECURITY] Manufacturer {} attempted to access product {}",
+                    username, product.getItemCode());
+            return java.util.Optional.empty();
         }
 
         return java.util.Optional.of(product);
@@ -368,6 +345,19 @@ public class ProductService {
         }
         product.setManufacturerInfo(resolvedMfr);
 
+        // 제조사 계정은 자사 품목만 등록한다. 하위 행은 항상 새로 만든다.
+        if (ManufacturerScope.isManufacturer(user)) {
+            if (product.getId() != null || !ManufacturerScope.owns(user, product)) {
+                throw new org.springframework.security.access.AccessDeniedException("이 품목을 변경할 권한이 없습니다.");
+            }
+            if (product.getProductIngredients() != null) {
+                product.getProductIngredients().forEach(ing -> ing.setId(null));
+            }
+            if (product.getComponents() != null) {
+                product.getComponents().forEach(component -> component.setId(null));
+            }
+        }
+
         // 상위(모) 품목 순환 참조 검증 (사용자가 전달한 parentItemCode가 자기 자신이거나 순환인지 먼저 엄격 검증)
         if (product.getParentItemCode() != null && !product.getParentItemCode().trim().isEmpty()) {
             validateNoCircularParentReference(product.getItemCode(), product.getParentItemCode());
@@ -448,7 +438,7 @@ public class ProductService {
             throw new RuntimeException("수정 권한이 없습니다. (제품 마스터 관리 권한 필요)");
         }
 
-        planningSetSharing.requireOwnerForPlanningSet(username, id);
+        planningSetSharing.requireOwner(username, id);
         Product existingProduct = productRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Product not found"));
 
@@ -469,6 +459,10 @@ public class ProductService {
         }
         if (manufacturerInfo == null) {
             throw new RuntimeException("제조사 정보는 필수입니다. 올바른 제조사를 선택해 주세요.");
+        }
+
+        if (ManufacturerScope.isManufacturer(user)) {
+            restrictManufacturerUpdate(user, existingProduct, updatedProduct, manufacturerInfo);
         }
 
         // 2. Capture safe snapshot BEFORE modification
@@ -682,6 +676,28 @@ public class ProductService {
         return saved;
     }
 
+    /** 제조사 계정의 수정: 제조사는 자사로 유지하고, 이 품목에 없던 하위 행 번호는 새 행으로 받는다. */
+    private void restrictManufacturerUpdate(User user, Product existing, Product updated,
+            com.example.ims.entity.Manufacturer manufacturerInfo) {
+        Product probe = new Product();
+        probe.setManufacturerInfo(manufacturerInfo);
+        if (!ManufacturerScope.owns(user, probe)) {
+            throw new org.springframework.security.access.AccessDeniedException("이 품목을 변경할 권한이 없습니다.");
+        }
+        if (updated.getProductIngredients() != null) {
+            java.util.Set<Long> ids = existing.getProductIngredients().stream()
+                    .map(com.example.ims.entity.ProductIngredient::getId).collect(java.util.stream.Collectors.toSet());
+            updated.getProductIngredients().stream().filter(ing -> !ids.contains(ing.getId()))
+                    .forEach(ing -> ing.setId(null));
+        }
+        if (updated.getComponents() != null) {
+            java.util.Set<Long> ids = existing.getComponents().stream()
+                    .map(com.example.ims.entity.ProductComponent::getId).collect(java.util.stream.Collectors.toSet());
+            updated.getComponents().stream().filter(component -> !ids.contains(component.getId()))
+                    .forEach(component -> component.setId(null));
+        }
+    }
+
     /**
      * Soft delete a product. Instead of removing from DB, it sets active flag to
      * false.
@@ -697,7 +713,7 @@ public class ProductService {
             @org.springframework.cache.annotation.CacheEvict(value = "product_detail", key = "#id")
     })
     public void deleteProduct(Long id, String username) {
-        planningSetSharing.requireOwnerForPlanningSet(username, id);
+        planningSetSharing.requireOwner(username, id);
         User user = userRepository.findByUsername(username).orElseThrow();
         String company = user.getCompanyName() != null ? user.getCompanyName() : "시스템";
         String modifierName = user.getName() + " (" + company + ")";
@@ -912,25 +928,12 @@ public class ProductService {
         return false;
     }
 
-    /** 요청자가 제조사 계정이면 그 계정, 아니면 null */
+    /** 요청자가 제조사 계정이면 그 계정, 아니면 null. 요청자 없는 내부 호출은 null. */
     private User manufacturerRequester(String username) {
-        if (username == null || username.trim().isEmpty() || username.equalsIgnoreCase("anonymousUser")) {
+        if (username == null || username.trim().isEmpty()) {
             return null;
         }
-        org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder
-                .getContext().getAuthentication();
-        boolean isManufacturerRole = auth != null && auth.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_MANUFACTURER"));
-        if (!isManufacturerRole) {
-            return null;
-        }
-        User user = userRepository.findByUsername(username).orElse(null);
-        if (user == null) {
-            return null;
-        }
-        boolean isMfr = (user.getRole() != null && user.getRole().contains("ROLE_MANUFACTURER"))
-                || "제조사".equalsIgnoreCase(user.getDepartment());
-        return isMfr ? user : null;
+        return ManufacturerScope.manufacturerOf(userRepository.findByUsername(username));
     }
 
     /**
@@ -1171,7 +1174,7 @@ public class ProductService {
 
         String companyFilter = null;
         java.util.Set<Long> sharedIds = java.util.Set.of(-1L);
-        if (user.getRole().contains("ROLE_MANUFACTURER") || "제조사".equals(user.getDepartment())) {
+        if (ManufacturerScope.isManufacturer(user)) {
             sharedIds = planningSetSharing.sharedSetIds(user);
             companyFilter = ManufacturerScope.filterName(
                     user.getCompanyName() != null && !user.getCompanyName().isBlank() ? user.getCompanyName()
@@ -1427,11 +1430,9 @@ public class ProductService {
     @Transactional(readOnly = true)
     public List<com.example.ims.dto.MasterCommonSpecDto.MasterCommonSpecGroupDto> getMasterCommonSpecs(
             String username) {
-        User currentUser = userRepository.findByUsername(username).orElse(null);
-        boolean isManufacturer = currentUser != null && currentUser.getRole() != null
-                && currentUser.getRole().contains("ROLE_MANUFACTURER");
+        User currentUser = manufacturerRequester(username);
         List<Product> all = productRepository.findMasterAndDerivedProductsWithDetails();
-        if (isManufacturer) {
+        if (currentUser != null) {
             all = all.stream()
                     .filter(p -> ManufacturerScope.owns(currentUser, p))
                     .toList();

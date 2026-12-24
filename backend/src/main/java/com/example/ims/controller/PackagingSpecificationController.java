@@ -54,16 +54,11 @@ public class PackagingSpecificationController {
             return false;
         if (userDetails == null)
             return true;
-        org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder
-                .getContext().getAuthentication();
-        boolean isManufacturer = auth != null && auth.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_MANUFACTURER"));
-        if (!isManufacturer)
-            return true;
-
         com.example.ims.entity.User user = userRepository.findByUsername(userDetails.getUsername()).orElse(null);
         if (user == null)
             return false;
+        if (!ManufacturerScope.isManufacturer(user))
+            return true;
 
         return productRepository.findById(productId)
                 .map(product -> ManufacturerScope.owns(user, product)
@@ -81,20 +76,40 @@ public class PackagingSpecificationController {
         return isShared(productId, userDetails) ? sharing.visibleRows(userDetails.getUsername(), productId) : null;
     }
 
-    private void requireOwner(Long productId) {
+    private String currentName() {
         org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder
                 .getContext().getAuthentication();
-        sharing.requireOwnerForPlanningSet(auth != null ? auth.getName() : null, productId);
+        return auth != null ? auth.getName() : null;
+    }
+
+    private void requireOwner(Long productId) {
+        sharing.requireOwner(currentName(), productId);
     }
 
     private void requireOwnerOfSpec(Long specId) {
         if (specId != null) {
-            specRepository.findById(specId).ifPresent(spec -> requireOwner(spec.getProduct().getId()));
+            // 없는 번호는 -1 로 넘겨 타사 품목과 같은 응답을 준다.
+            requireOwner(specRepository.findById(specId).map(PackagingSpecification::getProduct)
+                    .map(com.example.ims.entity.Product::getId).orElse(-1L));
         }
     }
 
     private void requireOwnerOfImage(Long imageId) {
-        methodImageRepository.findById(imageId).ifPresent(image -> requireOwnerOfSpec(image.getPackagingSpecId()));
+        requireOwnerOfSpec(methodImageRepository.findById(imageId)
+                .map(com.example.ims.entity.PackagingMethodImage::getPackagingSpecId).orElse(-1L));
+    }
+
+    /** 제조사 계정은 사양서의 품목을 다른 품목으로 바꿔 저장할 수 없다. */
+    private void requireSameProduct(PackagingSpecification spec) {
+        if (spec.getId() == null || spec.getProduct() == null || sharing.manufacturerUser(currentName()) == null) {
+            return;
+        }
+        boolean same = specRepository.findById(spec.getId())
+                .filter(saved -> saved.getProduct().getId().equals(spec.getProduct().getId()))
+                .isPresent();
+        if (!same) {
+            throw new org.springframework.security.access.AccessDeniedException("이 품목을 변경할 권한이 없습니다.");
+        }
     }
 
     private boolean isVisible(Product product, UserDetails userDetails) {
@@ -184,7 +199,8 @@ public class PackagingSpecificationController {
             }
         }
         try {
-            return ResponseEntity.ok(specService.getProductBomSummaries(pId, itemCode, keyword, bomType, latestOnly));
+            return ResponseEntity.ok(specService.getProductBomSummaries(pId, itemCode, keyword, bomType, latestOnly,
+                    sharing.ownProductIds(currentName())));
         } catch (Exception e) {
             log.error("Failed to fetch product BOM summaries: {}", e.getMessage(), e);
             return ResponseEntity.ok(java.util.Collections.emptyList());
@@ -204,8 +220,13 @@ public class PackagingSpecificationController {
     public ResponseEntity<PackagingSpecification> saveSpec(
             @jakarta.validation.Valid @RequestBody PackagingSpecification spec,
             @AuthenticationPrincipal UserDetails userDetails) {
-        requireOwner(spec.getProduct().getId());
+        requireOwner(spec.getProduct() != null ? spec.getProduct().getId() : null);
         requireOwnerOfSpec(spec.getId());
+        // 제조사 계정은 하위 BOM 행을 함께 보내는 저장을 쓰지 않는다(화면은 save-full 사용).
+        if (spec.getBomItems() != null && !spec.getBomItems().isEmpty()
+                && sharing.manufacturerUser(currentName()) != null) {
+            throw new org.springframework.security.access.AccessDeniedException("이 항목을 변경할 권한이 없습니다.");
+        }
         spec.setLastModifiedBy(userDetails.getUsername());
 
         List<PackagingSpecification> existingSpecs = specRepository.findByProductId(spec.getProduct().getId());
@@ -414,10 +435,9 @@ public class PackagingSpecificationController {
             @jakarta.validation.Valid @RequestBody PackagingSpecFullDto dto,
             @AuthenticationPrincipal UserDetails userDetails) {
         if (dto.getSpec() != null) {
-            if (dto.getSpec().getProduct() != null) {
-                requireOwner(dto.getSpec().getProduct().getId());
-            }
+            requireOwner(dto.getSpec().getProduct() != null ? dto.getSpec().getProduct().getId() : null);
             requireOwnerOfSpec(dto.getSpec().getId());
+            requireSameProduct(dto.getSpec());
         }
         try {
             String username = userDetails != null ? userDetails.getUsername() : "system";
@@ -670,6 +690,7 @@ public class PackagingSpecificationController {
             @PathVariable Long targetSpecId,
             @PathVariable Long sourceSpecId) {
         requireOwnerOfSpec(targetSpecId);
+        requireOwnerOfSpec(sourceSpecId);
         log.info(">>>> [METHOD-IMAGES] COPY-FROM-MASTER targetSpecId={}, sourceSpecId={}", targetSpecId, sourceSpecId);
         if (targetSpecId.equals(sourceSpecId)) {
             throw new IllegalArgumentException("동일한 포장사양서로는 복사할 수 없습니다.");
@@ -721,6 +742,10 @@ public class PackagingSpecificationController {
             @PathVariable Long targetSpecId,
             @PathVariable String sourceItemCode) {
         requireOwnerOfSpec(targetSpecId);
+        if (sharing.manufacturerUser(currentName()) != null) {
+            requireOwner(productRepository.findByItemCode(sourceItemCode.trim())
+                    .map(com.example.ims.entity.Product::getId).orElse(-1L));
+        }
         String currentUsername = "admin";
         org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder
                 .getContext().getAuthentication();
