@@ -60,6 +60,7 @@ public class QualityReportService {
     private final com.example.ims.service.EmailService emailService;
     private final com.example.ims.repository.CoaRequestLogRepository coaRequestLogRepository;
     private final com.example.ims.repository.SystemSettingRepository systemSettingRepository;
+    private final FileStorageService fileStorageService;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
@@ -256,6 +257,7 @@ public class QualityReportService {
                     throw new RuntimeException("해당 입고 정보에 대한 수정 권한이 없습니다.");
                 }
                 updatedData = manufacturerChanges(original, updatedData);
+                requireOwnCoaFiles(original, updatedData, modifierUser);
             }
 
             // 최종 검사 완료 상태에서는 관리자를 제외하고 더 이상 수정 불가
@@ -374,6 +376,26 @@ public class QualityReportService {
             log.error("Failed to update quality report for inbound ID {}: {}", id, e.getMessage(), e);
             throw new RuntimeException("수정 중 오류 발생: " + e.getMessage(), e);
         }
+    }
+
+    /** 제조사는 이 입고 건에 이미 있던 주소와 자사가 올린 파일만 성적서로 연결할 수 있다. */
+    private void requireOwnCoaFiles(WmsInbound original, WmsInbound changed, User user) {
+        java.util.Set<String> kept = new java.util.HashSet<>(fileUrls(original.getCoaFileUrl()));
+        kept.addAll(fileUrls(original.getCoaFileUrlEng()));
+        java.util.stream.Stream.concat(fileUrls(changed.getCoaFileUrl()).stream(), fileUrls(changed.getCoaFileUrlEng()).stream())
+                .filter(url -> !kept.contains(url))
+                .filter(url -> fileStorageService.ownedFileName(url, user, "/uploads/").isEmpty())
+                .findAny()
+                .ifPresent(url -> {
+                    throw new org.springframework.security.access.AccessDeniedException("본인 회사가 올린 파일만 연결할 수 있습니다.");
+                });
+    }
+
+    private static java.util.List<String> fileUrls(String joined) {
+        return joined == null ? java.util.List.of() : java.util.Arrays.stream(joined.split(","))
+                .map(String::trim)
+                .filter(url -> !url.isEmpty())
+                .toList();
     }
 
     /** 기존 값에 제조사가 입력하는 항목만 덮어쓴 값 */

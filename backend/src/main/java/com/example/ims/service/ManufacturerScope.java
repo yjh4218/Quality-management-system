@@ -5,7 +5,9 @@ import com.example.ims.entity.Product;
 import com.example.ims.entity.User;
 import com.example.ims.entity.WmsInbound;
 
+import java.util.List;
 import java.util.Locale;
+import java.util.function.Supplier;
 
 /**
  * 제조사 계정의 자사 여부 판정.
@@ -42,6 +44,20 @@ public final class ManufacturerScope {
         }
         return sameName(companyName(user),
                 linked != null && linked.getName() != null ? linked.getName() : product.getManufacturer());
+    }
+
+    /**
+     * 계정의 소속 제조사 id. 연결된 제조사가 없으면 회사명이 정확히 한 곳과 일치할 때만 그 id, 아니면 null.
+     */
+    public static Long manufacturerId(User user, Supplier<List<Manufacturer>> manufacturers) {
+        if (user.getManufacturer() != null && user.getManufacturer().getId() != null) {
+            return user.getManufacturer().getId();
+        }
+        List<Long> matched = manufacturers.get().stream()
+                .filter(manufacturer -> owns(user, manufacturer.getName()))
+                .map(Manufacturer::getId)
+                .toList();
+        return matched.size() == 1 ? matched.get(0) : null;
     }
 
     /** 입고 건에는 제조사 id 가 없어 회사명으로만 판정한다. */

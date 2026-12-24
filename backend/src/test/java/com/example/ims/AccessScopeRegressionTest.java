@@ -1,6 +1,8 @@
 package com.example.ims;
 
 import com.example.ims.entity.Claim;
+import com.example.ims.entity.ProductTestReport;
+import com.example.ims.entity.StoredFile;
 import com.example.ims.entity.ManufacturerAudit;
 import com.example.ims.entity.Manufacturer;
 import com.example.ims.entity.MasterPackagingMaterial;
@@ -13,6 +15,8 @@ import com.example.ims.entity.User;
 import com.example.ims.entity.WmsInbound;
 import com.example.ims.entity.WmsInboundHistory;
 import com.example.ims.repository.ClaimRepository;
+import com.example.ims.repository.ProductTestReportRepository;
+import com.example.ims.repository.StoredFileRepository;
 import com.example.ims.repository.ManufacturerAuditRepository;
 import com.example.ims.repository.ManufacturerRepository;
 import com.example.ims.repository.MasterPackagingMaterialRepository;
@@ -74,6 +78,8 @@ class AccessScopeRegressionTest {
     @Autowired private MedicalDeviceProductRepository devices;
     @Autowired private CoaRequestLogRepository coaLogs;
     @Autowired private ClaimRepository claims;
+    @Autowired private StoredFileRepository storedFiles;
+    @Autowired private ProductTestReportRepository testReports;
     @Autowired private MasterPackagingMaterialRepository materials;
     @Autowired private ManufacturerRepository manufacturers;
     @Autowired private ManufacturerAuditRepository audits;
@@ -228,6 +234,9 @@ class AccessScopeRegressionTest {
     @ValueSource(booleans = {false, true})
     @DisplayName("제조사 저장: 제조사 입력 항목만 반영하고 이력에도 그 항목만 남긴다")
     void manufacturerUpdatesOwnFieldsOnly(boolean batch) throws Exception {
+        Long company = manufacturers.save(Manufacturer.builder().name(MINE).build()).getId();
+        storedFile("coa.pdf", "coa.pdf", company);
+        storedFile("coa-en.pdf", "coa-en.pdf", company);
         assertThat(update(batch, changed(myInbound), "scope_mfr", "MANUFACTURER")).isEqualTo(200);
 
         WmsInbound saved = inbounds.findById(myInbound.getId()).orElseThrow();
@@ -380,6 +389,115 @@ class AccessScopeRegressionTest {
         var body = editedClaim(claim).put("version", 99);
         assertThat(status(put("/api/claims/" + claim.getId()).contentType(MediaType.APPLICATION_JSON)
                 .content(body.toString()), "scope_mfr", "MANUFACTURER")).isEqualTo(409);
+    }
+
+    // ---- 제조사의 파일 연결 ----
+
+    private Manufacturer company(String name) {
+        return manufacturers.save(Manufacturer.builder().name(name).build());
+    }
+
+    private void storedFile(String path, String name, Long ownerId) {
+        storedFiles.save(StoredFile.builder().filePath(path).fileName(name).contentType("application/pdf")
+                .fileSize(1L).fileData(new byte[] {1}).manufacturerId(ownerId).build());
+    }
+
+    private org.springframework.mock.web.MockHttpServletResponse uploadCoa(String name, String username) throws Exception {
+        return mockMvc.perform(multipart("/api/quality/inbound/upload-coa")
+                        .file(new MockMultipartFile("file", name, "application/pdf", "%PDF-1.4".getBytes()))
+                        .with(user(username).roles("MANUFACTURER")).with(csrf())
+                        .header("Origin", "https://qms-test.kro.kr"))
+                .andReturn().getResponse();
+    }
+
+    private int saveCoa(String urls, String username) throws Exception {
+        WmsInbound row = inbounds.findById(myInbound.getId()).orElseThrow();
+        WmsInbound payload = WmsInbound.builder().id(row.getId()).coaFileUrl(urls).build();
+        return update(false, payload, username, "MANUFACTURER");
+    }
+
+    private String coaUrls() {
+        return inbounds.findById(myInbound.getId()).orElseThrow().getCoaFileUrl();
+    }
+
+    @Test
+    @DisplayName("제조사: 성적서를 올리면 바로 소유가 기록되고 그대로 저장·열람할 수 있다")
+    void manufacturerUploadsAndSavesCoa() throws Exception {
+        Long company = company("(주) " + MINE).getId();
+
+        var response = uploadCoa("성적서 (1차).pdf", "scope_mfr");
+
+        assertThat(response.getStatus()).isEqualTo(200);
+        String url = response.getContentAsString();
+        StoredFile stored = storedFiles.findById(url.substring("/uploads/".length())).orElseThrow();
+        assertThat(stored.getManufacturerId()).isEqualTo(company);
+        assertThat(stored.getFileName()).isEqualTo("성적서 (1차).pdf");
+        assertThat(saveCoa(url, "scope_mfr")).isEqualTo(200);
+        assertThat(coaUrls()).isEqualTo(url);
+        assertThat(mockMvc.perform(get("/uploads/{name}", stored.getFilePath())
+                .with(user("scope_mfr").roles("MANUFACTURER"))).andReturn().getResponse().getStatus()).isEqualTo(200);
+    }
+
+    @Test
+    @DisplayName("제조사: 회사가 하나로 정해지지 않으면 업로드를 거부하고 안내한다")
+    void uploadNeedsOneCompany() throws Exception {
+        long before = storedFiles.count();
+        var none = uploadCoa("a.pdf", "scope_mfr");
+        company(MINE);
+        company("(주) " + MINE);
+        var two = uploadCoa("a.pdf", "scope_mfr");
+
+        for (var response : List.of(none, two)) {
+            assertThat(response.getStatus()).isEqualTo(400);
+            assertThat(response.getContentAsString(java.nio.charset.StandardCharsets.UTF_8)).contains("담당자에게 문의");
+        }
+        assertThat(storedFiles.count()).isEqualTo(before);
+    }
+
+    @Test
+    @DisplayName("제조사: 입고 성적서에는 기존 주소와 자사가 올린 파일만 연결한다")
+    void manufacturerLinksOnlyOwnFiles() throws Exception {
+        Long company = company(MINE).getId();
+        Long other = company(OTHERS).getId();
+        storedFile("mine.pdf", "mine.pdf", company);
+        storedFile("theirs.pdf", "theirs.pdf", other);
+        storedFile("unowned.pdf", "unowned.pdf", null);
+        String kept = "/uploads/coa.pdf";
+        myInbound.setCoaFileUrl(kept);
+        inbounds.save(myInbound);
+
+        for (String url : List.of("/uploads/theirs.pdf", "/uploads/unowned.pdf", "/uploads/none.pdf",
+                "https://files.example/uploads/mine.pdf", "mine.pdf")) {
+            assertThat(saveCoa(kept + "," + url, "scope_mfr")).as(url).isGreaterThanOrEqualTo(400);
+            assertThat(coaUrls()).as(url).isEqualTo(kept);
+        }
+        assertThat(saveCoa(kept + ",/uploads/mine.pdf", "scope_mfr")).isEqualTo(200);
+        assertThat(saveCoa("/uploads/mine.pdf", "scope_mfr")).isEqualTo(200);
+        assertThat(saveCoa("", "scope_mfr")).isEqualTo(200);
+    }
+
+    private int addReport(Long productId, String path, String username, String role) throws Exception {
+        var body = objectMapper.createObjectNode().put("reportName", "성적서").put("fileName", "다른 이름.pdf")
+                .put("filePath", path).put("fileType", "application/pdf");
+        return status(post("/api/products/" + productId + "/test-reports").contentType(MediaType.APPLICATION_JSON)
+                .content(body.toString()), username, role);
+    }
+
+    @Test
+    @DisplayName("제품 시험성적서: 제조사는 자사가 올린 파일만 원래 이름으로 등록한다")
+    void manufacturerReportUsesStoredFile() throws Exception {
+        storedFile("mine.pdf", "원본.pdf", company(MINE).getId());
+        storedFile("theirs.pdf", "theirs.pdf", company(OTHERS).getId());
+
+        assertThat(addReport(mine.getId(), "/uploads/theirs.pdf", "scope_mfr", "MANUFACTURER")).isEqualTo(403);
+        assertThat(addReport(mine.getId(), "https://files.example/uploads/mine.pdf", "scope_mfr", "MANUFACTURER"))
+                .isEqualTo(403);
+        assertThat(testReports.findByProductIdAndIsDeletedFalse(mine.getId())).isEmpty();
+
+        assertThat(addReport(mine.getId(), "http://localhost/uploads/mine.pdf", "scope_mfr", "MANUFACTURER"))
+                .isEqualTo(200);
+        assertThat(testReports.findByProductIdAndIsDeletedFalse(mine.getId()))
+                .extracting(ProductTestReport::getFileName).containsExactly("원본.pdf");
     }
 
     // ---- 회사 정보가 없는 제조사 계정 ----

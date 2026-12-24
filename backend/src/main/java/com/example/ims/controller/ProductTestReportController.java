@@ -30,6 +30,7 @@ public class ProductTestReportController {
     private final ProductTestReportRepository testReportRepository;
     private final ProductRepository productRepository;
     private final com.example.ims.repository.UserRepository userRepository;
+    private final com.example.ims.service.FileStorageService fileStorageService;
 
     private boolean canAccessProduct(Long productId, org.springframework.security.core.userdetails.UserDetails userDetails) {
         if (productId == null) return false;
@@ -86,10 +87,25 @@ public class ProductTestReportController {
             return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Product not found"));
         }
 
+        // 제조사는 자사가 올린 파일만 연결하며 파일명은 저장된 원래 이름을 쓴다.
+        String fileName = payload.fileName();
+        com.example.ims.entity.User user = userDetails == null ? null
+                : userRepository.findByUsername(userDetails.getUsername()).orElse(null);
+        if (user != null && com.example.ims.service.ManufacturerScope.isManufacturer(user)) {
+            java.util.Optional<String> owned = fileStorageService.ownedFileName(payload.filePath(), user, "/uploads/",
+                    org.springframework.web.servlet.support.ServletUriComponentsBuilder.fromCurrentContextPath()
+                            .path("/uploads/").toUriString());
+            if (owned.isEmpty()) {
+                return ResponseEntity.status(org.springframework.http.HttpStatus.FORBIDDEN)
+                        .body(Map.of("success", false, "message", "본인 회사가 올린 파일만 등록할 수 있습니다."));
+            }
+            fileName = owned.get();
+        }
+
         ProductTestReport report = new ProductTestReport();
         report.setProduct(product);
         report.setReportName(payload.reportName());
-        report.setFileName(payload.fileName());
+        report.setFileName(fileName);
         report.setFilePath(payload.filePath());
         report.setFileType(payload.fileType());
 

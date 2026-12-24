@@ -225,13 +225,7 @@ public class FileServingController {
         User user = userRepository.findByUsername(username).orElse(null);
         if (user == null) return false;
 
-        String userCompany = (user.getManufacturer() != null && user.getManufacturer().getName() != null)
-                ? user.getManufacturer().getName().trim()
-                : (user.getCompanyName() != null ? user.getCompanyName().trim() : "");
-        Long userMfrId = user.getManufacturer() != null ? user.getManufacturer().getId() : null;
-        if (userMfrId == null && !userCompany.isEmpty()) {
-            userMfrId = manufacturerRepository.findByName(userCompany).map(Manufacturer::getId).orElse(null);
-        }
+        Long userMfrId = com.example.ims.service.ManufacturerScope.manufacturerId(user, manufacturerRepository::findAll);
 
         if (userMfrId == null) {
             return false;
