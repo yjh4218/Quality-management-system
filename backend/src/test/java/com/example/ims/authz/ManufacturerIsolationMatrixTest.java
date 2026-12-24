@@ -1,6 +1,7 @@
 package com.example.ims.authz;
 
 import com.example.ims.entity.Announcement;
+import com.example.ims.entity.AuditTemplate;
 import com.example.ims.entity.Claim;
 import com.example.ims.entity.CoaRequestLog;
 import com.example.ims.entity.DocumentRequirement;
@@ -122,7 +123,9 @@ class ManufacturerIsolationMatrixTest extends AuthzTestBase {
         audit.setUploadDate(LocalDateTime.now());
         out.put(prefix + ".audit", persist(audit).getId());
 
+        AuditTemplate template = persist(AuditTemplate.builder().classificationName("ZQTEMPLATE-" + prefix).build());
         ManufacturerAudit mfrAudit = persist(ManufacturerAudit.builder()
+                .template(template)
                 .manufacturer(em.getReference(Manufacturer.class, mfr.getId()))
                 .auditDate(LocalDate.now()).auditType("정기").finalEvaluation(plain + " evaluation").auditor(plain + " auditor").build());
         if (disclosed) {
@@ -411,16 +414,18 @@ class ManufacturerIsolationMatrixTest extends AuthzTestBase {
                 """.formatted(id, COMPANY_B);
         var request = as("iso_a", org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                 .put("/api/quality/inbound/{id}", id).contentType("application/json").content(body));
+        String query = "SELECT item_code, manufacturer, quantity, final_inspection_result, "
+                + "inbound_inspection_result FROM wms_inbound WHERE id = ?";
+        Map<String, Object> before = jdbc.queryForMap(query, id);
         Map<String, Object> saved = rolledBack(() -> {
             mockMvc.perform(request).andReturn();
             em.flush();
-            return jdbc.queryForMap("SELECT item_code, manufacturer, quantity, final_inspection_result, "
-                    + "inbound_inspection_result FROM wms_inbound WHERE id = ?", id);
+            return jdbc.queryForMap(query, id);
         });
         assertEquals("IT-a", saved.get("item_code"));
         assertEquals(COMPANY_A, saved.get("manufacturer"));
         assertEquals(10, saved.get("quantity"));
-        assertEquals(null, saved.get("final_inspection_result"));
-        assertEquals(null, saved.get("inbound_inspection_result"));
+        assertEquals(before.get("final_inspection_result"), saved.get("final_inspection_result"));
+        assertEquals(before.get("inbound_inspection_result"), saved.get("inbound_inspection_result"));
     }
 }

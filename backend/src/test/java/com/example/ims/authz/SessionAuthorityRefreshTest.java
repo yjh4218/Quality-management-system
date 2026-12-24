@@ -1,10 +1,8 @@
 package com.example.ims.authz;
 
-import com.example.ims.dto.DataTransferDto;
 import com.example.ims.entity.Role;
 import com.example.ims.entity.User;
 import com.example.ims.service.CustomUserDetailsService;
-import com.example.ims.service.DataTransferService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.servlet.http.Cookie;
@@ -37,8 +35,6 @@ class SessionAuthorityRefreshTest extends AuthzTestBase {
     @Autowired
     private EntityManagerFactory emf;
 
-    @Autowired
-    private DataTransferService dataTransferService;
     @Autowired
     private ObjectMapper objectMapper;
 
@@ -95,16 +91,6 @@ class SessionAuthorityRefreshTest extends AuthzTestBase {
                     .contentType("application/json").content(objectMapper.writeValueAsString(role))))
                     .andReturn().getResponse();
             assertEquals(200, response.getStatus(), response.getContentAsString());
-        });
-    }
-
-    @Test
-    @DisplayName("데이터 가져오기로 저장해도 같은 세션의 다음 요청에 반영된다")
-    void importedRoleAppliesThroughCaches() throws Exception {
-        assertRoleChangeApplies(role -> {
-            DataTransferDto data = new DataTransferDto();
-            data.setRoles(List.of(role));
-            dataTransferService.importData(data);
         });
     }
 

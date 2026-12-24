@@ -98,10 +98,10 @@ class ValidBodyAccessMatrixTest extends AuthzTestBase {
                 if (rule.undetermined().contains(role)) {
                     continue;
                 }
-                boolean allowed = role.equals("ADMIN") || rule.allow().contains(role);
+                boolean allowed = rule.allows(role);
                 MvcResult result = send(role.equals("ANON") ? null : "vb_" + role.toLowerCase(), endpoint, json);
                 int status = result.getResponse().getStatus();
-                boolean denied = status == 403 || status == 401;
+                boolean denied = denied(result);
                 Exception resolved = result.getResolvedException();
                 if (!denied && (status == 415 || status == 405 || resolved instanceof MethodArgumentNotValidException
                         || resolved instanceof org.springframework.http.converter.HttpMessageNotReadableException)) {

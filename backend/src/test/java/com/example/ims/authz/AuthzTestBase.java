@@ -17,6 +17,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -102,6 +103,20 @@ abstract class AuthzTestBase {
                 throw new IllegalStateException(e);
             }
         });
+    }
+
+    /** 권한 거부 응답인지 본다. 일부 확인은 403 이 아니라 안내 문구가 담긴 400 으로 거부한다. */
+    static boolean denied(MvcResult result) throws Exception {
+        int status = result.getResponse().getStatus();
+        if (status == 401 || status == 403) {
+            return true;
+        }
+        Exception resolved = result.getResolvedException();
+        if (status != 400 || resolved == null || resolved.getClass() != RuntimeException.class) {
+            return false;
+        }
+        String message = String.valueOf(resolved.getMessage());
+        return message.contains("권한이 없습니다") || message.contains("권한이 필요");
     }
 
     interface ThrowingSupplier<T> {
