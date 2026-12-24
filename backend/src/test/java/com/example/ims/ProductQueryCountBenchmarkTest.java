@@ -120,7 +120,7 @@ public class ProductQueryCountBenchmarkTest {
     }
 
     @Test
-    @DisplayName("[2. 품목 상세] 단건 상세 조회 1회차 vs 2회차(Caffeine) SQL 쿼리 수 계측 (목표: 2회차 0회)")
+    @DisplayName("[2. 품목 상세] 단건 상세 조회 1회차 vs 2회차(Caffeine) SQL 쿼리 수 계측 (목표: 2회차는 계정 확인 1회)")
     @Transactional
     void measureProductDetailQueryCount() {
         if (sampleProductId == null) return;
@@ -142,7 +142,8 @@ public class ProductQueryCountBenchmarkTest {
 
         assertThat(productFirst).isNotNull();
         assertThat(productSecond).isNotNull();
-        assertThat(queriesSecond).isEqualTo(0L);
+        // 품목은 캐시에서 읽고, 요청자 계정 확인만 남는다.
+        assertThat(queriesSecond).isLessThanOrEqualTo(1L);
     }
 
     @Test

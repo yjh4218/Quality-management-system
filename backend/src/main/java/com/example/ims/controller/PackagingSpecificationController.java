@@ -48,6 +48,7 @@ public class PackagingSpecificationController {
     private final com.example.ims.repository.UserRepository userRepository;
     private final com.example.ims.service.PlanningSetSharing sharing;
     private final com.example.ims.repository.PackagingSpecComponentRepository componentRepository;
+    private final com.example.ims.service.ManufacturerFileGuard fileGuard;
 
     private boolean canAccessProduct(Long productId, UserDetails userDetails) {
         if (productId == null)
@@ -109,6 +110,14 @@ public class PackagingSpecificationController {
                 .isPresent();
         if (!same) {
             throw new org.springframework.security.access.AccessDeniedException("이 품목을 변경할 권한이 없습니다.");
+        }
+    }
+
+    /** 제조사 계정이 본문에 담은 파일 경로는 이 품목에 있던 값이거나 자사 파일이어야 한다. */
+    private void requireOwnFiles(Long productId, java.util.function.Supplier<List<String>> submitted) {
+        com.example.ims.entity.User manufacturer = sharing.manufacturerUser(currentName());
+        if (manufacturer != null) {
+            fileGuard.require(manufacturer, submitted.get(), fileGuard.storedPathsOf(productId));
         }
     }
 
@@ -227,6 +236,8 @@ public class PackagingSpecificationController {
                 && sharing.manufacturerUser(currentName()) != null) {
             throw new org.springframework.security.access.AccessDeniedException("이 항목을 변경할 권한이 없습니다.");
         }
+        requireOwnFiles(spec.getProduct() != null ? spec.getProduct().getId() : null,
+                () -> com.example.ims.service.ManufacturerFileGuard.pathsOf(spec));
         spec.setLastModifiedBy(userDetails.getUsername());
 
         List<PackagingSpecification> existingSpecs = specRepository.findByProductId(spec.getProduct().getId());
@@ -438,6 +449,16 @@ public class PackagingSpecificationController {
             requireOwner(dto.getSpec().getProduct() != null ? dto.getSpec().getProduct().getId() : null);
             requireOwnerOfSpec(dto.getSpec().getId());
             requireSameProduct(dto.getSpec());
+            requireOwnFiles(dto.getSpec().getProduct() != null ? dto.getSpec().getProduct().getId() : null, () -> {
+                List<String> paths = new java.util.ArrayList<>(
+                        com.example.ims.service.ManufacturerFileGuard.pathsOf(dto.getSpec()));
+                paths.addAll(com.example.ims.service.ManufacturerFileGuard.pathsOfRows(dto.getComponents()));
+                if (dto.getMethodImages() != null) {
+                    dto.getMethodImages().forEach(image -> paths
+                            .addAll(com.example.ims.service.ManufacturerFileGuard.pathsOf(image)));
+                }
+                return paths;
+            });
         }
         try {
             String username = userDetails != null ? userDetails.getUsername() : "system";
@@ -632,6 +653,12 @@ public class PackagingSpecificationController {
 
         com.example.ims.entity.PackagingMethodImage existing = methodImageRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Image not found"));
+
+        com.example.ims.entity.User manufacturer = sharing.manufacturerUser(currentName());
+        if (manufacturer != null && updateDto.getThumbnailUrl() != null) {
+            fileGuard.require(manufacturer, List.of(updateDto.getThumbnailUrl()),
+                    new java.util.HashSet<>(com.example.ims.service.ManufacturerFileGuard.pathsOf(existing)));
+        }
 
         if (updateDto.getDisplayOrder() != null) {
             existing.setDisplayOrder(updateDto.getDisplayOrder());
@@ -855,7 +882,9 @@ public class PackagingSpecificationController {
             specRepository.save(spec);
 
             // [최적화 & 가비지 방지] 기존에 저장되었던 자동 3D 스냅샷 파일이 있으면 안전하게 정리
-            if (oldImagePath != null && !oldImagePath.equals(fileUrl) && oldImagePath.contains("pkg_3d_")) {
+            com.example.ims.entity.User manufacturer = sharing.manufacturerUser(currentName());
+            if (oldImagePath != null && !oldImagePath.equals(fileUrl) && oldImagePath.contains("pkg_3d_")
+                    && (manufacturer == null || fileGuard.mayDelete(manufacturer, oldImagePath))) {
                 try {
                     fileStorageService.deleteFile(oldImagePath);
                     log.debug("[3D-CLEANUP] Deleted old 3D snapshot file: {}", oldImagePath);

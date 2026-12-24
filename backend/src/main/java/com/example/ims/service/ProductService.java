@@ -78,6 +78,7 @@ public class ProductService {
     private final org.springframework.cache.CacheManager cacheManager;
     private final AuditLogService auditLogService;
     private final PlanningSetSharing planningSetSharing;
+    private final ManufacturerFileGuard fileGuard;
 
     /**
      * 사용자 권한(제조사 격리 포함)에 따라 활성 제품 요약 목록을 페이징 조회합니다.
@@ -350,6 +351,7 @@ public class ProductService {
             if (product.getId() != null || !ManufacturerScope.owns(user, product)) {
                 throw new org.springframework.security.access.AccessDeniedException("이 품목을 변경할 권한이 없습니다.");
             }
+            fileGuard.require(user, ManufacturerFileGuard.pathsOf(product), java.util.Set.of());
             if (product.getProductIngredients() != null) {
                 product.getProductIngredients().forEach(ing -> ing.setId(null));
             }
@@ -463,7 +465,16 @@ public class ProductService {
 
         if (ManufacturerScope.isManufacturer(user)) {
             restrictManufacturerUpdate(user, existingProduct, updatedProduct, manufacturerInfo);
+            fileGuard.require(user, ManufacturerFileGuard.pathsOf(updatedProduct), fileGuard.storedPathsOf(id));
         }
+
+        // 교체된 옛 파일 삭제. 제조사 계정의 요청은 자사 파일만 지운다.
+        User manufacturer = ManufacturerScope.isManufacturer(user) ? user : null;
+        java.util.function.Consumer<String> discard = path -> {
+            if (manufacturer == null || fileGuard.mayDelete(manufacturer, path)) {
+                fileStorageService.deleteFile(path);
+            }
+        };
 
         // 2. Capture safe snapshot BEFORE modification
         String oldJson = captureJson(existingProduct);
@@ -565,7 +576,7 @@ public class ProductService {
 
         for (String oldImg : oldImages) {
             if (!newImages.contains(oldImg)) {
-                fileStorageService.deleteFile(oldImg);
+                discard.accept(oldImg);
             }
         }
 
@@ -576,7 +587,7 @@ public class ProductService {
         if (updatedProduct.getImagePath() != null
                 && !Objects.equals(existingProduct.getImagePath(), updatedProduct.getImagePath())) {
             if (existingProduct.getImagePath() != null)
-                fileStorageService.deleteFile(existingProduct.getImagePath());
+                discard.accept(existingProduct.getImagePath());
             existingProduct.setImagePath(updatedProduct.getImagePath());
         } else if (existingProduct.getImagePaths() != null && !existingProduct.getImagePaths().isEmpty())
             existingProduct.setImagePath(existingProduct.getImagePaths().get(0));
@@ -587,19 +598,19 @@ public class ProductService {
         if (updatedProduct.getCertStandard() != null
                 && !Objects.equals(existingProduct.getCertStandard(), updatedProduct.getCertStandard())) {
             if (existingProduct.getCertStandard() != null)
-                fileStorageService.deleteFile(existingProduct.getCertStandard());
+                discard.accept(existingProduct.getCertStandard());
             existingProduct.setCertStandard(updatedProduct.getCertStandard());
         }
         if (updatedProduct.getCertMsds() != null
                 && !Objects.equals(existingProduct.getCertMsds(), updatedProduct.getCertMsds())) {
             if (existingProduct.getCertMsds() != null)
-                fileStorageService.deleteFile(existingProduct.getCertMsds());
+                discard.accept(existingProduct.getCertMsds());
             existingProduct.setCertMsds(updatedProduct.getCertMsds());
         }
         if (updatedProduct.getCertFunction() != null
                 && !Objects.equals(existingProduct.getCertFunction(), updatedProduct.getCertFunction())) {
             if (existingProduct.getCertFunction() != null)
-                fileStorageService.deleteFile(existingProduct.getCertFunction());
+                discard.accept(existingProduct.getCertFunction());
             existingProduct.setCertFunction(updatedProduct.getCertFunction());
         }
         if (updatedProduct.getCertExpiry() != null)
@@ -628,7 +639,7 @@ public class ProductService {
                     : new java.util.ArrayList<>();
             for (String oldCert : oldCerts) {
                 if (!newCerts.contains(oldCert)) {
-                    fileStorageService.deleteFile(oldCert);
+                    discard.accept(oldCert);
                 }
             }
             existingProduct.getPackagingCertificates().clear();
