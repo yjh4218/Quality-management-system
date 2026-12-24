@@ -51,4 +51,15 @@ public interface PackagingSpecBomItemRepository extends JpaRepository<PackagingS
            "WHERE p.id = :productId " +
            "ORDER BY p.itemCode ASC, s.version DESC, b.sortOrder ASC, b.id ASC")
     List<PackagingSpecBomItem> findAllByProductIdWithProduct(@Param("productId") Long productId);
+
+    @Query("SELECT b FROM PackagingSpecBomItem b " +
+           "JOIN FETCH b.packagingSpec s " +
+           "JOIN FETCH s.product p " +
+           "LEFT JOIN FETCH p.brand br " +
+           "LEFT JOIN FETCH p.manufacturerInfo m " +
+           "LEFT JOIN FETCH b.masterMaterial mm " +
+           "WHERE p.id IN :productIds " +
+           "ORDER BY p.itemCode ASC, s.version DESC, b.sortOrder ASC, b.id ASC")
+    List<PackagingSpecBomItem> findAllByProductIdsWithProduct(
+            @Param("productIds") java.util.Collection<Long> productIds);
 }

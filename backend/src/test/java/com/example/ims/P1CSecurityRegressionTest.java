@@ -105,7 +105,8 @@ class P1CSecurityRegressionTest {
         when(storedFileRepo.findOwnerId("uuid-orphan.pdf")).thenReturn(null);
         when(storedFileRepo.findOwnerId("uuid-missing.pdf")).thenReturn(null);
 
-        FileServingController controller = new FileServingController(null, userRepo, mfrRepo, null, null, storedFileRepo, null);
+        FileServingController controller = new FileServingController(null, userRepo, mfrRepo, null, null, storedFileRepo, null,
+                org.mockito.Mockito.mock(com.example.ims.service.PlanningSetSharing.class));
 
         assertTrue(Boolean.TRUE.equals(ReflectionTestUtils.invokeMethod(controller, "canManufacturerAccessFile", "mfr_a", "uuid-own.pdf")),
                 "본인 소유 파일은 허용되어야 합니다.");

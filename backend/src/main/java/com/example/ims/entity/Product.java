@@ -284,6 +284,11 @@ public class Product {
     @Deprecated
     private String certificatePath;
 
+    /** 저장 요청의 공동 제조사 id 목록. null 이면 변경 없음 */
+    @Transient
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.WRITE_ONLY)
+    private java.util.List<Long> sharedManufacturerIds;
+
     @Column(name = "content_volume_ml")
     private Double contentVolumeMl;
 

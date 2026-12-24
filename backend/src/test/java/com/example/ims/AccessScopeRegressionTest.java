@@ -979,6 +979,36 @@ class AccessScopeRegressionTest {
                 .get("totalCount").asLong()).isEqualTo(before + 2);
     }
 
+    // ---- 구성품 BOM 집계 ----
+
+    private List<String> bomItemCodes(String username, String role) throws Exception {
+        String request = objectMapper.writeValueAsString(java.util.stream.Stream.of("BOM-MINE", "BOM-OTHER", "BOM-NONE")
+                .map(code -> java.util.Map.of("itemCode", code, "productName", code, "quantity", 2))
+                .toList());
+        var response = mockMvc.perform(post("/api/packaging-specs/components/aggregate-bom")
+                        .contentType(MediaType.APPLICATION_JSON).content(request)
+                        .with(user(username).roles(role)).with(csrf())
+                        .header("Origin", "https://qms-test.kro.kr"))
+                .andReturn().getResponse();
+        assertThat(response.getStatus()).isEqualTo(200);
+        return objectMapper.readTree(response.getContentAsString(java.nio.charset.StandardCharsets.UTF_8))
+                .findValuesAsText("parentComponentCode").stream().distinct().toList();
+    }
+
+    @Test
+    @DisplayName("BOM 집계: 제조사는 자사 품목만, 품질 담당자는 있는 품목을 모두 받는다")
+    void bomAggregationScope() throws Exception {
+        for (String[] item : new String[][] {{"BOM-MINE", MINE}, {"BOM-OTHER", OTHERS}}) {
+            Product target = product(item[0], item[1]);
+            target.setPackagingMaterial(com.example.ims.entity.PackagingMaterial.builder().materialBody("PET").build());
+            products.save(target);
+        }
+
+        assertThat(bomItemCodes("scope_mfr", "MANUFACTURER")).containsExactly("BOM-MINE");
+        assertThat(bomItemCodes("scope_mfr_blank", "MANUFACTURER")).isEmpty();
+        assertThat(bomItemCodes("scope_quality", "QUALITY")).containsExactly("BOM-MINE", "BOM-OTHER");
+    }
+
     private String body(String url, String username, String role) throws Exception {
         return mockMvc.perform(get(url).with(user(username).roles(role)))
                 .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);

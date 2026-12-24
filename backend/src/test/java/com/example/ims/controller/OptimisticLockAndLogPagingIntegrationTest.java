@@ -56,6 +56,12 @@ public class OptimisticLockAndLogPagingIntegrationTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private com.example.ims.repository.PackagingSpecificationRepository specRepository;
+
+    @Mock
+    private com.example.ims.service.PlanningSetSharing sharing;
+
     @InjectMocks
     private PackagingSpecificationController specController;
 

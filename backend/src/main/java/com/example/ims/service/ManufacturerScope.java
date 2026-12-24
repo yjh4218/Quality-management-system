@@ -31,6 +31,13 @@ public final class ManufacturerScope {
                 || "제조사".equals(user.getDepartment());
     }
 
+    /** 요청자가 제조사 계정이면 그 계정, 사내 계정이면 null. 계정을 찾지 못하면 거부한다. */
+    public static User manufacturerOf(java.util.Optional<User> account) {
+        User user = account.orElseThrow(
+                () -> new org.springframework.security.access.AccessDeniedException("계정 정보를 확인할 수 없습니다."));
+        return isManufacturer(user) ? user : null;
+    }
+
     /** 사내 사용자는 모두, 제조사는 자사 품목만 */
     public static boolean canView(User user, Product product) {
         return !isManufacturer(user) || owns(user, product);
