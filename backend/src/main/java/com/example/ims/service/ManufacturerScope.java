@@ -70,6 +70,11 @@ public final class ManufacturerScope {
         return sameName(companyName(user), manufacturerName);
     }
 
+    /** 회사명 표기 차이(주식회사·공백·대소문자 등)를 무시한 전체 일치 */
+    public static boolean sameCompany(String a, String b) {
+        return sameName(a, b);
+    }
+
     private static String companyName(User user) {
         Manufacturer mine = user.getManufacturer();
         return mine != null && mine.getName() != null ? mine.getName() : user.getCompanyName();

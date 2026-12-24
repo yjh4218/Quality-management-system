@@ -109,6 +109,7 @@ public class DocumentRequestManagementController {
             @RequestBody ReRequestPayload payload,
             @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.core.userdetails.UserDetails userDetails
     ) {
+        requestService.requireRecipient(List.of(requirementId), payload.getRecipientEmail());
         try {
             DocumentRequirement req = requirementRepository.findById(requirementId)
                     .orElseThrow(() -> new IllegalArgumentException("요청 대상을 찾을 수 없습니다."));
@@ -172,6 +173,7 @@ public class DocumentRequestManagementController {
             @RequestBody BatchReRequestPayload payload,
             @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.core.userdetails.UserDetails userDetails
     ) {
+        requestService.requireRecipient(payload.getRequirementIds(), payload.getRecipientEmail());
         try {
             int sentCount = requestService.sendBatchDocumentRequests(payload.getRequirementIds(), payload.getRecipientEmail());
 

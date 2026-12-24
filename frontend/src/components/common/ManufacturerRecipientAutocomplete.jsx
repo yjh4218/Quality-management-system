@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Autocomplete, TextField, Chip } from '@mui/material';
-import { fetchRecipientDirectory } from '../../api';
+import { classifyRecipients, fetchRecipientDirectory } from '../../api';
 
 /**
  * @fileoverview 제조사 수신자 자동완성 및 타 제조사 오발송 차단 컴포넌트
@@ -140,6 +140,25 @@ const ManufacturerRecipientAutocomplete = ({
         return conflicts;
     }, [selectedEmails, emailDirectoryMap, targetMfrNorm]);
 
+    // 서버 분류로 등록 담당자가 아닌 주소를 주황색으로 표시한다.
+    const [unregistered, setUnregistered] = useState(() => new Set());
+    const selectedKey = selectedEmails.join(',');
+    useEffect(() => {
+        if (!selectedKey) {
+            setUnregistered(new Set());
+            return undefined;
+        }
+        let mounted = true;
+        classifyRecipients(manufacturerName ? [manufacturerName] : [], selectedKey.split(','))
+            .then(({ data }) => {
+                if (mounted) {
+                    setUnregistered(new Set(Object.keys(data || {}).filter((email) => data[email] === 'UNREGISTERED')));
+                }
+            })
+            .catch(() => { if (mounted) setUnregistered(new Set()); });
+        return () => { mounted = false; };
+    }, [selectedKey, manufacturerName]);
+
     // 타 제조사 충돌 상태 변경 시 상위 모달에 전파(발송 버튼 비활성화 등 연동)
     useEffect(() => {
         if (typeof onCrossVendorChange === 'function') {
@@ -244,23 +263,25 @@ const ManufacturerRecipientAutocomplete = ({
                         const labelText = entry
                             ? `${entry.name || email} (${email})`
                             : email;
+                        const isUnregistered = !isCrossVendor && unregistered.has(email.trim().toLowerCase());
 
                         return (
                             <Chip
                                 key={key}
                                 {...tagProps}
                                 size="small"
-                                label={isCrossVendor ? `⚠️ ${labelText}` : labelText}
+                                label={isCrossVendor || isUnregistered ? `⚠️ ${labelText}` : labelText}
+                                title={isUnregistered ? '등록된 담당자가 아닙니다' : undefined}
                                 sx={{
                                     maxWidth: '100%',
                                     height: '24px',
                                     fontSize: '11.5px',
                                     fontWeight: 600,
-                                    backgroundColor: isCrossVendor ? '#fef2f2' : '#eff6ff',
-                                    color: isCrossVendor ? '#b91c1c' : '#1e40af',
-                                    border: isCrossVendor ? '1px solid #ef4444' : '1px solid #bfdbfe',
+                                    backgroundColor: isCrossVendor ? '#fef2f2' : isUnregistered ? '#fff7ed' : '#eff6ff',
+                                    color: isCrossVendor ? '#b91c1c' : isUnregistered ? '#c2410c' : '#1e40af',
+                                    border: isCrossVendor ? '1px solid #ef4444' : isUnregistered ? '1px solid #fb923c' : '1px solid #bfdbfe',
                                     '& .MuiChip-deleteIcon': {
-                                        color: isCrossVendor ? '#dc2626' : '#3b82f6',
+                                        color: isCrossVendor ? '#dc2626' : isUnregistered ? '#ea580c' : '#3b82f6',
                                         fontSize: '15px'
                                     }
                                 }}

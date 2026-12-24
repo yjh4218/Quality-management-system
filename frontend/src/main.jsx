@@ -11,6 +11,7 @@ import App from './App.jsx';
 import './index.css';
 import { GlobalErrorBoundary } from './components/common/GlobalErrorBoundary.jsx';
 import { NavigationGuardProvider } from './context/NavigationGuardContext.jsx';
+import RecipientWarningDialog from './components/common/RecipientWarningDialog.jsx';
 import { ModuleRegistry, AllCommunityModule, provideGlobalGridOptions } from 'ag-grid-community';
 import 'ag-grid-community/styles/ag-grid.css';
 import 'ag-grid-community/styles/ag-theme-alpine.css';
@@ -57,6 +58,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
                 <GlobalErrorBoundary>
                     <NavigationGuardProvider>
                         <App />
+                        <RecipientWarningDialog />
                     </NavigationGuardProvider>
                 </GlobalErrorBoundary>
                 <ToastContainer position="bottom-center" autoClose={3000} hideProgressBar={false} />

@@ -322,6 +322,18 @@ public class GlobalExceptionHandler {
      * @param ex BusinessException
      * @return BusinessRuleViolation 오류 응답
      */
+    /** 메일 수신자 확인: 미등록 주소는 409, 다른 제조사 주소는 400. 로그에는 주소를 남기지 않는다. */
+    @ExceptionHandler(RecipientException.class)
+    public ResponseEntity<Map<String, Object>> handleRecipientException(RecipientException ex) {
+        log.warn("Mail recipient check: rejected={}, count={}", ex.isRejected(), ex.getEmails().size());
+        Map<String, Object> response = new HashMap<>();
+        response.put("success", false);
+        response.put("code", ex.isRejected() ? "RECIPIENT_REJECTED" : "UNREGISTERED_RECIPIENTS");
+        response.put("message", ex.isRejected() ? ex.getMessage() + " (" + String.join(", ", ex.getEmails()) + ")" : ex.getMessage());
+        response.put("emails", ex.getEmails());
+        return ResponseEntity.status(ex.isRejected() ? HttpStatus.BAD_REQUEST : HttpStatus.CONFLICT).body(response);
+    }
+
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<Map<String, String>> handleBusinessException(BusinessException ex) {
         log.warn("Business Exception (400): {}", ex.getMessage());

@@ -267,7 +267,7 @@ class P1ASecurityRegressionTest {
         when(mfrRepo.findByActiveTrueAndDeletedFalse()).thenReturn(List.of());
 
         AnnouncementService svc = new AnnouncementService(
-                null, userRepo, null, null, mfrRepo, null, null
+                null, null, userRepo, null, null, mfrRepo, null, null
         );
         List<UserRecipientDto> results = svc.searchRecipients("", null, true, "mfr_user");
         assertEquals(1, results.size());

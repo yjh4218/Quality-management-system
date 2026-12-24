@@ -47,6 +47,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class QualityReportService {
 
+    private final RecipientGuard recipientGuard;
     private final QualityReportRepository qualityReportRepository;
     private final WmsInboundRepository inboundRepository;
     private final WmsInboundHistoryRepository historyRepository;
@@ -998,6 +999,13 @@ public class QualityReportService {
             }
         }
 
+        // 한 곳이라도 확인이 필요하면 아무에게도 보내지 않고 이력도 남기지 않는다.
+        recipientGuard.require(logsToSave.stream()
+                .map(l -> java.util.Map.entry(l.getManufacturer(), l.getRecipientEmail()))
+                .distinct()
+                .map(e -> RecipientGuard.Target.of(e.getKey(), e.getValue()))
+                .toList(), "COA_REQUEST", null);
+
         if (!emailsToSend.isEmpty()) {
             try {
                 emailService.sendCustomEmailBatchAsync(emailsToSend);
@@ -1247,6 +1255,7 @@ public class QualityReportService {
 
         int success = 0;
         int failure = 0;
+        int excludedCount = 0;
         java.time.LocalDateTime now = java.time.LocalDateTime.now();
 
         for (java.util.Map.Entry<String, List<com.example.ims.entity.CoaRequestLog>> entry : grouped.entrySet()) {
@@ -1256,6 +1265,18 @@ public class QualityReportService {
             List<com.example.ims.entity.CoaRequestLog> items = entry.getValue();
 
             if (email == null || email.isBlank()) {
+                failure += items.size();
+                continue;
+            }
+
+            List<String> recipients = recipientGuard.allowedForResend(mfrName, email);
+            List<String> excluded = RecipientGuard.split(List.of(email)).stream()
+                    .filter(address -> !recipients.contains(address)).toList();
+            if (!excluded.isEmpty()) {
+                excludedCount += excluded.size();
+                recipientGuard.notifyExcluded(senderUsername, "COA 재요청 (" + mfrName + ")", excluded);
+            }
+            if (recipients.isEmpty()) {
                 failure += items.size();
                 continue;
             }
@@ -1293,7 +1314,9 @@ public class QualityReportService {
             html.append("</div></body></html>");
 
             try {
-                emailService.sendCustomEmail(email, "[QMS 리마인드] 시험성적서(COA) 등록 재요청 안내 (" + mfrName + ")", html.toString());
+                for (String recipient : recipients) {
+                    emailService.sendCustomEmail(recipient, "[QMS 리마인드] 시험성적서(COA) 등록 재요청 안내 (" + mfrName + ")", html.toString());
+                }
                 for (com.example.ims.entity.CoaRequestLog it : items) {
                     it.setStatus("REMINDED");
                     it.setReminderCount((it.getReminderCount() != null ? it.getReminderCount() : 0) + 1);
@@ -1308,6 +1331,7 @@ public class QualityReportService {
         }
 
         java.util.Map<String, Object> res = new java.util.HashMap<>();
+        res.put("excludedCount", excludedCount);
         res.put("successCount", success);
         res.put("failureCount", failure);
         return res;

@@ -41,6 +41,7 @@ public class DocumentRequestScheduler {
     private final ManufacturerRepository manufacturerRepository;
     private final com.example.ims.repository.UserRepository userRepository;
     private final BugReportService bugReportService;
+    private final RecipientGuard recipientGuard;
 
     /**
      * 스케줄러 생성자 의존성 주입.
@@ -62,7 +63,8 @@ public class DocumentRequestScheduler {
             ProductRepository productRepository,
             ManufacturerRepository manufacturerRepository,
             com.example.ims.repository.UserRepository userRepository,
-            BugReportService bugReportService) {
+            BugReportService bugReportService,
+            RecipientGuard recipientGuard) {
         this.requestService = requestService;
         this.requirementRepository = requirementRepository;
         this.requestLogRepository = requestLogRepository;
@@ -71,6 +73,7 @@ public class DocumentRequestScheduler {
         this.manufacturerRepository = manufacturerRepository;
         this.userRepository = userRepository;
         this.bugReportService = bugReportService;
+        this.recipientGuard = recipientGuard;
     }
 
     /**
@@ -194,11 +197,19 @@ public class DocumentRequestScheduler {
                 if (reqOpt.isPresent() && reqOpt.get().getStatus() == DocumentStatus.REQUESTED) {
                     DocumentRequirement req = reqOpt.get();
                     String recipientEmail = logEntity.getEmailSentTo();
+                    String manufacturerName = requestService.manufacturerNameOf(req);
+                    if (recipientEmail != null && recipientGuard.allowedForResend(manufacturerName, recipientEmail).isEmpty()) {
+                        recipientGuard.notifyExcluded(null, "서류 제출 요청 리마인드 (서류 ID " + req.getId() + ")",
+                                List.of(recipientEmail));
+                        logEntity.setReminderCount(logEntity.getReminderCount() + 1);
+                        requestLogRepository.save(logEntity);
+                        continue;
+                    }
                     try {
                         requestService.sendEmailRequest(req, recipientEmail);
                         logEntity.setReminderCount(logEntity.getReminderCount() + 1);
                         requestLogRepository.save(logEntity);
-                        log.info("[SCHEDULE-REMINDER] Reminder document request email resent to: {}, ReqId={}", recipientEmail, req.getId());
+                        log.info("[SCHEDULE-REMINDER] Reminder document request email resent, ReqId={}", req.getId());
                     } catch (Exception e) {
                         log.error("[SCHEDULE-REMINDER] Failed to resend reminder email: {}", e.getMessage());
                     }

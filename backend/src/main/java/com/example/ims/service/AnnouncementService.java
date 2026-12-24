@@ -57,6 +57,7 @@ import java.util.stream.Collectors;
 @Slf4j
 public class AnnouncementService {
 
+    private final RecipientGuard recipientGuard;
     private final AnnouncementRepository announcementRepository;
     private final UserRepository userRepository;
     private final RoleService roleService;
@@ -383,6 +384,8 @@ public class AnnouncementService {
             return;
         }
 
+        requireRecipients(announcement, targetEmails);
+
         // 이메일 발송
         for (String email : targetEmails) {
             try {
@@ -402,6 +405,24 @@ public class AnnouncementService {
      * 공지 수신자 추가를 위한 활성 사용자 검색 (이름, 회사명, 부서명, 계정명, 이메일)
      */
     @Transactional(readOnly = true)
+    /** 전체 대상(ALL) 공지가 아니면 저장된 대상 기준으로 수신자를 확인한다. */
+    private void requireRecipients(Announcement announcement, List<String> emails) {
+        String type = announcement.getTargetType();
+        if (type == null || "ALL".equalsIgnoreCase(type)) return;
+        List<String> manufacturers;
+        if ("MANUFACTURER".equalsIgnoreCase(type)) {
+            manufacturers = announcement.getTargetManufacturer() == null
+                    ? List.of() : List.of(announcement.getTargetManufacturer());
+        } else {
+            String category = "CATEGORY".equalsIgnoreCase(type) ? announcement.getTargetCategory() : type;
+            manufacturers = manufacturerRepository.findByActiveTrueAndDeletedFalse().stream()
+                    .filter(m -> category != null && category.equalsIgnoreCase(m.getCategory()))
+                    .map(Manufacturer::getName)
+                    .toList();
+        }
+        recipientGuard.require(List.of(new RecipientGuard.Target(manufacturers, emails)), "ANNOUNCEMENT", announcement.getId());
+    }
+
     public List<UserRecipientDto> searchRecipients(String keyword) {
         return searchRecipients(keyword, null, false, null);
     }

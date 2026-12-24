@@ -38,6 +38,8 @@ public class DocumentRequestService {
     private final ProductRepository productRepository;
     private final EmailService emailService;
     private final AuditLogService auditLogService;
+    private final RecipientGuard recipientGuard;
+    private final com.example.ims.repository.ManufacturerRepository manufacturerRepository;
 
     /**
      * DocumentRequestService 생성자.
@@ -54,13 +56,17 @@ public class DocumentRequestService {
                                    CustomDocumentTypeRepository customDocumentTypeRepository,
                                    ProductRepository productRepository,
                                    EmailService emailService,
-                                   AuditLogService auditLogService) {
+                                   AuditLogService auditLogService,
+                                   RecipientGuard recipientGuard,
+                                   com.example.ims.repository.ManufacturerRepository manufacturerRepository) {
         this.requirementRepository = requirementRepository;
         this.requestLogRepository = requestLogRepository;
         this.customDocumentTypeRepository = customDocumentTypeRepository;
         this.productRepository = productRepository;
         this.emailService = emailService;
         this.auditLogService = auditLogService;
+        this.recipientGuard = recipientGuard;
+        this.manufacturerRepository = manufacturerRepository;
     }
 
     @Value("${app.frontend.url:http://localhost:5173}")
@@ -343,6 +349,31 @@ public class DocumentRequestService {
         } catch (Exception e) {
             log.error("Failed to log audit for document request email", e);
         }
+    }
+
+    /** 화면에서 요청한 발송의 수신자 확인. 서류마다 그 제조사 기준으로 판정한다. */
+    @Transactional
+    public void requireRecipient(List<Long> requirementIds, String emailAddress) {
+        if (requirementIds == null || emailAddress == null) return;
+        recipientGuard.require(requirementRepository.findAllById(requirementIds).stream()
+                .map(this::manufacturerNameOf)
+                .distinct()
+                .map(name -> RecipientGuard.Target.of(name, emailAddress))
+                .toList(), "DOCUMENT_REQUEST", requirementIds.size() == 1 ? requirementIds.get(0) : null);
+    }
+
+    /** 서류 요구조건의 대상 제조사명. 정해지지 않았으면 빈 문자열. */
+    @Transactional(readOnly = true)
+    public String manufacturerNameOf(DocumentRequirement req) {
+        String name = null;
+        if (req.getManufacturerId() != null) {
+            name = manufacturerRepository.findById(req.getManufacturerId()).map(m -> m.getName()).orElse(null);
+        } else if (req.getProductId() != null) {
+            name = productRepository.findById(req.getProductId())
+                    .map(p -> p.getManufacturerInfo() != null ? p.getManufacturerInfo().getName() : p.getManufacturer())
+                    .orElse(null);
+        }
+        return name == null ? "" : name;
     }
 
     /**

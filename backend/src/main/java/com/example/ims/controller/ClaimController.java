@@ -242,6 +242,8 @@ public class ClaimController {
             res.put("isMock", isMock);
             res.put("message", isMock ? "SMTP_NOT_CONFIGURED" : "EMAIL_SENT");
             return ResponseEntity.ok(res);
+        } catch (com.example.ims.exception.RecipientException e) {
+            throw e;
         } catch (Exception e) {
             log.error("Failed to send email for claim {}", id, e);
             java.util.Map<String, Object> errorRes = new java.util.HashMap<>();
@@ -249,6 +251,15 @@ public class ClaimController {
             errorRes.put("message", e.getMessage());
             return ResponseEntity.badRequest().body(errorRes);
         }
+    }
+
+    @Operation(summary = "클레임 메일 수신자 확인 (checkEmailRecipients)", description = "POST /{id}/recipient-check - 발송·저장 없이 수신자만 확인한다. 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
+    @PostMapping("/{id}/recipient-check")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
+    public ResponseEntity<Void> checkEmailRecipients(@PathVariable Long id,
+            @RequestBody java.util.Map<String, String> emailRequest) {
+        claimService.checkEmailRecipients(id, emailRequest.get("toEmail"));
+        return ResponseEntity.ok().build();
     }
 
     /**

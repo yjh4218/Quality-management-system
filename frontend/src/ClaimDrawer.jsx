@@ -42,6 +42,7 @@ import CommonFilePreviewModal from './components/common/CommonFilePreviewModal';
 import ManufacturerRecipientAutocomplete from './components/common/ManufacturerRecipientAutocomplete';
 import ApprovalSubmitModal from './ApprovalSubmitModal';
 import { fileNameOf, useFileNames } from './utils/fileNames';
+import { RECIPIENT_HEADER } from './utils/recipientConfirm';
 
 const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNavigateToEdit }) => {
     useFileNames();
@@ -866,6 +867,16 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
         }
         // 2. 발송 중 상태 잠금
         setIsSendingEmail(true);
+        // 저장·재요청보다 먼저 수신자를 확인한다.
+        let confirmation;
+        try {
+            const check = await api.checkClaimRecipients(claim.id, emailForm.toEmail);
+            confirmation = check.config?.headers?.[RECIPIENT_HEADER];
+        } catch (error) {
+            toast.error(error.response?.data?.message || '수신자를 확인하지 못했습니다.');
+            setIsSendingEmail(false);
+            return;
+        }
         try {
             // 3. 액션 타입(RE_REQUEST vs SHARE)에 따라 대책 재요청 API 호출 또는 클레임 선저장 수행
             let finalClaim = null;
@@ -896,7 +907,7 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
             }
 
             // 4. 실제 클레임 메일 발송 API 호출
-            const res = await api.sendClaimEmail(claim.id, emailForm);
+            const res = await api.sendClaimEmail(claim.id, emailForm, confirmation);
             
             // 5. 발송 후 최신 클레임 상태를 재조회하여 폼 및 부모 목록 동기화
             const updatedClaimRes = await api.getClaimById(claim.id);

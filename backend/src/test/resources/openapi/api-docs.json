@@ -3129,6 +3129,23 @@
         },
         "type" : "object"
       },
+      "ClassifyRequest" : {
+        "properties" : {
+          "emails" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "manufacturers" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
       "CoaRemindRequestDto" : {
         "properties" : {
           "logIds" : {
@@ -21530,6 +21547,41 @@
         "tags" : [ "04-클레임 관리" ]
       }
     },
+    "/api/claims/{id}/recipient-check" : {
+      "post" : {
+        "description" : "POST /{id}/recipient-check - 발송·저장 없이 수신자만 확인한다. 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')",
+        "operationId" : "checkEmailRecipients",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "additionalProperties" : {
+                  "type" : "string"
+                },
+                "type" : "object"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "summary" : "클레임 메일 수신자 확인 (checkEmailRecipients)",
+        "tags" : [ "04-클레임 관리" ]
+      }
+    },
     "/api/claims/{id}/send-email" : {
       "post" : {
         "description" : "클레임 관리 POST 엔드포인트(/{id}/send-email) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')",
@@ -26051,6 +26103,40 @@
         },
         "summary" : "메일 발송·회신 이력 메일/독촉 발송 (sendReminder)",
         "tags" : [ "05-메일 발송·회신 이력" ]
+      }
+    },
+    "/api/mail-recipients/classify" : {
+      "post" : {
+        "description" : "POST /api/mail-recipients/classify - 권한: isAuthenticated(), 제조사 계정 403",
+        "operationId" : "classify",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ClassifyRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "additionalProperties" : {
+                    "enum" : [ "REGISTERED", "INTERNAL", "OTHER_MANUFACTURER", "UNREGISTERED" ],
+                    "type" : "string"
+                  },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "메일 수신자 분류 조회 (classify)",
+        "tags" : [ "메일 수신자 확인" ]
       }
     },
     "/api/mail-templates" : {

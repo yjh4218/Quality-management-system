@@ -56,6 +56,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 @lombok.extern.slf4j.Slf4j
 public class ProductionAuditService {
+    private final RecipientGuard recipientGuard;
     private final ProductionAuditRepository repository;
     private final ProductionAuditHistoryRepository historyRepository;
     private final UserRepository userRepository;
@@ -680,16 +681,6 @@ public class ProductionAuditService {
         String subject = emailRequest.subject();
         String body = emailRequest.body();
 
-        boolean isMock = false;
-        // Split by comma in case multiple emails are provided
-        String[] emails = toEmail.split(",");
-        for (String email : emails) {
-            String trimmedEmail = email.trim();
-            if (!trimmedEmail.isEmpty()) {
-                isMock = emailService.sendCustomEmail(trimmedEmail, subject, body);
-            }
-        }
-
         Long auditId = 0L;
         String itemCode = null;
         try {
@@ -703,13 +694,31 @@ public class ProductionAuditService {
             modifier = userRepository.findByUsername(userDetails.getUsername()).orElse(null);
         }
 
-        // [추가] 메일 발송 완료 후 공개 상태 자동 적용
         ProductionAudit audit = null;
         if (auditId > 0) {
             audit = repository.findById(auditId).orElse(null);
         } else if (itemCode != null) {
             audit = repository.findByItemCode(itemCode).orElse(null);
         }
+
+        // 수신자 확인은 발송·공개 처리보다 먼저 한다.
+        String manufacturerName = productRepository.findByItemCode(audit != null ? audit.getItemCode() : itemCode)
+                .map(p -> p.getManufacturerInfo() != null ? p.getManufacturerInfo().getName() : p.getManufacturer())
+                .orElse(null);
+        recipientGuard.require(List.of(RecipientGuard.Target.of(manufacturerName, toEmail)), "PRODUCTION_AUDIT",
+                audit != null ? audit.getId() : auditId);
+
+        boolean isMock = false;
+        // Split by comma in case multiple emails are provided
+        String[] emails = toEmail.split(",");
+        for (String email : emails) {
+            String trimmedEmail = email.trim();
+            if (!trimmedEmail.isEmpty()) {
+                isMock = emailService.sendCustomEmail(trimmedEmail, subject, body);
+            }
+        }
+
+        // [추가] 메일 발송 완료 후 공개 상태 자동 적용
 
         if (audit != null) {
             if (!audit.isDisclosed()) {

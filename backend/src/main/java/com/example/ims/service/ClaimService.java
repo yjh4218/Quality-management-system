@@ -48,6 +48,7 @@ import java.util.stream.Collectors;
 @lombok.extern.slf4j.Slf4j
 public class ClaimService {
 
+    private final RecipientGuard recipientGuard;
     private final ClaimRepository claimRepository;
     private final ProductRepository productRepository;
     private final ClaimHistoryRepository claimHistoryRepository;
@@ -1169,6 +1170,13 @@ public class ClaimService {
                 .build());
     }
 
+    /** 발송 전에 저장을 먼저 하는 화면을 위한 수신자 확인 */
+    @Transactional(readOnly = true)
+    public void checkEmailRecipients(Long claimId, String toEmail) {
+        Claim claim = claimRepository.findById(claimId).orElseThrow(() -> new RuntimeException("클레임을 찾을 수 없습니다."));
+        recipientGuard.verify(List.of(RecipientGuard.Target.of(claim.getManufacturer(), toEmail)));
+    }
+
     @Transactional
     public boolean sendCustomEmailToManufacturer(Long claimId, java.util.Map<String, String> emailRequest, User modifier) {
         Claim claim = claimRepository.findById(claimId).orElseThrow(() -> new RuntimeException("클레임을 찾을 수 없습니다."));
@@ -1186,6 +1194,8 @@ public class ClaimService {
         if (body == null || body.trim().isEmpty()) {
             throw new RuntimeException("메일 내용이 입력되지 않았습니다.");
         }
+
+        recipientGuard.require(List.of(RecipientGuard.Target.of(claim.getManufacturer(), toEmail)), "CLAIM", claimId);
 
         boolean isMock = false;
         // Split by comma in case multiple emails are provided

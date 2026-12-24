@@ -11,6 +11,7 @@ import { toast } from 'react-toastify';
 import { compressImageToWebP } from './utils/imageCompressor';
 import { swrCache } from './utils/swrCache';
 import { rememberUploadedName, setNameFetcher } from './utils/fileNames';
+import { RECIPIENT_HEADER, confirmRecipients, isRecipientWarning } from './utils/recipientConfirm';
 
 export { swrCache };
 
@@ -512,6 +513,19 @@ api.interceptors.response.use(
         // [성능 모니터링] 에러 응답 레이턴시 로깅
         if (error.config) {
             logPerformanceMetrics(error.config, error.response, true);
+        }
+
+        // 등록 담당자가 아닌 수신자: 경고창에서 사유를 받아 같은 요청을 다시 보낸다.
+        if (isRecipientWarning(error) && error.config && !error.config.recipientConfirmed) {
+            return confirmRecipients(error.response.data.emails).then((confirmation) => {
+                if (!confirmation) {
+                    error.response.data.message = '발송을 취소했습니다.';
+                    return Promise.reject(error);
+                }
+                error.config.recipientConfirmed = true;
+                error.config.headers[RECIPIENT_HEADER] = confirmation;
+                return api(error.config);
+            });
         }
 
         const isLoginRequest = error.config && error.config.url && (error.config.url.endsWith('/auth/login') || error.config.url.includes('/auth/login'));
@@ -1019,7 +1033,14 @@ export const restoreProduct = (id) => api.post(`/api/products/${id}/restore`);
 export const restoreDeletedClaim = (id) => api.post(`/api/claims/${id}/restore`);
 export const getActiveMailTemplates = (category) => api.get(`/api/mail-templates/active${category ? `?category=${category}` : ''}`);
 export const getClaimEmailPreview = (id, templateCode) => api.get(`/api/claims/${id}/email-preview?templateCode=${templateCode}`);
-export const sendClaimEmail = (id, emailForm) => api.post(`/api/claims/${id}/send-email`, emailForm);
+export const sendClaimEmail = (id, emailForm, confirmation) => api.post(`/api/claims/${id}/send-email`, emailForm,
+    confirmation ? { headers: { [RECIPIENT_HEADER]: confirmation } } : undefined);
+/** 저장 전에 수신자를 확인한다. 확인한 값은 응답의 config.headers 에 남는다. */
+export const checkClaimRecipients = (id, toEmail) =>
+    api.post(`/api/claims/${id}/recipient-check`, { toEmail }, /** @type {any} */ ({ skipToast: true }));
+export const classifyRecipients = (manufacturers, emails) =>
+    api.post('/api/mail-recipients/classify', { manufacturers, emails },
+        /** @type {any} */ ({ skipToast: true, skipLoading: true, skipBugReport: true }));
 export const hardDeleteProduct = (id) => api.delete(`/api/products/${id}/hard`);
 export const checkDuplicateItemCode = (itemCode) => api.get(`/api/products/check-duplicate/${itemCode}`);
 export const loadMasterProduct = (itemCode) => api.get(`/api/products/master/${itemCode}`, { skipToast: true }).catch(() => ({ data: null }));

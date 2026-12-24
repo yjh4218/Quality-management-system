@@ -30,6 +30,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @RequiredArgsConstructor
 public class MailDispatchHistoryService {
 
+    private final RecipientGuard recipientGuard;
     private final MailDispatchHistoryRepository mailDispatchHistoryRepository;
     private final MailTemplateRepository mailTemplateRepository;
     private final EmailService emailService;
@@ -278,8 +279,21 @@ public class MailDispatchHistoryService {
         int nextReminderCount = (origin.getReminderCount() != null ? origin.getReminderCount() : 0) + 1;
         String reminderSubject = "[리마인드 " + nextReminderCount + "차] " + origin.getSubject().replaceAll("^\\[리마인드 \\d+차\\]\\s*", "");
 
+        // 보내기 직전에 수신자를 다시 확인한다.
+        java.util.List<String> recipients = recipientGuard.allowedForResend(origin.getManufacturer(), origin.getRecipientEmail());
+        java.util.List<String> excluded = RecipientGuard.split(java.util.List.of(origin.getRecipientEmail())).stream()
+                .filter(address -> !recipients.contains(address)).toList();
+        if (!excluded.isEmpty()) {
+            recipientGuard.notifyExcluded(origin.getSentBy(), "리마인드 " + origin.getSourceNumber(), excluded);
+        }
+        if (recipients.isEmpty()) {
+            throw new IllegalStateException("등록된 담당자가 아닌 주소여서 다시 보내지 않았습니다.");
+        }
+
         // 메일 발송
-        emailService.sendCustomEmail(origin.getRecipientEmail(), reminderSubject, origin.getBody());
+        for (String recipient : recipients) {
+            emailService.sendCustomEmail(recipient, reminderSubject, origin.getBody());
+        }
         reminderRateLimitMap.put(historyId, now);
 
         // 원본 이력의 리마인드 횟수 갱신
@@ -294,7 +308,7 @@ public class MailDispatchHistoryService {
                 .templateCode(origin.getTemplateCode())
                 .templateName(origin.getTemplateName())
                 .manufacturer(origin.getManufacturer())
-                .recipientEmail(origin.getRecipientEmail())
+                .recipientEmail(String.join(", ", recipients))
                 .subject(reminderSubject)
                 .body(origin.getBody())
                 .sentBy(requesterName != null ? requesterName : "SYSTEM")
