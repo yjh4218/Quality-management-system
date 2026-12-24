@@ -275,8 +275,7 @@ public class MedicalDeviceProductService {
         return metrics;
     }
 
-    /** 요청자가 제조사 계정이면 그 계정, 아니면 null */
-    /** 조회용: 요청자 없는 내부 호출은 null. */
+    /** 조회용: 제조사 계정이면 그 계정, 사내 계정과 요청자 없는 내부 호출은 null. */
     private User manufacturerRequester(String username) {
         if (username == null || username.trim().isEmpty()) {
             return null;

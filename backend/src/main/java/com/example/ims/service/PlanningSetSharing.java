@@ -328,9 +328,8 @@ public class PlanningSetSharing {
 
     // ----- 쓰기 차단·지정 -----
 
-    /** 기획세트의 등록·수정·삭제·업로드는 제조사 계정 중 자사만 할 수 있습니다. */
-    @Transactional(readOnly = true)
     /** 제조사 계정은 자사 품목만 변경할 수 있다. 없는 품목도 같은 응답을 준다. */
+    @Transactional(readOnly = true)
     public void requireOwner(String username, Long productId) {
         User user = manufacturerUser(username);
         if (user == null) {
