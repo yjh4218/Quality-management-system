@@ -15367,26 +15367,6 @@
         },
         "type" : "object"
       },
-      "VendorUploadPayload" : {
-        "properties" : {
-          "changeReason" : {
-            "type" : "string"
-          },
-          "fileName" : {
-            "type" : "string"
-          },
-          "fileUrl" : {
-            "type" : "string"
-          },
-          "token" : {
-            "type" : "string"
-          },
-          "uploaderName" : {
-            "type" : "string"
-          }
-        },
-        "type" : "object"
-      },
       "VerifyCodeRequest" : {
         "properties" : {
           "code" : {
@@ -23562,15 +23542,43 @@
       "post" : {
         "description" : "협력사 필수 품질서류 관리 POST 엔드포인트(/vendor-upload) - 권한: permitAll()",
         "operationId" : "uploadVendorDocument",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "changeReason",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "uploaderName",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
         "requestBody" : {
           "content" : {
-            "application/json" : {
+            "multipart/form-data" : {
               "schema" : {
-                "$ref" : "#/components/schemas/VendorUploadPayload"
+                "properties" : {
+                  "file" : {
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "required" : [ "file" ],
+                "type" : "object"
               }
             }
-          },
-          "required" : true
+          }
         },
         "responses" : {
           "200" : {

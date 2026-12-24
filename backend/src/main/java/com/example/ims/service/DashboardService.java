@@ -101,7 +101,7 @@ public class DashboardService {
         if ("ROLE_MANUFACTURER".equals(role)) {
             String mfrName = (user.getManufacturer() != null) ? user.getManufacturer().getName() : user.getCompanyName();
             builder.recentClaims(claimRepository
-                    .findTop50ByManufacturerAndReceiptDateAfterOrderByReceiptDateDesc(mfrName,
+                    .findTop50ByManufacturerAndSharedWithManufacturerTrueAndReceiptDateAfterOrderByReceiptDateDesc(ManufacturerScope.filterName(mfrName),
                             periodStart.toLocalDate())
                     .stream().map(this::mapClaimToItem).collect(Collectors.toList()));
         } else {
@@ -419,7 +419,8 @@ public class DashboardService {
         // 2. CX 클레임 건수 (당월)
         List<Claim> claims;
         if ("ROLE_MANUFACTURER".equals(role)) {
-            claims = claimRepository.findTop50ByManufacturerAndReceiptDateAfterOrderByReceiptDateDesc(company, periodStart.toLocalDate());
+            claims = claimRepository.findTop50ByManufacturerAndSharedWithManufacturerTrueAndReceiptDateAfterOrderByReceiptDateDesc(
+                    ManufacturerScope.filterName(company), periodStart.toLocalDate());
         } else {
             claims = claimRepository.findTop50ByReceiptDateAfterOrderByReceiptDateDesc(periodStart.toLocalDate());
         }

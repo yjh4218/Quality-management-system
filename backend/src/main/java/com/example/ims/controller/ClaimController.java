@@ -63,6 +63,7 @@ public class ClaimController {
      */
     @Operation(summary = "클레임 관리 목록/상세 조회 (getClaims)", description = "클레임 관리 GET 엔드포인트(/) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping
+    @PreAuthorize("hasRole('MANUFACTURER') or @perm.canAny('VIEW', 'claims', 'claimDashboard', 'lotPpmDashboard', 'complaintSafetyManagement', 'dynScreenClaim')")
     public ResponseEntity<List<Claim>> getClaims(
             @AuthenticationPrincipal UserDetails userDetails,
             @RequestParam(required = false) String startDate,
@@ -95,6 +96,7 @@ public class ClaimController {
      */
     @Operation(summary = "클레임 관리 목록/상세 조회 (getClaimsPaged)", description = "클레임 관리 GET 엔드포인트(/paged) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/paged")
+    @PreAuthorize("hasRole('MANUFACTURER') or @perm.canAny('VIEW', 'claims', 'claimDashboard', 'lotPpmDashboard', 'complaintSafetyManagement', 'dynScreenClaim')")
     public ResponseEntity<org.springframework.data.domain.Page<Claim>> getClaimsPaged(
             @AuthenticationPrincipal UserDetails userDetails,
             @RequestParam(required = false) String startDate,
@@ -136,6 +138,7 @@ public class ClaimController {
      */
     @Operation(summary = "클레임 관리 목록/상세 조회 (getClaim)", description = "클레임 관리 GET 엔드포인트(/{id}) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/{id}")
+    @PreAuthorize("hasRole('MANUFACTURER') or @perm.canAny('VIEW', 'claims', 'claimDashboard', 'lotPpmDashboard', 'complaintSafetyManagement', 'dynScreenClaim')")
     public ResponseEntity<Claim> getClaim(
             @PathVariable Long id, 
             @RequestParam(required = false, defaultValue = "false") boolean fromEmail,
@@ -172,6 +175,7 @@ public class ClaimController {
      */
     @Operation(summary = "클레임 관리 통계/KPI 조회 (getDashboardStats)", description = "클레임 관리 GET 엔드포인트(/dashboard) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/dashboard")
+    @PreAuthorize("hasRole('MANUFACTURER') or @perm.canAny('VIEW', 'claims', 'claimDashboard', 'lotPpmDashboard', 'complaintSafetyManagement', 'dynScreenClaim')")
     public ResponseEntity<ClaimDashboardDto> getDashboardStats(
             @AuthenticationPrincipal UserDetails userDetails,
             @RequestParam(required = false) String startDate,

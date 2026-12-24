@@ -79,7 +79,8 @@ public interface ClaimRepository extends JpaRepository<Claim, Long>, JpaSpecific
      * @param date         기준 접수일(초과)
      * @return 제조사별 접수일 역순 상위 50건 클레임 목록
      */
-    List<Claim> findTop50ByManufacturerAndReceiptDateAfterOrderByReceiptDateDesc(String manufacturer, LocalDate date);
+    List<Claim> findTop50ByManufacturerAndSharedWithManufacturerTrueAndReceiptDateAfterOrderByReceiptDateDesc(
+            String manufacturer, LocalDate date);
     
     /**
      * 클레임 번호로 단건 조회하며 첨부 사진(`claimPhotos`) 연관 엔티티를 `@EntityGraph`로 즉시 페치 조인합니다.

@@ -171,10 +171,11 @@ public class ProductionAuditController {
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
     public ResponseEntity<Void> toggleProductDisclosure(
             @PathVariable String itemCode,
-            @jakarta.validation.Valid @RequestBody com.example.ims.dto.ProductDisclosureUpdateDto body) {
+            @jakarta.validation.Valid @RequestBody com.example.ims.dto.ProductDisclosureUpdateDto body,
+            @AuthenticationPrincipal UserDetails userDetails) {
         boolean isDisclosed = Boolean.TRUE.equals(body.isDisclosed());
         log.info("[CONTROLLER] Toggle Disclosure - ItemCode: {}, isDisclosed: {}", itemCode, isDisclosed);
-        service.toggleProductDisclosure(itemCode, isDisclosed);
+        service.toggleProductDisclosure(itemCode, isDisclosed, userDetails.getUsername());
         return ResponseEntity.ok().build();
     }
 

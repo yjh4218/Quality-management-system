@@ -132,19 +132,15 @@ export default function VendorUploadPage({ token: propToken }) {
 
         setUploading(true);
         try {
-            // 3. 파일 가상 URL 생성 (실제 운영 시 S3 / Storage URL) 및 업로드 페이로드 구성
-            const fakeFileUrl = `/uploads/documents/${Date.now()}_${selectedFile.name}`;
-
-            const payload = {
-                token: activeToken,
-                fileName: selectedFile.name,
-                fileUrl: fakeFileUrl,
-                uploaderName: uploaderName.trim(),
-                changeReason: changeReason.trim() || '서류 신규 업로드 및 갱신'
-            };
+            // 3. 파일과 제출 정보를 함께 보냅니다. 저장 주소는 서버가 정합니다.
+            const payload = new FormData();
+            payload.append('token', activeToken);
+            payload.append('file', selectedFile);
+            payload.append('uploaderName', uploaderName.trim());
+            payload.append('changeReason', changeReason.trim() || '서류 신규 업로드 및 갱신');
 
             // 4. 서류 업로드 API 호출 및 완료 처리 후 이력 재조회
-            await api.post('/api/document-requests/vendor-upload', payload);
+            await api.post('/api/document-requests/vendor-upload', payload, { headers: { 'Content-Type': 'multipart/form-data' } });
             toast.success("서류가 성공적으로 업로드 및 제출 완료되었습니다!");
             setUploadSuccess(true);
             fetchPortalData(); // 이력 갱신

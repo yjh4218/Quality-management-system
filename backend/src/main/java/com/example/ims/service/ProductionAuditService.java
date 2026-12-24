@@ -276,6 +276,12 @@ public class ProductionAuditService {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
+        // 공개 관리 권한이 없으면 품목의 현재 공개 상태를 그대로 둔다.
+        if (!canManageDisclosure(user)) {
+            dto.setDisclosed(productRepository.findByItemCode(dto.getItemCode())
+                    .map(Product::isPhotoAuditDisclosed).orElse(false));
+        }
+
         ProductionAudit audit = new ProductionAudit();
         BeanUtils.copyProperties(dto, audit, "id", "uploadDate");
         audit.setIsDeleted(false);
@@ -380,12 +386,15 @@ public class ProductionAuditService {
             audit.setStatus(dto.getStatus());
         if (dto.getRejectionReason() != null)
             audit.setRejectionReason(dto.getRejectionReason());
-        audit.setDisclosed(dto.isDisclosed());
+        boolean canDisclose = canManageDisclosure(user);
+        if (canDisclose) {
+            audit.setDisclosed(dto.isDisclosed());
+        }
 
         ProductionAudit savedAudit = repository.save(audit);
 
-        // 제품 정보와 동기화
-        productRepository.findByItemCode(audit.getItemCode()).ifPresent(p -> {
+        // 제품 정보와 동기화 (공개 상태는 공개 관리 권한이 있을 때만)
+        productRepository.findByItemCode(audit.getItemCode()).filter(p -> canDisclose).ifPresent(p -> {
             boolean wasDisclosed = p.isPhotoAuditDisclosed();
             p.setPhotoAuditDisclosed(audit.isDisclosed());
             productRepository.save(p);
@@ -459,6 +468,11 @@ public class ProductionAuditService {
                 .build());
 
         return convertToDTO(savedAudit);
+    }
+
+    private boolean canManageDisclosure(User user) {
+        return isAdmin(user) || (user.getRole() != null
+                && roleService.hasPermission(user.getRole(), "AUDIT_DISCLOSE_MANAGE"));
     }
 
     private boolean canEditApproved(User user) {
@@ -844,11 +858,17 @@ public class ProductionAuditService {
      */
     @Transactional
     @org.springframework.cache.annotation.CacheEvict(value = { "dashboard", "dashboard_stats" }, allEntries = true)
-    public void toggleProductDisclosure(String itemCode, boolean isDisclosed) {
+    public void toggleProductDisclosure(String itemCode, boolean isDisclosed, String username) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
         log.info("[SERVICE] Updating Disclosure for Item: {} to {}", itemCode, isDisclosed);
         Product product = productRepository.findByItemCode(itemCode)
                 .orElseThrow(() -> new RuntimeException("Product not found"));
         boolean wasDisclosed = product.isPhotoAuditDisclosed();
+        if (wasDisclosed != isDisclosed && !canManageDisclosure(user)) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.FORBIDDEN, "제조사 공개 여부를 변경할 권한이 없습니다.");
+        }
         product.setPhotoAuditDisclosed(isDisclosed);
         productRepository.save(product);
 

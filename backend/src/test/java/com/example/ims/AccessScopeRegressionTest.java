@@ -85,6 +85,8 @@ class AccessScopeRegressionTest {
     @Autowired private MasterPackagingMaterialRepository materials;
     @Autowired private ManufacturerRepository manufacturers;
     @Autowired private ManufacturerAuditRepository audits;
+    @Autowired private org.springframework.cache.CacheManager cacheManager;
+    @Autowired private com.example.ims.service.PermissionService permissions;
 
     private Product mine;
     private Product others;
@@ -95,6 +97,9 @@ class AccessScopeRegressionTest {
 
     @BeforeEach
     void setUp() {
+        // 앞 테스트에서 되돌려진 역할이 캐시에 남지 않게 한다.
+        cacheManager.getCache("roles").clear();
+        permissions.invalidateCache();
         // 관리 화면 조회 권한 (V180 의 품질 담당자 기본 메뉴)
         role("ROLE_QUALITY", java.util.stream.Stream.of("capaManagement", "changeControl", "complaintSafetyManagement",
                         "designControls", "facilityManagement", "internalAuditManagement", "officialRecords",
@@ -550,6 +555,86 @@ class AccessScopeRegressionTest {
         Claim saved = save(claim(true), "scope_mfr_blank", "MANUFACTURER");
 
         assertThat(saved.getMfrRemarks()).isEqualTo("제조사 비고");
+    }
+
+    // ---- 공개 여부·클레임 조회·대시보드·토큰 업로드 ----
+
+    @Autowired private com.example.ims.repository.DocumentRequirementRepository requirements;
+    @Autowired private com.example.ims.repository.DocumentRequirementHistoryRepository requirementHistories;
+
+    private int disclose(boolean value, String username, String role) throws Exception {
+        return status(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/production-audits/pending/SCOPE-A/disclosure")
+                .contentType(MediaType.APPLICATION_JSON).content("{\"isDisclosed\":" + value + "}"), username, role);
+    }
+
+    @Test
+    @DisplayName("감리 공개 여부는 공개 관리 권한이 있어야 바꾼다")
+    void disclosureNeedsPermission() throws Exception {
+        boolean current = products.findByItemCode("SCOPE-A").orElseThrow().isPhotoAuditDisclosed();
+
+        assertThat(disclose(current, "scope_quality", "QUALITY")).isEqualTo(200);
+        assertThat(disclose(!current, "scope_quality", "QUALITY")).isEqualTo(403);
+        assertThat(products.findByItemCode("SCOPE-A").orElseThrow().isPhotoAuditDisclosed()).isEqualTo(current);
+
+        cacheManager.getCache("roles").clear();
+        Role quality = roles.findByRoleKey("ROLE_QUALITY").orElseThrow();
+        quality.setAllowedPermissions("[\"AUDIT_DISCLOSE_MANAGE\"]");
+        roles.save(quality);
+        cacheManager.getCache("roles").clear();
+        assertThat(disclose(!current, "scope_quality", "QUALITY")).isEqualTo(200);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/claims", "/api/claims/paged", "/api/claims/dashboard"})
+    @DisplayName("클레임 조회는 클레임 계열 메뉴 조회 권한이 필요하다")
+    void claimReadNeedsMenu(String url) throws Exception {
+        assertThat(status(get(url), "scope_quality", "QUALITY")).isEqualTo(200);
+        assertThat(status(get(url), "scope_mfr", "MANUFACTURER")).isEqualTo(200);
+        assertThat(status(get(url), "scope_none", "SCOPE_NONE")).isEqualTo(403);
+        assertThat(status(get(url), "scope_plain", "USER")).isEqualTo(403);
+        Long id = claim(true).getId();
+        assertThat(status(get("/api/claims/" + id), "scope_quality", "QUALITY")).isEqualTo(200);
+        assertThat(status(get("/api/claims/" + id), "scope_none", "SCOPE_NONE")).isEqualTo(403);
+    }
+
+    @Test
+    @DisplayName("제조사 대시보드의 클레임은 공개된 것만 센다")
+    void manufacturerDashboardShowsSharedClaims() throws Exception {
+        claims.save(Claim.builder().receiptDate(java.time.LocalDate.now()).country("KR").itemCode("SCOPE-A")
+                .productName("공개").manufacturer(MINE).sharedWithManufacturer(true).build());
+        claims.save(Claim.builder().receiptDate(java.time.LocalDate.now()).country("KR").itemCode("SCOPE-A")
+                .productName("비공개").manufacturer(MINE).sharedWithManufacturer(false).build());
+
+        String stats = mockMvc.perform(get("/api/dashboard/stats").with(user("scope_mfr").roles("MANUFACTURER")))
+                .andReturn().getResponse().getContentAsString();
+        String main = mockMvc.perform(get("/api/dashboard").with(user("scope_mfr").roles("MANUFACTURER")))
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+
+        assertThat(objectMapper.readTree(stats).get("claimCountThisMonth").asLong()).isEqualTo(1);
+        assertThat(objectMapper.readTree(main).get("recentClaims")).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("토큰 업로드는 함께 보낸 파일을 저장해 연결한다")
+    void tokenUploadLinksUploadedFile() throws Exception {
+        Long company = company(MINE).getId();
+        var requirement = requirements.save(com.example.ims.entity.DocumentRequirement.builder()
+                .manufacturerId(company).documentEnumType(com.example.ims.entity.DocumentEnumType.values()[0]).build());
+        requirement.setSecurityToken("scope-token");
+        requirement.setTokenExpiresAt(java.time.LocalDateTime.now().plusDays(1));
+        requirements.save(requirement);
+
+        int response = mockMvc.perform(multipart("/api/document-requests/vendor-upload")
+                        .file(new MockMultipartFile("file", "제출 서류.pdf", "application/pdf", "%PDF-1.4".getBytes()))
+                        .param("token", "scope-token").param("fileUrl", "/uploads/other.pdf")
+                        .param("fileName", "other.pdf"))
+                .andReturn().getResponse().getStatus();
+
+        assertThat(response).isEqualTo(200);
+        var history = requirementHistories.findByRequirementIdOrderByUploadedAtDesc(requirement.getId()).get(0);
+        assertThat(history.getFileName()).isEqualTo("제출 서류.pdf");
+        StoredFile stored = storedFiles.findById(history.getFileUrl().substring("/uploads/".length())).orElseThrow();
+        assertThat(stored.getManufacturerId()).isEqualTo(company);
     }
 
     // ---- 제조사의 파일 연결 ----
