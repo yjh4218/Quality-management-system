@@ -391,6 +391,24 @@ class AccessScopeRegressionTest {
                 .content(body.toString()), "scope_mfr", "MANUFACTURER")).isEqualTo(409);
     }
 
+    // ---- 제조사 담당자 목록 ----
+
+    private int departments(String companyName, String username, String role) throws Exception {
+        return status(get("/api/manufacturers/departments").param("companyName", companyName), username, role);
+    }
+
+    @Test
+    @DisplayName("담당자 목록: 제조사는 자사 회사명 전체 일치만, 사내는 모두 조회한다")
+    void companyDepartmentsScope() throws Exception {
+        assertThat(departments(MINE, "scope_mfr", "MANUFACTURER")).isEqualTo(200);
+        assertThat(departments("(주) " + MINE, "scope_mfr", "MANUFACTURER")).isEqualTo(200);
+        for (String name : List.of(OTHERS, MINE + "트레이딩", "범위", "")) {
+            assertThat(departments(name, "scope_mfr", "MANUFACTURER")).as(name).isEqualTo(403);
+        }
+        assertThat(departments(MINE, "scope_mfr_blank", "MANUFACTURER")).isEqualTo(403);
+        assertThat(departments(OTHERS, "scope_quality", "QUALITY")).isEqualTo(200);
+    }
+
     // ---- 제조사의 파일 연결 ----
 
     private Manufacturer company(String name) {

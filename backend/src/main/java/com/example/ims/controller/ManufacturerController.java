@@ -62,15 +62,10 @@ public class ManufacturerController {
             @AuthenticationPrincipal UserDetails userDetails) {
         if (userDetails != null) {
             User user = userRepository.findByUsername(userDetails.getUsername()).orElse(null);
-            if (user != null && user.getRole() != null && user.getRole().contains("MANUFACTURER")) {
-                String userCompany = (user.getManufacturer() != null && user.getManufacturer().getName() != null)
-                        ? user.getManufacturer().getName().trim()
-                        : (user.getCompanyName() != null ? user.getCompanyName().trim() : "");
-                String targetCompany = companyName != null ? companyName.trim() : "";
-                if (userCompany.isEmpty() || (!userCompany.equalsIgnoreCase(targetCompany) && !userCompany.contains(targetCompany) && !targetCompany.contains(userCompany))) {
-                    log.warn("[SECURITY] Manufacturer user '{}' attempted to query departments for company: '{}'", user.getUsername(), targetCompany);
-                    return ResponseEntity.status(org.springframework.http.HttpStatus.FORBIDDEN).build();
-                }
+            if (user != null && com.example.ims.service.ManufacturerScope.isManufacturer(user)
+                    && !com.example.ims.service.ManufacturerScope.owns(user, companyName)) {
+                log.warn("[SECURITY] Manufacturer user '{}' attempted to query departments of another company", user.getUsername());
+                return ResponseEntity.status(org.springframework.http.HttpStatus.FORBIDDEN).build();
             }
         }
         return ResponseEntity.ok(manufacturerService.getCompanyDepartmentsAndEmails(companyName));
