@@ -36,7 +36,7 @@ public class DataManagementController {
      */
     @Operation(summary = "휴지통·데이터 복구 목록/상세 조회 (getTrashItems)", description = "휴지통·데이터 복구 GET 엔드포인트(/) - 권한: @perm.can('trashBin', 'VIEW') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @GetMapping
-    @PreAuthorize("@perm.can('trashBin', 'VIEW') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('trashBin', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<TrashItemDto>> getTrashItems() {
         return ResponseEntity.ok(dataManagementService.getTrashItems());
     }
@@ -49,7 +49,7 @@ public class DataManagementController {
      */
     @Operation(summary = "휴지통·데이터 복구 삭제/복구 (restoreItem)", description = "휴지통·데이터 복구 POST 엔드포인트(/{type}/{id}/restore) - 권한: @perm.can('trashBin', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @PostMapping("/{type}/{id}/restore")
-    @PreAuthorize("@perm.can('trashBin', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('trashBin', 'DELETE') and !@perm.isManufacturer()")
     @org.springframework.cache.annotation.CacheEvict(value = {"dashboard", "dashboard_stats"}, allEntries = true)
     public ResponseEntity<?> restoreItem(@PathVariable String type, @PathVariable Long id) {
         try {
@@ -77,7 +77,7 @@ public class DataManagementController {
      */
     @Operation(summary = "휴지통·데이터 복구 삭제/복구 (hardDelete)", description = "휴지통·데이터 복구 DELETE 엔드포인트(/{type}/{id}) - 권한: @perm.can('trashBin', 'DELETE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @DeleteMapping("/{type}/{id}")
-    @PreAuthorize("@perm.can('trashBin', 'DELETE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("hasRole('ADMIN')")
     @org.springframework.cache.annotation.CacheEvict(value = {"dashboard", "dashboard_stats"}, allEntries = true)
     public ResponseEntity<?> hardDelete(@PathVariable String type, @PathVariable Long id, java.security.Principal principal) {
         if (principal == null) {

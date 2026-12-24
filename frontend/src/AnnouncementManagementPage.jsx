@@ -3,7 +3,7 @@
  * @description
  * - 기능: 공지사항 목록 조회(AG Grid), 공지 작성/수정/복사/삭제, 일괄 삭제/메일 발송/CSV 엑셀 다운로드, 수신자 자동완성 및 이메일 발송 미리보기, 공지 분류(카테고리) CRUD를 제공합니다.
  * - 날짜 범위 정책: 별도의 날짜 범위 필터 없이 전체 공지사항 및 분류 목록을 조회합니다.
- * - 권한: `usePermissions(user)`를 통해 `announcements` 및 `announcementCategories`의 편집(`canEdit`) 및 삭제(`canDelete`) 권한을 검사합니다.
+ * - 권한: `usePermissions(user)`를 통해 `announcements`의 편집(`canEdit`) 및 삭제(`canDelete`) 권한을 검사합니다.
  * - MDI 탭 연동: 메인 MDI 탭 시스템 내 독립 페이지로 렌더링되며 `navigationData.id` 전달 시 대시보드 등에서 클릭한 공지 상세 모달을 자동 오픈합니다.
  * - 스타일링: Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용) — 본 컴포넌트는 인라인 `style`, `index.css` 클래스, `CircularProgress` 사용.
  * @api
@@ -45,7 +45,7 @@ import { matchesMultiFieldTokens } from './utils/searchUtils';
 /**
  * 전체공지사항 관리 페이지 V2 컴포넌트.
  * [디자인 표준] 3단계 표준 헤더 레이아웃, Ag-Grid 목록, 제품 마스터 수정 스타일 표준 Drawer 팝업 적용.
- * [권한 제어] announcements 및 announcementCategories VIEW/EDIT/DELETE 권한 준수.
+ * [권한 제어] announcements VIEW/EDIT/DELETE 권한 준수.
  * @param {Object} props
  * @param {Object} props.user - 현재 로그인 사용자 객체
  * @param {Function} [props.onNavigate] - 페이지 이동 콜백
@@ -56,8 +56,8 @@ const AnnouncementManagementPage = ({ user, onNavigate, navigationData }) => {
     const { canEdit: canEditPermission, canDelete: canDeletePermission } = usePermissions(user);
     const canEdit = canEditPermission('announcements');
     const canDelete = canDeletePermission('announcements');
-    const canEditCategories = canEditPermission('announcementCategories');
-    const canDeleteCategories = canDeletePermission('announcementCategories');
+    const canEditCategories = canEditPermission('announcements');
+    const canDeleteCategories = canDeletePermission('announcements');
     // 수신자 목록·메일 미리보기는 사내 계정에만 보인다
     const isManufacturer = Boolean(user?.role?.toUpperCase().includes('MANUFACTURER')) || user?.department === '제조사';
 

@@ -11,6 +11,7 @@
 import React, { useState, useEffect } from 'react';
 import { getNotificationSettings, updateNotificationSetting, createNotificationSetting, getRoles } from './api';
 import { toast } from 'react-toastify';
+import { usePermissions } from './usePermissions';
 
 /**
  * QMS 알림 설정 관리 페이지 (NotificationSettingsPage)
@@ -21,6 +22,7 @@ import { toast } from 'react-toastify';
  */
 
 const NotificationSettingsPage = ({ user }) => {
+    const canEdit = usePermissions(user).canEdit('notificationSettings');
     // 알림 설정 목록, 시스템 역할 목록, 전체 로딩 및 변경/일괄 저장 중 상태
     const [settings, setSettings] = useState([]);
     const [roles, setRoles] = useState([]);
@@ -287,7 +289,7 @@ const NotificationSettingsPage = ({ user }) => {
                     <button
                         type="button"
                         onClick={handleSaveAllSettings}
-                        disabled={isSavingAll}
+                        disabled={!canEdit || isSavingAll}
                         className="primary"
                         style={{
                             padding: '10px 20px',
@@ -306,7 +308,7 @@ const NotificationSettingsPage = ({ user }) => {
                         {isSavingAll ? '저장 중...' : '저장'}
                     </button>
                     <button 
-                        onClick={handleOpenModal}
+                        disabled={!canEdit} onClick={handleOpenModal}
                         className="primary"
                         style={{ 
                             padding: '10px 20px', 

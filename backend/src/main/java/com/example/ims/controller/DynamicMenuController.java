@@ -90,7 +90,7 @@ public class DynamicMenuController {
      */
     @Operation(summary = "동적 메뉴·권한 트리 신규 등록/제출 (createMenu)", description = "동적 메뉴·권한 트리 POST 엔드포인트(/) - 권한: hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @PostMapping
-    @PreAuthorize("hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('menuManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<DynamicMenuResponse> createMenu(@RequestBody DynamicMenuRequest req) {
         log.info("[DYNAMIC MENU] Creating menu: {}", req.getMenuName());
         return ResponseEntity.ok(menuService.createMenu(req));
@@ -104,7 +104,7 @@ public class DynamicMenuController {
      */
     @Operation(summary = "동적 메뉴·권한 트리 수정/상태 전이 (updateMenu)", description = "동적 메뉴·권한 트리 PUT 엔드포인트(/{id}) - 권한: hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @PutMapping("/{id}")
-    @PreAuthorize("hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('menuManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<DynamicMenuResponse> updateMenu(@PathVariable Long id, @RequestBody DynamicMenuRequest req) {
         log.info("[DYNAMIC MENU] Updating menu ID: {}, name: {}", id, req.getMenuName());
         return ResponseEntity.ok(menuService.updateMenu(id, req));
@@ -118,7 +118,7 @@ public class DynamicMenuController {
      */
     @Operation(summary = "동적 메뉴·권한 트리 삭제/복구 (deleteMenu)", description = "동적 메뉴·권한 트리 DELETE 엔드포인트(/{id}) - 권한: hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('menuManagement', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Void> deleteMenu(@PathVariable Long id) {
         log.info("[DYNAMIC MENU] Deleting menu ID: {}", id);
         menuService.deleteMenu(id);
@@ -133,7 +133,7 @@ public class DynamicMenuController {
      */
     @Operation(summary = "동적 메뉴·권한 트리 목록/상세 조회 (getScreenMenuMappings)", description = "동적 메뉴·권한 트리 GET 엔드포인트(/screens) - 권한: ROLE_ADMIN")
     @GetMapping("/screens")
-    @PreAuthorize("hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('menuManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<ScreenMenuMappingResponse>> getScreenMenuMappings() {
         return ResponseEntity.ok(menuService.getScreenMenuMappings());
     }
@@ -146,7 +146,7 @@ public class DynamicMenuController {
      */
     @Operation(summary = "동적 메뉴·권한 트리 전체 수정 (linkScreenToMenu)", description = "동적 메뉴·권한 트리 PUT 엔드포인트(/screens/{screenId}/link) - 권한: hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @PutMapping("/screens/{screenId}/link")
-    @PreAuthorize("hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('menuManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<ScreenMenuMappingResponse> linkScreenToMenu(
             @PathVariable Long screenId,
             @RequestBody DynamicMenuRequest req) {
@@ -162,7 +162,7 @@ public class DynamicMenuController {
      */
     @Operation(summary = "동적 메뉴·권한 트리 전체 수정 (batchReorderMenus)", description = "동적 메뉴·권한 트리 PUT 엔드포인트(/batch-reorder) - 권한: hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @PutMapping("/batch-reorder")
-    @PreAuthorize("hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('menuManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<Void> batchReorderMenus(@RequestBody List<DynamicMenuBatchReorderDto> items) {
         log.info("[DYNAMIC MENU] Batch reordering {} items", items != null ? items.size() : 0);
         menuService.batchReorderMenus(items);

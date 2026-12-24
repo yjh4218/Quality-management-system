@@ -118,7 +118,7 @@ public class DynamicScreenController {
      */
     @Operation(summary = "노코드 동적 화면 빌더 신규 등록/제출 (createScreen)", description = "노코드 동적 화면 빌더 POST 엔드포인트(/) - 권한: hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @PostMapping
-    @PreAuthorize("hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('screenPositionManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<DynamicScreen> createScreen(@Valid @RequestBody ScreenCreateRequest request) {
         log.info("[DYNAMIC SCREEN] Request to create screen code={}, name={}", request.getScreenCode(), request.getScreenName());
         DynamicScreen created = screenService.createScreen(request);
@@ -133,7 +133,7 @@ public class DynamicScreenController {
      */
     @Operation(summary = "노코드 동적 화면 빌더 수정/상태 전이 (updateScreen)", description = "노코드 동적 화면 빌더 PUT 엔드포인트(/{id}) - 권한: hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @PutMapping("/{id}")
-    @PreAuthorize("hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('screenPositionManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<DynamicScreen> updateScreen(@PathVariable Long id, @Valid @RequestBody ScreenUpdateRequest request) {
         log.info("[DYNAMIC SCREEN] Request to update screen id={}, name={}", id, request.getScreenName());
         DynamicScreen updated = screenService.updateScreen(id, request);
@@ -174,7 +174,7 @@ public class DynamicScreenController {
      */
     @Operation(summary = "노코드 동적 화면 빌더 삭제/복구 (deleteScreen)", description = "노코드 동적 화면 빌더 DELETE 엔드포인트(/{id}) - 권한: hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('screenPositionManagement', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Void> deleteScreen(@PathVariable Long id) {
         log.info("[DYNAMIC SCREEN] Request to deactivate screen id={}", id);
         screenService.deactivateScreen(id);

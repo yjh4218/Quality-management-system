@@ -158,7 +158,7 @@ public class BugReportController {
      */
     @Operation(summary = "버그리포트·장애 추적 목록/상세 조회 (getAllReports)", description = "버그리포트·장애 추적 GET 엔드포인트(/) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @GetMapping
-    @PreAuthorize("hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('bugReports', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<BugReport>> getAllReports(
             @RequestParam(required = false) String reportType,
             @RequestParam(required = false) String startDate,
@@ -175,7 +175,7 @@ public class BugReportController {
      */
     @Operation(summary = "버그리포트·장애 추적 목록/상세 조회 (getReportById)", description = "버그리포트·장애 추적 GET 엔드포인트(/{id}) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @GetMapping("/{id}")
-    @PreAuthorize("hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('bugReports', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<BugReport> getReportById(@PathVariable Long id) {
         return ResponseEntity.ok(bugReportService.getReportById(id));
     }
@@ -188,7 +188,7 @@ public class BugReportController {
      */
     @Operation(summary = "버그리포트·장애 추적 통계/KPI 부분 수정 (updateStatus)", description = "버그리포트·장애 추적 PATCH 엔드포인트(/{id}/status) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @PatchMapping("/{id}/status")
-    @PreAuthorize("hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('bugReports', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<BugReport> updateStatus(@PathVariable Long id, @jakarta.validation.Valid @RequestBody com.example.ims.dto.BugReportStatusUpdateDto payload) {
         String status = payload.status();
         return ResponseEntity.ok(bugReportService.updateStatus(id, status));
@@ -202,7 +202,7 @@ public class BugReportController {
      */
     @Operation(summary = "버그리포트·장애 추적 삭제/복구 (deleteReport)", description = "버그리포트·장애 추적 DELETE 엔드포인트(/{id}) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('bugReports', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<java.util.Map<String, Object>> deleteReport(@PathVariable Long id) {
         bugReportService.deleteReport(id);
         return ResponseEntity.ok(java.util.Map.of("success", true));
@@ -216,7 +216,7 @@ public class BugReportController {
      */
     @Operation(summary = "버그리포트·장애 추적 등록/처리 (markAsReadBatch)", description = "버그리포트·장애 추적 POST 엔드포인트(/read-batch) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @PostMapping("/read-batch")
-    @PreAuthorize("hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('bugReports', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<java.util.Map<String, Object>> markAsReadBatch(
             @RequestBody java.util.Map<String, java.util.List<Long>> payload,
             Authentication authentication) {
@@ -234,7 +234,7 @@ public class BugReportController {
      */
     @Operation(summary = "버그리포트·장애 추적 통계/KPI 등록/처리 (updateStatusBatch)", description = "버그리포트·장애 추적 POST 엔드포인트(/batch-status) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @PostMapping("/batch-status")
-    @PreAuthorize("hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('bugReports', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<java.util.Map<String, Object>> updateStatusBatch(
             @RequestBody java.util.Map<String, Object> payload,
             Authentication authentication) {
@@ -258,7 +258,7 @@ public class BugReportController {
      */
     @Operation(summary = "버그리포트·장애 추적 목록/상세 조회 (markAllAsRead)", description = "버그리포트·장애 추적 POST 엔드포인트(/read-all) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @PostMapping("/read-all")
-    @PreAuthorize("hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('bugReports', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<java.util.Map<String, Object>> markAllAsRead(Authentication authentication) {
         String username = authentication != null ? authentication.getName() : "ADMIN";
         bugReportService.markAllAsRead(username);
@@ -273,7 +273,7 @@ public class BugReportController {
      */
     @Operation(summary = "버그리포트·장애 추적 통계/KPI 조회 (getOpenCount)", description = "버그리포트·장애 추적 GET 엔드포인트(/open-count) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @GetMapping("/open-count")
-    @PreAuthorize("hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('bugReports', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<java.util.Map<String, Long>> getOpenCount() {
         return ResponseEntity.ok(java.util.Map.of("openCount", bugReportService.getOpenReportCount()));
     }

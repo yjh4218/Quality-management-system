@@ -48,6 +48,7 @@ public class NotificationSettingController {
      */
     @Operation(summary = "알림 수신 설정 신규 등록/제출 (createSetting)", description = "알림 수신 설정 POST 엔드포인트(/) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @PostMapping
+    @PreAuthorize("@perm.can('notificationSettings', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<ApiResponse<NotificationSetting>> createSetting(@RequestBody NotificationSetting setting) {
         if (notificationSettingRepository.existsByEventType(setting.getEventType())) {
             throw new RuntimeException("이미 존재하는 이벤트 코드입니다.");
@@ -67,6 +68,7 @@ public class NotificationSettingController {
      */
     @Operation(summary = "알림 수신 설정 수정/상태 전이 (updateSetting)", description = "알림 수신 설정 PUT 엔드포인트(/{id}) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @PutMapping("/{id}")
+    @PreAuthorize("@perm.can('notificationSettings', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<ApiResponse<NotificationSetting>> updateSetting(
             @PathVariable Long id,
             @jakarta.validation.Valid @RequestBody com.example.ims.dto.NotificationSettingUpdateDto payload) {

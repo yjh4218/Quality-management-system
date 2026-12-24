@@ -15,8 +15,10 @@ import { toast } from 'react-toastify';
 import useDateRangePreset, { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
 import useIsMobile from './hooks/useIsMobile';
 import SearchActionButtons from './components/common/SearchActionButtons';
+import { usePermissions } from './usePermissions';
 
 const BugReportPage = ({ user }) => {
+    const canEdit = usePermissions(user).canEdit('bugReports');
     // 반응형 여부, 리포트 목록/상세, 유형·키워드·기간 필터 및 라이트박스 상태
     const isMobile = useIsMobile();
     const [rowData, setRowData] = useState([]);
@@ -401,7 +403,7 @@ ${selectedReport.serverError || '없음'}
                         {selectedCount > 0 && (
                             <>
                                 <button
-                                    onClick={handleBatchRead}
+                                    disabled={!canEdit} onClick={handleBatchRead}
                                     className="primary"
                                     style={{ padding: '8px 14px', fontSize: '13px', fontWeight: 'bold', backgroundColor: '#2563eb' }}
                                 >
@@ -426,7 +428,7 @@ ${selectedReport.serverError || '없음'}
                             </>
                         )}
                         <button
-                            onClick={handleReadAll}
+                            disabled={!canEdit} onClick={handleReadAll}
                             className="secondary"
                             style={{ padding: '8px 14px', fontSize: '13px' }}
                         >
@@ -617,7 +619,7 @@ ${selectedReport.serverError || '없음'}
                                     <button
                                         key={s}
                                         className={`btn-small ${selectedReport.status === s ? 'primary' : 'outline'}`}
-                                        onClick={() => handleUpdateStatus(selectedReport.id, s)}
+                                        disabled={!canEdit} onClick={() => handleUpdateStatus(selectedReport.id, s)}
                                         style={{ flex: 1, fontSize: '10px' }}
                                     >
                                         {s}

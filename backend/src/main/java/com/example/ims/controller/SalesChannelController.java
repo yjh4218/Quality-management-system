@@ -60,7 +60,7 @@ public class SalesChannelController {
      */
     @Operation(summary = "유통채널 마스터 신규 등록/제출 (saveChannel)", description = "유통채널 마스터 POST 엔드포인트(/) - 권한: hasAnyRole('ADMIN', 'QUALITY_TEAM')")
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY_TEAM')")
+    @PreAuthorize("@perm.can('salesChannels', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<SalesChannel> saveChannel(@jakarta.validation.Valid @RequestBody SalesChannel channel, @AuthenticationPrincipal UserDetails userDetails) {
         return ResponseEntity.ok(service.saveChannel(channel, userDetails.getUsername()));
     }
@@ -73,7 +73,7 @@ public class SalesChannelController {
      */
     @Operation(summary = "유통채널 마스터 수정/상태 전이 (toggleActive)", description = "유통채널 마스터 POST 엔드포인트(/{id}/toggle) - 권한: hasAnyRole('ADMIN', 'QUALITY_TEAM')")
     @PostMapping("/{id}/toggle")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY_TEAM')")
+    @PreAuthorize("@perm.can('salesChannels', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<Void> toggleActive(@PathVariable Long id) {
         service.toggleActive(id);
         return ResponseEntity.ok().build();
@@ -87,7 +87,7 @@ public class SalesChannelController {
      */
     @Operation(summary = "유통채널 마스터 삭제/복구 (deleteChannel)", description = "유통채널 마스터 DELETE 엔드포인트(/{id}) - 권한: hasRole('ADMIN')")
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("@perm.can('salesChannels', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Void> deleteChannel(@PathVariable Long id) {
         service.deleteChannel(id);
         return ResponseEntity.ok().build();

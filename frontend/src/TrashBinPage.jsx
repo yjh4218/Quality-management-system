@@ -20,7 +20,8 @@ const TrashBinPage = ({ user }) => {
     const [rowData, setRowData] = useState([]);
     const [quickFilterText, setQuickFilterText] = useState('');
     const [loading, setLoading] = useState(false);
-    const { isAdmin } = usePermissions(user);
+    const { isAdmin, canDelete } = usePermissions(user);
+    const canRestore = canDelete('trashBin');
 
     // 최초 마운트 시 휴지통 보관 목록 로드
     useEffect(() => {
@@ -125,13 +126,13 @@ const TrashBinPage = ({ user }) => {
             filter: false,
             cellRenderer: (p) => (
                 <div style={{ display: 'flex', gap: '8px', alignItems: 'center', height: '100%' }}>
-                    <button 
+                    {canRestore && <button 
                         onClick={() => handleRestore(p.data.entityType, p.data.id)} 
                         className="secondary" 
                         style={{ padding: '2px 10px', fontSize: '11px', backgroundColor: '#f0fdf4', color: '#16a34a', border: '1px solid #bbf7d0' }}
                     >
                         🔄 복구
-                    </button>
+                    </button>}
                     {isAdmin && (
                         <button 
                             onClick={() => handleHardDelete(p.data.entityType, p.data.id)} 
@@ -144,7 +145,7 @@ const TrashBinPage = ({ user }) => {
                 </div>
             )
         }
-    ], [isAdmin]);
+    ], [isAdmin, canRestore]);
 
     return (
         <div style={{ padding: '20px', height: '100%', width: '100%', minWidth: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: '#f1f5f9' }}>

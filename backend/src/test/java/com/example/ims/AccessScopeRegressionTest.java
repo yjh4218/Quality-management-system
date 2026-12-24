@@ -109,6 +109,8 @@ class AccessScopeRegressionTest {
                         "vigilanceRecallManagement", "products", "quality", "claims")
                 .map(menu -> "\"" + menu + "\":[\"VIEW\"]")
                 .collect(java.util.stream.Collectors.joining(",", "{", "}")));
+        // 대시보드 조회 칸 (V180 의 제조사 기본 메뉴)
+        role("ROLE_MANUFACTURER", "{\"dashboard\":[\"VIEW\"]}");
         role("ROLE_SCOPE_VIEW", "{\"products\":[\"VIEW\"],\"quality\":[\"VIEW\"]}");
         role("ROLE_SCOPE_NONE", "{\"dashboard\":[\"VIEW\"]}");
         account("scope_viewer", "ROLE_SCOPE_VIEW", null);

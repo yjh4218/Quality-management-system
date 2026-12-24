@@ -47,7 +47,7 @@ public class BomCategoryController {
      */
     @Operation(summary = "BOM 유형 관리 목록/상세 조회 (getAllCategories)", description = "BOM 유형 관리 GET 엔드포인트(/all) - 권한: hasRole('ADMIN')")
     @GetMapping("/all")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("@perm.can('bomCategories', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<BomCategory>> getAllCategories() {
         return ResponseEntity.ok(service.getAllCategories());
     }
@@ -60,7 +60,7 @@ public class BomCategoryController {
      */
     @Operation(summary = "BOM 유형 관리 신규 등록/제출 (saveCategory)", description = "BOM 유형 관리 POST 엔드포인트(/) - 권한: hasRole('ADMIN')")
     @PostMapping
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("@perm.can('bomCategories', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<BomCategory> saveCategory(
             @jakarta.validation.Valid @RequestBody BomCategory category,
             @AuthenticationPrincipal UserDetails userDetails) {
@@ -75,7 +75,7 @@ public class BomCategoryController {
      */
     @Operation(summary = "BOM 유형 관리 삭제/복구 (softDelete)", description = "BOM 유형 관리 DELETE 엔드포인트(/{id}/soft) - 권한: hasRole('ADMIN')")
     @DeleteMapping("/{id}/soft")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("@perm.can('bomCategories', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Void> softDelete(
             @PathVariable Long id,
             @AuthenticationPrincipal UserDetails userDetails) {
@@ -91,7 +91,7 @@ public class BomCategoryController {
      */
     @Operation(summary = "BOM 유형 관리 삭제/복구 (hardDelete)", description = "BOM 유형 관리 DELETE 엔드포인트(/{id}/hard) - 권한: hasRole('ADMIN')")
     @DeleteMapping("/{id}/hard")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("@perm.can('bomCategories', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Void> hardDelete(
             @PathVariable Long id,
             @AuthenticationPrincipal UserDetails userDetails) {

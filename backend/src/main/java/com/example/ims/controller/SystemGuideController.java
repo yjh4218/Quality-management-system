@@ -93,7 +93,7 @@ public class SystemGuideController {
      */
     @Operation(summary = "화면 도움말·매뉴얼 관리 삭제/복구 (deleteGuide)", description = "화면 도움말·매뉴얼 관리 DELETE 엔드포인트(/{id}) - 권한: @perm.can('guideManagement', 'DELETE')")
     @DeleteMapping("/{id}")
-    @PreAuthorize("@perm.can('guideManagement', 'DELETE')")
+    @PreAuthorize("@perm.can('guideManagement', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Void> deleteGuide(@PathVariable Long id) {
         systemPageGuideRepository.deleteById(id);
         return ResponseEntity.ok().build();

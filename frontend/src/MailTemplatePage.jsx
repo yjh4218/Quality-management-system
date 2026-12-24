@@ -3,7 +3,7 @@
  * @description
  * - 주요 역할: 템플릿/카테고리/발송이력 탭 전환, 자동 리마인드(독촉) 주기 설정, 치환 변수 관리, 메일 발송 이력 및 본문 미리보기, 제조사별 회신 리드타임 통계를 제공합니다.
  * - 날짜 범위 정책: 발송 이력 탭에서 `useDateRangePreset` 훅을 통해 기본 3개월(`DEFAULT_RANGE_MONTHS`) 기간을 조회하며, 시작/종료일이 모두 비어있으면 전체(`all: true`) 조회합니다.
- * - 권한: `usePermissions(user)`의 `isAdmin` 권한으로 관리자 제어 기능을 제공합니다.
+ * - 권한: `usePermissions(user)`의 `mailTemplates` 수정 권한으로 카테고리 관리 기능을 제공합니다.
  * - 스타일링: Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용).
  * @api `api.getMailTemplates`, `api.createMailTemplate`, `api.updateMailTemplate`, `api.deleteMailTemplate`, `api.getMailCategories`, `api.getAllMailHistories`, `api.getManufacturerLeadTimeStats`, `api.markMailHistoryReplied`, `api.sendMailHistoryReminder` (`/api/mail-templates/**`, `/api/mail-categories/**`, `/api/mail-histories/**`)
  * @related `usePermissions`, `useDateRangePreset`, `AgGridReact`
@@ -18,7 +18,8 @@ import useDateRangePreset, { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } f
 import SearchActionButtons from './components/common/SearchActionButtons';
 
 const MailTemplatePage = ({ user }) => {
-    const { isAdmin } = usePermissions(user);
+    const { canEdit } = usePermissions(user);
+    const canEditMail = canEdit('mailTemplates');
     const [activeTab, setActiveTab] = useState('templates'); // 'templates' | 'categories'
 
     // --- Templates State ---
@@ -678,7 +679,7 @@ const MailTemplatePage = ({ user }) => {
                                 + 새 메일 양식 추가
                             </button>
                         ) : (
-                            isAdmin && (
+                            canEditMail && (
                                 <button
                                     onClick={handleAddCategory}
                                     className="primary"
@@ -711,7 +712,7 @@ const MailTemplatePage = ({ user }) => {
                     >
                         📧 메일 발송 양식 마스터
                     </button>
-                    {isAdmin && (
+                    {canEditMail && (
                         <button
                             onClick={() => setActiveTab('categories')}
                             style={{

@@ -84,19 +84,19 @@ class PermissionToggleAndImmediateEffectTest extends AuthzTestBase {
         saveUser("az_toggle", TOGGLE, "더파운더즈");
         String name = "az-" + UUID.randomUUID().toString().substring(0, 8);
 
-        grant(role, "{\"announcementCategories\":[\"VIEW\",\"EDIT\"]}");
+        grant(role, "{\"announcements\":[\"VIEW\",\"EDIT\"]}");
         var create = as("az_toggle", post("/api/announcements/categories").contentType("application/json")
                 .content("{\"name\":\"" + name + "\"}"));
         mockMvc.perform(create).andReturn();
         Long id = jdbc.queryForObject("SELECT id FROM announcement_categories WHERE name = ?", Long.class, name);
 
-        grant(role, "{\"announcementCategories\":[\"VIEW\"]}");
+        grant(role, "{\"announcements\":[\"VIEW\"]}");
         var denied = as("az_toggle", put("/api/announcements/categories/{id}", id).contentType("application/json")
                 .content("{\"name\":\"" + name + "-x\"}"));
         assertEquals(403, mockMvc.perform(denied).andReturn().getResponse().getStatus());
         assertEquals(name, categoryName(id), "조회 권한만: 저장되지 않음");
 
-        grant(role, "{\"announcementCategories\":[\"VIEW\",\"EDIT\"]}");
+        grant(role, "{\"announcements\":[\"VIEW\",\"EDIT\"]}");
         var allowed = as("az_toggle", put("/api/announcements/categories/{id}", id).contentType("application/json")
                 .content("{\"name\":\"" + name + "-y\"}"));
         assertEquals(200, mockMvc.perform(allowed).andReturn().getResponse().getStatus());

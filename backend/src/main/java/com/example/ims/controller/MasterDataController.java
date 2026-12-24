@@ -41,7 +41,7 @@ public class MasterDataController {
      */
     @Operation(summary = "마스터 기준데이터 관리 파일 업로드/서빙 (uploadFile)", description = "마스터 기준데이터 관리 POST 엔드포인트(/upload) - 권한: hasAnyRole('ADMIN', 'QUALITY_TEAM')")
     @PostMapping("/upload")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY_TEAM')")
+    @PreAuthorize("@perm.can('bomMaster', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<String> uploadFile(
             @RequestParam("file") org.springframework.web.multipart.MultipartFile file,
             @RequestParam(value = "prefix", required = false, defaultValue = "MASTER") String prefix) {
@@ -75,7 +75,7 @@ public class MasterDataController {
      */
     @Operation(summary = "마스터 기준데이터 관리 신규 등록/제출 (saveTemplate)", description = "마스터 기준데이터 관리 POST 엔드포인트(/templates) - 권한: hasAnyRole('ADMIN', 'QUALITY_TEAM') or @perm.can('packagingTemplates', 'EDIT') or hasAuthority('MENU_PACKAGING_EDIT')")
     @PostMapping("/templates")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY_TEAM') or @perm.can('packagingTemplates', 'EDIT') or hasAuthority('MENU_PACKAGING_EDIT')")
+    @PreAuthorize("@perm.can('packagingTemplates', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<PackagingMethodTemplate> saveTemplate(
             @jakarta.validation.Valid @RequestBody PackagingMethodTemplate template,
             @AuthenticationPrincipal UserDetails userDetails) {
@@ -106,7 +106,7 @@ public class MasterDataController {
      */
     @Operation(summary = "마스터 기준데이터 관리 신규 등록/제출 (saveMaterial)", description = "마스터 기준데이터 관리 POST 엔드포인트(/materials) - 권한: hasAnyRole('ADMIN', 'QUALITY_TEAM')")
     @PostMapping("/materials")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY_TEAM')")
+    @PreAuthorize("@perm.can('bomMaster', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<MasterPackagingMaterial> saveMaterial(
             @jakarta.validation.Valid @RequestBody MasterPackagingMaterial material,
             @AuthenticationPrincipal UserDetails userDetails) {
@@ -141,7 +141,7 @@ public class MasterDataController {
      */
     @Operation(summary = "마스터 기준데이터 관리 조회 (checkBomCode)", description = "마스터 기준데이터 관리 GET 엔드포인트(/materials/check-bom-code) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/materials/check-bom-code")
-    @PreAuthorize("!hasRole('MANUFACTURER')")
+    @PreAuthorize("@perm.can('bomMaster', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<?> checkBomCode(@RequestParam String bomCode) {
         try {
             return ResponseEntity.ok(masterDataService.checkBomCodeExists(bomCode));
@@ -158,7 +158,7 @@ public class MasterDataController {
      */
     @Operation(summary = "마스터 기준데이터 관리 조회 (generateBomCode)", description = "마스터 기준데이터 관리 GET 엔드포인트(/materials/generate-code) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/materials/generate-code")
-    @PreAuthorize("!hasRole('MANUFACTURER')")
+    @PreAuthorize("@perm.can('bomMaster', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<?> generateBomCode(@RequestParam(required = false, defaultValue = "기타") String type) {
         try {
             return ResponseEntity.ok(masterDataService.generateNextBomCode(type));
@@ -193,7 +193,7 @@ public class MasterDataController {
      */
     @Operation(summary = "마스터 기준데이터 관리 목록/상세 조회 (getAllBomCategories)", description = "마스터 기준데이터 관리 GET 엔드포인트(/bom-categories/all) - 권한: hasRole('ADMIN')")
     @GetMapping("/bom-categories/all")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("@perm.can('bomMaster', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<?> getAllBomCategories() {
         try {
             return ResponseEntity.ok(ApiResponse.success(bomCategoryService.getAllCategories()));
@@ -210,7 +210,7 @@ public class MasterDataController {
      */
     @Operation(summary = "마스터 기준데이터 관리 신규 등록/제출 (saveBomCategory)", description = "마스터 기준데이터 관리 POST 엔드포인트(/bom-categories) - 권한: hasRole('ADMIN')")
     @PostMapping("/bom-categories")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("@perm.can('bomMaster', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<?> saveBomCategory(@jakarta.validation.Valid @RequestBody BomCategory category, @AuthenticationPrincipal UserDetails userDetails) {
         try {
             return ResponseEntity.ok(ApiResponse.success(bomCategoryService.saveCategory(category, userDetails.getUsername())));
@@ -227,7 +227,7 @@ public class MasterDataController {
      */
     @Operation(summary = "마스터 기준데이터 관리 삭제/복구 (softDeleteBomCategory)", description = "마스터 기준데이터 관리 DELETE 엔드포인트(/bom-categories/{id}/soft) - 권한: hasRole('ADMIN')")
     @DeleteMapping("/bom-categories/{id}/soft")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("@perm.can('bomMaster', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<?> softDeleteBomCategory(@PathVariable Long id, @AuthenticationPrincipal UserDetails userDetails) {
         try {
             bomCategoryService.softDelete(id, userDetails.getUsername());
@@ -245,7 +245,7 @@ public class MasterDataController {
      */
     @Operation(summary = "마스터 기준데이터 관리 삭제/복구 (hardDeleteBomCategory)", description = "마스터 기준데이터 관리 DELETE 엔드포인트(/bom-categories/{id}/hard) - 권한: hasRole('ADMIN')")
     @DeleteMapping("/bom-categories/{id}/hard")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("@perm.can('bomMaster', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<?> hardDeleteBomCategory(@PathVariable Long id, @AuthenticationPrincipal UserDetails userDetails) {
         try {
             bomCategoryService.hardDelete(id, userDetails.getUsername());
@@ -277,7 +277,7 @@ public class MasterDataController {
      */
     @Operation(summary = "마스터 기준데이터 관리 신규 등록/제출 (saveSticker)", description = "마스터 기준데이터 관리 POST 엔드포인트(/stickers) - 권한: hasAnyRole('ADMIN', 'QUALITY_TEAM')")
     @PostMapping("/stickers")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY_TEAM')")
+    @PreAuthorize("@perm.can('bomMaster', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<ChannelStickerImage> saveSticker(
             @jakarta.validation.Valid @RequestBody ChannelStickerImage sticker,
             @AuthenticationPrincipal UserDetails userDetails) {

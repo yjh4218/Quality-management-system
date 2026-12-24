@@ -50,7 +50,7 @@ public class BrandController {
      */
     @Operation(summary = "브랜드 마스터 신규 등록/제출 (create)", description = "브랜드 마스터 POST 엔드포인트(/) - 권한: hasRole('ADMIN')")
     @PostMapping
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("@perm.can('brands', 'EDIT') and !@perm.isManufacturer()")
     @org.springframework.cache.annotation.CacheEvict(value = "brands", allEntries = true)
     public ResponseEntity<Brand> create(@jakarta.validation.Valid @RequestBody Brand brand, @AuthenticationPrincipal UserDetails userDetails) {
         Brand saved = brandRepository.save(brand);
@@ -68,7 +68,7 @@ public class BrandController {
      */
     @Operation(summary = "브랜드 마스터 수정/상태 전이 (update)", description = "브랜드 마스터 PUT 엔드포인트(/{id}) - 권한: hasRole('ADMIN')")
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("@perm.can('brands', 'EDIT') and !@perm.isManufacturer()")
     @org.springframework.cache.annotation.CacheEvict(value = "brands", allEntries = true)
     public ResponseEntity<Brand> update(@PathVariable Long id, @jakarta.validation.Valid @RequestBody Brand brandDetails, @AuthenticationPrincipal UserDetails userDetails) {
         Brand brand = brandRepository.findById(id).orElse(null);
@@ -95,7 +95,7 @@ public class BrandController {
      */
     @Operation(summary = "브랜드 마스터 삭제/복구 (delete)", description = "브랜드 마스터 DELETE 엔드포인트(/{id}) - 권한: hasRole('ADMIN')")
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("@perm.can('brands', 'DELETE') and !@perm.isManufacturer()")
     @org.springframework.cache.annotation.CacheEvict(value = "brands", allEntries = true)
     public ResponseEntity<?> delete(@PathVariable Long id, @AuthenticationPrincipal UserDetails userDetails) {
         Brand brand = brandRepository.findById(id).orElse(null);

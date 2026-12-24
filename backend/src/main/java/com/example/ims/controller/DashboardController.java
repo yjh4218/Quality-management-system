@@ -41,6 +41,7 @@ public class DashboardController {
      */
     @Operation(summary = "시스템 통합 대시보드 통계/KPI 조회 (getDashboard)", description = "시스템 통합 대시보드 GET 엔드포인트(/) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping
+    @PreAuthorize("@perm.can('dashboard', 'VIEW')")
     public ResponseEntity<?> getDashboard(@AuthenticationPrincipal UserDetails userDetails) {
         if (userDetails == null) {
             return ResponseEntity.status(401).body("인증이 필요합니다.");
@@ -59,6 +60,7 @@ public class DashboardController {
      */
     @Operation(summary = "시스템 통합 대시보드 통계/KPI 조회 (getDashboardStats)", description = "시스템 통합 대시보드 GET 엔드포인트(/stats) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping({"/stats", "/summary"})
+    @PreAuthorize("@perm.can('dashboard', 'VIEW')")
     public ResponseEntity<?> getDashboardStats(@AuthenticationPrincipal UserDetails userDetails) {
         if (userDetails == null) {
             return ResponseEntity.status(401).body("인증이 필요합니다.");

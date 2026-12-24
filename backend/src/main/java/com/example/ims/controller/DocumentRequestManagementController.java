@@ -103,7 +103,7 @@ public class DocumentRequestManagementController {
      */
     @Operation(summary = "협력사 필수 품질서류 관리 등록/처리 (reRequestDocument)", description = "협력사 필수 품질서류 관리 POST 엔드포인트(/{requirementId}/re-request) - 권한: hasAnyRole('ADMIN', 'QUALITY')")
     @PostMapping("/{requirementId}/re-request")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY')")
+    @PreAuthorize("@perm.can('documentRequests', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<?> reRequestDocument(
             @PathVariable Long requirementId,
             @RequestBody ReRequestPayload payload,
@@ -140,7 +140,7 @@ public class DocumentRequestManagementController {
      */
     @Operation(summary = "협력사 필수 품질서류 관리 수정/상태 전이 (updateDueDate)", description = "협력사 필수 품질서류 관리 PUT 엔드포인트(/{id}/due-date) - 권한: hasAnyRole('ADMIN', 'QUALITY')")
     @PutMapping("/{id}/due-date")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY')")
+    @PreAuthorize("@perm.can('documentRequests', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<?> updateDueDate(
             @PathVariable Long id,
             @RequestBody UpdateDueDatePayload payload
@@ -168,7 +168,7 @@ public class DocumentRequestManagementController {
      */
     @Operation(summary = "협력사 필수 품질서류 관리 등록/처리 (batchReRequestDocuments)", description = "협력사 필수 품질서류 관리 POST 엔드포인트(/batch-re-request) - 권한: hasAnyRole('ADMIN', 'QUALITY')")
     @PostMapping("/batch-re-request")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY')")
+    @PreAuthorize("@perm.can('documentRequests', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<?> batchReRequestDocuments(
             @RequestBody BatchReRequestPayload payload,
             @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.core.userdetails.UserDetails userDetails
@@ -227,7 +227,7 @@ public class DocumentRequestManagementController {
      */
     @Operation(summary = "협력사 필수 품질서류 관리 신규 등록/제출 (saveCycleConfigs)", description = "협력사 필수 품질서류 관리 POST 엔드포인트(/cycle-configs) - 권한: hasAnyRole('ADMIN', 'QUALITY')")
     @PostMapping("/cycle-configs")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY')")
+    @PreAuthorize("@perm.can('documentRequests', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<?> saveCycleConfigs(@RequestBody String configJson) {
         com.example.ims.entity.SystemSetting setting = settingRepository.findById("DOCUMENT_CYCLE_CONFIGS")
                 .orElse(com.example.ims.entity.SystemSetting.builder()
@@ -245,7 +245,7 @@ public class DocumentRequestManagementController {
      */
     @Operation(summary = "협력사 필수 품질서류 관리 목록/상세 조회 (syncAllMasters)", description = "협력사 필수 품질서류 관리 POST 엔드포인트(/sync-masters) - 권한: hasAnyRole('ADMIN', 'QUALITY')")
     @PostMapping("/sync-masters")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY')")
+    @PreAuthorize("@perm.can('documentRequests', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<?> syncAllMasters() {
         int syncedCount = requestService.syncAllMasterProductRequirements();
         return ResponseEntity.ok().body("{\"message\": \"성공적으로 " + syncedCount + "개 마스터 품목의 필수 서류 요구사항이 동기화 생성되었습니다.\", \"syncedCount\": " + syncedCount + "}");
@@ -435,7 +435,7 @@ public class DocumentRequestManagementController {
      */
     @Operation(summary = "협력사 필수 품질서류 관리 신규 등록/제출 (createCustomDocumentType)", description = "협력사 필수 품질서류 관리 POST 엔드포인트(/custom-types) - 권한: hasAnyRole('ADMIN', 'QUALITY')")
     @PostMapping("/custom-types")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY')")
+    @PreAuthorize("@perm.can('documentRequests', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<?> createCustomDocumentType(@RequestBody CustomDocumentType reqType) {
         if (reqType.getName() == null || reqType.getName().trim().isEmpty()) {
             return ResponseEntity.badRequest().body("{\"message\": \"문서명은 필수 입력 항목입니다.\"}");
@@ -465,7 +465,7 @@ public class DocumentRequestManagementController {
      */
     @Operation(summary = "협력사 필수 품질서류 관리 수정/상태 전이 (updateCustomDocumentType)", description = "협력사 필수 품질서류 관리 PUT 엔드포인트(/custom-types/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY')")
     @PutMapping("/custom-types/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY')")
+    @PreAuthorize("@perm.can('documentRequests', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<?> updateCustomDocumentType(
             @PathVariable Long id,
             @RequestBody CustomDocumentType reqData

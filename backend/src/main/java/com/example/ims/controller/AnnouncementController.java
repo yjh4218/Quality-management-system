@@ -51,6 +51,7 @@ public class AnnouncementController {
      */
     @Operation(summary = "전체공지·수신자 검색 목록/상세 조회 (getActiveAnnouncements)", description = "전체공지·수신자 검색 GET 엔드포인트(/active) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/active")
+    @PreAuthorize("@perm.can('announcements', 'VIEW')")
     public ResponseEntity<List<Announcement>> getActiveAnnouncements(@AuthenticationPrincipal UserDetails userDetails) {
         if (userDetails == null) {
             return ResponseEntity.ok(List.of());
@@ -143,7 +144,7 @@ public class AnnouncementController {
      */
     @Operation(summary = "전체공지·수신자 검색 목록/상세 조회 (searchRecipients)", description = "전체공지·수신자 검색 GET 엔드포인트(/search-recipients) - 권한: @perm.can('announcements', 'VIEW') or @perm.can('claims', 'VIEW') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'SALES', 'RESPONSIBLE_SALES', 'MANUFACTURER')")
     @GetMapping("/search-recipients")
-    @PreAuthorize("@perm.can('announcements', 'VIEW') or @perm.can('claims', 'VIEW') or hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'SALES', 'RESPONSIBLE_SALES', 'MANUFACTURER')")
+    @PreAuthorize("@perm.can('announcements', 'VIEW') or @perm.can('claims', 'VIEW')")
     public ResponseEntity<List<UserRecipientDto>> searchRecipients(
             @RequestParam(required = false, defaultValue = "") String keyword,
             @RequestParam(required = false) String manufacturerName,
@@ -176,7 +177,7 @@ public class AnnouncementController {
      */
     @Operation(summary = "전체공지·수신자 검색 신규 등록/제출 (createCategory)", description = "전체공지·수신자 검색 POST 엔드포인트(/categories) - 권한: @perm.can('announcementCategories', 'EDIT')")
     @PostMapping("/categories")
-    @PreAuthorize("@perm.can('announcementCategories', 'EDIT')")
+    @PreAuthorize("@perm.can('announcements', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<AnnouncementCategory> createCategory(@RequestBody AnnouncementCategory category) {
         return ResponseEntity.ok(categoryService.createCategory(category));
     }
@@ -189,7 +190,7 @@ public class AnnouncementController {
      */
     @Operation(summary = "전체공지·수신자 검색 수정/상태 전이 (updateCategory)", description = "전체공지·수신자 검색 PUT 엔드포인트(/categories/{id}) - 권한: @perm.can('announcementCategories', 'EDIT')")
     @PutMapping("/categories/{id}")
-    @PreAuthorize("@perm.can('announcementCategories', 'EDIT')")
+    @PreAuthorize("@perm.can('announcements', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<AnnouncementCategory> updateCategory(@PathVariable Long id,
                                                                    @RequestBody AnnouncementCategory category) {
         return ResponseEntity.ok(categoryService.updateCategory(id, category));
@@ -203,7 +204,7 @@ public class AnnouncementController {
      */
     @Operation(summary = "전체공지·수신자 검색 삭제/복구 (deleteCategory)", description = "전체공지·수신자 검색 DELETE 엔드포인트(/categories/{id}) - 권한: @perm.can('announcementCategories', 'DELETE')")
     @DeleteMapping("/categories/{id}")
-    @PreAuthorize("@perm.can('announcementCategories', 'DELETE')")
+    @PreAuthorize("@perm.can('announcements', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Void> deleteCategory(@PathVariable Long id) {
         categoryService.deleteCategory(id);
         return ResponseEntity.noContent().build();

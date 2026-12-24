@@ -62,7 +62,7 @@ public class ChannelNoteConfigController {
      */
     @Operation(summary = "유통채널 특이사항·스티커 신규 등록/제출 (createCategory)", description = "유통채널 특이사항·스티커 POST 엔드포인트(/channel-note-categories) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     @PostMapping("/channel-note-categories")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
+    @PreAuthorize("@perm.can('channelNoteConfig', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<?> createCategory(@RequestBody ChannelNoteCategory category) {
         if (category.getCategoryKey() == null || category.getCategoryKey().trim().isEmpty()) {
             return ResponseEntity.badRequest().body("{\"message\": \"카테고리 Key는 필수입니다.\"}");
@@ -89,7 +89,7 @@ public class ChannelNoteConfigController {
      */
     @Operation(summary = "유통채널 특이사항·스티커 수정/상태 전이 (updateCategory)", description = "유통채널 특이사항·스티커 PUT 엔드포인트(/channel-note-categories/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     @PutMapping("/channel-note-categories/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
+    @PreAuthorize("@perm.can('channelNoteConfig', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<?> updateCategory(@PathVariable Long id, @RequestBody ChannelNoteCategory updated) {
         ChannelNoteCategory category = categoryRepository.findById(id).orElse(null);
         if (category == null) {
@@ -109,7 +109,7 @@ public class ChannelNoteConfigController {
      */
     @Operation(summary = "유통채널 특이사항·스티커 파일 업로드/서빙 (uploadStickerFile)", description = "유통채널 특이사항·스티커 POST 엔드포인트(/sales-channels/upload-sticker-file) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     @PostMapping("/sales-channels/upload-sticker-file")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
+    @PreAuthorize("@perm.can('channelNoteConfig', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<?> uploadStickerFile(@RequestParam("file") MultipartFile file) {
         if (file == null || file.isEmpty()) {
             return ResponseEntity.badRequest().body("{\"message\": \"업로드할 파일이 없습니다.\"}");
@@ -210,7 +210,7 @@ public class ChannelNoteConfigController {
      */
     @Operation(summary = "유통채널 특이사항·스티커 신규 등록/제출 (saveChannelSpecialNotes)", description = "유통채널 특이사항·스티커 POST 엔드포인트(/sales-channels/{channelId}/special-notes) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     @PostMapping("/sales-channels/{channelId}/special-notes")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
+    @PreAuthorize("@perm.can('channelNoteConfig', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<?> saveChannelSpecialNotes(
             @PathVariable Long channelId,
             @RequestBody List<NoteSavePayload> payloads,

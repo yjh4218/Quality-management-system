@@ -3,7 +3,7 @@
  * @description
  * - 기능: 대시보드 위젯(`WIDGET_OPTIONS`) 조합으로 구성된 커스텀 홈 대시보드 레이아웃의 목록 조회, 생성, 수정 및 삭제를 제공합니다.
  * - 날짜 범위 정책: 별도의 날짜 범위 필터 없이(기간없음) 전체 등록된 대시보드 레이아웃 목록을 조회합니다.
- * - 권한: `usePermissions(user)`를 통해 `dashboardLayouts` 리소스의 편집(`canEdit`) 및 삭제(`canDelete`) 권한을 검사하여 버튼 활성화 여부를 제어합니다.
+ * - 권한: `usePermissions(user)`를 통해 `dashboardMgmt` 리소스의 편집(`canEdit`) 및 삭제(`canDelete`) 권한을 검사하여 버튼 활성화 여부를 제어합니다.
  * - 스타일링: Tailwind CSS 미사용 (`index.css` / MUI `sx` / 인라인 `style` 전용).
  * @api
  * - `getDashboardLayouts()` (GET): 등록된 대시보드 레이아웃 목록 조회
@@ -38,8 +38,8 @@ const WIDGET_OPTIONS = [
 const DashboardManagementPage = ({ user }) => {
     // 대시보드 레이아웃 권한 체크 (편집/삭제)
     const { canEdit: canEditFn, canDelete: canDeleteFn } = usePermissions(user);
-    const canEdit = canEditFn('dashboardLayouts');
-    const canDelete = canDeleteFn('dashboardLayouts');
+    const canEdit = canEditFn('dashboardMgmt');
+    const canDelete = canDeleteFn('dashboardMgmt');
 
     // 레이아웃 목록 및 생성/편집 모달 폼 상태
     const [layouts, setLayouts] = useState([]);

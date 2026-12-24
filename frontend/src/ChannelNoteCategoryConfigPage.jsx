@@ -3,7 +3,7 @@
  * @description
  * - 기능: 유통 채널별 포장 특이사항 항목(카테고리 Key, 라벨, 정렬 순서, 사용 여부)의 조회, 신규 항목 추가, 정렬 순서 인라인 수정 및 활성/비활성 토글을 제공합니다.
  * - 날짜 범위 정책: 별도의 날짜 범위 필터 없이 전체 특이사항 카테고리 목록(`all=true`)을 조회합니다.
- * - 권한: 별도의 `usePermissions` 체크 없이 설정 메뉴 접근 권한이 있는 사용자가 관리합니다.
+ * - 권한: `channelNoteConfig` 수정 권한이 있어야 항목을 바꿀 수 있습니다.
  * - MDI 탭 연동: 메인 MDI 탭 시스템 내 독립 페이지로 렌더링됩니다.
  * - 스타일링: Tailwind CSS 미사용 — index.css/MUI sx/인라인 style 전용 (본 컴포넌트는 MUI `sx` prop 및 인라인 `style` 속성 전용).
  * @api
@@ -21,8 +21,10 @@ import {
     Box, Button, Card, CardContent, Typography, TextField,
     Switch, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, Dialog, DialogTitle, DialogContent, DialogActions
 } from '@mui/material';
+import { usePermissions } from './usePermissions';
 
-export default function ChannelNoteCategoryConfigPage() {
+export default function ChannelNoteCategoryConfigPage({ user }) {
+    const canEdit = usePermissions(user).canEdit('channelNoteConfig');
     // 특이사항 카테고리 목록 및 로딩 상태
     const [categories, setCategories] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -184,7 +186,7 @@ export default function ChannelNoteCategoryConfigPage() {
                                                 type="number"
                                                 value={cat.displayOrder}
                                                 onChange={(e) => setCategories(categories.map(c => c.id === cat.id ? { ...c, displayOrder: e.target.value } : c))}
-                                                onBlur={(e) => handleUpdateOrder(cat, e.target.value)}
+                                                disabled={!canEdit} onBlur={(e) => handleUpdateOrder(cat, e.target.value)}
                                                 style={{ width: '50px', padding: '4px 6px', fontSize: '13px', borderRadius: '4px', border: '1px solid #cbd5e1', textAlign: 'center' }}
                                             />
                                         </TableCell>
@@ -197,7 +199,7 @@ export default function ChannelNoteCategoryConfigPage() {
                                         <TableCell>
                                             <Switch
                                                 checked={Boolean(cat.isActive)}
-                                                onChange={() => handleToggleActive(cat)}
+                                                disabled={!canEdit} onChange={() => handleToggleActive(cat)}
                                                 color="primary"
                                                 size="small"
                                             />
@@ -244,7 +246,7 @@ export default function ChannelNoteCategoryConfigPage() {
                 </DialogContent>
                 <DialogActions sx={{ p: 2 }}>
                     <Button onClick={() => setOpenAddModal(false)}>취소</Button>
-                    <Button variant="contained" onClick={handleCreateCategory} sx={{ backgroundColor: '#2563eb' }}>
+                    <Button variant="contained" disabled={!canEdit} onClick={handleCreateCategory} sx={{ backgroundColor: '#2563eb' }}>
                         추가 저장
                     </Button>
                 </DialogActions>

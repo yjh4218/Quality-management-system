@@ -35,7 +35,7 @@ const FUNCTIONAL_PERMISSIONS = [
     { key: 'PRODUCT_MASTER_MANAGE', label: '🛠️ 제품 마스터 등록/수정 권한', description: '신규 제품 등록 및 기존 마스터 정보를 수정할 수 있는 마스터 권한입니다.' },
     { key: 'DASHBOARD_QUALITY_VIEW', label: '📊 품질 대시보드 조회 권한', description: '품질 지표, 입고 현황, 체적 가안/확정 등 품질팀용 대시보드를 조회합니다.' },
     { key: 'DASHBOARD_SALES_VIEW', label: '📈 영업 대시보드 조회 권한', description: '신제품 현황, 체적 확정 내역 등 영업팀용 대시보드를 조회합니다.' },
-    { key: 'SENSITIVE_DATA_VIEW', label: '🕵️ 민감 정보(BOM/원가) 조회', description: '제품의 원재료 및 단가 등 민감한 비즈니스 데이터를 조회할 수 있습니다.' },
+    { key: 'SENSITIVE_DATA_VIEW', label: '🕵️ 민감 정보(BOM) 조회', description: '제품의 원재료 등 민감한 비즈니스 데이터를 조회할 수 있습니다.' },
     { key: 'PRODUCT_PACKAGING_VIEW', label: '📦 제품 포장재/사양서 조회 권한', description: '제품 마스터에서 포장재 정보 및 사양서 탭을 조회할 수 있는 권한입니다.' },
     { key: 'AUDIT_EDIT_APPROVED', label: '🛡️ 승인된 생산감리 수정 권한', description: '이미 [승인됨] 상태인 생산감리 항목을 예외적으로 수정할 수 있는 권한입니다.' },
     { key: 'ANNOUNCEMENT_ALL_VIEW', label: '📢 모든 전체공지 조회 권한', description: '특정 대상과 무관하게 시스템의 모든 전체공지를 조회할 수 있습니다.' },
@@ -54,8 +54,12 @@ const EXTRA_ACTIONS = [
 ];
 
 // 제조사 역할에는 저장할 수 없는 권한 (서버도 거부)
-const MAKER_BLOCKED_MENUS = ['products', 'medicalDevices'];
+// 제조사는 등록·수정·삭제를 할 수 없는 메뉴 / 조회까지 할 수 없는 메뉴
+const MAKER_BLOCKED_MENUS = ['products', 'medicalDevices', 'bomMaster', 'bomCategories', 'brands', 'salesChannels', 'channelNoteConfig',
+    'documentRequests', 'packagingTemplates', 'bugReports', 'menuManagement', 'screenPositionManagement'];
+const MAKER_HIDDEN_MENUS = ['logs', 'trashBin', 'guideManagement', 'dashboardMgmt', 'mailTemplates', 'notificationSettings', 'ingredientCompliance'];
 const MAKER_BLOCKED_ACTIONS = ['EDIT', 'DELETE', 'CREATE'];
+const ADMIN_ONLY = <span style={{ fontSize: '11px', color: '#64748b', fontWeight: '800', whiteSpace: 'nowrap' }}>관리자 전용</span>;
 const MAKER_BLOCKED_PERMS = ['PRODUCT_MASTER_MANAGE'];
 const MAKER_BLOCKED = <span style={{ fontSize: '11px', color: '#b91c1c', fontWeight: '800', whiteSpace: 'nowrap' }}>제조사 불가</span>;
 
@@ -230,12 +234,13 @@ const RoleManagementPage = ({ user }) => {
     const isMakerRole = String(selectedRole?.roleKey || '').toUpperCase().includes('MANUFACTURER');
     const isMakerBlocked = (menuKey, key) => isMakerRole && (menuKey === null
         ? MAKER_BLOCKED_PERMS.includes(key)
-        : MAKER_BLOCKED_MENUS.includes(menuKey) && MAKER_BLOCKED_ACTIONS.includes(key));
+        : MAKER_HIDDEN_MENUS.includes(menuKey) || (MAKER_BLOCKED_MENUS.includes(menuKey) && MAKER_BLOCKED_ACTIONS.includes(key)));
 
     // 제조사 역할에 이미 들어 있는 저장 불가 권한은 빼고 보낸다
     const toSavable = (role) => {
         if (!isMakerRole) return role;
         const menus = { ...getParsedPermissions(role.allowedMenus) };
+        MAKER_HIDDEN_MENUS.forEach(k => delete menus[k]);
         MAKER_BLOCKED_MENUS.filter(k => menus[k]).forEach(k => {
             menus[k] = menus[k].filter(a => !MAKER_BLOCKED_ACTIONS.includes(a));
         });
@@ -659,17 +664,17 @@ const RoleManagementPage = ({ user }) => {
                                                                                 </div>
                                                                             </td>
                                                                             <td style={{ textAlign: 'center' }}>
-                                                                                <input type="checkbox" style={{ width: '18px', height: '18px' }} checked={permissions.includes('VIEW')} onChange={() => togglePermission(menu.key, 'VIEW')} disabled={!menu.actions.includes('VIEW') || !canEdit || (isInitialSystemRole && isEditMode && !isAdmin)} />
+                                                                                {isMakerBlocked(menu.key, 'VIEW') ? MAKER_BLOCKED : <input type="checkbox" style={{ width: '18px', height: '18px' }} checked={permissions.includes('VIEW')} onChange={() => togglePermission(menu.key, 'VIEW')} disabled={!menu.actions.includes('VIEW') || !canEdit || (isInitialSystemRole && isEditMode && !isAdmin)} />}
                                                                             </td>
                                                                             <td style={{ textAlign: 'center' }}>
-                                                                                {isMakerBlocked(menu.key, 'EDIT') ? MAKER_BLOCKED : menu.actions.includes('EDIT') ? <input type="checkbox" style={{ width: '18px', height: '18px' }} checked={permissions.includes('EDIT')} onChange={() => togglePermission(menu.key, 'EDIT')} disabled={!canEdit || (isInitialSystemRole && isEditMode && !isAdmin)} /> : '-'}
+                                                                                {isMakerBlocked(menu.key, 'EDIT') ? MAKER_BLOCKED : menu.adminOnly?.includes('EDIT') ? ADMIN_ONLY : menu.actions.includes('EDIT') ? <input type="checkbox" style={{ width: '18px', height: '18px' }} checked={permissions.includes('EDIT')} onChange={() => togglePermission(menu.key, 'EDIT')} disabled={!canEdit || (isInitialSystemRole && isEditMode && !isAdmin)} /> : '-'}
                                                                             </td>
                                                                             <td style={{ textAlign: 'center' }}>
-                                                                                {isMakerBlocked(menu.key, 'DELETE') ? MAKER_BLOCKED : menu.actions.includes('DELETE') ? <input type="checkbox" style={{ width: '18px', height: '18px' }} checked={permissions.includes('DELETE')} onChange={() => togglePermission(menu.key, 'DELETE')} disabled={!canEdit || (isInitialSystemRole && isEditMode && !isAdmin)} /> : '-'}
+                                                                                {isMakerBlocked(menu.key, 'DELETE') ? MAKER_BLOCKED : menu.adminOnly?.includes('DELETE') ? ADMIN_ONLY : menu.actions.includes('DELETE') ? <input type="checkbox" style={{ width: '18px', height: '18px' }} checked={permissions.includes('DELETE')} onChange={() => togglePermission(menu.key, 'DELETE')} disabled={!canEdit || (isInitialSystemRole && isEditMode && !isAdmin)} /> : '-'}
                                                                             </td>
                                                                             {EXTRA_ACTIONS.map(a => (
                                                                                 <td key={a.key} style={{ textAlign: 'center' }}>
-                                                                                    {menu.actions.includes(a.key) ? <input type="checkbox" style={{ width: '18px', height: '18px' }} checked={permissions.includes(a.key)} onChange={() => togglePermission(menu.key, a.key)} disabled={!canEdit || (isInitialSystemRole && isEditMode && !isAdmin)} /> : '-'}
+                                                                                    {menu.actions.includes(a.key) && isMakerBlocked(menu.key, a.key) ? MAKER_BLOCKED : menu.actions.includes(a.key) ? <input type="checkbox" style={{ width: '18px', height: '18px' }} checked={permissions.includes(a.key)} onChange={() => togglePermission(menu.key, a.key)} disabled={!canEdit || (isInitialSystemRole && isEditMode && !isAdmin)} /> : '-'}
                                                                                 </td>
                                                                             ))}
                                                                         </tr>

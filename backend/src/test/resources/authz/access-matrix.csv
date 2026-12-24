@@ -164,8 +164,8 @@ POST,/api/complaints/safety/{id}/actions,complaintSafetyManagement:EDIT,QUALITY,
 PUT,/api/complaints/safety/actions/{itemId},complaintSafetyManagement:EDIT,QUALITY,,전체
 PUT,/api/complaints/safety/actions/{itemId}/verify,complaintSafetyManagement:EDIT,QUALITY,,전체
 DELETE,/api/complaints/safety/actions/{itemId},complaintSafetyManagement:DELETE,QUALITY,,전체
-POST,/api/compliance/scan,ingredientCompliance:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
-POST,/api/compliance/evaluate-precautions,ingredientCompliance:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
+POST,/api/compliance/scan,ingredientCompliance:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|DEVICE",,전체
+POST,/api/compliance/evaluate-precautions,ingredientCompliance:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|DEVICE",,전체
 GET,/api/controlled-documents,controlledDocuments:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 GET,/api/controlled-documents/{id},controlledDocuments:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 GET,/api/controlled-documents/history/{docNo},controlledDocuments:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
@@ -371,8 +371,8 @@ POST,/api/admin/master-data/templates,bomMaster:EDIT,RESPONSIBLE_SALES,,전체
 GET,/api/admin/master-data/materials,bomMaster:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",,전체
 POST,/api/admin/master-data/materials,bomMaster:EDIT,,,전체
 GET,/api/admin/master-data/materials/search,bomMaster:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",,전체
-GET,/api/admin/master-data/materials/check-bom-code,bomMaster:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",,전체
-GET,/api/admin/master-data/materials/generate-code,bomMaster:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",,전체
+GET,/api/admin/master-data/materials/check-bom-code,bomMaster:VIEW,"",,전체
+GET,/api/admin/master-data/materials/generate-code,bomMaster:VIEW,"",,전체
 GET,/api/admin/master-data/bom-categories/active,bomMaster:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",,전체
 GET,/api/admin/master-data/bom-categories/all,bomMaster:VIEW,,,전체
 POST,/api/admin/master-data/bom-categories,bomMaster:EDIT,,,전체

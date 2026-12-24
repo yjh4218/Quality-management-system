@@ -46,7 +46,7 @@ public class MailCategoryController {
      */
     @Operation(summary = "메일 분류 관리 신규 등록/제출 (createCategory)", description = "메일 분류 관리 POST 엔드포인트(/) - 권한: hasAnyRole('ADMIN','QUALITY','QUALITY_TEAM')")
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN','QUALITY','QUALITY_TEAM')")
+    @PreAuthorize("@perm.can('mailTemplates', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<?> createCategory(@jakarta.validation.Valid @RequestBody MailCategory category) {
         try {
             return ResponseEntity.ok(service.saveCategory(category));
@@ -63,7 +63,7 @@ public class MailCategoryController {
      */
     @Operation(summary = "메일 분류 관리 수정/상태 전이 (updateCategory)", description = "메일 분류 관리 PUT 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN','QUALITY','QUALITY_TEAM')")
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','QUALITY','QUALITY_TEAM')")
+    @PreAuthorize("@perm.can('mailTemplates', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<?> updateCategory(@PathVariable Long id, @jakarta.validation.Valid @RequestBody MailCategory category) {
         try {
             category.setId(id);
@@ -81,7 +81,7 @@ public class MailCategoryController {
      */
     @Operation(summary = "메일 분류 관리 삭제/복구 (deleteCategory)", description = "메일 분류 관리 DELETE 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN','QUALITY','QUALITY_TEAM')")
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','QUALITY','QUALITY_TEAM')")
+    @PreAuthorize("@perm.can('mailTemplates', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Void> deleteCategory(@PathVariable Long id) {
         service.deleteCategory(id);
         return ResponseEntity.noContent().build();

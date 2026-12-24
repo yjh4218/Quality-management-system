@@ -62,7 +62,7 @@ public class MailTemplateController {
      */
     @Operation(summary = "메일 템플릿 관리 신규 등록/제출 (createTemplate)", description = "메일 템플릿 관리 POST 엔드포인트(/) - 권한: hasAnyRole('ADMIN','QUALITY','QUALITY_TEAM')")
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN','QUALITY','QUALITY_TEAM')")
+    @PreAuthorize("@perm.can('mailTemplates', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<MailTemplate> createTemplate(@jakarta.validation.Valid @RequestBody MailTemplate template) {
         return ResponseEntity.ok(mailTemplateService.saveTemplate(template));
     }
@@ -75,7 +75,7 @@ public class MailTemplateController {
      */
     @Operation(summary = "메일 템플릿 관리 수정/상태 전이 (updateTemplate)", description = "메일 템플릿 관리 PUT 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN','QUALITY','QUALITY_TEAM')")
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','QUALITY','QUALITY_TEAM')")
+    @PreAuthorize("@perm.can('mailTemplates', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<MailTemplate> updateTemplate(@PathVariable Long id, @jakarta.validation.Valid @RequestBody MailTemplate template) {
         template.setId(id);
         return ResponseEntity.ok(mailTemplateService.saveTemplate(template));
@@ -89,7 +89,7 @@ public class MailTemplateController {
      */
     @Operation(summary = "메일 템플릿 관리 삭제/복구 (deleteTemplate)", description = "메일 템플릿 관리 DELETE 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN','QUALITY','QUALITY_TEAM')")
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','QUALITY','QUALITY_TEAM')")
+    @PreAuthorize("@perm.can('mailTemplates', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Void> deleteTemplate(@PathVariable Long id) {
         mailTemplateService.deleteTemplate(id);
         return ResponseEntity.noContent().build();

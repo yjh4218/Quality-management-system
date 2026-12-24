@@ -151,7 +151,6 @@ const QUICK_FIELD_TEMPLATES = [
     { label: '🚨 불량수량 (occurrenceQty)', fieldKey: 'occurrenceQty', fieldLabel: '불량수량', fieldType: 'NUMBER', width: 110, isMeasure: true, isDimension: false, aggregationType: 'SUM' },
     { label: '💰 불량비용 (claimCost)', fieldKey: 'claimCost', fieldLabel: '불량비용(원)', fieldType: 'NUMBER', width: 130, isMeasure: true, isDimension: false, aggregationType: 'SUM' },
     { label: '🔢 수량 (quantity)', fieldKey: 'quantity', fieldLabel: '수량', fieldType: 'NUMBER', width: 100, isMeasure: true, isDimension: false, aggregationType: 'SUM' },
-    { label: '💵 금액 / 단가 (price)', fieldKey: 'price', fieldLabel: '금액', fieldType: 'NUMBER', width: 120, isMeasure: true, isDimension: false, aggregationType: 'SUM' },
     { label: '🚦 상태 뱃지 (status)', fieldKey: 'status', fieldLabel: '상태', fieldType: 'BADGE', width: 120, isDimension: true, isMeasure: false, editable: true },
     { label: '📂 분류 / 유형 (category)', fieldKey: 'category', fieldLabel: '카테고리', fieldType: 'SELECT', width: 130, isDimension: true, isMeasure: false },
     { label: '📅 등록일자 (createdAt)', fieldKey: 'createdAt', fieldLabel: '등록일자', fieldType: 'DATE', width: 140, isDimension: true, isMeasure: false, isPrimaryDate: true },

@@ -46,7 +46,7 @@ public class DashboardLayoutController {
      */
     @Operation(summary = "대시보드 레이아웃 설정 신규 등록/제출 (createLayout)", description = "대시보드 레이아웃 설정 POST 엔드포인트(/) - 권한: @perm.can('dashboardMgmt', 'EDIT')")
     @PostMapping
-    @PreAuthorize("@perm.can('dashboardMgmt', 'EDIT')")
+    @PreAuthorize("@perm.can('dashboardMgmt', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<DashboardLayout> createLayout(@RequestBody DashboardLayout layout) {
         return ResponseEntity.ok(dashboardLayoutRepository.save(layout));
     }
@@ -59,7 +59,7 @@ public class DashboardLayoutController {
      */
     @Operation(summary = "대시보드 레이아웃 설정 수정/상태 전이 (updateLayout)", description = "대시보드 레이아웃 설정 PUT 엔드포인트(/{id}) - 권한: @perm.can('dashboardMgmt', 'EDIT')")
     @PutMapping("/{id}")
-    @PreAuthorize("@perm.can('dashboardMgmt', 'EDIT')")
+    @PreAuthorize("@perm.can('dashboardMgmt', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<DashboardLayout> updateLayout(@PathVariable Long id, @RequestBody DashboardLayout details) {
         DashboardLayout layout = dashboardLayoutRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Layout not found"));
@@ -77,7 +77,7 @@ public class DashboardLayoutController {
      */
     @Operation(summary = "대시보드 레이아웃 설정 삭제/복구 (deleteLayout)", description = "대시보드 레이아웃 설정 DELETE 엔드포인트(/{id}) - 권한: @perm.can('dashboardMgmt', 'DELETE')")
     @DeleteMapping("/{id}")
-    @PreAuthorize("@perm.can('dashboardMgmt', 'DELETE')")
+    @PreAuthorize("@perm.can('dashboardMgmt', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Void> deleteLayout(@PathVariable Long id) {
         dashboardLayoutRepository.deleteById(id);
         return ResponseEntity.ok().build();

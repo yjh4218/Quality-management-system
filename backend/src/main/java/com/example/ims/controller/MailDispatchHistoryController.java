@@ -87,7 +87,7 @@ public class MailDispatchHistoryController {
      */
     @Operation(summary = "메일 발송·회신 이력 등록/처리 (markReplied)", description = "메일 발송·회신 이력 POST 엔드포인트(/{id}/mark-replied) - 권한: hasAnyRole('ADMIN','QUALITY','QUALITY_TEAM')")
     @PostMapping("/{id}/mark-replied")
-    @PreAuthorize("hasAnyRole('ADMIN','QUALITY','QUALITY_TEAM')")
+    @PreAuthorize("@perm.can('mailTemplates', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<MailDispatchHistory> markReplied(
             @PathVariable Long id,
             @RequestBody(required = false) Map<String, String> request) {
@@ -103,7 +103,7 @@ public class MailDispatchHistoryController {
      */
     @Operation(summary = "메일 발송·회신 이력 메일/독촉 발송 (sendReminder)", description = "메일 발송·회신 이력 POST 엔드포인트(/{id}/send-reminder) - 권한: hasAnyRole('ADMIN','QUALITY','QUALITY_TEAM')")
     @PostMapping("/{id}/send-reminder")
-    @PreAuthorize("hasAnyRole('ADMIN','QUALITY','QUALITY_TEAM')")
+    @PreAuthorize("@perm.can('mailTemplates', 'SEND_MAIL') and !@perm.isManufacturer()")
     public ResponseEntity<MailDispatchHistory> sendReminder(
             @PathVariable Long id,
             @AuthenticationPrincipal UserDetails userDetails) {

@@ -13,7 +13,7 @@ export const MENU_REGISTRY = [
         label: '시스템 대시보드',
         icon: '📊',
         path: 'dashboard',
-        actions: ['VIEW', 'EDIT']
+        actions: ['VIEW']
     },
     {
         key: 'announcements',
@@ -95,7 +95,8 @@ export const MENU_REGISTRY = [
         label: '결재 문서유형 관리',
         icon: '📑',
         path: 'approvalDocTypes',
-        actions: ['VIEW', 'EDIT']
+        actions: ['VIEW', 'EDIT'],
+        adminOnly: ['EDIT']
     },
     {
         key: 'approvalTemplates',
@@ -103,7 +104,8 @@ export const MENU_REGISTRY = [
         label: '결재선 템플릿 빌더',
         icon: '📐',
         path: 'approvalTemplates',
-        actions: ['VIEW', 'EDIT']
+        actions: ['VIEW', 'EDIT'],
+        adminOnly: ['EDIT']
     },
     {
         key: 'approvalNotificationRules',
@@ -111,7 +113,8 @@ export const MENU_REGISTRY = [
         label: '결재 알림 설정',
         icon: '🔔',
         path: 'approvalNotificationRules',
-        actions: ['VIEW', 'EDIT']
+        actions: ['VIEW', 'EDIT'],
+        adminOnly: ['EDIT']
     },
 
     // 3. 🛠️ 시스템 관리
@@ -121,7 +124,7 @@ export const MENU_REGISTRY = [
         label: '사용자 승인 관리',
         icon: '👥',
         path: 'users',
-        actions: ['VIEW', 'EDIT', 'DELETE']
+        actions: ['VIEW', 'EDIT']
     },
     {
         key: 'roles',
@@ -129,7 +132,8 @@ export const MENU_REGISTRY = [
         label: '권한 관리',
         icon: '🔐',
         path: 'roles',
-        actions: ['VIEW', 'EDIT', 'DELETE']
+        actions: ['VIEW', 'EDIT', 'DELETE'],
+        adminOnly: ['EDIT', 'DELETE']
     },
     {
         key: 'accessLogs',
@@ -161,7 +165,7 @@ export const MENU_REGISTRY = [
         label: '가이드 관리',
         icon: '📖',
         path: 'guideManagement',
-        actions: ['VIEW', 'EDIT']
+        actions: ['VIEW', 'EDIT', 'DELETE']
     },
     {
         key: 'dashboardMgmt',
@@ -169,7 +173,7 @@ export const MENU_REGISTRY = [
         label: '대시보드 제작/관리',
         icon: '🎨',
         path: 'dashboardMgmt',
-        actions: ['VIEW', 'EDIT']
+        actions: ['VIEW', 'EDIT', 'DELETE']
     },
     {
         key: 'trashBin',
@@ -177,7 +181,7 @@ export const MENU_REGISTRY = [
         label: '데이터 복구 (휴지통)',
         icon: '🗑️',
         path: 'trashBin',
-        actions: ['VIEW', 'EDIT', 'DELETE']
+        actions: ['VIEW', 'DELETE']
     },
     {
         key: 'mailTemplates',
@@ -185,7 +189,7 @@ export const MENU_REGISTRY = [
         label: '제조사 전달 메일 관리',
         icon: '📧',
         path: 'mailTemplates',
-        actions: ['VIEW', 'EDIT', 'SEND_MAIL']
+        actions: ['VIEW', 'EDIT', 'DELETE', 'SEND_MAIL']
     },
     {
         key: 'notificationSettings',
@@ -275,7 +279,7 @@ export const MENU_REGISTRY = [
         label: 'BOM 유형 설정/관리',
         icon: '⚙️',
         path: 'bomCategories',
-        actions: ['VIEW', 'EDIT']
+        actions: ['VIEW', 'EDIT', 'DELETE']
     },
 
     // 4. 🏭 제조사 등록 관리
@@ -353,7 +357,7 @@ export const MENU_REGISTRY = [
         label: '필수 품질서류 관리',
         icon: '📋',
         path: 'documentRequests',
-        actions: ['VIEW', 'EDIT', 'DELETE']
+        actions: ['VIEW', 'EDIT']
     },
 
     // 7. 📦 포장재 관리
@@ -363,7 +367,7 @@ export const MENU_REGISTRY = [
         label: '포장공정 템플릿 관리',
         icon: '📋',
         path: 'packagingTemplates',
-        actions: ['VIEW', 'EDIT', 'DELETE']
+        actions: ['VIEW', 'EDIT']
     },
     {
         key: 'spaceRatioCalculator',
@@ -465,7 +469,7 @@ export const MENU_REGISTRY = [
         label: '품질서류 유형 설정',
         icon: '📑',
         path: 'documentTypeConfig',
-        actions: ['VIEW', 'EDIT']
+        actions: ['VIEW']
     },
     {
         key: 'channelNoteConfig',
@@ -489,7 +493,7 @@ export const MENU_REGISTRY = [
         label: '시스템 벤치마크',
         icon: '⚡',
         path: 'systemBenchmark',
-        actions: ['VIEW', 'EDIT']
+        actions: ['VIEW']
     },
     {
         key: 'screenPositionManagement',
@@ -497,7 +501,7 @@ export const MENU_REGISTRY = [
         label: '화면 위치 관리',
         icon: '🗂️',
         path: 'screenPositionManagement',
-        actions: ['VIEW', 'EDIT']
+        actions: ['VIEW', 'EDIT', 'DELETE']
     },
 
     // 11. 📖 표준 업무 매뉴얼 (SOP)
