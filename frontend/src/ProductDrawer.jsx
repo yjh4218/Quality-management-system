@@ -144,6 +144,33 @@ const ProductDrawer = ({ product, onClose, user }) => {
 
     const [brands, setBrands] = useState([]);
     const [manufacturers, setManufacturers] = useState([]);
+    // 기획세트 공동 제조사: 조회 관계와 지정·자동 연결 현황
+    const [sharing, setSharing] = useState(null);
+    const [sharedIds, setSharedIds] = useState(null);
+    const isSharedViewer = sharing?.access === 'SHARED';
+    const isManufacturerAccount = user?.department === '제조사'
+        || String(user?.role || '').includes('MANUFACTURER')
+        || (user?.roles || []).some(r => String(r?.authority || r?.name || r).includes('MANUFACTURER'));
+    const isSharedDirty = () => !!sharedIds
+        && [...sharedIds].sort().join() !== (sharing?.designated || []).map(c => c.id).sort().join();
+
+    useEffect(() => {
+        if (!product?.id) return;
+        api.getSharedManufacturers(product.id)
+            .then(res => {
+                setSharing(res.data);
+                setSharedIds(res.data.designated.map(c => c.id));
+            })
+            .catch(() => setSharing(null));
+    }, [product?.id]);
+
+    const toggleSharedManufacturer = (id) => {
+        isUserInteractedRef.current = true;
+        setSharedIds(prev => {
+            const current = prev || [];
+            return current.includes(id) ? current.filter(x => x !== id) : [...current, id];
+        });
+    };
     const [salesChannels, setSalesChannels] = useState([]);
     const [history, setHistory] = useState([]);
     const [activeTab, setActiveTab] = useState('details');
@@ -794,7 +821,7 @@ const ProductDrawer = ({ product, onClose, user }) => {
     const isProductModified = () => {
         if (!initialProductSnapshotRef.current) return false;
         try {
-            return JSON.stringify(formData) !== initialProductSnapshotRef.current;
+            return JSON.stringify(formData) !== initialProductSnapshotRef.current || isSharedDirty();
         } catch (e) {
             return false;
         }
@@ -2018,7 +2045,8 @@ const ProductDrawer = ({ product, onClose, user }) => {
                 quantity: item.quantity || item.usageCount || 1,
                 supplier: item.supplier || '',
                 imagePath: item.imagePath || '',
-                remarks: item.remarks || (item.parentComponentName ? `[구성품: ${item.parentComponentName}]` : '')
+                remarks: item.remarks || (item.parentComponentName ? `[구성품: ${item.parentComponentName}]` : ''),
+                parentItemCode: item.parentComponentCode || null
             }));
 
             setSpecComponents(mappedComponents);
@@ -2029,7 +2057,7 @@ const ProductDrawer = ({ product, onClose, user }) => {
         }
     };
     const { canEdit: canEditProduct, canDelete: canDeleteProduct, isAdmin } = usePermissions(user);
-    const canEdit = canEditProduct('products');
+    const canEdit = canEditProduct('products') && !isSharedViewer;
     const isDimensionsConfirmed = formData.dimensions?.status === '확정';
     const canEditBoxes = canEdit && !isDimensionsConfirmed;
     const canEditPackaging = canEdit && formData.isMaster;
@@ -2124,6 +2152,7 @@ const ProductDrawer = ({ product, onClose, user }) => {
                 if (base.specPadSpec !== cur.specPadSpec) changedFields.push('패드 사양');
                 if (base.specCornerSpec !== cur.specCornerSpec) changedFields.push('모서리 각대 사양');
                 if (base.compCount !== cur.compCount) changedFields.push('BOM 구성품 사양');
+                if (isSharedDirty()) changedFields.push('공동 제조사');
 
                 return {
                     isDirty: changedFields.length > 0,
@@ -2163,7 +2192,7 @@ const ProductDrawer = ({ product, onClose, user }) => {
         return () => {
             unregisterGuard('product_drawer');
         };
-    }, [formData, currentSpec, specComponents, registerGuard, unregisterGuard, onClose, clearDraft]);
+    }, [formData, currentSpec, specComponents, sharing, sharedIds, registerGuard, unregisterGuard, onClose, clearDraft]);
 
     /**
      * 미저장 이탈 가드를 경유한 드로어 닫기 요청 핸들러
@@ -3001,6 +3030,9 @@ const ProductDrawer = ({ product, onClose, user }) => {
 
         // 2. 페이로드 정규화 (빈 연관객체 null 처리, 용량/중량 단위 접미사, 유통채널 ID/코드 정제)
         const payload = { ...formData };
+        // 항목이 없으면 서버는 공동 제조사를 바꾸지 않는다.
+        const changedSharedIds = isSharedDirty() && (formData.isPlanningSet || formData.productType === '기획세트') ? sharedIds : null;
+        if (changedSharedIds) Object.assign(payload, { sharedManufacturerIds: changedSharedIds });
         if (payload.brand && !payload.brand.id && !payload.brand.name) payload.brand = null;
         if (payload.manufacturerInfo && !payload.manufacturerInfo.id && !payload.manufacturerInfo.name) payload.manufacturerInfo = null;
 
@@ -3024,6 +3056,9 @@ const ProductDrawer = ({ product, onClose, user }) => {
             if (product) {
                 if (!options.skipProductUpdate) {
                     await updateProduct(product.id, payload);
+                    if (changedSharedIds) {
+                        setSharing(prev => ({ ...prev, designated: changedSharedIds.map(id => ({ id })) }));
+                    }
                 }
                 if (isSpecLoaded && !options.skipSpecSave) {
                     const specToSave = { ...currentSpec };
@@ -3613,7 +3648,8 @@ const ProductDrawer = ({ product, onClose, user }) => {
                         quantity: usage,
                         supplier: supplier,
                         remarks: b.parentComponentName ? `[${b.parentComponentName}] 구성품 부자재` : '',
-                        imagePath: imagePath
+                        imagePath: imagePath,
+                        parentItemCode: b.parentComponentCode || null
                     };
                 });
                 setSpecComponents(mappedComponents);
@@ -4480,6 +4516,36 @@ const ProductDrawer = ({ product, onClose, user }) => {
                                 <div style={{ marginTop: '8px', fontSize: '12px', color: '#92400e', display: 'flex', alignItems: 'center', gap: '4px' }}>
                                     <span>💡</span> 구성품을 추가하거나 수량을 변경하면 <strong>Sheet 1 사양서의 부자재 BOM 목록 및 총 용량/중량이 자동으로 취합·계산</strong>됩니다.
                                 </div>
+                                {isSharedViewer ? (
+                                    <div style={{ marginTop: '10px', fontSize: '12px', color: '#475569' }}>
+                                        공동 제조사 조회 전용입니다. 전성분 함량: 비공개 · 제품 문서: 비공개
+                                        <br />다른 제조사 구성품의 부자재는 표시되지 않습니다.
+                                    </div>
+                                ) : (
+                                    <div style={{ marginTop: '12px' }}>
+                                        <label style={{ display: 'block', fontWeight: 'bold', fontSize: '12px', marginBottom: '6px' }}>공동 제조사</label>
+                                        {(sharing?.automatic?.length || 0) > 0 && (
+                                            <div style={{ fontSize: '12px', color: '#475569', marginBottom: '6px' }}>
+                                                구성품으로 자동 연결(저장된 구성 기준): {sharing.automatic.map(c => c.name).join(', ')}
+                                            </div>
+                                        )}
+                                        <div style={{ maxHeight: '120px', overflowY: 'auto', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '6px 10px', background: '#ffffff' }}>
+                                            {manufacturers
+                                                .filter(m => m.id !== formData.manufacturerInfo?.id && (m.active !== false || (sharedIds || []).includes(m.id)))
+                                                .map(m => (
+                                                    <label key={m.id} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', marginRight: '14px', fontSize: '12px' }}>
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={(sharedIds || []).includes(m.id)}
+                                                            disabled={!canEdit || isManufacturerAccount || (!!product && !sharedIds)}
+                                                            onChange={() => toggleSharedManufacturer(m.id)}
+                                                        />
+                                                        {m.name}
+                                                    </label>
+                                                ))}
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                         )}
 
@@ -9272,7 +9338,7 @@ const ProductDrawer = ({ product, onClose, user }) => {
                         <span>🔄 마지막 수정: {formData.updatedAt ? formData.updatedAt.substring(0, 16).replace('T', ' ') : '-'}</span>
                     </div>
                     <div style={{ display: 'flex', gap: '10px' }}>
-                        {product && canDeleteProduct('products') && (
+                        {product && !isSharedViewer && canDeleteProduct('products') && (
                             <button 
                                 type="button" 
                                 className="outline" 

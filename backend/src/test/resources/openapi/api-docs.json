@@ -3191,6 +3191,18 @@
         },
         "type" : "object"
       },
+      "Company" : {
+        "properties" : {
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ComplaintActionItemRequest" : {
         "properties" : {
           "actionResult" : {
@@ -9415,6 +9427,9 @@
           "imagePath" : {
             "type" : "string"
           },
+          "parentItemCode" : {
+            "type" : "string"
+          },
           "postProcessingSpec" : {
             "type" : "string"
           },
@@ -11270,6 +11285,14 @@
           },
           "recycleMaterial" : {
             "type" : "string"
+          },
+          "sharedManufacturerIds" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "type" : "array",
+            "writeOnly" : true
           },
           "shelfLifeMonths" : {
             "format" : "int32",
@@ -13770,6 +13793,27 @@
           }
         },
         "required" : [ "method", "username" ],
+        "type" : "object"
+      },
+      "Sharing" : {
+        "properties" : {
+          "access" : {
+            "enum" : [ "OWNER", "SHARED", "NONE" ],
+            "type" : "string"
+          },
+          "automatic" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Company"
+            },
+            "type" : "array"
+          },
+          "designated" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Company"
+            },
+            "type" : "array"
+          }
+        },
         "type" : "object"
       },
       "SortObject" : {
@@ -30491,6 +30535,35 @@
           }
         },
         "summary" : "제품코드 마스터 삭제/복구 (restoreProduct)",
+        "tags" : [ "02-제품코드 마스터" ]
+      }
+    },
+    "/api/products/{id}/shared-manufacturers" : {
+      "get" : {
+        "description" : "조회 관계(OWNER/SHARED)와 지정·자동 연결 제조사. 볼 수 없는 품목은 404",
+        "operationId" : "getSharedManufacturers",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Sharing"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "기획세트 공동 제조사 현황",
         "tags" : [ "02-제품코드 마스터" ]
       }
     },

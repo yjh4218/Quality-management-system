@@ -77,6 +77,7 @@ public class ProductService {
     private final SalesChannelService salesChannelService;
     private final org.springframework.cache.CacheManager cacheManager;
     private final AuditLogService auditLogService;
+    private final PlanningSetSharing planningSetSharing;
 
     /**
      * 사용자 권한(제조사 격리 포함)에 따라 활성 제품 요약 목록을 페이징 조회합니다.
@@ -115,7 +116,8 @@ public class ProductService {
 
         if (isManufacturerUser) {
             if (companyFilter != null && !companyFilter.isEmpty()) {
-                return productRepository.findActiveProductsSummaryByManufacturer(companyFilter, pageable);
+                return productRepository.findActiveProductsSummaryByManufacturer(companyFilter,
+                        planningSetSharing.sharedSetIds(userRepository.findByUsername(username).orElseThrow()), pageable);
             }
             return new org.springframework.data.domain.PageImpl<>(java.util.Collections.emptyList(), pageable, 0);
         }
@@ -205,6 +207,9 @@ public class ProductService {
                             || "제조사".equalsIgnoreCase(user.getDepartment());
                     if (isMfr) {
                         if (!ManufacturerScope.owns(user, product)) {
+                            if (planningSetSharing.access(user, product) == PlanningSetSharing.Access.SHARED) {
+                                return java.util.Optional.of(planningSetSharing.redactedCopy(product, true));
+                            }
                             log.warn(">>>> [SECURITY] Manufacturer {} attempted to access product {}",
                                     username, product.getItemCode());
                             return java.util.Optional.empty();
@@ -388,6 +393,7 @@ public class ProductService {
         }
 
         Product saved = productRepository.save(product);
+        saveSharedManufacturers(saved, product.getSharedManufacturerIds(), user);
 
         // [고도화] 신규제품 등록 시 자동으로 신제품 생산감리(사진감리) 연계 (자동으로 DB에 생성)
         com.example.ims.entity.ProductionAudit audit = new com.example.ims.entity.ProductionAudit();
@@ -442,6 +448,7 @@ public class ProductService {
             throw new RuntimeException("수정 권한이 없습니다. (제품 마스터 관리 권한 필요)");
         }
 
+        planningSetSharing.requireOwnerForPlanningSet(username, id);
         Product existingProduct = productRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Product not found"));
 
@@ -639,6 +646,7 @@ public class ProductService {
         }
 
         Product saved = productRepository.saveAndFlush(existingProduct);
+        saveSharedManufacturers(saved, updatedProduct.getSharedManufacturerIds(), user);
 
         // [FIX] LAZY 단일 엔티티 및 컬렉션 강제 초기화 - JSON 직렬화 시 세션 종료로 인한 channels/brand 증발 방지
         if (saved.getBrand() != null)
@@ -689,6 +697,7 @@ public class ProductService {
             @org.springframework.cache.annotation.CacheEvict(value = "product_detail", key = "#id")
     })
     public void deleteProduct(Long id, String username) {
+        planningSetSharing.requireOwnerForPlanningSet(username, id);
         User user = userRepository.findByUsername(username).orElseThrow();
         String company = user.getCompanyName() != null ? user.getCompanyName() : "시스템";
         String modifierName = user.getName() + " (" + company + ")";
@@ -838,6 +847,25 @@ public class ProductService {
      * @param newP     Updated Product state (업데이트될 신규 데이터)
      * @param modifier Name of the modifier (수정자 실명/소속)
      */
+
+    /** 공동 제조사 지정을 반영하고 제품 이력과 감사 로그에 남깁니다. */
+    private void saveSharedManufacturers(Product product, List<Long> requested, User user) {
+        planningSetSharing.designate(product, requested, user).ifPresent(change -> {
+            historyRepository.save(ProductHistory.builder()
+                    .productId(product.getId())
+                    .modifier(user.getUsername())
+                    .modifierId(user.getId())
+                    .modifierUsername(user.getUsername())
+                    .modifierName(user.getName())
+                    .modifierCompany(user.getCompanyName())
+                    .fieldName("공동 제조사")
+                    .oldValue(change.before())
+                    .newValue(change.after())
+                    .build());
+            auditLogService.logAction(user.getUsername(), "PRODUCT_SHARED_MANUFACTURERS",
+                    "공동 제조사 변경: " + product.getItemCode(), change.before() + " -> " + change.after());
+        });
+    }
 
     private String captureJson(Object obj) {
         if (obj == null)
@@ -1142,7 +1170,9 @@ public class ProductService {
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
         String companyFilter = null;
+        java.util.Set<Long> sharedIds = java.util.Set.of(-1L);
         if (user.getRole().contains("ROLE_MANUFACTURER") || "제조사".equals(user.getDepartment())) {
+            sharedIds = planningSetSharing.sharedSetIds(user);
             companyFilter = ManufacturerScope.filterName(
                     user.getCompanyName() != null && !user.getCompanyName().isBlank() ? user.getCompanyName()
                             : (user.getManufacturer() != null ? user.getManufacturer().getName() : null));
@@ -1171,7 +1201,7 @@ public class ProductService {
 
         try {
             var result = productRepository.searchProductsSummary(companyFilter, pItemCode, pProductName, pEngName,
-                    pBrand, pMfr, pIngredients, pChannelNames, pageable);
+                    pBrand, pMfr, pIngredients, pChannelNames, sharedIds, pageable);
             if (Boolean.TRUE.equals(isMaster)) {
                 java.util.List<com.example.ims.dto.ProductSummaryRecord> filtered = result.getContent().stream()
                         .filter(p -> Boolean.TRUE.equals(p.isMaster()))

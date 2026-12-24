@@ -758,12 +758,19 @@ public class PackagingSpecService {
         // 2. 구성품 리스트 저장 (delete 후 flush + id 초기화로 PackagingSpecComponent 409 자가 충돌 차단)
         componentRepository.deleteBySpecId(specId);
         componentRepository.flush();
+        // 행의 소속 품목은 이 세트의 구성품 코드만 받습니다.
+        java.util.Set<String> componentCodes = managedProduct.getComponents().stream()
+                .map(com.example.ims.entity.ProductComponent::getItemCode)
+                .collect(Collectors.toSet());
         List<PackagingSpecComponent> savedComponents = new java.util.ArrayList<>();
         List<PackagingSpecComponent> components = dto.getComponents();
         if (components != null && !components.isEmpty()) {
             components.forEach(c -> {
                 c.setId(null);
                 c.setSpecId(specId);
+                if (c.getParentItemCode() != null && !componentCodes.contains(c.getParentItemCode())) {
+                    c.setParentItemCode(null);
+                }
             });
             savedComponents = componentRepository.saveAll(components);
         }
@@ -1042,7 +1049,8 @@ public class PackagingSpecService {
      */
     @Transactional(readOnly = true)
     public List<java.util.Map<String, Object>> aggregateBomByComponents(List<java.util.Map<String, Object>> components,
-            java.util.function.Predicate<Product> visible) {
+            java.util.function.Predicate<Product> visible,
+            java.util.function.Function<Product, java.util.function.Predicate<PackagingSpecComponent>> rowsOf) {
         if (components == null || components.isEmpty()) {
             return java.util.Collections.emptyList();
         }
@@ -1061,6 +1069,7 @@ public class PackagingSpecService {
             Product product = productRepository.findByItemCode(itemCode.trim()).orElse(null);
             if (product == null || !visible.test(product)) continue;
 
+            java.util.function.Predicate<PackagingSpecComponent> rows = rowsOf.apply(product);
             List<PackagingSpecification> specs = specRepository.findByProductId(product.getId());
             PackagingSpecification latestSpec = specs.stream()
                     .max(Comparator.comparingInt(s -> s.getVersion() != null ? s.getVersion() : 0))
@@ -1073,6 +1082,7 @@ public class PackagingSpecService {
             if (savedComponents != null && !savedComponents.isEmpty()) {
                 // 1순위: 단품 사양서에 등록된 실제 부자재 목록 (PackagingSpecComponent)
                 for (PackagingSpecComponent compItem : savedComponents) {
+                    if (rows != null && !rows.test(compItem)) continue;
                     double baseUsage = compItem.getQuantity() != null ? compItem.getQuantity().doubleValue() : 1.0;
                     double totalUsage = baseUsage * quantity;
 
@@ -1095,6 +1105,7 @@ public class PackagingSpecService {
                     result.add(itemMap);
                 }
             } else if (latestSpec != null && latestSpec.getBomItems() != null && !latestSpec.getBomItems().isEmpty()) {
+                if (rows != null) continue;
                 // 2순위: 사양서 BOM 아이템 (PackagingSpecBomItem)
                 for (PackagingSpecBomItem bomItem : latestSpec.getBomItems()) {
                     MasterPackagingMaterial mat = bomItem.getMasterMaterial();

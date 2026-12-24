@@ -200,7 +200,8 @@ class PreMergeFixTest {
                 com.example.ims.entity.User.builder().username("m").password("x").name("m").role("ROLE_MANUFACTURER")
                         .manufacturer(manufacturer).build()));
         org.mockito.Mockito.when(notes.existsByFileUrl("/uploads/channel_stickers/a.png")).thenReturn(true);
-        var controller = new com.example.ims.controller.FileServingController(null, userRepo, mfrRepo, null, null, files, notes);
+        var controller = new com.example.ims.controller.FileServingController(null, userRepo, mfrRepo, null, null, files, notes,
+                org.mockito.Mockito.mock(com.example.ims.service.PlanningSetSharing.class));
         org.junit.jupiter.api.Assertions.assertTrue((Boolean) org.springframework.test.util.ReflectionTestUtils
                 .invokeMethod(controller, "canManufacturerAccessFile", "m", "channel_stickers/a.png"));
         org.junit.jupiter.api.Assertions.assertFalse((Boolean) org.springframework.test.util.ReflectionTestUtils

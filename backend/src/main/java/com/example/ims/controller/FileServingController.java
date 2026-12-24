@@ -61,6 +61,7 @@ public class FileServingController {
     private final ClaimRepository claimRepository;
     private final StoredFileRepository storedFileRepository;
     private final com.example.ims.repository.ChannelSpecialNoteRepository channelNoteRepository;
+    private final com.example.ims.service.PlanningSetSharing sharing;
 
     /**
      * 보안 파일 서빙(/uploads) 파일 업로드/서빙 (serveUploadFile)
@@ -256,10 +257,6 @@ public class FileServingController {
 
         Long userMfrId = com.example.ims.service.ManufacturerScope.manufacturerId(user, manufacturerRepository::findAll);
 
-        if (userMfrId == null) {
-            return false;
-        }
-
         String lowerPath = relativePath.toLowerCase();
         String normKey = relativePath.replace('\\', '/').replaceAll("^/+", "");
         String normPath = "/" + lowerPath.replace('\\', '/').replaceAll("^/+", "");
@@ -270,13 +267,20 @@ public class FileServingController {
             return false;
         }
 
+        // 회사 id 를 알 수 없는 계정은 공유 세트의 이미지(회사명 일치)만 볼 수 있다.
+        if (userMfrId == null) {
+            return sharing.isSharedImage(user, normKey);
+        }
+
         // 채널 특이사항에 등록된 첨부는 모든 제조사가 지켜야 할 기준이라 열람할 수 있다.
         if (normKey.startsWith("channel_stickers/") && channelNoteRepository.existsByFileUrl("/uploads/" + normKey)) {
             return true;
         }
 
         // 2. DB 소유 회사 ID 기준 판정 (소유자 미매핑 또는 메타데이터 부재 시 기본 차단 Fail-Closed)
-        return userMfrId.equals(storedFileRepository.findOwnerId(normKey));
+        // 3. 공동 제조사는 공유 세트의 이미지를 볼 수 있다.
+        return userMfrId.equals(storedFileRepository.findOwnerId(normKey))
+                || sharing.isSharedImage(user, normKey);
     }
 
 }
