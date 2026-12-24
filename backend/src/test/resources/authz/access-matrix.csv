@@ -304,7 +304,7 @@ GET,/api/quality/ingredients/export,MENU_INGREDIENTCOMPLIANCE_EDIT,QUALITY,,전�
 GET,/api/quality/ingredients/sync-status,MENU_INGREDIENTCOMPLIANCE_VIEW,QUALITY,,전체
 PUT,/api/quality/ingredients/{id},MENU_INGREDIENTCOMPLIANCE_EDIT,QUALITY,,전체
 GET,/api/quality-reports/inspection-grade-criteria,quality:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER","USER|DEVICE",제조사는 소속 회사의 공개 자료
-PUT,/api/quality-reports/inspection-grade-criteria,quality:EDIT,"RESPONSIBLE_SALES|QUALITY|MANUFACTURER",,제조사는 소속 회사의 공개 자료
+PUT,/api/quality-reports/inspection-grade-criteria,quality:EDIT,"RESPONSIBLE_SALES|QUALITY",,제조사 제외
 GET,/api/internal-audits/kpi,internalAuditManagement:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
 GET,/api/internal-audits,internalAuditManagement:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
 GET,/api/internal-audits/{id},internalAuditManagement:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
@@ -534,7 +534,7 @@ POST,/api/products/{productId}/space-ratio-check,"spaceRatioCalculator:VIEW|outb
 POST,/api/space-ratio/calculator,"spaceRatioCalculator:VIEW|outboxCalculator:VIEW|packagingTemplates:VIEW",RESPONSIBLE_SALES,,전체
 GET,/api/space-ratio/logs,"spaceRatioCalculator:VIEW|quality:VIEW","RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER",,제조사는 소속 회사의 공개 자료
 GET,/api/space-ratio/rules,"spaceRatioCalculator:VIEW|outboxCalculator:VIEW|packagingTemplates:VIEW",RESPONSIBLE_SALES,,전체
-PUT,/api/space-ratio/rules/{id},"spaceRatioCalculator:EDIT|quality:EDIT","RESPONSIBLE_SALES|QUALITY|MANUFACTURER",,제조사는 소속 회사의 공개 자료
+PUT,/api/space-ratio/rules/{id},"spaceRatioCalculator:EDIT|quality:EDIT","RESPONSIBLE_SALES|QUALITY",,제조사 제외
 GET,/api/quality/suppliers/qualifications,supplierManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 GET,/api/quality/suppliers/qualifications/{id},supplierManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 POST,/api/quality/suppliers/qualifications,supplierManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체

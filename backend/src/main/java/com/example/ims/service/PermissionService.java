@@ -153,6 +153,14 @@ public class PermissionService {
         return false;
     }
 
+    /** 역할 권한과 별개로, 전사 공통 기준처럼 제조사 계정에 열지 않는 작업에 쓴다. */
+    public boolean isManufacturer() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null) return false;
+        if (auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().startsWith("ROLE_") && a.getAuthority().contains("MANUFACTURER"))) return true;
+        return userRepository.findByUsername(auth.getName()).map(ManufacturerScope::isManufacturer).orElse(false);
+    }
+
     /**
      * 역할 수정 또는 삭제 시 캐시된 모든 권한 판별 결과를 즉시 무효화합니다.
      */

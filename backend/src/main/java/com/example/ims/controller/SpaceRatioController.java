@@ -89,9 +89,9 @@ public class SpaceRatioController {
     /**
      * 국가별 포장공간비율 법규 기준 개정/수정 API (AuditLog 자동 기록)
      */
-    @Operation(summary = "포장공간비율 계산기 수정/상태 전이 (updateSpaceRatioRule)", description = "포장공간비율 계산기 PUT 엔드포인트(/space-ratio/rules/{id}) - 권한: hasRole('ADMIN') or @perm.canAny('EDIT', 'spaceRatioCalculator', 'quality') or hasAuthority('MENU_PACKAGING_EDIT') or hasAuthority('MENU_QUALITY_EDIT')")
+    @Operation(summary = "포장공간비율 계산기 수정/상태 전이 (updateSpaceRatioRule)", description = "포장공간비율 계산기 PUT 엔드포인트(/space-ratio/rules/{id}) - 권한: hasRole('ADMIN') or @perm.canAny('EDIT', 'spaceRatioCalculator', 'quality') or hasAuthority('MENU_PACKAGING_EDIT') or hasAuthority('MENU_QUALITY_EDIT'), 제조사 제외")
     @PutMapping("/space-ratio/rules/{id}")
-    @PreAuthorize("hasRole('ADMIN') or @perm.canAny('EDIT', 'spaceRatioCalculator', 'quality') or hasAuthority('MENU_PACKAGING_EDIT') or hasAuthority('MENU_QUALITY_EDIT')")
+    @PreAuthorize("!@perm.isManufacturer() and (hasRole('ADMIN') or @perm.canAny('EDIT', 'spaceRatioCalculator', 'quality') or hasAuthority('MENU_PACKAGING_EDIT') or hasAuthority('MENU_QUALITY_EDIT'))")
     public ResponseEntity<PackagingSpaceRule> updateSpaceRatioRule(
             @PathVariable Long id,
             @RequestBody PackagingSpaceRule request,
