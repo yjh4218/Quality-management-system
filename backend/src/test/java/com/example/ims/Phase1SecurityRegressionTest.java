@@ -62,6 +62,11 @@ class Phase1SecurityRegressionTest {
                         .build()
         ));
 
+        // 품목 조회는 요청자 계정을 확인한다
+        userRepository.findByUsername("admin").orElseGet(() -> userRepository.save(
+                User.builder().username("admin").password("encoded").name("관리자")
+                        .companyName("더파운더즈").role("ROLE_ADMIN").enabled(true).build()));
+
         inboundRepository.save(WmsInbound.builder()
                 .grnNumber("GRN-COA-TEST-01")
                 .inboundDate(LocalDateTime.now())

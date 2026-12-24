@@ -42,11 +42,18 @@ class RoleDeviceAuthorizationTest {
     private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
 
     @Autowired
+    private com.example.ims.repository.UserRepository userRepository;
+
+    @Autowired
     private ObjectMapper objectMapper;
 
     @BeforeEach
     void setUp() {
         ReferenceRoleSeed.apply(jdbcTemplate);
+        // 의료기기 조회·등록은 요청자 계정을 확인한다
+        userRepository.findByUsername("device_user").orElseGet(() -> userRepository.save(
+                com.example.ims.entity.User.builder().username("device_user").password("encoded").name("디바이스담당")
+                        .companyName("더파운더즈").role("ROLE_DEVICE").enabled(true).build()));
     }
 
     @Test
