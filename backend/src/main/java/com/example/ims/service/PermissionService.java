@@ -153,6 +153,24 @@ public class PermissionService {
         return false;
     }
 
+    /** 적용 역할에 기능 권한 키가 있는지 저장된 값으로 확인한다. 시스템 관리자는 항상 참. */
+    public boolean has(String permissionKey) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated()) return false;
+        if (auth.getAuthorities().stream().anyMatch(a -> RoleConstants.ADMIN.equals(a.getAuthority()))) return true;
+        return userRepository.findByUsername(auth.getName())
+                .map(user -> effectivePermissions(user).role())
+                .map(Role::getAllowedPermissions)
+                .map(json -> json.contains("\"" + permissionKey + "\""))
+                .orElse(false);
+    }
+
+    /** 제품 조회 칸. 제조사는 칸을 꺼도 생산감리·품질·클레임 화면에서 자사 품목을 읽는다. */
+    public boolean canReadProducts() {
+        return can("products", "VIEW")
+                || (isManufacturer() && canAny("VIEW", "qualityPhotoAudit", "quality", "claims"));
+    }
+
     /** 역할 권한과 별개로, 전사 공통 기준처럼 제조사 계정에 열지 않는 작업에 쓴다. */
     public boolean isManufacturer() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();

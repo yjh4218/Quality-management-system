@@ -230,6 +230,13 @@ public class MasterDataService {
         boolean isNew = material.getId() == null;
         Object oldState = isNew ? null : materialRepository.findById(material.getId()).orElse(null);
 
+        // 업체명을 볼 수 없는 계정의 수정은 기존 업체명을 유지한다.
+        if (!com.example.ims.config.VendorVisibility.allowed()
+                && oldState instanceof MasterPackagingMaterial previous
+                && (material.getManufacturer() == null || material.getManufacturer().isBlank())) {
+            material.setManufacturer(previous.getManufacturer());
+        }
+
         // updatedBy는 이벤트 로그의 modifier 필드로 기록됨
         
         // [보안] 제조사 권한은 본인 회사 정보만 저장 가능

@@ -756,6 +756,13 @@ public class PackagingSpecService {
         }
         
         // 2. 구성품 리스트 저장 (delete 후 flush + id 초기화로 PackagingSpecComponent 409 자가 충돌 차단)
+        // 업체명을 볼 수 없는 계정의 저장은 기존 업체명을 유지한다.
+        java.util.Map<String, String> keptSuppliers = new java.util.HashMap<>();
+        if (!com.example.ims.config.VendorVisibility.allowed()) {
+            componentRepository.findBySpecId(specId).stream()
+                    .filter(c -> c.getSupplier() != null)
+                    .forEach(c -> keptSuppliers.put(supplierKey(c), c.getSupplier()));
+        }
         componentRepository.deleteBySpecId(specId);
         componentRepository.flush();
         List<PackagingSpecComponent> savedComponents = new java.util.ArrayList<>();
@@ -764,6 +771,10 @@ public class PackagingSpecService {
             components.forEach(c -> {
                 c.setId(null);
                 c.setSpecId(specId);
+                if (c.getSupplier() == null || c.getSupplier().isBlank()) {
+                    String kept = keptSuppliers.get(supplierKey(c));
+                    if (kept != null) c.setSupplier(kept);
+                }
             });
             savedComponents = componentRepository.saveAll(components);
         }
@@ -1435,4 +1446,8 @@ public class PackagingSpecService {
                 .postProcessingSpec(mat != null ? mat.getPostProcessingSpec() : null)
                 .build();
     }
+    private static String supplierKey(PackagingSpecComponent c) {
+        return c.getBomCode() + "|" + c.getComponentName();
+    }
+
 }

@@ -1293,7 +1293,7 @@ const App = () => {
         ];
         if (isManufacturer && internalAdminPages.includes(menuKey)) return false;
         if (menuKey === 'productBomInquiry') return isAdmin || hasPermission('bomMaster') || hasPermission('products') || hasPermission('productBomInquiry');
-        if (menuKey === 'medicalDevices') return isAdmin || hasPermission('products') || hasPermission('medicalDevices');
+        if (menuKey === 'medicalDevices') return isAdmin || hasPermission('medicalDevices');
         const eqmsManualPages = [
             'sopManual', 'regulatoryGuide', 'controlledDocuments', 'trainingManagement',
             'riskManagement', 'designControls', 'changeControl', 'supplierManagement',

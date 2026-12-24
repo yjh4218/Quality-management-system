@@ -106,11 +106,13 @@ class AccessScopeRegressionTest {
         role("ROLE_QUALITY", java.util.stream.Stream.of("capaManagement", "changeControl", "complaintSafetyManagement",
                         "designControls", "facilityManagement", "internalAuditManagement", "officialRecords",
                         "riskManagement", "supplierManagement", "traceabilityManagement", "trainingManagement",
-                        "vigilanceRecallManagement", "products", "quality", "claims")
-                .map(menu -> "\"" + menu + "\":[\"VIEW\"]")
+                        "vigilanceRecallManagement", "products", "medicalDevices", "quality", "claims")
+                .map(menu -> "\"" + menu + "\":" + (menu.equals("products") ? "[\"VIEW\",\"EDIT\"]" : "[\"VIEW\"]"))
                 .collect(java.util.stream.Collectors.joining(",", "{", "}")));
         // 대시보드 조회 칸 (V180 의 제조사 기본 메뉴)
-        role("ROLE_MANUFACTURER", "{\"dashboard\":[\"VIEW\"]}");
+        role("ROLE_MANUFACTURER", "{\"dashboard\":[\"VIEW\"],\"products\":[\"VIEW\",\"EXPORT\"],\"medicalDevices\":[\"VIEW\"]}");
+        functions("ROLE_MANUFACTURER", "[\"VIEW_CHANGE_HISTORY\"]");
+        functions("ROLE_QUALITY", "[\"VIEW_CHANGE_HISTORY\"]");
         role("ROLE_SCOPE_VIEW", "{\"products\":[\"VIEW\"],\"quality\":[\"VIEW\"]}");
         role("ROLE_SCOPE_NONE", "{\"dashboard\":[\"VIEW\"]}");
         account("scope_viewer", "ROLE_SCOPE_VIEW", null);
@@ -1023,6 +1025,12 @@ class AccessScopeRegressionTest {
     private void coaLog(String itemCode, String manufacturer) {
         coaLogs.save(CoaRequestLog.builder().itemCode(itemCode).manufacturer(manufacturer)
                 .requestedAt(LocalDateTime.now()).build());
+    }
+
+    private void functions(String key, String permissions) {
+        Role role = roles.findByRoleKey(key).orElseThrow();
+        role.setAllowedPermissions(permissions);
+        roles.save(role);
     }
 
     private void role(String key, String menus) {

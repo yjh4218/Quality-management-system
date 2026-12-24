@@ -54,8 +54,9 @@ public class ProductTestReportController {
      * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "제품 시험성적서 첨부 목록/상세 조회 (getTestReports)", description = "제품 시험성적서 첨부 GET 엔드포인트(/{id}/test-reports) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
+    @Operation(summary = "제품 시험성적서 첨부 목록/상세 조회 (getTestReports)", description = "제품 시험성적서 첨부 GET 엔드포인트(/{id}/test-reports) - 권한: @perm.canReadProducts()")
     @GetMapping("/{id}/test-reports")
+    @PreAuthorize("@perm.canReadProducts()")
     public ResponseEntity<List<ProductTestReport>> getTestReports(
             @PathVariable Long id,
             @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.core.userdetails.UserDetails userDetails) {
@@ -72,9 +73,9 @@ public class ProductTestReportController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "제품 시험성적서 첨부 신규 등록/제출 (addTestReport)", description = "제품 시험성적서 첨부 POST 엔드포인트(/{id}/test-reports) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER')")
+    @Operation(summary = "제품 시험성적서 첨부 신규 등록/제출 (addTestReport)", description = "제품 시험성적서 첨부 POST 엔드포인트(/{id}/test-reports) - 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/{id}/test-reports")
-    @PreAuthorize("(hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER')) and !@perm.isManufacturer()")
+    @PreAuthorize("@perm.can('products', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<?> addTestReport(
             @PathVariable Long id,
             @jakarta.validation.Valid @RequestBody com.example.ims.dto.ProductTestReportCreateDto payload,
@@ -119,9 +120,9 @@ public class ProductTestReportController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "제품 시험성적서 첨부 삭제/복구 (deleteTestReport)", description = "제품 시험성적서 첨부 DELETE 엔드포인트(/test-reports/{reportId}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
+    @Operation(summary = "제품 시험성적서 첨부 삭제/복구 (deleteTestReport)", description = "제품 시험성적서 첨부 DELETE 엔드포인트(/test-reports/{reportId}) - 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()")
     @DeleteMapping("/test-reports/{reportId}")
-    @PreAuthorize("(hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')) and !@perm.isManufacturer()")
+    @PreAuthorize("@perm.can('products', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<?> deleteTestReport(@PathVariable Long reportId) {
         ProductTestReport report = testReportRepository.findById(reportId).orElse(null);
         if (report != null) {

@@ -26964,7 +26964,7 @@
     },
     "/api/medical-devices" : {
       "get" : {
-        "description" : "의료기기 품목 마스터 GET 엔드포인트(/) - 권한: SecurityConfig 전역 인증/인가 정책 적용",
+        "description" : "의료기기 품목 마스터 GET 엔드포인트(/) - 권한: @perm.can('medicalDevices', 'VIEW')",
         "operationId" : "getDevices",
         "parameters" : [ {
           "in" : "query",
@@ -27015,7 +27015,7 @@
         "tags" : [ "02-의료기기 품목 마스터" ]
       },
       "post" : {
-        "description" : "의료기기 품목 마스터 POST 엔드포인트(/) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('MENU_PRODUCTS_EDIT')",
+        "description" : "의료기기 품목 마스터 POST 엔드포인트(/) - 권한: @perm.can('medicalDevices', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "createDevice",
         "requestBody" : {
           "content" : {
@@ -27045,7 +27045,7 @@
     },
     "/api/medical-devices/check-duplicate/{itemCode}" : {
       "get" : {
-        "description" : "의료기기 품목 마스터 GET 엔드포인트(/check-duplicate/{itemCode}) - 권한: SecurityConfig 전역 인증/인가 정책 적용",
+        "description" : "의료기기 품목 마스터 GET 엔드포인트(/check-duplicate/{itemCode}) - 권한: @perm.can('medicalDevices', 'EDIT')",
         "operationId" : "checkDuplicate",
         "parameters" : [ {
           "in" : "path",
@@ -27073,7 +27073,7 @@
     },
     "/api/medical-devices/metrics" : {
       "get" : {
-        "description" : "의료기기 품목 마스터 GET 엔드포인트(/metrics) - 권한: SecurityConfig 전역 인증/인가 정책 적용",
+        "description" : "의료기기 품목 마스터 GET 엔드포인트(/metrics) - 권한: @perm.can('medicalDevices', 'VIEW')",
         "operationId" : "getMetrics",
         "responses" : {
           "200" : {
@@ -27094,7 +27094,7 @@
     },
     "/api/medical-devices/{id}" : {
       "delete" : {
-        "description" : "의료기기 품목 마스터 DELETE 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('MENU_PRODUCTS_DELETE')",
+        "description" : "의료기기 품목 마스터 DELETE 엔드포인트(/{id}) - 권한: @perm.can('medicalDevices', 'DELETE') and !@perm.isManufacturer()",
         "operationId" : "deleteDevice",
         "parameters" : [ {
           "in" : "path",
@@ -27114,7 +27114,7 @@
         "tags" : [ "02-의료기기 품목 마스터" ]
       },
       "get" : {
-        "description" : "의료기기 품목 마스터 GET 엔드포인트(/{id}) - 권한: SecurityConfig 전역 인증/인가 정책 적용",
+        "description" : "의료기기 품목 마스터 GET 엔드포인트(/{id}) - 권한: @perm.can('medicalDevices', 'VIEW')",
         "operationId" : "getDeviceById",
         "parameters" : [ {
           "in" : "path",
@@ -27141,7 +27141,7 @@
         "tags" : [ "02-의료기기 품목 마스터" ]
       },
       "put" : {
-        "description" : "의료기기 품목 마스터 PUT 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('MENU_PRODUCTS_EDIT')",
+        "description" : "의료기기 품목 마스터 PUT 엔드포인트(/{id}) - 권한: @perm.can('medicalDevices', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "updateDevice",
         "parameters" : [ {
           "in" : "path",
@@ -28757,7 +28757,7 @@
     },
     "/api/packaging-specs" : {
       "post" : {
-        "description" : "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or @perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PRODUCTS_EDIT') or hasAuthority('MENU_PACKAGING_EDIT')",
+        "description" : "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/) - 권한: (@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()",
         "operationId" : "saveSpec",
         "requestBody" : {
           "content" : {
@@ -28787,7 +28787,7 @@
     },
     "/api/packaging-specs/components/aggregate-bom" : {
       "post" : {
-        "description" : "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/components/aggregate-bom) - 권한: SecurityConfig 전역 인증/인가 정책 적용",
+        "description" : "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/components/aggregate-bom) - 권한: @perm.canReadProducts()",
         "operationId" : "aggregateBom",
         "requestBody" : {
           "content" : {
@@ -28825,7 +28825,7 @@
     },
     "/api/packaging-specs/export-excel/{productId}" : {
       "get" : {
-        "description" : "포장사양서 & 엑셀/PDF 출력 GET 엔드포인트(/export-excel/{productId}) - 권한: SecurityConfig 전역 인증/인가 정책 적용",
+        "description" : "포장사양서 & 엑셀/PDF 출력 GET 엔드포인트(/export-excel/{productId}) - 권한: @perm.can('products', 'EXPORT')",
         "operationId" : "exportToExcel",
         "parameters" : [ {
           "in" : "path",
@@ -28855,7 +28855,7 @@
     },
     "/api/packaging-specs/export-pdf/{productId}" : {
       "get" : {
-        "description" : "포장사양서 & 엑셀/PDF 출력 GET 엔드포인트(/export-pdf/{productId}) - 권한: SecurityConfig 전역 인증/인가 정책 적용",
+        "description" : "포장사양서 & 엑셀/PDF 출력 GET 엔드포인트(/export-pdf/{productId}) - 권한: @perm.can('products', 'EXPORT')",
         "operationId" : "exportToPdf",
         "parameters" : [ {
           "in" : "path",
@@ -28885,7 +28885,7 @@
     },
     "/api/packaging-specs/full/product/{productId}" : {
       "get" : {
-        "description" : "포장사양서 & 엑셀/PDF 출력 GET 엔드포인트(/full/product/{productId}) - 권한: SecurityConfig 전역 인증/인가 정책 적용",
+        "description" : "포장사양서 & 엑셀/PDF 출력 GET 엔드포인트(/full/product/{productId}) - 권한: @perm.canReadProducts()",
         "operationId" : "getFullSpecByProduct",
         "parameters" : [ {
           "in" : "path",
@@ -28914,7 +28914,7 @@
     },
     "/api/packaging-specs/master-copy/{itemCode}" : {
       "get" : {
-        "description" : "포장사양서 & 엑셀/PDF 출력 GET 엔드포인트(/master-copy/{itemCode}) - 권한: hasRole('MANUFACTURER') or @perm.canAny('VIEW', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator')",
+        "description" : "포장사양서 & 엑셀/PDF 출력 GET 엔드포인트(/master-copy/{itemCode}) - 권한: @perm.canReadProducts() or @perm.canAny('VIEW', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator')",
         "operationId" : "getMasterSpecTemplate",
         "parameters" : [ {
           "in" : "path",
@@ -28942,7 +28942,7 @@
     },
     "/api/packaging-specs/method-images/{id}" : {
       "delete" : {
-        "description" : "포장사양서 & 엑셀/PDF 출력 DELETE 엔드포인트(/method-images/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or @perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PRODUCTS_EDIT') or hasAuthority('MENU_PACKAGING_EDIT')",
+        "description" : "포장사양서 & 엑셀/PDF 출력 DELETE 엔드포인트(/method-images/{id}) - 권한: (@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()",
         "operationId" : "deleteMethodImage",
         "parameters" : [ {
           "in" : "path",
@@ -28962,7 +28962,7 @@
         "tags" : [ "02-포장사양서 & 엑셀/PDF 출력" ]
       },
       "put" : {
-        "description" : "포장사양서 & 엑셀/PDF 출력 PUT 엔드포인트(/method-images/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or @perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PRODUCTS_EDIT') or hasAuthority('MENU_PACKAGING_EDIT')",
+        "description" : "포장사양서 & 엑셀/PDF 출력 PUT 엔드포인트(/method-images/{id}) - 권한: (@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()",
         "operationId" : "updateMethodImage",
         "parameters" : [ {
           "in" : "path",
@@ -29001,7 +29001,7 @@
     },
     "/api/packaging-specs/method-images/{id}/restore" : {
       "post" : {
-        "description" : "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/method-images/{id}/restore) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or @perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PRODUCTS_EDIT') or hasAuthority('MENU_PACKAGING_EDIT')",
+        "description" : "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/method-images/{id}/restore) - 권한: @perm.can('products', 'DELETE') and !@perm.isManufacturer()",
         "operationId" : "restoreMethodImage",
         "parameters" : [ {
           "in" : "path",
@@ -29030,7 +29030,7 @@
     },
     "/api/packaging-specs/product-bom-summary" : {
       "get" : {
-        "description" : "포장사양서 & 엑셀/PDF 출력 GET 엔드포인트(/product-bom-summary) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or @perm.canAny('VIEW', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PRODUCTS_VIEW') or hasAuthority('MENU_PACKAGING_VIEW')",
+        "description" : "포장사양서 & 엑셀/PDF 출력 GET 엔드포인트(/product-bom-summary) - 권한: @perm.canAny('VIEW', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') and !@perm.isManufacturer()",
         "operationId" : "getProductBomSummaries",
         "parameters" : [ {
           "in" : "query",
@@ -29090,7 +29090,7 @@
     },
     "/api/packaging-specs/product-info/{itemCode}" : {
       "get" : {
-        "description" : "포장사양서 & 엑셀/PDF 출력 GET 엔드포인트(/product-info/{itemCode}) - 권한: hasRole('MANUFACTURER') or @perm.canAny('VIEW', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator')",
+        "description" : "포장사양서 & 엑셀/PDF 출력 GET 엔드포인트(/product-info/{itemCode}) - 권한: @perm.canReadProducts() or @perm.canAny('VIEW', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator')",
         "operationId" : "getProductInfoByItemCode",
         "parameters" : [ {
           "in" : "path",
@@ -29118,7 +29118,7 @@
     },
     "/api/packaging-specs/product/{productId}" : {
       "get" : {
-        "description" : "포장사양서 & 엑셀/PDF 출력 GET 엔드포인트(/product/{productId}) - 권한: SecurityConfig 전역 인증/인가 정책 적용",
+        "description" : "포장사양서 & 엑셀/PDF 출력 GET 엔드포인트(/product/{productId}) - 권한: @perm.canReadProducts()",
         "operationId" : "getSpecsByProduct",
         "parameters" : [ {
           "in" : "path",
@@ -29150,7 +29150,7 @@
     },
     "/api/packaging-specs/save-full" : {
       "post" : {
-        "description" : "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/save-full) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or @perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PRODUCTS_EDIT') or hasAuthority('MENU_PACKAGING_EDIT')",
+        "description" : "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/save-full) - 권한: (@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()",
         "operationId" : "saveFullSpec",
         "requestBody" : {
           "content" : {
@@ -29180,7 +29180,7 @@
     },
     "/api/packaging-specs/{specId}/3d-snapshot" : {
       "post" : {
-        "description" : "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/{specId}/3d-snapshot) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or @perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PRODUCTS_EDIT') or hasAuthority('MENU_PACKAGING_EDIT')",
+        "description" : "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/{specId}/3d-snapshot) - 권한: (@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()",
         "operationId" : "upload3DSnapshot",
         "parameters" : [ {
           "in" : "path",
@@ -29225,7 +29225,7 @@
     },
     "/api/packaging-specs/{specId}/label-image" : {
       "post" : {
-        "description" : "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/{specId}/label-image) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or @perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PRODUCTS_EDIT') or hasAuthority('MENU_PACKAGING_EDIT')",
+        "description" : "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/{specId}/label-image) - 권한: (@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()",
         "operationId" : "uploadLabelImage",
         "parameters" : [ {
           "in" : "path",
@@ -29312,7 +29312,7 @@
     },
     "/api/packaging-specs/{specId}/method-images/batch-upload" : {
       "post" : {
-        "description" : "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/{specId}/method-images/batch-upload) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or @perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PRODUCTS_EDIT') or hasAuthority('MENU_PACKAGING_EDIT')",
+        "description" : "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/{specId}/method-images/batch-upload) - 권한: (@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()",
         "operationId" : "batchUploadMethodImages",
         "parameters" : [ {
           "in" : "path",
@@ -29363,7 +29363,7 @@
     },
     "/api/packaging-specs/{targetSpecId}/method-images/copy-from-product/{sourceItemCode}" : {
       "post" : {
-        "description" : "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/{targetSpecId}/method-images/copy-from-product/{sourceItemCode}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or @perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PRODUCTS_EDIT') or hasAuthority('MENU_PACKAGING_EDIT')",
+        "description" : "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/{targetSpecId}/method-images/copy-from-product/{sourceItemCode}) - 권한: (@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()",
         "operationId" : "copyFromProductItemCode",
         "parameters" : [ {
           "in" : "path",
@@ -29402,7 +29402,7 @@
     },
     "/api/packaging-specs/{targetSpecId}/method-images/copy-from/{sourceSpecId}" : {
       "post" : {
-        "description" : "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/{targetSpecId}/method-images/copy-from/{sourceSpecId}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or @perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PRODUCTS_EDIT') or hasAuthority('MENU_PACKAGING_EDIT')",
+        "description" : "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/{targetSpecId}/method-images/copy-from/{sourceSpecId}) - 권한: (@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()",
         "operationId" : "copyFromMasterSpec",
         "parameters" : [ {
           "in" : "path",
@@ -29866,7 +29866,7 @@
     },
     "/api/products" : {
       "get" : {
-        "description" : "제품코드 마스터 GET 엔드포인트(/) - 권한: SecurityConfig 전역 인증/인가 정책 적용",
+        "description" : "제품코드 마스터 GET 엔드포인트(/) - 권한: @perm.canReadProducts()",
         "operationId" : "getProducts",
         "parameters" : [ {
           "in" : "query",
@@ -29903,7 +29903,7 @@
         "tags" : [ "02-제품코드 마스터" ]
       },
       "post" : {
-        "description" : "제품코드 마스터 POST 엔드포인트(/) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')",
+        "description" : "제품코드 마스터 POST 엔드포인트(/) - 권한: (hasRole('ADMIN') or hasAuthority('PRODUCT_MASTER_MANAGE')) and !@perm.isManufacturer()",
         "operationId" : "createProduct",
         "requestBody" : {
           "content" : {
@@ -29933,7 +29933,7 @@
     },
     "/api/products/check-duplicate/{itemCode}" : {
       "get" : {
-        "description" : "제품코드 마스터 GET 엔드포인트(/check-duplicate/{itemCode}) - 권한: SecurityConfig 전역 인증/인가 정책 적용",
+        "description" : "제품코드 마스터 GET 엔드포인트(/check-duplicate/{itemCode}) - 권한: @perm.can('products', 'EDIT')",
         "operationId" : "checkDuplicate",
         "parameters" : [ {
           "in" : "path",
@@ -29961,7 +29961,7 @@
     },
     "/api/products/export" : {
       "get" : {
-        "description" : "제품코드 마스터 GET 엔드포인트(/export) - 권한: hasAnyRole('ADMIN','QUALITY','SALES','MANUFACTURER','RESPONSIBLE_SALES')",
+        "description" : "제품코드 마스터 GET 엔드포인트(/export) - 권한: @perm.can('products', 'EXPORT')",
         "operationId" : "exportProducts",
         "parameters" : [ {
           "in" : "query",
@@ -30025,7 +30025,7 @@
     },
     "/api/products/ingredient-template" : {
       "get" : {
-        "description" : "제품코드 마스터 GET 엔드포인트(/ingredient-template) - 권한: SecurityConfig 전역 인증/인가 정책 적용",
+        "description" : "제품코드 마스터 GET 엔드포인트(/ingredient-template) - 권한: @perm.canReadProducts()",
         "operationId" : "downloadIngredientTemplate",
         "responses" : {
           "200" : {
@@ -30046,7 +30046,7 @@
     },
     "/api/products/master-common-specs" : {
       "get" : {
-        "description" : "제품코드 마스터 GET 엔드포인트(/master-common-specs) - 권한: SecurityConfig 전역 인증/인가 정책 적용",
+        "description" : "제품코드 마스터 GET 엔드포인트(/master-common-specs) - 권한: @perm.canReadProducts()",
         "operationId" : "getMasterCommonSpecs",
         "responses" : {
           "200" : {
@@ -30100,7 +30100,7 @@
     },
     "/api/products/master/{itemCode}" : {
       "get" : {
-        "description" : "제품코드 마스터 GET 엔드포인트(/master/{itemCode}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'RESPONSIBLE_SALES', 'QUALITY_TEAM', 'MANUFACTURER')",
+        "description" : "제품코드 마스터 GET 엔드포인트(/master/{itemCode}) - 권한: @perm.canReadProducts()",
         "operationId" : "loadMaster",
         "parameters" : [ {
           "in" : "path",
@@ -30128,7 +30128,7 @@
     },
     "/api/products/search" : {
       "get" : {
-        "description" : "제품코드 마스터 GET 엔드포인트(/search) - 권한: SecurityConfig 전역 인증/인가 정책 적용",
+        "description" : "제품코드 마스터 GET 엔드포인트(/search) - 권한: @perm.canReadProducts()",
         "operationId" : "search",
         "parameters" : [ {
           "in" : "query",
@@ -30215,7 +30215,7 @@
     },
     "/api/products/test-reports/{reportId}" : {
       "delete" : {
-        "description" : "제품 시험성적서 첨부 DELETE 엔드포인트(/test-reports/{reportId}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')",
+        "description" : "제품 시험성적서 첨부 DELETE 엔드포인트(/test-reports/{reportId}) - 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "deleteTestReport",
         "parameters" : [ {
           "in" : "path",
@@ -30244,7 +30244,7 @@
     },
     "/api/products/upload" : {
       "post" : {
-        "description" : "제품코드 마스터 POST 엔드포인트(/upload) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')",
+        "description" : "제품코드 마스터 POST 엔드포인트(/upload) - 권한: ((hasRole('ADMIN') or hasAuthority('PRODUCT_MASTER_MANAGE') or @perm.can('products', 'EDIT')) and !@perm.isManufacturer()) or @perm.canAny('EDIT', 'qualityPhotoAudit', 'manufacturers')",
         "operationId" : "uploadFile",
         "parameters" : [ {
           "in" : "query",
@@ -30302,7 +30302,7 @@
     },
     "/api/products/upload-ingredients" : {
       "post" : {
-        "description" : "제품코드 마스터 POST 엔드포인트(/upload-ingredients) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')",
+        "description" : "제품코드 마스터 POST 엔드포인트(/upload-ingredients) - 권한: (hasRole('ADMIN') or hasAuthority('PRODUCT_MASTER_MANAGE')) and !@perm.isManufacturer()",
         "operationId" : "uploadIngredientsFile",
         "requestBody" : {
           "content" : {
@@ -30341,7 +30341,7 @@
     },
     "/api/products/{id}" : {
       "delete" : {
-        "description" : "제품코드 마스터 DELETE 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_DELETE')",
+        "description" : "제품코드 마스터 DELETE 엔드포인트(/{id}) - 권한: @perm.can('products', 'DELETE') and !@perm.isManufacturer()",
         "operationId" : "deleteProduct",
         "parameters" : [ {
           "in" : "path",
@@ -30361,7 +30361,7 @@
         "tags" : [ "02-제품코드 마스터" ]
       },
       "get" : {
-        "description" : "제품코드 마스터 GET 엔드포인트(/{id}) - 권한: SecurityConfig 전역 인증/인가 정책 적용",
+        "description" : "제품코드 마스터 GET 엔드포인트(/{id}) - 권한: @perm.canReadProducts()",
         "operationId" : "getProduct",
         "parameters" : [ {
           "in" : "path",
@@ -30388,7 +30388,7 @@
         "tags" : [ "02-제품코드 마스터" ]
       },
       "post" : {
-        "description" : "제품코드 마스터 REQUEST 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')",
+        "description" : "제품코드 마스터 REQUEST 엔드포인트(/{id}) - 권한: (hasRole('ADMIN') or hasAuthority('PRODUCT_MASTER_MANAGE')) and !@perm.isManufacturer()",
         "operationId" : "updateProduct",
         "parameters" : [ {
           "in" : "path",
@@ -30425,7 +30425,7 @@
         "tags" : [ "02-제품코드 마스터" ]
       },
       "put" : {
-        "description" : "제품코드 마스터 REQUEST 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')",
+        "description" : "제품코드 마스터 REQUEST 엔드포인트(/{id}) - 권한: (hasRole('ADMIN') or hasAuthority('PRODUCT_MASTER_MANAGE')) and !@perm.isManufacturer()",
         "operationId" : "updateProduct",
         "parameters" : [ {
           "in" : "path",
@@ -30486,7 +30486,7 @@
     },
     "/api/products/{id}/history" : {
       "get" : {
-        "description" : "제품코드 마스터 GET 엔드포인트(/{id}/history) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'RESPONSIBLE_SALES', 'QUALITY_TEAM', 'MANUFACTURER')",
+        "description" : "제품코드 마스터 GET 엔드포인트(/{id}/history) - 권한: @perm.canReadProducts() and @perm.has('VIEW_CHANGE_HISTORY')",
         "operationId" : "getHistory",
         "parameters" : [ {
           "in" : "path",
@@ -30569,7 +30569,7 @@
     },
     "/api/products/{id}/test-reports" : {
       "get" : {
-        "description" : "제품 시험성적서 첨부 GET 엔드포인트(/{id}/test-reports) - 권한: SecurityConfig 전역 인증/인가 정책 적용",
+        "description" : "제품 시험성적서 첨부 GET 엔드포인트(/{id}/test-reports) - 권한: @perm.canReadProducts()",
         "operationId" : "getTestReports",
         "parameters" : [ {
           "in" : "path",
@@ -30599,7 +30599,7 @@
         "tags" : [ "03-제품 시험성적서 첨부" ]
       },
       "post" : {
-        "description" : "제품 시험성적서 첨부 POST 엔드포인트(/{id}/test-reports) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER')",
+        "description" : "제품 시험성적서 첨부 POST 엔드포인트(/{id}/test-reports) - 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "addTestReport",
         "parameters" : [ {
           "in" : "path",

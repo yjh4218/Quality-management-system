@@ -2066,7 +2066,7 @@ const ProductDrawer = ({ product, onClose, user }) => {
             toast.error("기획세트 단품 BOM 취합 중 오류가 발생했습니다.");
         }
     };
-    const { canEdit: canEditProduct, canDelete: canDeleteProduct, isAdmin } = usePermissions(user);
+    const { canEdit: canEditProduct, canDelete: canDeleteProduct, canExport, isAdmin } = usePermissions(user);
     const canEdit = canEditProduct('products') && !isSharedViewer;
     const isDimensionsConfirmed = formData.dimensions?.status === '확정';
     const canEditBoxes = canEdit && !isDimensionsConfirmed;
@@ -5752,7 +5752,7 @@ const ProductDrawer = ({ product, onClose, user }) => {
                                                 </button>
                                             </>
                                         )}
-                                        {product && (
+                                        {product && canExport('products') && (
                                             <>
                                                 <button 
                                                     type="button" 

@@ -52,8 +52,9 @@ public class ProductController {
      * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "제품코드 마스터 목록/상세 조회 (getProducts)", description = "제품코드 마스터 GET 엔드포인트(/) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
+    @Operation(summary = "제품코드 마스터 목록/상세 조회 (getProducts)", description = "제품코드 마스터 GET 엔드포인트(/) - 권한: @perm.canReadProducts()")
     @GetMapping
+    @PreAuthorize("@perm.canReadProducts()")
     public ResponseEntity<org.springframework.data.domain.Page<ProductSummaryRecord>> getProducts(
             @AuthenticationPrincipal UserDetails userDetails,
             @RequestParam(defaultValue = "0") int page,
@@ -68,8 +69,9 @@ public class ProductController {
      * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "제품코드 마스터 파일/문서 내보내기 (downloadIngredientTemplate)", description = "제품코드 마스터 GET 엔드포인트(/ingredient-template) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
+    @Operation(summary = "제품코드 마스터 파일/문서 내보내기 (downloadIngredientTemplate)", description = "제품코드 마스터 GET 엔드포인트(/ingredient-template) - 권한: @perm.canReadProducts()")
     @GetMapping("/ingredient-template")
+    @PreAuthorize("@perm.canReadProducts()")
     public ResponseEntity<byte[]> downloadIngredientTemplate() {
         try {
             byte[] excelFile = productService.generateIngredientTemplate();
@@ -89,8 +91,9 @@ public class ProductController {
      * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "제품코드 마스터 목록/상세 조회 (getProduct)", description = "제품코드 마스터 GET 엔드포인트(/{id}) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
+    @Operation(summary = "제품코드 마스터 목록/상세 조회 (getProduct)", description = "제품코드 마스터 GET 엔드포인트(/{id}) - 권한: @perm.canReadProducts()")
     @GetMapping("/{id}")
+    @PreAuthorize("@perm.canReadProducts()")
     public ResponseEntity<Product> getProduct(@PathVariable Long id, @AuthenticationPrincipal UserDetails userDetails) {
         String username = userDetails != null ? userDetails.getUsername() : "anonymousUser";
         return productService.getProductById(id, username)
@@ -100,6 +103,7 @@ public class ProductController {
 
     @Operation(summary = "기획세트 공동 제조사 현황", description = "조회 관계(OWNER/SHARED)와 지정·자동 연결 제조사. 볼 수 없는 품목은 404")
     @GetMapping("/{id}/shared-manufacturers")
+    @PreAuthorize("@perm.canReadProducts()")
     public ResponseEntity<com.example.ims.service.PlanningSetSharing.Sharing> getSharedManufacturers(
             @PathVariable Long id, @AuthenticationPrincipal UserDetails userDetails) {
         return sharing.describe(userDetails.getUsername(), id)
@@ -113,9 +117,9 @@ public class ProductController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "제품코드 마스터 신규 등록/제출 (createProduct)", description = "제품코드 마스터 POST 엔드포인트(/) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')")
+    @Operation(summary = "제품코드 마스터 신규 등록/제출 (createProduct)", description = "제품코드 마스터 POST 엔드포인트(/) - 권한: (hasRole('ADMIN') or hasAuthority('PRODUCT_MASTER_MANAGE')) and !@perm.isManufacturer()")
     @PostMapping
-    @PreAuthorize("(hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')) and !@perm.isManufacturer()")
+    @PreAuthorize("(hasRole('ADMIN') or hasAuthority('PRODUCT_MASTER_MANAGE')) and !@perm.isManufacturer()")
     public ResponseEntity<Product> createProduct(@jakarta.validation.Valid @RequestBody Product product,
             @AuthenticationPrincipal UserDetails userDetails) {
         return ResponseEntity.ok(productService.createProduct(product, userDetails.getUsername()));
@@ -127,8 +131,9 @@ public class ProductController {
      * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "제품코드 마스터 조회 (checkDuplicate)", description = "제품코드 마스터 GET 엔드포인트(/check-duplicate/{itemCode}) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
+    @Operation(summary = "제품코드 마스터 조회 (checkDuplicate)", description = "제품코드 마스터 GET 엔드포인트(/check-duplicate/{itemCode}) - 권한: @perm.can('products', 'EDIT')")
     @GetMapping("/check-duplicate/{itemCode}")
+    @PreAuthorize("@perm.can('products', 'EDIT')")
     public ResponseEntity<Boolean> checkDuplicate(@PathVariable String itemCode) {
         log.debug("Checking duplicate for itemCode: {}", itemCode);
         return ResponseEntity.ok(productService.checkItemCodeDuplicate(itemCode));
@@ -140,9 +145,9 @@ public class ProductController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "제품코드 마스터 수정/상태 전이 (updateProduct)", description = "제품코드 마스터 REQUEST 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')")
+    @Operation(summary = "제품코드 마스터 수정/상태 전이 (updateProduct)", description = "제품코드 마스터 REQUEST 엔드포인트(/{id}) - 권한: (hasRole('ADMIN') or hasAuthority('PRODUCT_MASTER_MANAGE')) and !@perm.isManufacturer()")
     @RequestMapping(value = "/{id}", method = {RequestMethod.PUT, RequestMethod.POST})
-    @PreAuthorize("(hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')) and !@perm.isManufacturer()")
+    @PreAuthorize("(hasRole('ADMIN') or hasAuthority('PRODUCT_MASTER_MANAGE')) and !@perm.isManufacturer()")
     public ResponseEntity<Product> updateProduct(@PathVariable Long id, @jakarta.validation.Valid @RequestBody Product product,
             @AuthenticationPrincipal UserDetails userDetails) {
         log.debug(">>>> [CONTROLLER] ID: {}, Product: {}, Channels count: {}", id, product.getProductName(), (product.getChannels() != null ? product.getChannels().size() : 0));
@@ -155,9 +160,9 @@ public class ProductController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "제품코드 마스터 파일 업로드/서빙 (uploadFile)", description = "제품코드 마스터 POST 엔드포인트(/upload) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')")
+    @Operation(summary = "제품코드 마스터 파일 업로드/서빙 (uploadFile)", description = "제품코드 마스터 POST 엔드포인트(/upload) - 권한: ((hasRole('ADMIN') or hasAuthority('PRODUCT_MASTER_MANAGE') or @perm.can('products', 'EDIT')) and !@perm.isManufacturer()) or @perm.canAny('EDIT', 'qualityPhotoAudit', 'manufacturers')")
     @PostMapping("/upload")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')")
+    @PreAuthorize("((hasRole('ADMIN') or hasAuthority('PRODUCT_MASTER_MANAGE') or @perm.can('products', 'EDIT')) and !@perm.isManufacturer()) or @perm.canAny('EDIT', 'qualityPhotoAudit', 'manufacturers')")
     public ResponseEntity<String> uploadFile(@RequestParam("file") MultipartFile file,
                                              @RequestParam(value = "productName", required = false) String productName,
                                              @RequestParam(value = "uploadType", required = false) String uploadType,
@@ -187,9 +192,9 @@ public class ProductController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "제품코드 마스터 파일 업로드/서빙 (uploadIngredientsFile)", description = "제품코드 마스터 POST 엔드포인트(/upload-ingredients) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')")
+    @Operation(summary = "제품코드 마스터 파일 업로드/서빙 (uploadIngredientsFile)", description = "제품코드 마스터 POST 엔드포인트(/upload-ingredients) - 권한: (hasRole('ADMIN') or hasAuthority('PRODUCT_MASTER_MANAGE')) and !@perm.isManufacturer()")
     @PostMapping("/upload-ingredients")
-    @PreAuthorize("(hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')) and !@perm.isManufacturer()")
+    @PreAuthorize("(hasRole('ADMIN') or hasAuthority('PRODUCT_MASTER_MANAGE')) and !@perm.isManufacturer()")
     public ResponseEntity<List<ProductIngredientDto>> uploadIngredientsFile(@RequestParam("file") MultipartFile file) {
         try {
             log.info("Processing Excel file for ingredients upload: {}", file.getOriginalFilename());
@@ -207,9 +212,9 @@ public class ProductController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_DELETE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "제품코드 마스터 삭제/복구 (deleteProduct)", description = "제품코드 마스터 DELETE 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_DELETE')")
+    @Operation(summary = "제품코드 마스터 삭제/복구 (deleteProduct)", description = "제품코드 마스터 DELETE 엔드포인트(/{id}) - 권한: @perm.can('products', 'DELETE') and !@perm.isManufacturer()")
     @DeleteMapping("/{id}")
-    @PreAuthorize("(hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_DELETE')) and !@perm.isManufacturer()")
+    @PreAuthorize("@perm.can('products', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Void> deleteProduct(@PathVariable Long id, @AuthenticationPrincipal UserDetails userDetails) {
         productService.deleteProduct(id, userDetails.getUsername());
         return ResponseEntity.ok().build();
@@ -251,9 +256,9 @@ public class ProductController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'RESPONSIBLE_SALES', 'QUALITY_TEAM', 'MANUFACTURER')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "제품코드 마스터 목록/상세 조회 (getHistory)", description = "제품코드 마스터 GET 엔드포인트(/{id}/history) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'RESPONSIBLE_SALES', 'QUALITY_TEAM', 'MANUFACTURER')")
+    @Operation(summary = "제품코드 마스터 목록/상세 조회 (getHistory)", description = "제품코드 마스터 GET 엔드포인트(/{id}/history) - 권한: @perm.canReadProducts() and @perm.has('VIEW_CHANGE_HISTORY')")
     @GetMapping("/{id}/history")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'RESPONSIBLE_SALES', 'QUALITY_TEAM', 'MANUFACTURER')")
+    @PreAuthorize("@perm.canReadProducts() and @perm.has('VIEW_CHANGE_HISTORY')")
     public ResponseEntity<List<ProductHistory>> getHistory(@PathVariable Long id,
             @AuthenticationPrincipal UserDetails userDetails) {
         String username = userDetails != null ? userDetails.getUsername() : "anonymousUser";
@@ -266,9 +271,9 @@ public class ProductController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'RESPONSIBLE_SALES', 'QUALITY_TEAM', 'MANUFACTURER')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "제품코드 마스터 조회 (loadMaster)", description = "제품코드 마스터 GET 엔드포인트(/master/{itemCode}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'RESPONSIBLE_SALES', 'QUALITY_TEAM', 'MANUFACTURER')")
+    @Operation(summary = "제품코드 마스터 조회 (loadMaster)", description = "제품코드 마스터 GET 엔드포인트(/master/{itemCode}) - 권한: @perm.canReadProducts()")
     @GetMapping("/master/{itemCode}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'RESPONSIBLE_SALES', 'QUALITY_TEAM', 'MANUFACTURER')")
+    @PreAuthorize("@perm.canReadProducts()")
     public ResponseEntity<Product> loadMaster(@PathVariable String itemCode,
             @AuthenticationPrincipal UserDetails userDetails) {
         String username = userDetails != null ? userDetails.getUsername() : "anonymousUser";
@@ -285,8 +290,9 @@ public class ProductController {
      * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "제품코드 마스터 목록/상세 조회 (search)", description = "제품코드 마스터 GET 엔드포인트(/search) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
+    @Operation(summary = "제품코드 마스터 목록/상세 조회 (search)", description = "제품코드 마스터 GET 엔드포인트(/search) - 권한: @perm.canReadProducts()")
     @GetMapping("/search")
+    @PreAuthorize("@perm.canReadProducts()")
     public ResponseEntity<org.springframework.data.domain.Page<ProductSummaryRecord>> search(
             @AuthenticationPrincipal UserDetails userDetails,
             @RequestParam(required = false) String itemCode,
@@ -308,9 +314,9 @@ public class ProductController {
      * - 접근 권한: hasAnyRole('ADMIN','QUALITY','SALES','MANUFACTURER','RESPONSIBLE_SALES')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "제품코드 마스터 파일/문서 내보내기 (exportProducts)", description = "제품코드 마스터 GET 엔드포인트(/export) - 권한: hasAnyRole('ADMIN','QUALITY','SALES','MANUFACTURER','RESPONSIBLE_SALES')")
+    @Operation(summary = "제품코드 마스터 파일/문서 내보내기 (exportProducts)", description = "제품코드 마스터 GET 엔드포인트(/export) - 권한: @perm.can('products', 'EXPORT')")
     @GetMapping("/export")
-    @PreAuthorize("hasAnyRole('ADMIN','QUALITY','SALES','MANUFACTURER','RESPONSIBLE_SALES')")
+    @PreAuthorize("@perm.can('products', 'EXPORT')")
     public ResponseEntity<byte[]> exportProducts(
             @AuthenticationPrincipal UserDetails userDetails,
             @RequestParam(required = false) String itemCode,
@@ -342,8 +348,9 @@ public class ProductController {
      * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "제품코드 마스터 목록/상세 조회 (getMasterCommonSpecs)", description = "제품코드 마스터 GET 엔드포인트(/master-common-specs) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
+    @Operation(summary = "제품코드 마스터 목록/상세 조회 (getMasterCommonSpecs)", description = "제품코드 마스터 GET 엔드포인트(/master-common-specs) - 권한: @perm.canReadProducts()")
     @GetMapping("/master-common-specs")
+    @PreAuthorize("@perm.canReadProducts()")
     public ResponseEntity<List<com.example.ims.dto.MasterCommonSpecDto.MasterCommonSpecGroupDto>> getMasterCommonSpecs(
             @AuthenticationPrincipal UserDetails userDetails) {
         return ResponseEntity.ok(productService.getMasterCommonSpecs(userDetails.getUsername()));

@@ -37,7 +37,7 @@ public class ComplianceScanController {
      */
     @Operation(summary = "전성분 규제 스캔 등록/처리 (scanIngredients)", description = "전성분 규제 스캔 POST 엔드포인트(/scan) - 권한: isAuthenticated()")
     @PostMapping("/scan")
-    @PreAuthorize("@perm.can('ingredientCompliance', 'VIEW') or @perm.can('products', 'VIEW') or @perm.isManufacturer()")
+    @PreAuthorize("@perm.can('ingredientCompliance', 'VIEW') or hasAuthority('INGREDIENT_SAFETY_VIEW') or @perm.isManufacturer()")
     public ResponseEntity<ComplianceScanDto.Response> scanIngredients(@RequestBody ComplianceScanDto.Request request) {
         return ResponseEntity.ok(complianceScanService.scanIngredients(request));
     }
@@ -50,7 +50,7 @@ public class ComplianceScanController {
      */
     @Operation(summary = "전성분 규제 스캔 등록/처리 (evaluatePrecautions)", description = "전성분 규제 스캔 POST 엔드포인트(/evaluate-precautions) - 권한: isAuthenticated()")
     @PostMapping("/evaluate-precautions")
-    @PreAuthorize("@perm.can('ingredientCompliance', 'VIEW') or @perm.can('products', 'VIEW') or @perm.isManufacturer()")
+    @PreAuthorize("@perm.can('ingredientCompliance', 'VIEW') or hasAuthority('INGREDIENT_SAFETY_VIEW') or @perm.isManufacturer()")
     public ResponseEntity<IngredientPrecautionDto.EvaluateResponse> evaluatePrecautions(@RequestBody IngredientPrecautionDto.EvaluateRequest request) {
         return ResponseEntity.ok(ingredientPrecautionService.evaluatePrecautions(request));
     }

@@ -68,7 +68,7 @@ class ManufacturerWriteScopeTest {
         permissions.invalidateCache();
         Role role = roles.findByRoleKey("ROLE_MANUFACTURER")
                 .orElseGet(() -> Role.builder().roleKey("ROLE_MANUFACTURER").displayName("제조사").build());
-        role.setAllowedMenus("{\"products\":[\"VIEW\",\"EDIT\",\"DELETE\"]}");
+        role.setAllowedMenus("{\"products\":[\"VIEW\",\"EDIT\",\"DELETE\"],\"medicalDevices\":[\"VIEW\"]}");
         role.setAllowedPermissions("[\"PRODUCT_MASTER_MANAGE\"]");
         roles.save(role);
 
@@ -216,7 +216,7 @@ class ManufacturerWriteScopeTest {
 
     private void role(String key) {
         Role role = roles.findByRoleKey(key).orElseGet(() -> Role.builder().roleKey(key).displayName(key).build());
-        role.setAllowedMenus("{\"products\":[\"VIEW\",\"EDIT\",\"DELETE\"]}");
+        role.setAllowedMenus("{\"products\":[\"VIEW\",\"EDIT\",\"DELETE\"],\"medicalDevices\":[\"VIEW\"]}");
         roles.save(role);
     }
 

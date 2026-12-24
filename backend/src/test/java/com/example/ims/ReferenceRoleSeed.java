@@ -14,7 +14,8 @@ public final class ReferenceRoleSeed {
     }
 
     private static final String[] ROLE_SCRIPTS = {"V180__seed_reference_data.sql",
-            "V197__add_permission_action_columns.sql", "V198__connect_admin_menu_permissions.sql"};
+            "V197__add_permission_action_columns.sql", "V198__connect_admin_menu_permissions.sql",
+            "V199__connect_product_quality_permissions.sql"};
 
     public static void apply(JdbcTemplate jdbc) {
         for (String script : ROLE_SCRIPTS) {
@@ -23,7 +24,7 @@ public final class ReferenceRoleSeed {
                         .replaceAll("(?m)^--.*$", "");
                 for (String statement : sql.split(";\n")) {
                     String s = statement.trim();
-                    if (s.startsWith("INSERT INTO roles ") || s.startsWith("UPDATE roles SET allowed_menus")) {
+                    if (s.startsWith("INSERT INTO roles ") || s.startsWith("UPDATE roles SET allowed_")) {
                         jdbc.execute(s);
                     }
                 }

@@ -77,7 +77,7 @@ const formatNumericDisplay = (val) => {
 const ProductListPage = ({ user, navigationData, onNavigated, isActive = true }) => {
     // 1. 페이지네이션·권한·반응형 뷰포트 및 AG-Grid 컬럼 상태 영속화 훅 초기화
     const defaultPageSize = 20;
-    const { canView, canEdit: canEditProduct, hasPerm, isAdmin } = usePermissions(user);
+    const { canView, canEdit: canEditProduct, canExport, hasPerm, isAdmin } = usePermissions(user);
     const isMobile = useIsMobile(768);
     const isCompactViewport = useIsMobile(1366);
     const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
@@ -611,7 +611,7 @@ const ProductListPage = ({ user, navigationData, onNavigated, isActive = true })
                         >
                             {showOnlyPlanningSet ? '👀 전체 보기' : '🎁 기획세트 필터'}
                         </button>
-                        {canView('products') && (
+                        {canExport('products') && (
                             <button
                                 onClick={handleExportExcel}
                                 disabled={exporting}

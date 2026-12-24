@@ -91,13 +91,13 @@ public class PackagingSpecExportService {
      * @return 생성된 Excel(.xlsx) 파일 바이트 배열
      * @throws Exception 제품 조회 실패 또는 워크북/이미지 생성 중 오류 발생 시
      */
-    @org.springframework.cache.annotation.Cacheable(value = "spec_excel", key = "#productId")
+    @org.springframework.cache.annotation.Cacheable(value = "spec_excel", key = "#productId", condition = "T(com.example.ims.config.VendorVisibility).allowed()")
     public byte[] generateExcel(Long productId) throws Exception {
         return generateExcel(productId, null);
     }
 
     /** rows 가 있으면 그 조건의 구성품 행만 담고, 결과를 캐시하지 않습니다. */
-    @org.springframework.cache.annotation.Cacheable(value = "spec_excel", key = "#productId", condition = "#rows == null")
+    @org.springframework.cache.annotation.Cacheable(value = "spec_excel", key = "#productId", condition = "#rows == null and T(com.example.ims.config.VendorVisibility).allowed()")
     public byte[] generateExcel(Long productId, java.util.function.Predicate<PackagingSpecComponent> rows) throws Exception {
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new RuntimeException("Product not found"));
@@ -424,7 +424,7 @@ public class PackagingSpecExportService {
                     totalBomQty += q;
                     String wStr = w > 0 ? String.format("%.2fg", w) : "-";
                     String totalWStr = w > 0 ? String.format("%.2fg", w * q) : "-";
-                    String supplierRemarks = (comp.getSupplier() != null ? comp.getSupplier() : "-") + 
+                    String supplierRemarks = (comp.getSupplier() != null && com.example.ims.config.VendorVisibility.allowed() ? comp.getSupplier() : "-") + 
                             (comp.getRemarks() != null && !comp.getRemarks().trim().isEmpty() ? " (" + comp.getRemarks() + ")" : "");
 
                     createCell(r, 0, comp.getBomCode() != null ? comp.getBomCode() : "-", centerDataStyle);
@@ -1126,13 +1126,13 @@ public class PackagingSpecExportService {
      * @return 생성된 PDF 파일 바이트 배열
      * @throws Exception 제품 조회 실패 또는 PDF/이미지 렌더링 중 오류 발생 시
      */
-    @org.springframework.cache.annotation.Cacheable(value = "spec_pdf", key = "#productId")
+    @org.springframework.cache.annotation.Cacheable(value = "spec_pdf", key = "#productId", condition = "T(com.example.ims.config.VendorVisibility).allowed()")
     public byte[] generatePdf(Long productId) throws Exception {
         return generatePdf(productId, null);
     }
 
     /** rows 가 있으면 그 조건의 구성품 행만 담고, 결과를 캐시하지 않습니다. */
-    @org.springframework.cache.annotation.Cacheable(value = "spec_pdf", key = "#productId", condition = "#rows == null")
+    @org.springframework.cache.annotation.Cacheable(value = "spec_pdf", key = "#productId", condition = "#rows == null and T(com.example.ims.config.VendorVisibility).allowed()")
     public byte[] generatePdf(Long productId, java.util.function.Predicate<PackagingSpecComponent> rows) throws Exception {
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new RuntimeException("Product not found"));
@@ -1323,7 +1323,7 @@ public class PackagingSpecExportService {
                         addPdfCell(table, w > 0 ? String.format("%.2f", w) : "-", dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_RIGHT, 3f);
                         addPdfCell(table, q + " ea", dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 3f);
                         addPdfCell(table, w > 0 ? String.format("%.2f", w * q) : "-", dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_RIGHT, 3f);
-                        String supplierAndRemarks = (comp.getSupplier() != null ? comp.getSupplier() : "") + (comp.getRemarks() != null && !comp.getRemarks().isBlank() ? " (" + comp.getRemarks() + ")" : "");
+                        String supplierAndRemarks = (comp.getSupplier() != null && com.example.ims.config.VendorVisibility.allowed() ? comp.getSupplier() : "") + (comp.getRemarks() != null && !comp.getRemarks().isBlank() ? " (" + comp.getRemarks() + ")" : "");
                         addPdfCell(table, !supplierAndRemarks.isBlank() ? supplierAndRemarks : "-", dataStyle, BG_DATA, BORDER_COLOR, 1, PDF_ALIGN_LEFT, 3f);
                     }
                 }
