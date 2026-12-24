@@ -76,6 +76,16 @@ public class AnnouncementService {
         return announcementRepository.findByIsDeletedFalseOrderByCreatedAtDescAnnouncementNumberDesc();
     }
 
+    /** 관리 화면 목록. 제조사 계정에는 자신에게 노출되는 공지만 돌려준다. */
+    @Transactional(readOnly = true)
+    public List<Announcement> getAnnouncementsFor(String username) {
+        return isManufacturerUser(username) ? getActiveAnnouncementsForUser(username) : getAllAnnouncements();
+    }
+
+    public boolean isManufacturerUser(String username) {
+        return userRepository.findByUsername(username).map(ManufacturerScope::isManufacturer).orElse(false);
+    }
+
     /**
      * 특정 사용자에게 노출되는 활성 전체공지 필터링 조회 (대시보드 노출용)
      */
@@ -109,7 +119,8 @@ public class AnnouncementService {
             }
         }
 
-        if (hasAllViewPermission) {
+        boolean isManufacturer = ManufacturerScope.isManufacturer(user);
+        if (hasAllViewPermission && !isManufacturer) {
             return allActive;
         }
 
@@ -121,10 +132,9 @@ public class AnnouncementService {
                         .collect(Collectors.toList())
                 : List.of();
 
-        boolean isManufacturer = userRoles.contains("ROLE_MANUFACTURER");
         String manufacturerCategory = null;
 
-        if (isManufacturer && user.getCompanyName() != null) {
+        if (isManufacturer && user.getCompanyName() != null && !user.getCompanyName().isBlank()) {
             manufacturerCategory = manufacturerRepository.findByName(user.getCompanyName())
                     .map(Manufacturer::getCategory)
                     .orElse(null);
@@ -150,9 +160,7 @@ public class AnnouncementService {
                     }
 
                     if ("MANUFACTURER".equalsIgnoreCase(targetType)) {
-                        if (!isManufacturer || user.getCompanyName() == null) return false;
-                        boolean companyMatch = user.getCompanyName().equalsIgnoreCase(announcement.getTargetManufacturer());
-                        if (!companyMatch) return false;
+                        if (!isManufacturer || !ManufacturerScope.owns(user, announcement.getTargetManufacturer())) return false;
 
                         String depts = announcement.getTargetDepartments();
                         if (depts == null || depts.trim().isEmpty()) {

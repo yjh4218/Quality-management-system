@@ -42,8 +42,8 @@ public class AnnouncementController {
     @Operation(summary = "전체공지·수신자 검색 목록/상세 조회 (getAllAnnouncements)", description = "전체공지·수신자 검색 GET 엔드포인트(/) - 권한: @perm.can('announcements', 'VIEW')")
     @GetMapping
     @PreAuthorize("@perm.can('announcements', 'VIEW')")
-    public ResponseEntity<List<Announcement>> getAllAnnouncements() {
-        return ResponseEntity.ok(announcementService.getAllAnnouncements());
+    public ResponseEntity<List<Announcement>> getAllAnnouncements(@AuthenticationPrincipal UserDetails userDetails) {
+        return ResponseEntity.ok(announcementService.getAnnouncementsFor(userDetails.getUsername()));
     }
 
     /**
@@ -116,7 +116,11 @@ public class AnnouncementController {
     @Operation(summary = "전체공지·수신자 검색 목록/상세 조회 (getAnnouncementRecipients)", description = "전체공지·수신자 검색 GET 엔드포인트(/{id}/recipients) - 권한: @perm.can('announcements', 'VIEW')")
     @GetMapping("/{id}/recipients")
     @PreAuthorize("@perm.can('announcements', 'VIEW')")
-    public ResponseEntity<List<UserRecipientDto>> getAnnouncementRecipients(@PathVariable Long id) {
+    public ResponseEntity<List<UserRecipientDto>> getAnnouncementRecipients(@PathVariable Long id,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        if (announcementService.isManufacturerUser(userDetails.getUsername())) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.FORBIDDEN).build();
+        }
         return ResponseEntity.ok(announcementService.getRecipientsForAnnouncement(id));
     }
 
@@ -126,7 +130,11 @@ public class AnnouncementController {
     @Operation(summary = "전체공지·수신자 검색 미리보기 데이터 조회 (previewRecipients)", description = "전체공지·수신자 검색 POST 엔드포인트(/preview-recipients) - 권한: @perm.can('announcements', 'VIEW')")
     @PostMapping("/preview-recipients")
     @PreAuthorize("@perm.can('announcements', 'VIEW')")
-    public ResponseEntity<List<UserRecipientDto>> previewRecipients(@RequestBody Announcement announcement) {
+    public ResponseEntity<List<UserRecipientDto>> previewRecipients(@RequestBody Announcement announcement,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        if (announcementService.isManufacturerUser(userDetails.getUsername())) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.FORBIDDEN).build();
+        }
         return ResponseEntity.ok(announcementService.getPreviewRecipients(announcement));
     }
 

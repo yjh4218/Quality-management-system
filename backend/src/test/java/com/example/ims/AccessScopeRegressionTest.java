@@ -80,6 +80,7 @@ class AccessScopeRegressionTest {
     @Autowired private ClaimRepository claims;
     @Autowired private StoredFileRepository storedFiles;
     @Autowired private ProductTestReportRepository testReports;
+    @Autowired private com.example.ims.repository.AnnouncementRepository announcements;
     @Autowired private com.example.ims.service.ManufacturerService manufacturerService;
     @Autowired private MasterPackagingMaterialRepository materials;
     @Autowired private ManufacturerRepository manufacturers;
@@ -464,6 +465,61 @@ class AccessScopeRegressionTest {
                 .fileName("다른 이름.pdf").category("OTHER").manufacturer(company).build());
         assertThat(manufacturerService.save(company, "scope_quality").getFiles())
                 .extracting(com.example.ims.entity.ManufacturerFile::getFileName).containsExactly("원본.pdf");
+    }
+
+    // ---- 공지 조회의 제조사 범위 ----
+
+    private Long notice(String title, String targetType, String targetManufacturer) {
+        return announcements.save(com.example.ims.entity.Announcement.builder().announcementNumber("T-" + title)
+                .title(title).content("내용").targetType(targetType).targetManufacturer(targetManufacturer)
+                .createdByUsername("scope_quality").build()).getId();
+    }
+
+    private List<String> noticeTitles(String url, String username, String role) throws Exception {
+        var response = mockMvc.perform(get(url).with(user(username).roles(role))).andReturn().getResponse();
+        assertThat(response.getStatus()).isEqualTo(200);
+        var body = objectMapper.readTree(response.getContentAsString(java.nio.charset.StandardCharsets.UTF_8));
+        return body.findValuesAsText("title").stream().filter(title -> title.startsWith("N-")).toList();
+    }
+
+    private void noticeData() {
+        role("ROLE_MANUFACTURER_ANN", "{\"announcements\":[\"VIEW\"],\"ANNOUNCEMENT_ALL_VIEW\":[\"VIEW\"]}");
+        role("ROLE_ANN_STAFF", "{\"announcements\":[\"VIEW\"]}");
+        account("ann_mfr", "ROLE_MANUFACTURER_ANN", "(주) " + MINE);
+        account("ann_mfr_blank", "ROLE_MANUFACTURER_ANN", null);
+        account("ann_staff", "ROLE_ANN_STAFF", null);
+        notice("N-all", "ALL", null);
+        notice("N-mine", "MANUFACTURER", MINE);
+        notice("N-theirs", "MANUFACTURER", OTHERS);
+    }
+
+    @Test
+    @DisplayName("공지: 제조사는 목록과 대시보드에서 전체 대상과 자사 대상만 본다")
+    void manufacturerSeesOwnNotices() throws Exception {
+        noticeData();
+
+        for (String url : List.of("/api/announcements", "/api/announcements/active")) {
+            assertThat(noticeTitles(url, "ann_mfr", "MANUFACTURER_ANN"))
+                    .containsExactlyInAnyOrder("N-all", "N-mine");
+            assertThat(noticeTitles(url, "ann_mfr_blank", "MANUFACTURER_ANN")).containsExactly("N-all");
+        }
+        assertThat(noticeTitles("/api/announcements", "ann_staff", "ANN_STAFF"))
+                .containsExactlyInAnyOrder("N-all", "N-mine", "N-theirs");
+    }
+
+    @Test
+    @DisplayName("공지: 수신자 목록과 미리보기는 사내 역할만 조회한다")
+    void recipientsAreInternalOnly() throws Exception {
+        noticeData();
+        Long id = notice("N-target", "MANUFACTURER", MINE);
+        String draft = "{\"title\":\"t\",\"content\":\"c\",\"targetType\":\"ALL\"}";
+
+        assertThat(status(get("/api/announcements/{id}/recipients", id), "ann_mfr", "MANUFACTURER_ANN")).isEqualTo(403);
+        assertThat(status(post("/api/announcements/preview-recipients").contentType(MediaType.APPLICATION_JSON)
+                .content(draft), "ann_mfr", "MANUFACTURER_ANN")).isEqualTo(403);
+        assertThat(status(get("/api/announcements/{id}/recipients", id), "ann_staff", "ANN_STAFF")).isEqualTo(200);
+        assertThat(status(post("/api/announcements/preview-recipients").contentType(MediaType.APPLICATION_JSON)
+                .content(draft), "ann_staff", "ANN_STAFF")).isEqualTo(200);
     }
 
     // ---- 제조사 담당자 목록 ----
