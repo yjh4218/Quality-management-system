@@ -93,6 +93,12 @@ public class PackagingSpecExportService {
      */
     @org.springframework.cache.annotation.Cacheable(value = "spec_excel", key = "#productId")
     public byte[] generateExcel(Long productId) throws Exception {
+        return generateExcel(productId, null);
+    }
+
+    /** rows 가 있으면 그 조건의 구성품 행만 담고, 결과를 캐시하지 않습니다. */
+    @org.springframework.cache.annotation.Cacheable(value = "spec_excel", key = "#productId", condition = "#rows == null")
+    public byte[] generateExcel(Long productId, java.util.function.Predicate<PackagingSpecComponent> rows) throws Exception {
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new RuntimeException("Product not found"));
         List<PackagingSpecification> specs = specRepository.findByProductId(productId);
@@ -384,7 +390,7 @@ public class PackagingSpecExportService {
             createCell(compHeader, 7, "제조/공급사 (비고)", subHeaderStyle);
             currentRow++;
 
-            List<PackagingSpecComponent> components = componentRepository.findBySpecId(spec.getId());
+            List<PackagingSpecComponent> components = visible(componentRepository.findBySpecId(spec.getId()), rows);
             if (components.isEmpty()) {
                 Row r = sheet0.createRow(currentRow);
                 r.setHeightInPoints(32);
@@ -1122,6 +1128,12 @@ public class PackagingSpecExportService {
      */
     @org.springframework.cache.annotation.Cacheable(value = "spec_pdf", key = "#productId")
     public byte[] generatePdf(Long productId) throws Exception {
+        return generatePdf(productId, null);
+    }
+
+    /** rows 가 있으면 그 조건의 구성품 행만 담고, 결과를 캐시하지 않습니다. */
+    @org.springframework.cache.annotation.Cacheable(value = "spec_pdf", key = "#productId", condition = "#rows == null")
+    public byte[] generatePdf(Long productId, java.util.function.Predicate<PackagingSpecComponent> rows) throws Exception {
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new RuntimeException("Product not found"));
         List<PackagingSpecification> specs = specRepository.findByProductId(productId);
@@ -1297,7 +1309,7 @@ public class PackagingSpecExportService {
                 addPdfCell(table, "합산중량(g)", subHeaderStyle, BG_SUBHEADER, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 3f);
                 addPdfCell(table, "제조/공급사 (비고)", subHeaderStyle, BG_SUBHEADER, BORDER_COLOR, 1, PDF_ALIGN_CENTER, 3f);
 
-                List<PackagingSpecComponent> components = spec.getId() != null ? componentRepository.findBySpecId(spec.getId()) : Collections.emptyList();
+                List<PackagingSpecComponent> components = spec.getId() != null ? visible(componentRepository.findBySpecId(spec.getId()), rows) : Collections.emptyList();
                 if (components.isEmpty()) {
                     addPdfCell(table, "등록된 구성품이 없습니다.", dataStyle, BG_DATA, BORDER_COLOR, 8, PDF_ALIGN_CENTER, 3f);
                 } else {
@@ -3340,5 +3352,10 @@ public class PackagingSpecExportService {
         }
 
         return currentRow;
+    }
+
+    private static List<PackagingSpecComponent> visible(List<PackagingSpecComponent> components,
+            java.util.function.Predicate<PackagingSpecComponent> rows) {
+        return rows == null ? components : components.stream().filter(rows).toList();
     }
 }

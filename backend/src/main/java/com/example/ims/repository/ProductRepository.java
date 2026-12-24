@@ -107,6 +107,9 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
      */
     List<Product> findByActiveTrueAndManufacturer(String manufacturer);
 
+    @Query("SELECT DISTINCT p FROM Product p LEFT JOIN FETCH p.components WHERE p.isPlanningSet = true AND p.active = true")
+    List<Product> findActivePlanningSets();
+
     /**
      * 특정 유통채널(`SalesChannel`)에 매핑된 활성 제품(`active = true`) 목록을 조인 조회합니다.
      *
@@ -309,13 +312,14 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
                 "p.packagingMaterial.manufacturerOuterBox, p.packagingMaterial.manufacturerEtc, " +
                 "p.packagingMaterial.materialRemarks) " +
                 "FROM Product p " +
-                "JOIN p.manufacturerInfo m " +
+                "LEFT JOIN p.manufacturerInfo m " +
                 "LEFT JOIN p.brand b " +
-                "WHERE p.active = true AND m.name = :companyFilter " +
+                "WHERE p.active = true AND (m.name = :companyFilter OR p.id IN :sharedIds) " +
                 "ORDER BY p.createdAt DESC",
-        countQuery = "SELECT count(p) FROM Product p JOIN p.manufacturerInfo m WHERE p.active = true AND m.name = :companyFilter"
+        countQuery = "SELECT count(p) FROM Product p LEFT JOIN p.manufacturerInfo m WHERE p.active = true AND (m.name = :companyFilter OR p.id IN :sharedIds)"
     )
-    Page<ProductSummaryRecord> findActiveProductsSummaryByManufacturer(@Param("companyFilter") String companyFilter, Pageable pageable);
+    Page<ProductSummaryRecord> findActiveProductsSummaryByManufacturer(@Param("companyFilter") String companyFilter,
+                    @Param("sharedIds") java.util.Collection<Long> sharedIds, Pageable pageable);
 
     /**
      * 다중 조건(제조사 격리 `companyFilter`, 품목코드, 국문/영문 제품명, 브랜드, 제조사, 전성분, 유통채널)으로 활성 제품(`active = true`) 요약 DTO를 페이징 검색합니다.
@@ -356,7 +360,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
                 "LEFT JOIN p.manufacturerInfo m " +
                 "LEFT JOIN p.brand b " +
                 "WHERE p.active = true AND " +
-                "(COALESCE(:companyFilter, '') = '' OR m.name = :companyFilter) AND " +
+                "(COALESCE(:companyFilter, '') = '' OR m.name = :companyFilter OR p.id IN :sharedIds) AND " +
                 "(COALESCE(:itemCode, '') = '' OR LOWER(p.itemCode) LIKE :itemCode) AND " +
                 "(COALESCE(:productName, '') = '' OR LOWER(p.productName) LIKE :productName) AND " +
                 "(COALESCE(:englishProductName, '') = '' OR LOWER(p.englishProductName) LIKE :englishProductName) AND " +
@@ -367,7 +371,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
                 "ORDER BY p.createdAt DESC",
         countQuery = "SELECT count(p) FROM Product p LEFT JOIN p.manufacturerInfo m LEFT JOIN p.brand b WHERE "
                     + "p.active = true AND "
-                    + "(COALESCE(:companyFilter, '') = '' OR m.name = :companyFilter) AND "
+                    + "(COALESCE(:companyFilter, '') = '' OR m.name = :companyFilter OR p.id IN :sharedIds) AND "
                     + "(COALESCE(:itemCode, '') = '' OR LOWER(p.itemCode) LIKE :itemCode) AND "
                     + "(COALESCE(:productName, '') = '' OR LOWER(p.productName) LIKE :productName) AND "
                     + "(COALESCE(:englishProductName, '') = '' OR LOWER(p.englishProductName) LIKE :englishProductName) AND "
@@ -385,6 +389,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
                     @Param("manufacturer") String manufacturer,
                     @Param("ingredients") String ingredients,
                     @Param("channelNames") List<String> channelNames,
+                    @Param("sharedIds") java.util.Collection<Long> sharedIds,
                     Pageable pageable);
 
     /**

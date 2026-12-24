@@ -123,7 +123,9 @@ class SalesDisclosePermissionMigrationTest {
         verify(audits).findPendingProductsByManufacturerAndIsDisclosedTrue(any());
         assertThat(service.getAuditById(1L, "u")).isNotNull();
         for (long id : List.of(2L, 3L)) {
-            assertThatThrownBy(() -> service.getAuditById(id, "u")).isInstanceOf(AccessDeniedException.class);
+            assertThatThrownBy(() -> service.getAuditById(id, "u"))
+                    .isInstanceOf("ROLE_MANUFACTURER".equals(roleKey) && id == 3L
+                            ? jakarta.persistence.EntityNotFoundException.class : AccessDeniedException.class);
         }
     }
 }

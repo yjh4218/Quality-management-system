@@ -1012,6 +1012,7 @@ export const getProducts = () => api.get('/api/products');
 export const createProduct = (product) => api.post('/api/products', product);
 export const updateProduct = (id, product) => api.put(`/api/products/${id}`, product);
 export const getProductById = (id) => api.get(`/api/products/${id}`);
+export const getSharedManufacturers = (id) => api.get(`/api/products/${id}/shared-manufacturers`);
 export const uploadFile = async (file, productName = '') => {
     const processedFile = await compressImageToWebP(file);
     const formData = new FormData();

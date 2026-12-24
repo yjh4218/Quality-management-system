@@ -27,6 +27,9 @@ public class PackagingSpecComponent {
     @Column(name = "spec_id", nullable = false)
     private Long specId; // 연관 포장사양 ID
 
+    @Column(name = "parent_item_code", length = 50)
+    private String parentItemCode;      // 기획세트에서 이 행이 속한 구성품 품목코드 (세트 자체 행은 null)
+
     private String bomCode;             // BOM 코드
     private String componentName;       // 구성품명
     private String specDetails;         // 재질 및 세부 사양

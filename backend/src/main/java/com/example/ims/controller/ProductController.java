@@ -43,6 +43,7 @@ import io.swagger.v3.oas.annotations.Operation;
 public class ProductController {
 
     private final ProductService productService;
+    private final com.example.ims.service.PlanningSetSharing sharing;
     private final FileStorageService fileStorageService;
 
     /**
@@ -93,6 +94,15 @@ public class ProductController {
     public ResponseEntity<Product> getProduct(@PathVariable Long id, @AuthenticationPrincipal UserDetails userDetails) {
         String username = userDetails != null ? userDetails.getUsername() : "anonymousUser";
         return productService.getProductById(id, username)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @Operation(summary = "기획세트 공동 제조사 현황", description = "조회 관계(OWNER/SHARED)와 지정·자동 연결 제조사. 볼 수 없는 품목은 404")
+    @GetMapping("/{id}/shared-manufacturers")
+    public ResponseEntity<com.example.ims.service.PlanningSetSharing.Sharing> getSharedManufacturers(
+            @PathVariable Long id, @AuthenticationPrincipal UserDetails userDetails) {
+        return sharing.describe(userDetails.getUsername(), id)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }

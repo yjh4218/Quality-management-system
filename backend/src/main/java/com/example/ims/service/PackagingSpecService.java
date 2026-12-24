@@ -1037,10 +1037,13 @@ public class PackagingSpecService {
      * 기획세트 구성품 목록으로부터 각 구성품의 BOM 정보를 우선순위(구성품 -> BOM 아이템 -> 제품 포장재)에 따라 취합 반환합니다.
      *
      * @param components 기획세트 구성품 정보 목록(itemCode, productName, quantity 포함)
+     * @param visible 요청자가 볼 수 있는 품목인지. 아니면 없는 품목처럼 건너뛴다.
      * @return 수량이 반영된 취합 BOM 맵 목록
      */
     @Transactional(readOnly = true)
-    public List<java.util.Map<String, Object>> aggregateBomByComponents(List<java.util.Map<String, Object>> components) {
+    public List<java.util.Map<String, Object>> aggregateBomByComponents(List<java.util.Map<String, Object>> components,
+            java.util.function.Predicate<Product> visible,
+            java.util.function.Function<Product, java.util.function.Predicate<PackagingSpecComponent>> rowsOf) {
         if (components == null || components.isEmpty()) {
             return java.util.Collections.emptyList();
         }
@@ -1057,8 +1060,9 @@ public class PackagingSpecService {
             if (itemCode == null || itemCode.trim().isEmpty()) continue;
 
             Product product = productRepository.findByItemCode(itemCode.trim()).orElse(null);
-            if (product == null) continue;
+            if (product == null || !visible.test(product)) continue;
 
+            java.util.function.Predicate<PackagingSpecComponent> rows = rowsOf.apply(product);
             List<PackagingSpecification> specs = specRepository.findByProductId(product.getId());
             PackagingSpecification latestSpec = specs.stream()
                     .max(Comparator.comparingInt(s -> s.getVersion() != null ? s.getVersion() : 0))
@@ -1071,6 +1075,7 @@ public class PackagingSpecService {
             if (savedComponents != null && !savedComponents.isEmpty()) {
                 // 1순위: 단품 사양서에 등록된 실제 부자재 목록 (PackagingSpecComponent)
                 for (PackagingSpecComponent compItem : savedComponents) {
+                    if (rows != null && !rows.test(compItem)) continue;
                     double baseUsage = compItem.getQuantity() != null ? compItem.getQuantity().doubleValue() : 1.0;
                     double totalUsage = baseUsage * quantity;
 
@@ -1093,6 +1098,7 @@ public class PackagingSpecService {
                     result.add(itemMap);
                 }
             } else if (latestSpec != null && latestSpec.getBomItems() != null && !latestSpec.getBomItems().isEmpty()) {
+                if (rows != null) continue;
                 // 2순위: 사양서 BOM 아이템 (PackagingSpecBomItem)
                 for (PackagingSpecBomItem bomItem : latestSpec.getBomItems()) {
                     MasterPackagingMaterial mat = bomItem.getMasterMaterial();
@@ -1163,11 +1169,22 @@ public class PackagingSpecService {
      */
     @Transactional(readOnly = true)
     public List<ProductBomSummaryDto> getProductBomSummaries(Long productId, String itemCode, String keyword, String bomType, Boolean latestOnly) {
+        return getProductBomSummaries(productId, itemCode, keyword, bomType, latestOnly, null);
+    }
+
+    /** @param allowedIds 조회할 수 있는 품목 id. null 이면 제한 없음. */
+    @Transactional(readOnly = true)
+    public List<ProductBomSummaryDto> getProductBomSummaries(Long productId, String itemCode, String keyword, String bomType,
+            Boolean latestOnly, Set<Long> allowedIds) {
         List<ProductBomSummaryDto> result = new java.util.ArrayList<>();
+        if (allowedIds != null && (allowedIds.isEmpty() || (productId != null && !allowedIds.contains(productId)))) {
+            return result;
+        }
 
         // 1. PackagingSpecBomItem 경로 조회 (PostgreSQL/H2 상호 호환 페치 및 필터링)
         List<PackagingSpecBomItem> items = (productId != null)
                 ? bomItemRepository.findAllByProductIdWithProduct(productId)
+                : allowedIds != null ? bomItemRepository.findAllByProductIdsWithProduct(allowedIds)
                 : bomItemRepository.findAllWithProduct();
 
         if (items == null) {
@@ -1246,6 +1263,7 @@ public class PackagingSpecService {
         // 2. PackagingSpecComponent 경로 조회 (사양서 시트1 구성품 탭 데이터)
         List<PackagingSpecification> allSpecs = (productId != null)
                 ? specRepository.findByProductId(productId)
+                : allowedIds != null ? specRepository.findByProductIdIn(allowedIds)
                 : specRepository.findAll();
 
         if (allSpecs != null && !allSpecs.isEmpty()) {

@@ -180,16 +180,16 @@ class SecurityIdorIntegrationTest {
     void manufacturerCrossTenantIdorBlockedAndOwnAuditAllowed() throws Exception {
         var mfgA = user("ko_idor").roles("MANUFACTURER");
 
-        // 타사 품목 단건(404), 이력(403), 마스터(403)
+        // 타사 품목 단건·이력·마스터는 없는 품목과 같이 404
         int prodStatus = mockMvc.perform(get("/api/products/" + mfgBProduct.getId()).with(mfgA))
                 .andReturn().getResponse().getStatus();
         assertThat(prodStatus).isIn(403, 404);
 
         mockMvc.perform(get("/api/products/" + mfgBProduct.getId() + "/history").with(mfgA))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isNotFound());
 
         mockMvc.perform(get("/api/products/master/" + mfgBProduct.getItemCode()).with(mfgA))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isNotFound());
 
         // 타사 생산감리 단건
         int auditBStatus = mockMvc.perform(get("/api/production-audits/" + mfgBAudit.getId()).with(mfgA))

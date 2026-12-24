@@ -46,31 +46,75 @@ public class PackagingSpecificationController {
     private final com.example.ims.service.FileStorageService fileStorageService;
     private final org.springframework.cache.CacheManager cacheManager;
     private final com.example.ims.repository.UserRepository userRepository;
+    private final com.example.ims.service.PlanningSetSharing sharing;
+    private final com.example.ims.repository.PackagingSpecComponentRepository componentRepository;
 
     private boolean canAccessProduct(Long productId, UserDetails userDetails) {
         if (productId == null)
             return false;
         if (userDetails == null)
             return true;
-        org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder
-                .getContext().getAuthentication();
-        boolean isManufacturer = auth != null && auth.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_MANUFACTURER"));
-        if (!isManufacturer)
-            return true;
-
         com.example.ims.entity.User user = userRepository.findByUsername(userDetails.getUsername()).orElse(null);
         if (user == null)
             return false;
+        if (!ManufacturerScope.isManufacturer(user))
+            return true;
 
         return productRepository.findById(productId)
-                .map(product -> ManufacturerScope.owns(user, product))
+                .map(product -> ManufacturerScope.owns(user, product)
+                        || sharing.isShared(user.getUsername(), productId))
                 .orElse(false);
+    }
+
+    /** 조회만 허용된 공동 제조사의 요청인지 */
+    private boolean isShared(Long productId, UserDetails userDetails) {
+        return userDetails != null && sharing.isShared(userDetails.getUsername(), productId);
+    }
+
+    private java.util.function.Predicate<com.example.ims.entity.PackagingSpecComponent> visibleRows(Long productId,
+            UserDetails userDetails) {
+        return isShared(productId, userDetails) ? sharing.visibleRows(userDetails.getUsername(), productId) : null;
+    }
+
+    private String currentName() {
+        org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder
+                .getContext().getAuthentication();
+        return auth != null ? auth.getName() : null;
+    }
+
+    private void requireOwner(Long productId) {
+        sharing.requireOwner(currentName(), productId);
+    }
+
+    private void requireOwnerOfSpec(Long specId) {
+        if (specId != null) {
+            // 없는 번호는 -1 로 넘겨 타사 품목과 같은 응답을 준다.
+            requireOwner(specRepository.findById(specId).map(PackagingSpecification::getProduct)
+                    .map(com.example.ims.entity.Product::getId).orElse(-1L));
+        }
+    }
+
+    private void requireOwnerOfImage(Long imageId) {
+        requireOwnerOfSpec(methodImageRepository.findById(imageId)
+                .map(com.example.ims.entity.PackagingMethodImage::getPackagingSpecId).orElse(-1L));
+    }
+
+    /** 제조사 계정은 사양서의 품목을 다른 품목으로 바꿔 저장할 수 없다. */
+    private void requireSameProduct(PackagingSpecification spec) {
+        if (spec.getId() == null || spec.getProduct() == null || sharing.manufacturerUser(currentName()) == null) {
+            return;
+        }
+        boolean same = specRepository.findById(spec.getId())
+                .filter(saved -> saved.getProduct().getId().equals(spec.getProduct().getId()))
+                .isPresent();
+        if (!same) {
+            throw new org.springframework.security.access.AccessDeniedException("이 품목을 변경할 권한이 없습니다.");
+        }
     }
 
     private boolean isVisible(Product product, UserDetails userDetails) {
         return userRepository.findByUsername(userDetails.getUsername())
-                .filter(user -> ManufacturerScope.canView(user, product))
+                .filter(user -> sharing.access(user, product) != com.example.ims.service.PlanningSetSharing.Access.NONE)
                 .isPresent();
     }
 
@@ -78,7 +122,8 @@ public class PackagingSpecificationController {
         return userRepository.findByUsername(userDetails.getUsername())
                 .filter(user -> !ManufacturerScope.isManufacturer(user) || specRepository.findById(specId)
                         .flatMap(spec -> productRepository.findById(spec.getProduct().getId()))
-                        .filter(product -> ManufacturerScope.owns(user, product))
+                        .filter(product -> ManufacturerScope.owns(user, product)
+                                || sharing.isShared(user.getUsername(), product.getId()))
                         .isPresent())
                 .isPresent();
     }
@@ -126,7 +171,11 @@ public class PackagingSpecificationController {
         if (!canAccessProduct(productId, userDetails)) {
             return ResponseEntity.status(org.springframework.http.HttpStatus.FORBIDDEN).build();
         }
-        return ResponseEntity.ok(specRepository.findByProductId(productId));
+        List<PackagingSpecification> specs = specRepository.findByProductId(productId);
+        if (isShared(productId, userDetails)) {
+            specs = specs.stream().map(sharing::redactedSpec).toList();
+        }
+        return ResponseEntity.ok(specs);
     }
 
     /**
@@ -150,7 +199,8 @@ public class PackagingSpecificationController {
             }
         }
         try {
-            return ResponseEntity.ok(specService.getProductBomSummaries(pId, itemCode, keyword, bomType, latestOnly));
+            return ResponseEntity.ok(specService.getProductBomSummaries(pId, itemCode, keyword, bomType, latestOnly,
+                    sharing.ownProductIds(currentName())));
         } catch (Exception e) {
             log.error("Failed to fetch product BOM summaries: {}", e.getMessage(), e);
             return ResponseEntity.ok(java.util.Collections.emptyList());
@@ -170,6 +220,13 @@ public class PackagingSpecificationController {
     public ResponseEntity<PackagingSpecification> saveSpec(
             @jakarta.validation.Valid @RequestBody PackagingSpecification spec,
             @AuthenticationPrincipal UserDetails userDetails) {
+        requireOwner(spec.getProduct() != null ? spec.getProduct().getId() : null);
+        requireOwnerOfSpec(spec.getId());
+        // 제조사 계정은 하위 BOM 행을 함께 보내는 저장을 쓰지 않는다(화면은 save-full 사용).
+        if (spec.getBomItems() != null && !spec.getBomItems().isEmpty()
+                && sharing.manufacturerUser(currentName()) != null) {
+            throw new org.springframework.security.access.AccessDeniedException("이 항목을 변경할 권한이 없습니다.");
+        }
         spec.setLastModifiedBy(userDetails.getUsername());
 
         List<PackagingSpecification> existingSpecs = specRepository.findByProductId(spec.getProduct().getId());
@@ -279,7 +336,7 @@ public class PackagingSpecificationController {
             Product product = productRepository.findById(productId).orElse(null);
             String itemCode = product != null && product.getItemCode() != null ? product.getItemCode()
                     : String.valueOf(productId);
-            byte[] excelBytes = exportService.generateExcel(productId);
+            byte[] excelBytes = exportService.generateExcel(productId, visibleRows(productId, userDetails));
             ByteArrayResource resource = new ByteArrayResource(excelBytes);
 
             String rawFilename = "포장사양서_" + itemCode + ".xlsx";
@@ -318,7 +375,7 @@ public class PackagingSpecificationController {
             Product product = productRepository.findById(productId).orElse(null);
             String itemCode = product != null && product.getItemCode() != null ? product.getItemCode()
                     : String.valueOf(productId);
-            byte[] pdfBytes = exportService.generatePdf(productId);
+            byte[] pdfBytes = exportService.generatePdf(productId, visibleRows(productId, userDetails));
             ByteArrayResource resource = new ByteArrayResource(pdfBytes);
 
             String rawFilename = "포장사양서_" + itemCode + ".pdf";
@@ -353,6 +410,11 @@ public class PackagingSpecificationController {
         }
         try {
             PackagingSpecFullDto fullDto = specService.getFullSpecByProductId(productId);
+            var rows = visibleRows(productId, userDetails);
+            if (rows != null && fullDto.getSpec() != null) {
+                fullDto.setSpec(sharing.redactedSpec(fullDto.getSpec()));
+                fullDto.setComponents(fullDto.getComponents().stream().filter(rows).toList());
+            }
             return ResponseEntity.ok(fullDto);
         } catch (Exception e) {
             log.error("Failed to get full packaging spec for product {}: {}", productId, e.getMessage(), e);
@@ -372,6 +434,11 @@ public class PackagingSpecificationController {
     public ResponseEntity<PackagingSpecFullDto> saveFullSpec(
             @jakarta.validation.Valid @RequestBody PackagingSpecFullDto dto,
             @AuthenticationPrincipal UserDetails userDetails) {
+        if (dto.getSpec() != null) {
+            requireOwner(dto.getSpec().getProduct() != null ? dto.getSpec().getProduct().getId() : null);
+            requireOwnerOfSpec(dto.getSpec().getId());
+            requireSameProduct(dto.getSpec());
+        }
         try {
             String username = userDetails != null ? userDetails.getUsername() : "system";
             PackagingSpecFullDto saved = specService.saveFullSpec(dto, username);
@@ -406,6 +473,9 @@ public class PackagingSpecificationController {
             @AuthenticationPrincipal UserDetails userDetails) {
         return productRepository.findByItemCode(itemCode)
                 .filter(p -> isVisible(p, userDetails))
+                .flatMap(p -> isShared(p.getId(), userDetails)
+                        ? sharing.redactedByItemCode(itemCode)
+                        : java.util.Optional.of(p))
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
@@ -446,6 +516,7 @@ public class PackagingSpecificationController {
             @PathVariable Long specId,
             @RequestParam("files") org.springframework.web.multipart.MultipartFile[] files,
             @RequestParam(value = "insertAfterId", required = false) Long insertAfterId) {
+        requireOwnerOfSpec(specId);
 
         log.info(">>>> [METHOD-IMAGES] BATCH-UPLOAD START specId={}, filesCount={}", specId,
                 files != null ? files.length : 0);
@@ -557,6 +628,7 @@ public class PackagingSpecificationController {
     public ResponseEntity<com.example.ims.entity.PackagingMethodImage> updateMethodImage(
             @PathVariable Long id,
             @RequestBody com.example.ims.entity.PackagingMethodImage updateDto) {
+        requireOwnerOfImage(id);
 
         com.example.ims.entity.PackagingMethodImage existing = methodImageRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Image not found"));
@@ -595,6 +667,7 @@ public class PackagingSpecificationController {
     @DeleteMapping("/method-images/{id}")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or @perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PRODUCTS_EDIT') or hasAuthority('MENU_PACKAGING_EDIT')")
     public ResponseEntity<Void> deleteMethodImage(@PathVariable Long id) {
+        requireOwnerOfImage(id);
         com.example.ims.entity.PackagingMethodImage existing = methodImageRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Image not found"));
         existing.setDeletedAt(java.time.LocalDateTime.now());
@@ -616,6 +689,8 @@ public class PackagingSpecificationController {
     public ResponseEntity<List<com.example.ims.entity.PackagingMethodImage>> copyFromMasterSpec(
             @PathVariable Long targetSpecId,
             @PathVariable Long sourceSpecId) {
+        requireOwnerOfSpec(targetSpecId);
+        requireOwnerOfSpec(sourceSpecId);
         log.info(">>>> [METHOD-IMAGES] COPY-FROM-MASTER targetSpecId={}, sourceSpecId={}", targetSpecId, sourceSpecId);
         if (targetSpecId.equals(sourceSpecId)) {
             throw new IllegalArgumentException("동일한 포장사양서로는 복사할 수 없습니다.");
@@ -666,6 +741,11 @@ public class PackagingSpecificationController {
     public ResponseEntity<List<com.example.ims.entity.PackagingMethodImage>> copyFromProductItemCode(
             @PathVariable Long targetSpecId,
             @PathVariable String sourceItemCode) {
+        requireOwnerOfSpec(targetSpecId);
+        if (sharing.manufacturerUser(currentName()) != null) {
+            requireOwner(productRepository.findByItemCode(sourceItemCode.trim())
+                    .map(com.example.ims.entity.Product::getId).orElse(-1L));
+        }
         String currentUsername = "admin";
         org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder
                 .getContext().getAuthentication();
@@ -687,8 +767,16 @@ public class PackagingSpecificationController {
     @Operation(summary = "포장사양서 & 엑셀/PDF 출력 등록/처리 (aggregateBom)", description = "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/components/aggregate-bom) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @PostMapping("/components/aggregate-bom")
     public ResponseEntity<List<java.util.Map<String, Object>>> aggregateBom(
-            @RequestBody List<java.util.Map<String, Object>> components) {
-        List<java.util.Map<String, Object>> aggregated = specService.aggregateBomByComponents(components);
+            @RequestBody List<java.util.Map<String, Object>> components,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        com.example.ims.entity.User user = userRepository.findByUsername(userDetails.getUsername()).orElse(null);
+        List<java.util.Map<String, Object>> aggregated = specService.aggregateBomByComponents(components,
+                product -> user != null
+                        && sharing.access(user, product) != com.example.ims.service.PlanningSetSharing.Access.NONE,
+                product -> user != null
+                        && sharing.access(user, product) == com.example.ims.service.PlanningSetSharing.Access.SHARED
+                                ? sharing.visibleRows(user.getUsername(), product.getId())
+                                : null);
         return ResponseEntity.ok(aggregated);
     }
 
@@ -702,6 +790,7 @@ public class PackagingSpecificationController {
     @PostMapping("/method-images/{id}/restore")
     @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or @perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PRODUCTS_EDIT') or hasAuthority('MENU_PACKAGING_EDIT')")
     public ResponseEntity<com.example.ims.entity.PackagingMethodImage> restoreMethodImage(@PathVariable Long id) {
+        requireOwnerOfImage(id);
         com.example.ims.entity.PackagingMethodImage existing = methodImageRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Image not found"));
         existing.setDeletedAt(null);
@@ -720,6 +809,7 @@ public class PackagingSpecificationController {
     public ResponseEntity<java.util.Map<String, String>> upload3DSnapshot(
             @PathVariable Long specId,
             @RequestBody java.util.Map<String, String> payload) {
+        requireOwnerOfSpec(specId);
         String mode = payload.get("mode"); // "inbox" | "outbox" | "pallet"
         String base64Image = payload.get("imageBase64");
         String viewConfig = payload.get("viewConfig");
@@ -802,6 +892,7 @@ public class PackagingSpecificationController {
             @PathVariable Long specId,
             @RequestParam("labelType") String labelType,
             @RequestParam("file") org.springframework.web.multipart.MultipartFile file) {
+        requireOwnerOfSpec(specId);
         if (file == null || file.isEmpty()) {
             return ResponseEntity.badRequest().body(java.util.Map.of("error", "파일이 전달되지 않았습니다."));
         }

@@ -24,6 +24,8 @@ public interface PackagingSpecificationRepository extends JpaRepository<Packagin
     @EntityGraph(attributePaths = {"product"})
     List<PackagingSpecification> findByProductId(Long productId);
 
+    List<PackagingSpecification> findByProductIdIn(java.util.Collection<Long> productIds);
+
     /**
      * 특정 제품 ID에 등록된 포장사양서가 존재하는지 확인합니다.
      *
