@@ -72,7 +72,7 @@ class ValidBodyAccessMatrixTest extends AuthzTestBase {
         for (var endpoint : EndpointCatalog.endpoints(mapping)) {
             var rule = rules.get(endpoint.key());
             MethodParameter bodyParameter = bodyParameter(endpoint);
-            if (rule == null || rule.permission().equals("PUBLIC") || bodyParameter == null) {
+            if (rule == null || bodyParameter == null) {
                 continue;
             }
             Type type = bodyParameter.getGenericParameterType();
