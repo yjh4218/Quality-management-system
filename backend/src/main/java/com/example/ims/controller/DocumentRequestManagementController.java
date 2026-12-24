@@ -40,6 +40,7 @@ public class DocumentRequestManagementController {
     private final DocumentRequirementRepository requirementRepository;
     private final CustomDocumentTypeRepository customDocumentTypeRepository;
     private final DocumentRequestService requestService;
+    private final com.example.ims.service.FileStorageService fileStorageService;
     private final com.example.ims.service.AuditLogService auditLogService;
     private final com.example.ims.repository.UserRepository userRepository;
     private final com.example.ims.repository.SystemSettingRepository settingRepository;
@@ -108,6 +109,7 @@ public class DocumentRequestManagementController {
             @RequestBody ReRequestPayload payload,
             @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.core.userdetails.UserDetails userDetails
     ) {
+        requestService.requireRecipient(List.of(requirementId), payload.getRecipientEmail());
         try {
             DocumentRequirement req = requirementRepository.findById(requirementId)
                     .orElseThrow(() -> new IllegalArgumentException("요청 대상을 찾을 수 없습니다."));
@@ -171,6 +173,7 @@ public class DocumentRequestManagementController {
             @RequestBody BatchReRequestPayload payload,
             @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.core.userdetails.UserDetails userDetails
     ) {
+        requestService.requireRecipient(payload.getRequirementIds(), payload.getRecipientEmail());
         try {
             int sentCount = requestService.sendBatchDocumentRequests(payload.getRequirementIds(), payload.getRecipientEmail());
 
@@ -296,17 +299,18 @@ public class DocumentRequestManagementController {
      * 외부 제조사의 비인가 접근을 차단하기 위해 유효한 securityToken 일치 여부를 필수 검증합니다.
      */
     @Operation(summary = "협력사 필수 품질서류 관리 파일 업로드/서빙 (uploadVendorDocument)", description = "협력사 필수 품질서류 관리 POST 엔드포인트(/vendor-upload) - 권한: permitAll()")
-    @PostMapping("/vendor-upload")
+    @PostMapping(value = "/vendor-upload", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("permitAll()")
-    public ResponseEntity<?> uploadVendorDocument(@RequestBody VendorUploadPayload payload) {
-        if (payload.getToken() == null || payload.getToken().trim().isEmpty()) {
+    public ResponseEntity<?> uploadVendorDocument(
+            @RequestParam("token") String token,
+            @RequestParam("file") org.springframework.web.multipart.MultipartFile file,
+            @RequestParam(required = false) String uploaderName,
+            @RequestParam(required = false) String changeReason) {
+        if (token.trim().isEmpty()) {
             return ResponseEntity.badRequest().body("{\"message\": \"보안 토큰이 필요합니다.\"}");
         }
-        if (payload.getFileUrl() == null || payload.getFileUrl().trim().isEmpty() || payload.getFileName() == null || payload.getFileName().trim().isEmpty()) {
-            return ResponseEntity.badRequest().body("{\"message\": \"업로드된 파일 정보가 올바르지 않습니다.\"}");
-        }
 
-        DocumentRequirement req = requirementRepository.findBySecurityToken(payload.getToken().trim()).orElse(null);
+        DocumentRequirement req = requirementRepository.findBySecurityToken(token.trim()).orElse(null);
         if (req == null) {
             return ResponseEntity.status(404).body("{\"message\": \"유효하지 않은 보안 토큰입니다.\"}");
         }
@@ -314,20 +318,27 @@ public class DocumentRequestManagementController {
             return ResponseEntity.status(410).body("{\"message\": \"만료된 보안 링크입니다. 서류를 제출할 수 없습니다.\"}");
         }
 
+        // 파일 주소와 이름은 이 요청으로 저장한 파일에서만 정한다.
+        String storedName = fileStorageService.storeFile(file);
+        assignOwner(storedName, req);
+        String fileUrl = "/uploads/" + storedName;
+        String fileName = fileStorageService.originalFileName(fileUrl).orElse(storedName);
+        String uploader = uploaderName != null && !uploaderName.isBlank() ? uploaderName.trim() : "제조사 담당자";
+
         req.setStatus(DocumentStatus.FULFILLED);
         req.setLastReceivedDate(LocalDate.now());
-        req.setLastUploadedBy(payload.getUploaderName() != null ? payload.getUploaderName().trim() : "제조사 담당자");
+        req.setLastUploadedBy(uploader);
         req.setLastUploadedAt(java.time.LocalDateTime.now());
         requirementRepository.save(req);
 
         // 이력 기록 저장
         DocumentRequirementHistory history = DocumentRequirementHistory.builder()
                 .requirementId(req.getId())
-                .fileName(payload.getFileName())
-                .fileUrl(payload.getFileUrl())
-                .uploadedBy(payload.getUploaderName() != null ? payload.getUploaderName().trim() : "제조사 담당자")
+                .fileName(fileName)
+                .fileUrl(fileUrl)
+                .uploadedBy(uploader)
                 .uploadedAt(java.time.LocalDateTime.now())
-                .changeReason(payload.getChangeReason() != null ? payload.getChangeReason().trim() : "서류 업로드/갱신 제출")
+                .changeReason(changeReason != null ? changeReason.trim() : "서류 업로드/갱신 제출")
                 .status(DocumentStatus.FULFILLED)
                 .build();
         historyRepository.save(history);
@@ -335,10 +346,10 @@ public class DocumentRequestManagementController {
         // 감사 로그 기록
         try {
             auditLogService.logAction(
-                    payload.getUploaderName() != null ? payload.getUploaderName() : "VENDOR",
+                    uploader,
                     "VENDOR_DOCUMENT_UPLOAD",
                     "제조사 품질서류 제출",
-                    String.format("서류 ID [%d] 파일명 [%s] 제출 완료", req.getId(), payload.getFileName())
+                    String.format("서류 ID [%d] 파일명 [%s] 제출 완료", req.getId(), fileName)
             );
         } catch (Exception e) {
             log.error("Failed to log audit for vendor upload", e);
@@ -380,13 +391,21 @@ public class DocumentRequestManagementController {
         return ResponseEntity.ok(histories);
     }
 
-    @Data
-    public static class VendorUploadPayload {
-        private String token;
-        private String fileName;
-        private String fileUrl;
-        private String uploaderName;
-        private String changeReason;
+    /** 올린 파일의 소유자를 서류의 대상 제조사로 기록해 그 제조사 계정이 열람할 수 있게 한다. */
+    private void assignOwner(String storedName, DocumentRequirement req) {
+        Long ownerId = req.getManufacturerId();
+        if (ownerId == null && req.getProductId() != null) {
+            ownerId = productRepository.findById(req.getProductId())
+                    .map(p -> p.getManufacturerInfo() != null ? p.getManufacturerInfo().getId() : null)
+                    .orElse(null);
+        }
+        if (ownerId == null) return;
+        Long owner = ownerId;
+        var files = fileStorageService.getStoredFileRepository();
+        files.findById(storedName).ifPresent(stored -> {
+            stored.setManufacturerId(owner);
+            files.save(stored);
+        });
     }
     /**
      * 협력사 필수 품질서류 관리 목록/상세 조회 (getCustomDocumentTypes)

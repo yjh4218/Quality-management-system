@@ -147,7 +147,7 @@ public class PreflightBypassFilter implements Filter {
             response.setHeader("Access-Control-Allow-Credentials", "true");
             response.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS, PATCH");
             response.setHeader("Access-Control-Allow-Max-Age", "3600");
-            response.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Requested-With, X-XSRF-TOKEN, Accept, Origin, Access-Control-Request-Method, Access-Control-Request-Headers");
+            response.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Requested-With, X-XSRF-TOKEN, X-Recipient-Confirm, Accept, Origin, Access-Control-Request-Method, Access-Control-Request-Headers");
             response.setHeader("Access-Control-Expose-Headers", "Set-Cookie, Authorization, XSRF-TOKEN, X-XSRF-TOKEN, X-Response-Time-Millis, x-response-time-millis, ETag, Content-Disposition");
         }
 

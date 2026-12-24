@@ -56,6 +56,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 @lombok.extern.slf4j.Slf4j
 public class ProductionAuditService {
+    private final RecipientGuard recipientGuard;
     private final ProductionAuditRepository repository;
     private final ProductionAuditHistoryRepository historyRepository;
     private final UserRepository userRepository;
@@ -126,7 +127,8 @@ public class ProductionAuditService {
                     : user.getCompanyName();
             log.info(">>>> [AUDIT DEBUG] Manufacturer Audits request. User: '{}', User Company: '{}'", username,
                     mfrName);
-            audits = repository.findByManufacturerNameAndIsDisclosedTrueAndIsDeletedFalse(cleanCompanyName(mfrName));
+            audits = repository.findByManufacturerNameAndIsDisclosedTrueAndIsDeletedFalse(
+                    ManufacturerScope.filterName(cleanCompanyName(mfrName)));
             log.info(">>>> [AUDIT DEBUG] Found Manufacturer Audits count: {}", audits.size());
         }
 
@@ -239,7 +241,8 @@ public class ProductionAuditService {
             String mfrName = (user.getManufacturer() != null) ? user.getManufacturer().getName()
                     : user.getCompanyName();
             log.info(">>>> [AUDIT] Pending Audits request. User: '{}', User Company: '{}'", username, mfrName);
-            products = repository.findPendingProductsByManufacturerAndIsDisclosedTrue(cleanCompanyName(mfrName));
+            products = repository.findPendingProductsByManufacturerAndIsDisclosedTrue(
+                    ManufacturerScope.filterName(cleanCompanyName(mfrName)));
             log.debug(">>>> [AUDIT] Found Pending count: {}", products.size());
         }
 
@@ -272,6 +275,12 @@ public class ProductionAuditService {
     public ProductionAuditDTO createAudit(ProductionAuditDTO dto, String username) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
+
+        // 공개 관리 권한이 없으면 품목의 현재 공개 상태를 그대로 둔다.
+        if (!canManageDisclosure(user)) {
+            dto.setDisclosed(productRepository.findByItemCode(dto.getItemCode())
+                    .map(Product::isPhotoAuditDisclosed).orElse(false));
+        }
 
         ProductionAudit audit = new ProductionAudit();
         BeanUtils.copyProperties(dto, audit, "id", "uploadDate");
@@ -377,12 +386,15 @@ public class ProductionAuditService {
             audit.setStatus(dto.getStatus());
         if (dto.getRejectionReason() != null)
             audit.setRejectionReason(dto.getRejectionReason());
-        audit.setDisclosed(dto.isDisclosed());
+        boolean canDisclose = canManageDisclosure(user);
+        if (canDisclose) {
+            audit.setDisclosed(dto.isDisclosed());
+        }
 
         ProductionAudit savedAudit = repository.save(audit);
 
-        // 제품 정보와 동기화
-        productRepository.findByItemCode(audit.getItemCode()).ifPresent(p -> {
+        // 제품 정보와 동기화 (공개 상태는 공개 관리 권한이 있을 때만)
+        productRepository.findByItemCode(audit.getItemCode()).filter(p -> canDisclose).ifPresent(p -> {
             boolean wasDisclosed = p.isPhotoAuditDisclosed();
             p.setPhotoAuditDisclosed(audit.isDisclosed());
             productRepository.save(p);
@@ -456,6 +468,11 @@ public class ProductionAuditService {
                 .build());
 
         return convertToDTO(savedAudit);
+    }
+
+    private boolean canManageDisclosure(User user) {
+        return isAdmin(user) || (user.getRole() != null
+                && roleService.hasPermission(user.getRole(), "AUDIT_DISCLOSE_MANAGE"));
     }
 
     private boolean canEditApproved(User user) {
@@ -678,16 +695,6 @@ public class ProductionAuditService {
         String subject = emailRequest.subject();
         String body = emailRequest.body();
 
-        boolean isMock = false;
-        // Split by comma in case multiple emails are provided
-        String[] emails = toEmail.split(",");
-        for (String email : emails) {
-            String trimmedEmail = email.trim();
-            if (!trimmedEmail.isEmpty()) {
-                isMock = emailService.sendCustomEmail(trimmedEmail, subject, body);
-            }
-        }
-
         Long auditId = 0L;
         String itemCode = null;
         try {
@@ -701,13 +708,27 @@ public class ProductionAuditService {
             modifier = userRepository.findByUsername(userDetails.getUsername()).orElse(null);
         }
 
-        // [추가] 메일 발송 완료 후 공개 상태 자동 적용
         ProductionAudit audit = null;
         if (auditId > 0) {
             audit = repository.findById(auditId).orElse(null);
         } else if (itemCode != null) {
             audit = repository.findByItemCode(itemCode).orElse(null);
         }
+
+        // 수신자 확인은 발송·공개 처리보다 먼저 한다.
+        String manufacturerName = productRepository.findByItemCode(audit != null ? audit.getItemCode() : itemCode)
+                .map(p -> p.getManufacturerInfo() != null ? p.getManufacturerInfo().getName() : p.getManufacturer())
+                .orElse(null);
+        recipientGuard.require(List.of(RecipientGuard.Target.of(manufacturerName, toEmail)), "PRODUCTION_AUDIT",
+                audit != null ? audit.getId() : auditId);
+
+        boolean isMock = false;
+        // 판정한 주소와 같은 방식으로 나눠 보낸다.
+        for (String email : RecipientGuard.split(List.of(toEmail))) {
+            isMock = emailService.sendCustomEmail(email, subject, body);
+        }
+
+        // [추가] 메일 발송 완료 후 공개 상태 자동 적용
 
         if (audit != null) {
             if (!audit.isDisclosed()) {
@@ -837,11 +858,17 @@ public class ProductionAuditService {
      */
     @Transactional
     @org.springframework.cache.annotation.CacheEvict(value = { "dashboard", "dashboard_stats" }, allEntries = true)
-    public void toggleProductDisclosure(String itemCode, boolean isDisclosed) {
+    public void toggleProductDisclosure(String itemCode, boolean isDisclosed, String username) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
         log.info("[SERVICE] Updating Disclosure for Item: {} to {}", itemCode, isDisclosed);
         Product product = productRepository.findByItemCode(itemCode)
                 .orElseThrow(() -> new RuntimeException("Product not found"));
         boolean wasDisclosed = product.isPhotoAuditDisclosed();
+        if (wasDisclosed != isDisclosed && !canManageDisclosure(user)) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.FORBIDDEN, "제조사 공개 여부를 변경할 권한이 없습니다.");
+        }
         product.setPhotoAuditDisclosed(isDisclosed);
         productRepository.save(product);
 
@@ -893,7 +920,21 @@ public class ProductionAuditService {
      *
      * @param itemCode 품목코드
      * @return 포장 감리 컨텍스트 레코드
+     * @throws org.springframework.web.server.ResponseStatusException 제조사가 자사 품목이 아닌 것을 조회할 때(404)
      */
+    @Transactional(readOnly = true)
+    public PackagingAuditContext getPackagingContextFor(String itemCode, String username) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
+        if (ManufacturerScope.isManufacturer(user) && productRepository.findByItemCode(itemCode)
+                .filter(product -> ManufacturerScope.owns(user, product))
+                .isEmpty()) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.NOT_FOUND, "품목을 찾을 수 없습니다.");
+        }
+        return getPackagingContext(itemCode);
+    }
+
     @Transactional(readOnly = true)
     public PackagingAuditContext getPackagingContext(String itemCode) {
         if (itemCode == null || itemCode.isBlank()) {

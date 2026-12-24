@@ -50,7 +50,7 @@
 |---|---|---|---|---|---|---|---|
 | **인증·가입** | `POST` | `/api/auth/login` | 공개 (`RateLimitFilter` 20/m) | Form `username`, `password` | `200 JSON` + `QMS_SESSION_V2` | 5회 실패 잠금(admin 제외), IP 15분 429 방어 | `SecurityConfig.java:160-165` |
 | **인증·가입** | `GET` | `/api/auth/me` | 인증 사용자 (`401` 미로그인) | - | `ApiResponse<Map>` (`roles`, `allowedMenus`) | 세션 사용자 프로필·동적 권한·`manufacturerId` | `AuthController.java:200-234` |
-| **인증·가입** | `POST` | `/api/auth/verify-company` | 공개 (`RateLimitFilter` 10/m) | `VerifyCompanyRequestDto` (`type`, `companyCode`/`inviteToken`) | `ApiResponse` (`companyName`, `departments`) | 회사 식별코드 검증 후 단일 회사+부서만 반환 | `AuthController.java:66-69`, `AuthService.java:115-139` |
+| **인증·가입** | `POST` | `/api/auth/verify-company` | 공개 (`RateLimitFilter` 10/m) | `VerifyCompanyRequestDto` (`type`, `companyCode`) | `ApiResponse` (`companyName`, `departments`) | 회사 식별코드 검증 후 단일 회사+부서만 반환 | `AuthController.java:66-69`, `AuthService.java:115-139` |
 | **인증·가입** | `POST` | `/api/auth/register` | 공개 (이메일 인증 후 승인대기) | `RegisterRequestDto` (`@Valid`) | `ApiResponse<String>` | BCrypt 해싱, 복잡도 8~64자 검증, 초기 비활성 | `AuthController.java:75-80`, `AuthService.java:146-210` |
 | **인증·가입** | `POST` | `/api/auth/password-reset/*` | 공개 (`check-user`, `send-code`, `verify-code`, `confirm`) | `PasswordResetDto.*` (`@Valid`) | `ApiResponse` | 6자리 본인인증 코드 + 1회용 `resetToken` | `AuthController.java:134-175` |
 | **사용자관리** | `GET` | `/api/admin/users` | `@perm.can('users', 'VIEW')` | `name`, `companyName`, `department`, `role` | `List<UserResponseDto>` | 패스워드 해시 노출 차단을 위해 DTO 변환 | `AdminController.java:55-77` |

@@ -41,8 +41,11 @@ import DraftRestoreBanner from './components/common/DraftRestoreBanner';
 import CommonFilePreviewModal from './components/common/CommonFilePreviewModal';
 import ManufacturerRecipientAutocomplete from './components/common/ManufacturerRecipientAutocomplete';
 import ApprovalSubmitModal from './ApprovalSubmitModal';
+import { fileNameOf, useFileNames } from './utils/fileNames';
+import { RECIPIENT_HEADER } from './utils/recipientConfirm';
 
 const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNavigateToEdit }) => {
+    useFileNames();
     const [formData, setFormData] = useState({
         receiptDate: new Date().toISOString().split('T')[0],
         country: '',
@@ -204,7 +207,7 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
     };
 
     const canEditCs = (!readOnly) && hasGlobalEdit && (!isManufacturer);
-    const canEditQuality = (!readOnly) && hasGlobalEdit && (isAdmin || isQuality || isManufacturer);
+    const canEditQuality = (!readOnly) && hasGlobalEdit && (isAdmin || isQuality);
     const canEditMfr = (!readOnly) && (isAdmin || isManufacturer);
 
     const [isSearchPopupOpen, setIsSearchPopupOpen] = useState(false);
@@ -407,7 +410,7 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
                 return parsed.map((item, index) => {
                     if (typeof item === 'string') {
                         if (item.startsWith('http') || item.startsWith('/uploads')) {
-                            return decodeURIComponent(item.split('/').pop()).replace(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}_/, '');
+                            return fileNameOf(item);
                         }
                         return item;
                     }
@@ -429,7 +432,7 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
         } catch (e) {}
         
         if (typeof val === 'string' && (val.startsWith('http') || val.startsWith('/uploads'))) {
-            return decodeURIComponent(val.split('/').pop()).replace(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}_/, '');
+            return fileNameOf(val);
         }
         
         return val;
@@ -864,6 +867,16 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
         }
         // 2. 발송 중 상태 잠금
         setIsSendingEmail(true);
+        // 저장·재요청보다 먼저 수신자를 확인한다.
+        let confirmation;
+        try {
+            const check = await api.checkClaimRecipients(claim.id, emailForm.toEmail);
+            confirmation = check.config?.headers?.[RECIPIENT_HEADER];
+        } catch (error) {
+            toast.error(error.response?.data?.message || '수신자를 확인하지 못했습니다.');
+            setIsSendingEmail(false);
+            return;
+        }
         try {
             // 3. 액션 타입(RE_REQUEST vs SHARE)에 따라 대책 재요청 API 호출 또는 클레임 선저장 수행
             let finalClaim = null;
@@ -894,7 +907,7 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
             }
 
             // 4. 실제 클레임 메일 발송 API 호출
-            const res = await api.sendClaimEmail(claim.id, emailForm);
+            const res = await api.sendClaimEmail(claim.id, emailForm, confirmation);
             
             // 5. 발송 후 최신 클레임 상태를 재조회하여 폼 및 부모 목록 동기화
             const updatedClaimRes = await api.getClaimById(claim.id);
@@ -1632,7 +1645,7 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
                                                                     }}
                                                                     style={{ color: '#3182ce', fontWeight: 'bold', textDecoration: 'underline', fontSize: '13px', cursor: 'pointer' }}
                                                                 >
-                                                                    {decodeURIComponent(formData.manufacturerResponsePdf.split('/').pop()).replace(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}_/, '') || '대체_보고서.pdf'}
+                                                                    {fileNameOf(formData.manufacturerResponsePdf) || '대체_보고서.pdf'}
                                                                 </a>
                                                             </div>
                                                         ) : (

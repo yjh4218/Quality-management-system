@@ -14,7 +14,5 @@ public record VerifyCompanyRequestDto(
         @NotBlank(message = "소속 구분은 필수입니다.")
         String type,
         /** 협력 제조사 식별 코드 */
-        String companyCode,
-        /** 제조사 초대 링크 토큰 */
-        String inviteToken
+        String companyCode
 ) {}

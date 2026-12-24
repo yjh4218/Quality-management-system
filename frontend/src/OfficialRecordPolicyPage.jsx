@@ -18,6 +18,7 @@ import {
     fetchOfficialRecordsKpi,
     fetchElectronicSignatures,
     createElectronicSignature,
+    fetchSignableDocumentTypes,
     fetchControlledDocuments,
     fetchNcrs,
     fetchCapas,
@@ -111,6 +112,12 @@ export default function OfficialRecordPolicyPage() {
     // =========================================================================
     // 데이터 로드
     // =========================================================================
+    // 서명할 수 있는 문서 유형. 서버가 정하며, 없으면 서명 버튼을 숨긴다.
+    const [signableTypes, setSignableTypes] = useState([]);
+    useEffect(() => {
+        fetchSignableDocumentTypes().then((types) => setSignableTypes(types || [])).catch(() => setSignableTypes([]));
+    }, []);
+
     /**
      * 전자서명·공식 원본 정책·21 CFR Part 11 자가평가·KPI 데이터를 병렬로 조회합니다.
      */
@@ -538,7 +545,7 @@ export default function OfficialRecordPolicyPage() {
                         >
                             🔄 새로고침
                         </button>
-                        <button
+                        {signableTypes.length > 0 && <button
                             type="button"
                             onClick={() => setIsCreateSigModalOpen(true)}
                             style={{
@@ -553,7 +560,7 @@ export default function OfficialRecordPolicyPage() {
                             }}
                         >
                             ✍️ 전자서명 발행 (2차 재인증)
-                        </button>
+                        </button>}
                         <button
                             type="button"
                             onClick={() => setSelectedPolicy({})}
@@ -839,6 +846,7 @@ export default function OfficialRecordPolicyPage() {
             {/* ========================================================================= */}
             {isCreateSigModalOpen && (
                 <CreateSignatureModal
+                    signableTypes={signableTypes}
                     onClose={() => setIsCreateSigModalOpen(false)}
                     onSuccess={() => {
                         setIsCreateSigModalOpen(false);
@@ -904,6 +912,15 @@ const INTEGRITY_STATES = {
 const integrityOf = (signature) => INTEGRITY_STATES[signature.integrityStatus] || INTEGRITY_STATES.LEGACY;
 
 // 문서 유형별 서명 대상 목록
+const SIGNATURE_TARGET_OPTIONS = [
+    ['RELEASE', '출하승인 (RELEASE)'],
+    ['CONTROLLED_DOCUMENT', '통제문서 (DOCUMENT)'],
+    ['CAPA', '시정조치 (CAPA)'],
+    ['NCR', '부적합품 (NCR)'],
+    ['CHANGE_CONTROL', '변경관리 (CCB)'],
+    ['INTERNAL_AUDIT', '내부심사 (AUDIT)']
+];
+
 const TARGET_SOURCES = {
     CONTROLLED_DOCUMENT: { load: () => fetchControlledDocuments({ size: 200 }), label: (d) => `${d.docNo} ${d.title} (${d.revisionNo})` },
     NCR: { load: () => fetchNcrs({ size: 200 }), label: (n) => `${n.ncrNumber} ${n.title}` },
@@ -916,11 +933,11 @@ const TARGET_SOURCES = {
 // =========================================================================
 // Modal 1: 전자서명 발행 모달 (21 CFR Part 11 §11.200 비밀번호 재인증)
 // =========================================================================
-function CreateSignatureModal({ onClose, onSuccess }) {
+function CreateSignatureModal({ signableTypes, onClose, onSuccess }) {
     const [targets, setTargets] = useState([]);
     const [loadingTargets, setLoadingTargets] = useState(false);
     const [form, setForm] = useState({
-        documentType: 'CONTROLLED_DOCUMENT',
+        documentType: signableTypes.includes('CONTROLLED_DOCUMENT') ? 'CONTROLLED_DOCUMENT' : signableTypes[0],
         targetId: '',
         signatureMeaning: 'QUALITY_AUTHORITY',
         signatureReason: '',
@@ -1004,12 +1021,8 @@ function CreateSignatureModal({ onClose, onSuccess }) {
                                 onChange={(e) => setForm({ ...form, documentType: e.target.value, targetId: '' })}
                                 style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px' }}
                             >
-                                <option value="RELEASE">출하승인 (RELEASE)</option>
-                                <option value="CONTROLLED_DOCUMENT">통제문서 (DOCUMENT)</option>
-                                <option value="CAPA">시정조치 (CAPA)</option>
-                                <option value="NCR">부적합품 (NCR)</option>
-                                <option value="CHANGE_CONTROL">변경관리 (CCB)</option>
-                                <option value="INTERNAL_AUDIT">내부심사 (AUDIT)</option>
+                                {SIGNATURE_TARGET_OPTIONS.filter(([value]) => signableTypes.includes(value))
+                                    .map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                             </select>
                         </div>
                         <div>

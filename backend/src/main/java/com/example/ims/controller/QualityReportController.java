@@ -140,7 +140,7 @@ public class QualityReportController {
 
     private String resolveManufacturerFilter(User user) {
         if ((user.getRole() != null && user.getRole().toUpperCase().contains("MANUFACTURER")) || "제조사".equals(user.getDepartment())) {
-            return getEffectiveCompanyName(user);
+            return com.example.ims.service.ManufacturerScope.filterName(getEffectiveCompanyName(user));
         }
         return null;
     }
@@ -160,10 +160,7 @@ public class QualityReportController {
             @RequestParam(required = false) String endDate) {
         User user = userRepository.findByUsername(userDetails.getUsername())
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
-        String companyFilter = null;
-        if ((user.getRole() != null && user.getRole().toUpperCase().contains("MANUFACTURER")) || "제조사".equals(user.getDepartment())) {
-            companyFilter = getEffectiveCompanyName(user);
-        }
+        String companyFilter = resolveManufacturerFilter(user);
         if ((startDate != null && !startDate.isBlank()) || (endDate != null && !endDate.isBlank())) {
             return ResponseEntity.ok(qualityReportService.getReleaseRecords(date, startDate, endDate, companyFilter));
         }
@@ -197,8 +194,7 @@ public class QualityReportController {
                     .orElseThrow(() -> new UsernameNotFoundException("User not found"));
             
             String role = user.getRole();
-            boolean isMfr = (role != null && role.toUpperCase().contains("MANUFACTURER")) || "제조사".equals(user.getDepartment());
-            String companyFilter = isMfr ? getEffectiveCompanyName(user) : null;
+            String companyFilter = resolveManufacturerFilter(user);
             
             log.info(">>>> [EXPORT] Quality Excel - Role: {}, CompanyFilter: {}", role, companyFilter);
             
@@ -465,13 +461,6 @@ public class QualityReportController {
             @RequestParam(required = false) String startDate,
             @RequestParam(required = false) String endDate) {
         String effectiveManufacturer = normalizeFilterParam(manufacturer);
-        if (userDetails != null) {
-            User user = userRepository.findByUsername(userDetails.getUsername()).orElse(null);
-            if (user != null && user.getRole() != null && user.getRole().contains("MANUFACTURER")) {
-                String company = getEffectiveCompanyName(user);
-                effectiveManufacturer = (company != null && !company.isBlank()) ? company.trim() : "__NO_COMPANY__";
-            }
-        }
         String effectiveStatus = normalizeFilterParam(status);
         java.time.LocalDate start;
         java.time.LocalDate end;
@@ -481,7 +470,12 @@ public class QualityReportController {
         } catch (java.time.format.DateTimeParseException e) {
             return ResponseEntity.badRequest().body(java.util.Map.of("message", "날짜 형식이 올바르지 않습니다. (YYYY-MM-DD)"));
         }
-        java.util.Map<String, Object> history = qualityReportService.getCoaRequestHistory(effectiveManufacturer, effectiveStatus, start, end);
+        User user = userDetails != null
+                ? userRepository.findByUsername(userDetails.getUsername()).orElse(null)
+                : null;
+        java.util.Map<String, Object> history = user != null && user.getRole() != null && user.getRole().contains("MANUFACTURER")
+                ? qualityReportService.getCoaRequestHistoryFor(user, effectiveStatus, start, end)
+                : qualityReportService.getCoaRequestHistory(effectiveManufacturer, effectiveStatus, start, end);
         return ResponseEntity.ok(history);
     }
 
@@ -527,9 +521,16 @@ public class QualityReportController {
      * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "입고 품질검사 & COA 일괄 요청 목록/상세 조회 (getInboundLabelInfo)", description = "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/inbound/{id}/label-info) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 목록/상세 조회 (getInboundLabelInfo)", description = "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/inbound/{id}/label-info) - 권한: hasRole('MANUFACTURER') or @perm.can('quality', 'VIEW')")
     @GetMapping("/inbound/{id}/label-info")
-    public ResponseEntity<java.util.Map<String, Object>> getInboundLabelInfo(@PathVariable Long id) {
+    @PreAuthorize("hasRole('MANUFACTURER') or @perm.can('quality', 'VIEW')")
+    public ResponseEntity<java.util.Map<String, Object>> getInboundLabelInfo(@PathVariable Long id,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        User user = userRepository.findByUsername(userDetails.getUsername())
+                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
+        if (!qualityReportService.isInboundVisible(id, user)) {
+            return ResponseEntity.notFound().build();
+        }
         java.util.Map<String, Object> labelInfo = qualityReportService.getInboundLabelInfo(id);
         return ResponseEntity.ok(labelInfo);
     }

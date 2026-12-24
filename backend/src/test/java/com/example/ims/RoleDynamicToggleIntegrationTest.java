@@ -27,6 +27,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Transactional
 class RoleDynamicToggleIntegrationTest {
 
+    @Autowired private com.example.ims.service.PermissionService permissionService;
+    @Autowired private org.springframework.cache.CacheManager cacheManager;
+
+
     @Autowired private MockMvc mockMvc;
     @Autowired private ObjectMapper objectMapper;
     @Autowired private RoleRepository roleRepository;
@@ -39,6 +43,8 @@ class RoleDynamicToggleIntegrationTest {
     @BeforeEach
     void setUp() {
         ReferenceRoleSeed.apply(jdbcTemplate);
+        permissionService.invalidateCache();
+        cacheManager.getCache("roles").clear();
 
         respSalesRole = roleRepository.findByRoleKey("ROLE_RESPONSIBLE_SALES")
                 .orElseThrow();

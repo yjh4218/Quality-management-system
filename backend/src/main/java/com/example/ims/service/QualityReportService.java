@@ -47,6 +47,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class QualityReportService {
 
+    private final RecipientGuard recipientGuard;
     private final QualityReportRepository qualityReportRepository;
     private final WmsInboundRepository inboundRepository;
     private final WmsInboundHistoryRepository historyRepository;
@@ -60,6 +61,7 @@ public class QualityReportService {
     private final com.example.ims.service.EmailService emailService;
     private final com.example.ims.repository.CoaRequestLogRepository coaRequestLogRepository;
     private final com.example.ims.repository.SystemSettingRepository systemSettingRepository;
+    private final FileStorageService fileStorageService;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
@@ -250,12 +252,13 @@ public class QualityReportService {
                 .orElseThrow(() -> new RuntimeException("해당 입고 정보를 찾을 수 없습니다."));
 
         try {
-            boolean isManufacturer = modifierUser.getRole().contains("ROLE_MANUFACTURER") || "제조사".equals(modifierUser.getDepartment());
+            boolean isManufacturer = ManufacturerScope.isManufacturer(modifierUser);
             if (isManufacturer) {
-                String effectiveMfr = modifierUser.getManufacturer() != null ? modifierUser.getManufacturer().getName() : modifierUser.getCompanyName();
-                if (!java.util.Objects.equals(effectiveMfr, original.getManufacturer())) {
+                if (!ManufacturerScope.owns(modifierUser, original)) {
                     throw new RuntimeException("해당 입고 정보에 대한 수정 권한이 없습니다.");
                 }
+                updatedData = manufacturerChanges(original, updatedData);
+                requireOwnCoaFiles(original, updatedData, modifierUser);
             }
 
             // 최종 검사 완료 상태에서는 관리자를 제외하고 더 이상 수정 불가
@@ -321,8 +324,10 @@ public class QualityReportService {
             
             original.setLastModifiedBy(modifier);
 
-            // 통합 상태 자동 업데이트 로직
-            updateOverallStatus(original);
+            // 통합 상태 자동 업데이트 로직 (제조사 저장은 판정·상태를 바꾸지 않는다)
+            if (!isManufacturer) {
+                updateOverallStatus(original);
+            }
 
             WmsInbound saved = inboundRepository.save(original);
 
@@ -372,6 +377,47 @@ public class QualityReportService {
             log.error("Failed to update quality report for inbound ID {}: {}", id, e.getMessage(), e);
             throw new RuntimeException("수정 중 오류 발생: " + e.getMessage(), e);
         }
+    }
+
+    /** 제조사는 이 입고 건에 이미 있던 주소와 자사가 올린 파일만 성적서로 연결할 수 있다. */
+    private void requireOwnCoaFiles(WmsInbound original, WmsInbound changed, User user) {
+        java.util.Set<String> kept = new java.util.HashSet<>(fileUrls(original.getCoaFileUrl()));
+        kept.addAll(fileUrls(original.getCoaFileUrlEng()));
+        java.util.stream.Stream.concat(fileUrls(changed.getCoaFileUrl()).stream(), fileUrls(changed.getCoaFileUrlEng()).stream())
+                .filter(url -> !kept.contains(url))
+                .filter(url -> fileStorageService.ownedFileName(url, user, "/uploads/").isEmpty())
+                .findAny()
+                .ifPresent(url -> {
+                    throw new org.springframework.security.access.AccessDeniedException("본인 회사가 올린 파일만 연결할 수 있습니다.");
+                });
+    }
+
+    private static java.util.List<String> fileUrls(String joined) {
+        return joined == null ? java.util.List.of() : java.util.Arrays.stream(joined.split(","))
+                .map(String::trim)
+                .filter(url -> !url.isEmpty())
+                .toList();
+    }
+
+    /** 기존 값에 제조사가 입력하는 항목만 덮어쓴 값 */
+    private static WmsInbound manufacturerChanges(WmsInbound original, WmsInbound requested) {
+        WmsInbound merged = new WmsInbound();
+        org.springframework.beans.BeanUtils.copyProperties(original, merged);
+        merged.setSpecificGravity(requested.getSpecificGravity());
+        merged.setCoaDecisionDate(requested.getCoaDecisionDate());
+        merged.setTestReportNumbers(requested.getTestReportNumbers());
+        merged.setMfrRemarks(requested.getMfrRemarks());
+        merged.setRemark(requested.getRemark());
+        merged.setCoaFileUrl(requested.getCoaFileUrl());
+        merged.setCoaFileUrlEng(requested.getCoaFileUrlEng());
+        return merged;
+    }
+
+    /** 사내 사용자는 모두, 제조사는 자사 입고 건만 */
+    public boolean isInboundVisible(Long inboundId, User user) {
+        return !ManufacturerScope.isManufacturer(user) || inboundRepository.findById(inboundId)
+                .filter(inbound -> ManufacturerScope.owns(user, inbound))
+                .isPresent();
     }
 
     private static final ThreadLocal<java.util.List<WmsInboundHistory>> INBOUND_HISTORY_BATCH = new ThreadLocal<>();
@@ -933,7 +979,9 @@ public class QualityReportService {
             html.append("<p>※ 본 안내는 QMS 시스템에서 자동 추출되어 발송되었습니다.</p>");
             html.append("</div></body></html>");
 
-            emailsToSend.add(new EmailSender.EmailBatchItem(targetEmail, mailSubject, html.toString()));
+            for (String address : RecipientGuard.split(List.of(targetEmail))) {
+                emailsToSend.add(new EmailSender.EmailBatchItem(address, mailSubject, html.toString()));
+            }
             success++;
 
             for (WmsInbound item : items) {
@@ -953,12 +1001,19 @@ public class QualityReportService {
             }
         }
 
+        // 한 곳이라도 확인이 필요하면 아무에게도 보내지 않고 이력도 남기지 않는다.
+        recipientGuard.require(logsToSave.stream()
+                .map(l -> java.util.Map.entry(l.getManufacturer(), l.getRecipientEmail()))
+                .distinct()
+                .map(e -> RecipientGuard.Target.of(e.getKey(), e.getValue()))
+                .toList(), "COA_REQUEST", null);
+
         if (!emailsToSend.isEmpty()) {
             try {
                 emailService.sendCustomEmailBatchAsync(emailsToSend);
             } catch (Exception e) {
                 log.error("[COA REQUEST] Failed to dispatch COA batch email ({} recipients): {}", emailsToSend.size(), e.getMessage());
-                failure = emailsToSend.size();
+                failure += success;
                 success = 0;
             }
         }
@@ -1100,6 +1155,17 @@ public class QualityReportService {
      */
     @Transactional(readOnly = true)
     public java.util.Map<String, Object> getCoaRequestHistory(String manufacturer, String status, java.time.LocalDate startDate, java.time.LocalDate endDate) {
+        return coaRequestHistory(manufacturer, null, status, startDate, endDate);
+    }
+
+    /** 제조사 계정용: 자사(회사명 전체 일치) 이력만 조회합니다. */
+    @Transactional(readOnly = true)
+    public java.util.Map<String, Object> getCoaRequestHistoryFor(com.example.ims.entity.User manufacturerUser, String status, java.time.LocalDate startDate, java.time.LocalDate endDate) {
+        return coaRequestHistory(null, manufacturerUser, status, startDate, endDate);
+    }
+
+    private java.util.Map<String, Object> coaRequestHistory(String manufacturer, com.example.ims.entity.User manufacturerUser,
+            String status, java.time.LocalDate startDate, java.time.LocalDate endDate) {
         java.time.LocalDateTime start = startDate != null ? startDate.atStartOfDay() : null;
         java.time.LocalDateTime end = endDate != null ? endDate.atTime(23, 59, 59) : null;
         String cleanManufacturer = (manufacturer != null && !manufacturer.isBlank()
@@ -1126,14 +1192,15 @@ public class QualityReportService {
             return cb.and(predicates.toArray(new jakarta.persistence.criteria.Predicate[0]));
         };
 
-        List<com.example.ims.entity.CoaRequestLog> logs = coaRequestLogRepository.findAll(
-                spec,
-                org.springframework.data.domain.PageRequest.of(
-                        0,
-                        500,
-                        org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "requestedAt")
-                )
-        ).getContent();
+        org.springframework.data.domain.Sort newestFirst = org.springframework.data.domain.Sort.by(
+                org.springframework.data.domain.Sort.Direction.DESC, "requestedAt");
+        List<com.example.ims.entity.CoaRequestLog> logs = manufacturerUser == null
+                ? coaRequestLogRepository.findAll(spec,
+                        org.springframework.data.domain.PageRequest.of(0, 500, newestFirst)).getContent()
+                : coaRequestLogRepository.findAll(spec, newestFirst).stream()
+                        .filter(l -> ManufacturerScope.owns(manufacturerUser, l.getManufacturer()))
+                        .limit(500)
+                        .toList();
 
         long total = logs.size();
         long fulfilled = logs.stream().filter(l -> "FULFILLED".equalsIgnoreCase(l.getStatus())).count();
@@ -1190,6 +1257,7 @@ public class QualityReportService {
 
         int success = 0;
         int failure = 0;
+        int excludedCount = 0;
         java.time.LocalDateTime now = java.time.LocalDateTime.now();
 
         for (java.util.Map.Entry<String, List<com.example.ims.entity.CoaRequestLog>> entry : grouped.entrySet()) {
@@ -1199,6 +1267,18 @@ public class QualityReportService {
             List<com.example.ims.entity.CoaRequestLog> items = entry.getValue();
 
             if (email == null || email.isBlank()) {
+                failure += items.size();
+                continue;
+            }
+
+            List<String> recipients = recipientGuard.allowedForResend(mfrName, email);
+            List<String> excluded = RecipientGuard.split(List.of(email)).stream()
+                    .filter(address -> !recipients.contains(address)).toList();
+            if (!excluded.isEmpty()) {
+                excludedCount += excluded.size();
+                recipientGuard.notifyExcluded(senderUsername, "COA 재요청 (" + mfrName + ")", excluded);
+            }
+            if (recipients.isEmpty()) {
                 failure += items.size();
                 continue;
             }
@@ -1236,7 +1316,9 @@ public class QualityReportService {
             html.append("</div></body></html>");
 
             try {
-                emailService.sendCustomEmail(email, "[QMS 리마인드] 시험성적서(COA) 등록 재요청 안내 (" + mfrName + ")", html.toString());
+                for (String recipient : recipients) {
+                    emailService.sendCustomEmail(recipient, "[QMS 리마인드] 시험성적서(COA) 등록 재요청 안내 (" + mfrName + ")", html.toString());
+                }
                 for (com.example.ims.entity.CoaRequestLog it : items) {
                     it.setStatus("REMINDED");
                     it.setReminderCount((it.getReminderCount() != null ? it.getReminderCount() : 0) + 1);
@@ -1251,6 +1333,7 @@ public class QualityReportService {
         }
 
         java.util.Map<String, Object> res = new java.util.HashMap<>();
+        res.put("excludedCount", excludedCount);
         res.put("successCount", success);
         res.put("failureCount", failure);
         return res;

@@ -48,8 +48,10 @@ import CommonFilePreviewModal from './components/common/CommonFilePreviewModal';
 import ManufacturerRecipientAutocomplete from './components/common/ManufacturerRecipientAutocomplete';
 import { optimizeImage, runWithConcurrency, MAX_CONCURRENT_UPLOADS } from './utils/imageCompressor';
 import { PRODUCTION_AUDIT_CATEGORIES } from './constants/productionAuditCategories';
+import { fileNameOf, useFileNames } from './utils/fileNames';
 
 const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
+    useFileNames();
     const [formData, setFormData] = useState({
         itemCode: '',
         productName: '',
@@ -226,7 +228,7 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
                 return parsed.map((item) => {
                     if (typeof item === 'string') {
                         if (item.startsWith('http') || item.startsWith('/uploads')) {
-                            return decodeURIComponent(item.split('/').pop()).replace(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}_/, '');
+                            return fileNameOf(item);
                         }
                         return item;
                     }
@@ -236,11 +238,11 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
         } catch (e) { }
 
         if (typeof val === 'string' && (val.startsWith('http') || val.startsWith('/uploads'))) {
-            return decodeURIComponent(val.split('/').pop()).replace(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}_/, '');
+            return fileNameOf(val);
         }
         // 컴마로 구분된 여러 이미지 처리
         if (typeof val === 'string' && val.includes('/uploads/')) {
-            return val.split(',').map(item => decodeURIComponent(item.split('/').pop()).replace(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}_/, '')).join(', ');
+            return val.split(',').map(item => fileNameOf(item)).join(', ');
         }
 
         return val;
@@ -819,7 +821,7 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
                                         <span style={{ fontSize: '20px', marginBottom: '4px' }}>🖼️</span>
                                         <span style={{ fontWeight: '700' }}>이미지 파일 없음</span>
                                         <span style={{ fontSize: '10px', color: '#94a3b8', marginTop: '2px', wordBreak: 'break-all', overflow: 'hidden', maxHeight: '28px' }}>
-                                            {path.split('/').pop()}
+                                            {fileNameOf(path)}
                                         </span>
                                     </div>
                                 ) : (

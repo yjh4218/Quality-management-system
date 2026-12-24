@@ -43,12 +43,12 @@ public class DesignControlController {
     /**
      * 설계개발 & DHF 목록/상세 조회 (getProjects)
      * - 주요 처리 흐름: 설계개발 & DHF 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('designControls', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('designControls', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "설계개발 & DHF 목록/상세 조회 (getProjects)", description = "설계개발 & DHF GET 엔드포인트(/projects) - 권한: @perm.can('designControls', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "설계개발 & DHF 목록/상세 조회 (getProjects)", description = "설계개발 & DHF GET 엔드포인트(/projects) - 권한: @perm.can('designControls', 'VIEW') or hasAnyRole('ADMIN')")
     @GetMapping("/projects")
-    @PreAuthorize("@perm.can('designControls', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('designControls', 'VIEW') or hasAnyRole('ADMIN')")
     public ResponseEntity<Page<DesignProjectResponse>> getProjects(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) DesignPhase phase,
@@ -62,12 +62,12 @@ public class DesignControlController {
     /**
      * 설계개발 & DHF 목록/상세 조회 (getProjectById)
      * - 주요 처리 흐름: 설계개발 & DHF 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('designControls', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('designControls', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "설계개발 & DHF 목록/상세 조회 (getProjectById)", description = "설계개발 & DHF GET 엔드포인트(/projects/{id}) - 권한: @perm.can('designControls', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "설계개발 & DHF 목록/상세 조회 (getProjectById)", description = "설계개발 & DHF GET 엔드포인트(/projects/{id}) - 권한: @perm.can('designControls', 'VIEW') or hasAnyRole('ADMIN')")
     @GetMapping("/projects/{id}")
-    @PreAuthorize("@perm.can('designControls', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('designControls', 'VIEW') or hasAnyRole('ADMIN')")
     public ResponseEntity<DesignProjectResponse> getProjectById(@PathVariable Long id) {
         return ResponseEntity.ok(service.getProjectById(id));
     }
@@ -163,12 +163,12 @@ public class DesignControlController {
     /**
      * 설계개발 & DHF 목록/상세 조회 (getControlItems)
      * - 주요 처리 흐름: 설계개발 & DHF 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('designControls', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('designControls', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "설계개발 & DHF 목록/상세 조회 (getControlItems)", description = "설계개발 & DHF GET 엔드포인트(/projects/{projectId}/items) - 권한: @perm.can('designControls', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "설계개발 & DHF 목록/상세 조회 (getControlItems)", description = "설계개발 & DHF GET 엔드포인트(/projects/{projectId}/items) - 권한: @perm.can('designControls', 'VIEW') or hasAnyRole('ADMIN')")
     @GetMapping("/projects/{projectId}/items")
-    @PreAuthorize("@perm.can('designControls', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('designControls', 'VIEW') or hasAnyRole('ADMIN')")
     public ResponseEntity<List<DesignControlItem>> getControlItems(@PathVariable Long projectId) {
         return ResponseEntity.ok(service.getControlItems(projectId));
     }
@@ -233,12 +233,12 @@ public class DesignControlController {
     /**
      * 설계개발 & DHF 목록/상세 조회 (getReviewRecords)
      * - 주요 처리 흐름: 설계개발 & DHF 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('designControls', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('designControls', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "설계개발 & DHF 목록/상세 조회 (getReviewRecords)", description = "설계개발 & DHF GET 엔드포인트(/projects/{projectId}/reviews) - 권한: @perm.can('designControls', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "설계개발 & DHF 목록/상세 조회 (getReviewRecords)", description = "설계개발 & DHF GET 엔드포인트(/projects/{projectId}/reviews) - 권한: @perm.can('designControls', 'VIEW') or hasAnyRole('ADMIN')")
     @GetMapping("/projects/{projectId}/reviews")
-    @PreAuthorize("@perm.can('designControls', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('designControls', 'VIEW') or hasAnyRole('ADMIN')")
     public ResponseEntity<List<DesignReviewRecord>> getReviewRecords(@PathVariable Long projectId) {
         return ResponseEntity.ok(service.getReviewRecords(projectId));
     }
@@ -303,12 +303,12 @@ public class DesignControlController {
     /**
      * 설계개발 & DHF 목록/상세 조회 (getTraceabilityMatrix)
      * - 주요 처리 흐름: 설계개발 & DHF 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('designControls', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('designControls', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "설계개발 & DHF 목록/상세 조회 (getTraceabilityMatrix)", description = "설계개발 & DHF GET 엔드포인트(/projects/{projectId}/traceability-matrix) - 권한: @perm.can('designControls', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "설계개발 & DHF 목록/상세 조회 (getTraceabilityMatrix)", description = "설계개발 & DHF GET 엔드포인트(/projects/{projectId}/traceability-matrix) - 권한: @perm.can('designControls', 'VIEW') or hasAnyRole('ADMIN')")
     @GetMapping("/projects/{projectId}/traceability-matrix")
-    @PreAuthorize("@perm.can('designControls', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('designControls', 'VIEW') or hasAnyRole('ADMIN')")
     public ResponseEntity<List<DesignTraceabilityMatrixDto>> getTraceabilityMatrix(@PathVariable Long projectId) {
         return ResponseEntity.ok(service.getTraceabilityMatrix(projectId));
     }
@@ -316,12 +316,12 @@ public class DesignControlController {
     /**
      * 설계개발 & DHF 통계/KPI 조회 (getDesignKpis)
      * - 주요 처리 흐름: 설계개발 & DHF 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('designControls', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('designControls', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "설계개발 & DHF 통계/KPI 조회 (getDesignKpis)", description = "설계개발 & DHF GET 엔드포인트(/kpi) - 권한: @perm.can('designControls', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "설계개발 & DHF 통계/KPI 조회 (getDesignKpis)", description = "설계개발 & DHF GET 엔드포인트(/kpi) - 권한: @perm.can('designControls', 'VIEW') or hasAnyRole('ADMIN')")
     @GetMapping("/kpi")
-    @PreAuthorize("@perm.can('designControls', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('designControls', 'VIEW') or hasAnyRole('ADMIN')")
     public ResponseEntity<DesignKpiResponse> getDesignKpis() {
         return ResponseEntity.ok(service.getDesignKpis());
     }

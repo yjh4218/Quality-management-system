@@ -58,7 +58,7 @@ public class ManufacturerAuditController {
         com.example.ims.entity.User user = getUser(authentication);
         if (user != null && (user.getRole().contains(RoleConstants.MANUFACTURER) || "제조사".equals(user.getDepartment()))) {
             String mfrName = user.getManufacturer() != null ? user.getManufacturer().getName() : user.getCompanyName();
-            manufacturerName = mfrName;
+            manufacturerName = com.example.ims.service.ManufacturerScope.filterName(mfrName);
         }
 
         return ResponseEntity.ok(auditService.searchAudits(startDate, endDate, manufacturerName, manufacturerCode, grade));
@@ -224,7 +224,7 @@ public class ManufacturerAuditController {
             com.example.ims.entity.User user = getUser(authentication);
             if (user != null && ((user.getRole() != null && user.getRole().contains(RoleConstants.MANUFACTURER)) || "제조사".equals(user.getDepartment()))) {
                 String mfrName = user.getManufacturer() != null ? user.getManufacturer().getName() : user.getCompanyName();
-                manufacturerName = mfrName;
+                manufacturerName = com.example.ims.service.ManufacturerScope.filterName(mfrName);
             }
 
             String username = authentication != null ? authentication.getName() : "anonymous";

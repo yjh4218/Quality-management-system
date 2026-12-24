@@ -58,6 +58,8 @@ const AnnouncementManagementPage = ({ user, onNavigate, navigationData }) => {
     const canDelete = canDeletePermission('announcements');
     const canEditCategories = canEditPermission('announcementCategories');
     const canDeleteCategories = canDeletePermission('announcementCategories');
+    // 수신자 목록·메일 미리보기는 사내 계정에만 보인다
+    const isManufacturer = Boolean(user?.role?.toUpperCase().includes('MANUFACTURER')) || user?.department === '제조사';
 
     // Tab State
     const [activeTab, setActiveTab] = useState('announcements'); // 'announcements' or 'categories'
@@ -863,14 +865,16 @@ const AnnouncementManagementPage = ({ user, onNavigate, navigationData }) => {
                     >
                         ✍️ 수정
                     </button>
-                    <button
-                        onClick={() => handleOpenEmailPreview(params.data)}
-                        className="primary"
-                        style={{ padding: '8px 16px', fontSize: '13px', backgroundColor: '#4f46e5', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: 'bold', opacity: canEdit ? 1 : 0.5 }}
-                        disabled={!canEdit}
-                    >
-                        📧 메일
-                    </button>
+                    {!isManufacturer && (
+                        <button
+                            onClick={() => handleOpenEmailPreview(params.data)}
+                            className="primary"
+                            style={{ padding: '8px 16px', fontSize: '13px', backgroundColor: '#4f46e5', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: 'bold', opacity: canEdit ? 1 : 0.5 }}
+                            disabled={!canEdit}
+                        >
+                            📧 메일
+                        </button>
+                    )}
                     <button
                         onClick={() => handleDelete(params.data.id, params.data.title)}
                         className="secondary"
@@ -882,7 +886,7 @@ const AnnouncementManagementPage = ({ user, onNavigate, navigationData }) => {
                 </div>
             )
         }
-    ], [canEdit, canDelete, categoriesList]);
+    ], [canEdit, canDelete, categoriesList, isManufacturer]);
 
     const categoryColumnDefs = useMemo(() => [
         { field: "name", headerName: "분류명", flex: 1, filter: true },
@@ -1424,7 +1428,7 @@ const AnnouncementManagementPage = ({ user, onNavigate, navigationData }) => {
 
                             <div className="drawer-footer" style={{ padding: '25px 45px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'white', borderTop: '1px solid #e2e8f0', flexShrink: 0 }}>
                                 <div>
-                                    {isEditMode && selectedAnnouncement.id && (
+                                    {!isManufacturer && isEditMode && selectedAnnouncement.id && (
                                         <button
                                             type="button"
                                             onClick={() => {

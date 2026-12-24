@@ -11,6 +11,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -76,21 +77,22 @@ public class MedicalDeviceProductService {
     @Transactional(readOnly = true)
     public Page<MedicalDeviceProduct> getDevicesPaginated(String keyword, String deviceClass, int page, int size, String username) {
         Pageable pageable = PageRequest.of(Math.max(0, page), Math.min(100, Math.max(1, size)));
-        // 1. 제조사 계정인 경우 소속 제조사명 추출 후 타사 품목 격리 필터 적용 (미배정 계정은 빈 페이지 반환)
-        String mfrFilter = null;
+        // 1. 제조사 계정은 자사 품목만 (회사명 판정은 ManufacturerScope 를 따르므로 조회 후 거른다)
         if (username != null && !username.trim().isEmpty() && !username.equalsIgnoreCase("anonymousUser")) {
             User user = userRepository.findByUsername(username).orElse(null);
             if (user != null && user.getRole() != null && user.getRole().contains("ROLE_MANUFACTURER")) {
-                mfrFilter = (user.getManufacturer() != null && user.getManufacturer().getName() != null)
-                        ? user.getManufacturer().getName().trim()
-                        : (user.getCompanyName() != null ? user.getCompanyName().trim() : null);
-                if (mfrFilter == null || mfrFilter.isEmpty()) {
-                    return Page.empty(pageable);
-                }
+                List<MedicalDeviceProduct> own = repository
+                        .searchDevices(keyword, deviceClass, null, Pageable.unpaged())
+                        .stream()
+                        .filter(device -> ManufacturerScope.owns(user, device.getManufacturer()))
+                        .toList();
+                int from = (int) Math.min(pageable.getOffset(), own.size());
+                int to = Math.min(from + pageable.getPageSize(), own.size());
+                return new PageImpl<>(own.subList(from, to), pageable, own.size());
             }
         }
-        // 2. 키워드·등급·제조사 필터 기반 페이징 조회
-        return repository.searchDevices(keyword, deviceClass, mfrFilter, pageable);
+        // 2. 키워드·등급 필터 기반 페이징 조회
+        return repository.searchDevices(keyword, deviceClass, null, pageable);
     }
 
     /**
@@ -120,12 +122,8 @@ public class MedicalDeviceProductService {
         if (username != null && !username.trim().isEmpty() && !username.equalsIgnoreCase("anonymousUser")) {
             User user = userRepository.findByUsername(username).orElse(null);
             if (user != null && user.getRole() != null && user.getRole().contains("ROLE_MANUFACTURER")) {
-                String mfrFilter = (user.getManufacturer() != null && user.getManufacturer().getName() != null)
-                        ? user.getManufacturer().getName().trim()
-                        : (user.getCompanyName() != null ? user.getCompanyName().trim() : "");
-                String devMfr = opt.get().getManufacturer() != null ? opt.get().getManufacturer().trim() : "";
-                if (mfrFilter.isEmpty() || devMfr.isEmpty() || (!mfrFilter.equalsIgnoreCase(devMfr) && !mfrFilter.contains(devMfr) && !devMfr.contains(mfrFilter))) {
-                    log.warn("[SECURITY] Manufacturer {} attempted to access medical device {} of manufacturer {}", username, id, devMfr);
+                if (!ManufacturerScope.owns(user, opt.get().getManufacturer())) {
+                    log.warn("[SECURITY] Manufacturer {} attempted to access medical device {}", username, id);
                     return Optional.empty();
                 }
             }

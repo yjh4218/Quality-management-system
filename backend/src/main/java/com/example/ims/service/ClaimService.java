@@ -48,6 +48,7 @@ import java.util.stream.Collectors;
 @lombok.extern.slf4j.Slf4j
 public class ClaimService {
 
+    private final RecipientGuard recipientGuard;
     private final ClaimRepository claimRepository;
     private final ProductRepository productRepository;
     private final ClaimHistoryRepository claimHistoryRepository;
@@ -72,7 +73,8 @@ public class ClaimService {
     public List<Claim> getClaims(String role, String companyName) {
         List<Claim> claims;
         if (role != null && role.contains("MANUFACTURER")) {
-            claims = claimRepository.findByManufacturerAndSharedWithManufacturerTrue(cleanCompanyName(companyName));
+            claims = claimRepository.findByManufacturerAndSharedWithManufacturerTrue(
+                    ManufacturerScope.filterName(cleanCompanyName(companyName)));
         } else {
             claims = claimRepository.findAll();
         }
@@ -227,9 +229,8 @@ public class ClaimService {
 
                 // 1. [권한 필터] 제조사 권한은 오로지 본인 회사의 '공유된' 항목만 접근 가능
                 if (role != null && (role.equals("ROLE_MANUFACTURER") || role.equals("MANUFACTURER"))) {
-                    if (companyName != null) {
-                        predicates.add(cb.equal(root.get("manufacturer"), cleanCompanyName(companyName)));
-                    }
+                    String company = cleanCompanyName(companyName);
+                    predicates.add(company.isEmpty() ? cb.disjunction() : cb.equal(root.get("manufacturer"), company));
                     predicates.add(cb.isTrue(root.get("sharedWithManufacturer")));
                 }
 
@@ -438,7 +439,7 @@ public class ClaimService {
      *
      * @param id        클레임 ID
      * @param user      조회 요청 사용자
-     * @param fromEmail 이메일 링크를 통한 접근 여부
+     * @param fromEmail 기존 메일 링크 호환용 (사용하지 않음)
      * @return 조회된 클레임 엔티티
      */
     @Transactional
@@ -449,14 +450,6 @@ public class ClaimService {
         if (isManufacturer) {
             String userMfrName = (user.getManufacturer() != null) ? user.getManufacturer().getName() : user.getCompanyName();
             boolean nameMatches = Objects.equals(cleanCompanyName(userMfrName), cleanCompanyName(claim.getManufacturer()));
-
-            // 메일 링크로 들어왔고 제조사명이 일치한다면 자동으로 공개 처리
-            if (fromEmail && nameMatches) {
-                if (!claim.isSharedWithManufacturer()) {
-                    claim.setSharedWithManufacturer(true);
-                    claimRepository.save(claim);
-                }
-            }
 
             if (!nameMatches || !claim.isSharedWithManufacturer()) {
                 throw new org.springframework.security.access.AccessDeniedException("해당 클레임에 대한 접근 권한이 없습니다.");
@@ -528,6 +521,26 @@ public class ClaimService {
         }
     }
 
+    /** 제조사는 아래 항목만 바꿀 수 있다. 나머지는 저장된 값을 그대로 둔다. */
+    private Claim manufacturerClaimChanges(Claim existing, Claim requested) {
+        Claim changes = new Claim();
+        org.springframework.beans.BeanUtils.copyProperties(existing, changes);
+        changes.setClaimPhotos(null);
+        changes.setVersion(requested.getVersion());
+        changes.setMfrStatus(requested.getMfrStatus());
+        changes.setMfrRootCauseAnalysis(requested.getMfrRootCauseAnalysis());
+        changes.setMfrPreventativeAction(requested.getMfrPreventativeAction());
+        changes.setMfrRecallStatus(requested.getMfrRecallStatus());
+        changes.setMfrRecallDate(requested.getMfrRecallDate());
+        changes.setMfrTerminationDate(requested.getMfrTerminationDate());
+        changes.setMfrRemarks(requested.getMfrRemarks());
+        // 답변 PDF 경로는 upload-response 로만 바꾼다. 여기서는 비우기만 허용한다.
+        if ("".equals(requested.getManufacturerResponsePdf())) {
+            changes.setManufacturerResponsePdf("");
+        }
+        return changes;
+    }
+
     private Claim doUpdateClaim(Long id, Claim updatedData, User user) {
         Claim existing = getClaim(id, user, false);
         sanitizeClaimFields(updatedData);
@@ -535,34 +548,10 @@ public class ClaimService {
         // [보안] 제조사 권한인 경우 본사 전용 관리 필드 수정 차단
         boolean isManufacturer = user.getRole().contains("ROLE_MANUFACTURER") || "제조사".equals(user.getDepartment());
         if (isManufacturer) {
-            if (!Objects.equals(cleanCompanyName(user.getCompanyName()), cleanCompanyName(existing.getManufacturer()))) {
+            if (!ManufacturerScope.owns(user, existing.getManufacturer())) {
                 throw new RuntimeException("귀사(협력사)에 할당되지 않은 클레임은 수정할 수 없습니다.");
             }
-            // 제조사 전용 외의 필드가 악의적으로 변경되지 않도록 무력화 및 기존값 유지
-            updatedData.setItemCode(existing.getItemCode());
-            updatedData.setProductName(existing.getProductName());
-            updatedData.setLotNumber(existing.getLotNumber());
-            updatedData.setManufacturer(existing.getManufacturer());
-            updatedData.setOccurrenceQty(existing.getOccurrenceQty());
-            updatedData.setPrimaryCategory(existing.getPrimaryCategory());
-            updatedData.setSecondaryCategory(existing.getSecondaryCategory());
-            updatedData.setTertiaryCategory(existing.getTertiaryCategory());
-            updatedData.setClaimContent(existing.getClaimContent());
-            updatedData.setQualityCheckNeeded(existing.getQualityCheckNeeded());
-            updatedData.setConsumerReplyNeeded(existing.getConsumerReplyNeeded());
-            updatedData.setProductRetrievalNeeded(existing.getProductRetrievalNeeded());
-            updatedData.setExpectedRetrievalDate(existing.getExpectedRetrievalDate());
-            updatedData.setClaimPhotos(existing.getClaimPhotos());
-            // 답변 PDF 경로는 upload-response 로만 바꾼다. 임의 경로를 넣으면 남의 파일이 삭제·연결될 수 있다(비우기만 허용).
-            if (updatedData.getManufacturerResponsePdf() != null && !updatedData.getManufacturerResponsePdf().isEmpty()) {
-                updatedData.setManufacturerResponsePdf(existing.getManufacturerResponsePdf());
-            }
-            updatedData.setRecallDate(existing.getRecallDate());
-            updatedData.setRootCauseAnalysis(existing.getRootCauseAnalysis());
-            updatedData.setPreventativeAction(existing.getPreventativeAction());
-            updatedData.setQualityStatus(existing.getQualityStatus());
-            updatedData.setSharedWithManufacturer(existing.isSharedWithManufacturer());
-            updatedData.setTerminationDate(existing.getTerminationDate());
+            updatedData = manufacturerClaimChanges(existing, updatedData);
         }
         
         // 제조사 기입 내용 수정 변경 여부 체크
@@ -1181,6 +1170,13 @@ public class ClaimService {
                 .build());
     }
 
+    /** 발송 전에 저장을 먼저 하는 화면을 위한 수신자 확인 */
+    @Transactional(readOnly = true)
+    public void checkEmailRecipients(Long claimId, String toEmail) {
+        Claim claim = claimRepository.findById(claimId).orElseThrow(() -> new RuntimeException("클레임을 찾을 수 없습니다."));
+        recipientGuard.verify(List.of(RecipientGuard.Target.of(claim.getManufacturer(), toEmail)));
+    }
+
     @Transactional
     public boolean sendCustomEmailToManufacturer(Long claimId, java.util.Map<String, String> emailRequest, User modifier) {
         Claim claim = claimRepository.findById(claimId).orElseThrow(() -> new RuntimeException("클레임을 찾을 수 없습니다."));
@@ -1199,14 +1195,12 @@ public class ClaimService {
             throw new RuntimeException("메일 내용이 입력되지 않았습니다.");
         }
 
+        recipientGuard.require(List.of(RecipientGuard.Target.of(claim.getManufacturer(), toEmail)), "CLAIM", claimId);
+
         boolean isMock = false;
-        // Split by comma in case multiple emails are provided
-        String[] emails = toEmail.split(",");
-        for (String email : emails) {
-            String trimmedEmail = email.trim();
-            if (!trimmedEmail.isEmpty()) {
-                isMock = emailService.sendCustomEmail(trimmedEmail, subject, body);
-            }
+        // 판정한 주소와 같은 방식으로 나눠 보낸다.
+        for (String email : RecipientGuard.split(List.of(toEmail))) {
+            isMock = emailService.sendCustomEmail(email, subject, body);
         }
 
         // 메일 발송 일시 기록 및 제조사 자동 공유 설정

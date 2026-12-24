@@ -43,12 +43,12 @@ public class ChangeControlController {
     /**
      * 변경관리(Change Control) 목록/상세 조회 (getChangeRequests)
      * - 주요 처리 흐름: 변경관리(Change Control) 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('changeControl', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('changeControl', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "변경관리(Change Control) 목록/상세 조회 (getChangeRequests)", description = "변경관리(Change Control) GET 엔드포인트(/requests) - 권한: @perm.can('changeControl', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "변경관리(Change Control) 목록/상세 조회 (getChangeRequests)", description = "변경관리(Change Control) GET 엔드포인트(/requests) - 권한: @perm.can('changeControl', 'VIEW') or hasAnyRole('ADMIN')")
     @GetMapping("/requests")
-    @PreAuthorize("@perm.can('changeControl', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('changeControl', 'VIEW') or hasAnyRole('ADMIN')")
     public ResponseEntity<Page<ChangeRequestResponse>> getChangeRequests(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) ChangeCategory category,
@@ -67,12 +67,12 @@ public class ChangeControlController {
     /**
      * 변경관리(Change Control) 목록/상세 조회 (getChangeRequestById)
      * - 주요 처리 흐름: 변경관리(Change Control) 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('changeControl', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('changeControl', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "변경관리(Change Control) 목록/상세 조회 (getChangeRequestById)", description = "변경관리(Change Control) GET 엔드포인트(/requests/{id}) - 권한: @perm.can('changeControl', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "변경관리(Change Control) 목록/상세 조회 (getChangeRequestById)", description = "변경관리(Change Control) GET 엔드포인트(/requests/{id}) - 권한: @perm.can('changeControl', 'VIEW') or hasAnyRole('ADMIN')")
     @GetMapping("/requests/{id}")
-    @PreAuthorize("@perm.can('changeControl', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('changeControl', 'VIEW') or hasAnyRole('ADMIN')")
     public ResponseEntity<ChangeRequestResponse> getChangeRequestById(@PathVariable Long id) {
         return ResponseEntity.ok(service.getChangeRequestById(id));
     }
@@ -189,12 +189,12 @@ public class ChangeControlController {
     /**
      * 변경관리(Change Control) 목록/상세 조회 (getActionItems)
      * - 주요 처리 흐름: 변경관리(Change Control) 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('changeControl', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('changeControl', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "변경관리(Change Control) 목록/상세 조회 (getActionItems)", description = "변경관리(Change Control) GET 엔드포인트(/requests/{id}/action-items) - 권한: @perm.can('changeControl', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "변경관리(Change Control) 목록/상세 조회 (getActionItems)", description = "변경관리(Change Control) GET 엔드포인트(/requests/{id}/action-items) - 권한: @perm.can('changeControl', 'VIEW') or hasAnyRole('ADMIN')")
     @GetMapping("/requests/{id}/action-items")
-    @PreAuthorize("@perm.can('changeControl', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('changeControl', 'VIEW') or hasAnyRole('ADMIN')")
     public ResponseEntity<List<ChangeActionItemResponse>> getActionItems(@PathVariable Long id) {
         return ResponseEntity.ok(service.getActionItems(id));
     }
@@ -259,12 +259,12 @@ public class ChangeControlController {
     /**
      * 변경관리(Change Control) 통계/KPI 조회 (getChangeControlKpis)
      * - 주요 처리 흐름: 변경관리(Change Control) 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('changeControl', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('changeControl', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "변경관리(Change Control) 통계/KPI 조회 (getChangeControlKpis)", description = "변경관리(Change Control) GET 엔드포인트(/kpi) - 권한: @perm.can('changeControl', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "변경관리(Change Control) 통계/KPI 조회 (getChangeControlKpis)", description = "변경관리(Change Control) GET 엔드포인트(/kpi) - 권한: @perm.can('changeControl', 'VIEW') or hasAnyRole('ADMIN')")
     @GetMapping("/kpi")
-    @PreAuthorize("@perm.can('changeControl', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('changeControl', 'VIEW') or hasAnyRole('ADMIN')")
     public ResponseEntity<ChangeControlKpiResponse> getChangeControlKpis() {
         return ResponseEntity.ok(service.getChangeControlKpis());
     }

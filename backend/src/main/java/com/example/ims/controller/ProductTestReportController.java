@@ -30,6 +30,7 @@ public class ProductTestReportController {
     private final ProductTestReportRepository testReportRepository;
     private final ProductRepository productRepository;
     private final com.example.ims.repository.UserRepository userRepository;
+    private final com.example.ims.service.FileStorageService fileStorageService;
 
     private boolean canAccessProduct(Long productId, org.springframework.security.core.userdetails.UserDetails userDetails) {
         if (productId == null) return false;
@@ -42,23 +43,9 @@ public class ProductTestReportController {
         Product product = productRepository.findById(productId).orElse(null);
         if (product == null) return false;
 
-        String productCompany = (product.getManufacturer() != null && !product.getManufacturer().trim().isEmpty())
-                ? product.getManufacturer().trim()
-                : ((product.getManufacturerInfo() != null && product.getManufacturerInfo().getName() != null)
-                        ? product.getManufacturerInfo().getName().trim() : "");
-        if (productCompany.isEmpty()) return true;
-
-        if (userDetails == null) return false;
-        com.example.ims.entity.User user = userRepository.findByUsername(userDetails.getUsername()).orElse(null);
-        if (user == null) return false;
-
-        String userCompany = (user.getCompanyName() != null && !user.getCompanyName().trim().isEmpty())
-                ? user.getCompanyName().trim()
-                : ((user.getManufacturer() != null && user.getManufacturer().getName() != null)
-                        ? user.getManufacturer().getName().trim() : "");
-
-        if (userCompany.isEmpty() || productCompany.isEmpty()) return false;
-        return userCompany.equalsIgnoreCase(productCompany) || userCompany.contains(productCompany) || productCompany.contains(userCompany);
+        return userRepository.findByUsername(userDetails.getUsername())
+                .filter(user -> com.example.ims.service.ManufacturerScope.owns(user, product))
+                .isPresent();
     }
 
     /**
@@ -100,10 +87,25 @@ public class ProductTestReportController {
             return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Product not found"));
         }
 
+        // 파일명은 저장된 원래 이름을 우선하며, 제조사는 자사가 올린 파일만 연결한다.
+        String fileName = fileStorageService.originalFileName(payload.filePath()).orElse(payload.fileName());
+        com.example.ims.entity.User user = userDetails == null ? null
+                : userRepository.findByUsername(userDetails.getUsername()).orElse(null);
+        if (user != null && com.example.ims.service.ManufacturerScope.isManufacturer(user)) {
+            java.util.Optional<String> owned = fileStorageService.ownedFileName(payload.filePath(), user, "/uploads/",
+                    org.springframework.web.servlet.support.ServletUriComponentsBuilder.fromCurrentContextPath()
+                            .path("/uploads/").toUriString());
+            if (owned.isEmpty()) {
+                return ResponseEntity.status(org.springframework.http.HttpStatus.FORBIDDEN)
+                        .body(Map.of("success", false, "message", "본인 회사가 올린 파일만 등록할 수 있습니다."));
+            }
+            fileName = owned.get();
+        }
+
         ProductTestReport report = new ProductTestReport();
         report.setProduct(product);
         report.setReportName(payload.reportName());
-        report.setFileName(payload.fileName());
+        report.setFileName(fileName);
         report.setFilePath(payload.filePath());
         report.setFileType(payload.fileType());
 

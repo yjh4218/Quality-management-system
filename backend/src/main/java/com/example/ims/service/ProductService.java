@@ -204,21 +204,9 @@ public class ProductService {
                     boolean isMfr = (user.getRole() != null && user.getRole().contains("ROLE_MANUFACTURER"))
                             || "제조사".equalsIgnoreCase(user.getDepartment());
                     if (isMfr) {
-                        String userCompany = (user.getManufacturer() != null
-                                && user.getManufacturer().getName() != null)
-                                        ? user.getManufacturer().getName().trim()
-                                        : (user.getCompanyName() != null ? user.getCompanyName().trim() : "");
-                        String productCompany = (product.getManufacturerInfo() != null
-                                && product.getManufacturerInfo().getName() != null)
-                                        ? product.getManufacturerInfo().getName().trim()
-                                        : (product.getManufacturer() != null ? product.getManufacturer().trim() : "");
-
-                        if (userCompany.isEmpty() || productCompany.isEmpty()
-                                || (!userCompany.equalsIgnoreCase(productCompany)
-                                        && !userCompany.contains(productCompany)
-                                        && !productCompany.contains(userCompany))) {
-                            log.warn(">>>> [SECURITY] Manufacturer {} attempted to access product {} owned by {}",
-                                    userCompany, product.getItemCode(), productCompany);
+                        if (!ManufacturerScope.owns(user, product)) {
+                            log.warn(">>>> [SECURITY] Manufacturer {} attempted to access product {}",
+                                    username, product.getItemCode());
                             return java.util.Optional.empty();
                         }
                     }
@@ -904,19 +892,9 @@ public class ProductService {
         if (!isMfr) {
             return true;
         }
-        String userCompany = (user.getManufacturer() != null && user.getManufacturer().getName() != null)
-                ? user.getManufacturer().getName().trim()
-                : (user.getCompanyName() != null ? user.getCompanyName().trim() : "");
-        String productCompany = (product.getManufacturerInfo() != null
-                && product.getManufacturerInfo().getName() != null)
-                        ? product.getManufacturerInfo().getName().trim()
-                        : (product.getManufacturer() != null ? product.getManufacturer().trim() : "");
-        if (userCompany.isEmpty() || productCompany.isEmpty()
-                || (!userCompany.equalsIgnoreCase(productCompany)
-                        && !userCompany.contains(productCompany)
-                        && !productCompany.contains(userCompany))) {
-            log.warn(">>>> [SECURITY] Manufacturer {} attempted to access product {} owned by {}",
-                    userCompany, product.getItemCode(), productCompany);
+        if (!ManufacturerScope.owns(user, product)) {
+            log.warn(">>>> [SECURITY] Manufacturer {} attempted to access product {}",
+                    username, product.getItemCode());
             return false;
         }
         return true;
@@ -1157,7 +1135,9 @@ public class ProductService {
 
         String companyFilter = null;
         if (user.getRole().contains("ROLE_MANUFACTURER") || "제조사".equals(user.getDepartment())) {
-            companyFilter = user.getCompanyName();
+            companyFilter = ManufacturerScope.filterName(
+                    user.getCompanyName() != null && !user.getCompanyName().isBlank() ? user.getCompanyName()
+                            : (user.getManufacturer() != null ? user.getManufacturer().getName() : null));
         }
 
         // [고도화] 빈 문자열은 null로 변환 + 소문자 변환 (JPQL에서 LOWER(:param) 제거 대응)
@@ -1412,18 +1392,10 @@ public class ProductService {
         User currentUser = userRepository.findByUsername(username).orElse(null);
         boolean isManufacturer = currentUser != null && currentUser.getRole() != null
                 && currentUser.getRole().contains("ROLE_MANUFACTURER");
-        String userCompany = (currentUser != null && currentUser.getCompanyName() != null)
-                ? currentUser.getCompanyName().trim()
-                : "";
-
         List<Product> all = productRepository.findMasterAndDerivedProductsWithDetails();
-        if (isManufacturer && !userCompany.isBlank()) {
+        if (isManufacturer) {
             all = all.stream()
-                    .filter(p -> {
-                        String mName = p.getManufacturerInfo() != null ? p.getManufacturerInfo().getName()
-                                : p.getManufacturer();
-                        return mName != null && mName.trim().equalsIgnoreCase(userCompany);
-                    })
+                    .filter(p -> ManufacturerScope.owns(currentUser, p))
                     .toList();
         }
 

@@ -57,11 +57,19 @@ public class OfficialRecordPolicyService {
     private final ObjectMapper objectMapper;
     private final SignatureContentResolver contentResolver;
     private final AuditLogService auditLogService;
+    private final SignaturePermission signaturePermission;
 
     private static final String CONTENT_SCHEME = "SERVER_HMAC_V2";
 
     @org.springframework.beans.factory.annotation.Value("${APP_AUDIT_HMAC_KEY:}")
     private String hmacKey;
+
+    /** 화면에서 서명 버튼과 문서 유형을 고를 때 쓴다. */
+    public List<String> getSignableTypes(String username) {
+        return userRepository.findByUsername(username)
+                .map(signaturePermission::signableTypes)
+                .orElse(List.of());
+    }
 
     // =========================================================================
     // 1. 21 CFR Part 11 전자서명 생성 & 재인증 가드
@@ -90,6 +98,11 @@ public class OfficialRecordPolicyService {
         // [Guard 1] 21 CFR Part 11 §11.200 재인증 (2-Factor/Password) 검증
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new IllegalArgumentException("서명자 사용자 계정을 찾을 수 없습니다: " + username));
+
+        // 서명 권한은 비밀번호 확인과 문서 조회보다 먼저 판정한다.
+        if (!signaturePermission.canSign(user, req.getDocumentType())) {
+            throw new org.springframework.security.access.AccessDeniedException("이 문서에 전자서명할 권한이 없습니다.");
+        }
 
         if (!passwordEncoder.matches(req.getPassword(), user.getPassword())) {
             log.warn("[E-SIGN GUARD] Re-authentication failed for user={} on targetId={}", username, req.getTargetId());

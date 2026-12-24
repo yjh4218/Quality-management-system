@@ -31,6 +31,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class MailReminderScheduler {
 
+    private final com.example.ims.service.RecipientGuard recipientGuard;
     private final MailTemplateRepository mailTemplateRepository;
     private final MailDispatchHistoryRepository mailDispatchHistoryRepository;
     private final EmailService emailService;
@@ -73,9 +74,25 @@ public class MailReminderScheduler {
                     int nextCount = currentCount + 1;
                     String subject = "[자동 리마인드 " + nextCount + "차] " + history.getSubject().replaceAll("^\\[.*?\\]\\s*", "");
 
-                    emailService.sendCustomEmail(history.getRecipientEmail(), subject, history.getBody());
-                    log.info("Sent auto-reminder {} for history id={}, domain={}, recipient={}",
-                            nextCount, history.getId(), history.getDomain(), history.getRecipientEmail());
+                    java.util.List<String> recipients = recipientGuard.allowedForResend(
+                            history.getManufacturer(), history.getRecipientEmail());
+                    java.util.List<String> excluded = com.example.ims.service.RecipientGuard
+                            .split(java.util.List.of(history.getRecipientEmail())).stream()
+                            .filter(address -> !recipients.contains(address)).toList();
+                    if (!excluded.isEmpty()) {
+                        recipientGuard.notifyExcluded(history.getSentBy(), "자동 리마인드 " + history.getSourceNumber(), excluded);
+                    }
+                    if (recipients.isEmpty()) {
+                        // 같은 알림이 날마다 반복되지 않도록 횟수는 올린다.
+                        history.setReminderCount(nextCount);
+                        mailDispatchHistoryRepository.save(history);
+                        continue;
+                    }
+                    for (String recipient : recipients) {
+                        emailService.sendCustomEmail(recipient, subject, history.getBody());
+                    }
+                    log.info("Sent auto-reminder {} for history id={}, domain={}",
+                            nextCount, history.getId(), history.getDomain());
 
                     history.setReminderCount(nextCount);
                     mailDispatchHistoryRepository.save(history);
@@ -88,7 +105,7 @@ public class MailReminderScheduler {
                             .templateCode(history.getTemplateCode())
                             .templateName(history.getTemplateName())
                             .manufacturer(history.getManufacturer())
-                            .recipientEmail(history.getRecipientEmail())
+                            .recipientEmail(String.join(", ", recipients))
                             .subject(subject)
                             .body(history.getBody())
                             .sentBy("SYSTEM_AUTO_REMINDER")

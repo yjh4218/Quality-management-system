@@ -2,7 +2,6 @@ package com.example.ims;
 
 import com.example.ims.controller.FileServingController;
 import com.example.ims.entity.Manufacturer;
-import com.example.ims.entity.StoredFile;
 import com.example.ims.entity.User;
 import com.example.ims.repository.ManufacturerRepository;
 import com.example.ims.repository.StoredFileRepository;
@@ -101,14 +100,10 @@ class P1CSecurityRegressionTest {
                 .build();
         when(userRepo.findByUsername("mfr_a")).thenReturn(Optional.of(userA));
 
-        StoredFile ownFile = StoredFile.builder().filePath("uuid-own.pdf").fileName("uuid-own.pdf").manufacturerId(10L).build();
-        StoredFile otherFile = StoredFile.builder().filePath("uuid-other.pdf").fileName("uuid-other.pdf").manufacturerId(20L).build();
-        StoredFile orphanFile = StoredFile.builder().filePath("uuid-orphan.pdf").fileName("uuid-orphan.pdf").manufacturerId(null).build();
-
-        when(storedFileRepo.findById("uuid-own.pdf")).thenReturn(Optional.of(ownFile));
-        when(storedFileRepo.findById("uuid-other.pdf")).thenReturn(Optional.of(otherFile));
-        when(storedFileRepo.findById("uuid-orphan.pdf")).thenReturn(Optional.of(orphanFile));
-        when(storedFileRepo.findById("uuid-missing.pdf")).thenReturn(Optional.empty());
+        when(storedFileRepo.findOwnerId("uuid-own.pdf")).thenReturn(10L);
+        when(storedFileRepo.findOwnerId("uuid-other.pdf")).thenReturn(20L);
+        when(storedFileRepo.findOwnerId("uuid-orphan.pdf")).thenReturn(null);
+        when(storedFileRepo.findOwnerId("uuid-missing.pdf")).thenReturn(null);
 
         FileServingController controller = new FileServingController(null, userRepo, mfrRepo, null, null, storedFileRepo, null);
 

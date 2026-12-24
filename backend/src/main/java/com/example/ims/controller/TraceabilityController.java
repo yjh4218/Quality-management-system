@@ -44,12 +44,12 @@ public class TraceabilityController {
     /**
      * 전공정 추적성 & GS1 UDI 통계/KPI 조회 (getTraceabilityKpis)
      * - 주요 처리 흐름: 전공정 추적성 & GS1 UDI 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "전공정 추적성 & GS1 UDI 통계/KPI 조회 (getTraceabilityKpis)", description = "전공정 추적성 & GS1 UDI GET 엔드포인트(/kpis) - 권한: @perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "전공정 추적성 & GS1 UDI 통계/KPI 조회 (getTraceabilityKpis)", description = "전공정 추적성 & GS1 UDI GET 엔드포인트(/kpis) - 권한: @perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN')")
     @GetMapping("/kpis")
-    @PreAuthorize("@perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN')")
     public ResponseEntity<TraceabilityKpiResponse> getTraceabilityKpis() {
         return ResponseEntity.ok(service.getTraceabilityKpis());
     }
@@ -61,12 +61,12 @@ public class TraceabilityController {
     /**
      * 전공정 추적성 & GS1 UDI 목록/상세 조회 (searchBatches)
      * - 주요 처리 흐름: 전공정 추적성 & GS1 UDI 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "전공정 추적성 & GS1 UDI 목록/상세 조회 (searchBatches)", description = "전공정 추적성 & GS1 UDI GET 엔드포인트(/batches) - 권한: @perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "전공정 추적성 & GS1 UDI 목록/상세 조회 (searchBatches)", description = "전공정 추적성 & GS1 UDI GET 엔드포인트(/batches) - 권한: @perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN')")
     @GetMapping("/batches")
-    @PreAuthorize("@perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN')")
     public ResponseEntity<Page<TraceabilityBatchResponse>> searchBatches(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) BatchStage batchStage,
@@ -85,12 +85,12 @@ public class TraceabilityController {
     /**
      * 전공정 추적성 & GS1 UDI 목록/상세 조회 (getBatchById)
      * - 주요 처리 흐름: 전공정 추적성 & GS1 UDI 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "전공정 추적성 & GS1 UDI 목록/상세 조회 (getBatchById)", description = "전공정 추적성 & GS1 UDI GET 엔드포인트(/batches/{id}) - 권한: @perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "전공정 추적성 & GS1 UDI 목록/상세 조회 (getBatchById)", description = "전공정 추적성 & GS1 UDI GET 엔드포인트(/batches/{id}) - 권한: @perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN')")
     @GetMapping("/batches/{id}")
-    @PreAuthorize("@perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN')")
     public ResponseEntity<TraceabilityBatchResponse> getBatchById(@PathVariable Long id) {
         return ResponseEntity.ok(service.getBatchById(id));
     }
@@ -98,12 +98,12 @@ public class TraceabilityController {
     /**
      * 전공정 추적성 & GS1 UDI 목록/상세 조회 (getBatchByNumber)
      * - 주요 처리 흐름: 전공정 추적성 & GS1 UDI 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "전공정 추적성 & GS1 UDI 목록/상세 조회 (getBatchByNumber)", description = "전공정 추적성 & GS1 UDI GET 엔드포인트(/batches/number/{batchNumber}) - 권한: @perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "전공정 추적성 & GS1 UDI 목록/상세 조회 (getBatchByNumber)", description = "전공정 추적성 & GS1 UDI GET 엔드포인트(/batches/number/{batchNumber}) - 권한: @perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN')")
     @GetMapping("/batches/number/{batchNumber}")
-    @PreAuthorize("@perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN')")
     public ResponseEntity<TraceabilityBatchResponse> getBatchByNumber(@PathVariable String batchNumber) {
         return ResponseEntity.ok(service.getBatchByNumber(batchNumber));
     }
@@ -163,12 +163,12 @@ public class TraceabilityController {
     /**
      * 전공정 추적성 & GS1 UDI 목록/상세 조회 (getLinksForBatch)
      * - 주요 처리 흐름: 전공정 추적성 & GS1 UDI 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "전공정 추적성 & GS1 UDI 목록/상세 조회 (getLinksForBatch)", description = "전공정 추적성 & GS1 UDI GET 엔드포인트(/links) - 권한: @perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "전공정 추적성 & GS1 UDI 목록/상세 조회 (getLinksForBatch)", description = "전공정 추적성 & GS1 UDI GET 엔드포인트(/links) - 권한: @perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN')")
     @GetMapping("/links")
-    @PreAuthorize("@perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN')")
     public ResponseEntity<List<TraceabilityLinkResponse>> getLinksForBatch(
             @RequestParam String batchNumber) {
         return ResponseEntity.ok(service.getLinksForBatch(batchNumber));
@@ -212,12 +212,12 @@ public class TraceabilityController {
     /**
      * 전공정 추적성 & GS1 UDI 목록/상세 조회 (getBidirectionalTraceability)
      * - 주요 처리 흐름: 전공정 추적성 & GS1 UDI 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "전공정 추적성 & GS1 UDI 목록/상세 조회 (getBidirectionalTraceability)", description = "전공정 추적성 & GS1 UDI GET 엔드포인트(/matrix) - 권한: @perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "전공정 추적성 & GS1 UDI 목록/상세 조회 (getBidirectionalTraceability)", description = "전공정 추적성 & GS1 UDI GET 엔드포인트(/matrix) - 권한: @perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN')")
     @GetMapping("/matrix")
-    @PreAuthorize("@perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN')")
     public ResponseEntity<TraceabilityMatrixResponse> getBidirectionalTraceability(
             @RequestParam String batchNumber,
             @RequestParam(required = false, defaultValue = "BOTH") String direction) {
@@ -231,12 +231,12 @@ public class TraceabilityController {
     /**
      * 전공정 추적성 & GS1 UDI 목록/상세 조회 (searchIntegrationLogs)
      * - 주요 처리 흐름: 전공정 추적성 & GS1 UDI 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "전공정 추적성 & GS1 UDI 목록/상세 조회 (searchIntegrationLogs)", description = "전공정 추적성 & GS1 UDI GET 엔드포인트(/integrations) - 권한: @perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "전공정 추적성 & GS1 UDI 목록/상세 조회 (searchIntegrationLogs)", description = "전공정 추적성 & GS1 UDI GET 엔드포인트(/integrations) - 권한: @perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN')")
     @GetMapping("/integrations")
-    @PreAuthorize("@perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN')")
     public ResponseEntity<Page<ExternalIntegrationResponse>> searchIntegrationLogs(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) IntegrationSystemType systemType,
@@ -287,12 +287,12 @@ public class TraceabilityController {
     /**
      * 전공정 추적성 & GS1 UDI 목록/상세 조회 (searchBarcodes)
      * - 주요 처리 흐름: 전공정 추적성 & GS1 UDI 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "전공정 추적성 & GS1 UDI 목록/상세 조회 (searchBarcodes)", description = "전공정 추적성 & GS1 UDI GET 엔드포인트(/barcodes) - 권한: @perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "전공정 추적성 & GS1 UDI 목록/상세 조회 (searchBarcodes)", description = "전공정 추적성 & GS1 UDI GET 엔드포인트(/barcodes) - 권한: @perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN')")
     @GetMapping("/barcodes")
-    @PreAuthorize("@perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN')")
     public ResponseEntity<Page<BarcodeRecordResponse>> searchBarcodes(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) BarcodeType barcodeType,
@@ -322,12 +322,12 @@ public class TraceabilityController {
     /**
      * 전공정 추적성 & GS1 UDI 등록/처리 (incrementBarcodePrint)
      * - 주요 처리 흐름: 전공정 추적성 & GS1 UDI 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "전공정 추적성 & GS1 UDI 등록/처리 (incrementBarcodePrint)", description = "전공정 추적성 & GS1 UDI POST 엔드포인트(/barcodes/{id}/print) - 권한: @perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "전공정 추적성 & GS1 UDI 등록/처리 (incrementBarcodePrint)", description = "전공정 추적성 & GS1 UDI POST 엔드포인트(/barcodes/{id}/print) - 권한: @perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN')")
     @PostMapping("/barcodes/{id}/print")
-    @PreAuthorize("@perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('traceabilityManagement', 'VIEW') or hasAnyRole('ADMIN')")
     public ResponseEntity<BarcodeRecordResponse> incrementBarcodePrint(
             @PathVariable Long id,
             Authentication authentication) {

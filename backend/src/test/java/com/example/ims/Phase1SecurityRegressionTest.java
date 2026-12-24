@@ -55,6 +55,7 @@ class Phase1SecurityRegressionTest {
                         .username("ko_phase1")
                         .password("encoded")
                         .name("제조사담당자")
+                        .email("qa-test@kolmar.co.kr")
                         .companyName("한국콜마")
                         .role("ROLE_MANUFACTURER")
                         .enabled(true)

@@ -54,6 +54,9 @@ class OfficialRecordPolicyServiceTest {
     @Spy
     private ObjectMapper objectMapper = new ObjectMapper();
 
+    @org.mockito.Spy
+    private SignaturePermission signaturePermission = new SignaturePermission(null);
+
     @InjectMocks
     private OfficialRecordPolicyService policyService;
 
@@ -68,7 +71,7 @@ class OfficialRecordPolicyServiceTest {
                 .name("관리자")
                 .department("품질경영팀")
                 .position("책임연구원")
-                .role("ROLE_ADMIN")
+                .role("ROLE_QUALITY")
                 .enabled(true)
                 .build();
     }

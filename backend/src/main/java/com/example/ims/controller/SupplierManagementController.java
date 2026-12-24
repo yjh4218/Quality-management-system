@@ -43,12 +43,12 @@ public class SupplierManagementController {
     /**
      * 공급업체·위탁제조 적격성(ASL/QAA) 목록/상세 조회 (searchQualifications)
      * - 주요 처리 흐름: 공급업체·위탁제조 적격성(ASL/QAA) 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "공급업체·위탁제조 적격성(ASL/QAA) 목록/상세 조회 (searchQualifications)", description = "공급업체·위탁제조 적격성(ASL/QAA) GET 엔드포인트(/qualifications) - 권한: @perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "공급업체·위탁제조 적격성(ASL/QAA) 목록/상세 조회 (searchQualifications)", description = "공급업체·위탁제조 적격성(ASL/QAA) GET 엔드포인트(/qualifications) - 권한: @perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN')")
     @GetMapping("/qualifications")
-    @PreAuthorize("@perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN')")
     public ResponseEntity<Page<SupplierQualificationResponse>> searchQualifications(
             @RequestParam(required = false) SupplierApprovalStatus status,
             @RequestParam(required = false) SupplierGrade grade,
@@ -63,12 +63,12 @@ public class SupplierManagementController {
     /**
      * 공급업체·위탁제조 적격성(ASL/QAA) 목록/상세 조회 (getQualificationById)
      * - 주요 처리 흐름: 공급업체·위탁제조 적격성(ASL/QAA) 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "공급업체·위탁제조 적격성(ASL/QAA) 목록/상세 조회 (getQualificationById)", description = "공급업체·위탁제조 적격성(ASL/QAA) GET 엔드포인트(/qualifications/{id}) - 권한: @perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "공급업체·위탁제조 적격성(ASL/QAA) 목록/상세 조회 (getQualificationById)", description = "공급업체·위탁제조 적격성(ASL/QAA) GET 엔드포인트(/qualifications/{id}) - 권한: @perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN')")
     @GetMapping("/qualifications/{id}")
-    @PreAuthorize("@perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN')")
     public ResponseEntity<SupplierQualificationResponse> getQualificationById(@PathVariable Long id) {
         return ResponseEntity.ok(service.getQualificationById(id));
     }
@@ -148,12 +148,12 @@ public class SupplierManagementController {
     /**
      * 공급업체·위탁제조 적격성(ASL/QAA) 목록/상세 조회 (searchEvaluations)
      * - 주요 처리 흐름: 공급업체·위탁제조 적격성(ASL/QAA) 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "공급업체·위탁제조 적격성(ASL/QAA) 목록/상세 조회 (searchEvaluations)", description = "공급업체·위탁제조 적격성(ASL/QAA) GET 엔드포인트(/evaluations) - 권한: @perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "공급업체·위탁제조 적격성(ASL/QAA) 목록/상세 조회 (searchEvaluations)", description = "공급업체·위탁제조 적격성(ASL/QAA) GET 엔드포인트(/evaluations) - 권한: @perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN')")
     @GetMapping("/evaluations")
-    @PreAuthorize("@perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN')")
     public ResponseEntity<Page<SupplierEvaluationResponse>> searchEvaluations(
             @RequestParam(required = false) Long qualificationId,
             @RequestParam(required = false) Integer year,
@@ -169,12 +169,12 @@ public class SupplierManagementController {
     /**
      * 공급업체·위탁제조 적격성(ASL/QAA) 목록/상세 조회 (getEvaluationsByQualificationId)
      * - 주요 처리 흐름: 공급업체·위탁제조 적격성(ASL/QAA) 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "공급업체·위탁제조 적격성(ASL/QAA) 목록/상세 조회 (getEvaluationsByQualificationId)", description = "공급업체·위탁제조 적격성(ASL/QAA) GET 엔드포인트(/qualifications/{id}/evaluations) - 권한: @perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "공급업체·위탁제조 적격성(ASL/QAA) 목록/상세 조회 (getEvaluationsByQualificationId)", description = "공급업체·위탁제조 적격성(ASL/QAA) GET 엔드포인트(/qualifications/{id}/evaluations) - 권한: @perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN')")
     @GetMapping("/qualifications/{id}/evaluations")
-    @PreAuthorize("@perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN')")
     public ResponseEntity<List<SupplierEvaluationResponse>> getEvaluationsByQualificationId(@PathVariable Long id) {
         return ResponseEntity.ok(service.getEvaluationsByQualificationId(id));
     }
@@ -236,12 +236,12 @@ public class SupplierManagementController {
     /**
      * 공급업체·위탁제조 적격성(ASL/QAA) 목록/상세 조회 (searchAgreements)
      * - 주요 처리 흐름: 공급업체·위탁제조 적격성(ASL/QAA) 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "공급업체·위탁제조 적격성(ASL/QAA) 목록/상세 조회 (searchAgreements)", description = "공급업체·위탁제조 적격성(ASL/QAA) GET 엔드포인트(/agreements) - 권한: @perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "공급업체·위탁제조 적격성(ASL/QAA) 목록/상세 조회 (searchAgreements)", description = "공급업체·위탁제조 적격성(ASL/QAA) GET 엔드포인트(/agreements) - 권한: @perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN')")
     @GetMapping("/agreements")
-    @PreAuthorize("@perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN')")
     public ResponseEntity<Page<QualityAgreementResponse>> searchAgreements(
             @RequestParam(required = false) AgreementStatus status,
             @RequestParam(required = false) AgreementType type,
@@ -255,12 +255,12 @@ public class SupplierManagementController {
     /**
      * 공급업체·위탁제조 적격성(ASL/QAA) 목록/상세 조회 (getAgreementById)
      * - 주요 처리 흐름: 공급업체·위탁제조 적격성(ASL/QAA) 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "공급업체·위탁제조 적격성(ASL/QAA) 목록/상세 조회 (getAgreementById)", description = "공급업체·위탁제조 적격성(ASL/QAA) GET 엔드포인트(/agreements/{id}) - 권한: @perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "공급업체·위탁제조 적격성(ASL/QAA) 목록/상세 조회 (getAgreementById)", description = "공급업체·위탁제조 적격성(ASL/QAA) GET 엔드포인트(/agreements/{id}) - 권한: @perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN')")
     @GetMapping("/agreements/{id}")
-    @PreAuthorize("@perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN')")
     public ResponseEntity<QualityAgreementResponse> getAgreementById(@PathVariable Long id) {
         return ResponseEntity.ok(service.getAgreementById(id));
     }
@@ -322,12 +322,12 @@ public class SupplierManagementController {
     /**
      * 공급업체·위탁제조 적격성(ASL/QAA) 통계/KPI 조회 (getSupplierKpis)
      * - 주요 처리 흐름: 공급업체·위탁제조 적격성(ASL/QAA) 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')
+     * - 접근 권한: @perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "공급업체·위탁제조 적격성(ASL/QAA) 통계/KPI 조회 (getSupplierKpis)", description = "공급업체·위탁제조 적격성(ASL/QAA) GET 엔드포인트(/kpi) - 권한: @perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @Operation(summary = "공급업체·위탁제조 적격성(ASL/QAA) 통계/KPI 조회 (getSupplierKpis)", description = "공급업체·위탁제조 적격성(ASL/QAA) GET 엔드포인트(/kpi) - 권한: @perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN')")
     @GetMapping("/kpi")
-    @PreAuthorize("@perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@perm.can('supplierManagement', 'VIEW') or hasAnyRole('ADMIN')")
     public ResponseEntity<SupplierKpiResponse> getSupplierKpis() {
         return ResponseEntity.ok(service.getSupplierKpis());
     }

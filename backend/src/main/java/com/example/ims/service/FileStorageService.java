@@ -225,7 +225,7 @@ public class FileStorageService {
         validateFile(file);
 
         String rawFilename = file.getOriginalFilename() != null ? file.getOriginalFilename() : "upload_file";
-        String originalFileName = StringUtils.cleanPath(rawFilename);
+        String originalFileName = displayableName(StringUtils.cleanPath(rawFilename));
         try {
             if (originalFileName.contains("..") || originalFileName.contains("/") || originalFileName.contains("\\")) {
                 throw new RuntimeException("Invalid path sequence in filename: " + originalFileName);
@@ -291,8 +291,9 @@ public class FileStorageService {
             }
 
             byte[] fileBytes = file.getBytes();
+            Long ownerId = currentManufacturerId();
             saveToLocal(fileBytes, fileName);
-            saveToDatabaseAsync(fileBytes, fileName, originalFileName, file.getContentType());
+            persist(fileBytes, fileName, originalFileName, file.getContentType(), ownerId);
 
             if ("s3".equalsIgnoreCase(storageType) && objectStorage != null) {
                 uploadToS3(fileBytes, fileName, file.getContentType());
@@ -309,15 +310,6 @@ public class FileStorageService {
             t.setDaemon(true);
             return t;
         });
-
-    private void saveToDatabaseAsync(byte[] data, String relativePath, String originalFileName, String contentType) {
-        if (storedFileRepository == null || data == null || data.length == 0) return;
-        // 로그인 정보는 요청 스레드에만 있으므로 비동기 작업 전에 소유자를 확정한다.
-        Long ownerId = currentManufacturerId();
-        java.util.concurrent.CompletableFuture.runAsync(() -> {
-            saveToDatabase(data, relativePath, originalFileName, contentType, ownerId);
-        }, DB_FILE_BACKUP_EXECUTOR);
-    }
 
     /**
      * 다수의 StoredFile 엔티티를 전용 스레드풀에서 비동기로 DB에 일괄 저장합니다.
@@ -365,36 +357,119 @@ public class FileStorageService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.example.ims.repository.UserRepository userRepository;
 
-    /** 업로드한 사용자가 제조사 계정이면 그 제조사 ID를 파일 소유자로 기록한다. 그 외에는 null. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.example.ims.repository.ManufacturerRepository manufacturerRepository;
+
+    /**
+     * 업로드한 파일의 소유 제조사 ID. 제조사 계정이 아니고 연결된 제조사도 없으면 null.
+     * 제조사 계정인데 회사를 한 곳으로 정할 수 없으면 업로드를 거부한다.
+     */
     private Long currentManufacturerId() {
         var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
         if (userRepository == null || auth == null) return null;
-        return userRepository.findByUsername(auth.getName())
-                .map(u -> u.getManufacturer() != null ? u.getManufacturer().getId() : null)
-                .orElse(null);
+        var user = userRepository.findByUsername(auth.getName()).orElse(null);
+        if (user == null) return null;
+        if (user.getManufacturer() != null) return user.getManufacturer().getId();
+        if (!ManufacturerScope.isManufacturer(user) || manufacturerRepository == null) return null;
+        Long ownerId = ManufacturerScope.manufacturerId(user, manufacturerRepository::findAll);
+        if (ownerId == null) {
+            throw new com.example.ims.exception.BusinessException(
+                    "소속 제조사를 확인할 수 없어 파일을 올릴 수 없습니다. 담당자에게 문의해 주세요.");
+        }
+        return ownerId;
+    }
+
+    /**
+     * 제조사 계정이 올린 파일이면 원래 파일명을 돌려줍니다.
+     *
+     * @param url      화면이 보낸 파일 주소
+     * @param user     제조사 계정
+     * @param prefixes 인정하는 주소 앞부분 (예: {@code /uploads/})
+     * @return 자사 파일이 아니거나 없으면 빈 값
+     */
+    public java.util.Optional<String> ownedFileName(String url, com.example.ims.entity.User user, String... prefixes) {
+        if (url == null || storedFileRepository == null || manufacturerRepository == null) return java.util.Optional.empty();
+        Long ownerId = ManufacturerScope.manufacturerId(user, manufacturerRepository::findAll);
+        if (ownerId == null) return java.util.Optional.empty();
+        for (String prefix : prefixes) {
+            if (!url.startsWith(prefix)) continue;
+            String path = url.substring(prefix.length());
+            String name = storedFileRepository.findOwnedFileName(path, ownerId);
+            if (name == null && path.contains("%")) {
+                name = storedFileRepository.findOwnedFileName(
+                        org.springframework.web.util.UriUtils.decode(path, StandardCharsets.UTF_8), ownerId);
+            }
+            return java.util.Optional.ofNullable(name);
+        }
+        return java.util.Optional.empty();
+    }
+
+    /**
+     * 파일 주소에 해당하는 업로드 당시의 파일명. 따로 남은 이름이 없으면(저장 이름과 같으면) 빈 값.
+     *
+     * @param url `/uploads/...` 주소, 전체 URL 또는 저장 경로
+     */
+    public java.util.Optional<String> originalFileName(String url) {
+        String path = storedPath(url);
+        if (path == null || storedFileRepository == null) return java.util.Optional.empty();
+        String name = storedFileRepository.findFileName(path);
+        if (name == null || name.equals(path.substring(path.lastIndexOf('/') + 1))) return java.util.Optional.empty();
+        return java.util.Optional.of(name);
+    }
+
+    /** 파일 주소를 저장 경로로 바꿉니다. 저장 경로로 볼 수 없으면 null. */
+    public static String storedPath(String url) {
+        if (url == null || url.isBlank()) return null;
+        String path = url.trim().replace('\\', '/');
+        int query = path.indexOf('?');
+        if (query >= 0) path = path.substring(0, query);
+        int uploads = path.indexOf("/uploads/");
+        if (uploads >= 0) path = path.substring(uploads + "/uploads/".length());
+        if (path.contains("%")) {
+            try {
+                path = org.springframework.web.util.UriUtils.decode(path, StandardCharsets.UTF_8);
+            } catch (IllegalArgumentException ignored) {}
+        }
+        path = path.replaceAll("^/+", "");
+        if (path.startsWith("uploads/")) path = path.substring("uploads/".length());
+        return path.isEmpty() || path.contains("..") ? null : path;
+    }
+
+    /** 제어 문자를 빼고, 저장 칸(255자)을 넘는 이름은 확장자를 남기고 줄입니다. */
+    private static String displayableName(String name) {
+        String clean = name.replaceAll("\\p{Cntrl}", "");
+        if (clean.length() <= 255) return clean;
+        int dot = clean.lastIndexOf('.');
+        String extension = dot > 0 && clean.length() - dot <= 20 ? clean.substring(dot) : "";
+        return clean.substring(0, 255 - extension.length()) + extension;
+    }
+
+    /** 업로드한 파일을 DB 에 저장합니다. 실패하면 예외가 올라가 업로드도 실패합니다. */
+    private void persist(byte[] data, String relativePath, String originalFileName, String contentType, Long ownerId) {
+        if (storedFileRepository == null || data == null || data.length == 0) return;
+        String normalizedPath = normalizeRelativePath(relativePath);
+        String detectedType = contentType;
+        if (detectedType == null || detectedType.isBlank() || "application/octet-stream".equals(detectedType)) {
+            try {
+                detectedType = tika.detect(data, originalFileName);
+            } catch (Exception ignored) {}
+        }
+        StoredFile storedFile = StoredFile.builder()
+                .filePath(normalizedPath)
+                .fileName(originalFileName != null ? originalFileName : Paths.get(normalizedPath).getFileName().toString())
+                .contentType(detectedType)
+                .fileSize((long) data.length)
+                .fileData(data)
+                // 소유자를 알 수 없는 재저장(로컬 복원, 내부 사용자 덮어쓰기)은 기존 소유자를 유지한다.
+                .manufacturerId(ownerId != null ? ownerId : storedFileRepository.findOwnerId(normalizedPath))
+                .build();
+        storedFileRepository.save(storedFile);
+        log.info("[FILE-PERSISTENCE] Stored in DB: {} ({} bytes)", normalizedPath, data.length);
     }
 
     private void saveToDatabase(byte[] data, String relativePath, String originalFileName, String contentType, Long ownerId) {
-        if (storedFileRepository == null || data == null || data.length == 0) return;
         try {
-            String normalizedPath = normalizeRelativePath(relativePath);
-            String detectedType = contentType;
-            if (detectedType == null || detectedType.isBlank() || "application/octet-stream".equals(detectedType)) {
-                try {
-                    detectedType = tika.detect(data, originalFileName);
-                } catch (Exception ignored) {}
-            }
-            StoredFile storedFile = StoredFile.builder()
-                    .filePath(normalizedPath)
-                    .fileName(originalFileName != null ? originalFileName : Paths.get(normalizedPath).getFileName().toString())
-                    .contentType(detectedType)
-                    .fileSize((long) data.length)
-                    .fileData(data)
-                    // 소유자를 알 수 없는 재저장(로컬 복원, 내부 사용자 덮어쓰기)은 기존 소유자를 유지한다.
-                    .manufacturerId(ownerId != null ? ownerId : storedFileRepository.findOwnerId(normalizedPath))
-                    .build();
-            storedFileRepository.save(storedFile);
-            log.info("[FILE-PERSISTENCE] Stored in DB: {} ({} bytes)", normalizedPath, data.length);
+            persist(data, relativePath, originalFileName, contentType, ownerId);
         } catch (Exception e) {
             log.error("[FILE-PERSISTENCE-ERROR] Failed to save {} to DB: {}", relativePath, e.getMessage());
         }
@@ -418,8 +493,9 @@ public class FileStorageService {
         }
         try {
             String normalizedPath = normalizeRelativePath(relativePath);
+            Long ownerId = currentManufacturerId();
             saveToLocal(bytes, normalizedPath);
-            saveToDatabaseAsync(bytes, normalizedPath, originalName != null ? originalName : Paths.get(normalizedPath).getFileName().toString(), contentType);
+            persist(bytes, normalizedPath, originalName != null ? originalName : Paths.get(normalizedPath).getFileName().toString(), contentType, ownerId);
             if ("s3".equalsIgnoreCase(storageType) && objectStorage != null) {
                 uploadToS3(bytes, normalizedPath, contentType);
             }
@@ -488,12 +564,15 @@ public class FileStorageService {
             String uuidPart = UUID.randomUUID().toString().substring(0, 8);
             String fileName = String.format("%s_%s_%s.png", safePrefix, timeStamp, uuidPart);
 
+            Long ownerId = currentManufacturerId();
             saveToLocal(bytes, fileName);
-            saveToDatabase(bytes, fileName, fileName, "image/png", currentManufacturerId());
+            persist(bytes, fileName, fileName, "image/png", ownerId);
             if ("s3".equalsIgnoreCase(storageType) && objectStorage != null) {
                 uploadToS3(bytes, fileName, "image/png");
             }
             return fileName;
+        } catch (com.example.ims.exception.BusinessException ex) {
+            throw ex;
         } catch (Exception ex) {
             throw new RuntimeException("Could not store base64 image.", ex);
         }

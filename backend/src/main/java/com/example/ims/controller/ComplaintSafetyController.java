@@ -43,9 +43,9 @@ public class ComplaintSafetyController {
     /**
      * 6개 핵심 KPI 요약 조회
      */
-    @Operation(summary = "고객불만·이상사례 통계/KPI 조회 (getKpis)", description = "고객불만·이상사례 GET 엔드포인트(/kpis) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('VIEW_COMPLAINT_SAFETY')")
+    @Operation(summary = "고객불만·이상사례 통계/KPI 조회 (getKpis)", description = "고객불만·이상사례 GET 엔드포인트(/kpis) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('VIEW_COMPLAINT_SAFETY')")
     @GetMapping("/kpis")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('VIEW_COMPLAINT_SAFETY')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('VIEW_COMPLAINT_SAFETY')")
     public ResponseEntity<ComplaintSafetyKpiResponse> getKpis() {
         return ResponseEntity.ok(safetyService.getKpiSummary());
     }
@@ -53,9 +53,9 @@ public class ComplaintSafetyController {
     /**
      * 다차원 검색 및 페이징 목록 조회
      */
-    @Operation(summary = "고객불만·이상사례 목록/상세 조회 (searchEvaluations)", description = "고객불만·이상사례 GET 엔드포인트(/) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('VIEW_COMPLAINT_SAFETY')")
+    @Operation(summary = "고객불만·이상사례 목록/상세 조회 (searchEvaluations)", description = "고객불만·이상사례 GET 엔드포인트(/) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('VIEW_COMPLAINT_SAFETY')")
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('VIEW_COMPLAINT_SAFETY')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('VIEW_COMPLAINT_SAFETY')")
     public ResponseEntity<Page<ComplaintSafetyResponse>> searchEvaluations(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) ProductRegulatoryType productType,
@@ -78,9 +78,9 @@ public class ComplaintSafetyController {
     /**
      * 단건 상세 조회
      */
-    @Operation(summary = "고객불만·이상사례 목록/상세 조회 (getEvaluation)", description = "고객불만·이상사례 GET 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('VIEW_COMPLAINT_SAFETY')")
+    @Operation(summary = "고객불만·이상사례 목록/상세 조회 (getEvaluation)", description = "고객불만·이상사례 GET 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('VIEW_COMPLAINT_SAFETY')")
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'USER') or hasAuthority('VIEW_COMPLAINT_SAFETY')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('VIEW_COMPLAINT_SAFETY')")
     public ResponseEntity<ComplaintSafetyResponse> getEvaluation(@PathVariable Long id) {
         return ResponseEntity.ok(safetyService.getEvaluationById(id));
     }

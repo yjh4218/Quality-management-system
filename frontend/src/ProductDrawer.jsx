@@ -55,6 +55,7 @@ import PackagingViewer3D from './components/PackagingViewer3D';
 import useFormDraft from './hooks/useFormDraft';
 import DraftRestoreBanner from './components/common/DraftRestoreBanner';
 import CommonFilePreviewModal from './components/common/CommonFilePreviewModal';
+import { fileNameOf, useFileNames } from './utils/fileNames';
 import {
     calcAllPalletPatterns,
     generateArrangementOptions,
@@ -83,6 +84,7 @@ const formatUnitValue = (val, unit) => {
 };
 
 const ProductDrawer = ({ product, onClose, user }) => {
+    useFileNames();
     const isMobile = window.innerWidth <= 768; // Simple check for mobile
     const [formData, setFormData] = useState({
         itemCode: '',
@@ -3762,24 +3764,6 @@ const ProductDrawer = ({ product, onClose, user }) => {
         }
     };
 
-    const getCleanFileName = (path) => {
-        if (!path) return '';
-        let fileName = decodeURIComponent(path.split('/').pop());
-
-        // Handle OLD format: UUID_OriginalName.pdf
-        const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}_/;
-        if (uuidRegex.test(fileName)) {
-            return fileName.replace(uuidRegex, '');
-        }
-
-        // Handle NEW format: Prefix_shortUUID.ext
-        const shortUuidRegex = /_[0-9a-f]{8}(\.[a-zA-Z0-9]+)$/;
-        if (shortUuidRegex.test(fileName)) {
-            return fileName.replace(shortUuidRegex, '$1');
-        }
-
-        return fileName;
-    };
 
     return createPortal(
         <div className="drawer-overlay">
@@ -5536,7 +5520,7 @@ const ProductDrawer = ({ product, onClose, user }) => {
 
                                         const formatHistoryValue = (val, fieldName) => {
                                             if (!val || val === '-' || val === 'null' || val === '[]' || val === '{}') return '없음';
-                                            if (fieldName === 'ImagePath') return getCleanFileName(val) || '없음';
+                                            if (fieldName === 'ImagePath') return fileNameOf(val) || '없음';
                                             if (typeof val === 'boolean' || val === 'true' || val === 'false') {
                                                 return String(val) === 'true' ? '예' : '아니오';
                                             }
@@ -5546,7 +5530,7 @@ const ProductDrawer = ({ product, onClose, user }) => {
 
                                                 if (Array.isArray(parsed)) {
                                                     return parsed.length === 0 ? '없음' : parsed.map(item => {
-                                                        if (typeof item === 'string') return decodeURIComponent(item.split('/').pop());
+                                                        if (typeof item === 'string') return fileNameOf(item);
                                                         if (typeof item === 'object') {
                                                             return '【 ' + Object.entries(item)
                                                                 .filter(([k, v]) => v !== null && v !== '' && k !== 'id')

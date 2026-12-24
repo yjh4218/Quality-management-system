@@ -156,6 +156,24 @@ class SignatureContentBindingTest {
     @DisplayName("없는 대상과 지원하지 않는 유형은 서명 거부")
     void rejectsUnknownTarget() {
         assertThatThrownBy(() -> sign("CONTROLLED_DOCUMENT", 999_999L)).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> sign("UNKNOWN", 1L)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> sign("UNKNOWN", 1L))
+                .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
+    }
+
+    @Test
+    @DisplayName("관리자는 비밀번호 확인 전에 서명이 거부된다")
+    void adminCannotSign() throws Exception {
+        userRepository.save(User.builder().username("sig_admin").name("관리자").password("x")
+                .role("ROLE_ADMIN").companyName("본사").enabled(true).build());
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .post("/api/official-records/signatures")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
+                                .user("sig_admin").roles("ADMIN"))
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                        .header("Origin", "https://qms-test.kro.kr")
+                        .contentType("application/json")
+                        .content("{\"documentType\":\"NCR\",\"targetId\":1,\"signatureMeaning\":\"APPROVER\",\"password\":\"x\"}"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isForbidden());
     }
 }

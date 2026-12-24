@@ -101,7 +101,7 @@ public class DashboardService {
         if ("ROLE_MANUFACTURER".equals(role)) {
             String mfrName = (user.getManufacturer() != null) ? user.getManufacturer().getName() : user.getCompanyName();
             builder.recentClaims(claimRepository
-                    .findTop50ByManufacturerAndReceiptDateAfterOrderByReceiptDateDesc(mfrName,
+                    .findTop50ByManufacturerAndSharedWithManufacturerTrueAndReceiptDateAfterOrderByReceiptDateDesc(ManufacturerScope.filterName(mfrName),
                             periodStart.toLocalDate())
                     .stream().map(this::mapClaimToItem).collect(Collectors.toList()));
         } else {
@@ -419,7 +419,8 @@ public class DashboardService {
         // 2. CX 클레임 건수 (당월)
         List<Claim> claims;
         if ("ROLE_MANUFACTURER".equals(role)) {
-            claims = claimRepository.findTop50ByManufacturerAndReceiptDateAfterOrderByReceiptDateDesc(company, periodStart.toLocalDate());
+            claims = claimRepository.findTop50ByManufacturerAndSharedWithManufacturerTrueAndReceiptDateAfterOrderByReceiptDateDesc(
+                    ManufacturerScope.filterName(company), periodStart.toLocalDate());
         } else {
             claims = claimRepository.findTop50ByReceiptDateAfterOrderByReceiptDateDesc(periodStart.toLocalDate());
         }
@@ -430,7 +431,7 @@ public class DashboardService {
                 .collect(Collectors.groupingBy(Claim::getPrimaryCategory, Collectors.counting()));
 
         // 3. 제조사 등급 및 Audit 현황 (DB 레벨 GROUP BY 집계 쿼리로 N+1 및 메모리 풀스캔 제거)
-        String auditMfrName = "ROLE_MANUFACTURER".equals(role) ? company : null;
+        String auditMfrName = "ROLE_MANUFACTURER".equals(role) ? ManufacturerScope.filterName(company) : null;
         List<Object[]> gradeCounts = manufacturerAuditRepository.countByGradeGrouped(auditMfrName);
         java.util.Map<String, Long> auditGradeDistribution = new java.util.HashMap<>();
         if (gradeCounts != null) {

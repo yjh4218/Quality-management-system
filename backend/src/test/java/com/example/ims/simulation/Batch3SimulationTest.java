@@ -44,7 +44,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * - ManufacturerAuditController (/api/manufacturer-audits)
  * - ManufacturerController (/api/manufacturers)
  * - ManufacturerCategoryController (/api/manufacturer-categories)
- * - ManufacturerInviteController (/api/manufacturers/{id}/invite, /api/manufacturers/invite/{token})
  * - SupplierManagementController (/api/quality/suppliers)
  * - FacilityController (/api/facilities)
  *
@@ -441,27 +440,10 @@ public class Batch3SimulationTest {
 
     @Test
     @Order(5)
-    @DisplayName("[W] 특화 워크플로우: 협력사 초대 토큰 발급/검증, 클레임-안전성 원클릭 연동, 제조사 권한 격리(403)")
+    @DisplayName("[W] 특화 워크플로우: 클레임-안전성 원클릭 연동, 제조사 권한 격리(403)")
     @WithMockUser(username = "admin", roles = {"ADMIN", "QUALITY_TEAM"})
     void test05_Specialized_Workflows_And_IDOR_Defense() throws Exception {
-        // 1. 제조사 협력사 초대 토큰 발급
-        MvcResult inviteResult = mockMvc.perform(post("/api/manufacturers/" + seedMfr.getId() + "/invite").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.token").isNotEmpty())
-                .andReturn();
-
-        Map<String, Object> body = objectMapper.readValue(inviteResult.getResponse().getContentAsString(), Map.class);
-        Map<String, Object> data = (Map<String, Object>) body.get("data");
-        String token = (String) data.get("token");
-
-        // 2. 발급된 초대 토큰 유효성 검증
-        mockMvc.perform(get("/api/manufacturers/invite/" + token))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.valid").value(true));
-
-        // 3. 기존 클레임으로부터 이상사례 원클릭 연동 생성
+        // 1. 기존 클레임으로부터 이상사례 원클릭 연동 생성
         Claim baseClaim = claimService.saveClaim(Claim.builder()
                 .receiptDate(LocalDate.now())
                 .country("KR")

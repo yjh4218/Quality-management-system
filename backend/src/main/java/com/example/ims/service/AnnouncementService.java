@@ -57,6 +57,7 @@ import java.util.stream.Collectors;
 @Slf4j
 public class AnnouncementService {
 
+    private final RecipientGuard recipientGuard;
     private final AnnouncementRepository announcementRepository;
     private final UserRepository userRepository;
     private final RoleService roleService;
@@ -74,6 +75,16 @@ public class AnnouncementService {
     @Transactional(readOnly = true)
     public List<Announcement> getAllAnnouncements() {
         return announcementRepository.findByIsDeletedFalseOrderByCreatedAtDescAnnouncementNumberDesc();
+    }
+
+    /** 관리 화면 목록. 제조사 계정에는 자신에게 노출되는 공지만 돌려준다. */
+    @Transactional(readOnly = true)
+    public List<Announcement> getAnnouncementsFor(String username) {
+        return isManufacturerUser(username) ? getActiveAnnouncementsForUser(username) : getAllAnnouncements();
+    }
+
+    public boolean isManufacturerUser(String username) {
+        return userRepository.findByUsername(username).map(ManufacturerScope::isManufacturer).orElse(false);
     }
 
     /**
@@ -109,7 +120,8 @@ public class AnnouncementService {
             }
         }
 
-        if (hasAllViewPermission) {
+        boolean isManufacturer = ManufacturerScope.isManufacturer(user);
+        if (hasAllViewPermission && !isManufacturer) {
             return allActive;
         }
 
@@ -121,10 +133,9 @@ public class AnnouncementService {
                         .collect(Collectors.toList())
                 : List.of();
 
-        boolean isManufacturer = userRoles.contains("ROLE_MANUFACTURER");
         String manufacturerCategory = null;
 
-        if (isManufacturer && user.getCompanyName() != null) {
+        if (isManufacturer && user.getCompanyName() != null && !user.getCompanyName().isBlank()) {
             manufacturerCategory = manufacturerRepository.findByName(user.getCompanyName())
                     .map(Manufacturer::getCategory)
                     .orElse(null);
@@ -150,9 +161,7 @@ public class AnnouncementService {
                     }
 
                     if ("MANUFACTURER".equalsIgnoreCase(targetType)) {
-                        if (!isManufacturer || user.getCompanyName() == null) return false;
-                        boolean companyMatch = user.getCompanyName().equalsIgnoreCase(announcement.getTargetManufacturer());
-                        if (!companyMatch) return false;
+                        if (!isManufacturer || !ManufacturerScope.owns(user, announcement.getTargetManufacturer())) return false;
 
                         String depts = announcement.getTargetDepartments();
                         if (depts == null || depts.trim().isEmpty()) {
@@ -375,6 +384,8 @@ public class AnnouncementService {
             return;
         }
 
+        requireRecipients(announcement, targetEmails);
+
         // 이메일 발송
         for (String email : targetEmails) {
             try {
@@ -388,6 +399,24 @@ public class AnnouncementService {
         announcement.setEmailSent(true);
         announcement.setEmailSentAt(java.time.LocalDateTime.now());
         announcementRepository.save(announcement);
+    }
+
+    /** 전체 대상(ALL) 공지가 아니면 저장된 대상 기준으로 수신자를 확인한다. */
+    private void requireRecipients(Announcement announcement, List<String> emails) {
+        String type = announcement.getTargetType();
+        if (type == null || "ALL".equalsIgnoreCase(type)) return;
+        List<String> manufacturers;
+        if ("MANUFACTURER".equalsIgnoreCase(type)) {
+            manufacturers = announcement.getTargetManufacturer() == null
+                    ? List.of() : List.of(announcement.getTargetManufacturer());
+        } else {
+            String category = "CATEGORY".equalsIgnoreCase(type) ? announcement.getTargetCategory() : type;
+            manufacturers = manufacturerRepository.findByActiveTrueAndDeletedFalse().stream()
+                    .filter(m -> category != null && category.equalsIgnoreCase(m.getCategory()))
+                    .map(Manufacturer::getName)
+                    .toList();
+        }
+        recipientGuard.require(List.of(new RecipientGuard.Target(manufacturers, emails)), "ANNOUNCEMENT", announcement.getId());
     }
 
     /**

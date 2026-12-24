@@ -41,6 +41,15 @@ class ProductTestReportControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    @Autowired
+    private com.example.ims.repository.UserRepository userRepository;
+
+    @Autowired
+    private com.example.ims.repository.ManufacturerRepository manufacturerRepository;
+
+    @Autowired
+    private com.example.ims.repository.StoredFileRepository storedFileRepository;
+
     private Product testProduct;
 
     @BeforeEach
@@ -49,10 +58,26 @@ class ProductTestReportControllerTest {
                 .itemCode("TEST-PROD-MFR-01")
                 .productName("제조사 성적서 테스트 제품")
                 .productType(ProductType.PET_REGULAR)
+                .manufacturer("성적서제조사")
                 .active(true)
                 .deleted(false)
                 .build();
         testProduct = productRepository.save(testProduct);
+        manufacturerAccount("mfr_user");
+        manufacturerAccount("any_user");
+        Long company = manufacturerRepository.findByName("성적서제조사")
+                .orElseGet(() -> manufacturerRepository.save(
+                        com.example.ims.entity.Manufacturer.builder().name("성적서제조사").build()))
+                .getId();
+        storedFileRepository.save(com.example.ims.entity.StoredFile.builder().filePath("test_report_mfr.pdf")
+                .fileName("test_report_mfr.pdf").fileSize(1L).fileData(new byte[] {1}).manufacturerId(company).build());
+    }
+
+    private void manufacturerAccount(String username) {
+        if (userRepository.findByUsername(username).isEmpty()) {
+            userRepository.save(com.example.ims.entity.User.builder().username(username).password("encoded")
+                    .name(username).companyName("성적서제조사").role("ROLE_MANUFACTURER").enabled(true).build());
+        }
     }
 
     @Test

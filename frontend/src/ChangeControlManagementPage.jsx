@@ -14,6 +14,7 @@ import { toast } from 'react-toastify';
 import RegulatoryManualBanner from './components/common/RegulatoryManualBanner';
 import SearchActionButtons from './components/common/SearchActionButtons';
 import { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
+import { FileName } from './utils/fileNames';
 import {
     fetchChangeRequests,
     fetchChangeRequestById,
@@ -492,7 +493,7 @@ export default function ChangeControlManagementPage({ user, onNavigate }) {
             width: 140,
             cellRenderer: (params) => params.value ? (
                 <a href={params.value} target="_blank" rel="noreferrer" style={{ color: '#2563eb', textDecoration: 'underline', fontSize: '12px' }}>
-                    📎 {params.value.split('/').pop()}
+                    📎 <FileName url={params.value} />
                 </a>
             ) : <span style={{ color: '#cbd5e1' }}>미첨부</span>
         },
