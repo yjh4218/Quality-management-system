@@ -60,7 +60,7 @@ class P1BSecurityRegressionTest {
                 (email, name, rawToken) -> capturedRawToken.set(rawToken);
 
         AuthService authService = mock(AuthService.class, withSettings()
-                .useConstructor(userRepo, encoder, null, null, null, null, null, null, null, null, tokenRepo, testNotifier)
+                .useConstructor(userRepo, encoder, null, null, null, null, null, null, null, tokenRepo, testNotifier)
                 .defaultAnswer(CALLS_REAL_METHODS));
 
         // 1. 아이디·이름·이메일만으로는 기존 비밀번호가 절대 변경되지 않음

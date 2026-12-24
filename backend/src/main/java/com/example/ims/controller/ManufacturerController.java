@@ -158,7 +158,12 @@ public class ManufacturerController {
         if (userDetails != null) {
             User user = userRepository.findByUsername(userDetails.getUsername()).orElse(null);
             if (user != null && user.getRole() != null && user.getRole().contains("MANUFACTURER")) {
-                Manufacturer mfr = manufacturerService.getById(id);
+                Manufacturer mfr;
+                try {
+                    mfr = manufacturerService.getById(id);
+                } catch (RuntimeException e) {
+                    return ResponseEntity.notFound().build();
+                }
                 String userCompany = (user.getManufacturer() != null && user.getManufacturer().getName() != null)
                         ? user.getManufacturer().getName().trim()
                         : (user.getCompanyName() != null ? user.getCompanyName().trim() : "");
@@ -166,7 +171,7 @@ public class ManufacturerController {
                 if (userCompany.isEmpty() || !userCompany.equalsIgnoreCase(mfrName)) {
                     log.warn("[SECURITY] Manufacturer user '{}' (company: '{}') unauthorized scorecard access attempt for ID: {} ('{}')",
                             user.getUsername(), userCompany, id, mfrName);
-                    return ResponseEntity.status(org.springframework.http.HttpStatus.FORBIDDEN).build();
+                    return ResponseEntity.notFound().build();
                 }
             }
         }

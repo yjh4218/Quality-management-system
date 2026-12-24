@@ -872,32 +872,37 @@ public class ProductService {
     }
 
     private boolean isManufacturerAllowedForProduct(Product product, String username) {
-        if (product == null || username == null || username.trim().isEmpty()
-                || username.equalsIgnoreCase("anonymousUser")) {
+        if (product == null) {
             return true;
+        }
+        User user = manufacturerRequester(username);
+        if (user == null || ManufacturerScope.owns(user, product)) {
+            return true;
+        }
+        log.warn(">>>> [SECURITY] Manufacturer {} attempted to access product {}",
+                username, product.getItemCode());
+        return false;
+    }
+
+    /** 요청자가 제조사 계정이면 그 계정, 아니면 null */
+    private User manufacturerRequester(String username) {
+        if (username == null || username.trim().isEmpty() || username.equalsIgnoreCase("anonymousUser")) {
+            return null;
         }
         org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder
                 .getContext().getAuthentication();
         boolean isManufacturerRole = auth != null && auth.getAuthorities().stream()
                 .anyMatch(a -> a.getAuthority().equals("ROLE_MANUFACTURER"));
         if (!isManufacturerRole) {
-            return true;
+            return null;
         }
         User user = userRepository.findByUsername(username).orElse(null);
         if (user == null) {
-            return true;
+            return null;
         }
         boolean isMfr = (user.getRole() != null && user.getRole().contains("ROLE_MANUFACTURER"))
                 || "제조사".equalsIgnoreCase(user.getDepartment());
-        if (!isMfr) {
-            return true;
-        }
-        if (!ManufacturerScope.owns(user, product)) {
-            log.warn(">>>> [SECURITY] Manufacturer {} attempted to access product {}",
-                    username, product.getItemCode());
-            return false;
-        }
-        return true;
+        return isMfr ? user : null;
     }
 
     /**
@@ -919,10 +924,11 @@ public class ProductService {
      * @throws org.springframework.security.access.AccessDeniedException 타 제조사 품목 이력 접근 시
      */
     public List<ProductHistory> getHistory(Long productId, String username) {
-        if (username != null) {
+        // 제조사에게 자사 품목이 아닌 것은 없는 품목과 같게 응답한다.
+        if (manufacturerRequester(username) != null) {
             Product product = productRepository.findById(productId).orElse(null);
-            if (product != null && !isManufacturerAllowedForProduct(product, username)) {
-                throw new org.springframework.security.access.AccessDeniedException("타 제조사 품목 이력에 접근할 수 없습니다.");
+            if (product == null || !isManufacturerAllowedForProduct(product, username)) {
+                throw new jakarta.persistence.EntityNotFoundException("품목을 찾을 수 없습니다.");
             }
         }
         return historyRepository.findByProductIdOrderByModifiedAtDesc(productId);
@@ -950,11 +956,13 @@ public class ProductService {
     @Transactional(readOnly = true)
     public Product loadMasterProduct(String itemCode, String username) {
         Product master = productRepository.findByItemCode(itemCode).orElse(null);
+        // 제조사에게 자사 품목이 아닌 것은 없는 품목과 같게 응답한다.
+        if (manufacturerRequester(username) != null
+                && (master == null || !isManufacturerAllowedForProduct(master, username))) {
+            throw new jakarta.persistence.EntityNotFoundException("품목을 찾을 수 없습니다.");
+        }
         if (master == null) {
             return null;
-        }
-        if (username != null && !isManufacturerAllowedForProduct(master, username)) {
-            throw new org.springframework.security.access.AccessDeniedException("타 제조사 마스터 품목에 접근할 수 없습니다.");
         }
 
         // Return a copy without ID to be used as template

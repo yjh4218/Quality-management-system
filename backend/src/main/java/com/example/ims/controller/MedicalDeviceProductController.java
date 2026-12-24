@@ -84,8 +84,8 @@ public class MedicalDeviceProductController {
      */
     @Operation(summary = "의료기기 품목 마스터 목록/상세 조회 (getMetrics)", description = "의료기기 품목 마스터 GET 엔드포인트(/metrics) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/metrics")
-    public ResponseEntity<Map<String, Object>> getMetrics() {
-        return ResponseEntity.ok(service.getSummaryMetrics());
+    public ResponseEntity<Map<String, Object>> getMetrics(@AuthenticationPrincipal UserDetails userDetails) {
+        return ResponseEntity.ok(service.getSummaryMetrics(userDetails != null ? userDetails.getUsername() : null));
     }
 
     /**

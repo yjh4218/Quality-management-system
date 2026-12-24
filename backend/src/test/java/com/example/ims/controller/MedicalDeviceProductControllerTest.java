@@ -115,7 +115,7 @@ class MedicalDeviceProductControllerTest {
     @Test
     @DisplayName("GET /api/medical-devices/metrics - 요약 통계 지표")
     void testGetMetrics() throws Exception {
-        when(service.getSummaryMetrics()).thenReturn(Map.of("totalCount", 5L, "udiRegisteredCount", 4L));
+        when(service.getSummaryMetrics(org.mockito.ArgumentMatchers.any())).thenReturn(Map.of("totalCount", 5L, "udiRegisteredCount", 4L));
 
         mockMvc.perform(get("/api/medical-devices/metrics"))
                 .andExpect(status().isOk())

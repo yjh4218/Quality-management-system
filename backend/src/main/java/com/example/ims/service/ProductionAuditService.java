@@ -193,13 +193,26 @@ public class ProductionAuditService {
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
         ProductionAudit audit = repository.findById(id)
                 .filter(a -> !a.isDeleted())
-                .orElseThrow(() -> new IllegalArgumentException("생산감리 내역을 찾을 수 없습니다. ID: " + id));
+                .orElse(null);
+
+        // 제조사에게 자사 건이 아닌 것은 없는 건과 같게 응답한다.
+        boolean manufacturer = ManufacturerScope.isManufacturer(user);
+        if (audit == null) {
+            if (manufacturer) {
+                throw new jakarta.persistence.EntityNotFoundException("생산감리 내역을 찾을 수 없습니다.");
+            }
+            throw new IllegalArgumentException("생산감리 내역을 찾을 수 없습니다. ID: " + id);
+        }
 
         boolean hasDiscloseManage = roleService.hasPermission(user.getRole(), "AUDIT_DISCLOSE_MANAGE");
         boolean isManager = hasDiscloseManage || RoleConstants.isSystemAdmin(user.getRole());
         if (!isManager) {
             String mfrName = (user.getManufacturer() != null) ? user.getManufacturer().getName() : user.getCompanyName();
-            if (!audit.isDisclosed() || !cleanCompanyName(mfrName).equalsIgnoreCase(cleanCompanyName(audit.getManufacturerName()))) {
+            boolean sameName = cleanCompanyName(mfrName).equalsIgnoreCase(cleanCompanyName(audit.getManufacturerName()));
+            if (manufacturer && !sameName) {
+                throw new jakarta.persistence.EntityNotFoundException("생산감리 내역을 찾을 수 없습니다.");
+            }
+            if (!audit.isDisclosed() || !sameName) {
                 throw new org.springframework.security.access.AccessDeniedException("해당 생산감리 내역에 접근할 수 없습니다.");
             }
         }

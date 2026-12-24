@@ -444,14 +444,21 @@ public class ClaimService {
      */
     @Transactional
     public Claim getClaim(Long id, User user, boolean fromEmail) {
-        Claim claim = claimRepository.findById(id).orElseThrow(() -> new jakarta.persistence.EntityNotFoundException("Claim not found with id: " + id));
+        Claim claim = claimRepository.findById(id).orElse(null);
 
         boolean isManufacturer = user.getRole() != null && (user.getRole().equals("ROLE_MANUFACTURER") || user.getRole().equals("MANUFACTURER"));
+        // 제조사에게 자사 건이 아닌 것은 없는 건과 같게 응답한다.
         if (isManufacturer) {
             String userMfrName = (user.getManufacturer() != null) ? user.getManufacturer().getName() : user.getCompanyName();
-            boolean nameMatches = Objects.equals(cleanCompanyName(userMfrName), cleanCompanyName(claim.getManufacturer()));
-
-            if (!nameMatches || !claim.isSharedWithManufacturer()) {
+            if (claim == null || !Objects.equals(cleanCompanyName(userMfrName), cleanCompanyName(claim.getManufacturer()))) {
+                throw new jakarta.persistence.EntityNotFoundException("Claim not found");
+            }
+        }
+        if (claim == null) {
+            throw new jakarta.persistence.EntityNotFoundException("Claim not found with id: " + id);
+        }
+        if (isManufacturer) {
+            if (!claim.isSharedWithManufacturer()) {
                 throw new org.springframework.security.access.AccessDeniedException("해당 클레임에 대한 접근 권한이 없습니다.");
             }
         }

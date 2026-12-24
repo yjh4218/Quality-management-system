@@ -383,7 +383,7 @@ public class DocumentRequestManagementController {
                 if (userMfrId == null || reqMfrId == null || !userMfrId.equals(reqMfrId)) {
                     log.warn("[SECURITY] Manufacturer {} attempted to access histories of requirement {} owned by manufacturer {}",
                             user.getUsername(), id, reqMfrId);
-                    return ResponseEntity.status(org.springframework.http.HttpStatus.FORBIDDEN).build();
+                    return ResponseEntity.notFound().build();
                 }
             }
         }

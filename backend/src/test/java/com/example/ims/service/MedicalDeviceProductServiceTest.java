@@ -165,7 +165,7 @@ class MedicalDeviceProductServiceTest {
         when(repository.countByUdiDiIsNotNullAndUdiDiNot("")).thenReturn(8L);
 
         // When
-        Map<String, Object> metrics = service.getSummaryMetrics();
+        Map<String, Object> metrics = service.getSummaryMetrics(null);
 
         // Then
         assertThat(metrics.get("totalCount")).isEqualTo(10L);

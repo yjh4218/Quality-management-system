@@ -78,18 +78,12 @@ public class MedicalDeviceProductService {
     public Page<MedicalDeviceProduct> getDevicesPaginated(String keyword, String deviceClass, int page, int size, String username) {
         Pageable pageable = PageRequest.of(Math.max(0, page), Math.min(100, Math.max(1, size)));
         // 1. 제조사 계정은 자사 품목만 (회사명 판정은 ManufacturerScope 를 따르므로 조회 후 거른다)
-        if (username != null && !username.trim().isEmpty() && !username.equalsIgnoreCase("anonymousUser")) {
-            User user = userRepository.findByUsername(username).orElse(null);
-            if (user != null && user.getRole() != null && user.getRole().contains("ROLE_MANUFACTURER")) {
-                List<MedicalDeviceProduct> own = repository
-                        .searchDevices(keyword, deviceClass, null, Pageable.unpaged())
-                        .stream()
-                        .filter(device -> ManufacturerScope.owns(user, device.getManufacturer()))
-                        .toList();
-                int from = (int) Math.min(pageable.getOffset(), own.size());
-                int to = Math.min(from + pageable.getPageSize(), own.size());
-                return new PageImpl<>(own.subList(from, to), pageable, own.size());
-            }
+        User manufacturer = manufacturerRequester(username);
+        if (manufacturer != null) {
+            List<MedicalDeviceProduct> own = ownDevices(manufacturer, keyword, deviceClass);
+            int from = (int) Math.min(pageable.getOffset(), own.size());
+            int to = Math.min(from + pageable.getPageSize(), own.size());
+            return new PageImpl<>(own.subList(from, to), pageable, own.size());
         }
         // 2. 키워드·등급 필터 기반 페이징 조회
         return repository.searchDevices(keyword, deviceClass, null, pageable);
@@ -251,27 +245,50 @@ public class MedicalDeviceProductService {
      * @return 통계 지표 맵
      */
     @Transactional(readOnly = true)
-    public Map<String, Object> getSummaryMetrics() {
-        Map<String, Object> metrics = new HashMap<>();
-        long total = repository.count();
-        metrics.put("totalCount", total);
-
-        List<Object[]> classCounts = repository.countByClassificationGroup();
+    public Map<String, Object> getSummaryMetrics(String username) {
+        User manufacturer = manufacturerRequester(username);
+        long total;
+        long udiRegistered;
         Map<String, Long> classMap = new HashMap<>();
-        for (Object[] row : classCounts) {
-            String classification = (String) row[0];
-            Long count = (Long) row[1];
-            if (classification != null) {
-                classMap.put(classification, count);
+        if (manufacturer != null) {
+            // 제조사 계정은 목록과 같은 범위(자사 품목)만 집계한다.
+            List<MedicalDeviceProduct> own = ownDevices(manufacturer, null, null);
+            total = own.size();
+            udiRegistered = own.stream().filter(d -> d.getUdiDi() != null && !d.getUdiDi().isEmpty()).count();
+            own.stream().map(MedicalDeviceProduct::getDeviceClassification).filter(java.util.Objects::nonNull)
+                    .forEach(c -> classMap.merge(c, 1L, Long::sum));
+        } else {
+            total = repository.count();
+            udiRegistered = repository.countByUdiDiIsNotNullAndUdiDiNot("");
+            for (Object[] row : repository.countByClassificationGroup()) {
+                if (row[0] != null) {
+                    classMap.put((String) row[0], (Long) row[1]);
+                }
             }
         }
-        metrics.put("classificationCounts", classMap);
 
-        long udiRegistered = repository.countByUdiDiIsNotNullAndUdiDiNot("");
+        Map<String, Object> metrics = new HashMap<>();
+        metrics.put("totalCount", total);
+        metrics.put("classificationCounts", classMap);
         metrics.put("udiRegisteredCount", udiRegistered);
         metrics.put("udiRate", total > 0 ? Math.round(((double) udiRegistered / total) * 100.0) : 0);
-
         return metrics;
+    }
+
+    /** 요청자가 제조사 계정이면 그 계정, 아니면 null */
+    private User manufacturerRequester(String username) {
+        if (username == null || username.trim().isEmpty() || username.equalsIgnoreCase("anonymousUser")) {
+            return null;
+        }
+        User user = userRepository.findByUsername(username).orElse(null);
+        return user != null && user.getRole() != null && user.getRole().contains("ROLE_MANUFACTURER") ? user : null;
+    }
+
+    private List<MedicalDeviceProduct> ownDevices(User user, String keyword, String deviceClass) {
+        return repository.searchDevices(keyword, deviceClass, null, Pageable.unpaged())
+                .stream()
+                .filter(device -> ManufacturerScope.owns(user, device.getManufacturer()))
+                .toList();
     }
 
     /**

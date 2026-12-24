@@ -85,6 +85,8 @@ class AccessScopeRegressionTest {
     @Autowired private MasterPackagingMaterialRepository materials;
     @Autowired private ManufacturerRepository manufacturers;
     @Autowired private ManufacturerAuditRepository audits;
+    @Autowired private com.example.ims.repository.AuditTemplateRepository auditTemplates;
+    @Autowired private com.example.ims.repository.ProductionAuditRepository productionAudits;
     @Autowired private org.springframework.cache.CacheManager cacheManager;
     @Autowired private com.example.ims.service.PermissionService permissions;
 
@@ -570,18 +572,24 @@ class AccessScopeRegressionTest {
     @Test
     @DisplayName("감리 공개 여부는 공개 관리 권한이 있어야 바꾼다")
     void disclosureNeedsPermission() throws Exception {
+        // 역할 시드의 기본 권한과 무관하게 권한이 없는 상태에서 시작한다.
+        qualityPermissions("[]");
         boolean current = products.findByItemCode("SCOPE-A").orElseThrow().isPhotoAuditDisclosed();
 
         assertThat(disclose(current, "scope_quality", "QUALITY")).isEqualTo(200);
         assertThat(disclose(!current, "scope_quality", "QUALITY")).isEqualTo(403);
         assertThat(products.findByItemCode("SCOPE-A").orElseThrow().isPhotoAuditDisclosed()).isEqualTo(current);
 
+        qualityPermissions("[\"AUDIT_DISCLOSE_MANAGE\"]");
+        assertThat(disclose(!current, "scope_quality", "QUALITY")).isEqualTo(200);
+    }
+
+    private void qualityPermissions(String permissionsJson) {
         cacheManager.getCache("roles").clear();
         Role quality = roles.findByRoleKey("ROLE_QUALITY").orElseThrow();
-        quality.setAllowedPermissions("[\"AUDIT_DISCLOSE_MANAGE\"]");
+        quality.setAllowedPermissions(permissionsJson);
         roles.save(quality);
         cacheManager.getCache("roles").clear();
-        assertThat(disclose(!current, "scope_quality", "QUALITY")).isEqualTo(200);
     }
 
     @ParameterizedTest
@@ -687,17 +695,17 @@ class AccessScopeRegressionTest {
     @Test
     @DisplayName("제조사: 회사가 하나로 정해지지 않으면 업로드를 거부하고 안내한다")
     void uploadNeedsOneCompany() throws Exception {
-        long before = storedFiles.count();
-        var none = uploadCoa("a.pdf", "scope_mfr");
+        String name = "upload-" + java.util.UUID.randomUUID() + ".pdf";
+        var none = uploadCoa(name, "scope_mfr");
         company(MINE);
         company("(주) " + MINE);
-        var two = uploadCoa("a.pdf", "scope_mfr");
+        var two = uploadCoa(name, "scope_mfr");
 
         for (var response : List.of(none, two)) {
             assertThat(response.getStatus()).isEqualTo(400);
             assertThat(response.getContentAsString(java.nio.charset.StandardCharsets.UTF_8)).contains("담당자에게 문의");
         }
-        assertThat(storedFiles.count()).isEqualTo(before);
+        assertThat(storedFiles.findAll()).extracting(StoredFile::getFileName).doesNotContain(name);
     }
 
     @Test
@@ -755,7 +763,8 @@ class AccessScopeRegressionTest {
         Manufacturer company = manufacturers.save(Manufacturer.builder().name(MINE).build());
         mine.setManufacturerInfo(company);
         products.save(mine);
-        audits.save(ManufacturerAudit.builder().manufacturer(company).auditDate(java.time.LocalDate.now())
+        var template = auditTemplates.save(com.example.ims.entity.AuditTemplate.builder().classificationName("SCOPE 분류").build());
+        audits.save(ManufacturerAudit.builder().manufacturer(company).template(template).auditDate(java.time.LocalDate.now())
                 .auditType("정기").grade("A").build());
         Product master = product("SCOPE-M", MINE);
         master.setMaster(true);
@@ -911,6 +920,63 @@ class AccessScopeRegressionTest {
         assertThat(objectMapper.readTree(body(url, "scope_mfr_blank", "MANUFACTURER")).get("logs")).isEmpty();
         assertThat(objectMapper.readTree(body(url + "?manufacturer=" + MINE, "scope_quality", "QUALITY"))
                 .get("logs").findValuesAsText("itemCode")).containsExactlyInAnyOrder("COA-SAME", "COA-LONG");
+    }
+
+    // ---- 제조사의 단건 조회 응답 ----
+
+    private String response(String url, String username, String role) throws Exception {
+        var result = mockMvc.perform(get(url).with(user(username).roles(role))).andReturn().getResponse();
+        return result.getStatus() + " " + result.getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    @Test
+    @DisplayName("제조사: 자사가 아닌 건과 없는 건의 응답이 같다")
+    void manufacturerGetsSameAnswerForOthersAndMissing() throws Exception {
+        Manufacturer other = company(OTHERS);
+        company(MINE);
+        Claim theirClaim = claims.save(Claim.builder().receiptDate(java.time.LocalDate.of(2026, 1, 2)).country("KR")
+                .itemCode("SCOPE-B").productName("SCOPE-B").manufacturer(OTHERS).sharedWithManufacturer(true).build());
+        Long requirement = requirements.save(com.example.ims.entity.DocumentRequirement.builder()
+                .manufacturerId(other.getId()).documentEnumType(com.example.ims.entity.DocumentEnumType.values()[0])
+                .build()).getId();
+        var audit = new com.example.ims.entity.ProductionAudit();
+        audit.setItemCode("SCOPE-B");
+        audit.setProductName("SCOPE-B");
+        audit.setManufacturerName(OTHERS);
+        audit.setProductionDate(java.time.LocalDate.now());
+        audit.setDisclosed(true);
+        Long productionAudit = productionAudits.save(audit).getId();
+
+        String[][] pairs = {
+                {"/api/claims/" + theirClaim.getId(), "/api/claims/999999"},
+                {"/api/document-requests/" + requirement + "/histories", "/api/document-requests/999999/histories"},
+                {"/api/manufacturers/" + other.getId() + "/scorecard", "/api/manufacturers/999999/scorecard"},
+                {"/api/production-audits/" + productionAudit, "/api/production-audits/999999"},
+                {"/api/products/master/SCOPE-B", "/api/products/master/SCOPE-NONE"},
+                {"/api/products/" + others.getId() + "/history", "/api/products/999999/history"}};
+        for (String[] pair : pairs) {
+            String theirs = response(pair[0], "scope_mfr", "MANUFACTURER");
+            assertThat(theirs).as(pair[0]).startsWith("404");
+            assertThat(response(pair[1], "scope_mfr", "MANUFACTURER")).as(pair[1]).isEqualTo(theirs);
+        }
+        for (String url : List.of(pairs[0][0], pairs[4][0], pairs[5][0])) {
+            assertThat(response(url, "scope_quality", "QUALITY")).as(url).startsWith("200");
+        }
+        assertThat(response("/api/products/master/SCOPE-NONE", "scope_quality", "QUALITY")).isEqualTo("200 ");
+    }
+
+    @Test
+    @DisplayName("의료기기 지표: 제조사는 자사 품목만, 사내는 모두 집계한다")
+    void medicalDeviceMetricsScope() throws Exception {
+        long before = objectMapper.readTree(body("/api/medical-devices/metrics", "scope_quality", "QUALITY"))
+                .get("totalCount").asLong();
+        device("DEV-MINE", MINE);
+        device("DEV-OTHER", OTHERS);
+
+        assertThat(objectMapper.readTree(body("/api/medical-devices/metrics", "scope_mfr", "MANUFACTURER"))
+                .get("totalCount").asLong()).isEqualTo(1);
+        assertThat(objectMapper.readTree(body("/api/medical-devices/metrics", "scope_quality", "QUALITY"))
+                .get("totalCount").asLong()).isEqualTo(before + 2);
     }
 
     private String body(String url, String username, String role) throws Exception {
