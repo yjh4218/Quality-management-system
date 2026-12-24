@@ -49,7 +49,9 @@ public class DataManagementController {
      */
     @Operation(summary = "휴지통·데이터 복구 삭제/복구 (restoreItem)", description = "휴지통·데이터 복구 POST 엔드포인트(/{type}/{id}/restore) - 권한: @perm.can('trashBin', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
     @PostMapping("/{type}/{id}/restore")
-    @PreAuthorize("@perm.can('trashBin', 'DELETE') and !@perm.isManufacturer()")
+    // 제품·제조사 복구는 시스템 관리자만. 나머지 유형은 휴지통 삭제 칸으로 한다.
+    @PreAuthorize("@perm.can('trashBin', 'DELETE') and !@perm.isManufacturer() and (hasRole('ADMIN') "
+            + "or {'CLAIM', 'AUDIT', 'INBOUND', 'MANUFACTURER_AUDIT'}.contains(#type.toUpperCase()))")
     @org.springframework.cache.annotation.CacheEvict(value = {"dashboard", "dashboard_stats"}, allEntries = true)
     public ResponseEntity<?> restoreItem(@PathVariable String type, @PathVariable Long id) {
         try {

@@ -91,7 +91,7 @@ public class BomCategoryController {
      */
     @Operation(summary = "BOM 유형 관리 삭제/복구 (hardDelete)", description = "BOM 유형 관리 DELETE 엔드포인트(/{id}/hard) - 권한: hasRole('ADMIN')")
     @DeleteMapping("/{id}/hard")
-    @PreAuthorize("@perm.can('bomCategories', 'DELETE') and !@perm.isManufacturer()")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> hardDelete(
             @PathVariable Long id,
             @AuthenticationPrincipal UserDetails userDetails) {

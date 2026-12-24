@@ -245,7 +245,7 @@ public class MasterDataController {
      */
     @Operation(summary = "마스터 기준데이터 관리 삭제/복구 (hardDeleteBomCategory)", description = "마스터 기준데이터 관리 DELETE 엔드포인트(/bom-categories/{id}/hard) - 권한: hasRole('ADMIN')")
     @DeleteMapping("/bom-categories/{id}/hard")
-    @PreAuthorize("@perm.can('bomMaster', 'DELETE') and !@perm.isManufacturer()")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> hardDeleteBomCategory(@PathVariable Long id, @AuthenticationPrincipal UserDetails userDetails) {
         try {
             bomCategoryService.hardDelete(id, userDetails.getUsername());

@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
@@ -16,7 +17,9 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 /** 관리·기준정보 API 는 권한 화면의 칸을 켜면 통과하고 끄면 거부된다. */
 class AdminMenuCellToggleTest extends AuthzTestBase {
@@ -33,7 +36,7 @@ class AdminMenuCellToggleTest extends AuthzTestBase {
             {"dashboard:VIEW", "maker", "GET /api/dashboard", "GET /api/dashboard/stats", "GET /api/dashboard/summary"},
             {"bomCategories:VIEW", "", "GET /api/admin/bom-categories/all"},
             {"bomCategories:EDIT", "", "POST /api/admin/bom-categories"},
-            {"bomCategories:DELETE", "", "DELETE /api/admin/bom-categories/{id}/soft", "DELETE /api/admin/bom-categories/{id}/hard"},
+            {"bomCategories:DELETE", "", "DELETE /api/admin/bom-categories/{id}/soft"},
             {"brands:EDIT", "", "POST /api/brands", "PUT /api/brands/{id}"},
             {"brands:DELETE", "", "DELETE /api/brands/{id}"},
             {"bugReports:VIEW", "", "GET /api/bug-reports", "GET /api/bug-reports/{id}", "GET /api/bug-reports/open-count"},
@@ -50,7 +53,6 @@ class AdminMenuCellToggleTest extends AuthzTestBase {
             {"screenPositionManagement:EDIT", "", "POST /api/dynamic/screens", "PUT /api/dynamic/screens/{id}"},
             {"screenPositionManagement:DELETE", "", "DELETE /api/dynamic/screens/{id}"},
             {"trashBin:VIEW", "", "GET /api/admin/trash"},
-            {"trashBin:DELETE", "", "POST /api/admin/trash/{type}/{id}/restore"},
             {"documentRequests:EDIT", "", "POST /api/document-requests/{requirementId}/re-request",
                     "PUT /api/document-requests/{id}/due-date", "POST /api/document-requests/batch-re-request",
                     "POST /api/document-requests/cycle-configs", "POST /api/document-requests/sync-masters",
@@ -63,8 +65,7 @@ class AdminMenuCellToggleTest extends AuthzTestBase {
                     "GET /api/admin/master-data/materials/generate-code", "GET /api/admin/master-data/bom-categories/all"},
             {"bomMaster:EDIT", "", "POST /api/admin/master-data/upload", "POST /api/admin/master-data/materials",
                     "POST /api/admin/master-data/bom-categories", "POST /api/admin/master-data/stickers"},
-            {"bomMaster:DELETE", "", "DELETE /api/admin/master-data/bom-categories/{id}/soft",
-                    "DELETE /api/admin/master-data/bom-categories/{id}/hard"},
+            {"bomMaster:DELETE", "", "DELETE /api/admin/master-data/bom-categories/{id}/soft"},
             {"packagingTemplates:EDIT", "", "POST /api/admin/master-data/templates"},
             {"salesChannels:EDIT", "", "POST /api/admin/master-data/sales-channels",
                     "POST /api/admin/master-data/sales-channels/{id}/toggle"},
@@ -134,6 +135,26 @@ class AdminMenuCellToggleTest extends AuthzTestBase {
             assertThat(authorities()).as(cell[0]).doesNotContain(authority);
             assertThat(me()).as(cell[0]).doesNotContain(box[0] + "\\");
         }
+    }
+
+    @Test
+    @DisplayName("영구 삭제와 제품·제조사 복구는 칸이 있어도 시스템 관리자만 한다")
+    void trashFixed() {
+        saveRole(ROLE, "{\"trashBin\":[\"VIEW\",\"DELETE\"],\"bomCategories\":[\"DELETE\"],\"bomMaster\":[\"DELETE\"]}", "[]");
+        for (String type : List.of("PRODUCT", "product", "MANUFACTURER", "Manufacturer", "NO_SUCH")) {
+            assertThat(status(post("/api/admin/trash/{type}/{id}/restore", type, 999999999L))).as(type).isEqualTo(403);
+        }
+        for (String type : List.of("CLAIM", "claim", "AUDIT", "INBOUND", "MANUFACTURER_AUDIT")) {
+            assertThat(status(post("/api/admin/trash/{type}/{id}/restore", type, 999999999L))).as(type).isNotEqualTo(403);
+        }
+        for (String path : List.of("/api/admin/trash/CLAIM/999999999", "/api/admin/bom-categories/999999999/hard",
+                "/api/admin/master-data/bom-categories/999999999/hard")) {
+            assertThat(status(delete(path))).as(path).isEqualTo(403);
+        }
+    }
+
+    private int status(MockHttpServletRequestBuilder builder) {
+        return rolledBack(() -> mockMvc.perform(as("pf_cell", builder)).andReturn()).getResponse().getStatus();
     }
 
     private MvcResult send(String username, EndpointCatalog.Endpoint e) {

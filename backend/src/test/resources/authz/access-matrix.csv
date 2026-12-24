@@ -28,7 +28,7 @@ DELETE,/api/announcements/{id},announcements:DELETE,RESPONSIBLE_SALES,,전체
 POST,/api/announcements/{id}/send-email,announcements:EDIT,RESPONSIBLE_SALES,,전체
 GET,/api/announcements/{id}/recipients,announcements:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",,제조사 제외
 POST,/api/announcements/preview-recipients,announcements:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",,제조사 제외
-GET,/api/announcements/search-recipients,announcements:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,제조사는 소속 회사의 공개 자료
+GET,/api/announcements/search-recipients,announcements:VIEW|claims:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,제조사는 소속 회사의 공개 자료
 GET,/api/announcements/categories,announcements:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
 POST,/api/announcements/categories,announcements:EDIT,RESPONSIBLE_SALES,,전체
 PUT,/api/announcements/categories/{id},announcements:EDIT,RESPONSIBLE_SALES,,전체
@@ -83,7 +83,7 @@ GET,/api/admin/bom-categories/active,bomCategories:VIEW,"RESPONSIBLE_SALES|QUALI
 GET,/api/admin/bom-categories/all,bomCategories:VIEW,,,전체
 POST,/api/admin/bom-categories,bomCategories:EDIT,,,전체
 DELETE,/api/admin/bom-categories/{id}/soft,bomCategories:DELETE,,,전체
-DELETE,/api/admin/bom-categories/{id}/hard,bomCategories:DELETE,,,전체
+DELETE,/api/admin/bom-categories/{id}/hard,ADMIN_ONLY,,,전체
 GET,/api/brands,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",,전체
 POST,/api/brands,brands:EDIT,,,전체
 PUT,/api/brands/{id},brands:EDIT,,,전체
@@ -92,11 +92,11 @@ POST,/api/bug-reports,PUBLIC,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|
 POST,/api/bug-reports/feedback,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
 GET,/api/bug-reports,bugReports:VIEW,,,전체
 GET,/api/bug-reports/{id},bugReports:VIEW,,,전체
-PATCH,/api/bug-reports/{id}/status,bugReports:APPROVE,,,전체
+PATCH,/api/bug-reports/{id}/status,bugReports:EDIT,,,전체
 DELETE,/api/bug-reports/{id},bugReports:DELETE,,,전체
-POST,/api/bug-reports/read-batch,ADMIN_ONLY,,,전체
-POST,/api/bug-reports/batch-status,ADMIN_ONLY,,,전체
-POST,/api/bug-reports/read-all,ADMIN_ONLY,,,전체
+POST,/api/bug-reports/read-batch,bugReports:EDIT,,,전체
+POST,/api/bug-reports/batch-status,bugReports:EDIT,,,전체
+POST,/api/bug-reports/read-all,bugReports:EDIT,,,전체
 GET,/api/bug-reports/open-count,bugReports:VIEW,,,전체
 GET,/api/capa/kpis,capaManagement:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
 GET,/api/capa,capaManagement:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
@@ -164,8 +164,8 @@ POST,/api/complaints/safety/{id}/actions,complaintSafetyManagement:EDIT,QUALITY,
 PUT,/api/complaints/safety/actions/{itemId},complaintSafetyManagement:EDIT,QUALITY,,전체
 PUT,/api/complaints/safety/actions/{itemId}/verify,complaintSafetyManagement:EDIT,QUALITY,,전체
 DELETE,/api/complaints/safety/actions/{itemId},complaintSafetyManagement:DELETE,QUALITY,,전체
-POST,/api/compliance/scan,ingredientCompliance:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|DEVICE",,전체
-POST,/api/compliance/evaluate-precautions,ingredientCompliance:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|DEVICE",,전체
+POST,/api/compliance/scan,ingredientCompliance:VIEW|products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|DEVICE",,전체
+POST,/api/compliance/evaluate-precautions,ingredientCompliance:VIEW|products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|DEVICE",,전체
 GET,/api/controlled-documents,controlledDocuments:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 GET,/api/controlled-documents/{id},controlledDocuments:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 GET,/api/controlled-documents/history/{docNo},controlledDocuments:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
@@ -199,8 +199,8 @@ POST,/api/dashboard-layouts,dashboardMgmt:EDIT,,,전체
 PUT,/api/dashboard-layouts/{id},dashboardMgmt:EDIT,,,전체
 DELETE,/api/dashboard-layouts/{id},dashboardMgmt:DELETE,,,전체
 GET,/api/admin/trash,trashBin:VIEW,,,전체
-POST,/api/admin/trash/{type}/{id}/restore,trashBin:EDIT,,,전체
-DELETE,/api/admin/trash/{type}/{id},trashBin:DELETE,,,전체
+POST,/api/admin/trash/{type}/{id}/restore,trashBin:DELETE,,,전체
+DELETE,/api/admin/trash/{type}/{id},ADMIN_ONLY,,,전체
 POST,/api/admin/system/sync-down,ADMIN_ONLY,,,전체
 GET,/api/admin/system/list-tables,ADMIN_ONLY,,,전체
 GET,/api/debug/test-dashboard,ADMIN_ONLY,,,전체
@@ -367,7 +367,7 @@ DELETE,/api/manufacturers/{id}/hard,ADMIN_ONLY,,,전체
 GET,/api/manufacturers/{id}/scorecard,manufacturers:VIEW,"QUALITY|MANUFACTURER",,전체
 POST,/api/admin/master-data/upload,bomMaster:EDIT,,,전체
 GET,/api/admin/master-data/templates,"packagingTemplates:VIEW|spaceRatioCalculator:VIEW|outboxCalculator:VIEW",RESPONSIBLE_SALES,,전체
-POST,/api/admin/master-data/templates,bomMaster:EDIT,RESPONSIBLE_SALES,,전체
+POST,/api/admin/master-data/templates,packagingTemplates:EDIT,RESPONSIBLE_SALES,,전체
 GET,/api/admin/master-data/materials,bomMaster:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",,전체
 POST,/api/admin/master-data/materials,bomMaster:EDIT,,,전체
 GET,/api/admin/master-data/materials/search,bomMaster:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",,전체
@@ -377,7 +377,7 @@ GET,/api/admin/master-data/bom-categories/active,bomMaster:VIEW,"RESPONSIBLE_SAL
 GET,/api/admin/master-data/bom-categories/all,bomMaster:VIEW,,,전체
 POST,/api/admin/master-data/bom-categories,bomMaster:EDIT,,,전체
 DELETE,/api/admin/master-data/bom-categories/{id}/soft,bomMaster:DELETE,,,전체
-DELETE,/api/admin/master-data/bom-categories/{id}/hard,bomMaster:DELETE,,,전체
+DELETE,/api/admin/master-data/bom-categories/{id}/hard,ADMIN_ONLY,,,전체
 GET,/api/admin/master-data/stickers,bomMaster:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",,전체
 POST,/api/admin/master-data/stickers,bomMaster:EDIT,,,전체
 GET,/api/medical-devices,medicalDevices:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,제조사는 소속 회사 자료

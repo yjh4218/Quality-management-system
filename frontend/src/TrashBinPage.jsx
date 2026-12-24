@@ -126,7 +126,7 @@ const TrashBinPage = ({ user }) => {
             filter: false,
             cellRenderer: (p) => (
                 <div style={{ display: 'flex', gap: '8px', alignItems: 'center', height: '100%' }}>
-                    {canRestore && <button 
+                    {canRestore && (isAdmin || !['PRODUCT', 'MANUFACTURER'].includes(p.data.entityType)) && <button 
                         onClick={() => handleRestore(p.data.entityType, p.data.id)} 
                         className="secondary" 
                         style={{ padding: '2px 10px', fontSize: '11px', backgroundColor: '#f0fdf4', color: '#16a34a', border: '1px solid #bbf7d0' }}

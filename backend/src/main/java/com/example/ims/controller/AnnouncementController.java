@@ -159,7 +159,7 @@ public class AnnouncementController {
     /**
      * 전체공지·수신자 검색 목록/상세 조회 (getAllCategories)
      * - 주요 처리 흐름: 전체공지·수신자 검색 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: @perm.can('announcementCategories', 'VIEW') or @perm.can('announcements', 'VIEW')
+     * - 접근 권한: @perm.can('announcements', 'VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
     @Operation(summary = "전체공지·수신자 검색 목록/상세 조회 (getAllCategories)", description = "전체공지·수신자 검색 GET 엔드포인트(/categories) - 권한: @perm.can('announcementCategories', 'VIEW') or @perm.can('announcements', 'VIEW')")

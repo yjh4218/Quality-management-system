@@ -29,7 +29,7 @@ const BomCategoryManagementPage = ({ user, isActive = true }) => {
     const gridRef = useRef(null);
     useGridTabRecovery(gridRef, isActive);
     // 리소스 권한(편집/삭제) 확인
-    const { canEdit: checkEdit, canDelete: checkDelete } = usePermissions(user);
+    const { isAdmin, canEdit: checkEdit, canDelete: checkDelete } = usePermissions(user);
     const canEdit = checkEdit('bomCategories');
     const canDelete = checkDelete('bomCategories');
     // 카테고리 목록, 로딩, 중복 제출 방지 및 등록 폼 상태
@@ -160,25 +160,25 @@ const BomCategoryManagementPage = ({ user, isActive = true }) => {
                     {p.data.active && (
                         <button 
                             className="outline" 
-                            style={{ padding: '4px 8px', fontSize: '12px', opacity: canEdit ? 1 : 0.5, cursor: canEdit ? 'pointer' : 'not-allowed' }} 
+                            style={{ padding: '4px 8px', fontSize: '12px', opacity: canDelete ? 1 : 0.5, cursor: canDelete ? 'pointer' : 'not-allowed' }} 
                             onClick={() => handleSoftDelete(p.data.id)} 
-                            disabled={!canEdit}
+                            disabled={!canDelete}
                         >
                             숨김
                         </button>
                     )}
                     <button 
                         className="outline" 
-                        style={{ padding: '4px 8px', fontSize: '12px', borderColor: '#feb2b2', color: '#c53030', opacity: canDelete ? 1 : 0.5, cursor: canDelete ? 'pointer' : 'not-allowed' }} 
+                        style={{ padding: '4px 8px', fontSize: '12px', borderColor: '#feb2b2', color: '#c53030', opacity: isAdmin ? 1 : 0.5, cursor: isAdmin ? 'pointer' : 'not-allowed' }} 
                         onClick={() => handleHardDelete(p.data.id)}
-                        disabled={!canDelete}
+                        disabled={!isAdmin}
                     >
                         영구삭제
                     </button>
                 </div>
             )
         }
-    ], [canEdit, canDelete]);
+    ], [isAdmin, canDelete]);
 
     return (
         <div className="page-container" style={{ padding: '24px', display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
