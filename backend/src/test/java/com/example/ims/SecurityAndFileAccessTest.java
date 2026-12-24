@@ -34,6 +34,9 @@ class SecurityAndFileAccessTest {
     @Mock
     private FileStorageService fileStorageService;
 
+    @Mock
+    private com.example.ims.repository.UserRepository userRepository;
+
     @InjectMocks
     private FileServingController fileServingController;
 
@@ -99,6 +102,8 @@ class SecurityAndFileAccessTest {
                 "quality_manager", "password", List.of(new SimpleGrantedAuthority("ROLE_QUALITY")));
         SecurityContextHolder.getContext().setAuthentication(auth);
 
+        when(userRepository.findByUsername("quality_manager")).thenReturn(java.util.Optional.of(
+                com.example.ims.entity.User.builder().username("quality_manager").role("ROLE_QUALITY").build()));
         when(fileStorageService.loadResourceOrRestore(anyString())).thenReturn(mockResource);
 
         MockHttpServletRequest request = new MockHttpServletRequest();

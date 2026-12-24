@@ -72,7 +72,7 @@ class AccessMatrixTest extends AuthzTestBase {
 
         for (var endpoint : EndpointCatalog.endpoints(mapping)) {
             var rule = rules.get(endpoint.key());
-            if (rule == null || rule.permission().equals("PUBLIC")) {
+            if (rule == null) {
                 continue;
             }
             List<String> targets = new ArrayList<>(ROLES);
