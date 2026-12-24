@@ -45,7 +45,7 @@ import io.swagger.v3.oas.annotations.Operation;
 /**
  * [기능 정의] 업로드된 품질 문서·성적서·감리 사진(/uploads/**)을 보안 검증 후 고속 서빙하는 컨트롤러입니다.
  * [주요 역할] 로컬 캐시 및 StoredFile DB/S3 자가복구(Self-Healing), ETag 304 캐싱, 비이미지 attachment 강제
- * [접근 권한/격리 정책] 비로그인 401 차단, ROLE_MANUFACTURER는 본인 배정/소유 파일 외 접근 시 403 차단
+ * [접근 권한/격리 정책] 비로그인 401 차단, 제조사 계정은 본인 배정/소유 파일 외 접근 시 403 차단
  * [연관 서비스/화면] FileStorageService, UserRepository, ManufacturerRepository / CommonFilePreviewModal.jsx
  */
 @Tag(name = "03-보안 파일 서빙(/uploads)", description = "인증 필수, IDOR 검증, Path Traversal 차단 및 DB/S3 자가복구 파일 서빙 API")
@@ -111,9 +111,7 @@ public class FileServingController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
 
-        boolean isManufacturer = auth.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_MANUFACTURER"));
-        if (isManufacturer) {
+        if (isManufacturerAccount(auth.getName())) {
             if (!canManufacturerAccessFile(auth.getName(), relativePath)) {
                 log.warn("[SECURITY] Manufacturer {} attempted to access unauthorized file: {}", auth.getName(), relativePath);
                 return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
@@ -207,8 +205,7 @@ public class FileServingController {
         if (urls.size() > MAX_NAME_URLS) {
             return ResponseEntity.badRequest().build();
         }
-        boolean isManufacturer = auth.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_MANUFACTURER"));
+        boolean isManufacturer = isManufacturerAccount(auth.getName());
         Map<String, String> names = new java.util.LinkedHashMap<>();
         for (String url : urls) {
             String path = FileStorageService.storedPath(url);
@@ -245,6 +242,11 @@ public class FileServingController {
         return lower.contains("/coa/") || lower.contains("/claims/") ||
                lower.contains("/specs/") || lower.contains("/documents/") ||
                lower.contains("/audits/") || lower.contains("/reports/") || lower.contains("/dms/");
+    }
+
+    /** 제조사 판정은 ManufacturerScope 를 따른다. 계정을 찾지 못하면 거부한다. */
+    private boolean isManufacturerAccount(String username) {
+        return com.example.ims.service.ManufacturerScope.manufacturerOf(userRepository.findByUsername(username)) != null;
     }
 
     /**

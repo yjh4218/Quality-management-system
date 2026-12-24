@@ -100,6 +100,25 @@ class ManufacturerResponseTest extends AuthzTestBase {
     }
 
     @Test
+    @DisplayName("부서가 제조사인 계정은 자사 파일만 열고, 계정이 없으면 열지 못한다")
+    void uploadsForDepartmentAccount() throws Exception {
+        Manufacturer other = persist(Manufacturer.builder().name("파일B-" + run).active(true).build());
+        saveDepartmentMaker("rsp_dept", "ROLE_QUALITY", MINE, users.findByUsername("rsp_maker").orElseThrow().getManufacturer());
+        saveDepartmentMaker("rsp_dept_other_" + run, "ROLE_QUALITY", other.getName(), other);
+        Claim claim = persist(Claim.builder().claimNumber("RSPF-" + run).manufacturer(MINE).itemCode("RSP-IT")
+                .productName("rsp").claimContent("rsp").lotNumber("L1").country("KR").receiptDate(LocalDate.now())
+                .sharedWithManufacturer(true).build());
+        String url = body("rsp_maker", multipart("/api/claims/{id}/upload-response", claim.getId())
+                .file(new MockMultipartFile("file", "r.pdf", "application/pdf", "%PDF-1.4".getBytes(StandardCharsets.US_ASCII))));
+
+        body("rsp_dept", get(url));
+        body("rsp_quality", get(url));
+        assertEquals(403, mockMvc.perform(as("rsp_dept_other_" + run, get(url))).andReturn().getResponse().getStatus());
+        assertEquals(403, mockMvc.perform(get(url).with(org.springframework.security.test.web.servlet.request
+                .SecurityMockMvcRequestPostProcessors.user("rsp_missing_" + run))).andReturn().getResponse().getStatus());
+    }
+
+    @Test
     @DisplayName("서류 요청 화면의 파생 품목은 요청한 제조사의 것만 담는다")
     void vendorPortalChildProducts() throws Exception {
         Manufacturer mine = persist(Manufacturer.builder().name("포털A-" + run).active(true).build());
