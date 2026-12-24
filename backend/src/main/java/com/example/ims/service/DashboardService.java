@@ -155,7 +155,7 @@ public class DashboardService {
 
         } else if (RoleConstants.MANUFACTURER.equals(role)) {
             builder.qualityInbounds(wmsInboundRepository
-                    .findTop50ByManufacturerAndInboundDateAfterOrderByInboundDateDesc(company, periodStart)
+                    .findTop50ByManufacturerAndInboundDateAfterOrderByInboundDateDesc(ManufacturerScope.filterName(company), periodStart)
                     .stream().map(this::mapWmsInboundToItem).collect(Collectors.toList()));
         }
 
@@ -173,7 +173,7 @@ public class DashboardService {
             List<DashboardItemDTO> mfrProgress = new ArrayList<>();
 
             // 1. Pending products (disclosed)
-            mfrProgress.addAll(productionAuditRepository.findPendingProductsByManufacturerAndIsDisclosedTrue(company)
+            mfrProgress.addAll(productionAuditRepository.findPendingProductsByManufacturerAndIsDisclosedTrue(ManufacturerScope.filterName(company))
                     .stream().map(this::mapProductToItem).collect(Collectors.toList()));
 
             // 2. Rejected audits
@@ -271,7 +271,10 @@ public class DashboardService {
 
     /** 역할이 여러 개("ROLE_ADMIN,...")여도 관리자 역할이 있으면 관리자 화면을 보여 준다. */
     private static String effectiveRole(User user) {
-        return DepartmentPositionService.isAdmin(user) ? RoleConstants.ADMIN : user.getRole();
+        if (DepartmentPositionService.isAdmin(user)) {
+            return RoleConstants.ADMIN;
+        }
+        return ManufacturerScope.isManufacturer(user) ? RoleConstants.MANUFACTURER : user.getRole();
     }
 
     private boolean isQualityDept(String role) {
@@ -398,14 +401,14 @@ public class DashboardService {
                 ? user.getCompanyName().trim()
                 : ((user.getManufacturer() != null && user.getManufacturer().getName() != null)
                         ? user.getManufacturer().getName().trim() : null);
-        String role = user.getRole();
+        String role = effectiveRole(user);
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime periodStart = now.minusMonths(defaultMonths);
 
         // 1. WMS 입고 통계 (합격율)
         List<WmsInbound> inbounds;
         if ("ROLE_MANUFACTURER".equals(role)) {
-            inbounds = wmsInboundRepository.findTop50ByManufacturerAndInboundDateAfterOrderByInboundDateDesc(company, periodStart);
+            inbounds = wmsInboundRepository.findTop50ByManufacturerAndInboundDateAfterOrderByInboundDateDesc(ManufacturerScope.filterName(company), periodStart);
         } else {
             inbounds = wmsInboundRepository.findTop50ByInboundDateAfterOrderByInboundDateDesc(periodStart);
         }
@@ -432,12 +435,14 @@ public class DashboardService {
 
         // 3. 제조사 등급 및 Audit 현황 (DB 레벨 GROUP BY 집계 쿼리로 N+1 및 메모리 풀스캔 제거)
         String auditMfrName = "ROLE_MANUFACTURER".equals(role) ? ManufacturerScope.filterName(company) : null;
-        List<Object[]> gradeCounts = manufacturerAuditRepository.countByGradeGrouped(auditMfrName);
+        // row = [등급, 제조사명, 건수]
+        List<Object[]> gradeCounts = manufacturerAuditRepository.countByGradeAndManufacturer();
         java.util.Map<String, Long> auditGradeDistribution = new java.util.HashMap<>();
         if (gradeCounts != null) {
             for (Object[] row : gradeCounts) {
-                if (row != null && row.length >= 2 && row[0] != null && row[1] != null) {
-                    auditGradeDistribution.put(row[0].toString(), ((Number) row[1]).longValue());
+                if (row != null && row.length >= 3 && row[0] != null && row[2] != null
+                        && (auditMfrName == null || ManufacturerScope.sameCompany(auditMfrName, (String) row[1]))) {
+                    auditGradeDistribution.merge(row[0].toString(), ((Number) row[2]).longValue(), Long::sum);
                 }
             }
         }
@@ -445,14 +450,14 @@ public class DashboardService {
         // Production Audit Status
         List<com.example.ims.entity.ProductionAudit> approvedAudits;
         if ("ROLE_MANUFACTURER".equals(role)) {
-            approvedAudits = productionAuditRepository.findTop50ByManufacturerNameAndStatusAndIsDisclosedTrueAndIsDeletedFalseOrderByUploadDateDesc(company, "APPROVED");
+            approvedAudits = productionAuditRepository.findTop50ByManufacturerNameAndStatusAndIsDisclosedTrueAndIsDeletedFalseOrderByUploadDateDesc(ManufacturerScope.filterName(company), "APPROVED");
         } else {
             approvedAudits = productionAuditRepository.findTop50ByStatusAndIsDeletedFalseOrderByUploadDateDesc("APPROVED");
         }
 
         java.util.Map<String, Long> productionAuditStatus = new java.util.HashMap<>();
         if ("ROLE_MANUFACTURER".equals(role)) {
-            long pending = productionAuditRepository.findPendingProductsByManufacturerAndIsDisclosedTrue(company).size();
+            long pending = productionAuditRepository.findPendingProductsByManufacturerAndIsDisclosedTrue(ManufacturerScope.filterName(company)).size();
             productionAuditStatus.put("PENDING", pending);
             productionAuditStatus.put("APPROVED", (long) approvedAudits.size());
         } else {

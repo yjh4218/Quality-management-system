@@ -47,9 +47,9 @@ public class InspectionGradeCriteriaController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'QA', 'QC', 'RESPONSIBLE_SALES') or hasAuthority('MENU_QUALITY_EDIT')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "입고검사 난이도 기준 설정 수정/상태 전이 (updateCriteria)", description = "입고검사 난이도 기준 설정 PUT 엔드포인트(/inspection-grade-criteria) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'QA', 'QC', 'RESPONSIBLE_SALES') or hasAuthority('MENU_QUALITY_EDIT')")
+    @Operation(summary = "입고검사 난이도 기준 설정 수정/상태 전이 (updateCriteria)", description = "입고검사 난이도 기준 설정 PUT 엔드포인트(/inspection-grade-criteria) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'QA', 'QC', 'RESPONSIBLE_SALES') or hasAuthority('MENU_QUALITY_EDIT'), 제조사 제외")
     @PutMapping("/inspection-grade-criteria")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'QA', 'QC', 'RESPONSIBLE_SALES') or hasAuthority('MENU_QUALITY_EDIT')")
+    @PreAuthorize("!@perm.isManufacturer() and (hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'QA', 'QC', 'RESPONSIBLE_SALES') or hasAuthority('MENU_QUALITY_EDIT'))")
     public ResponseEntity<?> updateCriteria(
             @Valid @RequestBody InspectionGradeCriteriaDto dto,
             @AuthenticationPrincipal UserDetails userDetails) {

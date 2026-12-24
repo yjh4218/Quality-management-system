@@ -597,14 +597,8 @@ public class QualityReportService {
             return java.util.Collections.emptyList();
         }
         
-        boolean isManufacturer = (user.getRole() != null && user.getRole().toUpperCase().contains("MANUFACTURER")) || "제조사".equals(user.getDepartment());
-        if (isManufacturer) {
-            String uComp = user.getCompanyName() != null ? user.getCompanyName().trim() : "";
-            String iComp = inbound.getManufacturer() != null ? inbound.getManufacturer().trim() : "";
-            if (!uComp.equals(iComp)) {
-                System.out.println(">>>> [SECURITY] Manufacturer " + uComp + " attempted to view history for inbound " + inboundId + " owned by " + iComp);
-                return java.util.Collections.emptyList();
-            }
+        if (ManufacturerScope.isManufacturer(user) && !ManufacturerScope.owns(user, inbound)) {
+            return java.util.Collections.emptyList();
         }
         return historyRepository.findByWmsInboundIdOrderByModifiedAtDesc(inboundId);
     }

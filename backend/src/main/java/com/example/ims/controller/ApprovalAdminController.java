@@ -27,7 +27,7 @@ import io.swagger.v3.oas.annotations.Operation;
 @RestController
 @RequiredArgsConstructor
 @Slf4j
-@PreAuthorize("!hasRole(T(com.example.ims.config.RoleConstants).MANUFACTURER_NAME)")
+@PreAuthorize("!@perm.isManufacturer()")
 public class ApprovalAdminController {
 
     private final ApprovalAdminService adminService;
@@ -39,9 +39,9 @@ public class ApprovalAdminController {
     /**
      * 일반 사용자용 활성 결재 문서유형 목록 (상신 시 선택용)
      */
-    @Operation(summary = "전자결재 기준정보 관리 목록/상세 조회 (getActiveDocTypes)", description = "전자결재 기준정보 관리 GET 엔드포인트(/api/approval-doc-types) - 권한: isAuthenticated()")
+    @Operation(summary = "전자결재 기준정보 관리 목록/상세 조회 (getActiveDocTypes)", description = "전자결재 기준정보 관리 GET 엔드포인트(/api/approval-doc-types) - 권한: isAuthenticated(), 제조사 제외")
     @GetMapping("/api/approval-doc-types")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("isAuthenticated() and !@perm.isManufacturer()")
     public ResponseEntity<List<ApprovalDocTypeDto>> getActiveDocTypes() {
         return ResponseEntity.ok(adminService.getDocTypes(true));
     }
@@ -92,9 +92,9 @@ public class ApprovalAdminController {
     /**
      * 특정 문서유형의 현재 활성 결재선 템플릿 조회 (숫자 ID 또는 문자열 Code 다형성 지원)
      */
-    @Operation(summary = "전자결재 기준정보 관리 목록/상세 조회 (getCurrentTemplate)", description = "전자결재 기준정보 관리 GET 엔드포인트(/api/approval-templates/{identifier}) - 권한: isAuthenticated()")
+    @Operation(summary = "전자결재 기준정보 관리 목록/상세 조회 (getCurrentTemplate)", description = "전자결재 기준정보 관리 GET 엔드포인트(/api/approval-templates/{identifier}) - 권한: isAuthenticated(), 제조사 제외")
     @GetMapping({"/api/approval-templates/{identifier}", "/api/admin/approval-templates/{identifier}", "/api/admin/approval-templates/code/{identifier}"})
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("isAuthenticated() and !@perm.isManufacturer()")
     public ResponseEntity<ApprovalTemplateDto> getCurrentTemplate(@PathVariable String identifier) {
         ApprovalTemplateDto tpl;
         if (identifier.matches("^\\d+$")) {

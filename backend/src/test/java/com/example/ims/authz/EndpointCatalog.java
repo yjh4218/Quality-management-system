@@ -43,6 +43,10 @@ final class EndpointCatalog {
     }
 
     record Rule(String method, String path, String permission, Set<String> allow, Set<String> undetermined) {
+        /** 시스템 관리자는 기본 허용이며, allow 에 !ADMIN 이 있는 행만 거부다. */
+        boolean allows(String role) {
+            return role.equals("ADMIN") ? !allow.contains("!ADMIN") : allow.contains(role);
+        }
     }
 
     static String key(String method, String path) {

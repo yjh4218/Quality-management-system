@@ -1,6 +1,7 @@
 package com.example.ims.authz;
 
 import com.example.ims.ReferenceRoleSeed;
+import com.example.ims.entity.Manufacturer;
 import com.example.ims.entity.Role;
 import com.example.ims.entity.User;
 import com.example.ims.repository.RoleRepository;
@@ -17,6 +18,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -78,6 +80,14 @@ abstract class AuthzTestBase {
                 .build()));
     }
 
+    /** 역할은 사내 역할이고 부서가 "제조사"인 계정. */
+    User saveDepartmentMaker(String username, String roleKey, String company, Manufacturer manufacturer) {
+        User user = saveUser(username, roleKey, company);
+        user.setDepartment("제조사");
+        user.setManufacturer(manufacturer);
+        return users.save(user);
+    }
+
     /** 실제 로그인과 같은 권한 목록으로 요청한다. username 이 null 이면 비로그인. */
     MockHttpServletRequestBuilder as(String username, MockHttpServletRequestBuilder builder) {
         int n = IP.incrementAndGet();
@@ -102,6 +112,20 @@ abstract class AuthzTestBase {
                 throw new IllegalStateException(e);
             }
         });
+    }
+
+    /** 권한 거부 응답인지 본다. 일부 확인은 403 이 아니라 안내 문구가 담긴 400 으로 거부한다. */
+    static boolean denied(MvcResult result) throws Exception {
+        int status = result.getResponse().getStatus();
+        if (status == 401 || status == 403) {
+            return true;
+        }
+        Exception resolved = result.getResolvedException();
+        if (status != 400 || resolved == null || resolved.getClass() != RuntimeException.class) {
+            return false;
+        }
+        String message = String.valueOf(resolved.getMessage());
+        return message.contains("권한이 없습니다") || message.contains("권한이 필요");
     }
 
     interface ThrowingSupplier<T> {

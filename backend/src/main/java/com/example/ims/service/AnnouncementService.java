@@ -237,6 +237,8 @@ public class AnnouncementService {
                 .message(String.format("새로운 공지사항이 등록되었습니다: %s", saved.getTitle()))
                 .category("ANNOUNCEMENT")
                 .linkUrl("/announcements")
+                .allManufacturers(forAllManufacturers(saved))
+                .manufacturerNames(targetManufacturerNames(saved))
                 .build());
 
         return saved;
@@ -401,6 +403,31 @@ public class AnnouncementService {
         announcementRepository.save(announcement);
     }
 
+    /** 모든 제조사가 볼 수 있는 공지인지. 조회 화면의 대상 판단과 같은 기준이다. */
+    private static boolean forAllManufacturers(Announcement announcement) {
+        String type = announcement.getTargetType();
+        if (type == null || "ALL".equalsIgnoreCase(type)) return true;
+        if ("MANUFACTURER".equalsIgnoreCase(type) || "CATEGORY".equalsIgnoreCase(type)) return false;
+        String roles = announcement.getTargetRoles();
+        return roles != null && Arrays.stream(roles.split(",")).map(String::trim).anyMatch("ROLE_MANUFACTURER"::equals);
+    }
+
+    /** 특정 업체 대상 공지의 업체명. 대상을 알 수 없으면 빈 목록. */
+    private List<String> targetManufacturerNames(Announcement announcement) {
+        String type = announcement.getTargetType();
+        if (forAllManufacturers(announcement)) return List.of();
+        if ("MANUFACTURER".equalsIgnoreCase(type)) {
+            return announcement.getTargetManufacturer() == null ? List.of() : List.of(announcement.getTargetManufacturer());
+        }
+        String roles = announcement.getTargetRoles();
+        boolean category = "CATEGORY".equalsIgnoreCase(type);
+        if (!category && roles != null && !roles.isBlank()) return List.of();
+        String name = category ? announcement.getTargetCategory() : type;
+        if (name == null || name.isBlank()) return List.of();
+        return manufacturerRepository.findByCategory(name).stream()
+                .map(Manufacturer::getName).filter(Objects::nonNull).toList();
+    }
+
     /** 전체 대상(ALL) 공지가 아니면 저장된 대상 기준으로 수신자를 확인한다. */
     private void requireRecipients(Announcement announcement, List<String> emails) {
         String type = announcement.getTargetType();
@@ -438,7 +465,7 @@ public class AnnouncementService {
         boolean isManufacturerCaller = false;
         if (currentUsername != null && !currentUsername.isBlank()) {
             User currentUser = userRepository.findByUsername(currentUsername).orElse(null);
-            if (currentUser != null && currentUser.getRole() != null && currentUser.getRole().contains("ROLE_MANUFACTURER")) {
+            if (currentUser != null && ManufacturerScope.isManufacturer(currentUser)) {
                 isManufacturerCaller = true;
                 String ownCompany = currentUser.getCompanyName() != null && !currentUser.getCompanyName().isBlank()
                         ? currentUser.getCompanyName().trim()

@@ -1,5 +1,6 @@
 package com.example.ims.controller;
 
+import com.example.ims.service.ManufacturerScope;
 import com.example.ims.config.RoleConstants;
 import com.example.ims.entity.QualityReport;
 import com.example.ims.entity.User;
@@ -473,7 +474,7 @@ public class QualityReportController {
         User user = userDetails != null
                 ? userRepository.findByUsername(userDetails.getUsername()).orElse(null)
                 : null;
-        java.util.Map<String, Object> history = user != null && user.getRole() != null && user.getRole().contains("MANUFACTURER")
+        java.util.Map<String, Object> history = user != null && ManufacturerScope.isManufacturer(user)
                 ? qualityReportService.getCoaRequestHistoryFor(user, effectiveStatus, start, end)
                 : qualityReportService.getCoaRequestHistory(effectiveManufacturer, effectiveStatus, start, end);
         return ResponseEntity.ok(history);

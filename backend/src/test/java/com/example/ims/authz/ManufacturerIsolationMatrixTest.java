@@ -1,6 +1,7 @@
 package com.example.ims.authz;
 
 import com.example.ims.entity.Announcement;
+import com.example.ims.entity.AuditTemplate;
 import com.example.ims.entity.Claim;
 import com.example.ims.entity.CoaRequestLog;
 import com.example.ims.entity.DocumentRequirement;
@@ -55,6 +56,11 @@ class ManufacturerIsolationMatrixTest extends AuthzTestBase {
     private static final Pattern AGGREGATE = Pattern.compile("dashboard|stats|summary|metrics|scorecard|ppm|statistics|kpi");
     private static final Pattern VOLATILE = Pattern.compile("\\d{4}-\\d{2}-\\d{2}T[\\d:.]+(Z|[+-][\\d:]+)?|\"(timestamp|generatedAt|elapsedMs)\":[^,}]+");
 
+    private static final Pattern ANY = Pattern.compile("");
+    /** 부서가 "제조사"인 계정도 소속 회사 범위로 보는 경로. */
+    private static final Pattern DEPARTMENT_SCOPED = Pattern.compile(
+            "^/api/(claims|dashboard|document-requests|production-audits)(/|$)|scorecard|coa-requests/history|search-recipients");
+
     private static Map<String, Long> ids;
     private static Map<String, String> aggregatesBefore;
 
@@ -82,6 +88,8 @@ class ManufacturerIsolationMatrixTest extends AuthzTestBase {
         userA.setManufacturer(a);
         users.save(userA);
         saveUser("iso_none", "ROLE_MANUFACTURER", null);
+        saveDepartmentMaker("iso_dept", "ROLE_QUALITY", COMPANY_A, a);
+        saveDepartmentMaker("iso_dept_none", "ROLE_QUALITY", null, null);
 
         Map<String, Long> seeded = new LinkedHashMap<>();
         seedCompany(seeded, "a", a, COMPANY_A, "OWNDATA", true);
@@ -122,7 +130,10 @@ class ManufacturerIsolationMatrixTest extends AuthzTestBase {
         audit.setUploadDate(LocalDateTime.now());
         out.put(prefix + ".audit", persist(audit).getId());
 
+        AuditTemplate template = persist(AuditTemplate.builder().classificationName("ZQTEMPLATE-" + prefix).build());
         ManufacturerAudit mfrAudit = persist(ManufacturerAudit.builder()
+                .template(template)
+                .grade(mark.equals(OTHER) ? "S" : "B")
                 .manufacturer(em.getReference(Manufacturer.class, mfr.getId()))
                 .auditDate(LocalDate.now()).auditType("정기").finalEvaluation(plain + " evaluation").auditor(plain + " auditor").build());
         if (disclosed) {
@@ -224,9 +235,14 @@ class ManufacturerIsolationMatrixTest extends AuthzTestBase {
     }
 
     private List<String> sweep(String username, String idPrefix, boolean withParams, List<String> marks, List<String> errors) {
+        return sweep(username, idPrefix, withParams, marks, errors, ANY);
+    }
+
+    private List<String> sweep(String username, String idPrefix, boolean withParams, List<String> marks, List<String> errors,
+            Pattern paths) {
         List<String> leaks = new ArrayList<>();
         for (var endpoint : EndpointCatalog.endpoints(mapping)) {
-            if (!endpoint.method().equals("GET")) {
+            if (!endpoint.method().equals("GET") || !paths.matcher(endpoint.pattern()).find()) {
                 continue;
             }
             var builder = EndpointCatalog.build(endpoint, idsOf(ids, idPrefix, endpoint.pattern()));
@@ -305,6 +321,21 @@ class ManufacturerIsolationMatrixTest extends AuthzTestBase {
             leaks.addAll(sweep("iso_none", prefix, false, List.of(OTHER, HIDDEN, "OWNDATA"), errors));
         }
         verify("nocompany", leaks);
+    }
+
+    @Test
+    @DisplayName("부서가 제조사인 계정도 같은 회사 범위의 자료만 본다")
+    void departmentAccountSeesOwnCompanyOnly() throws IOException {
+        List<String> errors = new ArrayList<>();
+        List<String> leaks = sweep("iso_dept", "a", false, List.of(OTHER, HIDDEN), errors, DEPARTMENT_SCOPED);
+        leaks.addAll(sweep("iso_dept", "b", false, List.of(OTHER), errors, DEPARTMENT_SCOPED));
+        leaks.addAll(sweep("iso_dept", "b", true, List.of(OTHER), errors, DEPARTMENT_SCOPED));
+        leaks.addAll(sweep("iso_dept", "h", true, List.of(HIDDEN), errors, DEPARTMENT_SCOPED));
+        for (String prefix : List.of("a", "b")) {
+            leaks.addAll(sweep("iso_dept_none", prefix, false, List.of(OTHER, HIDDEN, "OWNDATA"), errors, DEPARTMENT_SCOPED));
+        }
+        report("errors-department", errors);
+        verify("department", leaks);
     }
 
     @Test
@@ -411,16 +442,18 @@ class ManufacturerIsolationMatrixTest extends AuthzTestBase {
                 """.formatted(id, COMPANY_B);
         var request = as("iso_a", org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                 .put("/api/quality/inbound/{id}", id).contentType("application/json").content(body));
+        String query = "SELECT item_code, manufacturer, quantity, final_inspection_result, "
+                + "inbound_inspection_result FROM wms_inbound WHERE id = ?";
+        Map<String, Object> before = jdbc.queryForMap(query, id);
         Map<String, Object> saved = rolledBack(() -> {
             mockMvc.perform(request).andReturn();
             em.flush();
-            return jdbc.queryForMap("SELECT item_code, manufacturer, quantity, final_inspection_result, "
-                    + "inbound_inspection_result FROM wms_inbound WHERE id = ?", id);
+            return jdbc.queryForMap(query, id);
         });
         assertEquals("IT-a", saved.get("item_code"));
         assertEquals(COMPANY_A, saved.get("manufacturer"));
         assertEquals(10, saved.get("quantity"));
-        assertEquals(null, saved.get("final_inspection_result"));
-        assertEquals(null, saved.get("inbound_inspection_result"));
+        assertEquals(before.get("final_inspection_result"), saved.get("final_inspection_result"));
+        assertEquals(before.get("inbound_inspection_result"), saved.get("inbound_inspection_result"));
     }
 }

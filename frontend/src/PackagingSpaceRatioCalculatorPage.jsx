@@ -56,6 +56,7 @@ const PackagingSpaceRatioCalculatorPage = ({ user, onNavigate }) => {
 
     const canManageRules = useMemo(() => {
         const authorities = (user?.roles || []).map(r => r?.authority || r);
+        if (user?.department === '제조사' || authorities.some(a => String(a).startsWith('ROLE_') && String(a).includes('MANUFACTURER'))) return false;
         return authorities.some(a => ['ROLE_ADMIN', 'ROLE_QUALITY', 'ROLE_QUALITY_TEAM', 'ADMIN', 'QUALITY', 'QUALITY_TEAM'].includes(a))
             || ['ADMIN', 'QUALITY', 'QUALITY_TEAM', 'ROLE_ADMIN', 'ROLE_QUALITY', 'ROLE_QUALITY_TEAM'].includes(user?.role);
     }, [user]);

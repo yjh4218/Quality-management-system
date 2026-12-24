@@ -184,7 +184,7 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, onNavigate, 
     } = useQualityManagement(user, navigationData, onNavigated);
 
     const userRoleUpper = String(user?.role || '').toUpperCase();
-    const canConfigureCriteria = !isManufacturer && (
+    const canConfigureCriteria = !isManufacturer && user?.department !== '제조사' && (
         isAdmin ||
         isInternalQuality ||
         ['ADMIN', 'QA', 'QC', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES'].some(r => userRoleUpper.includes(r)) ||

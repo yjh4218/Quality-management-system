@@ -1,5 +1,6 @@
 package com.example.ims.controller;
 
+import com.example.ims.service.ManufacturerScope;
 import com.example.ims.dto.ClaimDashboardDto;
 import com.example.ims.entity.Claim;
 import com.example.ims.entity.User;
@@ -47,6 +48,15 @@ public class ClaimController {
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
     }
 
+    /** 조회 조건에 쓰는 역할. 제조사로 판정되는 계정은 제조사 조건을 탄다. */
+    private String claimRole(User user) {
+        if (ManufacturerScope.isManufacturer(user)) {
+            return "ROLE_MANUFACTURER";
+        }
+        String role = user.getRole();
+        return role != null && !role.startsWith("ROLE_") ? "ROLE_" + role : role;
+    }
+
     private String getEffectiveCompanyName(User user) {
         if (user == null) return null;
         if (user.getManufacturer() != null) {
@@ -78,10 +88,7 @@ public class ClaimController {
             @RequestParam(required = false) String sharedWithManufacturer,
             @RequestParam(required = false) Boolean isCriticalClaim) {
         User user = getUser(userDetails);
-        String roleStr = user.getRole();
-        if (roleStr != null && !roleStr.startsWith("ROLE_")) {
-            roleStr = "ROLE_" + roleStr;
-        }
+        String roleStr = claimRole(user);
         
         String effectiveCompany = getEffectiveCompanyName(user);
 
@@ -114,10 +121,7 @@ public class ClaimController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "50") int size) {
         User user = getUser(userDetails);
-        String roleStr = user.getRole();
-        if (roleStr != null && !roleStr.startsWith("ROLE_")) {
-            roleStr = "ROLE_" + roleStr;
-        }
+        String roleStr = claimRole(user);
         org.springframework.data.domain.Pageable pageable =
             com.example.ims.util.PageableUtils.of(page, size,
                 org.springframework.data.domain.Sort.by("receiptDate").descending());
@@ -143,7 +147,8 @@ public class ClaimController {
             @PathVariable Long id, 
             @RequestParam(required = false, defaultValue = "false") boolean fromEmail,
             @AuthenticationPrincipal UserDetails userDetails) {
-        return ResponseEntity.ok(claimService.getClaim(id, getUser(userDetails), fromEmail));
+        User user = getUser(userDetails);
+        return ResponseEntity.ok(claimService.forViewer(claimService.getClaim(id, user, fromEmail), user));
     }
 
     /**
@@ -184,10 +189,7 @@ public class ClaimController {
             @RequestParam(required = false) String productName,
             @RequestParam(required = false) String manufacturer) {
         User user = getUser(userDetails);
-        String standardizedRole = user.getRole();
-        if (standardizedRole != null && !standardizedRole.startsWith("ROLE_")) {
-            standardizedRole = "ROLE_" + standardizedRole;
-        }
+        String standardizedRole = claimRole(user);
         String effectiveCompany = getEffectiveCompanyName(user);
         return ResponseEntity.ok(claimService.getDashboardStats(standardizedRole, effectiveCompany, startDate, endDate, itemCode, productName, manufacturer));
     }
@@ -305,7 +307,7 @@ public class ClaimController {
         
         log.debug("Incoming update request for Claim ID: {} by {}", id, modifierName);
         Claim updated = claimService.updateClaim(id, claim, user);
-        return ResponseEntity.ok(updated);
+        return ResponseEntity.ok(claimService.forViewer(updated, user));
     }
 
     /**
@@ -401,10 +403,7 @@ public class ClaimController {
         
         try {
             User user = getUser(userDetails);
-            String roleStr = user.getRole();
-            if (roleStr != null && !roleStr.startsWith("ROLE_")) {
-                roleStr = "ROLE_" + roleStr;
-            }
+            String roleStr = claimRole(user);
     
             String effectiveCompany = getEffectiveCompanyName(user);
             byte[] excelFile = claimService.exportClaims(username, roleStr, effectiveCompany, startDate, endDate, itemCode, productName, lotNumber, country, qualityStatus, claimNumber, manufacturer, sharedWithManufacturer, isCriticalClaim, consumerReplyNeeded);

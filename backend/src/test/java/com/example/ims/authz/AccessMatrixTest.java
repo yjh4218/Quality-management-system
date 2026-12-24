@@ -81,7 +81,7 @@ class AccessMatrixTest extends AuthzTestBase {
                 if (rule.undetermined().contains(role)) {
                     continue;
                 }
-                boolean allowed = role.equals("ADMIN") || rule.allow().contains(role);
+                boolean allowed = rule.allows(role);
                 String username = role.equals("ANON") ? null : name(role);
                 MvcResult result;
                 try {
@@ -93,7 +93,7 @@ class AccessMatrixTest extends AuthzTestBase {
                     continue;
                 }
                 int status = result.getResponse().getStatus();
-                boolean denied = status == 403 || status == 401;
+                boolean denied = denied(result);
                 Exception resolved = result.getResolvedException();
                 // 권한 확인 전에 요청 해석 단계에서 끝난 경우
                 if (!denied && (status == 415 || status == 405 || (status == 400 && isBindingError(resolved)))) {

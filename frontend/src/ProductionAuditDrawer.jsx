@@ -112,6 +112,8 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
 
     // 마운트 시 전자결재 문서유형(PROD_AUDIT) 활성화 여부 확인
     useEffect(() => {
+        // 결재 기능은 제조사 계정에 제공하지 않는다
+        if (user?.department === '제조사' || user?.roles?.some(r => r.authority?.startsWith('ROLE_') && r.authority.includes('MANUFACTURER'))) return;
         fetchApprovalDocTypes(true)
             .then(res => {
                 const list = res.data || [];

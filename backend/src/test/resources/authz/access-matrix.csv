@@ -1,15 +1,15 @@
 method,path,permission,allow,undetermined,scope
 GET,/api/logs/access,accessLogs:VIEW,,,전체
-POST,/api/logs/access/page-move,PUBLIC,"ANON|RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
+POST,/api/logs/access/page-move,PUBLIC,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE|ANON",,전체
 GET,/api/admin/users,users:VIEW,RESPONSIBLE_SALES,,전체
 POST,/api/admin/users/{id}/approve,users:APPROVE,,RESPONSIBLE_SALES,전체
-PUT,/api/admin/users/{id}/department,users:EDIT,RESPONSIBLE_SALES,,전체
+PUT,/api/admin/users/{id}/department,users:EDIT,,,전체
 PUT,/api/admin/users/{id}/role,ADMIN_ONLY,,,전체
 POST,/api/admin/users/{id}/toggle-status,users:EDIT,RESPONSIBLE_SALES,,전체
 POST,/api/admin/users/{id}/resend-verification,users:EDIT,RESPONSIBLE_SALES,,전체
 POST,/api/admin/users/{id}/verify-email-manual,users:EDIT,RESPONSIBLE_SALES,,전체
 PUT,/api/admin/users/{id}/unlock,users:EDIT,RESPONSIBLE_SALES,,전체
-PUT,/api/admin/users/{id}/reset-password,users:EDIT,RESPONSIBLE_SALES,,전체
+PUT,/api/admin/users/{id}/reset-password,users:EDIT,,,전체
 GET,/api/admin/logs,logs:VIEW,,,전체
 GET,/api/admin/logs/verify-chain,logs:VIEW,,,전체
 POST,/api/admin/logs/{logId}/restore,logs:EDIT,,,전체
@@ -26,28 +26,28 @@ POST,/api/announcements,announcements:EDIT,RESPONSIBLE_SALES,,전체
 PUT,/api/announcements/{id},announcements:EDIT,RESPONSIBLE_SALES,,전체
 DELETE,/api/announcements/{id},announcements:DELETE,RESPONSIBLE_SALES,,전체
 POST,/api/announcements/{id}/send-email,announcements:EDIT,RESPONSIBLE_SALES,,전체
-GET,/api/announcements/{id}/recipients,announcements:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,제조사는 소속 회사의 공개 자료
-POST,/api/announcements/preview-recipients,announcements:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,제조사는 소속 회사의 공개 자료
+GET,/api/announcements/{id}/recipients,announcements:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",,제조사 제외
+POST,/api/announcements/preview-recipients,announcements:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",,제조사 제외
 GET,/api/announcements/search-recipients,announcements:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,제조사는 소속 회사의 공개 자료
 GET,/api/announcements/categories,announcements:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,제조사는 소속 회사의 공개 자료
 POST,/api/announcements/categories,announcements:EDIT,RESPONSIBLE_SALES,,전체
 PUT,/api/announcements/categories/{id},announcements:EDIT,RESPONSIBLE_SALES,,전체
 DELETE,/api/announcements/categories/{id},announcements:DELETE,RESPONSIBLE_SALES,,전체
-GET,/api/approval-doc-types,approvalTemplates:VIEW,,,전체
-GET,/api/admin/approval-doc-types,approvalTemplates:VIEW,,,전체
+GET,/api/approval-doc-types,approvalTemplates:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",,제조사 제외
+GET,/api/admin/approval-doc-types,approvalTemplates:VIEW,"RESPONSIBLE_SALES|QUALITY",,제조사 제외
 POST,/api/admin/approval-doc-types,approvalTemplates:EDIT,,,전체
 PUT,/api/admin/approval-doc-types/{id},approvalTemplates:EDIT,,,전체
-GET,/api/approval-templates/{identifier},approvalTemplates:VIEW,,,전체
-GET,/api/admin/approval-templates/{identifier},approvalTemplates:VIEW,,,전체
-GET,/api/admin/approval-templates/code/{identifier},approvalTemplates:VIEW,,,전체
-GET,/api/admin/approval-templates/{docTypeId:\\d+}/history,approvalTemplates:VIEW,,,전체
+GET,/api/approval-templates/{identifier},approvalTemplates:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",,제조사 제외
+GET,/api/admin/approval-templates/{identifier},approvalTemplates:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",,제조사 제외
+GET,/api/admin/approval-templates/code/{identifier},approvalTemplates:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",,제조사 제외
+GET,/api/admin/approval-templates/{docTypeId:\\d+}/history,approvalTemplates:VIEW,QUALITY,,전체
 POST,/api/admin/approval-templates,approvalTemplates:EDIT,,,전체
-GET,/api/admin/notification-rules,approvalTemplates:VIEW,,,전체
+GET,/api/admin/notification-rules,approvalTemplates:VIEW,QUALITY,,전체
 PUT,/api/admin/notification-rules/{id},approvalTemplates:EDIT,,,전체
 POST,/api/approvals,"approvals:EDIT|approvalPending:EDIT|approvalSubmitted:EDIT|approvalInProgress:EDIT|approvalCompleted:EDIT|approvalRejected:EDIT|approvalReference:EDIT|approvalHistory:EDIT","RESPONSIBLE_SALES|QUALITY",,전체
 GET,/api/approvals,"approvals:VIEW|approvalPending:VIEW|approvalSubmitted:VIEW|approvalInProgress:VIEW|approvalCompleted:VIEW|approvalRejected:VIEW|approvalReference:VIEW|approvalHistory:VIEW","RESPONSIBLE_SALES|QUALITY",,전체
 GET,/api/approvals/division-head,"approvals:VIEW|approvalPending:VIEW|approvalSubmitted:VIEW|approvalInProgress:VIEW|approvalCompleted:VIEW|approvalRejected:VIEW|approvalReference:VIEW|approvalHistory:VIEW","RESPONSIBLE_SALES|QUALITY",,전체
-GET,/api/approvals/unread-counts,"approvals:VIEW|approvalPending:VIEW|approvalSubmitted:VIEW|approvalInProgress:VIEW|approvalCompleted:VIEW|approvalRejected:VIEW|approvalReference:VIEW|approvalHistory:VIEW","RESPONSIBLE_SALES|QUALITY",,전체
+GET,/api/approvals/unread-counts,"approvals:VIEW|approvalPending:VIEW|approvalSubmitted:VIEW|approvalInProgress:VIEW|approvalCompleted:VIEW|approvalRejected:VIEW|approvalReference:VIEW|approvalHistory:VIEW","RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
 GET,/api/approvals/status-by-source,"approvals:VIEW|approvalPending:VIEW|approvalSubmitted:VIEW|approvalInProgress:VIEW|approvalCompleted:VIEW|approvalRejected:VIEW|approvalReference:VIEW|approvalHistory:VIEW","RESPONSIBLE_SALES|QUALITY",,전체
 GET,/api/approvals/{id:\\d+},"approvals:VIEW|approvalPending:VIEW|approvalSubmitted:VIEW|approvalInProgress:VIEW|approvalCompleted:VIEW|approvalRejected:VIEW|approvalReference:VIEW|approvalHistory:VIEW","RESPONSIBLE_SALES|QUALITY",,전체
 POST,/api/approvals/{id}/approve,"approvals:EDIT|approvalPending:EDIT|approvalSubmitted:EDIT|approvalInProgress:EDIT|approvalCompleted:EDIT|approvalRejected:EDIT|approvalReference:EDIT|approvalHistory:EDIT","RESPONSIBLE_SALES|QUALITY",,전체
@@ -62,18 +62,18 @@ GET,/api/audit-templates,manufacturerAuditItems:VIEW,,,전체
 GET,/api/audit-templates/{id},manufacturerAuditItems:VIEW,,,전체
 POST,/api/audit-templates,manufacturerAuditItems:EDIT,,,전체
 DELETE,/api/audit-templates/{id},manufacturerAuditItems:DELETE,,,전체
-POST,/api/auth/check-username,PUBLIC,"ANON|RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
-POST,/api/auth/verify-company,PUBLIC,"ANON|RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
-POST,/api/auth/register,PUBLIC,"ANON|RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
-POST,/api/auth/resend-verification,PUBLIC,"ANON|RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
-GET,/api/auth/verify-email,PUBLIC,"ANON|RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
-POST,/api/auth/password-reset/check-user,PUBLIC,"ANON|RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
-POST,/api/auth/password-reset/send-code,PUBLIC,"ANON|RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
-POST,/api/auth/password-reset/verify-code,PUBLIC,"ANON|RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
-POST,/api/auth/password-reset/confirm,PUBLIC,"ANON|RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
-POST,/api/auth/password-reset/request-link,PUBLIC,"ANON|RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
-POST,/api/auth/password-reset/token-confirm,PUBLIC,"ANON|RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
-POST,/api/auth/find-password,PUBLIC,"ANON|RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
+POST,/api/auth/check-username,PUBLIC,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE|ANON",,전체
+POST,/api/auth/verify-company,PUBLIC,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE|ANON",,전체
+POST,/api/auth/register,PUBLIC,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE|ANON",,전체
+POST,/api/auth/resend-verification,PUBLIC,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE|ANON",,전체
+GET,/api/auth/verify-email,PUBLIC,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE|ANON",,전체
+POST,/api/auth/password-reset/check-user,PUBLIC,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE|ANON",,전체
+POST,/api/auth/password-reset/send-code,PUBLIC,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE|ANON",,전체
+POST,/api/auth/password-reset/verify-code,PUBLIC,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE|ANON",,전체
+POST,/api/auth/password-reset/confirm,PUBLIC,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE|ANON",,전체
+POST,/api/auth/password-reset/request-link,PUBLIC,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE|ANON",,전체
+POST,/api/auth/password-reset/token-confirm,PUBLIC,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE|ANON",,전체
+POST,/api/auth/find-password,PUBLIC,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE|ANON",,전체
 GET,/api/auth/me,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,본인
 PUT,/api/auth/profile,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,본인
 PUT,/api/auth/unlock/{id},ADMIN_ONLY,,,전체
@@ -85,33 +85,33 @@ POST,/api/admin/bom-categories,bomCategories:EDIT,,,전체
 DELETE,/api/admin/bom-categories/{id}/soft,bomCategories:DELETE,,,전체
 DELETE,/api/admin/bom-categories/{id}/hard,bomCategories:DELETE,,,전체
 GET,/api/brands,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",MANUFACTURER,전체
-POST,/api/brands,brands:EDIT,RESPONSIBLE_SALES,,전체
-PUT,/api/brands/{id},brands:EDIT,RESPONSIBLE_SALES,,전체
-DELETE,/api/brands/{id},brands:DELETE,RESPONSIBLE_SALES,,전체
-POST,/api/bug-reports,PUBLIC,"ANON|RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
-POST,/api/bug-reports/feedback,PUBLIC,"ANON|RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
+POST,/api/brands,brands:EDIT,,,전체
+PUT,/api/brands/{id},brands:EDIT,,,전체
+DELETE,/api/brands/{id},brands:DELETE,,,전체
+POST,/api/bug-reports,PUBLIC,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE|ANON",,전체
+POST,/api/bug-reports/feedback,PUBLIC,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE|ANON",,전체
 GET,/api/bug-reports,bugReports:VIEW,,,전체
 GET,/api/bug-reports/{id},bugReports:VIEW,,,전체
 PATCH,/api/bug-reports/{id}/status,bugReports:APPROVE,,,전체
 DELETE,/api/bug-reports/{id},bugReports:DELETE,,,전체
-POST,/api/bug-reports/read-batch,PUBLIC,"ANON|RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
-POST,/api/bug-reports/batch-status,PUBLIC,"ANON|RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
-POST,/api/bug-reports/read-all,PUBLIC,"ANON|RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
+POST,/api/bug-reports/read-batch,PUBLIC,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE|ANON",,전체
+POST,/api/bug-reports/batch-status,PUBLIC,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE|ANON",,전체
+POST,/api/bug-reports/read-all,PUBLIC,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE|ANON",,전체
 GET,/api/bug-reports/open-count,bugReports:VIEW,,,전체
-GET,/api/capa/kpis,capaManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-GET,/api/capa,capaManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-GET,/api/capa/{id},capaManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-POST,/api/capa,capaManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-PUT,/api/capa/{id}/root-cause,capaManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-POST,/api/capa/{id}/actions,capaManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-PUT,/api/capa/actions/{itemId},capaManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-PUT,/api/capa/actions/{itemId}/verify,capaManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
+GET,/api/capa/kpis,capaManagement:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
+GET,/api/capa,capaManagement:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
+GET,/api/capa/{id},capaManagement:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
+POST,/api/capa,capaManagement:EDIT,QUALITY,,전체
+PUT,/api/capa/{id}/root-cause,capaManagement:EDIT,QUALITY,,전체
+POST,/api/capa/{id}/actions,capaManagement:EDIT,QUALITY,,전체
+PUT,/api/capa/actions/{itemId},capaManagement:EDIT,QUALITY,,전체
+PUT,/api/capa/actions/{itemId}/verify,capaManagement:EDIT,QUALITY,,전체
 POST,/api/capa/actions/{itemId}/cancel,capaManagement:APPROVE,,"RESPONSIBLE_SALES|QUALITY|DEVICE",전체
-PUT,/api/capa/{id}/effectiveness,capaManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
+PUT,/api/capa/{id}/effectiveness,capaManagement:EDIT,QUALITY,,전체
 PUT,/api/capa/{id}/close,capaManagement:APPROVE,,"RESPONSIBLE_SALES|QUALITY|DEVICE",전체
-GET,/api/capa/{id}/cancellation-requests,capaManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
+GET,/api/capa/{id}/cancellation-requests,capaManagement:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
 POST,/api/capa/{id}/cancellation-requests,capaManagement:APPROVE,,"RESPONSIBLE_SALES|QUALITY|DEVICE",전체
-POST,/api/capa/{id}/cancellation-requests/{requestId}/approve,capaManagement:APPROVE,,"RESPONSIBLE_SALES|QUALITY|DEVICE",전체
+POST,/api/capa/{id}/cancellation-requests/{requestId}/approve,capaManagement:APPROVE,!ADMIN,"RESPONSIBLE_SALES|QUALITY|DEVICE",전체
 POST,/api/capa/{id}/cancellation-requests/{requestId}/reject,capaManagement:APPROVE,,"RESPONSIBLE_SALES|QUALITY|DEVICE",전체
 GET,/api/quality/change-controls/requests,changeControl:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 GET,/api/quality/change-controls/requests/{id},changeControl:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
@@ -127,42 +127,45 @@ PUT,/api/quality/change-controls/requests/{id}/action-items/{itemId},changeContr
 DELETE,/api/quality/change-controls/requests/{id}/action-items/{itemId},changeControl:DELETE,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 GET,/api/quality/change-controls/kpi,changeControl:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 GET,/api/channel-note-categories,channelNoteConfig:VIEW,,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",전체
-POST,/api/channel-note-categories,channelNoteConfig:EDIT,,,전체
-PUT,/api/channel-note-categories/{id},channelNoteConfig:EDIT,,,전체
-POST,/api/sales-channels/upload-sticker-file,channelNoteConfig:EDIT,,,전체
+POST,/api/channel-note-categories,channelNoteConfig:EDIT,QUALITY,,전체
+PUT,/api/channel-note-categories/{id},channelNoteConfig:EDIT,QUALITY,,전체
+POST,/api/sales-channels/upload-sticker-file,channelNoteConfig:EDIT,QUALITY,,전체
 GET,/api/sales-channels/names,channelNoteConfig:VIEW,,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",전체
 GET,/api/sales-channels/{channelId}/special-notes,channelNoteConfig:VIEW,,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",전체
-POST,/api/sales-channels/{channelId}/special-notes,channelNoteConfig:EDIT,,,전체
-GET,/api/claims,claims:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER",,제조사는 소속 회사의 공개 자료
-GET,/api/claims/paged,claims:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER",,제조사는 소속 회사의 공개 자료
-GET,/api/claims/{id},claims:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER",,제조사는 소속 회사의 공개 자료
-GET,/api/claims/stats/status,claims:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER",,제조사는 소속 회사의 공개 자료
-GET,/api/claims/dashboard,claims:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER",,제조사는 소속 회사의 공개 자료
+POST,/api/sales-channels/{channelId}/special-notes,channelNoteConfig:EDIT,QUALITY,,전체
+GET,/api/claims,claims:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|DEVICE",,제조사는 소속 회사의 공개 자료
+GET,/api/claims/paged,claims:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|DEVICE",,제조사는 소속 회사의 공개 자료
+GET,/api/claims/{id},claims:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|DEVICE",,제조사는 소속 회사의 공개 자료
+GET,/api/claims/stats/status,claims:VIEW,,,제조사는 소속 회사의 공개 자료
+GET,/api/claims/dashboard,claims:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|DEVICE",,제조사는 소속 회사의 공개 자료
 POST,/api/claims,claims:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
-DELETE,/api/claims/{id},claims:DELETE,"RESPONSIBLE_SALES|QUALITY",,전체
+DELETE,/api/claims/{id},claims:DELETE,,,전체
 POST,/api/claims/{id}/send-email,claims:SEND_MAIL,,"RESPONSIBLE_SALES|QUALITY",전체
-GET,/api/claims/{id}/email-preview,claims:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER",,제조사는 소속 회사의 공개 자료
-PUT,/api/claims/{id},claims:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
-GET,/api/claims/{id}/history,claims:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER",,제조사는 소속 회사의 공개 자료
-POST,/api/claims/{id}/upload-response,claims:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
-POST,/api/claims/upload-photo,claims:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
+POST,/api/claims/{id}/recipient-check,claims:SEND_MAIL,"RESPONSIBLE_SALES|QUALITY",,전체
+POST,/api/mail-recipients/classify,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",,제조사 제외
+POST,/api/attachments/names,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
+GET,/api/claims/{id}/email-preview,claims:VIEW,"RESPONSIBLE_SALES|QUALITY",,제조사는 소속 회사의 공개 자료
+PUT,/api/claims/{id},claims:EDIT,"RESPONSIBLE_SALES|QUALITY|MANUFACTURER",,전체
+GET,/api/claims/{id}/history,claims:VIEW,"RESPONSIBLE_SALES|QUALITY",,제조사는 소속 회사의 공개 자료
+POST,/api/claims/{id}/upload-response,claims:EDIT,"RESPONSIBLE_SALES|QUALITY|MANUFACTURER",,전체
+POST,/api/claims/upload-photo,claims:EDIT,"RESPONSIBLE_SALES|QUALITY|MANUFACTURER",,전체
 GET,/api/claims/export,claims:EXPORT,,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER",전체
 POST,/api/claims/{id}/re-request,claims:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
-GET,/api/complaints/safety/kpis,complaintSafetyManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-GET,/api/complaints/safety,complaintSafetyManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-GET,/api/complaints/safety/{id},complaintSafetyManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-POST,/api/complaints/safety,complaintSafetyManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-POST,/api/complaints/safety/from-claim/{claimId},complaintSafetyManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-PUT,/api/complaints/safety/{id}/causality,complaintSafetyManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-PUT,/api/complaints/safety/{id}/regulatory-report,complaintSafetyManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-PUT,/api/complaints/safety/{id}/investigation,complaintSafetyManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
+GET,/api/complaints/safety/kpis,complaintSafetyManagement:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
+GET,/api/complaints/safety,complaintSafetyManagement:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
+GET,/api/complaints/safety/{id},complaintSafetyManagement:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
+POST,/api/complaints/safety,complaintSafetyManagement:EDIT,QUALITY,,전체
+POST,/api/complaints/safety/from-claim/{claimId},complaintSafetyManagement:EDIT,QUALITY,,전체
+PUT,/api/complaints/safety/{id}/causality,complaintSafetyManagement:EDIT,QUALITY,,전체
+PUT,/api/complaints/safety/{id}/regulatory-report,complaintSafetyManagement:EDIT,QUALITY,,전체
+PUT,/api/complaints/safety/{id}/investigation,complaintSafetyManagement:EDIT,QUALITY,,전체
 PUT,/api/complaints/safety/{id}/close,complaintSafetyManagement:APPROVE,,"RESPONSIBLE_SALES|QUALITY|DEVICE",전체
-POST,/api/complaints/safety/{id}/actions,complaintSafetyManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-PUT,/api/complaints/safety/actions/{itemId},complaintSafetyManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-PUT,/api/complaints/safety/actions/{itemId}/verify,complaintSafetyManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-DELETE,/api/complaints/safety/actions/{itemId},complaintSafetyManagement:DELETE,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-POST,/api/compliance/scan,ingredientCompliance:VIEW,QUALITY,,전체
-POST,/api/compliance/evaluate-precautions,ingredientCompliance:VIEW,QUALITY,,전체
+POST,/api/complaints/safety/{id}/actions,complaintSafetyManagement:EDIT,QUALITY,,전체
+PUT,/api/complaints/safety/actions/{itemId},complaintSafetyManagement:EDIT,QUALITY,,전체
+PUT,/api/complaints/safety/actions/{itemId}/verify,complaintSafetyManagement:EDIT,QUALITY,,전체
+DELETE,/api/complaints/safety/actions/{itemId},complaintSafetyManagement:DELETE,QUALITY,,전체
+POST,/api/compliance/scan,ingredientCompliance:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
+POST,/api/compliance/evaluate-precautions,ingredientCompliance:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
 GET,/api/controlled-documents,controlledDocuments:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 GET,/api/controlled-documents/{id},controlledDocuments:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 GET,/api/controlled-documents/history/{docNo},controlledDocuments:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
@@ -213,9 +216,9 @@ GET,/api/admin/departments/{id},users:VIEW,RESPONSIBLE_SALES,,전체
 POST,/api/admin/departments,users:EDIT,RESPONSIBLE_SALES,,전체
 PUT,/api/admin/departments/{id},users:EDIT,RESPONSIBLE_SALES,,전체
 DELETE,/api/admin/departments/{id},users:EDIT,RESPONSIBLE_SALES,,전체
-POST,/api/admin/departments/batch-init,users:EDIT,RESPONSIBLE_SALES,,전체
-POST,/api/admin/departments/{id}/roles,users:EDIT,RESPONSIBLE_SALES,,전체
-DELETE,/api/admin/departments/{id}/roles/{roleCode},users:DELETE,RESPONSIBLE_SALES,,전체
+POST,/api/admin/departments/batch-init,users:EDIT,,,전체
+POST,/api/admin/departments/{id}/roles,users:EDIT,,,전체
+DELETE,/api/admin/departments/{id}/roles/{roleCode},users:DELETE,,,전체
 GET,/api/admin/departments/{id}/roles,users:VIEW,RESPONSIBLE_SALES,,전체
 GET,/api/quality/design-controls/projects,designControls:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 GET,/api/quality/design-controls/projects/{id},designControls:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
@@ -234,19 +237,19 @@ PUT,/api/quality/design-controls/projects/{projectId}/reviews/{recordId},designC
 DELETE,/api/quality/design-controls/projects/{projectId}/reviews/{recordId},designControls:DELETE,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 GET,/api/quality/design-controls/projects/{projectId}/traceability-matrix,designControls:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 GET,/api/quality/design-controls/kpi,designControls:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-GET,/api/document-requests,documentRequests:VIEW,,,전체
-POST,/api/document-requests/{requirementId}/re-request,documentRequests:EDIT,,,전체
-PUT,/api/document-requests/{id}/due-date,documentRequests:EDIT,,,전체
-POST,/api/document-requests/batch-re-request,documentRequests:EDIT,,,전체
-GET,/api/document-requests/cycle-configs,documentRequests:VIEW,,,전체
-POST,/api/document-requests/cycle-configs,documentRequests:EDIT,,,전체
-POST,/api/document-requests/sync-masters,documentRequests:EDIT,,,전체
-GET,/api/document-requests/vendor-portal,PUBLIC,"ANON|RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
-POST,/api/document-requests/vendor-upload,PUBLIC,"ANON|RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
-GET,/api/document-requests/{id}/histories,documentRequests:VIEW,,,전체
-GET,/api/document-requests/custom-types,documentRequests:VIEW,,,전체
-POST,/api/document-requests/custom-types,documentRequests:EDIT,,,전체
-PUT,/api/document-requests/custom-types/{id},documentRequests:EDIT,,,전체
+GET,/api/document-requests,documentRequests:VIEW,"QUALITY|MANUFACTURER",,전체
+POST,/api/document-requests/{requirementId}/re-request,documentRequests:EDIT,QUALITY,,전체
+PUT,/api/document-requests/{id}/due-date,documentRequests:EDIT,QUALITY,,전체
+POST,/api/document-requests/batch-re-request,documentRequests:EDIT,QUALITY,,전체
+GET,/api/document-requests/cycle-configs,documentRequests:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
+POST,/api/document-requests/cycle-configs,documentRequests:EDIT,QUALITY,,전체
+POST,/api/document-requests/sync-masters,documentRequests:EDIT,QUALITY,,전체
+GET,/api/document-requests/vendor-portal,PUBLIC,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE|ANON",,전체
+POST,/api/document-requests/vendor-upload,PUBLIC,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE|ANON",,전체
+GET,/api/document-requests/{id}/histories,documentRequests:VIEW,"QUALITY|MANUFACTURER",,전체
+GET,/api/document-requests/custom-types,documentRequests:VIEW,"QUALITY|MANUFACTURER",,전체
+POST,/api/document-requests/custom-types,documentRequests:EDIT,QUALITY,,전체
+PUT,/api/document-requests/custom-types/{id},documentRequests:EDIT,QUALITY,,전체
 GET,/api/dynamic/dashboards/screen/{screenId},dashboardMgmt:VIEW,,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",전체
 POST,/api/dynamic/dashboards/screen/{screenId}/auto-generate,dashboardMgmt:EDIT,,,전체
 GET,/api/dynamic/menus/my-menus,menuManagement:VIEW,,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",전체
@@ -260,38 +263,38 @@ PUT,/api/dynamic/menus/batch-reorder,menuManagement:EDIT,,,전체
 GET,/api/dynamic/screens,screenPositionManagement:VIEW,,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",전체
 GET,/api/dynamic/screens/{id}/meta,screenPositionManagement:VIEW,,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",전체
 GET,/api/dynamic/screens/by-code/{code}/meta,screenPositionManagement:VIEW,,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",전체
-PUT,/api/dynamic/screens/{id}/user-views,screenPositionManagement:EDIT,,,전체
+PUT,/api/dynamic/screens/{id}/user-views,screenPositionManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
 POST,/api/dynamic/screens,screenPositionManagement:EDIT,,,전체
 PUT,/api/dynamic/screens/{id},screenPositionManagement:EDIT,,,전체
 GET,/api/dynamic/screens/catalogs,screenPositionManagement:VIEW,,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",전체
 GET,/api/dynamic/screens/data-sources,screenPositionManagement:VIEW,,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",전체
 DELETE,/api/dynamic/screens/{id},screenPositionManagement:DELETE,,,전체
-GET,/api/facilities/kpi,facilityManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-GET,/api/facilities/equipments,facilityManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-GET,/api/facilities/equipments/{id},facilityManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-POST,/api/facilities/equipments,facilityManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-PUT,/api/facilities/equipments/{id},facilityManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-DELETE,/api/facilities/equipments/{id},facilityManagement:DELETE,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-GET,/api/facilities/calibrations,facilityManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-GET,/api/facilities/calibrations/{id},facilityManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-GET,/api/facilities/equipments/{equipmentId}/calibrations,facilityManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-POST,/api/facilities/calibrations,facilityManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-PUT,/api/facilities/calibrations/{id},facilityManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-DELETE,/api/facilities/calibrations/{id},facilityManagement:DELETE,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-GET,/api/facilities/maintenances,facilityManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-GET,/api/facilities/maintenances/{id},facilityManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-GET,/api/facilities/equipments/{equipmentId}/maintenances,facilityManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-POST,/api/facilities/maintenances,facilityManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-PUT,/api/facilities/maintenances/{id},facilityManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-DELETE,/api/facilities/maintenances/{id},facilityManagement:DELETE,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-GET,/api/facilities/environments,facilityManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-GET,/api/facilities/environments/{id},facilityManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-POST,/api/facilities/environments,facilityManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-PUT,/api/facilities/environments/{id},facilityManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-DELETE,/api/facilities/environments/{id},facilityManagement:DELETE,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
+GET,/api/facilities/kpi,facilityManagement:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
+GET,/api/facilities/equipments,facilityManagement:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
+GET,/api/facilities/equipments/{id},facilityManagement:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
+POST,/api/facilities/equipments,facilityManagement:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
+PUT,/api/facilities/equipments/{id},facilityManagement:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
+DELETE,/api/facilities/equipments/{id},facilityManagement:DELETE,"RESPONSIBLE_SALES|QUALITY",,전체
+GET,/api/facilities/calibrations,facilityManagement:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
+GET,/api/facilities/calibrations/{id},facilityManagement:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
+GET,/api/facilities/equipments/{equipmentId}/calibrations,facilityManagement:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
+POST,/api/facilities/calibrations,facilityManagement:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
+PUT,/api/facilities/calibrations/{id},facilityManagement:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
+DELETE,/api/facilities/calibrations/{id},facilityManagement:DELETE,"RESPONSIBLE_SALES|QUALITY",,전체
+GET,/api/facilities/maintenances,facilityManagement:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
+GET,/api/facilities/maintenances/{id},facilityManagement:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
+GET,/api/facilities/equipments/{equipmentId}/maintenances,facilityManagement:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
+POST,/api/facilities/maintenances,facilityManagement:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
+PUT,/api/facilities/maintenances/{id},facilityManagement:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
+DELETE,/api/facilities/maintenances/{id},facilityManagement:DELETE,"RESPONSIBLE_SALES|QUALITY",,전체
+GET,/api/facilities/environments,facilityManagement:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
+GET,/api/facilities/environments/{id},facilityManagement:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
+POST,/api/facilities/environments,facilityManagement:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
+PUT,/api/facilities/environments/{id},facilityManagement:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
+DELETE,/api/facilities/environments/{id},facilityManagement:DELETE,"RESPONSIBLE_SALES|QUALITY",,전체
 GET,/api/admin/system/file-owner-backfill,systemSettings:VIEW,,,전체
 POST,/api/admin/system/file-owner-backfill,systemSettings:EDIT,,,전체
-GET,/uploads/**,PUBLIC,"ANON|RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
+GET,/uploads/**,PUBLIC,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE|ANON",,전체
 GET,/api/admin/system/storage-stats,ADMIN_ONLY,,,전체
 POST,/api/quality/ingredients/analyze,MENU_INGREDIENTCOMPLIANCE_VIEW,QUALITY,,전체
 GET,/api/quality/ingredients/list,MENU_INGREDIENTCOMPLIANCE_VIEW,QUALITY,,전체
@@ -301,47 +304,47 @@ GET,/api/quality/ingredients/export,MENU_INGREDIENTCOMPLIANCE_EDIT,QUALITY,,전�
 GET,/api/quality/ingredients/sync-status,MENU_INGREDIENTCOMPLIANCE_VIEW,QUALITY,,전체
 PUT,/api/quality/ingredients/{id},MENU_INGREDIENTCOMPLIANCE_EDIT,QUALITY,,전체
 GET,/api/quality-reports/inspection-grade-criteria,quality:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER","USER|DEVICE",제조사는 소속 회사의 공개 자료
-PUT,/api/quality-reports/inspection-grade-criteria,quality:EDIT,"RESPONSIBLE_SALES|QUALITY|MANUFACTURER",,제조사는 소속 회사의 공개 자료
-GET,/api/internal-audits/kpi,internalAuditManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-GET,/api/internal-audits,internalAuditManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-GET,/api/internal-audits/{id},internalAuditManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-POST,/api/internal-audits,internalAuditManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-PUT,/api/internal-audits/{id},internalAuditManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-DELETE,/api/internal-audits/{id},internalAuditManagement:DELETE,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-GET,/api/internal-audits/{auditId}/checklists,internalAuditManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-POST,/api/internal-audits/checklists,internalAuditManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-PUT,/api/internal-audits/checklists/{id},internalAuditManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-DELETE,/api/internal-audits/checklists/{id},internalAuditManagement:DELETE,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-GET,/api/internal-audits/findings,internalAuditManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-GET,/api/internal-audits/{auditId}/findings,internalAuditManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-POST,/api/internal-audits/findings,internalAuditManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-PUT,/api/internal-audits/findings/{id},internalAuditManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-DELETE,/api/internal-audits/findings/{id},internalAuditManagement:DELETE,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-GET,/api/internal-audits/management-reviews,internalAuditManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-GET,/api/internal-audits/management-reviews/{id},internalAuditManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
+PUT,/api/quality-reports/inspection-grade-criteria,quality:EDIT,"RESPONSIBLE_SALES|QUALITY",,제조사 제외
+GET,/api/internal-audits/kpi,internalAuditManagement:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
+GET,/api/internal-audits,internalAuditManagement:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
+GET,/api/internal-audits/{id},internalAuditManagement:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
+POST,/api/internal-audits,internalAuditManagement:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
+PUT,/api/internal-audits/{id},internalAuditManagement:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
+DELETE,/api/internal-audits/{id},internalAuditManagement:DELETE,"RESPONSIBLE_SALES|QUALITY",,전체
+GET,/api/internal-audits/{auditId}/checklists,internalAuditManagement:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
+POST,/api/internal-audits/checklists,internalAuditManagement:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
+PUT,/api/internal-audits/checklists/{id},internalAuditManagement:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
+DELETE,/api/internal-audits/checklists/{id},internalAuditManagement:DELETE,"RESPONSIBLE_SALES|QUALITY",,전체
+GET,/api/internal-audits/findings,internalAuditManagement:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
+GET,/api/internal-audits/{auditId}/findings,internalAuditManagement:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
+POST,/api/internal-audits/findings,internalAuditManagement:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
+PUT,/api/internal-audits/findings/{id},internalAuditManagement:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
+DELETE,/api/internal-audits/findings/{id},internalAuditManagement:DELETE,"RESPONSIBLE_SALES|QUALITY",,전체
+GET,/api/internal-audits/management-reviews,internalAuditManagement:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
+GET,/api/internal-audits/management-reviews/{id},internalAuditManagement:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
 POST,/api/internal-audits/management-reviews,internalAuditManagement:APPROVE,,"RESPONSIBLE_SALES|QUALITY|DEVICE",전체
 PUT,/api/internal-audits/management-reviews/{id},internalAuditManagement:APPROVE,,"RESPONSIBLE_SALES|QUALITY|DEVICE",전체
-DELETE,/api/internal-audits/management-reviews/{id},internalAuditManagement:DELETE,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
+DELETE,/api/internal-audits/management-reviews/{id},internalAuditManagement:DELETE,"RESPONSIBLE_SALES|QUALITY",,전체
 GET,/api/internal/db-audit,ADMIN_ONLY,,,전체
 POST,/api/internal/force-repair,ADMIN_ONLY,,,전체
 GET,/api/internal/check-schema,ADMIN_ONLY,,,전체
 GET,/api/internal/session-check,ADMIN_ONLY,,,전체
-GET,/api/quality-analytics/lot-ppm,lotPpmDashboard:VIEW,,,전체
-GET,/api/quality-analytics/summary,lotPpmDashboard:VIEW,,,전체
-GET,/api/mail-categories,mailTemplates:VIEW,,,전체
-POST,/api/mail-categories,mailTemplates:EDIT,,,전체
-PUT,/api/mail-categories/{id},mailTemplates:EDIT,,,전체
-DELETE,/api/mail-categories/{id},mailTemplates:DELETE,,,전체
-GET,/api/mail-histories/domain/{domain}/{sourceId},mailTemplates:VIEW,,,전체
-GET,/api/mail-histories/all,mailTemplates:VIEW,,,전체
-GET,/api/mail-histories/analytics/manufacturer-lead-time,mailTemplates:VIEW,,,전체
-POST,/api/mail-histories/{id}/mark-replied,mailTemplates:EDIT,,,전체
-POST,/api/mail-histories/{id}/send-reminder,mailTemplates:SEND_MAIL,,,전체
-GET,/api/mail-templates,mailTemplates:VIEW,,,전체
-GET,/api/mail-templates/active,mailTemplates:VIEW,,,전체
-POST,/api/mail-templates,mailTemplates:EDIT,,,전체
-PUT,/api/mail-templates/{id},mailTemplates:EDIT,,,전체
-DELETE,/api/mail-templates/{id},mailTemplates:DELETE,,,전체
+GET,/api/quality-analytics/lot-ppm,lotPpmDashboard:VIEW,QUALITY,,전체
+GET,/api/quality-analytics/summary,lotPpmDashboard:VIEW,QUALITY,,전체
+GET,/api/mail-categories,mailTemplates:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",,전체
+POST,/api/mail-categories,mailTemplates:EDIT,QUALITY,,전체
+PUT,/api/mail-categories/{id},mailTemplates:EDIT,QUALITY,,전체
+DELETE,/api/mail-categories/{id},mailTemplates:DELETE,QUALITY,,전체
+GET,/api/mail-histories/domain/{domain}/{sourceId},mailTemplates:VIEW,QUALITY,,전체
+GET,/api/mail-histories/all,mailTemplates:VIEW,QUALITY,,전체
+GET,/api/mail-histories/analytics/manufacturer-lead-time,mailTemplates:VIEW,QUALITY,,전체
+POST,/api/mail-histories/{id}/mark-replied,mailTemplates:EDIT,QUALITY,,전체
+POST,/api/mail-histories/{id}/send-reminder,mailTemplates:SEND_MAIL,QUALITY,,전체
+GET,/api/mail-templates,mailTemplates:VIEW,QUALITY,,전체
+GET,/api/mail-templates/active,mailTemplates:VIEW,QUALITY,,전체
+POST,/api/mail-templates,mailTemplates:EDIT,QUALITY,,전체
+PUT,/api/mail-templates/{id},mailTemplates:EDIT,QUALITY,,전체
+DELETE,/api/mail-templates/{id},mailTemplates:DELETE,QUALITY,,전체
 GET,/api/manufacturer-audits/search,manufacturerAudits:VIEW,,,전체
 POST,/api/manufacturer-audits,manufacturerAudits:EDIT,,,전체
 POST,/api/manufacturer-audits/upload-photo,manufacturerAudits:EDIT,,,전체
@@ -351,22 +354,20 @@ GET,/api/manufacturer-audits/{id}/history,manufacturerAudits:VIEW,,,전체
 GET,/api/manufacturer-audits/{id}/export/excel,manufacturerAudits:EXPORT,,,전체
 GET,/api/manufacturer-audits/export/excel,manufacturerAudits:EXPORT,,,전체
 GET,/api/manufacturer-categories,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",MANUFACTURER,전체
-POST,/api/manufacturer-categories,manufacturerCategories:EDIT,,,전체
-PUT,/api/manufacturer-categories/{id},manufacturerCategories:EDIT,,,전체
-DELETE,/api/manufacturer-categories/{id},manufacturerCategories:DELETE,,,전체
+POST,/api/manufacturer-categories,manufacturerCategories:EDIT,QUALITY,,전체
+PUT,/api/manufacturer-categories/{id},manufacturerCategories:EDIT,QUALITY,,전체
+DELETE,/api/manufacturer-categories/{id},manufacturerCategories:DELETE,QUALITY,,전체
 GET,/api/manufacturers,manufacturers:VIEW,RESPONSIBLE_SALES,"QUALITY|SALES|MANUFACTURER|USER|DEVICE",전체
 GET,/api/manufacturers/departments,manufacturers:VIEW,RESPONSIBLE_SALES,"QUALITY|SALES|MANUFACTURER|USER|DEVICE",전체
-POST,/api/manufacturers,manufacturers:EDIT,RESPONSIBLE_SALES,,전체
-PUT,/api/manufacturers/{id},manufacturers:EDIT,RESPONSIBLE_SALES,,전체
-DELETE,/api/manufacturers/{id},manufacturers:DELETE,RESPONSIBLE_SALES,,전체
-POST,/api/manufacturers/{id}/restore,manufacturers:EDIT,RESPONSIBLE_SALES,,전체
-DELETE,/api/manufacturers/{id}/hard,manufacturers:DELETE,RESPONSIBLE_SALES,,전체
-GET,/api/manufacturers/{id}/scorecard,manufacturers:VIEW,RESPONSIBLE_SALES,"QUALITY|SALES|MANUFACTURER|USER|DEVICE",전체
-POST,/api/manufacturers/{id}/invite,manufacturers:SEND_MAIL,,RESPONSIBLE_SALES,전체
-GET,/api/manufacturers/invite/{token},manufacturers:VIEW,RESPONSIBLE_SALES,,전체
+POST,/api/manufacturers,manufacturers:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
+PUT,/api/manufacturers/{id},manufacturers:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
+DELETE,/api/manufacturers/{id},manufacturers:DELETE,,,전체
+POST,/api/manufacturers/{id}/restore,manufacturers:EDIT,,,전체
+DELETE,/api/manufacturers/{id}/hard,manufacturers:DELETE,,,전체
+GET,/api/manufacturers/{id}/scorecard,manufacturers:VIEW,,"QUALITY|SALES|MANUFACTURER|USER|DEVICE",전체
 POST,/api/admin/master-data/upload,bomMaster:EDIT,,,전체
 GET,/api/admin/master-data/templates,"packagingTemplates:VIEW|spaceRatioCalculator:VIEW|outboxCalculator:VIEW",RESPONSIBLE_SALES,,전체
-POST,/api/admin/master-data/templates,bomMaster:EDIT,,,전체
+POST,/api/admin/master-data/templates,bomMaster:EDIT,RESPONSIBLE_SALES,,전체
 GET,/api/admin/master-data/materials,bomMaster:VIEW,,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",전체
 POST,/api/admin/master-data/materials,bomMaster:EDIT,,,전체
 GET,/api/admin/master-data/materials/search,bomMaster:VIEW,,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",전체
@@ -379,10 +380,10 @@ DELETE,/api/admin/master-data/bom-categories/{id}/soft,bomMaster:DELETE,,,전체
 DELETE,/api/admin/master-data/bom-categories/{id}/hard,bomMaster:DELETE,,,전체
 GET,/api/admin/master-data/stickers,bomMaster:VIEW,,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",전체
 POST,/api/admin/master-data/stickers,bomMaster:EDIT,,,전체
-GET,/api/medical-devices,medicalDevices:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-GET,/api/medical-devices/{id},medicalDevices:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-GET,/api/medical-devices/check-duplicate/{itemCode},medicalDevices:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-GET,/api/medical-devices/metrics,medicalDevices:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
+GET,/api/medical-devices,medicalDevices:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
+GET,/api/medical-devices/{id},medicalDevices:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
+GET,/api/medical-devices/check-duplicate/{itemCode},medicalDevices:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
+GET,/api/medical-devices/metrics,medicalDevices:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
 POST,/api/medical-devices,medicalDevices:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 PUT,/api/medical-devices/{id},medicalDevices:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 DELETE,/api/medical-devices/{id},medicalDevices:DELETE,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
@@ -392,118 +393,119 @@ GET,/api/ncr/{id},ncrManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 GET,/api/ncr/by-number/{ncrNumber},ncrManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 POST,/api/ncr,ncrManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 POST,/api/ncr/from-inbound/{inboundId},ncrManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-PUT,/api/ncr/{id},ncrManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-PATCH,/api/ncr/{id}/investigation,ncrManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
+PUT,/api/ncr/{id},ncrManagement:EDIT,QUALITY,,전체
+PATCH,/api/ncr/{id}/investigation,ncrManagement:EDIT,QUALITY,,전체
 POST,/api/ncr/{id}/disposition,ncrManagement:APPROVE,,"RESPONSIBLE_SALES|QUALITY|DEVICE",전체
-PATCH,/api/ncr/{id}/quarantine,ncrManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
+PATCH,/api/ncr/{id}/quarantine,ncrManagement:EDIT,QUALITY,,전체
 POST,/api/ncr/{id}/close,ncrManagement:APPROVE,,"RESPONSIBLE_SALES|QUALITY|DEVICE",전체
 GET,/api/ncr/check-release-eligibility,ncrManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 POST,/api/ncr/{id}/actions,ncrManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 PATCH,/api/ncr/actions/{actionId}/complete,ncrManagement:APPROVE,,"RESPONSIBLE_SALES|QUALITY|DEVICE",전체
-PATCH,/api/ncr/actions/{actionId}/verify,ncrManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
+PATCH,/api/ncr/actions/{actionId}/verify,ncrManagement:EDIT,QUALITY,,전체
 GET,/api/ncr/{id}/cancellation-requests,ncrManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 POST,/api/ncr/{id}/cancellation-requests,ncrManagement:APPROVE,,"RESPONSIBLE_SALES|QUALITY|DEVICE",전체
-POST,/api/ncr/{id}/cancellation-requests/{requestId}/approve,ncrManagement:APPROVE,,"RESPONSIBLE_SALES|QUALITY|DEVICE",전체
+POST,/api/ncr/{id}/cancellation-requests/{requestId}/approve,ncrManagement:APPROVE,!ADMIN,"RESPONSIBLE_SALES|QUALITY|DEVICE",전체
 POST,/api/ncr/{id}/cancellation-requests/{requestId}/reject,ncrManagement:APPROVE,,"RESPONSIBLE_SALES|QUALITY|DEVICE",전체
 POST,/api/ncr/actions/{actionId}/cancel,ncrManagement:APPROVE,,"RESPONSIBLE_SALES|QUALITY|DEVICE",전체
-GET,/api/notifications/stream,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,본인
-GET,/api/notifications,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,본인
-GET,/api/notifications/unread-count,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,본인
-POST,/api/notifications/{id}/read,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,본인
-POST,/api/notifications/read-all,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,본인
-POST,/api/notifications/read-batch,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,본인
-POST,/api/notifications/delete-batch,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,본인
-DELETE,/api/notifications/{id},AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,본인
-GET,/api/notifications/settings,notificationSettings:VIEW,,,전체
-POST,/api/notifications/settings,notificationSettings:EDIT,,,전체
-PUT,/api/notifications/settings/{id},notificationSettings:EDIT,,,전체
-GET,/api/official-records/kpi,officialRecords:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-POST,/api/official-records/signatures,officialRecords:SIGN,,"RESPONSIBLE_SALES|QUALITY|DEVICE",전체
-GET,/api/official-records/signatures,officialRecords:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-GET,/api/official-records/signatures/{id},officialRecords:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-GET,/api/official-records/signatures/by-target,officialRecords:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
+GET,/api/notifications/stream,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,본인 계정·역할(회사 지정 시 본인 회사) 알림
+GET,/api/notifications,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,본인 계정·역할(회사 지정 시 본인 회사) 알림
+GET,/api/notifications/unread-count,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,본인 계정·역할(회사 지정 시 본인 회사) 알림
+POST,/api/notifications/{id}/read,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,본인 계정·역할(회사 지정 시 본인 회사) 알림
+POST,/api/notifications/read-all,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,본인 계정·역할(회사 지정 시 본인 회사) 알림
+POST,/api/notifications/read-batch,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,본인 계정·역할(회사 지정 시 본인 회사) 알림
+POST,/api/notifications/delete-batch,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,본인 계정·역할(회사 지정 시 본인 회사) 알림
+DELETE,/api/notifications/{id},AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,본인 계정·역할(회사 지정 시 본인 회사) 알림
+GET,/api/notifications/settings,notificationSettings:VIEW,RESPONSIBLE_SALES,,전체
+POST,/api/notifications/settings,notificationSettings:EDIT,RESPONSIBLE_SALES,,전체
+PUT,/api/notifications/settings/{id},notificationSettings:EDIT,RESPONSIBLE_SALES,,전체
+GET,/api/official-records/kpi,officialRecords:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
+POST,/api/official-records/signatures,officialRecords:SIGN,!ADMIN,"RESPONSIBLE_SALES|QUALITY|DEVICE",전체
+GET,/api/official-records/signable-types,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,본인 것만
+GET,/api/official-records/signatures,officialRecords:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
+GET,/api/official-records/signatures/{id},officialRecords:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
+GET,/api/official-records/signatures/by-target,officialRecords:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
 POST,/api/official-records/signatures/{id}/revoke,officialRecords:SIGN,,"RESPONSIBLE_SALES|QUALITY|DEVICE",전체
 POST,/api/official-records/signatures/{id}/verify,officialRecords:SIGN,,"RESPONSIBLE_SALES|QUALITY|DEVICE",전체
-GET,/api/official-records/part11-assessments,officialRecords:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-POST,/api/official-records/part11-assessments,officialRecords:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-PUT,/api/official-records/part11-assessments/{id},officialRecords:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-DELETE,/api/official-records/part11-assessments/{id},officialRecords:DELETE,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-GET,/api/official-records/policies,officialRecords:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-POST,/api/official-records/policies,officialRecords:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-PUT,/api/official-records/policies/{id},officialRecords:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-DELETE,/api/official-records/policies/{id},officialRecords:DELETE,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-GET,/api/packaging-specs/product/{productId},products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|DEVICE",,전체
+GET,/api/official-records/part11-assessments,officialRecords:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
+POST,/api/official-records/part11-assessments,officialRecords:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
+PUT,/api/official-records/part11-assessments/{id},officialRecords:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
+DELETE,/api/official-records/part11-assessments/{id},officialRecords:DELETE,"RESPONSIBLE_SALES|QUALITY",,전체
+GET,/api/official-records/policies,officialRecords:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
+POST,/api/official-records/policies,officialRecords:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
+PUT,/api/official-records/policies/{id},officialRecords:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
+DELETE,/api/official-records/policies/{id},officialRecords:DELETE,"RESPONSIBLE_SALES|QUALITY",,전체
+GET,/api/packaging-specs/product/{productId},products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",,제조사는 자사 품목만 (없는 번호는 거부)
 GET,/api/packaging-specs/product-bom-summary,products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|DEVICE",,전체
-POST,/api/packaging-specs,products:EDIT,RESPONSIBLE_SALES,,전체
-GET,/api/packaging-specs/master-copy/{itemCode},products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|DEVICE",,전체
-GET,/api/packaging-specs/export-excel/{productId},products:EXPORT,,"RESPONSIBLE_SALES|QUALITY|SALES|DEVICE",전체
-GET,/api/packaging-specs/export-pdf/{productId},products:EXPORT,,"RESPONSIBLE_SALES|QUALITY|SALES|DEVICE",전체
-GET,/api/packaging-specs/full/product/{productId},products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|DEVICE",,전체
-POST,/api/packaging-specs/save-full,products:EDIT,RESPONSIBLE_SALES,,전체
-GET,/api/packaging-specs/product-info/{itemCode},products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|DEVICE",,전체
-GET,/api/packaging-specs/{specId}/method-images,products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|DEVICE",,전체
-POST,/api/packaging-specs/{specId}/method-images/batch-upload,products:EDIT,RESPONSIBLE_SALES,,전체
-PUT,/api/packaging-specs/method-images/{id},products:EDIT,RESPONSIBLE_SALES,,전체
-DELETE,/api/packaging-specs/method-images/{id},products:DELETE,RESPONSIBLE_SALES,,전체
-POST,/api/packaging-specs/{targetSpecId}/method-images/copy-from/{sourceSpecId},products:EDIT,RESPONSIBLE_SALES,,전체
-POST,/api/packaging-specs/{targetSpecId}/method-images/copy-from-product/{sourceItemCode},products:EDIT,RESPONSIBLE_SALES,,전체
-POST,/api/packaging-specs/components/aggregate-bom,products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|DEVICE",,전체
-POST,/api/packaging-specs/method-images/{id}/restore,products:EDIT,RESPONSIBLE_SALES,,전체
-POST,/api/packaging-specs/{specId}/3d-snapshot,products:EDIT,RESPONSIBLE_SALES,,전체
-POST,/api/packaging-specs/{specId}/label-image,products:EDIT,RESPONSIBLE_SALES,,전체
+POST,/api/packaging-specs,products:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
+GET,/api/packaging-specs/master-copy/{itemCode},products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|DEVICE",,전체
+GET,/api/packaging-specs/export-excel/{productId},products:EXPORT,USER,"RESPONSIBLE_SALES|QUALITY|SALES|DEVICE",제조사는 자사 품목만 (없는 번호는 거부)
+GET,/api/packaging-specs/export-pdf/{productId},products:EXPORT,USER,"RESPONSIBLE_SALES|QUALITY|SALES|DEVICE",제조사는 자사 품목만 (없는 번호는 거부)
+GET,/api/packaging-specs/full/product/{productId},products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",,제조사는 자사 품목만 (없는 번호는 거부)
+POST,/api/packaging-specs/save-full,products:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
+GET,/api/packaging-specs/product-info/{itemCode},products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|DEVICE",,전체
+GET,/api/packaging-specs/{specId}/method-images,products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|DEVICE",,전체
+POST,/api/packaging-specs/{specId}/method-images/batch-upload,products:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
+PUT,/api/packaging-specs/method-images/{id},products:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
+DELETE,/api/packaging-specs/method-images/{id},products:DELETE,"RESPONSIBLE_SALES|QUALITY",,전체
+POST,/api/packaging-specs/{targetSpecId}/method-images/copy-from/{sourceSpecId},products:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
+POST,/api/packaging-specs/{targetSpecId}/method-images/copy-from-product/{sourceItemCode},products:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
+POST,/api/packaging-specs/components/aggregate-bom,products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,제조사는 자사 품목만
+POST,/api/packaging-specs/method-images/{id}/restore,products:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
+POST,/api/packaging-specs/{specId}/3d-snapshot,products:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
+POST,/api/packaging-specs/{specId}/label-image,products:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
 GET,/api/logs,accessLogs:VIEW,,,전체
 POST,/api/logs/page-view,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,본인
-GET,/api/products,products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|DEVICE",,전체
-GET,/api/products/ingredient-template,products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|DEVICE",,전체
-GET,/api/products/{id},products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|DEVICE",,전체
+GET,/api/products,products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
+GET,/api/products/ingredient-template,products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
+GET,/api/products/{id},products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
 POST,/api/products,PRODUCT_MASTER_MANAGE,RESPONSIBLE_SALES,QUALITY,전체
-GET,/api/products/check-duplicate/{itemCode},products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|DEVICE",,전체
+GET,/api/products/check-duplicate/{itemCode},products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
 PUT,/api/products/{id},PRODUCT_MASTER_MANAGE,RESPONSIBLE_SALES,QUALITY,전체
 POST,/api/products/{id},PRODUCT_MASTER_MANAGE,RESPONSIBLE_SALES,QUALITY,전체
 POST,/api/products/upload,PRODUCT_MASTER_MANAGE,RESPONSIBLE_SALES,QUALITY,전체
 POST,/api/products/upload-ingredients,PRODUCT_MASTER_MANAGE,RESPONSIBLE_SALES,QUALITY,전체
-DELETE,/api/products/{id},products:DELETE,RESPONSIBLE_SALES,,전체
-POST,/api/products/{id}/restore,PRODUCT_MASTER_MANAGE,RESPONSIBLE_SALES,QUALITY,전체
-DELETE,/api/products/{id}/hard,products:DELETE,RESPONSIBLE_SALES,,전체
-GET,/api/products/{id}/history,products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|DEVICE",,전체
-GET,/api/products/master/{itemCode},products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|DEVICE",,전체
-GET,/api/products/search,products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|DEVICE",,전체
-GET,/api/products/export,products:EXPORT,,"RESPONSIBLE_SALES|QUALITY|SALES|DEVICE",전체
-GET,/api/products/master-common-specs,products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|DEVICE",,전체
+DELETE,/api/products/{id},products:DELETE,"RESPONSIBLE_SALES|QUALITY",,전체
+POST,/api/products/{id}/restore,PRODUCT_MASTER_MANAGE,,QUALITY,전체
+DELETE,/api/products/{id}/hard,products:DELETE,,,전체
+GET,/api/products/{id}/history,products:VIEW,"RESPONSIBLE_SALES|QUALITY|MANUFACTURER",,전체
+GET,/api/products/master/{itemCode},products:VIEW,"RESPONSIBLE_SALES|QUALITY|MANUFACTURER",,전체
+GET,/api/products/search,products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
+GET,/api/products/export,products:EXPORT,MANUFACTURER,"RESPONSIBLE_SALES|QUALITY|SALES|DEVICE",전체
+GET,/api/products/master-common-specs,products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
 POST,/api/products/master-common-specs/sync,PRODUCT_MASTER_MANAGE,RESPONSIBLE_SALES,QUALITY,전체
-GET,/api/production-audits,qualityPhotoAudit:VIEW,"RESPONSIBLE_SALES|QUALITY|MANUFACTURER",,제조사는 소속 회사의 공개 자료
-GET,/api/production-audits/{id:\\d+},qualityPhotoAudit:VIEW,"RESPONSIBLE_SALES|QUALITY|MANUFACTURER",,제조사는 소속 회사의 공개 자료
-GET,/api/production-audits/pending,qualityPhotoAudit:VIEW,"RESPONSIBLE_SALES|QUALITY|MANUFACTURER",,제조사는 소속 회사의 공개 자료
-GET,/api/production-audits/packaging-context/{itemCode},qualityPhotoAudit:VIEW,"RESPONSIBLE_SALES|QUALITY|MANUFACTURER",,제조사는 소속 회사의 공개 자료
-POST,/api/production-audits,qualityPhotoAudit:EDIT,"RESPONSIBLE_SALES|QUALITY|MANUFACTURER",,제조사는 소속 회사의 공개 자료
-PUT,/api/production-audits/{id},qualityPhotoAudit:EDIT,"RESPONSIBLE_SALES|QUALITY|MANUFACTURER",,제조사는 소속 회사의 공개 자료
+GET,/api/production-audits,qualityPhotoAudit:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER",,제조사는 소속 회사의 공개 자료
+GET,/api/production-audits/{id:\\d+},qualityPhotoAudit:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER",,제조사는 소속 회사의 공개 자료
+GET,/api/production-audits/pending,qualityPhotoAudit:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER",,제조사는 소속 회사의 공개 자료
+GET,/api/production-audits/packaging-context/{itemCode},qualityPhotoAudit:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER",,제조사는 소속 회사의 공개 자료
+POST,/api/production-audits,qualityPhotoAudit:EDIT,"RESPONSIBLE_SALES|QUALITY",,제조사는 소속 회사의 공개 자료
+PUT,/api/production-audits/{id},qualityPhotoAudit:EDIT,"RESPONSIBLE_SALES|QUALITY",,제조사는 소속 회사의 공개 자료
 DELETE,/api/production-audits/{id},qualityPhotoAudit:DELETE,"RESPONSIBLE_SALES|QUALITY",,전체
-GET,/api/production-audits/{id}/email-preview,qualityPhotoAudit:VIEW,"RESPONSIBLE_SALES|QUALITY|MANUFACTURER",,제조사는 소속 회사의 공개 자료
-POST,/api/production-audits/{id}/send-email,qualityPhotoAudit:SEND_MAIL,,"RESPONSIBLE_SALES|QUALITY",전체
-GET,/api/production-audits/{id}/history,qualityPhotoAudit:VIEW,"RESPONSIBLE_SALES|QUALITY|MANUFACTURER",,제조사는 소속 회사의 공개 자료
+GET,/api/production-audits/{id}/email-preview,qualityPhotoAudit:VIEW,"RESPONSIBLE_SALES|QUALITY",,제조사 제외
+POST,/api/production-audits/{id}/send-email,qualityPhotoAudit:SEND_MAIL,,"RESPONSIBLE_SALES|QUALITY",제조사 제외
+GET,/api/production-audits/{id}/history,qualityPhotoAudit:VIEW,QUALITY,,제조사는 소속 회사의 공개 자료
 PATCH,/api/production-audits/pending/{itemCode}/disclosure,AUDIT_DISCLOSE_MANAGE,"RESPONSIBLE_SALES|QUALITY",,전체
-GET,/api/production-audits/export,qualityPhotoAudit:EXPORT,,"RESPONSIBLE_SALES|QUALITY|MANUFACTURER",전체
-GET,/api/products/{id}/test-reports,products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|DEVICE",,전체
-POST,/api/products/{id}/test-reports,products:EDIT,RESPONSIBLE_SALES,,전체
-DELETE,/api/products/test-reports/{reportId},products:DELETE,RESPONSIBLE_SALES,,전체
-GET,/api/quality/inbound,quality:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER",,제조사는 소속 회사의 공개 자료
+GET,/api/production-audits/export,qualityPhotoAudit:EXPORT,SALES,"RESPONSIBLE_SALES|QUALITY|MANUFACTURER",전체
+GET,/api/products/{id}/test-reports,products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",,제조사는 자사 품목만 (없는 번호는 거부)
+POST,/api/products/{id}/test-reports,products:EDIT,QUALITY,,제조사는 자사 품목만 (없는 번호는 거부)
+DELETE,/api/products/test-reports/{reportId},products:DELETE,QUALITY,,전체
+GET,/api/quality/inbound,quality:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,제조사는 소속 회사의 공개 자료
 GET,/api/quality/non-conforming-stats,quality:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER",,제조사는 소속 회사의 공개 자료
 GET,/api/quality/inbound/inspection-level/{itemCode},quality:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER",,제조사는 소속 회사의 공개 자료
-GET,/api/quality/inbound/release-record,quality:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER",,제조사는 소속 회사의 공개 자료
+GET,/api/quality/inbound/release-record,quality:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,제조사는 소속 회사의 공개 자료
 GET,/api/quality/export,quality:EXPORT,,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER",전체
 PUT,/api/quality/inbound/{id},quality:EDIT,"RESPONSIBLE_SALES|QUALITY|MANUFACTURER",,제조사는 소속 회사의 공개 자료
 PUT,/api/quality/inbound/batch,quality:EDIT,"RESPONSIBLE_SALES|QUALITY|MANUFACTURER",,제조사는 소속 회사의 공개 자료
 DELETE,/api/quality/inbound/{id},quality:DELETE,"RESPONSIBLE_SALES|QUALITY",,전체
 POST,/api/quality/inbound/{id}/complete,quality:APPROVE,,"RESPONSIBLE_SALES|QUALITY",전체
-GET,/api/quality/inbound/{id}/history,quality:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER",,제조사는 소속 회사의 공개 자료
+GET,/api/quality/inbound/{id}/history,quality:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,제조사는 소속 회사의 공개 자료
 POST,/api/quality/inbound/upload-coa,quality:EDIT,"RESPONSIBLE_SALES|QUALITY|MANUFACTURER",,제조사는 소속 회사의 공개 자료
-POST,/api/quality/report,quality:EDIT,"RESPONSIBLE_SALES|QUALITY|MANUFACTURER",,제조사는 소속 회사의 공개 자료
-POST,/api/quality/fetch-wms,quality:EDIT,"RESPONSIBLE_SALES|QUALITY|MANUFACTURER",,제조사는 소속 회사의 공개 자료
-POST,/api/quality/import,quality:EDIT,"RESPONSIBLE_SALES|QUALITY|MANUFACTURER",,제조사는 소속 회사의 공개 자료
-GET,/api/quality/import-template,quality:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER",,제조사는 소속 회사의 공개 자료
+POST,/api/quality/report,quality:EDIT,"RESPONSIBLE_SALES|QUALITY",,제조사는 소속 회사의 공개 자료
+POST,/api/quality/fetch-wms,quality:EDIT,"RESPONSIBLE_SALES|QUALITY",,제조사는 소속 회사의 공개 자료
+POST,/api/quality/import,quality:EDIT,QUALITY,,제조사는 소속 회사의 공개 자료
+GET,/api/quality/import-template,quality:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,제조사는 소속 회사의 공개 자료
 POST,/api/quality/request-coa,quality:SEND_MAIL,,"RESPONSIBLE_SALES|QUALITY",전체
-GET,/api/quality/request-coa/preview,quality:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER",,제조사는 소속 회사의 공개 자료
-GET,/api/quality/coa-requests/history,quality:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER",,제조사는 소속 회사의 공개 자료
+GET,/api/quality/request-coa/preview,quality:VIEW,QUALITY,,제조사는 소속 회사의 공개 자료
+GET,/api/quality/coa-requests/history,quality:VIEW,"RESPONSIBLE_SALES|QUALITY|MANUFACTURER",,제조사는 소속 회사의 공개 자료
 POST,/api/quality/coa-requests/remind,quality:SEND_MAIL,,"RESPONSIBLE_SALES|QUALITY",전체
 GET,/api/quality/inbound/{id}/label-info,quality:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER",,제조사는 소속 회사의 공개 자료
 GET,/api/quality/risks,riskManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
@@ -522,17 +524,17 @@ POST,/api/admin/roles,ADMIN_ONLY,,,전체
 PUT,/api/admin/roles/{id},ADMIN_ONLY,,,전체
 DELETE,/api/admin/roles/{id},ADMIN_ONLY,,,전체
 GET,/api/admin/roles/{id}/logs,roles:VIEW,,,전체
-GET,/,PUBLIC,"ANON|RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
+GET,/,PUBLIC,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE|ANON",,전체
 GET,/api/admin/master-data/sales-channels,salesChannels:VIEW,RESPONSIBLE_SALES,"QUALITY|SALES|MANUFACTURER|USER|DEVICE",전체
 GET,/api/admin/master-data/sales-channels/active,salesChannels:VIEW,RESPONSIBLE_SALES,"QUALITY|SALES|MANUFACTURER|USER|DEVICE",전체
-POST,/api/admin/master-data/sales-channels,salesChannels:EDIT,RESPONSIBLE_SALES,,전체
-POST,/api/admin/master-data/sales-channels/{id}/toggle,salesChannels:EDIT,RESPONSIBLE_SALES,,전체
-DELETE,/api/admin/master-data/sales-channels/{id},salesChannels:DELETE,RESPONSIBLE_SALES,,전체
+POST,/api/admin/master-data/sales-channels,salesChannels:EDIT,,,전체
+POST,/api/admin/master-data/sales-channels/{id}/toggle,salesChannels:EDIT,,,전체
+DELETE,/api/admin/master-data/sales-channels/{id},salesChannels:DELETE,,,전체
 POST,/api/products/{productId}/space-ratio-check,"spaceRatioCalculator:VIEW|outboxCalculator:VIEW|packagingTemplates:VIEW",RESPONSIBLE_SALES,,전체
 POST,/api/space-ratio/calculator,"spaceRatioCalculator:VIEW|outboxCalculator:VIEW|packagingTemplates:VIEW",RESPONSIBLE_SALES,,전체
-GET,/api/space-ratio/logs,"spaceRatioCalculator:VIEW|quality:VIEW","RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER",,제조사는 소속 회사의 공개 자료
+GET,/api/space-ratio/logs,"spaceRatioCalculator:VIEW|quality:VIEW","RESPONSIBLE_SALES|QUALITY|SALES",,제조사 제외
 GET,/api/space-ratio/rules,"spaceRatioCalculator:VIEW|outboxCalculator:VIEW|packagingTemplates:VIEW",RESPONSIBLE_SALES,,전체
-PUT,/api/space-ratio/rules/{id},"spaceRatioCalculator:EDIT|quality:EDIT","RESPONSIBLE_SALES|QUALITY|MANUFACTURER",,제조사는 소속 회사의 공개 자료
+PUT,/api/space-ratio/rules/{id},"spaceRatioCalculator:EDIT|quality:EDIT","RESPONSIBLE_SALES|QUALITY",,제조사 제외
 GET,/api/quality/suppliers/qualifications,supplierManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 GET,/api/quality/suppliers/qualifications/{id},supplierManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 POST,/api/quality/suppliers/qualifications,supplierManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
@@ -593,8 +595,8 @@ POST,/api/training/qualifications,trainingManagement:EDIT,"RESPONSIBLE_SALES|QUA
 PUT,/api/training/qualifications/{id},trainingManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 DELETE,/api/training/qualifications/{id},trainingManagement:DELETE,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 GET,/api/training/metrics,trainingManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-GET,/api/vendor-upload/{token}/info,PUBLIC,"ANON|RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
-POST,/api/vendor-upload/{token}/file,PUBLIC,"ANON|RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
+GET,/api/vendor-upload/{token}/info,PUBLIC,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE|ANON",,전체
+POST,/api/vendor-upload/{token}/file,PUBLIC,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE|ANON",,전체
 GET,/api/vigilance-recall/kpi,vigilanceRecallManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 GET,/api/vigilance,vigilanceRecallManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 GET,/api/vigilance/{id},vigilanceRecallManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
@@ -602,11 +604,11 @@ POST,/api/vigilance,vigilanceRecallManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DE
 PUT,/api/vigilance/{id},vigilanceRecallManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 POST,/api/vigilance/{id}/submit,vigilanceRecallManagement:APPROVE,,"RESPONSIBLE_SALES|QUALITY|DEVICE",전체
 POST,/api/vigilance/{id}/status,vigilanceRecallManagement:APPROVE,,"RESPONSIBLE_SALES|QUALITY|DEVICE",전체
-DELETE,/api/vigilance/{id},vigilanceRecallManagement:DELETE,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
+DELETE,/api/vigilance/{id},vigilanceRecallManagement:DELETE,"QUALITY|DEVICE",,전체
 GET,/api/recalls,vigilanceRecallManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 GET,/api/recalls/{id},vigilanceRecallManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 POST,/api/recalls,vigilanceRecallManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 PUT,/api/recalls/{id},vigilanceRecallManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 PUT,/api/recalls/{id}/reconciliation,vigilanceRecallManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 POST,/api/recalls/{id}/status,vigilanceRecallManagement:APPROVE,,"RESPONSIBLE_SALES|QUALITY|DEVICE",전체
-DELETE,/api/recalls/{id},vigilanceRecallManagement:DELETE,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
+DELETE,/api/recalls/{id},vigilanceRecallManagement:DELETE,"QUALITY|DEVICE",,전체

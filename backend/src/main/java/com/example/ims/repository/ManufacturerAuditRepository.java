@@ -74,13 +74,11 @@ public interface ManufacturerAuditRepository extends JpaRepository<ManufacturerA
      * 제조사명 필터 조건(선택)을 적용하여 감리 등급별 건수 통계를 집계합니다.
      * <p>`ma.manufacturer`를 `LEFT JOIN`하여 제조사명 조건을 평가하며, 등급이 비어있지 않은 데이터만 `GROUP BY`합니다.</p>
      *
-     * @param manufacturerName 제조사명 부분 일치 검색어(null/빈 문자열 허용)
-     * @return `[등급, 건수]` 배열 목록
+     *      * @return `[등급, 제조사명, 건수]` 배열 목록
      */
-    @Query("SELECT ma.grade, COUNT(ma) FROM ManufacturerAudit ma " +
+    @Query("SELECT ma.grade, m.name, COUNT(ma) FROM ManufacturerAudit ma " +
            "LEFT JOIN ma.manufacturer m " +
-           "WHERE (:manufacturerName IS NULL OR :manufacturerName = '' OR m.name LIKE %:manufacturerName%) " +
-           "AND ma.grade IS NOT NULL AND ma.grade != '' " +
-           "GROUP BY ma.grade")
-    List<Object[]> countByGradeGrouped(@Param("manufacturerName") String manufacturerName);
+           "WHERE ma.grade IS NOT NULL AND ma.grade != '' " +
+           "GROUP BY ma.grade, m.name")
+    List<Object[]> countByGradeAndManufacturer();
 }

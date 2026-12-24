@@ -25,4 +25,8 @@ public class NotificationEvent {
     private final String category;
     private final String companyName;
     private final String linkUrl;
+    /** 제조사 역할 알림을 회사 구분 없이 보낸다(전체 공지). */
+    private final boolean allManufacturers;
+    /** 제조사 역할 알림을 업체별로 보낼 때의 회사명. 없으면 companyName 을 쓴다. */
+    private final java.util.List<String> manufacturerNames;
 }

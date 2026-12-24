@@ -435,6 +435,21 @@ public class ClaimService {
     }
 
     /**
+     * 화면에 돌려줄 클레임. 제조사 계정에는 목록과 같이 품질팀 분석 항목을 비워 준다.
+     * 저장된 자료가 바뀌지 않도록 복사본에서 비운다.
+     */
+    public Claim forViewer(Claim claim, User user) {
+        if (!ManufacturerScope.isManufacturer(user)) {
+            return claim;
+        }
+        Claim view = new Claim();
+        org.springframework.beans.BeanUtils.copyProperties(claim, view);
+        view.setRootCauseAnalysis(null);
+        view.setPreventativeAction(null);
+        return view;
+    }
+
+    /**
      * 클레임 단건을 조회합니다. 제조사 사용자의 경우 소속 회사 일치 및 공유 여부를 검증합니다.
      *
      * @param id        클레임 ID
@@ -446,11 +461,10 @@ public class ClaimService {
     public Claim getClaim(Long id, User user, boolean fromEmail) {
         Claim claim = claimRepository.findById(id).orElse(null);
 
-        boolean isManufacturer = user.getRole() != null && (user.getRole().equals("ROLE_MANUFACTURER") || user.getRole().equals("MANUFACTURER"));
+        boolean isManufacturer = ManufacturerScope.isManufacturer(user);
         // 제조사에게 자사 건이 아닌 것은 없는 건과 같게 응답한다.
         if (isManufacturer) {
-            String userMfrName = (user.getManufacturer() != null) ? user.getManufacturer().getName() : user.getCompanyName();
-            if (claim == null || !Objects.equals(cleanCompanyName(userMfrName), cleanCompanyName(claim.getManufacturer()))) {
+            if (claim == null || !ManufacturerScope.owns(user, claim.getManufacturer())) {
                 throw new jakarta.persistence.EntityNotFoundException("Claim not found");
             }
         }
