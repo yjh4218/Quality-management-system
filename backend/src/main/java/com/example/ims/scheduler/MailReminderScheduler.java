@@ -20,7 +20,7 @@ import java.util.List;
  * [주요 역할]
  * - 평일 오전 9시(Asia/Seoul)에 활성 메일 템플릿의 자동 리마인드 설정을 조회합니다.
  * - 발송 후 리마인드 주기가 경과한 PENDING 상태 이력에 대해 최대 횟수까지 자동 리마인드 메일을 발송합니다.
- * - 최대 리마인드 횟수 초과 시 이력을 OVERDUE 상태로 변경하고 품질팀(`ROLE_QUALITY_TEAM`)에 지연 경보 알림을 생성합니다.
+ * - 최대 리마인드 횟수 초과 시 이력을 OVERDUE 상태로 변경하고 품질 담당자(`ROLE_QUALITY`, `ROLE_QUALITY_TEAM`)에 지연 경보 알림을 생성합니다.
  * [트랜잭션/보안/성능 정책]
  * - `@Transactional` 범위 내에서 템플릿 조회, 이력 갱신 및 리마인드 이력 적재를 일괄 처리합니다.
  * - 알림 생성 실패 시에도 메일 상태 갱신 트랜잭션이 중단되지 않도록 개별 try-catch로 격리합니다.
@@ -125,15 +125,17 @@ public class MailReminderScheduler {
                     log.warn("Marked history id={} as OVERDUE after {} reminders", history.getId(), currentCount);
 
                     try {
-                        notificationService.createNotification(
-                                "🚨 [제조사 회신 지연 경보] " + history.getSourceNumber(),
-                                "제조사(" + history.getManufacturer() + ")가 리마인드 " + currentCount + "회 발송 후에도 회신하지 않아 지연 상태로 전환되었습니다.",
-                                "MAIL_OVERDUE",
-                                null,
-                                "ROLE_QUALITY_TEAM",
-                                null,
-                                "/claims"
-                        );
+                        for (String recipient : java.util.List.of("ROLE_QUALITY", "ROLE_QUALITY_TEAM")) {
+                            notificationService.createNotification(
+                                    "🚨 [제조사 회신 지연 경보] " + history.getSourceNumber(),
+                                    "제조사(" + history.getManufacturer() + ")가 리마인드 " + currentCount + "회 발송 후에도 회신하지 않아 지연 상태로 전환되었습니다.",
+                                    "MAIL_OVERDUE",
+                                    null,
+                                    recipient,
+                                    null,
+                                    "/claims"
+                            );
+                        }
                     } catch (Exception ex) {
                         log.error("Failed to create overdue notification", ex);
                     }

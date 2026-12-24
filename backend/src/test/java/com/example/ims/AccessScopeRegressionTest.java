@@ -106,11 +106,11 @@ class AccessScopeRegressionTest {
         role("ROLE_QUALITY", java.util.stream.Stream.of("capaManagement", "changeControl", "complaintSafetyManagement",
                         "designControls", "facilityManagement", "internalAuditManagement", "officialRecords",
                         "riskManagement", "supplierManagement", "traceabilityManagement", "trainingManagement",
-                        "vigilanceRecallManagement", "products", "medicalDevices", "quality", "claims")
-                .map(menu -> "\"" + menu + "\":" + (menu.equals("products") ? "[\"VIEW\",\"EDIT\"]" : "[\"VIEW\"]"))
+                        "vigilanceRecallManagement", "products", "medicalDevices", "qualityPhotoAudit", "quality", "claims")
+                .map(menu -> "\"" + menu + "\":" + (menu.equals("products") || menu.equals("qualityPhotoAudit") ? "[\"VIEW\",\"EDIT\"]" : "[\"VIEW\"]"))
                 .collect(java.util.stream.Collectors.joining(",", "{", "}")));
         // 대시보드 조회 칸 (V180 의 제조사 기본 메뉴)
-        role("ROLE_MANUFACTURER", "{\"dashboard\":[\"VIEW\"],\"products\":[\"VIEW\",\"EXPORT\"],\"medicalDevices\":[\"VIEW\"]}");
+        role("ROLE_MANUFACTURER", "{\"dashboard\":[\"VIEW\"],\"products\":[\"VIEW\",\"EXPORT\"],\"medicalDevices\":[\"VIEW\"],\"qualityPhotoAudit\":[\"VIEW\"]}");
         functions("ROLE_MANUFACTURER", "[\"VIEW_CHANGE_HISTORY\"]");
         functions("ROLE_QUALITY", "[\"VIEW_CHANGE_HISTORY\"]");
         role("ROLE_SCOPE_VIEW", "{\"products\":[\"VIEW\"],\"quality\":[\"VIEW\"]}");

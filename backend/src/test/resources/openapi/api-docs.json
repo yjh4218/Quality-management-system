@@ -19060,7 +19060,7 @@
     },
     "/api/audit-templates" : {
       "get" : {
-        "description" : "제조사 점검항목 템플릿 GET 엔드포인트(/) - 권한: hasAnyRole('ADMIN', 'QUALITY_TEAM') or @perm.can('manufacturerAuditItems', 'VIEW')",
+        "description" : "제조사 점검항목 템플릿 GET 엔드포인트(/) - 권한: @perm.can('manufacturerAuditItems', 'VIEW')",
         "operationId" : "getAllTemplates",
         "responses" : {
           "200" : {
@@ -19081,7 +19081,7 @@
         "tags" : [ "03-제조사 점검항목 템플릿" ]
       },
       "post" : {
-        "description" : "제조사 점검항목 템플릿 POST 엔드포인트(/) - 권한: hasAnyRole('ADMIN', 'QUALITY_TEAM') or @perm.can('manufacturerAuditItems', 'EDIT')",
+        "description" : "제조사 점검항목 템플릿 POST 엔드포인트(/) - 권한: @perm.can('manufacturerAuditItems', 'EDIT')",
         "operationId" : "saveTemplate",
         "requestBody" : {
           "content" : {
@@ -19111,7 +19111,7 @@
     },
     "/api/audit-templates/{id}" : {
       "delete" : {
-        "description" : "제조사 점검항목 템플릿 DELETE 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY_TEAM') or @perm.can('manufacturerAuditItems', 'DELETE')",
+        "description" : "제조사 점검항목 템플릿 DELETE 엔드포인트(/{id}) - 권한: @perm.can('manufacturerAuditItems', 'DELETE')",
         "operationId" : "deleteTemplate",
         "parameters" : [ {
           "in" : "path",
@@ -19131,7 +19131,7 @@
         "tags" : [ "03-제조사 점검항목 템플릿" ]
       },
       "get" : {
-        "description" : "제조사 점검항목 템플릿 GET 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY_TEAM') or @perm.can('manufacturerAuditItems', 'VIEW')",
+        "description" : "제조사 점검항목 템플릿 GET 엔드포인트(/{id}) - 권한: @perm.can('manufacturerAuditItems', 'VIEW')",
         "operationId" : "getTemplateById",
         "parameters" : [ {
           "in" : "path",
@@ -26328,7 +26328,7 @@
     },
     "/api/manufacturer-audits" : {
       "post" : {
-        "description" : "제조사 정기 품질감사 POST 엔드포인트(/) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_TEAM_NAME) or @perm.can('manufacturerAudits', 'EDIT')",
+        "description" : "제조사 정기 품질감사 POST 엔드포인트(/) - 권한: @perm.can('manufacturerAudits', 'EDIT')",
         "operationId" : "createAudit",
         "requestBody" : {
           "content" : {
@@ -26358,7 +26358,7 @@
     },
     "/api/manufacturer-audits/export/excel" : {
       "get" : {
-        "description" : "제조사 정기 품질감사 GET 엔드포인트(/export/excel) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_TEAM_NAME) or @perm.can('manufacturerAudits', 'VIEW')",
+        "description" : "제조사 정기 품질감사 GET 엔드포인트(/export/excel) - 권한: @perm.can('manufacturerAudits', 'EXPORT')",
         "operationId" : "exportAuditsExcel",
         "parameters" : [ {
           "in" : "query",
@@ -26416,7 +26416,7 @@
     },
     "/api/manufacturer-audits/search" : {
       "get" : {
-        "description" : "제조사 정기 품질감사 GET 엔드포인트(/search) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_TEAM_NAME) or @perm.can('manufacturerAudits', 'VIEW')",
+        "description" : "제조사 정기 품질감사 GET 엔드포인트(/search) - 권한: @perm.can('manufacturerAudits', 'VIEW')",
         "operationId" : "searchAudits",
         "parameters" : [ {
           "in" : "query",
@@ -26477,7 +26477,7 @@
     },
     "/api/manufacturer-audits/upload-photo" : {
       "post" : {
-        "description" : "제조사 정기 품질감사 POST 엔드포인트(/upload-photo) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_TEAM_NAME) or @perm.can('manufacturerAudits', 'EDIT')",
+        "description" : "제조사 정기 품질감사 POST 엔드포인트(/upload-photo) - 권한: @perm.can('manufacturerAudits', 'EDIT')",
         "operationId" : "uploadPhoto",
         "requestBody" : {
           "content" : {
@@ -26513,7 +26513,7 @@
     },
     "/api/manufacturer-audits/{id}" : {
       "delete" : {
-        "description" : "제조사 정기 품질감사 DELETE 엔드포인트(/{id}) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_TEAM_NAME) or @perm.can('manufacturerAudits', 'DELETE')",
+        "description" : "제조사 정기 품질감사 DELETE 엔드포인트(/{id}) - 권한: @perm.can('manufacturerAudits', 'DELETE')",
         "operationId" : "deleteAudit",
         "parameters" : [ {
           "in" : "path",
@@ -26533,7 +26533,7 @@
         "tags" : [ "03-제조사 정기 품질감사" ]
       },
       "put" : {
-        "description" : "제조사 정기 품질감사 PUT 엔드포인트(/{id}) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_TEAM_NAME) or @perm.can('manufacturerAudits', 'EDIT')",
+        "description" : "제조사 정기 품질감사 PUT 엔드포인트(/{id}) - 권한: @perm.can('manufacturerAudits', 'EDIT')",
         "operationId" : "updateAudit",
         "parameters" : [ {
           "in" : "path",
@@ -26572,7 +26572,7 @@
     },
     "/api/manufacturer-audits/{id}/export/excel" : {
       "get" : {
-        "description" : "제조사 정기 품질감사 GET 엔드포인트(/{id}/export/excel) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_TEAM_NAME) or @perm.can('manufacturerAudits', 'VIEW')",
+        "description" : "제조사 정기 품질감사 GET 엔드포인트(/{id}/export/excel) - 권한: @perm.can('manufacturerAudits', 'EXPORT')",
         "operationId" : "exportExcel",
         "parameters" : [ {
           "in" : "path",
@@ -26601,7 +26601,7 @@
     },
     "/api/manufacturer-audits/{id}/history" : {
       "get" : {
-        "description" : "제조사 정기 품질감사 GET 엔드포인트(/{id}/history) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_TEAM_NAME) or @perm.can('manufacturerAudits', 'VIEW')",
+        "description" : "제조사 정기 품질감사 GET 엔드포인트(/{id}/history) - 권한: @perm.can('manufacturerAudits', 'VIEW')",
         "operationId" : "getAuditHistory",
         "parameters" : [ {
           "in" : "path",
@@ -26651,7 +26651,7 @@
         "tags" : [ "02-제조사 구분 관리" ]
       },
       "post" : {
-        "description" : "제조사 구분 관리 POST 엔드포인트(/) - 권한: hasAnyRole('ADMIN', 'QUALITY')",
+        "description" : "제조사 구분 관리 POST 엔드포인트(/) - 권한: @perm.can('manufacturerCategories', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "create",
         "requestBody" : {
           "content" : {
@@ -26681,7 +26681,7 @@
     },
     "/api/manufacturer-categories/{id}" : {
       "delete" : {
-        "description" : "제조사 구분 관리 DELETE 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY')",
+        "description" : "제조사 구분 관리 DELETE 엔드포인트(/{id}) - 권한: @perm.can('manufacturerCategories', 'DELETE') and !@perm.isManufacturer()",
         "operationId" : "delete",
         "parameters" : [ {
           "in" : "path",
@@ -26708,7 +26708,7 @@
         "tags" : [ "02-제조사 구분 관리" ]
       },
       "put" : {
-        "description" : "제조사 구분 관리 PUT 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY')",
+        "description" : "제조사 구분 관리 PUT 엔드포인트(/{id}) - 권한: @perm.can('manufacturerCategories', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "update",
         "parameters" : [ {
           "in" : "path",
@@ -26768,7 +26768,7 @@
         "tags" : [ "02-제조사 마스터 관리" ]
       },
       "post" : {
-        "description" : "제조사 마스터 관리 POST 엔드포인트(/) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'RESPONSIBLE_SALES')",
+        "description" : "제조사 마스터 관리 POST 엔드포인트(/) - 권한: @perm.can('manufacturers', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "create",
         "requestBody" : {
           "content" : {
@@ -26832,7 +26832,7 @@
     },
     "/api/manufacturers/{id}" : {
       "delete" : {
-        "description" : "제조사 마스터 관리 DELETE 엔드포인트(/{id}) - 권한: hasRole('ADMIN')",
+        "description" : "제조사 마스터 관리 DELETE 엔드포인트(/{id}) - 권한: @perm.can('manufacturers', 'DELETE') and !@perm.isManufacturer()",
         "operationId" : "delete",
         "parameters" : [ {
           "in" : "path",
@@ -26852,7 +26852,7 @@
         "tags" : [ "02-제조사 마스터 관리" ]
       },
       "put" : {
-        "description" : "제조사 마스터 관리 PUT 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'RESPONSIBLE_SALES')",
+        "description" : "제조사 마스터 관리 PUT 엔드포인트(/{id}) - 권한: @perm.can('manufacturers', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "update",
         "parameters" : [ {
           "in" : "path",
@@ -29442,7 +29442,7 @@
     },
     "/api/production-audits" : {
       "get" : {
-        "description" : "신제품 생산감리(사진 감리) GET 엔드포인트(/) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'SALES', 'MANUFACTURER', 'RESPONSIBLE_SALES')",
+        "description" : "신제품 생산감리(사진 감리) GET 엔드포인트(/) - 권한: @perm.can('qualityPhotoAudit', 'VIEW')",
         "operationId" : "getAllAudits",
         "parameters" : [ {
           "in" : "query",
@@ -29493,7 +29493,7 @@
         "tags" : [ "03-신제품 생산감리(사진 감리)" ]
       },
       "post" : {
-        "description" : "신제품 생산감리(사진 감리) POST 엔드포인트(/) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')",
+        "description" : "신제품 생산감리(사진 감리) POST 엔드포인트(/) - 권한: @perm.can('qualityPhotoAudit', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "createAudit",
         "requestBody" : {
           "content" : {
@@ -29523,7 +29523,7 @@
     },
     "/api/production-audits/export" : {
       "get" : {
-        "description" : "신제품 생산감리(사진 감리) GET 엔드포인트(/export) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'SALES', 'MANUFACTURER', 'RESPONSIBLE_SALES')",
+        "description" : "신제품 생산감리(사진 감리) GET 엔드포인트(/export) - 권한: @perm.can('qualityPhotoAudit', 'EXPORT')",
         "operationId" : "exportAudits",
         "parameters" : [ {
           "in" : "query",
@@ -29588,7 +29588,7 @@
     },
     "/api/production-audits/packaging-context/{itemCode}" : {
       "get" : {
-        "description" : "신제품 생산감리(사진 감리) GET 엔드포인트(/packaging-context/{itemCode}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'SALES', 'MANUFACTURER', 'RESPONSIBLE_SALES')",
+        "description" : "신제품 생산감리(사진 감리) GET 엔드포인트(/packaging-context/{itemCode}) - 권한: @perm.can('qualityPhotoAudit', 'VIEW')",
         "operationId" : "getPackagingContext",
         "parameters" : [ {
           "in" : "path",
@@ -29616,7 +29616,7 @@
     },
     "/api/production-audits/pending" : {
       "get" : {
-        "description" : "신제품 생산감리(사진 감리) GET 엔드포인트(/pending) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'SALES', 'MANUFACTURER', 'RESPONSIBLE_SALES')",
+        "description" : "신제품 생산감리(사진 감리) GET 엔드포인트(/pending) - 권한: @perm.can('qualityPhotoAudit', 'VIEW')",
         "operationId" : "getAllPendingAudits",
         "parameters" : [ {
           "in" : "query",
@@ -29647,7 +29647,7 @@
     },
     "/api/production-audits/pending/{itemCode}/disclosure" : {
       "patch" : {
-        "description" : "신제품 생산감리(사진 감리) PATCH 엔드포인트(/pending/{itemCode}/disclosure) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')",
+        "description" : "신제품 생산감리(사진 감리) PATCH 엔드포인트(/pending/{itemCode}/disclosure) - 권한: (@perm.can('qualityPhotoAudit', 'EDIT') or @perm.has('AUDIT_DISCLOSE_MANAGE')) and !@perm.isManufacturer()",
         "operationId" : "toggleProductDisclosure",
         "parameters" : [ {
           "in" : "path",
@@ -29678,7 +29678,7 @@
     },
     "/api/production-audits/{id}" : {
       "delete" : {
-        "description" : "신제품 생산감리(사진 감리) DELETE 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')",
+        "description" : "신제품 생산감리(사진 감리) DELETE 엔드포인트(/{id}) - 권한: @perm.can('qualityPhotoAudit', 'DELETE') and !@perm.isManufacturer()",
         "operationId" : "deleteAudit",
         "parameters" : [ {
           "in" : "path",
@@ -29698,7 +29698,7 @@
         "tags" : [ "03-신제품 생산감리(사진 감리)" ]
       },
       "get" : {
-        "description" : "신제품 생산감리(사진 감리) GET 엔드포인트(/{id:\\d+}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'SALES', 'MANUFACTURER', 'RESPONSIBLE_SALES')",
+        "description" : "신제품 생산감리(사진 감리) GET 엔드포인트(/{id:\\d+}) - 권한: @perm.can('qualityPhotoAudit', 'VIEW')",
         "operationId" : "getAuditById",
         "parameters" : [ {
           "in" : "path",
@@ -29725,7 +29725,7 @@
         "tags" : [ "03-신제품 생산감리(사진 감리)" ]
       },
       "put" : {
-        "description" : "신제품 생산감리(사진 감리) PUT 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')",
+        "description" : "신제품 생산감리(사진 감리) PUT 엔드포인트(/{id}) - 권한: @perm.can('qualityPhotoAudit', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "updateAudit",
         "parameters" : [ {
           "in" : "path",
@@ -29764,7 +29764,7 @@
     },
     "/api/production-audits/{id}/email-preview" : {
       "get" : {
-        "description" : "신제품 생산감리(사진 감리) GET 엔드포인트(/{id}/email-preview) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES'), 제조사 제외",
+        "description" : "신제품 생산감리(사진 감리) GET 엔드포인트(/{id}/email-preview) - 권한: @perm.can('qualityPhotoAudit', 'SEND_MAIL') and !@perm.isManufacturer()",
         "operationId" : "getAuditEmailPreview",
         "parameters" : [ {
           "in" : "path",
@@ -29795,7 +29795,7 @@
     },
     "/api/production-audits/{id}/history" : {
       "get" : {
-        "description" : "신제품 생산감리(사진 감리) GET 엔드포인트(/{id}/history) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')",
+        "description" : "신제품 생산감리(사진 감리) GET 엔드포인트(/{id}/history) - 권한: @perm.can('qualityPhotoAudit', 'VIEW') and !@perm.isManufacturer()",
         "operationId" : "getHistory",
         "parameters" : [ {
           "in" : "path",
@@ -29827,7 +29827,7 @@
     },
     "/api/production-audits/{id}/send-email" : {
       "post" : {
-        "description" : "신제품 생산감리(사진 감리) POST 엔드포인트(/{id}/send-email) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES'), 제조사 제외",
+        "description" : "신제품 생산감리(사진 감리) POST 엔드포인트(/{id}/send-email) - 권한: @perm.can('qualityPhotoAudit', 'SEND_MAIL') and !@perm.isManufacturer()",
         "operationId" : "sendAuditCustomEmail",
         "parameters" : [ {
           "in" : "path",

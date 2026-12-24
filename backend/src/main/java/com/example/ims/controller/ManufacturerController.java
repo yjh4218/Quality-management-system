@@ -78,9 +78,9 @@ public class ManufacturerController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'RESPONSIBLE_SALES')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "제조사 마스터 관리 신규 등록/제출 (create)", description = "제조사 마스터 관리 POST 엔드포인트(/) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'RESPONSIBLE_SALES')")
+    @Operation(summary = "제조사 마스터 관리 신규 등록/제출 (create)", description = "제조사 마스터 관리 POST 엔드포인트(/) - 권한: @perm.can('manufacturers', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'RESPONSIBLE_SALES')")
+    @PreAuthorize("@perm.can('manufacturers', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<Manufacturer> create(@jakarta.validation.Valid @RequestBody Manufacturer manufacturer,
             @AuthenticationPrincipal UserDetails userDetails) {
         manufacturer.setId(null); // Mass Assignment 방어
@@ -93,9 +93,9 @@ public class ManufacturerController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'RESPONSIBLE_SALES')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "제조사 마스터 관리 수정/상태 전이 (update)", description = "제조사 마스터 관리 PUT 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'RESPONSIBLE_SALES')")
+    @Operation(summary = "제조사 마스터 관리 수정/상태 전이 (update)", description = "제조사 마스터 관리 PUT 엔드포인트(/{id}) - 권한: @perm.can('manufacturers', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'RESPONSIBLE_SALES')")
+    @PreAuthorize("@perm.can('manufacturers', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<Manufacturer> update(@PathVariable Long id, @jakarta.validation.Valid @RequestBody Manufacturer manufacturer,
             @AuthenticationPrincipal UserDetails userDetails) {
         manufacturer.setId(id);
@@ -108,9 +108,9 @@ public class ManufacturerController {
      * - 접근 권한: hasRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "제조사 마스터 관리 삭제/복구 (delete)", description = "제조사 마스터 관리 DELETE 엔드포인트(/{id}) - 권한: hasRole('ADMIN')")
+    @Operation(summary = "제조사 마스터 관리 삭제/복구 (delete)", description = "제조사 마스터 관리 DELETE 엔드포인트(/{id}) - 권한: @perm.can('manufacturers', 'DELETE') and !@perm.isManufacturer()")
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("@perm.can('manufacturers', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Void> delete(@PathVariable Long id, @AuthenticationPrincipal UserDetails userDetails) {
         manufacturerService.delete(id, userDetails.getUsername());
         return ResponseEntity.ok().build();

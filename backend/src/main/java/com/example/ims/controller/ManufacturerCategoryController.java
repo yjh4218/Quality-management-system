@@ -46,9 +46,9 @@ public class ManufacturerCategoryController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "제조사 구분 관리 신규 등록/제출 (create)", description = "제조사 구분 관리 POST 엔드포인트(/) - 권한: hasAnyRole('ADMIN', 'QUALITY')")
+    @Operation(summary = "제조사 구분 관리 신규 등록/제출 (create)", description = "제조사 구분 관리 POST 엔드포인트(/) - 권한: @perm.can('manufacturerCategories', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY')")
+    @PreAuthorize("@perm.can('manufacturerCategories', 'EDIT') and !@perm.isManufacturer()")
     @org.springframework.cache.annotation.CacheEvict(value = "mfrCategories", allEntries = true)
     @org.springframework.transaction.annotation.Transactional
     public ManufacturerCategory create(@jakarta.validation.Valid @RequestBody ManufacturerCategory category) {
@@ -61,9 +61,9 @@ public class ManufacturerCategoryController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "제조사 구분 관리 수정/상태 전이 (update)", description = "제조사 구분 관리 PUT 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY')")
+    @Operation(summary = "제조사 구분 관리 수정/상태 전이 (update)", description = "제조사 구분 관리 PUT 엔드포인트(/{id}) - 권한: @perm.can('manufacturerCategories', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY')")
+    @PreAuthorize("@perm.can('manufacturerCategories', 'EDIT') and !@perm.isManufacturer()")
     @org.springframework.cache.annotation.CacheEvict(value = "mfrCategories", allEntries = true)
     @org.springframework.transaction.annotation.Transactional
     public ManufacturerCategory update(@PathVariable Long id, @jakarta.validation.Valid @RequestBody ManufacturerCategory category) {
@@ -79,9 +79,9 @@ public class ManufacturerCategoryController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "제조사 구분 관리 삭제/복구 (delete)", description = "제조사 구분 관리 DELETE 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY')")
+    @Operation(summary = "제조사 구분 관리 삭제/복구 (delete)", description = "제조사 구분 관리 DELETE 엔드포인트(/{id}) - 권한: @perm.can('manufacturerCategories', 'DELETE') and !@perm.isManufacturer()")
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY')")
+    @PreAuthorize("@perm.can('manufacturerCategories', 'DELETE') and !@perm.isManufacturer()")
     @org.springframework.cache.annotation.CacheEvict(value = "mfrCategories", allEntries = true)
     @org.springframework.transaction.annotation.Transactional
     public ResponseEntity<?> delete(@PathVariable Long id) {

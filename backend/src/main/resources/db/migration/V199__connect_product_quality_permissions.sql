@@ -82,9 +82,9 @@ WHERE role_key IN ('ROLE_QUALITY_TEAM') AND TRIM(allowed_permissions) LIKE '[%_]
 
 -- 기능 권한 VIEW_CHANGE_HISTORY 추가
 UPDATE roles SET allowed_permissions = '["VIEW_CHANGE_HISTORY"]'
-WHERE role_key IN ('ROLE_RESPONSIBLE_SALES', 'ROLE_QUALITY', 'ROLE_QUALITY_TEAM', 'ROLE_MANUFACTURER', 'ROLE_USER') AND (allowed_permissions IS NULL OR TRIM(allowed_permissions) IN ('', '[]'));
+WHERE role_key IN ('ROLE_RESPONSIBLE_SALES', 'ROLE_QUALITY', 'ROLE_QUALITY_TEAM', 'ROLE_SALES', 'ROLE_MANUFACTURER', 'ROLE_USER', 'ROLE_DEVICE') AND (allowed_permissions IS NULL OR TRIM(allowed_permissions) IN ('', '[]'));
 UPDATE roles SET allowed_permissions = SUBSTRING(TRIM(allowed_permissions), 1, LENGTH(TRIM(allowed_permissions)) - 1) || ',"VIEW_CHANGE_HISTORY"]'
-WHERE role_key IN ('ROLE_RESPONSIBLE_SALES', 'ROLE_QUALITY', 'ROLE_QUALITY_TEAM', 'ROLE_MANUFACTURER', 'ROLE_USER') AND TRIM(allowed_permissions) LIKE '[%_]' AND allowed_permissions NOT LIKE '%"VIEW_CHANGE_HISTORY"%';
+WHERE role_key IN ('ROLE_RESPONSIBLE_SALES', 'ROLE_QUALITY', 'ROLE_QUALITY_TEAM', 'ROLE_SALES', 'ROLE_MANUFACTURER', 'ROLE_USER', 'ROLE_DEVICE') AND TRIM(allowed_permissions) LIKE '[%_]' AND allowed_permissions NOT LIKE '%"VIEW_CHANGE_HISTORY"%';
 
 -- 기능 권한 PRODUCT_PACKAGING_VIEW 추가
 UPDATE roles SET allowed_permissions = '["PRODUCT_PACKAGING_VIEW"]'
@@ -99,3 +99,152 @@ UPDATE roles SET allowed_permissions = '["PRODUCT_VENDOR_VIEW"]'
 WHERE (allowed_permissions IS NULL OR TRIM(allowed_permissions) IN ('', '[]'));
 UPDATE roles SET allowed_permissions = SUBSTRING(TRIM(allowed_permissions), 1, LENGTH(TRIM(allowed_permissions)) - 1) || ',"PRODUCT_VENDOR_VIEW"]'
 WHERE TRIM(allowed_permissions) LIKE '[%_]' AND allowed_permissions NOT LIKE '%"PRODUCT_VENDOR_VIEW"%';
+
+-- manufacturers: EDIT 추가
+UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"manufacturers":[]', '"manufacturers":["EDIT"]')
+WHERE role_key IN ('ROLE_QUALITY') AND allowed_menus LIKE '{%_}';
+UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"manufacturers":["', '"manufacturers":["EDIT","')
+WHERE role_key IN ('ROLE_QUALITY') AND allowed_menus LIKE '{%_}' AND allowed_menus NOT LIKE '%"manufacturers":["EDIT"%'
+  AND allowed_menus NOT LIKE '%"manufacturers":["VIEW","EDIT"%' AND allowed_menus NOT LIKE '%"manufacturers":["VIEW","EDIT","EDIT"%';
+UPDATE roles SET allowed_menus = SUBSTRING(TRIM(allowed_menus), 1, LENGTH(TRIM(allowed_menus)) - 1) || ',"manufacturers":["EDIT"]}'
+WHERE role_key IN ('ROLE_QUALITY') AND TRIM(allowed_menus) LIKE '{%_}' AND allowed_menus NOT LIKE '%"manufacturers"%';
+
+-- manufacturerCategories: EDIT 추가
+UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"manufacturerCategories":[]', '"manufacturerCategories":["EDIT"]')
+WHERE role_key IN ('ROLE_QUALITY') AND allowed_menus LIKE '{%_}';
+UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"manufacturerCategories":["', '"manufacturerCategories":["EDIT","')
+WHERE role_key IN ('ROLE_QUALITY') AND allowed_menus LIKE '{%_}' AND allowed_menus NOT LIKE '%"manufacturerCategories":["EDIT"%'
+  AND allowed_menus NOT LIKE '%"manufacturerCategories":["VIEW","EDIT"%' AND allowed_menus NOT LIKE '%"manufacturerCategories":["VIEW","EDIT","EDIT"%';
+UPDATE roles SET allowed_menus = SUBSTRING(TRIM(allowed_menus), 1, LENGTH(TRIM(allowed_menus)) - 1) || ',"manufacturerCategories":["EDIT"]}'
+WHERE role_key IN ('ROLE_QUALITY') AND TRIM(allowed_menus) LIKE '{%_}' AND allowed_menus NOT LIKE '%"manufacturerCategories"%';
+
+-- manufacturerCategories: DELETE 추가
+UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"manufacturerCategories":[]', '"manufacturerCategories":["DELETE"]')
+WHERE role_key IN ('ROLE_QUALITY') AND allowed_menus LIKE '{%_}';
+UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"manufacturerCategories":["', '"manufacturerCategories":["DELETE","')
+WHERE role_key IN ('ROLE_QUALITY') AND allowed_menus LIKE '{%_}' AND allowed_menus NOT LIKE '%"manufacturerCategories":["DELETE"%'
+  AND allowed_menus NOT LIKE '%"manufacturerCategories":["VIEW","DELETE"%' AND allowed_menus NOT LIKE '%"manufacturerCategories":["VIEW","EDIT","DELETE"%';
+UPDATE roles SET allowed_menus = SUBSTRING(TRIM(allowed_menus), 1, LENGTH(TRIM(allowed_menus)) - 1) || ',"manufacturerCategories":["DELETE"]}'
+WHERE role_key IN ('ROLE_QUALITY') AND TRIM(allowed_menus) LIKE '{%_}' AND allowed_menus NOT LIKE '%"manufacturerCategories"%';
+
+-- manufacturerAudits: VIEW 추가
+UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"manufacturerAudits":[]', '"manufacturerAudits":["VIEW"]')
+WHERE role_key IN ('ROLE_QUALITY_TEAM') AND allowed_menus LIKE '{%_}';
+UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"manufacturerAudits":["', '"manufacturerAudits":["VIEW","')
+WHERE role_key IN ('ROLE_QUALITY_TEAM') AND allowed_menus LIKE '{%_}' AND allowed_menus NOT LIKE '%"manufacturerAudits":["VIEW"%'
+  AND allowed_menus NOT LIKE '%"manufacturerAudits":["VIEW","VIEW"%' AND allowed_menus NOT LIKE '%"manufacturerAudits":["VIEW","EDIT","VIEW"%';
+UPDATE roles SET allowed_menus = SUBSTRING(TRIM(allowed_menus), 1, LENGTH(TRIM(allowed_menus)) - 1) || ',"manufacturerAudits":["VIEW"]}'
+WHERE role_key IN ('ROLE_QUALITY_TEAM') AND TRIM(allowed_menus) LIKE '{%_}' AND allowed_menus NOT LIKE '%"manufacturerAudits"%';
+
+-- manufacturerAudits: EDIT 추가
+UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"manufacturerAudits":[]', '"manufacturerAudits":["EDIT"]')
+WHERE role_key IN ('ROLE_QUALITY_TEAM') AND allowed_menus LIKE '{%_}';
+UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"manufacturerAudits":["', '"manufacturerAudits":["EDIT","')
+WHERE role_key IN ('ROLE_QUALITY_TEAM') AND allowed_menus LIKE '{%_}' AND allowed_menus NOT LIKE '%"manufacturerAudits":["EDIT"%'
+  AND allowed_menus NOT LIKE '%"manufacturerAudits":["VIEW","EDIT"%' AND allowed_menus NOT LIKE '%"manufacturerAudits":["VIEW","EDIT","EDIT"%';
+UPDATE roles SET allowed_menus = SUBSTRING(TRIM(allowed_menus), 1, LENGTH(TRIM(allowed_menus)) - 1) || ',"manufacturerAudits":["EDIT"]}'
+WHERE role_key IN ('ROLE_QUALITY_TEAM') AND TRIM(allowed_menus) LIKE '{%_}' AND allowed_menus NOT LIKE '%"manufacturerAudits"%';
+
+-- manufacturerAudits: DELETE 추가
+UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"manufacturerAudits":[]', '"manufacturerAudits":["DELETE"]')
+WHERE role_key IN ('ROLE_QUALITY_TEAM') AND allowed_menus LIKE '{%_}';
+UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"manufacturerAudits":["', '"manufacturerAudits":["DELETE","')
+WHERE role_key IN ('ROLE_QUALITY_TEAM') AND allowed_menus LIKE '{%_}' AND allowed_menus NOT LIKE '%"manufacturerAudits":["DELETE"%'
+  AND allowed_menus NOT LIKE '%"manufacturerAudits":["VIEW","DELETE"%' AND allowed_menus NOT LIKE '%"manufacturerAudits":["VIEW","EDIT","DELETE"%';
+UPDATE roles SET allowed_menus = SUBSTRING(TRIM(allowed_menus), 1, LENGTH(TRIM(allowed_menus)) - 1) || ',"manufacturerAudits":["DELETE"]}'
+WHERE role_key IN ('ROLE_QUALITY_TEAM') AND TRIM(allowed_menus) LIKE '{%_}' AND allowed_menus NOT LIKE '%"manufacturerAudits"%';
+
+-- manufacturerAudits: EXPORT 추가
+UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"manufacturerAudits":[]', '"manufacturerAudits":["EXPORT"]')
+WHERE role_key IN ('ROLE_QUALITY_TEAM') AND allowed_menus LIKE '{%_}';
+UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"manufacturerAudits":["', '"manufacturerAudits":["EXPORT","')
+WHERE role_key IN ('ROLE_QUALITY_TEAM') AND allowed_menus LIKE '{%_}' AND allowed_menus NOT LIKE '%"manufacturerAudits":["EXPORT"%'
+  AND allowed_menus NOT LIKE '%"manufacturerAudits":["VIEW","EXPORT"%' AND allowed_menus NOT LIKE '%"manufacturerAudits":["VIEW","EDIT","EXPORT"%';
+UPDATE roles SET allowed_menus = SUBSTRING(TRIM(allowed_menus), 1, LENGTH(TRIM(allowed_menus)) - 1) || ',"manufacturerAudits":["EXPORT"]}'
+WHERE role_key IN ('ROLE_QUALITY_TEAM') AND TRIM(allowed_menus) LIKE '{%_}' AND allowed_menus NOT LIKE '%"manufacturerAudits"%';
+
+-- manufacturerAuditItems: VIEW 추가
+UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"manufacturerAuditItems":[]', '"manufacturerAuditItems":["VIEW"]')
+WHERE role_key IN ('ROLE_QUALITY_TEAM') AND allowed_menus LIKE '{%_}';
+UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"manufacturerAuditItems":["', '"manufacturerAuditItems":["VIEW","')
+WHERE role_key IN ('ROLE_QUALITY_TEAM') AND allowed_menus LIKE '{%_}' AND allowed_menus NOT LIKE '%"manufacturerAuditItems":["VIEW"%'
+  AND allowed_menus NOT LIKE '%"manufacturerAuditItems":["VIEW","VIEW"%' AND allowed_menus NOT LIKE '%"manufacturerAuditItems":["VIEW","EDIT","VIEW"%';
+UPDATE roles SET allowed_menus = SUBSTRING(TRIM(allowed_menus), 1, LENGTH(TRIM(allowed_menus)) - 1) || ',"manufacturerAuditItems":["VIEW"]}'
+WHERE role_key IN ('ROLE_QUALITY_TEAM') AND TRIM(allowed_menus) LIKE '{%_}' AND allowed_menus NOT LIKE '%"manufacturerAuditItems"%';
+
+-- manufacturerAuditItems: EDIT 추가
+UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"manufacturerAuditItems":[]', '"manufacturerAuditItems":["EDIT"]')
+WHERE role_key IN ('ROLE_QUALITY_TEAM') AND allowed_menus LIKE '{%_}';
+UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"manufacturerAuditItems":["', '"manufacturerAuditItems":["EDIT","')
+WHERE role_key IN ('ROLE_QUALITY_TEAM') AND allowed_menus LIKE '{%_}' AND allowed_menus NOT LIKE '%"manufacturerAuditItems":["EDIT"%'
+  AND allowed_menus NOT LIKE '%"manufacturerAuditItems":["VIEW","EDIT"%' AND allowed_menus NOT LIKE '%"manufacturerAuditItems":["VIEW","EDIT","EDIT"%';
+UPDATE roles SET allowed_menus = SUBSTRING(TRIM(allowed_menus), 1, LENGTH(TRIM(allowed_menus)) - 1) || ',"manufacturerAuditItems":["EDIT"]}'
+WHERE role_key IN ('ROLE_QUALITY_TEAM') AND TRIM(allowed_menus) LIKE '{%_}' AND allowed_menus NOT LIKE '%"manufacturerAuditItems"%';
+
+-- manufacturerAuditItems: DELETE 추가
+UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"manufacturerAuditItems":[]', '"manufacturerAuditItems":["DELETE"]')
+WHERE role_key IN ('ROLE_QUALITY_TEAM') AND allowed_menus LIKE '{%_}';
+UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"manufacturerAuditItems":["', '"manufacturerAuditItems":["DELETE","')
+WHERE role_key IN ('ROLE_QUALITY_TEAM') AND allowed_menus LIKE '{%_}' AND allowed_menus NOT LIKE '%"manufacturerAuditItems":["DELETE"%'
+  AND allowed_menus NOT LIKE '%"manufacturerAuditItems":["VIEW","DELETE"%' AND allowed_menus NOT LIKE '%"manufacturerAuditItems":["VIEW","EDIT","DELETE"%';
+UPDATE roles SET allowed_menus = SUBSTRING(TRIM(allowed_menus), 1, LENGTH(TRIM(allowed_menus)) - 1) || ',"manufacturerAuditItems":["DELETE"]}'
+WHERE role_key IN ('ROLE_QUALITY_TEAM') AND TRIM(allowed_menus) LIKE '{%_}' AND allowed_menus NOT LIKE '%"manufacturerAuditItems"%';
+
+-- qualityPhotoAudit: VIEW 추가
+UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"qualityPhotoAudit":[]', '"qualityPhotoAudit":["VIEW"]')
+WHERE role_key IN ('ROLE_QUALITY_TEAM') AND allowed_menus LIKE '{%_}';
+UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"qualityPhotoAudit":["', '"qualityPhotoAudit":["VIEW","')
+WHERE role_key IN ('ROLE_QUALITY_TEAM') AND allowed_menus LIKE '{%_}' AND allowed_menus NOT LIKE '%"qualityPhotoAudit":["VIEW"%'
+  AND allowed_menus NOT LIKE '%"qualityPhotoAudit":["VIEW","VIEW"%' AND allowed_menus NOT LIKE '%"qualityPhotoAudit":["VIEW","EDIT","VIEW"%';
+UPDATE roles SET allowed_menus = SUBSTRING(TRIM(allowed_menus), 1, LENGTH(TRIM(allowed_menus)) - 1) || ',"qualityPhotoAudit":["VIEW"]}'
+WHERE role_key IN ('ROLE_QUALITY_TEAM') AND TRIM(allowed_menus) LIKE '{%_}' AND allowed_menus NOT LIKE '%"qualityPhotoAudit"%';
+
+-- qualityPhotoAudit: EDIT 추가
+UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"qualityPhotoAudit":[]', '"qualityPhotoAudit":["EDIT"]')
+WHERE role_key IN ('ROLE_QUALITY_TEAM') AND allowed_menus LIKE '{%_}';
+UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"qualityPhotoAudit":["', '"qualityPhotoAudit":["EDIT","')
+WHERE role_key IN ('ROLE_QUALITY_TEAM') AND allowed_menus LIKE '{%_}' AND allowed_menus NOT LIKE '%"qualityPhotoAudit":["EDIT"%'
+  AND allowed_menus NOT LIKE '%"qualityPhotoAudit":["VIEW","EDIT"%' AND allowed_menus NOT LIKE '%"qualityPhotoAudit":["VIEW","EDIT","EDIT"%';
+UPDATE roles SET allowed_menus = SUBSTRING(TRIM(allowed_menus), 1, LENGTH(TRIM(allowed_menus)) - 1) || ',"qualityPhotoAudit":["EDIT"]}'
+WHERE role_key IN ('ROLE_QUALITY_TEAM') AND TRIM(allowed_menus) LIKE '{%_}' AND allowed_menus NOT LIKE '%"qualityPhotoAudit"%';
+
+-- qualityPhotoAudit: DELETE 추가
+UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"qualityPhotoAudit":[]', '"qualityPhotoAudit":["DELETE"]')
+WHERE role_key IN ('ROLE_QUALITY_TEAM') AND allowed_menus LIKE '{%_}';
+UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"qualityPhotoAudit":["', '"qualityPhotoAudit":["DELETE","')
+WHERE role_key IN ('ROLE_QUALITY_TEAM') AND allowed_menus LIKE '{%_}' AND allowed_menus NOT LIKE '%"qualityPhotoAudit":["DELETE"%'
+  AND allowed_menus NOT LIKE '%"qualityPhotoAudit":["VIEW","DELETE"%' AND allowed_menus NOT LIKE '%"qualityPhotoAudit":["VIEW","EDIT","DELETE"%';
+UPDATE roles SET allowed_menus = SUBSTRING(TRIM(allowed_menus), 1, LENGTH(TRIM(allowed_menus)) - 1) || ',"qualityPhotoAudit":["DELETE"]}'
+WHERE role_key IN ('ROLE_QUALITY_TEAM') AND TRIM(allowed_menus) LIKE '{%_}' AND allowed_menus NOT LIKE '%"qualityPhotoAudit"%';
+
+-- qualityPhotoAudit: SEND_MAIL 추가
+UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"qualityPhotoAudit":[]', '"qualityPhotoAudit":["SEND_MAIL"]')
+WHERE role_key IN ('ROLE_QUALITY_TEAM') AND allowed_menus LIKE '{%_}';
+UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"qualityPhotoAudit":["', '"qualityPhotoAudit":["SEND_MAIL","')
+WHERE role_key IN ('ROLE_QUALITY_TEAM') AND allowed_menus LIKE '{%_}' AND allowed_menus NOT LIKE '%"qualityPhotoAudit":["SEND_MAIL"%'
+  AND allowed_menus NOT LIKE '%"qualityPhotoAudit":["VIEW","SEND_MAIL"%' AND allowed_menus NOT LIKE '%"qualityPhotoAudit":["VIEW","EDIT","SEND_MAIL"%';
+UPDATE roles SET allowed_menus = SUBSTRING(TRIM(allowed_menus), 1, LENGTH(TRIM(allowed_menus)) - 1) || ',"qualityPhotoAudit":["SEND_MAIL"]}'
+WHERE role_key IN ('ROLE_QUALITY_TEAM') AND TRIM(allowed_menus) LIKE '{%_}' AND allowed_menus NOT LIKE '%"qualityPhotoAudit"%';
+
+-- qualityPhotoAudit: EXPORT 추가
+UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"qualityPhotoAudit":[]', '"qualityPhotoAudit":["EXPORT"]')
+WHERE role_key IN ('ROLE_QUALITY_TEAM') AND allowed_menus LIKE '{%_}';
+UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"qualityPhotoAudit":["', '"qualityPhotoAudit":["EXPORT","')
+WHERE role_key IN ('ROLE_QUALITY_TEAM') AND allowed_menus LIKE '{%_}' AND allowed_menus NOT LIKE '%"qualityPhotoAudit":["EXPORT"%'
+  AND allowed_menus NOT LIKE '%"qualityPhotoAudit":["VIEW","EXPORT"%' AND allowed_menus NOT LIKE '%"qualityPhotoAudit":["VIEW","EDIT","EXPORT"%';
+UPDATE roles SET allowed_menus = SUBSTRING(TRIM(allowed_menus), 1, LENGTH(TRIM(allowed_menus)) - 1) || ',"qualityPhotoAudit":["EXPORT"]}'
+WHERE role_key IN ('ROLE_QUALITY_TEAM') AND TRIM(allowed_menus) LIKE '{%_}' AND allowed_menus NOT LIKE '%"qualityPhotoAudit"%';
+
+-- 기능 권한 AUDIT_DISCLOSE_MANAGE 추가
+UPDATE roles SET allowed_permissions = '["AUDIT_DISCLOSE_MANAGE"]'
+WHERE role_key IN ('ROLE_QUALITY_TEAM') AND (allowed_permissions IS NULL OR TRIM(allowed_permissions) IN ('', '[]'));
+UPDATE roles SET allowed_permissions = SUBSTRING(TRIM(allowed_permissions), 1, LENGTH(TRIM(allowed_permissions)) - 1) || ',"AUDIT_DISCLOSE_MANAGE"]'
+WHERE role_key IN ('ROLE_QUALITY_TEAM') AND TRIM(allowed_permissions) LIKE '[%_]' AND allowed_permissions NOT LIKE '%"AUDIT_DISCLOSE_MANAGE"%';
+
+-- 승인표에 따라 기본값 그대로인 역할에서 칸을 뺀다: 영업의 감리 내려받기, 제조사의 감리 등록·수정, 책임판매의 제조사 삭제.
+UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"qualityPhotoAudit":["EXPORT"]', '"qualityPhotoAudit":[]')
+WHERE role_key = 'ROLE_SALES';
+UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"qualityPhotoAudit":["EXPORT","VIEW","EDIT"]', '"qualityPhotoAudit":["EXPORT","VIEW"]')
+WHERE role_key = 'ROLE_MANUFACTURER';
+UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"manufacturers":["VIEW","EDIT","DELETE"]', '"manufacturers":["VIEW","EDIT"]')
+WHERE role_key = 'ROLE_RESPONSIBLE_SALES';
