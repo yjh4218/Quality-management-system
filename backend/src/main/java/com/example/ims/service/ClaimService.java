@@ -548,7 +548,7 @@ public class ClaimService {
         // [보안] 제조사 권한인 경우 본사 전용 관리 필드 수정 차단
         boolean isManufacturer = user.getRole().contains("ROLE_MANUFACTURER") || "제조사".equals(user.getDepartment());
         if (isManufacturer) {
-            if (!Objects.equals(cleanCompanyName(user.getCompanyName()), cleanCompanyName(existing.getManufacturer()))) {
+            if (!ManufacturerScope.owns(user, existing.getManufacturer())) {
                 throw new RuntimeException("귀사(협력사)에 할당되지 않은 클레임은 수정할 수 없습니다.");
             }
             updatedData = manufacturerClaimChanges(existing, updatedData);

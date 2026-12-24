@@ -470,24 +470,6 @@ public class FileStorageService {
     private void saveToDatabase(byte[] data, String relativePath, String originalFileName, String contentType, Long ownerId) {
         try {
             persist(data, relativePath, originalFileName, contentType, ownerId);
-            String normalizedPath = normalizeRelativePath(relativePath);
-            String detectedType = contentType;
-            if (detectedType == null || detectedType.isBlank() || "application/octet-stream".equals(detectedType)) {
-                try {
-                    detectedType = tika.detect(data, originalFileName);
-                } catch (Exception ignored) {}
-            }
-            StoredFile storedFile = StoredFile.builder()
-                    .filePath(normalizedPath)
-                    .fileName(originalFileName != null ? originalFileName : Paths.get(normalizedPath).getFileName().toString())
-                    .contentType(detectedType)
-                    .fileSize((long) data.length)
-                    .fileData(data)
-                    // 소유자를 알 수 없는 재저장(로컬 복원, 내부 사용자 덮어쓰기)은 기존 소유자를 유지한다.
-                    .manufacturerId(ownerId != null ? ownerId : storedFileRepository.findOwnerId(normalizedPath))
-                    .build();
-            storedFileRepository.save(storedFile);
-            log.info("[FILE-PERSISTENCE] Stored in DB: {} ({} bytes)", normalizedPath, data.length);
         } catch (Exception e) {
             log.error("[FILE-PERSISTENCE-ERROR] Failed to save {} to DB: {}", relativePath, e.getMessage());
         }

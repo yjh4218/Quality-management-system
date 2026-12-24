@@ -540,6 +540,18 @@ class AccessScopeRegressionTest {
         assertThat(departments(OTHERS, "scope_quality", "QUALITY")).isEqualTo(200);
     }
 
+    @Test
+    @DisplayName("제조사: 회사명 칸이 비어도 연결된 제조사의 클레임에 회신한다")
+    void linkedManufacturerRepliesWithoutCompanyName() throws Exception {
+        User account = users.findByUsername("scope_mfr_blank").orElseThrow();
+        account.setManufacturer(company(MINE));
+        users.save(account);
+
+        Claim saved = save(claim(true), "scope_mfr_blank", "MANUFACTURER");
+
+        assertThat(saved.getMfrRemarks()).isEqualTo("제조사 비고");
+    }
+
     // ---- 제조사의 파일 연결 ----
 
     private Manufacturer company(String name) {
