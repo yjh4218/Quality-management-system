@@ -1,9 +1,11 @@
 package com.example.ims.authz;
 
 import com.example.ims.entity.Manufacturer;
+import com.example.ims.entity.ProductionAudit;
 import com.example.ims.entity.Role;
 import com.example.ims.entity.User;
 import com.example.ims.repository.ManufacturerRepository;
+import com.example.ims.repository.ProductionAuditRepository;
 import com.example.ims.service.RoleService;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -20,6 +22,7 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 
 import javax.sql.DataSource;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +31,7 @@ import java.util.stream.Collectors;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
@@ -37,6 +41,8 @@ class PermissionFoundationTest extends AuthzTestBase {
 
     @Autowired ManufacturerRepository manufacturers;
     @Autowired RoleService roleService;
+    @Autowired ProductionAuditRepository audits;
+    @Autowired com.example.ims.repository.ProductRepository products;
     @Autowired DataSource dataSource;
     @Autowired org.springframework.beans.factory.BeanFactory beans;
     private final ObjectMapper json = new ObjectMapper();
@@ -121,6 +127,39 @@ class PermissionFoundationTest extends AuthzTestBase {
     private List<String> authorities(String username) {
         return userDetailsService.loadUserByUsername(username).getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority).sorted().collect(Collectors.toList());
+    }
+
+    @Test
+    @DisplayName("부서가 제조사인 영업 담당자는 자사의 공개된 생산감리만 본다")
+    void manufacturerSalesAudits() {
+        Manufacturer company = manufacturers.findByName("PF-영업제조").orElseGet(() ->
+                manufacturers.save(Manufacturer.builder().name("PF-영업제조").active(true).build()));
+        saveDepartmentMaker("pf_makersales", "ROLE_SALES", "PF-영업제조", company);
+
+        String body = rolledBack(() -> {
+            for (String code : List.of("PF-OWN-OPEN", "PF-OWN-CLOSED", "PF-OTHER-OPEN")) {
+                products.save(com.example.ims.entity.Product.builder().itemCode(code).productName(code).active(true).build());
+            }
+            audits.save(audit("PF-OWN-OPEN", "PF-영업제조", true));
+            audits.save(audit("PF-OWN-CLOSED", "PF-영업제조", false));
+            audits.save(audit("PF-OTHER-OPEN", "PF-타사", true));
+            return mockMvc.perform(as("pf_makersales", get("/api/production-audits?all=true")))
+                    .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        });
+
+        assertThat(body).contains("PF-OWN-OPEN").doesNotContain("PF-OWN-CLOSED", "PF-OTHER-OPEN");
+        assertThat(authorities("pf_makersales")).contains("ROLE_MANUFACTURER").doesNotContain("ROLE_SALES");
+    }
+
+    private static ProductionAudit audit(String code, String manufacturer, boolean disclosed) {
+        ProductionAudit audit = new ProductionAudit();
+        audit.setItemCode(code);
+        audit.setProductName(code);
+        audit.setManufacturerName(manufacturer);
+        audit.setStatus("APPROVED");
+        audit.setDisclosed(disclosed);
+        audit.setUploadDate(LocalDateTime.now());
+        return audit;
     }
 
     @Test
