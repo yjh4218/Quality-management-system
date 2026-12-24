@@ -110,17 +110,18 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
     const { canEdit, isAdmin, hasPerm, canDelete, canApproveProdAudit } = usePermissions(user);
     const canRegister = canEdit('qualityPhotoAudit');
 
+    const isManufacturerAccount = user?.department === '제조사' || user?.roles?.some(r => r.authority?.startsWith('ROLE_') && r.authority.includes('MANUFACTURER'));
     // 마운트 시 전자결재 문서유형(PROD_AUDIT) 활성화 여부 확인
     useEffect(() => {
         // 결재 기능은 제조사 계정에 제공하지 않는다
-        if (user?.department === '제조사' || user?.roles?.some(r => r.authority?.startsWith('ROLE_') && r.authority.includes('MANUFACTURER'))) return;
+        if (isManufacturerAccount) return;
         fetchApprovalDocTypes(true)
             .then(res => {
                 const list = res.data || [];
                 setIsProdAuditDocTypeActive(list.some(dt => dt.code === 'PROD_AUDIT'));
             })
             .catch(() => setIsProdAuditDocTypeActive(false));
-    }, []);
+    }, [isManufacturerAccount]);
 
     // audit 또는 user 변경 시 권한 플래그 계산, formData 동기화 및 포장 컨텍스트/이력 조회
     useEffect(() => {

@@ -101,16 +101,17 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
     const [isClaimDocTypeActive, setIsClaimDocTypeActive] = useState(false);
     const hasGlobalEdit = canEditClaim('claims');
 
+    const isManufacturerAccount = user?.department === '제조사' || user?.roles?.some(r => r.authority?.startsWith('ROLE_') && r.authority.includes('MANUFACTURER'));
     useEffect(() => {
         // 결재 기능은 제조사 계정에 제공하지 않는다
-        if (user?.department === '제조사' || user?.roles?.some(r => r.authority?.startsWith('ROLE_') && r.authority.includes('MANUFACTURER'))) return;
+        if (isManufacturerAccount) return;
         fetchApprovalDocTypes(true)
             .then(res => {
                 const list = res.data || [];
                 setIsClaimDocTypeActive(list.some(dt => dt.code === 'CLAIM_REPORT'));
             })
             .catch(() => setIsClaimDocTypeActive(false));
-    }, []);
+    }, [isManufacturerAccount]);
 
     // 폼 자동 임시저장(Autosave) 및 복원 훅
     const { hasDraft, draftSavedAt, restoreDraft, clearDraft } = useFormDraft(
