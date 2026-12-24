@@ -45,6 +45,7 @@ public class ManufacturerService {
     private final ManufacturerAuditRepository manufacturerAuditRepository;
     private final ClaimRepository claimRepository;
     private final DepartmentService departmentService;
+    private final FileStorageService fileStorageService;
 
     /**
      * 제조사의 실사 점수와 최근 1년 클레임 건수를 종합하여 스코어카드 및 등급(A~D)을 산출한다.
@@ -162,7 +163,10 @@ public class ManufacturerService {
     @Transactional
     public Manufacturer save(Manufacturer manufacturer, String username) {
         if (manufacturer.getFiles() != null) {
-            manufacturer.getFiles().forEach(file -> file.setManufacturer(manufacturer));
+            manufacturer.getFiles().forEach(file -> {
+                file.setManufacturer(manufacturer);
+                fileStorageService.originalFileName(file.getFilePath()).ifPresent(file::setFileName);
+            });
         }
         
         boolean isNew = manufacturer.getId() == null;

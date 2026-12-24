@@ -10,6 +10,7 @@ import axios from 'axios';
 import { toast } from 'react-toastify';
 import { compressImageToWebP } from './utils/imageCompressor';
 import { swrCache } from './utils/swrCache';
+import { rememberUploadedName, setNameFetcher } from './utils/fileNames';
 
 export { swrCache };
 
@@ -453,8 +454,13 @@ const apiErrorCooldownMap = new Map();
 const API_ERROR_COOLDOWN_MS = 15000;
 
 // [고도화 4] Response 인프라: 로딩 종료 및 전역 에러 알림(Toast) 자동화
+setNameFetcher((urls) => api.post('/api/attachments/names', { urls }, /** @type {any} */ ({ skipLoading: true })).then((res) => res.data));
+
 api.interceptors.response.use(
     (response) => {
+        if (response.config?.data instanceof FormData) {
+            rememberUploadedName(response.config.data, response.data);
+        }
         if (response.config?._triggeredGlobalLoading) {
             setGlobalLoading(false); // 스피너 종료
         }

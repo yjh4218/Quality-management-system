@@ -21,6 +21,7 @@ import ProductSearchPopup from './ProductSearchPopup';
 import useDateRangePreset, { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
 import InboundListModal from './components/dashboard/InboundListModal';
 import QualityDetailDrawer from './components/QualityDetailDrawer';
+import { fileNameOf } from './utils/fileNames';
 
 const QualityDashboardPage = ({ user, onNavigate }) => {
     // AG-Grid 참조, 입고 데이터, 제조사 옵션, 로딩 및 품목 검색 팝업 상태
@@ -473,12 +474,7 @@ const QualityDashboardPage = ({ user, onNavigate }) => {
                     const baseURL = import.meta.env.VITE_API_BASE_URL || (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://localhost:8080' : '');
                     return `${baseURL}${path.startsWith('/') ? path : '/' + path}`;
                 }}
-                getCleanFileName={(url) => {
-                    if (!url) return '';
-                    const parts = url.split('/');
-                    const fileName = parts[parts.length - 1];
-                    return fileName.replace(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}_/i, '');
-                }}
+                getCleanFileName={fileNameOf}
                 handleSave={async (updatedItem) => {
                     try {
                         await updateInboundData(updatedItem);

@@ -87,8 +87,8 @@ public class ProductTestReportController {
             return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Product not found"));
         }
 
-        // 제조사는 자사가 올린 파일만 연결하며 파일명은 저장된 원래 이름을 쓴다.
-        String fileName = payload.fileName();
+        // 파일명은 저장된 원래 이름을 우선하며, 제조사는 자사가 올린 파일만 연결한다.
+        String fileName = fileStorageService.originalFileName(payload.filePath()).orElse(payload.fileName());
         com.example.ims.entity.User user = userDetails == null ? null
                 : userRepository.findByUsername(userDetails.getUsername()).orElse(null);
         if (user != null && com.example.ims.service.ManufacturerScope.isManufacturer(user)) {

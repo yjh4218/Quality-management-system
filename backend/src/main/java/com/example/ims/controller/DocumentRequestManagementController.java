@@ -40,6 +40,7 @@ public class DocumentRequestManagementController {
     private final DocumentRequirementRepository requirementRepository;
     private final CustomDocumentTypeRepository customDocumentTypeRepository;
     private final DocumentRequestService requestService;
+    private final com.example.ims.service.FileStorageService fileStorageService;
     private final com.example.ims.service.AuditLogService auditLogService;
     private final com.example.ims.repository.UserRepository userRepository;
     private final com.example.ims.repository.SystemSettingRepository settingRepository;
@@ -321,9 +322,10 @@ public class DocumentRequestManagementController {
         requirementRepository.save(req);
 
         // 이력 기록 저장
+        String fileName = fileStorageService.originalFileName(payload.getFileUrl()).orElse(payload.getFileName());
         DocumentRequirementHistory history = DocumentRequirementHistory.builder()
                 .requirementId(req.getId())
-                .fileName(payload.getFileName())
+                .fileName(fileName)
                 .fileUrl(payload.getFileUrl())
                 .uploadedBy(payload.getUploaderName() != null ? payload.getUploaderName().trim() : "제조사 담당자")
                 .uploadedAt(java.time.LocalDateTime.now())
@@ -338,7 +340,7 @@ public class DocumentRequestManagementController {
                     payload.getUploaderName() != null ? payload.getUploaderName() : "VENDOR",
                     "VENDOR_DOCUMENT_UPLOAD",
                     "제조사 품질서류 제출",
-                    String.format("서류 ID [%d] 파일명 [%s] 제출 완료", req.getId(), payload.getFileName())
+                    String.format("서류 ID [%d] 파일명 [%s] 제출 완료", req.getId(), fileName)
             );
         } catch (Exception e) {
             log.error("Failed to log audit for vendor upload", e);

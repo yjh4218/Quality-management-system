@@ -41,8 +41,10 @@ import DraftRestoreBanner from './components/common/DraftRestoreBanner';
 import CommonFilePreviewModal from './components/common/CommonFilePreviewModal';
 import ManufacturerRecipientAutocomplete from './components/common/ManufacturerRecipientAutocomplete';
 import ApprovalSubmitModal from './ApprovalSubmitModal';
+import { fileNameOf, useFileNames } from './utils/fileNames';
 
 const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNavigateToEdit }) => {
+    useFileNames();
     const [formData, setFormData] = useState({
         receiptDate: new Date().toISOString().split('T')[0],
         country: '',
@@ -407,7 +409,7 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
                 return parsed.map((item, index) => {
                     if (typeof item === 'string') {
                         if (item.startsWith('http') || item.startsWith('/uploads')) {
-                            return decodeURIComponent(item.split('/').pop()).replace(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}_/, '');
+                            return fileNameOf(item);
                         }
                         return item;
                     }
@@ -429,7 +431,7 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
         } catch (e) {}
         
         if (typeof val === 'string' && (val.startsWith('http') || val.startsWith('/uploads'))) {
-            return decodeURIComponent(val.split('/').pop()).replace(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}_/, '');
+            return fileNameOf(val);
         }
         
         return val;
@@ -1632,7 +1634,7 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
                                                                     }}
                                                                     style={{ color: '#3182ce', fontWeight: 'bold', textDecoration: 'underline', fontSize: '13px', cursor: 'pointer' }}
                                                                 >
-                                                                    {decodeURIComponent(formData.manufacturerResponsePdf.split('/').pop()).replace(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}_/, '') || '대체_보고서.pdf'}
+                                                                    {fileNameOf(formData.manufacturerResponsePdf) || '대체_보고서.pdf'}
                                                                 </a>
                                                             </div>
                                                         ) : (

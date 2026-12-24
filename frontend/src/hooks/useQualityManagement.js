@@ -17,6 +17,7 @@ import { finishLoadingAfterPaint } from './useDataLoading';
 import { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from './useDateRangePreset';
 import { getTabState, setTabState } from '../utils/tabStateStore';
 import { useNavigationGuard } from '../context/NavigationGuardContext';
+import { fileNameOf } from '../utils/fileNames';
 import api, {
     getInboundData,
     updateInboundData,
@@ -112,24 +113,7 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
 
     const getFullUrl = (url) => url?.startsWith('http') ? url : `${api.defaults.baseURL.replace('/api', '')}${url}`;
 
-    const getCleanFileName = (path) => {
-        if (!path) return '';
-        let fileName = decodeURIComponent(path.split('/').pop());
-
-        // Handle OLD format: UUID_OriginalName.pdf
-        const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}_/;
-        if (uuidRegex.test(fileName)) {
-            return fileName.replace(uuidRegex, '');
-        }
-
-        // Handle NEW format: Prefix_shortUUID.ext
-        const shortUuidRegex = /_[0-9a-f]{8}(\.[a-zA-Z0-9]+)$/;
-        if (shortUuidRegex.test(fileName)) {
-            return fileName.replace(shortUuidRegex, '$1');
-        }
-
-        return fileName;
-    };
+    const getCleanFileName = fileNameOf;
 
     // 2. 최초 마운트 시 복원된 검색 결과가 없을 때만 기본 목록 1회 조회
     const hasFetchedOnMount = useRef(false);

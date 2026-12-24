@@ -34,6 +34,7 @@ import useGridStatePersistence from './hooks/useGridStatePersistence';
 import useResponsiveGridColumns from './hooks/useResponsiveGridColumns';
 import { getInspectionLevelMeta } from './constants/inspectionLevel';
 import CommonLoadingView from './components/common/CommonLoadingView';
+import { useFileNames } from './utils/fileNames';
 
 const QUALITY_LEGENDS = [
     {
@@ -199,6 +200,10 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, onNavigate, 
     }, [rowData, tightenedOnlyFilter]);
 
     useGridTabRecovery(gridRef, isActive, { rowData: displayedRowData });
+    const fileNamesVersion = useFileNames();
+    useEffect(() => {
+        gridRef.current?.api?.refreshCells({ force: true });
+    }, [fileNamesVersion, gridRef]);
     const { saveColumnState } = useGridStatePersistence(gridRef, 'qms_grid_col_state_quality');
 
     // Register global refresh function for child components (like Drawer) to use

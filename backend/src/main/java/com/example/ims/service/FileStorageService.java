@@ -225,7 +225,7 @@ public class FileStorageService {
         validateFile(file);
 
         String rawFilename = file.getOriginalFilename() != null ? file.getOriginalFilename() : "upload_file";
-        String originalFileName = StringUtils.cleanPath(rawFilename);
+        String originalFileName = displayableName(StringUtils.cleanPath(rawFilename));
         try {
             if (originalFileName.contains("..") || originalFileName.contains("/") || originalFileName.contains("\\")) {
                 throw new RuntimeException("Invalid path sequence in filename: " + originalFileName);
@@ -402,6 +402,46 @@ public class FileStorageService {
             return java.util.Optional.ofNullable(name);
         }
         return java.util.Optional.empty();
+    }
+
+    /**
+     * 파일 주소에 해당하는 업로드 당시의 파일명. 따로 남은 이름이 없으면(저장 이름과 같으면) 빈 값.
+     *
+     * @param url `/uploads/...` 주소, 전체 URL 또는 저장 경로
+     */
+    public java.util.Optional<String> originalFileName(String url) {
+        String path = storedPath(url);
+        if (path == null || storedFileRepository == null) return java.util.Optional.empty();
+        String name = storedFileRepository.findFileName(path);
+        if (name == null || name.equals(path.substring(path.lastIndexOf('/') + 1))) return java.util.Optional.empty();
+        return java.util.Optional.of(name);
+    }
+
+    /** 파일 주소를 저장 경로로 바꿉니다. 저장 경로로 볼 수 없으면 null. */
+    public static String storedPath(String url) {
+        if (url == null || url.isBlank()) return null;
+        String path = url.trim().replace('\\', '/');
+        int query = path.indexOf('?');
+        if (query >= 0) path = path.substring(0, query);
+        int uploads = path.indexOf("/uploads/");
+        if (uploads >= 0) path = path.substring(uploads + "/uploads/".length());
+        if (path.contains("%")) {
+            try {
+                path = org.springframework.web.util.UriUtils.decode(path, StandardCharsets.UTF_8);
+            } catch (IllegalArgumentException ignored) {}
+        }
+        path = path.replaceAll("^/+", "");
+        if (path.startsWith("uploads/")) path = path.substring("uploads/".length());
+        return path.isEmpty() || path.contains("..") ? null : path;
+    }
+
+    /** 제어 문자를 빼고, 저장 칸(255자)을 넘는 이름은 확장자를 남기고 줄입니다. */
+    private static String displayableName(String name) {
+        String clean = name.replaceAll("\\p{Cntrl}", "");
+        if (clean.length() <= 255) return clean;
+        int dot = clean.lastIndexOf('.');
+        String extension = dot > 0 && clean.length() - dot <= 20 ? clean.substring(dot) : "";
+        return clean.substring(0, 255 - extension.length()) + extension;
     }
 
     /** 업로드한 파일을 DB 에 저장합니다. 실패하면 예외가 올라가 업로드도 실패합니다. */

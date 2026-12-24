@@ -29,6 +29,7 @@ import { usePermissions } from '../usePermissions';
 import NumericFormattedInput from './common/NumericFormattedInput';
 import { toast } from 'react-toastify';
 import ApprovalSubmitModal from '../ApprovalSubmitModal';
+import { useFileNames } from '../utils/fileNames';
 
 const QualityDetailDrawer = ({
     isOpen,
@@ -51,6 +52,7 @@ const QualityDetailDrawer = ({
     isLoading,
     onOpenLabelModal
 }) => {
+    useFileNames();
     // 권한, 내비게이션 가드, 모달 및 연계 마스터/검사 가이드 상태
     const { canViewHistory } = usePermissions(user);
     const { registerGuard, unregisterGuard, requestNavigation } = useNavigationGuard();

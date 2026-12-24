@@ -16,6 +16,7 @@ import GridColorLegendPopover from './components/common/GridColorLegendPopover';
 import GridConditionalFormattingModal from './components/common/GridConditionalFormattingModal';
 import { DEFAULT_RANGE_MONTHS, formatLocalDate, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
 import SearchActionButtons from './components/common/SearchActionButtons';
+import { fileNameOf, useFileNames } from './utils/fileNames';
 
 const LOG_LEGENDS = [
     {
@@ -41,6 +42,7 @@ const LOG_FORMATTABLE_COLUMNS = [
 ];
 
 const LogManagementPage = ({ user }) => {
+    useFileNames();
     // 권한 확인 및 조건부 서식 모달/사용자 정의 규칙(localStorage 영속화) 상태
     const { canEdit, canDelete } = usePermissions(user);
     const isAdmin = user?.roles?.some(r => r.authority?.includes('ADMIN')) || user?.role === 'ADMIN';
@@ -357,10 +359,7 @@ const LogManagementPage = ({ user }) => {
             }
             // If it's a URL path, get the filename
             if (typeof val === 'string' && (val.startsWith('http') || val.startsWith('/uploads'))) {
-                let fileName = decodeURIComponent(val.split('/').pop());
-                const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}_/;
-                const shortUuidRegex = /_[0-9a-f]{8}(\.[a-zA-Z0-9]+)$/;
-                return fileName.replace(uuidRegex, '').replace(shortUuidRegex, '$1');
+                return fileNameOf(val);
             }
             return String(val);
         };

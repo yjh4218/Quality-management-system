@@ -80,6 +80,7 @@ class AccessScopeRegressionTest {
     @Autowired private ClaimRepository claims;
     @Autowired private StoredFileRepository storedFiles;
     @Autowired private ProductTestReportRepository testReports;
+    @Autowired private com.example.ims.service.ManufacturerService manufacturerService;
     @Autowired private MasterPackagingMaterialRepository materials;
     @Autowired private ManufacturerRepository manufacturers;
     @Autowired private ManufacturerAuditRepository audits;
@@ -389,6 +390,80 @@ class AccessScopeRegressionTest {
         var body = editedClaim(claim).put("version", 99);
         assertThat(status(put("/api/claims/" + claim.getId()).contentType(MediaType.APPLICATION_JSON)
                 .content(body.toString()), "scope_mfr", "MANUFACTURER")).isEqualTo(409);
+    }
+
+    // ---- 올린 파일의 원래 이름 ----
+
+    private com.fasterxml.jackson.databind.JsonNode names(List<String> urls, String username, String role) throws Exception {
+        var response = mockMvc.perform(post("/api/attachments/names").contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(java.util.Map.of("urls", urls)))
+                        .with(user(username).roles(role)).with(csrf())
+                        .header("Origin", "https://qms-test.kro.kr"))
+                .andReturn().getResponse();
+        assertThat(response.getStatus()).isEqualTo(200);
+        return objectMapper.readTree(response.getContentAsString(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    @Test
+    @DisplayName("원래 이름: 한글·공백·괄호가 업로드·조회·내려받기에서 그대로이고 같은 이름도 덮어쓰지 않는다")
+    void originalNameKept() throws Exception {
+        company(MINE);
+        String name = "성적서 (최종) v2.pdf";
+
+        String first = uploadCoa(name, "scope_mfr").getContentAsString();
+        String second = uploadCoa(name, "scope_mfr").getContentAsString();
+
+        assertThat(second).isNotEqualTo(first);
+        var result = names(List.of(first, second), "scope_mfr", "MANUFACTURER");
+        assertThat(result.get(first).asText()).isEqualTo(name);
+        assertThat(result.get(second).asText()).isEqualTo(name);
+        String disposition = mockMvc.perform(get("/uploads/{path}", first.substring("/uploads/".length()))
+                        .with(user("scope_quality").roles("QUALITY")))
+                .andReturn().getResponse().getHeader("Content-Disposition");
+        assertThat(disposition).startsWith("inline").contains("filename*=UTF-8''"
+                + java.net.URLEncoder.encode(name, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20"));
+    }
+
+    @Test
+    @DisplayName("원래 이름: 제조사에게는 열람할 수 있는 파일만 주고, 이름이 없는 파일은 뺀다")
+    void originalNameScope() throws Exception {
+        storedFile("mine.pdf", "우리 파일.pdf", company(MINE).getId());
+        storedFile("theirs.pdf", "다른 파일.pdf", company(OTHERS).getId());
+        storedFile("old.pdf", "old.pdf", null);
+        List<String> urls = List.of("/uploads/mine.pdf", "/uploads/theirs.pdf", "/uploads/old.pdf", "/uploads/none.pdf");
+
+        assertThat(names(urls, "scope_mfr", "MANUFACTURER").fieldNames()).toIterable()
+                .containsExactly("/uploads/mine.pdf");
+        assertThat(names(urls, "scope_quality", "QUALITY").fieldNames()).toIterable()
+                .containsExactlyInAnyOrder("/uploads/mine.pdf", "/uploads/theirs.pdf");
+    }
+
+    @Test
+    @DisplayName("원래 이름: 비로그인과 한도를 넘는 요청은 거부한다")
+    void originalNameLimits() throws Exception {
+        assertThat(mockMvc.perform(post("/api/attachments/names").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"urls\":[]}").with(csrf()).header("Origin", "https://qms-test.kro.kr"))
+                .andReturn().getResponse().getStatus()).isEqualTo(401);
+        var many = java.util.Collections.nCopies(101, "/uploads/a.pdf");
+        assertThat(status(post("/api/attachments/names").contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(java.util.Map.of("urls", many))), "scope_quality", "QUALITY"))
+                .isEqualTo(400);
+    }
+
+    @Test
+    @DisplayName("사내 등록: 시험성적서와 제출 서류 이력은 저장된 원래 이름을 쓴다")
+    void registrationUsesStoredName() throws Exception {
+        storedFile("r.pdf", "원본.pdf", null);
+
+        assertThat(addReport(mine.getId(), "/uploads/r.pdf", "scope_quality", "QUALITY")).isEqualTo(200);
+        assertThat(testReports.findByProductIdAndIsDeletedFalse(mine.getId()))
+                .extracting(ProductTestReport::getFileName).containsExactly("원본.pdf");
+
+        Manufacturer company = company(MINE);
+        company.getFiles().add(com.example.ims.entity.ManufacturerFile.builder().filePath("/uploads/r.pdf")
+                .fileName("다른 이름.pdf").category("OTHER").manufacturer(company).build());
+        assertThat(manufacturerService.save(company, "scope_quality").getFiles())
+                .extracting(com.example.ims.entity.ManufacturerFile::getFileName).containsExactly("원본.pdf");
     }
 
     // ---- 제조사 담당자 목록 ----

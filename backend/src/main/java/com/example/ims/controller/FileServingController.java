@@ -14,6 +14,8 @@ import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
@@ -156,14 +158,17 @@ public class FileServingController {
 
             // Content-Disposition 결정
             boolean isInlineMedia = contentType.startsWith("image/") || contentType.equals("application/pdf");
+            java.util.Optional<String> originalName = fileStorageService.originalFileName(relativePath);
             String disposition;
-            if (isInlineMedia) {
+            if (isInlineMedia && originalName.isEmpty()) {
                 disposition = "inline";
             } else {
-                String rawFileName = Paths.get(relativePath).getFileName().toString();
+                String rawFileName = originalName.orElse(Paths.get(relativePath).getFileName().toString())
+                        .replaceAll("[\\p{Cntrl}\"\\\\]", "");
                 String encodedFileName = URLEncoder.encode(rawFileName, StandardCharsets.UTF_8).replace("+", "%20");
                 String safeAsciiName = rawFileName.replaceAll("[^a-zA-Z0-9._-]", "_");
-                disposition = "attachment; filename=\"" + safeAsciiName + "\"; filename*=UTF-8''" + encodedFileName;
+                disposition = (isInlineMedia ? "inline" : "attachment")
+                        + "; filename=\"" + safeAsciiName + "\"; filename*=UTF-8''" + encodedFileName;
             }
 
             HttpHeaders headers = new HttpHeaders();
@@ -186,6 +191,30 @@ public class FileServingController {
             log.error("[FILE-SERVE-ERROR] Error serving file {}: {}", relativePath, e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
+    }
+
+    /** 원래 이름 조회 한 번에 받는 주소 수 */
+    private static final int MAX_NAME_URLS = 100;
+
+    public record FileNamesRequest(List<String> urls) {}
+
+    @Operation(summary = "올린 파일의 원래 이름 조회 (findFileNames)", description = "POST /api/attachments/names - 권한: isAuthenticated(). 제조사는 열람할 수 있는 파일만 받는다. 응답 키는 요청한 주소이며 이름이 없는 주소는 빠진다.")
+    @PostMapping("/api/attachments/names")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Map<String, String>> findFileNames(@RequestBody FileNamesRequest body, Authentication auth) {
+        List<String> urls = body.urls() == null ? List.of() : body.urls();
+        if (urls.size() > MAX_NAME_URLS) {
+            return ResponseEntity.badRequest().build();
+        }
+        boolean isManufacturer = auth.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_MANUFACTURER"));
+        Map<String, String> names = new java.util.LinkedHashMap<>();
+        for (String url : urls) {
+            String path = FileStorageService.storedPath(url);
+            if (path == null || (isManufacturer && !canManufacturerAccessFile(auth.getName(), path))) continue;
+            fileStorageService.originalFileName(url).ifPresent(name -> names.put(url, name));
+        }
+        return ResponseEntity.ok(names);
     }
 
     /**
@@ -247,12 +276,7 @@ public class FileServingController {
         }
 
         // 2. DB 소유 회사 ID 기준 판정 (소유자 미매핑 또는 메타데이터 부재 시 기본 차단 Fail-Closed)
-        com.example.ims.entity.StoredFile storedFile = storedFileRepository.findById(normKey).orElse(null);
-        if (storedFile == null || storedFile.getManufacturerId() == null) {
-            return false;
-        }
-
-        return storedFile.getManufacturerId().equals(userMfrId);
+        return userMfrId.equals(storedFileRepository.findOwnerId(normKey));
     }
 
 }

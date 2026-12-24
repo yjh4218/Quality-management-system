@@ -6356,6 +6356,17 @@
         },
         "type" : "object"
       },
+      "FileNamesRequest" : {
+        "properties" : {
+          "urls" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
       "FormFieldDto" : {
         "properties" : {
           "acceptedFileTypes" : {
@@ -18977,6 +18988,39 @@
         },
         "summary" : "통합 전자결재 신규 등록/제출 (resubmit)",
         "tags" : [ "05-통합 전자결재" ]
+      }
+    },
+    "/api/attachments/names" : {
+      "post" : {
+        "description" : "POST /api/attachments/names - 권한: isAuthenticated(). 제조사는 열람할 수 있는 파일만 받는다. 응답 키는 요청한 주소이며 이름이 없는 주소는 빠진다.",
+        "operationId" : "findFileNames",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FileNamesRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "additionalProperties" : {
+                    "type" : "string"
+                  },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "올린 파일의 원래 이름 조회 (findFileNames)",
+        "tags" : [ "03-보안 파일 서빙(/uploads)" ]
       }
     },
     "/api/audit-templates" : {
