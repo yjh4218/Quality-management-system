@@ -11,7 +11,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import com.example.ims.config.RoleConstants;
+import org.springframework.cache.CacheManager;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.List;
 import java.util.Map;
@@ -47,6 +50,7 @@ public class PermissionService {
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final ObjectMapper objectMapper;
+    private final CacheManager cacheManager;
 
     // roleKey + ":" + menuKey + ":" + action 결과를 5분간 캐싱
     private final Cache<String, Boolean> permCache = Caffeine.newBuilder()
@@ -153,6 +157,24 @@ public class PermissionService {
      * 역할 수정 또는 삭제 시 캐시된 모든 권한 판별 결과를 즉시 무효화합니다.
      */
     public void invalidateCache() {
+        evictRoleCaches();
+        // 커밋 전에 다른 요청이 이전 값을 다시 담을 수 있으므로 커밋 뒤에 한 번 더 비운다
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    evictRoleCaches();
+                }
+            });
+        }
+    }
+
+    // 판별 결과는 "roles" 값으로 만들므로 "roles" 를 먼저 비운다
+    private void evictRoleCaches() {
+        org.springframework.cache.Cache roles = cacheManager.getCache("roles");
+        if (roles != null) {
+            roles.clear();
+        }
         permCache.invalidateAll();
     }
 }

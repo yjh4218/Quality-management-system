@@ -77,6 +77,7 @@ public class DataTransferService {
     // Additional repositories
     private final SalesChannelRepository salesChannelRepository;
     private final RoleRepository roleRepository;
+    private final PermissionService permissionService;
     private final ProductionAuditRepository productionAuditRepository;
     private final ProductionAuditHistoryRepository productionAuditHistoryRepository;
     private final BomCategoryRepository bomCategoryRepository;
@@ -127,6 +128,7 @@ public class DataTransferService {
             if (data.getManufacturers() != null) manufacturerRepository.saveAll(data.getManufacturers());
             if (data.getSalesChannels() != null) salesChannelRepository.saveAll(data.getSalesChannels());
             if (data.getRoles() != null) roleRepository.saveAll(data.getRoles());
+            permissionService.invalidateCache();
             if (data.getBomCategories() != null) bomCategoryRepository.saveAll(data.getBomCategories());
             
             entityManager.flush();
