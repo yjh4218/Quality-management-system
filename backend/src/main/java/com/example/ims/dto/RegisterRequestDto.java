@@ -9,7 +9,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 /**
  * [기능 정의] 신규 사용자 회원가입 신청 요청 DTO
  * [사용 위치] AuthController (POST /api/auth/register) 및 로그인 화면 회원가입 모달
- * [주의사항] password는 영문·숫자·특수기호 포함 8~64자 보안 필드, 협력 제조사 가입 시 companyCode/inviteToken 검증
+ * [주의사항] password는 영문·숫자·특수기호 포함 8~64자 보안 필드, 협력 제조사 가입 시 companyCode 검증
  */
 @Builder
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -51,7 +51,5 @@ public record RegisterRequestDto(
     /** 가입 회사 구분 (HEADQUARTERS / MANUFACTURER) */
     String companyType,
     /** 협력 제조사 식별 코드 (제조사 가입 시 검증용) */
-    String companyCode,
-    /** 제조사 초대 링크 토큰 (초대 가입 시 사용) */
-    String inviteToken
+    String companyCode
 ) {}

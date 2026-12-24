@@ -91,7 +91,6 @@
 | `ProductTestReportController` | `/api/products` | 제품별 시험성적서 첨부/조회 및 최신 성적서 관리 | `ProductService`, `FileStorageService` |
 | `BrandController` | `/api/brands` | 자사/취급 브랜드 마스터 관리 및 브랜드 로고 서빙 | `BrandRepository`, `FileStorageService` |
 | `ManufacturerController` | `/api/manufacturers` | 제조사 마스터 CRUD, 검색, 카테고리 연계, 담당자 정보 | `ManufacturerService` |
-| `ManufacturerInviteController` | `/api/manufacturers` | 협력 제조사 회원가입·서류 업로드 초대 토큰 발급/검증 | `ManufacturerInviteService` |
 | `ManufacturerCategoryController` | `/api/manufacturer-categories` | 제조사 분류(화장품/의료기기/부자재 등) 마스터 관리 | `ManufacturerCategoryRepository` |
 | `PackagingSpecificationController` | `/api/packaging-specs` | 품목별 포장사양서(단상자/내박스/아웃박스/팔레트), BOM, 개정 이력 및 엑셀 출력 (`ROLE_MANUFACTURER` 격리) | `PackagingSpecService`, `PackagingSpecExportService` |
 | `SpaceRatioController` | `/api` | 국가별(KR/EU/US/JP/CN/TW) 과대포장 공간비율 계산, 적재 시뮬레이션 및 기준 규칙 관리 | `SpaceRatioService`, `SpaceRatioRuleService`, `SpaceRatioOptimizer` |

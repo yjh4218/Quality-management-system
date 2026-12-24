@@ -5,7 +5,6 @@ import com.example.ims.dto.RegisterRequestDto;
 import com.example.ims.dto.VerifyCompanyRequestDto;
 import com.example.ims.entity.Department;
 import com.example.ims.entity.Manufacturer;
-import com.example.ims.entity.ManufacturerInviteToken;
 import com.example.ims.entity.User;
 import com.example.ims.repository.DepartmentRepository;
 import com.example.ims.repository.ManufacturerRepository;
@@ -21,14 +20,14 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * 사용자 회원가입, 회사/초대토큰 검증, 이메일 인증, 비밀번호 찾기 및 관리자 계정 제어 비즈니스 로직을 처리하는 서비스입니다.
+ * 사용자 회원가입, 회사 식별코드 검증, 이메일 인증, 비밀번호 찾기 및 관리자 계정 제어 비즈니스 로직을 처리하는 서비스입니다.
  *
  * <p><b>[기능 정의]</b><br>
  * 본사(HQ) 및 협력사(제조사) 사용자의 가입·인증·계정 잠금 해제·비밀번호 초기화를 담당합니다.</p>
  *
  * <p><b>[주요 역할]</b></p>
  * <ul>
- *   <li>회사 식별코드 또는 초대 토큰 검증 및 소속 부서 목록 조회</li>
+ *   <li>회사 식별코드 검증 및 소속 부서 목록 조회</li>
  *   <li>회원가입 신청 처리(비밀번호 복잡도 검증, BCrypt 해싱, 인증 토큰 발급 및 메일 발송)</li>
  *   <li>이메일 인증 토큰 검증, 재발송 및 관리자 승인 대기 알림 생성</li>
  *   <li>임시 비밀번호 발급, 관리자 비밀번호 초기화(수동/랜덤 메일), 사용자 비밀번호 변경</li>
@@ -43,7 +42,7 @@ import java.util.UUID;
  *
  * <p><b>[연관 컴포넌트]</b><br>
  * {@link UserRepository}, {@link ManufacturerRepository}, {@link DepartmentRepository},
- * {@link ManufacturerInviteService}, {@link EmailService}, {@link MailService}, {@link AuditLogService}</p>
+ * {@link EmailService}, {@link MailService}, {@link AuditLogService}</p>
  */
 @Service
 @RequiredArgsConstructor
@@ -54,7 +53,6 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final ManufacturerRepository manufacturerRepository;
     private final DepartmentRepository departmentRepository;
-    private final ManufacturerInviteService manufacturerInviteService;
     private final MailService mailService;
     private final EmailService emailService;
     private final NotificationService notificationService;
@@ -79,25 +77,13 @@ public class AuthService {
     private static final String INVALID_COMPANY_CODE_MSG = "유효하지 않은 회사 식별코드입니다. 담당자에게 코드를 확인해 주세요.";
 
     /**
-     * 회사 식별코드 또는 초대 토큰으로 활성 제조사(협력사)를 검증하고 반환합니다.
+     * 회사 식별코드로 활성 제조사(협력사)를 검증하고 반환합니다.
      *
      * @param companyCode 회사 식별코드
-     * @param inviteToken 제조사 초대 토큰
      * @return 검증된 활성 제조사 엔티티
-     * @throws IllegalArgumentException 코드 또는 토큰이 유효하지 않은 경우
+     * @throws IllegalArgumentException 코드가 유효하지 않은 경우
      */
-    private Manufacturer resolveVerifiedManufacturer(String companyCode, String inviteToken) {
-        if (inviteToken != null && !inviteToken.isBlank()) {
-            try {
-                ManufacturerInviteToken token = manufacturerInviteService.validateToken(inviteToken.trim());
-                if (token.getManufacturer() != null && token.getManufacturer().isActive() && !token.getManufacturer().isDeleted()) {
-                    return token.getManufacturer();
-                }
-            } catch (Exception e) {
-                throw new IllegalArgumentException(INVALID_COMPANY_CODE_MSG);
-            }
-            throw new IllegalArgumentException(INVALID_COMPANY_CODE_MSG);
-        }
+    private Manufacturer resolveVerifiedManufacturer(String companyCode) {
         if (companyCode != null && !companyCode.isBlank()) {
             List<Manufacturer> matched = manufacturerRepository.findActiveByCompanyCode(companyCode.trim());
             if (!matched.isEmpty()) {
@@ -110,7 +96,7 @@ public class AuthService {
     /**
      * 회원가입 전 본사(HQ) 또는 제조사(MANUFACTURER) 소속을 검증하고 활성 부서 목록을 반환합니다.
      *
-     * @param dto 회사 구분 및 식별코드/초대토큰 요청 DTO
+     * @param dto 회사 구분 및 식별코드 요청 DTO
      * @return 검증 결과, 회사명 및 활성 부서 목록 맵
      */
     @Transactional(readOnly = true)
@@ -120,7 +106,7 @@ public class AuthService {
         if ("HQ".equals(type)) {
             targetCompanyName = hqCompanyName;
         } else if ("MANUFACTURER".equals(type)) {
-            Manufacturer mfr = resolveVerifiedManufacturer(dto.companyCode(), dto.inviteToken());
+            Manufacturer mfr = resolveVerifiedManufacturer(dto.companyCode());
             targetCompanyName = mfr.getName();
         } else {
             throw new IllegalArgumentException("유효하지 않은 소속 구분입니다.");
@@ -157,12 +143,11 @@ public class AuthService {
         Manufacturer matchedManufacturer = null;
         String initialRole = RoleConstants.USER;
         String companyType = dto.companyType() != null ? dto.companyType().trim().toUpperCase() : "";
-        boolean hasMfrCode = (dto.companyCode() != null && !dto.companyCode().isBlank())
-                || (dto.inviteToken() != null && !dto.inviteToken().isBlank());
+        boolean hasMfrCode = dto.companyCode() != null && !dto.companyCode().isBlank();
         String resolvedCompanyName = dto.companyName().trim();
 
         if ("MANUFACTURER".equals(companyType) || hasMfrCode) {
-            matchedManufacturer = resolveVerifiedManufacturer(dto.companyCode(), dto.inviteToken());
+            matchedManufacturer = resolveVerifiedManufacturer(dto.companyCode());
             resolvedCompanyName = matchedManufacturer.getName();
             initialRole = RoleConstants.MANUFACTURER;
         } else if (manufacturerRepository.findByName(resolvedCompanyName).isPresent()) {
