@@ -407,14 +407,14 @@ POST,/api/ncr/{id}/cancellation-requests,ncrManagement:APPROVE,,"RESPONSIBLE_SAL
 POST,/api/ncr/{id}/cancellation-requests/{requestId}/approve,ncrManagement:APPROVE,!ADMIN,"RESPONSIBLE_SALES|QUALITY|DEVICE",전체
 POST,/api/ncr/{id}/cancellation-requests/{requestId}/reject,ncrManagement:APPROVE,,"RESPONSIBLE_SALES|QUALITY|DEVICE",전체
 POST,/api/ncr/actions/{actionId}/cancel,ncrManagement:APPROVE,,"RESPONSIBLE_SALES|QUALITY|DEVICE",전체
-GET,/api/notifications/stream,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,본인
-GET,/api/notifications,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,본인
-GET,/api/notifications/unread-count,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,본인
-POST,/api/notifications/{id}/read,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,본인
-POST,/api/notifications/read-all,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,본인
-POST,/api/notifications/read-batch,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,본인
-POST,/api/notifications/delete-batch,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,본인
-DELETE,/api/notifications/{id},AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,본인
+GET,/api/notifications/stream,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,본인 계정·역할(회사 지정 시 본인 회사) 알림
+GET,/api/notifications,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,본인 계정·역할(회사 지정 시 본인 회사) 알림
+GET,/api/notifications/unread-count,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,본인 계정·역할(회사 지정 시 본인 회사) 알림
+POST,/api/notifications/{id}/read,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,본인 계정·역할(회사 지정 시 본인 회사) 알림
+POST,/api/notifications/read-all,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,본인 계정·역할(회사 지정 시 본인 회사) 알림
+POST,/api/notifications/read-batch,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,본인 계정·역할(회사 지정 시 본인 회사) 알림
+POST,/api/notifications/delete-batch,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,본인 계정·역할(회사 지정 시 본인 회사) 알림
+DELETE,/api/notifications/{id},AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,본인 계정·역할(회사 지정 시 본인 회사) 알림
 GET,/api/notifications/settings,notificationSettings:VIEW,RESPONSIBLE_SALES,,전체
 POST,/api/notifications/settings,notificationSettings:EDIT,RESPONSIBLE_SALES,,전체
 PUT,/api/notifications/settings/{id},notificationSettings:EDIT,RESPONSIBLE_SALES,,전체

@@ -71,7 +71,11 @@ public class NotificationEventListener {
                 String[] roles = targetRolesStr.split(",");
                 for (String role : roles) {
                     String cleanRole = role.trim();
-                    if (!cleanRole.isEmpty()) {
+                    // 특정 회사 내용은 회사가 정해진 경우에만 제조사 알림을 만든다. 전체 공지는 그대로 둔다.
+                    boolean missingCompany = "ROLE_MANUFACTURER".equals(cleanRole)
+                            && !"ANNOUNCEMENT".equals(event.getSourceDomain())
+                            && (event.getCompanyName() == null || event.getCompanyName().isBlank());
+                    if (!cleanRole.isEmpty() && !missingCompany) {
                         try {
                             notificationService.createNotification(
                                 event.getTitle(),

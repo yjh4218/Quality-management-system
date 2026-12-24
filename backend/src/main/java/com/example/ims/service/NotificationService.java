@@ -180,28 +180,7 @@ public class NotificationService {
      */
     private void sendNotificationToSse(Notification notification) {
         for (UserSseConnection conn : sseConnections) {
-            boolean shouldSend = false;
-            
-            // Check if notification matches target user constraints
-            if (notification.getTargetUsername() != null) {
-                if (notification.getTargetUsername().equals(conn.getUsername())) {
-                    shouldSend = true;
-                }
-            } else if (notification.getTargetRole() != null) {
-                if (notification.getTargetRole().equals(conn.getRole())) {
-                    // Match manufacturer role company boundaries
-                    if (notification.getTargetCompanyName() == null || 
-                        notification.getTargetCompanyName().equalsIgnoreCase(conn.getCompanyName())) {
-                        shouldSend = true;
-                    }
-                }
-            } else if (notification.getTargetCompanyName() != null) {
-                if (notification.getTargetCompanyName().equalsIgnoreCase(conn.getCompanyName())) {
-                    shouldSend = true;
-                }
-            }
-
-            if (shouldSend) {
+            if (isRecipient(notification, conn.getUsername(), splitRoles(conn.getRole()), conn.getCompanyName())) {
                 try {
                     conn.getEmitter().send(SseEmitter.event()
                         .name("notification")
@@ -271,7 +250,7 @@ public class NotificationService {
         Pageable pageable = PageRequest.of(0, limit);
         if (includeAll) {
             return notificationRepository.findActiveNotificationsForUser(
-                    username, roleList, getEffectiveCompanyName(user), pageable
+                    username, roleList, matchingCompanyNames(user), pageable
             );
         }
 
@@ -291,7 +270,7 @@ public class NotificationService {
         }
 
         return notificationRepository.findActiveNotificationsForUserInRange(
-                username, roleList, getEffectiveCompanyName(user), startDt, endDt, pageable
+                username, roleList, matchingCompanyNames(user), startDt, endDt, pageable
         );
     }
 
@@ -310,7 +289,7 @@ public class NotificationService {
 
         List<String> roleList = getUserRoles(user);
         return notificationRepository.countUnreadNotificationsForUser(
-                username, roleList, getEffectiveCompanyName(user)
+                username, roleList, matchingCompanyNames(user)
         );
     }
 
@@ -332,21 +311,7 @@ public class NotificationService {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
         
-        boolean isAuthorized = false;
-        if (username.equals(notification.getTargetUsername())) {
-            isAuthorized = true;
-        } else if (notification.getTargetRole() != null) {
-            List<String> roleList = getUserRoles(user);
-            if (roleList.contains(notification.getTargetRole())) {
-                isAuthorized = true;
-            }
-        } else if (notification.getTargetCompanyName() != null) {
-            if (notification.getTargetCompanyName().equalsIgnoreCase(getEffectiveCompanyName(user))) {
-                isAuthorized = true;
-            }
-        }
-
-        if (!isAuthorized && !getUserRoles(user).contains("ROLE_ADMIN")) {
+        if (!isRecipient(notification, user) && !getUserRoles(user).contains("ROLE_ADMIN")) {
             throw new org.springframework.security.access.AccessDeniedException("알림을 읽을 권한이 없습니다.");
         }
 
@@ -372,7 +337,7 @@ public class NotificationService {
 
         List<String> roleList = getUserRoles(user);
         List<Notification> unreadList = notificationRepository.findActiveNotificationsForUser(
-                username, roleList, getEffectiveCompanyName(user), PageRequest.of(0, 1000)
+                username, roleList, matchingCompanyNames(user), PageRequest.of(0, 1000)
         );
 
         LocalDateTime now = LocalDateTime.now();
@@ -411,11 +376,7 @@ public class NotificationService {
 
         for (Notification n : targetList) {
             if (n.isDeleted() || n.isRead()) continue;
-            boolean isAuthorized = isAdmin
-                    || username.equals(n.getTargetUsername())
-                    || (n.getTargetRole() != null && roleList.contains(n.getTargetRole()))
-                    || (n.getTargetCompanyName() != null && n.getTargetCompanyName().equals(user.getCompanyName()));
-            if (isAuthorized) {
+            if (isAdmin || isRecipient(n, user)) {
                 n.setRead(true);
                 n.setReadAt(now);
                 toSave.add(n);
@@ -448,11 +409,7 @@ public class NotificationService {
 
         for (Notification n : targetList) {
             if (n.isDeleted()) continue;
-            boolean isAuthorized = isAdmin
-                    || username.equals(n.getTargetUsername())
-                    || (n.getTargetRole() != null && roleList.contains(n.getTargetRole()))
-                    || (n.getTargetCompanyName() != null && n.getTargetCompanyName().equals(user.getCompanyName()));
-            if (isAuthorized) {
+            if (isAdmin || isRecipient(n, user)) {
                 n.setDeleted(true);
                 toSave.add(n);
             }
@@ -482,11 +439,7 @@ public class NotificationService {
             if (user != null) {
                 List<String> roleList = getUserRoles(user);
                 boolean isAdmin = roleList.contains("ROLE_ADMIN");
-                boolean isAuthorized = isAdmin
-                        || username.equals(notification.getTargetUsername())
-                        || (notification.getTargetRole() != null && roleList.contains(notification.getTargetRole()))
-                        || (notification.getTargetCompanyName() != null && notification.getTargetCompanyName().equalsIgnoreCase(getEffectiveCompanyName(user)));
-                if (!isAuthorized) {
+                if (!isAdmin && !isRecipient(notification, user)) {
                     log.warn("[SECURITY] User '{}' unauthorized attempt to delete notification {}", username, id);
                     throw new org.springframework.security.access.AccessDeniedException("알림 삭제 권한이 없습니다.");
                 }
@@ -499,6 +452,35 @@ public class NotificationService {
     }
 
     
+    private boolean isRecipient(Notification n, User user) {
+        return isRecipient(n, user.getUsername(), getUserRoles(user), getEffectiveCompanyName(user));
+    }
+
+    /**
+     * 알림을 받는 사람인지 판단한다. 조회 쿼리({@link NotificationRepository})의 조건과 같아야 한다.
+     * 대상 계정이 있으면 그 계정만, 대상 역할이 있으면 역할(대상 회사가 있으면 회사도)이 맞아야 하고,
+     * 대상 회사만 있으면 그 회사만 받는다.
+     */
+    private static boolean isRecipient(Notification n, String username, List<String> roles, String companyName) {
+        if (n.getTargetUsername() != null) {
+            return n.getTargetUsername().equals(username);
+        }
+        boolean company = n.getTargetCompanyName() != null
+                && ManufacturerScope.sameCompany(n.getTargetCompanyName(), companyName);
+        if (n.getTargetRole() != null) {
+            return roles.contains(n.getTargetRole()) && (n.getTargetCompanyName() == null || company);
+        }
+        return company;
+    }
+
+    /** 저장된 대상 회사명 중 사용자 회사와 같은 것. 표기 차이는 여기서 맞춘다. */
+    private List<String> matchingCompanyNames(User user) {
+        String mine = getEffectiveCompanyName(user);
+        return notificationRepository.findTargetCompanyNames().stream()
+                .filter(name -> ManufacturerScope.sameCompany(name, mine))
+                .toList();
+    }
+
     private String getEffectiveCompanyName(User user) {
         if (user == null) return null;
         if (user.getManufacturer() != null) {
@@ -508,10 +490,14 @@ public class NotificationService {
     }
 
     private List<String> getUserRoles(User user) {
-        if (user.getRole() == null) {
+        return splitRoles(user.getRole());
+    }
+
+    private static List<String> splitRoles(String role) {
+        if (role == null || role.isBlank()) {
             return List.of();
         }
-        return Arrays.stream(user.getRole().split(","))
+        return Arrays.stream(role.split(","))
                 .map(String::trim)
                 .map(r -> r.startsWith("ROLE_") ? r : "ROLE_" + r)
                 .collect(Collectors.toList());
