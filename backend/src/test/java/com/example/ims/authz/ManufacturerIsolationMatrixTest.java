@@ -126,6 +126,7 @@ class ManufacturerIsolationMatrixTest extends AuthzTestBase {
         AuditTemplate template = persist(AuditTemplate.builder().classificationName("ZQTEMPLATE-" + prefix).build());
         ManufacturerAudit mfrAudit = persist(ManufacturerAudit.builder()
                 .template(template)
+                .grade(mark.equals(OTHER) ? "S" : "B")
                 .manufacturer(em.getReference(Manufacturer.class, mfr.getId()))
                 .auditDate(LocalDate.now()).auditType("정기").finalEvaluation(plain + " evaluation").auditor(plain + " auditor").build());
         if (disclosed) {

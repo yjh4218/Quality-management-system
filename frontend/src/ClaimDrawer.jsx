@@ -102,6 +102,8 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
     const hasGlobalEdit = canEditClaim('claims');
 
     useEffect(() => {
+        // 결재 기능은 제조사 계정에 제공하지 않는다
+        if (user?.department === '제조사' || user?.roles?.some(r => r.authority?.startsWith('ROLE_') && r.authority.includes('MANUFACTURER'))) return;
         fetchApprovalDocTypes(true)
             .then(res => {
                 const list = res.data || [];

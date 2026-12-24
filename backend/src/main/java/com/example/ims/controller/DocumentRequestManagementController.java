@@ -281,7 +281,18 @@ public class DocumentRequestManagementController {
         if (product != null && product.getItemCode() != null) {
             final String parentCode = product.getItemCode();
             // [성능 최적화] 전체 제품(findAll) 메모리 로드 및 스트림 필터링을 제거하고 DB 레벨 인덱스 조건 검색 수행
-            childProducts = productRepository.findByParentItemCode(parentCode);
+            // 요청 서류의 제조사와 같은 제조사 품목만 담는다. 제조사를 알 수 없으면 담지 않는다.
+            Long requestedId = req.getManufacturerId() != null ? req.getManufacturerId()
+                    : product.getManufacturerInfo() != null ? product.getManufacturerInfo().getId() : null;
+            String requestedName = req.getManufacturerId() != null
+                    ? manufacturerRepository.findById(req.getManufacturerId()).map(com.example.ims.entity.Manufacturer::getName).orElse(null)
+                    : product.getManufacturerInfo() != null ? product.getManufacturerInfo().getName() : product.getManufacturer();
+            childProducts = productRepository.findByParentItemCode(parentCode).stream()
+                    .filter(child -> requestedId != null && child.getManufacturerInfo() != null
+                            ? requestedId.equals(child.getManufacturerInfo().getId())
+                            : com.example.ims.service.ManufacturerScope.sameCompany(requestedName,
+                                    child.getManufacturerInfo() != null ? child.getManufacturerInfo().getName() : child.getManufacturer()))
+                    .toList();
         }
 
         var histories = historyRepository.findByRequirementIdOrderByUploadedAtDesc(req.getId());

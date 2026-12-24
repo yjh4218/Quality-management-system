@@ -1,6 +1,9 @@
 package com.example.ims.authz;
 
+import com.example.ims.entity.Announcement;
 import com.example.ims.entity.Notification;
+import com.example.ims.event.NotificationEvent;
+import com.example.ims.service.AnnouncementService;
 import com.example.ims.service.NotificationService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
@@ -9,6 +12,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.event.ApplicationEvents;
+import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import java.nio.charset.StandardCharsets;
@@ -27,6 +32,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 /** 알림은 지정한 계정, 지정한 역할(회사 지정 시 그 회사), 지정한 회사에게만 보이고 처리된다. */
+@RecordApplicationEvents
 class NotificationRecipientTest extends AuthzTestBase {
 
     private static final String MARK = "nt-";
@@ -34,12 +40,15 @@ class NotificationRecipientTest extends AuthzTestBase {
     private static final String B = "알림B제조";
 
     @Autowired NotificationService notificationService;
+    @Autowired AnnouncementService announcementService;
+    @Autowired ApplicationEvents events;
     private final ObjectMapper json = new ObjectMapper();
     private final Map<String, Long> ids = new LinkedHashMap<>();
 
     @BeforeEach
     void setUp() {
         seedRoles();
+        jdbc.execute("CREATE SEQUENCE IF NOT EXISTS announcement_number_seq");
         // H2 테스트 DB 에는 Flyway 로 만드는 번호 시퀀스가 없다
         jdbc.execute("CREATE SEQUENCE IF NOT EXISTS notification_number_seq");
         jdbc.update("DELETE FROM notifications");
@@ -51,7 +60,8 @@ class NotificationRecipientTest extends AuthzTestBase {
 
         create("toA", null, "ROLE_MANUFACTURER", A);
         create("toB", null, "ROLE_MANUFACTURER", B);
-        create("allMakers", null, "ROLE_MANUFACTURER", null);
+        create("allMakers", null, "ROLE_MANUFACTURER", null, "ANNOUNCEMENT");
+        create("noCompany", null, "ROLE_MANUFACTURER", null);
         create("companyA", null, null, A + " 주식회사");
         create("blankCompany", null, "ROLE_MANUFACTURER", "");
         create("account", "nt_maker_a", "ROLE_MANUFACTURER", A);
@@ -64,7 +74,11 @@ class NotificationRecipientTest extends AuthzTestBase {
     }
 
     private void create(String key, String username, String role, String company) {
-        Notification saved = notificationService.createNotification(MARK + key, "m", "GENERAL", username, role, company, null);
+        create(key, username, role, company, "GENERAL");
+    }
+
+    private void create(String key, String username, String role, String company, String type) {
+        Notification saved = notificationService.createNotification(MARK + key, "m", type, username, role, company, null);
         ids.put(key, saved.getId());
     }
 
@@ -124,6 +138,20 @@ class NotificationRecipientTest extends AuthzTestBase {
             assertFalse(flag("is_read", key), key);
             assertFalse(flag("is_deleted", key), key);
         }
+    }
+
+    @Test
+    @DisplayName("공지 알림은 전체 공지면 회사 없이, 업체 대상이면 그 업체명으로 만든다")
+    void announcementTargets() {
+        for (String type : List.of("ALL", "MANUFACTURER")) {
+            announcementService.createAnnouncement(Announcement.builder().title(MARK + type).content("c")
+                    .targetType(type).targetManufacturer("MANUFACTURER".equals(type) ? A : null).build(), "nt_admin");
+        }
+        var published = events.stream(NotificationEvent.class).filter(e -> "ANNOUNCEMENT".equals(e.getSourceDomain())).toList();
+        assertEquals(2, published.size());
+        assertTrue(published.get(0).isAllManufacturers());
+        assertFalse(published.get(1).isAllManufacturers());
+        assertEquals(List.of(A), published.get(1).getManufacturerNames());
     }
 
     @Test

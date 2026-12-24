@@ -50,7 +50,8 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     @Query("SELECT n FROM Notification n WHERE n.isDeleted = false AND (" +
             "n.targetUsername = :username OR " +
             "(n.targetUsername IS NULL AND n.targetRole IN :roleList AND " +
-            "(n.targetCompanyName IS NULL OR n.targetCompanyName IN :companyNames)) OR " +
+            "(n.targetCompanyName IN :companyNames OR (n.targetCompanyName IS NULL AND " +
+            "(n.targetRole <> 'ROLE_MANUFACTURER' OR n.type = 'ANNOUNCEMENT')))) OR " +
             "(n.targetUsername IS NULL AND n.targetRole IS NULL AND n.targetCompanyName IN :companyNames)" +
             ") ORDER BY n.createdAt DESC, n.notificationNumber DESC")
     List<Notification> findActiveNotificationsForUser(
@@ -75,7 +76,8 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     @Query("SELECT n FROM Notification n WHERE n.isDeleted = false AND n.createdAt BETWEEN :startDt AND :endDt AND (" +
             "n.targetUsername = :username OR " +
             "(n.targetUsername IS NULL AND n.targetRole IN :roleList AND " +
-            "(n.targetCompanyName IS NULL OR n.targetCompanyName IN :companyNames)) OR " +
+            "(n.targetCompanyName IN :companyNames OR (n.targetCompanyName IS NULL AND " +
+            "(n.targetRole <> 'ROLE_MANUFACTURER' OR n.type = 'ANNOUNCEMENT')))) OR " +
             "(n.targetUsername IS NULL AND n.targetRole IS NULL AND n.targetCompanyName IN :companyNames)" +
             ") ORDER BY n.createdAt DESC, n.notificationNumber DESC")
     List<Notification> findActiveNotificationsForUserInRange(
@@ -98,7 +100,8 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     @Query("SELECT COUNT(n) FROM Notification n WHERE n.isDeleted = false AND n.isRead = false AND (" +
             "n.targetUsername = :username OR " +
             "(n.targetUsername IS NULL AND n.targetRole IN :roleList AND " +
-            "(n.targetCompanyName IS NULL OR n.targetCompanyName IN :companyNames)) OR " +
+            "(n.targetCompanyName IN :companyNames OR (n.targetCompanyName IS NULL AND " +
+            "(n.targetRole <> 'ROLE_MANUFACTURER' OR n.type = 'ANNOUNCEMENT')))) OR " +
             "(n.targetUsername IS NULL AND n.targetRole IS NULL AND n.targetCompanyName IN :companyNames)" +
             ")")
     long countUnreadNotificationsForUser(

@@ -33,13 +33,13 @@ GET,/api/announcements/categories,announcements:VIEW,"RESPONSIBLE_SALES|QUALITY|
 POST,/api/announcements/categories,announcements:EDIT,RESPONSIBLE_SALES,,전체
 PUT,/api/announcements/categories/{id},announcements:EDIT,RESPONSIBLE_SALES,,전체
 DELETE,/api/announcements/categories/{id},announcements:DELETE,RESPONSIBLE_SALES,,전체
-GET,/api/approval-doc-types,approvalTemplates:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
-GET,/api/admin/approval-doc-types,approvalTemplates:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
+GET,/api/approval-doc-types,approvalTemplates:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",,제조사 제외
+GET,/api/admin/approval-doc-types,approvalTemplates:VIEW,"RESPONSIBLE_SALES|QUALITY",,제조사 제외
 POST,/api/admin/approval-doc-types,approvalTemplates:EDIT,,,전체
 PUT,/api/admin/approval-doc-types/{id},approvalTemplates:EDIT,,,전체
-GET,/api/approval-templates/{identifier},approvalTemplates:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
-GET,/api/admin/approval-templates/{identifier},approvalTemplates:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
-GET,/api/admin/approval-templates/code/{identifier},approvalTemplates:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
+GET,/api/approval-templates/{identifier},approvalTemplates:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",,제조사 제외
+GET,/api/admin/approval-templates/{identifier},approvalTemplates:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",,제조사 제외
+GET,/api/admin/approval-templates/code/{identifier},approvalTemplates:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",,제조사 제외
 GET,/api/admin/approval-templates/{docTypeId:\\d+}/history,approvalTemplates:VIEW,QUALITY,,전체
 POST,/api/admin/approval-templates,approvalTemplates:EDIT,,,전체
 GET,/api/admin/notification-rules,approvalTemplates:VIEW,QUALITY,,전체

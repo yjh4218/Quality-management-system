@@ -1,5 +1,7 @@
 package com.example.ims.event;
 
+import java.util.Collections;
+import java.util.List;
 import com.example.ims.repository.NotificationSettingRepository;
 import com.example.ims.service.NotificationService;
 import lombok.RequiredArgsConstructor;
@@ -71,11 +73,13 @@ public class NotificationEventListener {
                 String[] roles = targetRolesStr.split(",");
                 for (String role : roles) {
                     String cleanRole = role.trim();
-                    // 특정 회사 내용은 회사가 정해진 경우에만 제조사 알림을 만든다. 전체 공지는 그대로 둔다.
-                    boolean missingCompany = "ROLE_MANUFACTURER".equals(cleanRole)
-                            && !"ANNOUNCEMENT".equals(event.getSourceDomain())
-                            && (event.getCompanyName() == null || event.getCompanyName().isBlank());
-                    if (!cleanRole.isEmpty() && !missingCompany) {
+                    if (cleanRole.isEmpty()) {
+                        continue;
+                    }
+                    // 제조사 알림은 받을 회사마다 만든다. 받을 회사를 알 수 없으면 만들지 않는다.
+                    List<String> companies = "ROLE_MANUFACTURER".equals(cleanRole)
+                            ? manufacturerTargets(event) : Collections.singletonList(null);
+                    for (String company : companies) {
                         try {
                             notificationService.createNotification(
                                 event.getTitle(),
@@ -83,7 +87,7 @@ public class NotificationEventListener {
                                 event.getCategory() != null ? event.getCategory() : "GENERAL",
                                 null,
                                 cleanRole,
-                                "ROLE_MANUFACTURER".equals(cleanRole) ? event.getCompanyName() : null,
+                                company,
                                 event.getLinkUrl()
                             );
                             log.info(">>>> [NOTIFICATION EVENT SENT] Sent to role: {} via setting: {}", cleanRole, setting.getEventType());
@@ -94,5 +98,15 @@ public class NotificationEventListener {
                 }
             }
         }
+    }
+
+    /** 제조사 알림을 받을 회사 목록. 전체 대상이면 회사 없음(null) 하나. */
+    private static List<String> manufacturerTargets(NotificationEvent event) {
+        if (event.isAllManufacturers()) {
+            return Collections.singletonList(null);
+        }
+        List<String> names = event.getManufacturerNames() != null ? event.getManufacturerNames()
+                : Collections.singletonList(event.getCompanyName());
+        return names.stream().filter(name -> name != null && !name.isBlank()).distinct().toList();
     }
 }

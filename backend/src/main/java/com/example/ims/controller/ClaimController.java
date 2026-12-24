@@ -143,7 +143,8 @@ public class ClaimController {
             @PathVariable Long id, 
             @RequestParam(required = false, defaultValue = "false") boolean fromEmail,
             @AuthenticationPrincipal UserDetails userDetails) {
-        return ResponseEntity.ok(claimService.getClaim(id, getUser(userDetails), fromEmail));
+        User user = getUser(userDetails);
+        return ResponseEntity.ok(claimService.forViewer(claimService.getClaim(id, user, fromEmail), user));
     }
 
     /**
@@ -305,7 +306,7 @@ public class ClaimController {
         
         log.debug("Incoming update request for Claim ID: {} by {}", id, modifierName);
         Claim updated = claimService.updateClaim(id, claim, user);
-        return ResponseEntity.ok(updated);
+        return ResponseEntity.ok(claimService.forViewer(updated, user));
     }
 
     /**

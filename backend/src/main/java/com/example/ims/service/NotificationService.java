@@ -468,6 +468,11 @@ public class NotificationService {
         boolean company = n.getTargetCompanyName() != null
                 && ManufacturerScope.sameCompany(n.getTargetCompanyName(), companyName);
         if (n.getTargetRole() != null) {
+            // 제조사 역할에 회사 없이 보내는 것은 전체 공지만이다.
+            if (n.getTargetCompanyName() == null && "ROLE_MANUFACTURER".equals(n.getTargetRole())
+                    && !"ANNOUNCEMENT".equals(n.getType())) {
+                return false;
+            }
             return roles.contains(n.getTargetRole()) && (n.getTargetCompanyName() == null || company);
         }
         return company;

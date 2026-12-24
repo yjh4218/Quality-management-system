@@ -16066,7 +16066,7 @@
     },
     "/api/admin/approval-templates/code/{identifier}" : {
       "get" : {
-        "description" : "전자결재 기준정보 관리 GET 엔드포인트(/api/approval-templates/{identifier}) - 권한: isAuthenticated()",
+        "description" : "전자결재 기준정보 관리 GET 엔드포인트(/api/approval-templates/{identifier}) - 권한: isAuthenticated(), 제조사 제외",
         "operationId" : "getCurrentTemplate",
         "parameters" : [ {
           "in" : "path",
@@ -16126,7 +16126,7 @@
     },
     "/api/admin/approval-templates/{identifier}" : {
       "get" : {
-        "description" : "전자결재 기준정보 관리 GET 엔드포인트(/api/approval-templates/{identifier}) - 권한: isAuthenticated()",
+        "description" : "전자결재 기준정보 관리 GET 엔드포인트(/api/approval-templates/{identifier}) - 권한: isAuthenticated(), 제조사 제외",
         "operationId" : "getCurrentTemplate",
         "parameters" : [ {
           "in" : "path",
@@ -18468,7 +18468,7 @@
     },
     "/api/approval-doc-types" : {
       "get" : {
-        "description" : "전자결재 기준정보 관리 GET 엔드포인트(/api/approval-doc-types) - 권한: isAuthenticated()",
+        "description" : "전자결재 기준정보 관리 GET 엔드포인트(/api/approval-doc-types) - 권한: isAuthenticated(), 제조사 제외",
         "operationId" : "getActiveDocTypes",
         "responses" : {
           "200" : {
@@ -18491,7 +18491,7 @@
     },
     "/api/approval-templates/{identifier}" : {
       "get" : {
-        "description" : "전자결재 기준정보 관리 GET 엔드포인트(/api/approval-templates/{identifier}) - 권한: isAuthenticated()",
+        "description" : "전자결재 기준정보 관리 GET 엔드포인트(/api/approval-templates/{identifier}) - 권한: isAuthenticated(), 제조사 제외",
         "operationId" : "getCurrentTemplate",
         "parameters" : [ {
           "in" : "path",
