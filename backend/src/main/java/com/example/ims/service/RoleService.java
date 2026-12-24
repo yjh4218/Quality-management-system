@@ -1,5 +1,6 @@
 package com.example.ims.service;
 
+import java.util.Set;
 import com.example.ims.config.RoleConstants;
 import com.example.ims.entity.Role;
 import com.example.ims.event.EntityChangeEvent;
@@ -93,6 +94,8 @@ public class RoleService {
             role.setRoleKey(role.getRoleKey().toUpperCase());
         }
 
+        validateStorablePermissions(role.getRoleKey(), role.getAllowedMenus(), role.getAllowedPermissions(), null);
+
         if (roleRepository.existsByRoleKey(role.getRoleKey())) {
             throw new IllegalArgumentException("Role key already exists: " + role.getRoleKey());
         }
@@ -161,6 +164,8 @@ public class RoleService {
                 throw new IllegalArgumentException("시스템 최고 관리자(ROLE_ADMIN)의 메뉴 권한은 비워둘 수 없습니다.");
             }
         }
+        validateStorablePermissions(role.getRoleKey(), roleDetails.getAllowedMenus(),
+                roleDetails.getAllowedPermissions(), oldSnapshot.getAllowedPermissions());
         role.setAllowedMenus(roleDetails.getAllowedMenus());
         role.setAllowedPermissions(roleDetails.getAllowedPermissions());
         
@@ -200,6 +205,74 @@ public class RoleService {
 
         permissionService.invalidateCache();
         return updated;
+    }
+
+    /** 역할에 저장할 수 있는 세부 권한. 화면의 목록과 서버가 검사하는 이름만 둔다. */
+    private static final Set<String> STORABLE_PERMISSIONS = Set.of(
+            "VIEW_CHANGE_HISTORY", "GRID_SYSTEM_LEGEND_VIEW", "GRID_SYSTEM_LEGEND_MANAGE", "AUDIT_DISCLOSE_MANAGE",
+            "PRODUCT_DISCLOSE_MANAGE", "PRODUCT_MASTER_MANAGE", "DASHBOARD_QUALITY_VIEW", "DASHBOARD_SALES_VIEW",
+            "SENSITIVE_DATA_VIEW", "PRODUCT_PACKAGING_VIEW", "AUDIT_EDIT_APPROVED", "ANNOUNCEMENT_ALL_VIEW",
+            "APPROVAL_PROD_AUDIT_ENABLE", "APPROVAL_CLAIM_ENABLE", "APPROVAL_MFG_AUDIT_ENABLE",
+            "APPROVAL_MARKET_RELEASE_ENABLE", "INGREDIENT_SAFETY_VIEW", "INGREDIENT_SAFETY_SYNC",
+            "AUDIT_VIEW", "AUDIT_MANAGE", "FACILITY_VIEW", "FACILITY_MANAGE", "VIEW_CAPA", "MANAGE_CAPA",
+            "VIEW_COMPLAINT_SAFETY", "MANAGE_COMPLAINT_SAFETY", "VIEW_VIGILANCE", "MANAGE_VIGILANCE",
+            "POLICY_VIEW", "POLICY_MANAGE");
+
+    /**
+     * 저장하기 전에 권한 값을 확인한다. 이미 저장돼 있던 값은 그대로 둘 수 있지만 {@code ROLE_} 값은 항상 거부한다.
+     * 제조사 역할에는 제품 수정·삭제 권한을 저장하지 않는다.
+     */
+    private void validateStorablePermissions(String roleKey, String menusJson, String permsJson, String storedPermsJson) {
+        List<String> requested = readList(permsJson);
+        boolean unchanged = permsJson != null && permsJson.equals(storedPermsJson);
+        if (requested == null && !unchanged) {
+            throw new IllegalArgumentException("세부 권한은 목록 형식이어야 합니다.");
+        }
+        List<String> stored = readList(storedPermsJson);
+        if (requested != null) {
+            for (String key : requested) {
+                if (key.toUpperCase(java.util.Locale.ROOT).startsWith("ROLE_")
+                        || (!STORABLE_PERMISSIONS.contains(key) && (stored == null || !stored.contains(key)))) {
+                    throw new IllegalArgumentException("저장할 수 없는 권한 키입니다: " + key);
+                }
+            }
+        }
+        if (roleKey.contains("MANUFACTURER") && (hasProductWrite(menusJson)
+                || (requested != null && requested.contains("PRODUCT_MASTER_MANAGE")))) {
+            throw new IllegalArgumentException("제조사 역할에는 제품 수정·삭제 권한을 저장할 수 없습니다.");
+        }
+    }
+
+    /** 비어 있으면 빈 목록, 문자열 배열이 아니면 null. */
+    private static List<String> readList(String json) {
+        if (json == null || json.isBlank()) return List.of();
+        try {
+            JsonNode items = PERMISSION_READER.readTree(json);
+            if (!items.isArray()) return null;
+            List<String> values = new java.util.ArrayList<>();
+            for (JsonNode item : items) {
+                if (!item.isTextual()) return null;
+                values.add(item.textValue());
+            }
+            return values;
+        } catch (JsonProcessingException e) {
+            return null;
+        }
+    }
+
+    private static boolean hasProductWrite(String menusJson) {
+        if (menusJson == null || !menusJson.trim().startsWith("{")) return false;
+        try {
+            JsonNode menus = PERMISSION_READER.readTree(menusJson);
+            for (String menu : List.of("products", "medicalDevices")) {
+                for (JsonNode action : menus.path(menu)) {
+                    if (Set.of("EDIT", "DELETE", "CREATE").contains(action.asText().toUpperCase(java.util.Locale.ROOT))) return true;
+                }
+            }
+            return false;
+        } catch (JsonProcessingException e) {
+            throw new IllegalArgumentException("메뉴 권한 형식이 올바르지 않습니다.");
+        }
     }
 
     /**

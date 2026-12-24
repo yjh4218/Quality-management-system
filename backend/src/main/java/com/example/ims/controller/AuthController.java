@@ -6,7 +6,6 @@ import com.example.ims.dto.ProfileUpdateRequestDto;
 import com.example.ims.dto.ApiResponse;
 import com.example.ims.entity.User;
 import com.example.ims.repository.UserRepository;
-import com.example.ims.repository.RoleRepository;
 import com.example.ims.service.AuthService;
 import com.example.ims.service.PasswordResetService;
 import com.example.ims.dto.PasswordResetDto;
@@ -44,7 +43,7 @@ import io.swagger.v3.oas.annotations.Operation;
 public class AuthController {
 
     private final UserRepository userRepository;
-    private final RoleRepository roleRepository;
+    private final com.example.ims.service.PermissionService permissionService;
     private final AuthService authService;
     private final PasswordResetService passwordResetService;
 
@@ -227,9 +226,10 @@ public class AuthController {
         response.put("passwordResetRequired", Boolean.TRUE.equals(user.getPasswordResetRequired()));
 
         java.util.List<Map<String, Object>> roles = new java.util.ArrayList<>();
-        roleRepository.findByRoleKey(user.getRole()).ifPresent(r -> {
+        com.example.ims.service.PermissionService.EffectivePermissions effective = permissionService.effectivePermissions(user);
+        java.util.Optional.ofNullable(effective.role()).ifPresent(r -> {
             Map<String, Object> roleMap = new HashMap<>();
-            roleMap.put("authority", user.getRole());
+            roleMap.put("authority", effective.roleKey());
             roleMap.put("displayName", r.getDisplayName());
             roleMap.put("allowedMenus", r.getAllowedMenus());
             roleMap.put("allowedPermissions", r.getAllowedPermissions());

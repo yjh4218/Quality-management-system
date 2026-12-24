@@ -115,7 +115,7 @@ public class ProductController {
      */
     @Operation(summary = "제품코드 마스터 신규 등록/제출 (createProduct)", description = "제품코드 마스터 POST 엔드포인트(/) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')")
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')")
+    @PreAuthorize("(hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')) and !@perm.isManufacturer()")
     public ResponseEntity<Product> createProduct(@jakarta.validation.Valid @RequestBody Product product,
             @AuthenticationPrincipal UserDetails userDetails) {
         return ResponseEntity.ok(productService.createProduct(product, userDetails.getUsername()));
@@ -142,7 +142,7 @@ public class ProductController {
      */
     @Operation(summary = "제품코드 마스터 수정/상태 전이 (updateProduct)", description = "제품코드 마스터 REQUEST 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')")
     @RequestMapping(value = "/{id}", method = {RequestMethod.PUT, RequestMethod.POST})
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')")
+    @PreAuthorize("(hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')) and !@perm.isManufacturer()")
     public ResponseEntity<Product> updateProduct(@PathVariable Long id, @jakarta.validation.Valid @RequestBody Product product,
             @AuthenticationPrincipal UserDetails userDetails) {
         log.debug(">>>> [CONTROLLER] ID: {}, Product: {}, Channels count: {}", id, product.getProductName(), (product.getChannels() != null ? product.getChannels().size() : 0));
@@ -189,7 +189,7 @@ public class ProductController {
      */
     @Operation(summary = "제품코드 마스터 파일 업로드/서빙 (uploadIngredientsFile)", description = "제품코드 마스터 POST 엔드포인트(/upload-ingredients) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')")
     @PostMapping("/upload-ingredients")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')")
+    @PreAuthorize("(hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')) and !@perm.isManufacturer()")
     public ResponseEntity<List<ProductIngredientDto>> uploadIngredientsFile(@RequestParam("file") MultipartFile file) {
         try {
             log.info("Processing Excel file for ingredients upload: {}", file.getOriginalFilename());
@@ -209,7 +209,7 @@ public class ProductController {
      */
     @Operation(summary = "제품코드 마스터 삭제/복구 (deleteProduct)", description = "제품코드 마스터 DELETE 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_DELETE')")
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_DELETE')")
+    @PreAuthorize("(hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_DELETE')) and !@perm.isManufacturer()")
     public ResponseEntity<Void> deleteProduct(@PathVariable Long id, @AuthenticationPrincipal UserDetails userDetails) {
         productService.deleteProduct(id, userDetails.getUsername());
         return ResponseEntity.ok().build();

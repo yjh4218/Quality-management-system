@@ -107,7 +107,7 @@ public class AnnouncementService {
         // ANNOUNCEMENT_ALL_VIEW 고급 권한 보유 여부 확인
         boolean hasAllViewPermission = false;
         if (user.getRole() != null) {
-            String[] roles = user.getRole().split(",");
+            String[] roles = ManufacturerScope.effectiveRole(user).split(",");
             for (String r : roles) {
                 String roleKey = r.trim();
                 if (!roleKey.startsWith("ROLE_")) {
@@ -127,7 +127,7 @@ public class AnnouncementService {
 
         // 사용자의 역할 리스트
         final List<String> userRoles = user.getRole() != null ? 
-                Arrays.stream(user.getRole().split(","))
+                Arrays.stream(ManufacturerScope.effectiveRole(user).split(","))
                         .map(String::trim)
                         .map(r -> r.startsWith("ROLE_") ? r : "ROLE_" + r)
                         .collect(Collectors.toList())

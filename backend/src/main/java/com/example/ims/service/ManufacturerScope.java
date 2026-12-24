@@ -26,6 +26,16 @@ public final class ManufacturerScope {
         return companyName == null || companyName.isBlank() ? NO_COMPANY : companyName;
     }
 
+    /** 권한 판정에 쓰는 역할. 부서가 "제조사"인 계정은 제조사 역할로 본다(시스템 관리자 제외). */
+    public static String effectiveRole(User user) {
+        String role = user.getRole();
+        if (role != null && "제조사".equals(user.getDepartment())
+                && !com.example.ims.config.RoleConstants.isSystemAdmin(role)) {
+            return com.example.ims.config.RoleConstants.MANUFACTURER;
+        }
+        return role;
+    }
+
     public static boolean isManufacturer(User user) {
         return (user.getRole() != null && user.getRole().toUpperCase(Locale.ROOT).contains("MANUFACTURER"))
                 || "제조사".equals(user.getDepartment());

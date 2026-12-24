@@ -738,8 +738,8 @@ class AccessScopeRegressionTest {
     }
 
     @Test
-    @DisplayName("제품 시험성적서: 제조사는 자사가 올린 파일만 원래 이름으로 등록한다")
-    void manufacturerReportUsesStoredFile() throws Exception {
+    @DisplayName("제품 시험성적서: 제조사 계정은 등록할 수 없다")
+    void manufacturerCannotAddReport() throws Exception {
         storedFile("mine.pdf", "원본.pdf", company(MINE).getId());
         storedFile("theirs.pdf", "theirs.pdf", company(OTHERS).getId());
 
@@ -749,9 +749,8 @@ class AccessScopeRegressionTest {
         assertThat(testReports.findByProductIdAndIsDeletedFalse(mine.getId())).isEmpty();
 
         assertThat(addReport(mine.getId(), "http://localhost/uploads/mine.pdf", "scope_mfr", "MANUFACTURER"))
-                .isEqualTo(200);
-        assertThat(testReports.findByProductIdAndIsDeletedFalse(mine.getId()))
-                .extracting(ProductTestReport::getFileName).containsExactly("원본.pdf");
+                .isEqualTo(403);
+        assertThat(testReports.findByProductIdAndIsDeletedFalse(mine.getId())).isEmpty();
     }
 
     // ---- 회사 정보가 없는 제조사 계정 ----

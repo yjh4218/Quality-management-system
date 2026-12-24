@@ -69,7 +69,7 @@ public class NotificationService {
         if (user == null) {
             return null;
         }
-        String role = user.getRole() != null ? user.getRole() : "";
+        String role = user.getRole() != null ? ManufacturerScope.effectiveRole(user) : "";
         if (!role.isEmpty() && !role.startsWith("ROLE_")) {
             role = "ROLE_" + role;
         }
@@ -495,7 +495,7 @@ public class NotificationService {
     }
 
     private List<String> getUserRoles(User user) {
-        return splitRoles(user.getRole());
+        return splitRoles(ManufacturerScope.effectiveRole(user));
     }
 
     private static List<String> splitRoles(String role) {

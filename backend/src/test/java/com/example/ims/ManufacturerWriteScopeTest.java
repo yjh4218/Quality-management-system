@@ -91,7 +91,7 @@ class ManufacturerWriteScopeTest {
     }
 
     @Test
-    @DisplayName("포장사양 저장: 자사만 되고 타사·공동·없는 번호는 같은 응답이다")
+    @DisplayName("포장사양 저장: 제조사는 자사·타사 모두 저장할 수 없다")
     void saveSpecs() throws Exception {
         for (Long target : List.of(other.getId(), shared.getId(), MISSING)) {
             String body = "{\"product\":{\"id\":" + target + "}}";
@@ -107,13 +107,13 @@ class ManufacturerWriteScopeTest {
         assertThat(status(json(post("/api/packaging-specs"),
                 "{\"product\":{\"id\":" + own.getId() + "},\"bomItems\":[{\"id\":1}]}"))).isEqualTo(403);
         assertThat(status(json(post("/api/packaging-specs/save-full"),
-                "{\"spec\":{\"product\":{\"id\":" + own.getId() + "}},\"components\":[]}"))).isEqualTo(200);
+                "{\"spec\":{\"product\":{\"id\":" + own.getId() + "}},\"components\":[]}"))).isEqualTo(403);
         assertThat(specs.findByProductId(other.getId())).extracting(PackagingSpecification::getId)
                 .containsExactly(otherSpec.getId());
     }
 
     @Test
-    @DisplayName("사진·도면·복사: 대상과 원본 모두 자사여야 한다")
+    @DisplayName("사진·도면·복사: 제조사는 할 수 없다")
     void images() throws Exception {
         MockMultipartFile file = new MockMultipartFile("file", "a.png", "image/png", new byte[] {1});
         MockMultipartFile files = new MockMultipartFile("files", "a.png", "image/png", new byte[] {1});
@@ -137,9 +137,9 @@ class ManufacturerWriteScopeTest {
             assertThat(status(delete("/api/packaging-specs/method-images/" + imageId))).isEqualTo(403);
             assertThat(status(post("/api/packaging-specs/method-images/" + imageId + "/restore"))).isEqualTo(403);
         }
-        assertThat(status(json(put("/api/packaging-specs/method-images/" + ownImage.getId()), "{}"))).isEqualTo(200);
+        assertThat(status(json(put("/api/packaging-specs/method-images/" + ownImage.getId()), "{}"))).isEqualTo(403);
         assertThat(status(post("/api/packaging-specs/" + ownSpec.getId() + "/method-images/copy-from-product/WS-OWN")))
-                .isEqualTo(200);
+                .isEqualTo(403);
         assertThat(images.findActiveBySpecId(otherSpec.getId())).hasSize(1);
     }
 
@@ -184,7 +184,7 @@ class ManufacturerWriteScopeTest {
     }
 
     @Test
-    @DisplayName("의료기기: 자사만 등록·수정·삭제하고 제조사를 바꿔 저장할 수 없다")
+    @DisplayName("의료기기: 제조사는 등록·수정·삭제할 수 없다")
     void medicalDevices() throws Exception {
         MedicalDeviceProduct ownDevice = devices.save(device("WS-DEV-1", MINE));
         MedicalDeviceProduct otherDevice = devices.save(device("WS-DEV-2", THEIRS));
@@ -197,13 +197,13 @@ class ManufacturerWriteScopeTest {
                 .isEqualTo(403);
         assertThat(status(json(post("/api/medical-devices"), deviceJson("WS-DEV-3", THEIRS)))).isEqualTo(403);
         assertThat(status(json(put("/api/medical-devices/" + ownDevice.getId()), deviceJson("WS-DEV-1", MINE))))
-                .isEqualTo(200);
-        assertThat(status(delete("/api/medical-devices/" + ownDevice.getId()))).isEqualTo(200);
+                .isEqualTo(403);
+        assertThat(status(delete("/api/medical-devices/" + ownDevice.getId()))).isEqualTo(403);
         assertThat(devices.findById(otherDevice.getId()).orElseThrow().getProductName()).isEqualTo("WS-DEV-2");
     }
 
     @Test
-    @DisplayName("제품: 타사·공동·없는 번호는 수정·삭제할 수 없고 타사 제조사로 저장할 수 없다")
+    @DisplayName("제품: 제조사는 수정·삭제할 수 없다")
     void productWrites() throws Exception {
         for (Long id : List.of(other.getId(), shared.getId(), MISSING)) {
             assertThat(status(json(put("/api/products/" + id), productJson("WS-X", mine)))).isEqualTo(403);
@@ -211,7 +211,7 @@ class ManufacturerWriteScopeTest {
         }
         assertThat(status(json(put("/api/products/" + own.getId()), productJson("WS-OWN", theirs)))).isEqualTo(403);
         assertThat(products.findById(own.getId()).orElseThrow().getManufacturerInfo().getId()).isEqualTo(mine.getId());
-        assertThat(status(delete("/api/products/" + own.getId()))).isEqualTo(200);
+        assertThat(status(delete("/api/products/" + own.getId()))).isEqualTo(403);
     }
 
     private void role(String key) {

@@ -93,7 +93,7 @@ public class MedicalDeviceProductController {
      */
     @Operation(summary = "의료기기 품목 마스터 신규 등록/제출 (createDevice)", description = "의료기기 품목 마스터 POST 엔드포인트(/) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('MENU_PRODUCTS_EDIT')")
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('MENU_PRODUCTS_EDIT')")
+    @PreAuthorize("(hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('MENU_PRODUCTS_EDIT')) and !@perm.isManufacturer()")
     public ResponseEntity<MedicalDeviceProduct> createDevice(
             @Valid @RequestBody MedicalDeviceProduct device,
             @AuthenticationPrincipal UserDetails userDetails) {
@@ -106,7 +106,7 @@ public class MedicalDeviceProductController {
      */
     @Operation(summary = "의료기기 품목 마스터 수정/상태 전이 (updateDevice)", description = "의료기기 품목 마스터 PUT 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('MENU_PRODUCTS_EDIT')")
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('MENU_PRODUCTS_EDIT')")
+    @PreAuthorize("(hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('MENU_PRODUCTS_EDIT')) and !@perm.isManufacturer()")
     public ResponseEntity<MedicalDeviceProduct> updateDevice(
             @PathVariable Long id,
             @Valid @RequestBody MedicalDeviceProduct device,
@@ -120,7 +120,7 @@ public class MedicalDeviceProductController {
      */
     @Operation(summary = "의료기기 품목 마스터 삭제/복구 (deleteDevice)", description = "의료기기 품목 마스터 DELETE 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('MENU_PRODUCTS_DELETE')")
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('MENU_PRODUCTS_DELETE')")
+    @PreAuthorize("(hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('MENU_PRODUCTS_DELETE')) and !@perm.isManufacturer()")
     public ResponseEntity<Void> deleteDevice(
             @PathVariable Long id,
             @AuthenticationPrincipal UserDetails userDetails) {

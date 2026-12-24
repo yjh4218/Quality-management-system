@@ -270,7 +270,7 @@ public class ProductService {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
-        boolean isAuthorized = roleService.hasPermission(user.getRole(), "PRODUCT_MASTER_MANAGE");
+        boolean isAuthorized = roleService.hasPermission(ManufacturerScope.effectiveRole(user), "PRODUCT_MASTER_MANAGE");
 
         if (!isAuthorized) {
             throw new RuntimeException("등록 권한이 없습니다. (제품 마스터 관리 권한 필요)");
@@ -434,7 +434,7 @@ public class ProductService {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
-        boolean isAuthorized = roleService.hasPermission(user.getRole(), "PRODUCT_MASTER_MANAGE");
+        boolean isAuthorized = roleService.hasPermission(ManufacturerScope.effectiveRole(user), "PRODUCT_MASTER_MANAGE");
 
         if (!isAuthorized) {
             throw new RuntimeException("수정 권한이 없습니다. (제품 마스터 관리 권한 필요)");

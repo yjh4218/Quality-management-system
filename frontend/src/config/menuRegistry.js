@@ -185,7 +185,7 @@ export const MENU_REGISTRY = [
         label: '제조사 전달 메일 관리',
         icon: '📧',
         path: 'mailTemplates',
-        actions: ['VIEW', 'EDIT']
+        actions: ['VIEW', 'EDIT', 'SEND_MAIL']
     },
     {
         key: 'notificationSettings',
@@ -211,6 +211,14 @@ export const MENU_REGISTRY = [
         label: '제품코드 마스터',
         icon: '📦',
         path: 'products',
+        actions: ['VIEW', 'EDIT', 'DELETE', 'EXPORT']
+    },
+    {
+        key: 'medicalDevices',
+        category: '📦 품목코드 관리',
+        label: '의료기기 품목 마스터',
+        icon: '🩺',
+        path: 'medicalDevices',
         actions: ['VIEW', 'EDIT', 'DELETE']
     },
     {
@@ -303,7 +311,7 @@ export const MENU_REGISTRY = [
         label: '제조사 Audit 관리',
         icon: '📝',
         path: 'manufacturerAudits',
-        actions: ['VIEW', 'EDIT', 'DELETE']
+        actions: ['VIEW', 'EDIT', 'DELETE', 'EXPORT']
     },
     {
         key: 'manufacturerAuditDashboard',
@@ -329,7 +337,7 @@ export const MENU_REGISTRY = [
         label: '신제품 생산감리 (사진감리)',
         icon: '📸',
         path: 'qualityPhotoAudit',
-        actions: ['VIEW', 'EDIT', 'DELETE']
+        actions: ['VIEW', 'EDIT', 'DELETE', 'SEND_MAIL', 'EXPORT']
     },
     {
         key: 'productionAuditDashboard',
@@ -389,7 +397,7 @@ export const MENU_REGISTRY = [
         label: '입고 품질 관리',
         icon: '📦',
         path: 'quality',
-        actions: ['VIEW', 'EDIT', 'DELETE']
+        actions: ['VIEW', 'EDIT', 'DELETE', 'APPROVE', 'SEND_MAIL', 'EXPORT']
     },
     {
         key: 'releaseRecord',
@@ -415,7 +423,7 @@ export const MENU_REGISTRY = [
         label: '클레임 조회 및 입력',
         icon: '🔍',
         path: 'claims',
-        actions: ['VIEW', 'EDIT', 'DELETE']
+        actions: ['VIEW', 'EDIT', 'DELETE', 'SEND_MAIL', 'EXPORT']
     },
     {
         key: 'claimDashboard',
@@ -571,7 +579,7 @@ export const MENU_REGISTRY = [
         label: '부적합품 관리 및 출하승인 (NCR)',
         icon: '⚠️',
         path: 'ncrManagement',
-        actions: ['VIEW', 'EDIT', 'DELETE']
+        actions: ['VIEW', 'EDIT', 'DELETE', 'APPROVE']
     },
     {
         key: 'complaintSafetyManagement',
@@ -579,7 +587,7 @@ export const MENU_REGISTRY = [
         label: '불만·이상사례 평가 (ISO 13485/식약처)',
         icon: '🩺',
         path: 'complaintSafetyManagement',
-        actions: ['VIEW', 'EDIT', 'DELETE']
+        actions: ['VIEW', 'EDIT', 'DELETE', 'APPROVE']
     },
     {
         key: 'capaManagement',
@@ -587,7 +595,7 @@ export const MENU_REGISTRY = [
         label: '시정 및 예방조치 (CAPA)',
         icon: '🛡️',
         path: 'capaManagement',
-        actions: ['VIEW', 'EDIT', 'DELETE']
+        actions: ['VIEW', 'EDIT', 'DELETE', 'APPROVE']
     },
     {
         key: 'vigilanceRecallManagement',
@@ -595,7 +603,7 @@ export const MENU_REGISTRY = [
         label: '규제보고 및 회수 (Vigilance/Recall)',
         icon: '🚨',
         path: 'vigilanceRecallManagement',
-        actions: ['VIEW', 'EDIT', 'DELETE']
+        actions: ['VIEW', 'EDIT', 'DELETE', 'APPROVE']
     },
     {
         key: 'facilityManagement',
@@ -619,7 +627,7 @@ export const MENU_REGISTRY = [
         label: '공식 원본·전자서명 (DEC-01/Part 11)',
         icon: '📜',
         path: 'officialRecords',
-        actions: ['VIEW', 'EDIT', 'DELETE']
+        actions: ['VIEW', 'EDIT', 'DELETE', 'APPROVE', 'SIGN']
     },
     {
         key: 'csvValidation',

@@ -16,7 +16,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -42,7 +41,6 @@ class ManufacturerFilePathTest {
     @Autowired private StoredFileRepository storedFiles;
     @Autowired private SalesChannelRepository channels;
     @Autowired private BrandRepository brands;
-    @Autowired private FileStorageService fileStorage;
     @Autowired private org.springframework.cache.CacheManager cacheManager;
     @Autowired private com.example.ims.service.PermissionService permissions;
 
@@ -89,7 +87,7 @@ class ManufacturerFilePathTest {
     }
 
     @Test
-    @DisplayName("제품: 기존 값과 자사 파일은 저장되고 타사·주인 없는 파일은 거부한다")
+    @DisplayName("제품: 제조사는 어떤 파일 경로로도 저장할 수 없다")
     void productPaths() throws Exception {
         // theirs.png·internal.png 는 이 품목에 이미 있는 값이므로 다른 경로로 확인한다.
         for (String bad : List.of("/uploads/theirs2.png", "/uploads/internal2.png", "/uploads/none.png",
@@ -100,24 +98,24 @@ class ManufacturerFilePathTest {
         }
         assertThat(status(json(put("/api/products/" + own.getId()),
                 product("\"certStandard\":\"/uploads/mine.png\",\"imagePaths\":[\"/uploads/internal.png\"]"))))
-                .isEqualTo(200);
-        // 교체로 빠진 파일이 타사 것이면 남긴다.
+                .isEqualTo(403);
+        // 저장되지 않았으므로 파일이 남는다.
         assertThat(storedFiles.findByFilePath("theirs.png")).isPresent();
     }
 
     @Test
-    @DisplayName("제품: 교체한 자사 파일은 지운다")
+    @DisplayName("제품: 거부된 요청은 기존 파일을 지우지 않는다")
     void ownOldFileIsDeleted() throws Exception {
         own.setCertMsds("/uploads/mine.png");
         products.saveAndFlush(own);
         assertThat(status(json(put("/api/products/" + own.getId()), product("\"certMsds\":\"/uploads/mine2.png\""))))
-                .isEqualTo(200);
-        assertThat(storedFiles.findByFilePath("mine.png")).isEmpty();
+                .isEqualTo(403);
+        assertThat(storedFiles.findByFilePath("mine.png")).isPresent();
         assertThat(storedFiles.findByFilePath("internal.png")).isPresent();
     }
 
     @Test
-    @DisplayName("포장사양·구성품 행·사진: 새 경로는 자사 파일만 받는다")
+    @DisplayName("포장사양·구성품 행·사진: 제조사는 저장할 수 없다")
     void specPaths() throws Exception {
         String head = "{\"spec\":{\"id\":" + spec.getId() + ",\"product\":{\"id\":" + own.getId() + "}";
         for (String body : List.of(head + ",\"inboxLabelImage\":\"/uploads/theirs2.png\"}}",
@@ -132,25 +130,15 @@ class ManufacturerFilePathTest {
         assertThat(status(json(post("/api/packaging-specs/save-full"), head
                 + ",\"markingLocationImage\":\"/uploads/internal.png\",\"inboxLabelImage\":\"/uploads/mine.png\"},"
                 + "\"components\":[{\"componentName\":\"행\",\"imagePath\":\"/uploads/mine2.png\"}]}")))
-                .isEqualTo(200);
+                .isEqualTo(403);
     }
 
     @Test
-    @DisplayName("제조사가 올린 파일은 그대로 저장할 수 있다")
-    void uploadThenSave() throws Exception {
-        MockMultipartFile file = new MockMultipartFile("file", "photo.png", "image/png",
-                java.util.Base64.getDecoder().decode(
-                        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="));
-        String response = send(multipart("/api/packaging-specs/" + spec.getId() + "/label-image").file(file)
-                .param("labelType", "outbox")).getResponse().getContentAsString(StandardCharsets.UTF_8);
-        String url = response.replaceAll(".*\"fileUrl\":\"([^\"]+)\".*", "$1");
-        try {
-            assertThat(url).startsWith("/uploads/");
-            assertThat(status(json(put("/api/products/" + own.getId()), product("\"certFunction\":\"" + url + "\""))))
-                    .isEqualTo(200);
-        } finally {
-            fileStorage.deleteFile(url);
-        }
+    @DisplayName("제조사는 포장 이미지를 올릴 수 없다")
+    void uploadDenied() throws Exception {
+        MockMultipartFile file = new MockMultipartFile("file", "photo.png", "image/png", new byte[] {1});
+        assertThat(send(multipart("/api/packaging-specs/" + spec.getId() + "/label-image").file(file)
+                .param("labelType", "outbox")).getResponse().getStatus()).isEqualTo(403);
     }
 
     private void stored(String path, Long owner) {

@@ -224,11 +224,11 @@ public class QualityReportController {
                                                    @AuthenticationPrincipal UserDetails userDetails) {
         User user = userRepository.findByUsername(userDetails.getUsername())
                 .orElseThrow(() -> new RuntimeException("User not found"));
-        boolean isInternalQuality = (user.getRole() != null && (user.getRole().contains("QUALITY") || user.getRole().contains("QUALITY_TEAM")))
+        boolean isInternalQuality = (user.getRole() != null && (ManufacturerScope.effectiveRole(user).contains("QUALITY") || ManufacturerScope.effectiveRole(user).contains("QUALITY_TEAM")))
                 || "Quality".equalsIgnoreCase(user.getDepartment());
-        boolean isResponsibleSales = user.getRole() != null && user.getRole().contains("RESPONSIBLE_SALES");
+        boolean isResponsibleSales = user.getRole() != null && ManufacturerScope.effectiveRole(user).contains("RESPONSIBLE_SALES");
         boolean isAdmin = RoleConstants.isSystemAdmin(user.getRole());
-        boolean isManufacturer = user.getRole() != null && user.getRole().contains("MANUFACTURER");
+        boolean isManufacturer = user.getRole() != null && ManufacturerScope.effectiveRole(user).contains("MANUFACTURER");
         
         if (!isAdmin && !isInternalQuality && !isResponsibleSales && !isManufacturer) {
             throw new RuntimeException("수정 권한이 없습니다.");
@@ -249,11 +249,11 @@ public class QualityReportController {
                                                                @AuthenticationPrincipal UserDetails userDetails) {
         User user = userRepository.findByUsername(userDetails.getUsername())
                 .orElseThrow(() -> new RuntimeException("User not found"));
-        boolean isInternalQuality = (user.getRole() != null && (user.getRole().contains("QUALITY") || user.getRole().contains("QUALITY_TEAM")))
+        boolean isInternalQuality = (user.getRole() != null && (ManufacturerScope.effectiveRole(user).contains("QUALITY") || ManufacturerScope.effectiveRole(user).contains("QUALITY_TEAM")))
                 || "Quality".equalsIgnoreCase(user.getDepartment());
-        boolean isResponsibleSales = user.getRole() != null && user.getRole().contains("RESPONSIBLE_SALES");
+        boolean isResponsibleSales = user.getRole() != null && ManufacturerScope.effectiveRole(user).contains("RESPONSIBLE_SALES");
         boolean isAdmin = RoleConstants.isSystemAdmin(user.getRole());
-        boolean isManufacturer = user.getRole() != null && user.getRole().contains("MANUFACTURER");
+        boolean isManufacturer = user.getRole() != null && ManufacturerScope.effectiveRole(user).contains("MANUFACTURER");
         
         if (!isAdmin && !isInternalQuality && !isResponsibleSales && !isManufacturer) {
             throw new RuntimeException("수정 권한이 없습니다.");
@@ -540,9 +540,9 @@ public class QualityReportController {
         User user = userRepository.findByUsername(userDetails.getUsername())
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
-        boolean isInternalQuality = (user.getRole() != null && (user.getRole().contains("QUALITY") || user.getRole().contains("QUALITY_TEAM")))
+        boolean isInternalQuality = (user.getRole() != null && (ManufacturerScope.effectiveRole(user).contains("QUALITY") || ManufacturerScope.effectiveRole(user).contains("QUALITY_TEAM")))
                 || "Quality".equalsIgnoreCase(user.getDepartment());
-        boolean isResponsibleSales = user.getRole() != null && user.getRole().contains("RESPONSIBLE_SALES");
+        boolean isResponsibleSales = user.getRole() != null && ManufacturerScope.effectiveRole(user).contains("RESPONSIBLE_SALES");
         boolean isAdmin = RoleConstants.isSystemAdmin(user.getRole());
         if (!isAdmin && !isInternalQuality && !isResponsibleSales) {
             throw new RuntimeException("품질 검사 및 수정을 위한 권한이 없습니다. (품질팀 또는 책임판매관리자만 가능)");

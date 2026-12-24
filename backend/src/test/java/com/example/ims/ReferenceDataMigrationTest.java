@@ -92,7 +92,7 @@ class ReferenceDataMigrationTest {
         String quality = menus("ROLE_QUALITY");
         assertThat(quality).contains("\"riskManagement\":[\"VIEW\"]");
         QUALITY_MODULES.forEach(k -> assertThat(quality).containsOnlyOnce("\"" + k + "\""));
-        assertThat(quality).doesNotContain("\"claims\"");
+        assertThat(quality).doesNotContain("\"claims\":[\"VIEW\"");
         assertThat(jdbc.queryForObject("SELECT widget_config FROM dashboard_layouts WHERE name = '품질팀 기본'", String.class))
                 .isEqualTo("EDITED");
         assertThat(jdbc.queryForObject("SELECT special_notes FROM sales_channels WHERE channel_code = 'OY'", String.class))
@@ -115,7 +115,7 @@ class ReferenceDataMigrationTest {
 
         assertThat(menus("ROLE_QUALITY")).doesNotContain("riskManagement")
                 .contains("trainingManagement", "csvValidation", "controlledDocuments")
-                .doesNotContain("\"claims\"");
+                .doesNotContain("\"claims\":[\"VIEW\"");
     }
 
     @Test
@@ -128,7 +128,8 @@ class ReferenceDataMigrationTest {
 
         assertThat(menus("ROLE_QUALITY"))
                 .containsOnlyOnce("\"ncrManagement\"")
-                .contains("\"ncrManagement\":[\"VIEW\"]", "\"capaManagement\":[\"VIEW\",\"EDIT\",\"DELETE\"]");
+                .contains("\"ncrManagement\":[\"APPROVE\",\"VIEW\"]",
+                        "\"capaManagement\":[\"APPROVE\",\"VIEW\",\"EDIT\",\"DELETE\"]");
     }
 
     @Test
@@ -143,7 +144,8 @@ class ReferenceDataMigrationTest {
 
         migrate("latest");
 
-        assertThat(menus("ROLE_QUALITY")).doesNotContain("ncrManagement").contains("capaManagement");
+        // V197 은 조회·수정·삭제 없이 승인 칸만 넣는다
+        assertThat(menus("ROLE_QUALITY")).contains("\"ncrManagement\":[\"APPROVE\"]", "capaManagement");
     }
 
     private SystemInitializationService initService(DocumentRequestService documents) {

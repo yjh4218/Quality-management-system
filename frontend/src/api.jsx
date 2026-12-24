@@ -895,7 +895,7 @@ export const updateUserDepartment = (id, department) => api.put(`/api/admin/user
 export const adminResendVerification = (id) => api.post(`/api/admin/users/${id}/resend-verification`);
 export const adminVerifyEmailManual = (id) => api.post(`/api/admin/users/${id}/verify-email-manual`);
 export const resendVerificationEmail = (username) => api.post('/api/auth/resend-verification', { username });
-export const unlockUser = (id) => api.put(`/api/auth/unlock/${id}`, {});
+export const unlockUser = (id) => api.put(`/api/admin/users/${id}/unlock`, {});
 export const resetUserPassword = (id, payloadOrPassword) => {
     const body = typeof payloadOrPassword === 'string'
         ? { mode: 'MANUAL', newPassword: payloadOrPassword, bypassPolicy: true }

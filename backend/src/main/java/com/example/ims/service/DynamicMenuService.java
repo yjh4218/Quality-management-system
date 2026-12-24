@@ -55,7 +55,7 @@ public class DynamicMenuService {
             return Collections.emptyList();
         }
 
-        String userRoleKey = user.getRole();
+        String userRoleKey = ManufacturerScope.effectiveRole(user);
         boolean isAdmin = "ROLE_ADMIN".equalsIgnoreCase(userRoleKey) 
                 || (user.getUsername() != null && "admin".equalsIgnoreCase(user.getUsername()));
 

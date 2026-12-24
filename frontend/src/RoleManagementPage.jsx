@@ -45,6 +45,20 @@ const FUNCTIONAL_PERMISSIONS = [
     { key: 'APPROVAL_MARKET_RELEASE_ENABLE', label: '🚀 시장출하 승인 결재 연동 및 상신 권한', description: '시장출하 판정 기록에 대해 전자결재(MARKET_RELEASE) 상신 버튼을 활성화하고 결재 시스템을 연동합니다.' }
 ];
 
+// 조회·수정·삭제 밖의 동작 열
+const EXTRA_ACTIONS = [
+    { key: 'APPROVE', label: '승인' },
+    { key: 'SEND_MAIL', label: '메일 발송' },
+    { key: 'EXPORT', label: '내보내기' },
+    { key: 'SIGN', label: '전자서명' }
+];
+
+// 제조사 역할에는 저장할 수 없는 권한 (서버도 거부)
+const MAKER_BLOCKED_MENUS = ['products', 'medicalDevices'];
+const MAKER_BLOCKED_ACTIONS = ['EDIT', 'DELETE', 'CREATE'];
+const MAKER_BLOCKED_PERMS = ['PRODUCT_MASTER_MANAGE'];
+const MAKER_BLOCKED = <span style={{ fontSize: '11px', color: '#b91c1c', fontWeight: '800', whiteSpace: 'nowrap' }}>제조사 불가</span>;
+
 const FP_DEPENDENCIES = {
     'AUDIT_DISCLOSE_MANAGE': 'qualityPhotoAudit',
     'PRODUCT_DISCLOSE_MANAGE': 'products',
@@ -169,16 +183,17 @@ const RoleManagementPage = ({ user }) => {
         setIsConfirmOpen(false);
         try {
             if (isEditMode) {
-                await updateRole(selectedRole.id, selectedRole);
+                await updateRole(selectedRole.id, toSavable(selectedRole));
                 toast.success("권한 정보가 수정되었습니다. (이미 로그인된 사용자는 재로그인 시 메뉴가 반영됩니다.)");
             } else {
-                await createRole(selectedRole);
+                await createRole(toSavable(selectedRole));
                 toast.success("새로운 시스템 권한이 생성되었습니다.");
             }
             setIsModalOpen(false);
             await fetchRoles(true);
         } catch (error) {
-            toast.error(error.response?.data || "저장 중 오류가 발생했습니다.");
+            const data = error.response?.data;
+            toast.error((typeof data === 'string' ? data : data?.message) || "저장 중 오류가 발생했습니다.");
         }
     };
 
@@ -210,6 +225,22 @@ const RoleManagementPage = ({ user }) => {
         } catch (e) {
             return isArray ? [] : {};
         }
+    };
+
+    const isMakerRole = String(selectedRole?.roleKey || '').toUpperCase().includes('MANUFACTURER');
+    const isMakerBlocked = (menuKey, key) => isMakerRole && (menuKey === null
+        ? MAKER_BLOCKED_PERMS.includes(key)
+        : MAKER_BLOCKED_MENUS.includes(menuKey) && MAKER_BLOCKED_ACTIONS.includes(key));
+
+    // 제조사 역할에 이미 들어 있는 저장 불가 권한은 빼고 보낸다
+    const toSavable = (role) => {
+        if (!isMakerRole) return role;
+        const menus = { ...getParsedPermissions(role.allowedMenus) };
+        MAKER_BLOCKED_MENUS.filter(k => menus[k]).forEach(k => {
+            menus[k] = menus[k].filter(a => !MAKER_BLOCKED_ACTIONS.includes(a));
+        });
+        const perms = getParsedPermissions(role.allowedPermissions, true).filter(p => !MAKER_BLOCKED_PERMS.includes(p));
+        return { ...role, allowedMenus: JSON.stringify(menus), allowedPermissions: JSON.stringify(perms) };
     };
 
     const togglePermission = (menuKey, action) => {
@@ -581,6 +612,9 @@ const RoleManagementPage = ({ user }) => {
                                                         <th style={{ width: '100px', background: '#f1f5f9', borderBottom: '2px solid #e2e8f0', textAlign: 'center' }}>조회(V)</th>
                                                         <th style={{ width: '100px', background: '#f1f5f9', borderBottom: '2px solid #e2e8f0', textAlign: 'center' }}>작성/편집</th>
                                                         <th style={{ width: '100px', background: '#f1f5f9', borderBottom: '2px solid #e2e8f0', textAlign: 'center' }}>삭제(D)</th>
+                                                        {EXTRA_ACTIONS.map(a => (
+                                                            <th key={a.key} style={{ width: '90px', background: '#f1f5f9', borderBottom: '2px solid #e2e8f0', textAlign: 'center' }}>{a.label}</th>
+                                                        ))}
                                                     </tr>
                                                 </thead>
                                                 <tbody>
@@ -609,6 +643,7 @@ const RoleManagementPage = ({ user }) => {
                                                                             <button type="button" onClick={() => handleBatchPermission(cat, 'DELETE')} className="secondary" style={{ fontSize: '11px', padding: '3px 12px', fontWeight: '800', borderRadius: '6px' }}>ALL</button>
                                                                         </div>
                                                                     </td>
+                                                                    {EXTRA_ACTIONS.map(a => <td key={a.key} />)}
                                                                 </tr>
                                                                 {MENU_OPTIONS.filter(m => m.category === cat).map(menu => {
                                                                     const permissions = currentAllowedMenus[menu.key] || [];
@@ -627,11 +662,16 @@ const RoleManagementPage = ({ user }) => {
                                                                                 <input type="checkbox" style={{ width: '18px', height: '18px' }} checked={permissions.includes('VIEW')} onChange={() => togglePermission(menu.key, 'VIEW')} disabled={!menu.actions.includes('VIEW') || !canEdit || (isInitialSystemRole && isEditMode && !isAdmin)} />
                                                                             </td>
                                                                             <td style={{ textAlign: 'center' }}>
-                                                                                {menu.actions.includes('EDIT') ? <input type="checkbox" style={{ width: '18px', height: '18px' }} checked={permissions.includes('EDIT')} onChange={() => togglePermission(menu.key, 'EDIT')} disabled={!canEdit || (isInitialSystemRole && isEditMode && !isAdmin)} /> : '-'}
+                                                                                {isMakerBlocked(menu.key, 'EDIT') ? MAKER_BLOCKED : menu.actions.includes('EDIT') ? <input type="checkbox" style={{ width: '18px', height: '18px' }} checked={permissions.includes('EDIT')} onChange={() => togglePermission(menu.key, 'EDIT')} disabled={!canEdit || (isInitialSystemRole && isEditMode && !isAdmin)} /> : '-'}
                                                                             </td>
                                                                             <td style={{ textAlign: 'center' }}>
-                                                                                {menu.actions.includes('DELETE') ? <input type="checkbox" style={{ width: '18px', height: '18px' }} checked={permissions.includes('DELETE')} onChange={() => togglePermission(menu.key, 'DELETE')} disabled={!canEdit || (isInitialSystemRole && isEditMode && !isAdmin)} /> : '-'}
+                                                                                {isMakerBlocked(menu.key, 'DELETE') ? MAKER_BLOCKED : menu.actions.includes('DELETE') ? <input type="checkbox" style={{ width: '18px', height: '18px' }} checked={permissions.includes('DELETE')} onChange={() => togglePermission(menu.key, 'DELETE')} disabled={!canEdit || (isInitialSystemRole && isEditMode && !isAdmin)} /> : '-'}
                                                                             </td>
+                                                                            {EXTRA_ACTIONS.map(a => (
+                                                                                <td key={a.key} style={{ textAlign: 'center' }}>
+                                                                                    {menu.actions.includes(a.key) ? <input type="checkbox" style={{ width: '18px', height: '18px' }} checked={permissions.includes(a.key)} onChange={() => togglePermission(menu.key, a.key)} disabled={!canEdit || (isInitialSystemRole && isEditMode && !isAdmin)} /> : '-'}
+                                                                                </td>
+                                                                            ))}
                                                                         </tr>
                                                                     );
                                                                 })}
@@ -652,7 +692,7 @@ const RoleManagementPage = ({ user }) => {
                                                 return (
                                                     <div
                                                         key={fp.key}
-                                                        onClick={() => canEdit && (!isInitialSystemRole || isAdmin) && toggleFunctionalPermission(fp.key)}
+                                                        onClick={() => canEdit && (!isInitialSystemRole || isAdmin) && !isMakerBlocked(null, fp.key) && toggleFunctionalPermission(fp.key)}
                                                         style={{
                                                             padding: '18px', borderRadius: '16px', border: '2px solid',
                                                             borderColor: isChecked ? '#0d9488' : '#f1f5f9',
@@ -662,7 +702,7 @@ const RoleManagementPage = ({ user }) => {
                                                     >
                                                         <input type="checkbox" style={{ width: '18px', height: '18px', marginTop: '3px' }} checked={isChecked} readOnly disabled={!canEdit || (isInitialSystemRole && isEditMode && !isAdmin)} />
                                                         <div>
-                                                            <div style={{ fontWeight: '900', fontSize: '15px', color: isChecked ? '#134e4a' : '#475569' }}>{fp.label}</div>
+                                                            <div style={{ fontWeight: '900', fontSize: '15px', color: isChecked ? '#134e4a' : '#475569' }}>{fp.label}{isMakerBlocked(null, fp.key) && <span style={{ marginLeft: '8px' }}>{MAKER_BLOCKED}</span>}</div>
                                                             <div style={{ fontSize: '12px', color: '#64748b', marginTop: '6px', lineHeight: '1.5' }}>{fp.description}</div>
                                                         </div>
                                                     </div>

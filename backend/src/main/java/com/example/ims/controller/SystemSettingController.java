@@ -1,5 +1,6 @@
 package com.example.ims.controller;
 
+import org.springframework.security.core.Authentication;
 import com.example.ims.config.RoleConstants;
 import com.example.ims.entity.SystemSetting;
 import com.example.ims.service.EmailSender;
@@ -111,6 +112,17 @@ public class SystemSettingController {
         return ResponseEntity.ok(setting);
     }
 
+    /** 표 서식 범례 권한만 있는 계정은 범례 설정만 저장·삭제할 수 있다. */
+    private void requireAdminForNonLegendKey(String key, Authentication authentication) {
+        boolean admin = authentication.getAuthorities().stream()
+                .anyMatch(a -> RoleConstants.ADMIN.equals(a.getAuthority()) || RoleConstants.ADMIN_NAME.equals(a.getAuthority()));
+        if (!admin && !key.startsWith(LEGEND_KEY_PREFIX)) {
+            throw new org.springframework.security.access.AccessDeniedException("이 설정은 시스템 관리자만 변경할 수 있습니다.");
+        }
+    }
+
+    private static final String LEGEND_KEY_PREFIX = "GRID_SYSTEM_LEGENDS_";
+
     private boolean isSensitiveKey(String key) {
         if (key == null) return false;
         String upper = key.toUpperCase();
@@ -126,7 +138,9 @@ public class SystemSettingController {
     @Operation(summary = "시스템 환경 설정 신규 등록/제출 (saveSettingByKey)", description = "시스템 환경 설정 POST 엔드포인트(/{key}) - 권한: hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasAuthority('GRID_SYSTEM_LEGEND_MANAGE')")
     @PostMapping("/{key}")
     @PreAuthorize("hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasAuthority('GRID_SYSTEM_LEGEND_MANAGE')")
-    public ResponseEntity<Void> saveSettingByKey(@PathVariable String key, @RequestBody Map<String, String> body) {
+    public ResponseEntity<Void> saveSettingByKey(@PathVariable String key, @RequestBody Map<String, String> body,
+            Authentication authentication) {
+        requireAdminForNonLegendKey(key, authentication);
         String value = body != null ? body.get("value") : "";
         service.saveSetting(key, value != null ? value : "", "Updated via Grid Legend/Settings API");
         return ResponseEntity.ok().build();
@@ -141,7 +155,8 @@ public class SystemSettingController {
     @Operation(summary = "시스템 환경 설정 삭제/복구 (deleteSettingByKey)", description = "시스템 환경 설정 DELETE 엔드포인트(/{key}) - 권한: hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasAuthority('GRID_SYSTEM_LEGEND_MANAGE')")
     @DeleteMapping("/{key}")
     @PreAuthorize("hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasAuthority('GRID_SYSTEM_LEGEND_MANAGE')")
-    public ResponseEntity<Void> deleteSettingByKey(@PathVariable String key) {
+    public ResponseEntity<Void> deleteSettingByKey(@PathVariable String key, Authentication authentication) {
+        requireAdminForNonLegendKey(key, authentication);
         service.deleteSetting(key);
         return ResponseEntity.ok().build();
     }

@@ -74,7 +74,7 @@ public class ProductTestReportController {
      */
     @Operation(summary = "제품 시험성적서 첨부 신규 등록/제출 (addTestReport)", description = "제품 시험성적서 첨부 POST 엔드포인트(/{id}/test-reports) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER')")
     @PostMapping("/{id}/test-reports")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER')")
+    @PreAuthorize("(hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER')) and !@perm.isManufacturer()")
     public ResponseEntity<?> addTestReport(
             @PathVariable Long id,
             @jakarta.validation.Valid @RequestBody com.example.ims.dto.ProductTestReportCreateDto payload,
@@ -121,7 +121,7 @@ public class ProductTestReportController {
      */
     @Operation(summary = "제품 시험성적서 첨부 삭제/복구 (deleteTestReport)", description = "제품 시험성적서 첨부 DELETE 엔드포인트(/test-reports/{reportId}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
     @DeleteMapping("/test-reports/{reportId}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
+    @PreAuthorize("(hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')) and !@perm.isManufacturer()")
     public ResponseEntity<?> deleteTestReport(@PathVariable Long reportId) {
         ProductTestReport report = testReportRepository.findById(reportId).orElse(null);
         if (report != null) {

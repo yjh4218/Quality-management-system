@@ -2,24 +2,24 @@ method,path,permission,allow,undetermined,scope
 GET,/api/logs/access,accessLogs:VIEW,,,전체
 POST,/api/logs/access/page-move,PUBLIC,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE|ANON",,전체
 GET,/api/admin/users,users:VIEW,RESPONSIBLE_SALES,,전체
-POST,/api/admin/users/{id}/approve,users:APPROVE,,,전체
-PUT,/api/admin/users/{id}/department,users:EDIT,,,전체
+POST,/api/admin/users/{id}/approve,ADMIN_ONLY,,,전체
+PUT,/api/admin/users/{id}/department,ADMIN_ONLY,,,전체
 PUT,/api/admin/users/{id}/role,ADMIN_ONLY,,,전체
 POST,/api/admin/users/{id}/toggle-status,users:EDIT,RESPONSIBLE_SALES,,전체
 POST,/api/admin/users/{id}/resend-verification,users:EDIT,RESPONSIBLE_SALES,,전체
 POST,/api/admin/users/{id}/verify-email-manual,users:EDIT,RESPONSIBLE_SALES,,전체
 PUT,/api/admin/users/{id}/unlock,users:EDIT,RESPONSIBLE_SALES,,전체
-PUT,/api/admin/users/{id}/reset-password,users:EDIT,,,전체
+PUT,/api/admin/users/{id}/reset-password,ADMIN_ONLY,,,전체
 GET,/api/admin/logs,logs:VIEW,,,전체
 GET,/api/admin/logs/verify-chain,logs:VIEW,,,전체
-POST,/api/admin/logs/{logId}/restore,logs:EDIT,,,전체
-GET,/api/admin/system/health,systemSettings:VIEW,,,전체
-GET,/api/admin/system/migration-status,systemSettings:VIEW,,,전체
-POST,/api/admin/system/import-from-file,systemSettings:EDIT,,,전체
-GET,/api/admin/system/page-guides,systemSettings:VIEW,,,전체
-POST,/api/admin/system/page-guides/migrate,systemSettings:EDIT,,,전체
-POST,/api/admin/system/page-guides/upsert,systemSettings:EDIT,,,전체
-GET,/api/admin/system/diag,systemSettings:VIEW,,,전체
+POST,/api/admin/logs/{logId}/restore,ADMIN_ONLY,,,전체
+GET,/api/admin/system/health,ADMIN_ONLY,,,전체
+GET,/api/admin/system/migration-status,ADMIN_ONLY,,,전체
+POST,/api/admin/system/import-from-file,ADMIN_ONLY,,,전체
+GET,/api/admin/system/page-guides,ADMIN_ONLY,,,전체
+POST,/api/admin/system/page-guides/migrate,ADMIN_ONLY,,,전체
+POST,/api/admin/system/page-guides/upsert,ADMIN_ONLY,,,전체
+GET,/api/admin/system/diag,ADMIN_ONLY,,,전체
 GET,/api/announcements,announcements:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,제조사는 소속 회사의 공개 자료
 GET,/api/announcements/active,announcements:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,제조사는 소속 회사의 공개 자료
 POST,/api/announcements,announcements:EDIT,RESPONSIBLE_SALES,,전체
@@ -35,15 +35,15 @@ PUT,/api/announcements/categories/{id},announcements:EDIT,RESPONSIBLE_SALES,,전
 DELETE,/api/announcements/categories/{id},announcements:DELETE,RESPONSIBLE_SALES,,전체
 GET,/api/approval-doc-types,approvalTemplates:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",,제조사 제외
 GET,/api/admin/approval-doc-types,approvalTemplates:VIEW,"RESPONSIBLE_SALES|QUALITY",,제조사 제외
-POST,/api/admin/approval-doc-types,approvalTemplates:EDIT,,,전체
-PUT,/api/admin/approval-doc-types/{id},approvalTemplates:EDIT,,,전체
+POST,/api/admin/approval-doc-types,ADMIN_ONLY,,,전체
+PUT,/api/admin/approval-doc-types/{id},ADMIN_ONLY,,,전체
 GET,/api/approval-templates/{identifier},approvalTemplates:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",,제조사 제외
 GET,/api/admin/approval-templates/{identifier},approvalTemplates:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",,제조사 제외
 GET,/api/admin/approval-templates/code/{identifier},approvalTemplates:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",,제조사 제외
 GET,/api/admin/approval-templates/{docTypeId:\\d+}/history,approvalTemplates:VIEW,QUALITY,,전체
-POST,/api/admin/approval-templates,approvalTemplates:EDIT,,,전체
+POST,/api/admin/approval-templates,ADMIN_ONLY,,,전체
 GET,/api/admin/notification-rules,approvalTemplates:VIEW,QUALITY,,전체
-PUT,/api/admin/notification-rules/{id},approvalTemplates:EDIT,,,전체
+PUT,/api/admin/notification-rules/{id},ADMIN_ONLY,,,전체
 POST,/api/approvals,"approvals:EDIT|approvalPending:EDIT|approvalSubmitted:EDIT|approvalInProgress:EDIT|approvalCompleted:EDIT|approvalRejected:EDIT|approvalReference:EDIT|approvalHistory:EDIT","RESPONSIBLE_SALES|QUALITY",,전체
 GET,/api/approvals,"approvals:VIEW|approvalPending:VIEW|approvalSubmitted:VIEW|approvalInProgress:VIEW|approvalCompleted:VIEW|approvalRejected:VIEW|approvalReference:VIEW|approvalHistory:VIEW","RESPONSIBLE_SALES|QUALITY",,전체
 GET,/api/approvals/division-head,"approvals:VIEW|approvalPending:VIEW|approvalSubmitted:VIEW|approvalInProgress:VIEW|approvalCompleted:VIEW|approvalRejected:VIEW|approvalReference:VIEW|approvalHistory:VIEW","RESPONSIBLE_SALES|QUALITY",,전체
@@ -94,9 +94,9 @@ GET,/api/bug-reports,bugReports:VIEW,,,전체
 GET,/api/bug-reports/{id},bugReports:VIEW,,,전체
 PATCH,/api/bug-reports/{id}/status,bugReports:APPROVE,,,전체
 DELETE,/api/bug-reports/{id},bugReports:DELETE,,,전체
-POST,/api/bug-reports/read-batch,system:ADMIN_ONLY,,,전체
-POST,/api/bug-reports/batch-status,system:ADMIN_ONLY,,,전체
-POST,/api/bug-reports/read-all,system:ADMIN_ONLY,,,전체
+POST,/api/bug-reports/read-batch,ADMIN_ONLY,,,전체
+POST,/api/bug-reports/batch-status,ADMIN_ONLY,,,전체
+POST,/api/bug-reports/read-all,ADMIN_ONLY,,,전체
 GET,/api/bug-reports/open-count,bugReports:VIEW,,,전체
 GET,/api/capa/kpis,capaManagement:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
 GET,/api/capa,capaManagement:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
@@ -201,8 +201,8 @@ DELETE,/api/dashboard-layouts/{id},dashboardMgmt:DELETE,,,전체
 GET,/api/admin/trash,trashBin:VIEW,,,전체
 POST,/api/admin/trash/{type}/{id}/restore,trashBin:EDIT,,,전체
 DELETE,/api/admin/trash/{type}/{id},trashBin:DELETE,,,전체
-POST,/api/admin/system/sync-down,systemSettings:EDIT,,,전체
-GET,/api/admin/system/list-tables,systemSettings:VIEW,,,전체
+POST,/api/admin/system/sync-down,ADMIN_ONLY,,,전체
+GET,/api/admin/system/list-tables,ADMIN_ONLY,,,전체
 GET,/api/debug/test-dashboard,ADMIN_ONLY,,,전체
 GET,/api/debug/test-spec,ADMIN_ONLY,,,전체
 GET,/api/debug/db-check,ADMIN_ONLY,,,전체
@@ -216,9 +216,9 @@ GET,/api/admin/departments/{id},users:VIEW,RESPONSIBLE_SALES,,전체
 POST,/api/admin/departments,users:EDIT,RESPONSIBLE_SALES,,전체
 PUT,/api/admin/departments/{id},users:EDIT,RESPONSIBLE_SALES,,전체
 DELETE,/api/admin/departments/{id},users:EDIT,RESPONSIBLE_SALES,,전체
-POST,/api/admin/departments/batch-init,users:EDIT,,,전체
-POST,/api/admin/departments/{id}/roles,users:EDIT,,,전체
-DELETE,/api/admin/departments/{id}/roles/{roleCode},users:DELETE,,,전체
+POST,/api/admin/departments/batch-init,ADMIN_ONLY,,,전체
+POST,/api/admin/departments/{id}/roles,ADMIN_ONLY,,,전체
+DELETE,/api/admin/departments/{id}/roles/{roleCode},ADMIN_ONLY,,,전체
 GET,/api/admin/departments/{id}/roles,users:VIEW,RESPONSIBLE_SALES,,전체
 GET,/api/quality/design-controls/projects,designControls:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 GET,/api/quality/design-controls/projects/{id},designControls:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
@@ -292,8 +292,8 @@ GET,/api/facilities/environments/{id},facilityManagement:VIEW,"RESPONSIBLE_SALES
 POST,/api/facilities/environments,facilityManagement:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
 PUT,/api/facilities/environments/{id},facilityManagement:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
 DELETE,/api/facilities/environments/{id},facilityManagement:DELETE,"RESPONSIBLE_SALES|QUALITY",,전체
-GET,/api/admin/system/file-owner-backfill,systemSettings:VIEW,,,전체
-POST,/api/admin/system/file-owner-backfill,systemSettings:EDIT,,,전체
+GET,/api/admin/system/file-owner-backfill,ADMIN_ONLY,,,전체
+POST,/api/admin/system/file-owner-backfill,ADMIN_ONLY,,,전체
 GET,/uploads/**,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",MANUFACTURER,제조사는 허용된 파일만
 GET,/api/admin/system/storage-stats,ADMIN_ONLY,,,전체
 POST,/api/quality/ingredients/analyze,MENU_INGREDIENTCOMPLIANCE_VIEW,QUALITY,,전체
@@ -362,8 +362,8 @@ GET,/api/manufacturers/departments,manufacturers:VIEW,"RESPONSIBLE_SALES|QUALITY
 POST,/api/manufacturers,manufacturers:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
 PUT,/api/manufacturers/{id},manufacturers:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
 DELETE,/api/manufacturers/{id},manufacturers:DELETE,,,전체
-POST,/api/manufacturers/{id}/restore,manufacturers:EDIT,,,전체
-DELETE,/api/manufacturers/{id}/hard,manufacturers:DELETE,,,전체
+POST,/api/manufacturers/{id}/restore,ADMIN_ONLY,,,전체
+DELETE,/api/manufacturers/{id}/hard,ADMIN_ONLY,,,전체
 GET,/api/manufacturers/{id}/scorecard,manufacturers:VIEW,"QUALITY|MANUFACTURER",,전체
 POST,/api/admin/master-data/upload,bomMaster:EDIT,,,전체
 GET,/api/admin/master-data/templates,"packagingTemplates:VIEW|spaceRatioCalculator:VIEW|outboxCalculator:VIEW",RESPONSIBLE_SALES,,전체
@@ -466,8 +466,8 @@ POST,/api/products/{id},PRODUCT_MASTER_MANAGE,"RESPONSIBLE_SALES|QUALITY",,전�
 POST,/api/products/upload,PRODUCT_MASTER_MANAGE,"RESPONSIBLE_SALES|QUALITY",,전체
 POST,/api/products/upload-ingredients,PRODUCT_MASTER_MANAGE,"RESPONSIBLE_SALES|QUALITY",,전체
 DELETE,/api/products/{id},products:DELETE,"RESPONSIBLE_SALES|QUALITY",,전체
-POST,/api/products/{id}/restore,PRODUCT_MASTER_MANAGE,,,전체
-DELETE,/api/products/{id}/hard,products:DELETE,,,전체
+POST,/api/products/{id}/restore,ADMIN_ONLY,,,전체
+DELETE,/api/products/{id}/hard,ADMIN_ONLY,,,전체
 GET,/api/products/{id}/history,products:VIEW,"RESPONSIBLE_SALES|QUALITY|MANUFACTURER",,제조사는 자사 품목만
 GET,/api/products/master/{itemCode},products:VIEW,"RESPONSIBLE_SALES|QUALITY|MANUFACTURER",,전체
 GET,/api/products/search,products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,제조사는 자사 품목만
@@ -557,10 +557,10 @@ GET,/api/guides,guideManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTUR
 GET,/api/guides/{pageKey},guideManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
 POST,/api/guides,guideManagement:EDIT,,,전체
 DELETE,/api/guides/{id},guideManagement:DELETE,,,전체
-GET,/api/system-settings,systemSettings:VIEW,,,전체
-POST,/api/system-settings/test-email,systemSettings:SEND_MAIL,,,전체
-POST,/api/system-settings,systemSettings:EDIT,,,전체
-GET,/api/system-settings/{key},systemSettings:VIEW,,,전체
+GET,/api/system-settings,ADMIN_ONLY,,,전체
+POST,/api/system-settings/test-email,ADMIN_ONLY,,,전체
+POST,/api/system-settings,ADMIN_ONLY,,,전체
+GET,/api/system-settings/{key},ADMIN_ONLY,,,전체
 POST,/api/system-settings/{key},GRID_SYSTEM_LEGEND_MANAGE,,,전체
 DELETE,/api/system-settings/{key},GRID_SYSTEM_LEGEND_MANAGE,,,전체
 GET,/api/traceability/kpis,traceabilityManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체

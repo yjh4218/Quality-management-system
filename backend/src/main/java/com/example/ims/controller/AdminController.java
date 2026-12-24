@@ -294,6 +294,7 @@ public class AdminController {
     public ResponseEntity<?> manuallyVerifyEmail(
             @PathVariable Long id,
             @AuthenticationPrincipal UserDetails userDetails) {
+        requireAdminForAdminTarget(id, userDetails);
         return userRepository.findById(id)
                 .map(user -> {
                     user.setEmailVerified(true);
@@ -326,6 +327,7 @@ public class AdminController {
     public ResponseEntity<?> unlockUser(
             @PathVariable Long id,
             @AuthenticationPrincipal UserDetails userDetails) {
+        requireAdminForAdminTarget(id, userDetails);
         String modifier = (userDetails != null) ? userDetails.getUsername() : "ADMIN";
         authService.unlockUser(id, modifier);
         return ResponseEntity.ok("User unlocked successfully");
@@ -350,6 +352,14 @@ public class AdminController {
             return ResponseEntity.ok(msg);
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    private void requireAdminForAdminTarget(Long id, UserDetails requester) {
+        boolean adminRequester = requester != null && requester.getAuthorities().stream()
+                .anyMatch(a -> RoleConstants.ADMIN.equals(a.getAuthority()));
+        if (!adminRequester && userRepository.findById(id).map(u -> RoleConstants.isSystemAdmin(u.getRole())).orElse(false)) {
+            throw new org.springframework.security.access.AccessDeniedException("관리자 계정은 시스템 관리자만 처리할 수 있습니다.");
         }
     }
 }

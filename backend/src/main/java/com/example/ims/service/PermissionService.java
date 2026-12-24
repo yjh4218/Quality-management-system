@@ -97,7 +97,7 @@ public class PermissionService {
                 .anyMatch(a -> RoleConstants.ADMIN.equals(a.getAuthority()) || RoleConstants.ADMIN_NAME.equals(a.getAuthority()));
         if (isAdmin || user.getRole().equals(RoleConstants.ADMIN_NAME) || user.getRole().equals(RoleConstants.ADMIN)) return true;
 
-        String[] roleKeys = user.getRole().split(",");
+        String[] roleKeys = ManufacturerScope.effectiveRole(user).split(",");
         for (String key : roleKeys) {
             String roleKey = key.trim();
             if (!roleKey.startsWith("ROLE_")) {
@@ -157,8 +157,19 @@ public class PermissionService {
     public boolean isManufacturer() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null) return false;
+        if (auth.getAuthorities().stream().anyMatch(a -> RoleConstants.ADMIN.equals(a.getAuthority()))) return false;
         if (auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().startsWith("ROLE_") && a.getAuthority().contains("MANUFACTURER"))) return true;
         return userRepository.findByUsername(auth.getName()).map(ManufacturerScope::isManufacturer).orElse(false);
+    }
+
+    /** 계정에 실제로 적용되는 역할과 그 역할 정의. 로그인 권한 목록과 /api/auth/me 가 함께 쓴다. */
+    public record EffectivePermissions(String roleKey, Role role) {
+    }
+
+    public EffectivePermissions effectivePermissions(User user) {
+        String roleKey = ManufacturerScope.effectiveRole(user);
+        return new EffectivePermissions(roleKey,
+                roleKey == null ? null : roleRepository.findByRoleKey(roleKey).orElse(null));
     }
 
     /**

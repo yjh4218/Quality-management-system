@@ -108,7 +108,7 @@ public class ProductionAuditService {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
-        boolean hasDiscloseManage = roleService.hasPermission(user.getRole(), "AUDIT_DISCLOSE_MANAGE");
+        boolean hasDiscloseManage = roleService.hasPermission(ManufacturerScope.effectiveRole(user), "AUDIT_DISCLOSE_MANAGE");
         boolean isManager = RoleConstants.isSystemAdmin(user.getRole())
                 || (hasDiscloseManage && !ManufacturerScope.isManufacturer(user));
         List<ProductionAudit> audits;
@@ -205,7 +205,7 @@ public class ProductionAuditService {
             throw new IllegalArgumentException("생산감리 내역을 찾을 수 없습니다. ID: " + id);
         }
 
-        boolean hasDiscloseManage = roleService.hasPermission(user.getRole(), "AUDIT_DISCLOSE_MANAGE");
+        boolean hasDiscloseManage = roleService.hasPermission(ManufacturerScope.effectiveRole(user), "AUDIT_DISCLOSE_MANAGE");
         boolean isManager = RoleConstants.isSystemAdmin(user.getRole())
                 || (hasDiscloseManage && !ManufacturerScope.isManufacturer(user));
         if (!isManager) {
@@ -238,7 +238,7 @@ public class ProductionAuditService {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
-        boolean hasDiscloseManage = roleService.hasPermission(user.getRole(), "AUDIT_DISCLOSE_MANAGE");
+        boolean hasDiscloseManage = roleService.hasPermission(ManufacturerScope.effectiveRole(user), "AUDIT_DISCLOSE_MANAGE");
         boolean isManager = RoleConstants.isSystemAdmin(user.getRole())
                 || (hasDiscloseManage && !ManufacturerScope.isManufacturer(user));
         List<Product> products;
@@ -488,7 +488,7 @@ public class ProductionAuditService {
 
     private boolean canManageDisclosure(User user) {
         return isAdmin(user) || (user.getRole() != null
-                && roleService.hasPermission(user.getRole(), "AUDIT_DISCLOSE_MANAGE"));
+                && roleService.hasPermission(ManufacturerScope.effectiveRole(user), "AUDIT_DISCLOSE_MANAGE"));
     }
 
     private boolean canEditApproved(User user) {
@@ -496,7 +496,7 @@ public class ProductionAuditService {
             return true;
         if (user == null || user.getRole() == null)
             return false;
-        return roleService.hasPermission(user.getRole(), "AUDIT_EDIT_APPROVED");
+        return roleService.hasPermission(ManufacturerScope.effectiveRole(user), "AUDIT_EDIT_APPROVED");
     }
 
     private void validateManufacturerOwnership(User user, ProductionAudit audit, String action) {

@@ -2,7 +2,6 @@ package com.example.ims.service;
 
 import com.example.ims.entity.Role;
 import com.example.ims.entity.User;
-import com.example.ims.repository.RoleRepository;
 import com.example.ims.repository.UserRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -38,7 +37,7 @@ import java.util.List;
  * </ul>
  *
  * <p><b>[연관 컴포넌트]</b><br>
- * {@link UserRepository}, {@link RoleRepository}, {@link ObjectMapper}</p>
+ * {@link UserRepository}, {@link PermissionService}, {@link ObjectMapper}</p>
  */
 @Service
 @RequiredArgsConstructor
@@ -46,7 +45,7 @@ import java.util.List;
 public class CustomUserDetailsService implements UserDetailsService {
 
     private final UserRepository userRepository;
-    private final RoleRepository roleRepository;
+    private final PermissionService permissionService;
     private final ObjectMapper objectMapper;
 
     /**
@@ -64,13 +63,14 @@ public class CustomUserDetailsService implements UserDetailsService {
         List<SimpleGrantedAuthority> authorities = new ArrayList<>();
         
         // 1. Add Primary Role (e.g. ROLE_ADMIN, ROLE_USER)
-        String roleKey = user.getRole();
+        PermissionService.EffectivePermissions effective = permissionService.effectivePermissions(user);
+        String roleKey = effective.roleKey();
         if (roleKey != null) {
             log.debug("[RBAC] User '{}' has primary role: {}", username, roleKey);
             authorities.add(new SimpleGrantedAuthority(roleKey));
             
             // 2. Add Dynamic Authorities from Role JSON Mapping
-            roleRepository.findByRoleKey(roleKey).ifPresentOrElse(roleEntity -> {
+            java.util.Optional.ofNullable(effective.role()).ifPresentOrElse(roleEntity -> {
                 log.debug("[RBAC] Found Role entity for '{}'. Parsing dynamic permissions...", roleKey);
                 addDynamicAuthorities(authorities, roleEntity);
             }, () -> {

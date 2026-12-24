@@ -51,7 +51,7 @@ public class AdminLogController {
     }
 
     @org.springframework.web.bind.annotation.PostMapping("/{logId}/restore")
-    @PreAuthorize("@perm.can('logs', 'EDIT')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> restoreFromLog(@org.springframework.web.bind.annotation.PathVariable Long logId, @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.core.userdetails.UserDetails userDetails) {
         auditLogService.restoreFromLog(logId, userDetails.getUsername());
         return ResponseEntity.ok().build();
