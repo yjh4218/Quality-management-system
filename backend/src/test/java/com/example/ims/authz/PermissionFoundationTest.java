@@ -130,6 +130,17 @@ class PermissionFoundationTest extends AuthzTestBase {
     }
 
     @Test
+    @DisplayName("이미 제조사 역할인 계정은 부서가 제조사여도 그 역할을 그대로 쓴다")
+    void customMakerRoleKept() {
+        saveRole("ROLE_PF_CUSTOM_MANUFACTURER", "{\"quality\":[\"VIEW\"]}", "[]");
+        Manufacturer company = manufacturers.save(Manufacturer.builder().name("PF-별도역할").active(true).build());
+        saveDepartmentMaker("pf_custommaker", "ROLE_PF_CUSTOM_MANUFACTURER", "PF-별도역할", company);
+
+        assertThat(authorities("pf_custommaker"))
+                .containsExactly("MENU_QUALITY_VIEW", "ROLE_PF_CUSTOM_MANUFACTURER");
+    }
+
+    @Test
     @DisplayName("부서가 제조사인 영업 담당자는 자사의 공개된 생산감리만 본다")
     void manufacturerSalesAudits() {
         Manufacturer company = manufacturers.findByName("PF-영업제조").orElseGet(() ->
@@ -197,6 +208,7 @@ class PermissionFoundationTest extends AuthzTestBase {
 
         assertThat(status("pf_sales_mgr", put("/api/admin/users/" + admin.getId() + "/unlock"))).isEqualTo(403);
         assertThat(status("pf_sales_mgr", post("/api/admin/users/" + admin.getId() + "/verify-email-manual"))).isEqualTo(403);
+        assertThat(status("pf_sales_mgr", post("/api/admin/users/" + admin.getId() + "/resend-verification"))).isEqualTo(403);
         assertThat(status("pf_sales_mgr", put("/api/admin/users/" + normal.getId() + "/unlock"))).isEqualTo(200);
         assertThat(status("pf_admin", put("/api/admin/users/" + admin.getId() + "/unlock"))).isEqualTo(200);
     }

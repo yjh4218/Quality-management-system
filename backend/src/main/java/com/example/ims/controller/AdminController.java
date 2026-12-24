@@ -253,6 +253,7 @@ public class AdminController {
     public ResponseEntity<?> resendVerificationEmail(
             @PathVariable Long id,
             @AuthenticationPrincipal UserDetails userDetails) {
+        requireAdminForAdminTarget(id, userDetails);
         return userRepository.findById(id)
                 .map(user -> {
                     if (user.isEmailVerified()) {

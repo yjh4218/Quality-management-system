@@ -30,6 +30,7 @@ public final class ManufacturerScope {
     public static String effectiveRole(User user) {
         String role = user.getRole();
         if (role != null && "제조사".equals(user.getDepartment())
+                && !role.toUpperCase(Locale.ROOT).contains("MANUFACTURER")
                 && !com.example.ims.config.RoleConstants.isSystemAdmin(role)) {
             return com.example.ims.config.RoleConstants.MANUFACTURER;
         }

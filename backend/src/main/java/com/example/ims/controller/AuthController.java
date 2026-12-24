@@ -274,7 +274,7 @@ public class AuthController {
      */
     @Operation(summary = "인증·세션·계정 전체 수정 (unlockUser)", description = "인증·세션·계정 PUT 엔드포인트(/unlock/{id}) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @PutMapping("/unlock/{id}")
-    @org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN') or @perm.can('users', 'EDIT')")
+    @org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<String>> unlockUser(
             @PathVariable Long id,
             @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.core.userdetails.UserDetails userDetails) {
