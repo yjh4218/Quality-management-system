@@ -33,6 +33,13 @@ public class OfficialRecordPolicyController {
 
     private final OfficialRecordPolicyService policyService;
 
+    @Operation(summary = "내가 전자서명할 수 있는 문서 유형 (getSignableTypes)", description = "로그인 사용자 본인의 서명 가능 문서 유형")
+    @GetMapping("/signable-types")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<java.util.List<String>> getSignableTypes(Authentication authentication) {
+        return ResponseEntity.ok(policyService.getSignableTypes(resolveUsername(authentication)));
+    }
+
     private String resolveUsername(Authentication authentication) {
         if (authentication == null || !authentication.isAuthenticated()) {
             throw new org.springframework.security.access.AccessDeniedException("인증된 사용자 정보를 확인할 수 없습니다.");

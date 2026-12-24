@@ -482,7 +482,7 @@ public class Batch2SimulationTest {
     @Test
     @Order(5)
     @DisplayName("[W] 특화 워크플로우: 21 CFR Part 11 전자서명(비밀번호재인증/서명해시/철회), 파일 Path Traversal 방어(403)")
-    @WithMockUser(username = "admin", roles = {"ADMIN", "QUALITY_TEAM"})
+    @WithMockUser(username = "b2_approver", roles = {"QUALITY_TEAM"})
     void test05_Specialized_Part11_File_Vendor_Workflows() throws Exception {
         // 1. 21 CFR Part 11 전자서명 비밀번호 불일치 시 400 Bad Request 방어
         ElectronicSignatureRequest wrongPassReq = ElectronicSignatureRequest.builder()
@@ -509,7 +509,7 @@ public class Batch2SimulationTest {
                 .targetTitle(seedDocument.getTitle())
                 .signatureMeaning(SignatureMeaning.APPROVER)
                 .signatureReason("품질관리 책임자 최종 승인")
-                .password("AdminPass123!@#")
+                .password("ApproverPass123!@#")
                 .build();
 
         MvcResult signResult = mockMvc.perform(post("/api/official-records/signatures").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")

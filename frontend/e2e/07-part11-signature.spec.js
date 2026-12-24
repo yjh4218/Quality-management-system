@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
-import { getLocalCredentials, loginUI } from './helpers/qaHelpers.js';
-import { api, navigate } from './helpers/apiHelpers.js';
+import { loginUI } from './helpers/qaHelpers.js';
+import { api, navigate, userCredentials } from './helpers/apiHelpers.js';
 
 // 전자서명 설계가 바뀌는 중이라 현재 화면의 기본 흐름(재인증 실패 → 성공 → 무결성 검증)까지만 본다.
 test.describe('07. 21 CFR Part 11 전자서명 발행', () => {
   test('비밀번호가 틀리면 서명되지 않고, 맞으면 해시와 함께 기록된다', async ({ page }) => {
-    const { username, password } = getLocalCredentials();
+    const { username, password } = userCredentials('qa');
     await loginUI(page, username, password);
     await navigate(page, 'officialRecords');
 

@@ -96,7 +96,8 @@ class P21AndP26Test {
         SignatureContentResolver resolver = mock(SignatureContentResolver.class);
         OfficialRecordPolicyService service = new OfficialRecordPolicyService(
                 sigRepo, part11Repo, policyRepo, userRepo, encoder, new ObjectMapper(), resolver,
-                mock(com.example.ims.service.AuditLogService.class)
+                mock(com.example.ims.service.AuditLogService.class),
+                new com.example.ims.service.SignaturePermission(null)
         );
 
         User signer = User.builder()

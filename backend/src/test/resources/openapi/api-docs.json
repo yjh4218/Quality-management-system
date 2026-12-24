@@ -28561,6 +28561,29 @@
         "tags" : [ "04-공식 원본 & 전자서명(Part 11)" ]
       }
     },
+    "/api/official-records/signable-types" : {
+      "get" : {
+        "description" : "로그인 사용자 본인의 서명 가능 문서 유형",
+        "operationId" : "getSignableTypes",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "type" : "string"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "내가 전자서명할 수 있는 문서 유형 (getSignableTypes)",
+        "tags" : [ "04-공식 원본 & 전자서명(Part 11)" ]
+      }
+    },
     "/api/official-records/signatures" : {
       "get" : {
         "description" : "공식 원본 & 전자서명(Part 11) GET 엔드포인트(/signatures) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_VIEW')",

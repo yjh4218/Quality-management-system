@@ -2599,6 +2599,9 @@ export const fetchSignatureById = (id) =>
 export const fetchSignaturesByTarget = (documentType, targetId) =>
     api.get(`/api/official-records/signatures/by-target?documentType=${documentType}&targetId=${targetId}`).then(res => res.data);
 
+export const fetchSignableDocumentTypes = () =>
+    api.get('/api/official-records/signable-types').then(res => res.data);
+
 export const createElectronicSignature = (data) =>
     api.post('/api/official-records/signatures', data).then(res => res.data);
 
