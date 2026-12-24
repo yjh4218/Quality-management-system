@@ -315,6 +315,73 @@ class AccessScopeRegressionTest {
                 .andReturn().getResponse().getStatus();
     }
 
+    // ---- 제조사가 수정할 수 있는 클레임 항목 ----
+
+    /** 화면이 보내는 것처럼 모든 항목을 채워 저장한다. */
+    private com.fasterxml.jackson.databind.node.ObjectNode editedClaim(Claim claim) {
+        var body = objectMapper.createObjectNode();
+        body.put("version", claim.getVersion() == null ? 0 : claim.getVersion());
+        body.put("receiptDate", "2026-03-03").put("country", "US").put("itemCode", "SCOPE-B")
+                .put("productName", "바뀐 제품").put("manufacturer", OTHERS).put("lotNumber", "LOT-X")
+                .put("claimContent", "바뀐 내용").put("qualityReceivedReturnedProduct", "수령")
+                .put("qualityReceivedDate", "2026-03-04").put("qualityRemarks", "바뀐 품질 비고")
+                .put("qualityStatus", "5. 종결").put("sharedWithManufacturer", false)
+                .put("mfrStatus", "2. 원인분석").put("mfrRootCauseAnalysis", "원인")
+                .put("mfrPreventativeAction", "대책").put("mfrRecallStatus", "회수")
+                .put("mfrRecallDate", "2026-03-05").put("mfrTerminationDate", "2026-03-06")
+                .put("mfrRemarks", "제조사 비고").put("manufacturerResponsePdf", "");
+        return body;
+    }
+
+    private Claim save(Claim claim, String username, String role) throws Exception {
+        assertThat(status(put("/api/claims/" + claim.getId()).contentType(MediaType.APPLICATION_JSON)
+                .content(editedClaim(claim).toString()), username, role)).isEqualTo(200);
+        return claims.findById(claim.getId()).orElseThrow();
+    }
+
+    @Test
+    @DisplayName("제조사: 클레임은 제조사 항목만 저장되고 나머지는 유지된다")
+    void manufacturerUpdatesOnlyOwnClaimFields() throws Exception {
+        Claim saved = save(claim(true), "scope_mfr", "MANUFACTURER");
+
+        assertThat(saved.getReceiptDate()).isEqualTo(java.time.LocalDate.of(2026, 1, 2));
+        assertThat(saved.getCountry()).isEqualTo("KR");
+        assertThat(saved.getItemCode()).isEqualTo("SCOPE-A");
+        assertThat(saved.getManufacturer()).isEqualTo(MINE);
+        assertThat(saved.getLotNumber()).isNull();
+        assertThat(saved.getQualityReceivedReturnedProduct()).isEqualTo("미수령");
+        assertThat(saved.getQualityReceivedDate()).isNull();
+        assertThat(saved.getQualityRemarks()).isNull();
+        assertThat(saved.isSharedWithManufacturer()).isTrue();
+
+        assertThat(saved.getMfrStatus()).isEqualTo("2. 원인분석");
+        assertThat(saved.getMfrRootCauseAnalysis()).isEqualTo("원인");
+        assertThat(saved.getMfrPreventativeAction()).isEqualTo("대책");
+        assertThat(saved.getMfrRecallStatus()).isEqualTo("회수");
+        assertThat(saved.getMfrRecallDate()).isEqualTo(java.time.LocalDate.of(2026, 3, 5));
+        assertThat(saved.getMfrTerminationDate()).isEqualTo(java.time.LocalDate.of(2026, 3, 6));
+        assertThat(saved.getMfrRemarks()).isEqualTo("제조사 비고");
+    }
+
+    @Test
+    @DisplayName("사내 품질 담당자: 클레임의 접수·품질 항목을 그대로 수정한다")
+    void internalUpdatesClaimFields() throws Exception {
+        Claim saved = save(claim(true), "scope_quality", "QUALITY");
+
+        assertThat(saved.getCountry()).isEqualTo("US");
+        assertThat(saved.getQualityReceivedReturnedProduct()).isEqualTo("수령");
+        assertThat(saved.getQualityRemarks()).isEqualTo("바뀐 품질 비고");
+    }
+
+    @Test
+    @DisplayName("제조사: 오래된 버전으로는 저장할 수 없다")
+    void manufacturerStaleVersionRejected() throws Exception {
+        Claim claim = claim(true);
+        var body = editedClaim(claim).put("version", 99);
+        assertThat(status(put("/api/claims/" + claim.getId()).contentType(MediaType.APPLICATION_JSON)
+                .content(body.toString()), "scope_mfr", "MANUFACTURER")).isEqualTo(409);
+    }
+
     // ---- 회사 정보가 없는 제조사 계정 ----
 
     private void companyData() {

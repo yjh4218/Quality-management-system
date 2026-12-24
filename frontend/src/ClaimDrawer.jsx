@@ -204,7 +204,7 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
     };
 
     const canEditCs = (!readOnly) && hasGlobalEdit && (!isManufacturer);
-    const canEditQuality = (!readOnly) && hasGlobalEdit && (isAdmin || isQuality || isManufacturer);
+    const canEditQuality = (!readOnly) && hasGlobalEdit && (isAdmin || isQuality);
     const canEditMfr = (!readOnly) && (isAdmin || isManufacturer);
 
     const [isSearchPopupOpen, setIsSearchPopupOpen] = useState(false);

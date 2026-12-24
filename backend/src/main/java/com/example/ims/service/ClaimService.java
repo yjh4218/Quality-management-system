@@ -520,6 +520,26 @@ public class ClaimService {
         }
     }
 
+    /** 제조사는 아래 항목만 바꿀 수 있다. 나머지는 저장된 값을 그대로 둔다. */
+    private Claim manufacturerClaimChanges(Claim existing, Claim requested) {
+        Claim changes = new Claim();
+        org.springframework.beans.BeanUtils.copyProperties(existing, changes);
+        changes.setClaimPhotos(null);
+        changes.setVersion(requested.getVersion());
+        changes.setMfrStatus(requested.getMfrStatus());
+        changes.setMfrRootCauseAnalysis(requested.getMfrRootCauseAnalysis());
+        changes.setMfrPreventativeAction(requested.getMfrPreventativeAction());
+        changes.setMfrRecallStatus(requested.getMfrRecallStatus());
+        changes.setMfrRecallDate(requested.getMfrRecallDate());
+        changes.setMfrTerminationDate(requested.getMfrTerminationDate());
+        changes.setMfrRemarks(requested.getMfrRemarks());
+        // 답변 PDF 경로는 upload-response 로만 바꾼다. 여기서는 비우기만 허용한다.
+        if ("".equals(requested.getManufacturerResponsePdf())) {
+            changes.setManufacturerResponsePdf("");
+        }
+        return changes;
+    }
+
     private Claim doUpdateClaim(Long id, Claim updatedData, User user) {
         Claim existing = getClaim(id, user, false);
         sanitizeClaimFields(updatedData);
@@ -530,31 +550,7 @@ public class ClaimService {
             if (!Objects.equals(cleanCompanyName(user.getCompanyName()), cleanCompanyName(existing.getManufacturer()))) {
                 throw new RuntimeException("귀사(협력사)에 할당되지 않은 클레임은 수정할 수 없습니다.");
             }
-            // 제조사 전용 외의 필드가 악의적으로 변경되지 않도록 무력화 및 기존값 유지
-            updatedData.setItemCode(existing.getItemCode());
-            updatedData.setProductName(existing.getProductName());
-            updatedData.setLotNumber(existing.getLotNumber());
-            updatedData.setManufacturer(existing.getManufacturer());
-            updatedData.setOccurrenceQty(existing.getOccurrenceQty());
-            updatedData.setPrimaryCategory(existing.getPrimaryCategory());
-            updatedData.setSecondaryCategory(existing.getSecondaryCategory());
-            updatedData.setTertiaryCategory(existing.getTertiaryCategory());
-            updatedData.setClaimContent(existing.getClaimContent());
-            updatedData.setQualityCheckNeeded(existing.getQualityCheckNeeded());
-            updatedData.setConsumerReplyNeeded(existing.getConsumerReplyNeeded());
-            updatedData.setProductRetrievalNeeded(existing.getProductRetrievalNeeded());
-            updatedData.setExpectedRetrievalDate(existing.getExpectedRetrievalDate());
-            updatedData.setClaimPhotos(existing.getClaimPhotos());
-            // 답변 PDF 경로는 upload-response 로만 바꾼다. 임의 경로를 넣으면 남의 파일이 삭제·연결될 수 있다(비우기만 허용).
-            if (updatedData.getManufacturerResponsePdf() != null && !updatedData.getManufacturerResponsePdf().isEmpty()) {
-                updatedData.setManufacturerResponsePdf(existing.getManufacturerResponsePdf());
-            }
-            updatedData.setRecallDate(existing.getRecallDate());
-            updatedData.setRootCauseAnalysis(existing.getRootCauseAnalysis());
-            updatedData.setPreventativeAction(existing.getPreventativeAction());
-            updatedData.setQualityStatus(existing.getQualityStatus());
-            updatedData.setSharedWithManufacturer(existing.isSharedWithManufacturer());
-            updatedData.setTerminationDate(existing.getTerminationDate());
+            updatedData = manufacturerClaimChanges(existing, updatedData);
         }
         
         // 제조사 기입 내용 수정 변경 여부 체크
