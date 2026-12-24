@@ -709,13 +709,9 @@ public class ProductionAuditService {
                 audit != null ? audit.getId() : auditId);
 
         boolean isMock = false;
-        // Split by comma in case multiple emails are provided
-        String[] emails = toEmail.split(",");
-        for (String email : emails) {
-            String trimmedEmail = email.trim();
-            if (!trimmedEmail.isEmpty()) {
-                isMock = emailService.sendCustomEmail(trimmedEmail, subject, body);
-            }
+        // 판정한 주소와 같은 방식으로 나눠 보낸다.
+        for (String email : RecipientGuard.split(List.of(toEmail))) {
+            isMock = emailService.sendCustomEmail(email, subject, body);
         }
 
         // [추가] 메일 발송 완료 후 공개 상태 자동 적용

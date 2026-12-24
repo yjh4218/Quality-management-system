@@ -198,12 +198,21 @@ public class DocumentRequestScheduler {
                     DocumentRequirement req = reqOpt.get();
                     String recipientEmail = logEntity.getEmailSentTo();
                     String manufacturerName = requestService.manufacturerNameOf(req);
-                    if (recipientEmail != null && recipientGuard.allowedForResend(manufacturerName, recipientEmail).isEmpty()) {
-                        recipientGuard.notifyExcluded(null, "서류 제출 요청 리마인드 (서류 ID " + req.getId() + ")",
-                                List.of(recipientEmail));
-                        logEntity.setReminderCount(logEntity.getReminderCount() + 1);
-                        requestLogRepository.save(logEntity);
-                        continue;
+                    if (recipientEmail != null) {
+                        List<String> allowed = recipientGuard.allowedForResend(manufacturerName, recipientEmail);
+                        List<String> excluded = RecipientGuard.split(List.of(recipientEmail)).stream()
+                                .filter(address -> !allowed.contains(address)).toList();
+                        if (!excluded.isEmpty()) {
+                            recipientGuard.notifyExcluded(null, "서류 제출 요청 리마인드 (서류 ID " + req.getId() + ")",
+                                    excluded);
+                        }
+                        if (allowed.isEmpty()) {
+                            // 같은 알림이 날마다 반복되지 않도록 횟수는 올린다.
+                            logEntity.setReminderCount(logEntity.getReminderCount() + 1);
+                            requestLogRepository.save(logEntity);
+                            continue;
+                        }
+                        recipientEmail = String.join(",", allowed);
                     }
                     try {
                         requestService.sendEmailRequest(req, recipientEmail);

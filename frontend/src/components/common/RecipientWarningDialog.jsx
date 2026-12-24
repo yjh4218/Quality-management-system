@@ -34,7 +34,7 @@ const RecipientWarningDialog = () => {
                 </ul>
                 <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 700, marginBottom: '6px' }}>
                     발송 사유 (필수)
-                    <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} maxLength={500}
+                    <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} maxLength={200}
                         style={{ display: 'block', width: '100%', boxSizing: 'border-box', marginTop: '6px', padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13px', fontWeight: 400, resize: 'vertical' }} />
                 </label>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '14px' }}>

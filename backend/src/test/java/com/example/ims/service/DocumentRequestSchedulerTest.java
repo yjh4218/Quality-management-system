@@ -1,6 +1,8 @@
 package com.example.ims.service;
 
 import com.example.ims.entity.DocumentEnumType;
+import com.example.ims.entity.DocumentRequestLog;
+import com.example.ims.entity.DocumentRequirement;
 import com.example.ims.entity.DocumentStatus;
 import com.example.ims.repository.CustomDocumentTypeRepository;
 import com.example.ims.repository.DocumentRequestLogRepository;
@@ -18,6 +20,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -33,6 +36,7 @@ class DocumentRequestSchedulerTest {
     @Mock private ManufacturerRepository manufacturerRepository;
     @Mock private UserRepository userRepository;
     @Mock private BugReportService bugReportService;
+    @Mock private RecipientGuard recipientGuard;
 
     @InjectMocks
     private DocumentRequestScheduler scheduler;
@@ -66,5 +70,26 @@ class DocumentRequestSchedulerTest {
         verify(requestService, never()).sendEmailRequest(eq(dummyTarget), anyString());
         verify(requirementRepository, never()).findScheduledTargets(anyList(), any(LocalDate.class));
         verify(requirementRepository, times(1)).markOverdueRequirements(eq(DocumentStatus.REQUESTED), eq(DocumentStatus.OVERDUE), any(LocalDate.class));
+    }
+
+    @Test
+    @DisplayName("리마인드는 허용된 주소에만 보내고 제외한 주소를 알린다")
+    void reminderSendsOnlyAllowedAddresses() throws Exception {
+        when(productRepository.findByIsMasterTrue()).thenReturn(Collections.emptyList());
+        when(customDocumentTypeRepository.findByIsActiveTrue()).thenReturn(Collections.emptyList());
+        DocumentRequirement requirement = DocumentRequirement.builder().build();
+        requirement.setId(7L);
+        requirement.setStatus(DocumentStatus.REQUESTED);
+        DocumentRequestLog sent = DocumentRequestLog.builder().requirementId(7L).reminderCount(0)
+                .emailSentTo("staff@mine.test; who@else.test").build();
+        when(requestLogRepository.findByRequestedAtBeforeAndReminderCount(any(), eq(0))).thenReturn(List.of(sent));
+        when(requirementRepository.findById(7L)).thenReturn(Optional.of(requirement));
+        when(requestService.manufacturerNameOf(requirement)).thenReturn("제조사");
+        when(recipientGuard.allowedForResend("제조사", sent.getEmailSentTo())).thenReturn(List.of("staff@mine.test"));
+
+        scheduler.runDocumentSchedulingTask();
+
+        verify(requestService).sendEmailRequest(requirement, "staff@mine.test");
+        verify(recipientGuard).notifyExcluded(isNull(), anyString(), eq(List.of("who@else.test")));
     }
 }

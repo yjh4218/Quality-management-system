@@ -401,10 +401,6 @@ public class AnnouncementService {
         announcementRepository.save(announcement);
     }
 
-    /**
-     * 공지 수신자 추가를 위한 활성 사용자 검색 (이름, 회사명, 부서명, 계정명, 이메일)
-     */
-    @Transactional(readOnly = true)
     /** 전체 대상(ALL) 공지가 아니면 저장된 대상 기준으로 수신자를 확인한다. */
     private void requireRecipients(Announcement announcement, List<String> emails) {
         String type = announcement.getTargetType();
@@ -423,6 +419,10 @@ public class AnnouncementService {
         recipientGuard.require(List.of(new RecipientGuard.Target(manufacturers, emails)), "ANNOUNCEMENT", announcement.getId());
     }
 
+    /**
+     * 공지 수신자 추가를 위한 활성 사용자 검색 (이름, 회사명, 부서명, 계정명, 이메일)
+     */
+    @Transactional(readOnly = true)
     public List<UserRecipientDto> searchRecipients(String keyword) {
         return searchRecipients(keyword, null, false, null);
     }

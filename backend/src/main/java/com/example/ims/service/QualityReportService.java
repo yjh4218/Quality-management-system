@@ -979,7 +979,9 @@ public class QualityReportService {
             html.append("<p>※ 본 안내는 QMS 시스템에서 자동 추출되어 발송되었습니다.</p>");
             html.append("</div></body></html>");
 
-            emailsToSend.add(new EmailSender.EmailBatchItem(targetEmail, mailSubject, html.toString()));
+            for (String address : RecipientGuard.split(List.of(targetEmail))) {
+                emailsToSend.add(new EmailSender.EmailBatchItem(address, mailSubject, html.toString()));
+            }
             success++;
 
             for (WmsInbound item : items) {
@@ -1011,7 +1013,7 @@ public class QualityReportService {
                 emailService.sendCustomEmailBatchAsync(emailsToSend);
             } catch (Exception e) {
                 log.error("[COA REQUEST] Failed to dispatch COA batch email ({} recipients): {}", emailsToSend.size(), e.getMessage());
-                failure = emailsToSend.size();
+                failure += success;
                 success = 0;
             }
         }

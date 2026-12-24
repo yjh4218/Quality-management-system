@@ -316,12 +316,6 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(ex.getStatusCode()).body(response);
     }
 
-    /**
-     * 도메인 비즈니스 규칙 위반({@link BusinessException}) 시 400 Bad Request 응답을 반환합니다.
-     *
-     * @param ex BusinessException
-     * @return BusinessRuleViolation 오류 응답
-     */
     /** 메일 수신자 확인: 미등록 주소는 409, 다른 제조사 주소는 400. 로그에는 주소를 남기지 않는다. */
     @ExceptionHandler(RecipientException.class)
     public ResponseEntity<Map<String, Object>> handleRecipientException(RecipientException ex) {
@@ -334,6 +328,12 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(ex.isRejected() ? HttpStatus.BAD_REQUEST : HttpStatus.CONFLICT).body(response);
     }
 
+    /**
+     * 도메인 비즈니스 규칙 위반({@link BusinessException}) 시 400 Bad Request 응답을 반환합니다.
+     *
+     * @param ex BusinessException
+     * @return BusinessRuleViolation 오류 응답
+     */
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<Map<String, String>> handleBusinessException(BusinessException ex) {
         log.warn("Business Exception (400): {}", ex.getMessage());

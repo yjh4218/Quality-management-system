@@ -149,6 +149,15 @@ class MailRecipientTest {
     }
 
     @Test
+    @DisplayName("주소를 세미콜론으로 이어도 판정한 주소 하나하나에 보낸다")
+    void semicolonSeparatedAddresses() throws Exception {
+        assertThat(claimMail("staff@mine.test; Rep@mine.test", null).getStatus()).isEqualTo(200);
+
+        verify(emailService).sendCustomEmail(eq("staff@mine.test"), anyString(), anyString());
+        verify(emailService).sendCustomEmail(eq("rep@mine.test"), anyString(), anyString());
+    }
+
+    @Test
     @DisplayName("다른 제조사의 주소는 사유가 있어도 보내지 않는다")
     void otherManufacturerRejected() throws Exception {
         var response = claimMail("staff@others.test", "사유", "staff@others.test");

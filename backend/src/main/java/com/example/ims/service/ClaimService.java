@@ -1198,13 +1198,9 @@ public class ClaimService {
         recipientGuard.require(List.of(RecipientGuard.Target.of(claim.getManufacturer(), toEmail)), "CLAIM", claimId);
 
         boolean isMock = false;
-        // Split by comma in case multiple emails are provided
-        String[] emails = toEmail.split(",");
-        for (String email : emails) {
-            String trimmedEmail = email.trim();
-            if (!trimmedEmail.isEmpty()) {
-                isMock = emailService.sendCustomEmail(trimmedEmail, subject, body);
-            }
+        // 판정한 주소와 같은 방식으로 나눠 보낸다.
+        for (String email : RecipientGuard.split(List.of(toEmail))) {
+            isMock = emailService.sendCustomEmail(email, subject, body);
         }
 
         // 메일 발송 일시 기록 및 제조사 자동 공유 설정
