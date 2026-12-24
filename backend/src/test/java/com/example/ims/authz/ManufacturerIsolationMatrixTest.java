@@ -113,7 +113,7 @@ class ManufacturerIsolationMatrixTest extends AuthzTestBase {
 
         WmsInbound inbound = persist(WmsInbound.builder().itemCode(item).productName(plain + " inbound").manufacturer(company)
                 .quantity(10).lotNumber("LOT-" + prefix).grnNumber("GRN-" + prefix).remark(plain + " remark")
-                .inboundDate(LocalDateTime.now()).build());
+                .inboundDate(LocalDateTime.now().minusDays(7)).build());
         out.put(prefix + ".inbound", inbound.getId());
 
         Claim claim = persist(Claim.builder().claimNumber("CLM-" + prefix).manufacturer(company).itemCode(item)
