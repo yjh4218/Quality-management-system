@@ -758,19 +758,12 @@ public class PackagingSpecService {
         // 2. 구성품 리스트 저장 (delete 후 flush + id 초기화로 PackagingSpecComponent 409 자가 충돌 차단)
         componentRepository.deleteBySpecId(specId);
         componentRepository.flush();
-        // 행의 소속 품목은 이 세트의 구성품 코드만 받습니다.
-        java.util.Set<String> componentCodes = managedProduct.getComponents().stream()
-                .map(com.example.ims.entity.ProductComponent::getItemCode)
-                .collect(Collectors.toSet());
         List<PackagingSpecComponent> savedComponents = new java.util.ArrayList<>();
         List<PackagingSpecComponent> components = dto.getComponents();
         if (components != null && !components.isEmpty()) {
             components.forEach(c -> {
                 c.setId(null);
                 c.setSpecId(specId);
-                if (c.getParentItemCode() != null && !componentCodes.contains(c.getParentItemCode())) {
-                    c.setParentItemCode(null);
-                }
             });
             savedComponents = componentRepository.saveAll(components);
         }

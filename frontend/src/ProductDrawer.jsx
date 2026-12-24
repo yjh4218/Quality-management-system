@@ -151,17 +151,27 @@ const ProductDrawer = ({ product, onClose, user }) => {
     const isManufacturerAccount = user?.department === '제조사'
         || String(user?.role || '').includes('MANUFACTURER')
         || (user?.roles || []).some(r => String(r?.authority || r?.name || r).includes('MANUFACTURER'));
-    const isSharedDirty = () => !!sharedIds
+    // 기존 품목은 지정 현황을 불러온 뒤에만 변경을 판단한다.
+    const isSharedDirty = () => !!sharedIds && (!product?.id || !!sharing)
         && [...sharedIds].sort().join() !== (sharing?.designated || []).map(c => c.id).sort().join();
 
     useEffect(() => {
+        setSharing(null);
+        setSharedIds(null);
         if (!product?.id) return;
+        let stale = false;
         api.getSharedManufacturers(product.id)
             .then(res => {
+                if (stale) return;
                 setSharing(res.data);
                 setSharedIds(res.data.designated.map(c => c.id));
             })
-            .catch(() => setSharing(null));
+            .catch(() => {
+                if (stale) return;
+                setSharing(null);
+                setSharedIds(null);
+            });
+        return () => { stale = true; };
     }, [product?.id]);
 
     const toggleSharedManufacturer = (id) => {

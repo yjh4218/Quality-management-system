@@ -131,6 +131,7 @@ public class PlanningSetSharing {
         copy.setCertExpiry(null);
         copy.setCertificatePath(null);
         copy.setPackagingCertificates(new ArrayList<>());
+        copy.setManufacturerInfo(nameOnly(original.getManufacturerInfo()));
         List<ProductIngredient> ingredients = new ArrayList<>();
         if (detail && original.getProductIngredients() != null) {
             for (ProductIngredient from : original.getProductIngredients()) {
@@ -145,6 +146,17 @@ public class PlanningSetSharing {
             copy.setChannels(new ArrayList<>());
             copy.setComponents(new ArrayList<>());
         }
+        return copy;
+    }
+
+    /** 대표 제조사는 id 와 이름만 담는다. */
+    private static Manufacturer nameOnly(Manufacturer source) {
+        if (source == null) {
+            return null;
+        }
+        Manufacturer copy = new Manufacturer();
+        copy.setId(source.getId());
+        copy.setName(source.getName());
         return copy;
     }
 

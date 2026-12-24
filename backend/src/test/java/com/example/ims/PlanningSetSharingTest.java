@@ -164,6 +164,43 @@ class PlanningSetSharingTest {
     }
 
     @Test
+    @DisplayName("공동 제조사 응답에는 대표 제조사의 이름과 번호만 담긴다")
+    void representativeContact() throws Exception {
+        rep.setContactPerson("담당자가나");
+        rep.setPhoneNumber("010-0000-1111");
+        rep.setEmail("contact@example.com");
+        rep.setDescription("제조사설명문");
+        rep.getFiles().add(ManufacturerFile.builder().manufacturer(rep).filePath("/uploads/documents/rep-file.pdf")
+                .fileName("rep-file.pdf").build());
+        manufacturers.saveAndFlush(rep);
+        String[] hidden = { "담당자가나", "010-0000-1111", "contact@example.com", "제조사설명문", "rep-file" };
+
+        for (String url : List.of("/api/products/" + set.getId(), "/api/packaging-specs/product-info/PS-SET",
+                "/api/packaging-specs/product/" + set.getId(),
+                "/api/packaging-specs/full/product/" + set.getId())) {
+            for (String account : List.of("ps_maker", "ps_designated")) {
+                assertThat(body(url, account)).as(account + url).doesNotContain(hidden);
+            }
+        }
+        for (String account : List.of("ps_quality", "ps_rep")) {
+            assertThat(body("/api/products/" + set.getId(), account)).as(account).contains("담당자가나", "010-0000-1111");
+        }
+        assertThat(rep.getContactPerson()).isEqualTo("담당자가나");
+    }
+
+    @Test
+    @DisplayName("구성에 없는 품목코드가 적힌 행은 저장 뒤에도 공동 제조사에게 보이지 않는다")
+    void unknownParentCode() throws Exception {
+        String save = "{\"spec\":{\"id\":" + setSpec.getId() + ",\"product\":{\"id\":" + set.getId() + "}},"
+                + "\"components\":[{\"bomCode\":\"Z-1\",\"componentName\":\"행\",\"parentItemCode\":\"PS-NONE\"}]}";
+        assertThat(status(post("/api/packaging-specs/save-full").contentType(MediaType.APPLICATION_JSON)
+                .content(save), "ps_quality")).isEqualTo(200);
+        assertThat(rows.findBySpecId(setSpec.getId())).extracting(PackagingSpecComponent::getParentItemCode)
+                .containsExactly("PS-NONE");
+        assertThat(rowCodes("ps_maker")).isEmpty();
+    }
+
+    @Test
     @DisplayName("구성품 행: 자사 구성품과 세트 자체의 행만 보인다")
     void componentRows() throws Exception {
         assertThat(rowCodes("ps_maker")).containsExactlyInAnyOrder("SET-BOX", "M-1", "PS-ITEM-M", "M-NEW");
