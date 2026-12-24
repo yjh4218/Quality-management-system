@@ -1,6 +1,7 @@
 package com.example.ims.authz;
 
 import com.example.ims.ReferenceRoleSeed;
+import com.example.ims.entity.Manufacturer;
 import com.example.ims.entity.Role;
 import com.example.ims.entity.User;
 import com.example.ims.repository.RoleRepository;
@@ -77,6 +78,14 @@ abstract class AuthzTestBase {
                 .role(roleKey)
                 .enabled(true)
                 .build()));
+    }
+
+    /** 역할은 사내 역할이고 부서가 "제조사"인 계정. */
+    User saveDepartmentMaker(String username, String roleKey, String company, Manufacturer manufacturer) {
+        User user = saveUser(username, roleKey, company);
+        user.setDepartment("제조사");
+        user.setManufacturer(manufacturer);
+        return users.save(user);
     }
 
     /** 실제 로그인과 같은 권한 목록으로 요청한다. username 이 null 이면 비로그인. */

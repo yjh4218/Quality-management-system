@@ -465,7 +465,7 @@ public class AnnouncementService {
         boolean isManufacturerCaller = false;
         if (currentUsername != null && !currentUsername.isBlank()) {
             User currentUser = userRepository.findByUsername(currentUsername).orElse(null);
-            if (currentUser != null && currentUser.getRole() != null && currentUser.getRole().contains("ROLE_MANUFACTURER")) {
+            if (currentUser != null && ManufacturerScope.isManufacturer(currentUser)) {
                 isManufacturerCaller = true;
                 String ownCompany = currentUser.getCompanyName() != null && !currentUser.getCompanyName().isBlank()
                         ? currentUser.getCompanyName().trim()

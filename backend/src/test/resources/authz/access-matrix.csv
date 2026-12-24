@@ -480,8 +480,8 @@ GET,/api/production-audits/packaging-context/{itemCode},qualityPhotoAudit:VIEW,"
 POST,/api/production-audits,qualityPhotoAudit:EDIT,"RESPONSIBLE_SALES|QUALITY",,제조사는 소속 회사의 공개 자료
 PUT,/api/production-audits/{id},qualityPhotoAudit:EDIT,"RESPONSIBLE_SALES|QUALITY",,제조사는 소속 회사의 공개 자료
 DELETE,/api/production-audits/{id},qualityPhotoAudit:DELETE,"RESPONSIBLE_SALES|QUALITY",,전체
-GET,/api/production-audits/{id}/email-preview,qualityPhotoAudit:VIEW,"RESPONSIBLE_SALES|QUALITY",,제조사는 소속 회사의 공개 자료
-POST,/api/production-audits/{id}/send-email,qualityPhotoAudit:SEND_MAIL,,"RESPONSIBLE_SALES|QUALITY",전체
+GET,/api/production-audits/{id}/email-preview,qualityPhotoAudit:VIEW,"RESPONSIBLE_SALES|QUALITY",,제조사 제외
+POST,/api/production-audits/{id}/send-email,qualityPhotoAudit:SEND_MAIL,,"RESPONSIBLE_SALES|QUALITY",제조사 제외
 GET,/api/production-audits/{id}/history,qualityPhotoAudit:VIEW,QUALITY,,제조사는 소속 회사의 공개 자료
 PATCH,/api/production-audits/pending/{itemCode}/disclosure,AUDIT_DISCLOSE_MANAGE,"RESPONSIBLE_SALES|QUALITY",,전체
 GET,/api/production-audits/export,qualityPhotoAudit:EXPORT,SALES,"RESPONSIBLE_SALES|QUALITY|MANUFACTURER",전체

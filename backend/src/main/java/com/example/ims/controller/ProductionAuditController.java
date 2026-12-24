@@ -128,9 +128,9 @@ public class ProductionAuditController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "신제품 생산감리(사진 감리) 메일/독촉 발송 (getAuditEmailPreview)", description = "신제품 생산감리(사진 감리) GET 엔드포인트(/{id}/email-preview) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
+    @Operation(summary = "신제품 생산감리(사진 감리) 메일/독촉 발송 (getAuditEmailPreview)", description = "신제품 생산감리(사진 감리) GET 엔드포인트(/{id}/email-preview) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES'), 제조사 제외")
     @GetMapping("/{id}/email-preview")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') and !@perm.isManufacturer()")
     public ResponseEntity<Map<String, String>> getAuditEmailPreview(@PathVariable String id) {
         return ResponseEntity.ok(service.getAuditEmailPreview(id));
     }
@@ -141,9 +141,9 @@ public class ProductionAuditController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "신제품 생산감리(사진 감리) 메일/독촉 발송 (sendAuditCustomEmail)", description = "신제품 생산감리(사진 감리) POST 엔드포인트(/{id}/send-email) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
+    @Operation(summary = "신제품 생산감리(사진 감리) 메일/독촉 발송 (sendAuditCustomEmail)", description = "신제품 생산감리(사진 감리) POST 엔드포인트(/{id}/send-email) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES'), 제조사 제외")
     @PostMapping("/{id}/send-email")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') and !@perm.isManufacturer()")
     public ResponseEntity<java.util.Map<String, Object>> sendAuditCustomEmail(@PathVariable String id, @jakarta.validation.Valid @RequestBody com.example.ims.dto.AuditCustomEmailRequestDto emailRequest, @AuthenticationPrincipal UserDetails userDetails) {
         boolean isMock = service.sendAuditCustomEmail(id, emailRequest, userDetails);
         java.util.Map<String, Object> res = new java.util.HashMap<>();

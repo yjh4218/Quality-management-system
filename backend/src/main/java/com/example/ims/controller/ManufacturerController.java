@@ -1,5 +1,6 @@
 package com.example.ims.controller;
 
+import com.example.ims.service.ManufacturerScope;
 import com.example.ims.entity.Manufacturer;
 import com.example.ims.entity.User;
 import com.example.ims.repository.UserRepository;
@@ -157,7 +158,7 @@ public class ManufacturerController {
             @AuthenticationPrincipal UserDetails userDetails) {
         if (userDetails != null) {
             User user = userRepository.findByUsername(userDetails.getUsername()).orElse(null);
-            if (user != null && user.getRole() != null && user.getRole().contains("MANUFACTURER")) {
+            if (user != null && ManufacturerScope.isManufacturer(user)) {
                 Manufacturer mfr;
                 try {
                     mfr = manufacturerService.getById(id);

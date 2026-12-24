@@ -109,7 +109,8 @@ public class ProductionAuditService {
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
         boolean hasDiscloseManage = roleService.hasPermission(user.getRole(), "AUDIT_DISCLOSE_MANAGE");
-        boolean isManager = hasDiscloseManage || RoleConstants.isSystemAdmin(user.getRole());
+        boolean isManager = RoleConstants.isSystemAdmin(user.getRole())
+                || (hasDiscloseManage && !ManufacturerScope.isManufacturer(user));
         List<ProductionAudit> audits;
 
         if (isManager) {
@@ -205,7 +206,8 @@ public class ProductionAuditService {
         }
 
         boolean hasDiscloseManage = roleService.hasPermission(user.getRole(), "AUDIT_DISCLOSE_MANAGE");
-        boolean isManager = hasDiscloseManage || RoleConstants.isSystemAdmin(user.getRole());
+        boolean isManager = RoleConstants.isSystemAdmin(user.getRole())
+                || (hasDiscloseManage && !ManufacturerScope.isManufacturer(user));
         if (!isManager) {
             String mfrName = (user.getManufacturer() != null) ? user.getManufacturer().getName() : user.getCompanyName();
             boolean sameName = cleanCompanyName(mfrName).equalsIgnoreCase(cleanCompanyName(audit.getManufacturerName()));
@@ -237,7 +239,8 @@ public class ProductionAuditService {
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
         boolean hasDiscloseManage = roleService.hasPermission(user.getRole(), "AUDIT_DISCLOSE_MANAGE");
-        boolean isManager = hasDiscloseManage || RoleConstants.isSystemAdmin(user.getRole());
+        boolean isManager = RoleConstants.isSystemAdmin(user.getRole())
+                || (hasDiscloseManage && !ManufacturerScope.isManufacturer(user));
         List<Product> products;
 
         if (isManager) {
@@ -518,10 +521,7 @@ public class ProductionAuditService {
     }
 
     private boolean isManufacturerUser(User user) {
-        if (user == null || user.getRole() == null)
-            return false;
-        String role = user.getRole().toUpperCase();
-        return role.contains("MANUFACTURER") || user.getManufacturer() != null;
+        return user != null && (ManufacturerScope.isManufacturer(user) || user.getManufacturer() != null);
     }
 
     /**

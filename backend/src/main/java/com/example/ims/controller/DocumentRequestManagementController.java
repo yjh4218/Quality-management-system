@@ -1,5 +1,6 @@
 package com.example.ims.controller;
 
+import com.example.ims.service.ManufacturerScope;
 import com.example.ims.entity.*;
 import com.example.ims.repository.CustomDocumentTypeRepository;
 import com.example.ims.repository.DocumentRequirementRepository;
@@ -70,8 +71,7 @@ public class DocumentRequestManagementController {
         Long manufacturerId = null;
         if (userDetails != null) {
             com.example.ims.entity.User user = userRepository.findByUsername(userDetails.getUsername()).orElse(null);
-            if (user != null && user.getRole() != null &&
-               (user.getRole().equals("ROLE_MANUFACTURER") || user.getRole().equals("MANUFACTURER") || user.getRole().contains("ROLE_MANUFACTURER"))) {
+            if (user != null && ManufacturerScope.isManufacturer(user)) {
                 if (user.getManufacturer() != null) {
                     manufacturerId = user.getManufacturer().getId();
                 } else if (user.getCompanyName() != null && !user.getCompanyName().trim().isEmpty()) {
@@ -380,8 +380,7 @@ public class DocumentRequestManagementController {
             @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.core.userdetails.UserDetails userDetails) {
         if (userDetails != null) {
             com.example.ims.entity.User user = userRepository.findByUsername(userDetails.getUsername()).orElse(null);
-            if (user != null && user.getRole() != null &&
-               (user.getRole().equals("ROLE_MANUFACTURER") || user.getRole().equals("MANUFACTURER") || user.getRole().contains("ROLE_MANUFACTURER"))) {
+            if (user != null && ManufacturerScope.isManufacturer(user)) {
                 DocumentRequirement req = requirementRepository.findById(id).orElse(null);
                 if (req == null) {
                     return ResponseEntity.notFound().build();

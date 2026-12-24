@@ -271,7 +271,10 @@ public class DashboardService {
 
     /** 역할이 여러 개("ROLE_ADMIN,...")여도 관리자 역할이 있으면 관리자 화면을 보여 준다. */
     private static String effectiveRole(User user) {
-        return DepartmentPositionService.isAdmin(user) ? RoleConstants.ADMIN : user.getRole();
+        if (DepartmentPositionService.isAdmin(user)) {
+            return RoleConstants.ADMIN;
+        }
+        return ManufacturerScope.isManufacturer(user) ? RoleConstants.MANUFACTURER : user.getRole();
     }
 
     private boolean isQualityDept(String role) {
@@ -398,7 +401,7 @@ public class DashboardService {
                 ? user.getCompanyName().trim()
                 : ((user.getManufacturer() != null && user.getManufacturer().getName() != null)
                         ? user.getManufacturer().getName().trim() : null);
-        String role = user.getRole();
+        String role = effectiveRole(user);
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime periodStart = now.minusMonths(defaultMonths);
 
