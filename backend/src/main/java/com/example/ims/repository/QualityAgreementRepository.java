@@ -110,4 +110,8 @@ public interface QualityAgreementRepository extends JpaRepository<QualityAgreeme
      */
     @Query("SELECT COUNT(DISTINCT qa.manufacturer.id) FROM QualityAgreement qa WHERE qa.agreementStatus = 'ACTIVE'")
     long countDistinctActiveManufacturers();
+
+    /** 삭제 자료를 포함해 이미 쓴 번호. */
+    @org.springframework.data.jpa.repository.Query(value = "SELECT agreement_number FROM quality_agreements WHERE agreement_number LIKE CONCAT(:prefix, '%')", nativeQuery = true)
+    java.util.List<String> findUsedAgreementNumbers(@org.springframework.data.repository.query.Param("prefix") String prefix);
 }

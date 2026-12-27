@@ -590,7 +590,8 @@ public class TraceabilityService {
     @Transactional
     public ExternalIntegrationResponse createIntegrationLog(ExternalIntegrationRequest request, String username) {
         String logNum = "INT-" + LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMM")) + "-"
-                + String.format("%03d", (int) (integrationLogRepository.count() + 1));
+                + String.format("%03d", com.example.ims.util.DocumentNumbers.nextSequence(
+                        integrationLogRepository.findUsedLogNumbers("INT-"), "INT-\\d{6}-(\\d{1,12})"));
 
         int discrepancy = request.getDiscrepancyCount() != null ? request.getDiscrepancyCount() : 0;
         IntegrationStatus initialStatus = discrepancy > 0 ? IntegrationStatus.PENDING : IntegrationStatus.SUCCESS;
@@ -755,7 +756,7 @@ public class TraceabilityService {
             case SHIPMENT -> "SHP";
         };
         String yyyyMM = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMM"));
-        long count = batchRepository.count() + 1;
-        return String.format("%s-%s-%03d", prefix, yyyyMM, count);
+        long next = com.example.ims.util.DocumentNumbers.nextSequence(batchRepository.findUsedBatchNumbers(""), "(?:RM|PK|BLK|LOT|SHP)-\\d{6}-(\\d{1,12})");
+        return String.format("%s-%s-%03d", prefix, yyyyMM, next);
     }
 }

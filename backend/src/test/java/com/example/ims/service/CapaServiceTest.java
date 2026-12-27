@@ -50,7 +50,6 @@ class CapaServiceTest {
                 .targetCompletionDate(LocalDate.now().plusMonths(1))
                 .build();
 
-        given(capaRepository.findTopByCapaNumberStartingWithOrderByCapaNumberDesc(any())).willReturn(Optional.empty());
         given(capaRepository.save(any(CapaRecord.class))).willAnswer(inv -> {
             CapaRecord r = inv.getArgument(0);
             r.setId(10L);

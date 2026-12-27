@@ -96,4 +96,8 @@ public interface DesignControlItemRepository extends JpaRepository<DesignControl
      */
     @Query("SELECT d.verificationResult, COUNT(d) FROM DesignControlItem d GROUP BY d.verificationResult")
     List<Object[]> countGlobalVerificationResultGroup();
+
+    /** 삭제 자료를 포함해 이미 쓴 번호. */
+    @org.springframework.data.jpa.repository.Query(value = "SELECT item_code FROM design_control_items WHERE project_id = :scopeId", nativeQuery = true)
+    java.util.List<String> findUsedNumbers(@org.springframework.data.repository.query.Param("scopeId") Long scopeId);
 }

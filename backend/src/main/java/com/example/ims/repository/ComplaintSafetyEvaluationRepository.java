@@ -88,4 +88,8 @@ public interface ComplaintSafetyEvaluationRepository extends JpaRepository<Compl
         Long getUnknownLotCases();
         Long getCapaRequiredCases();
     }
+
+    /** 삭제 자료를 포함해 이미 쓴 번호. */
+    @org.springframework.data.jpa.repository.Query(value = "SELECT evaluation_number FROM complaint_safety_evaluations WHERE evaluation_number LIKE CONCAT(:prefix, '%')", nativeQuery = true)
+    java.util.List<String> findUsedEvaluationNumbers(@org.springframework.data.repository.query.Param("prefix") String prefix);
 }

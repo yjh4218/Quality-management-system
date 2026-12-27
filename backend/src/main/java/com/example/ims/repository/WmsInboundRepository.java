@@ -198,4 +198,8 @@ public interface WmsInboundRepository extends JpaRepository<WmsInbound, Long>, J
             """)
     List<Object[]> findAllInspectionHistoryForStats(
             @org.springframework.data.repository.query.Param("companyFilter") String companyFilter);
+
+    /** 삭제 자료를 포함해 이미 쓴 번호. */
+    @org.springframework.data.jpa.repository.Query(value = "SELECT grn_number FROM wms_inbound WHERE grn_number LIKE CONCAT(:prefix, '%')", nativeQuery = true)
+    java.util.List<String> findUsedGrnNumbers(@org.springframework.data.repository.query.Param("prefix") String prefix);
 }

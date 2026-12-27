@@ -573,12 +573,7 @@ public class ChangeControlService {
 
     private synchronized String generateNextChangeNumber() {
         String yearMonth = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMM"));
-        long count = changeRequestRepository.countByIsDeletedFalse() + 1;
-        String number = String.format("CR-%s-%03d", yearMonth, count);
-        while (changeRequestRepository.existsByChangeNumberAndIsDeletedFalse(number)) {
-            count++;
-            number = String.format("CR-%s-%03d", yearMonth, count);
-        }
-        return number;
+        long next = com.example.ims.util.DocumentNumbers.nextSequence(changeRequestRepository.findUsedChangeNumbers("CR-"), "CR-\\d{6}-(\\d{1,12})");
+        return String.format("CR-%s-%03d", yearMonth, next);
     }
 }

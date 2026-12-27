@@ -66,4 +66,8 @@ public interface EnvironmentalMonitoringRepository extends JpaRepository<Environ
      * @return 조건에 일치하는 건수
      */
     long countByStatusInAndMonitoringDateAfterAndIsDeletedFalse(List<EnvironmentalStatus> statuses, LocalDateTime afterDate);
+
+    /** 삭제 자료를 포함해 이미 쓴 번호. */
+    @org.springframework.data.jpa.repository.Query(value = "SELECT monitoring_number FROM environmental_monitorings WHERE monitoring_number LIKE CONCAT(:prefix, '%')", nativeQuery = true)
+    java.util.List<String> findUsedMonitoringNumbers(@org.springframework.data.repository.query.Param("prefix") String prefix);
 }

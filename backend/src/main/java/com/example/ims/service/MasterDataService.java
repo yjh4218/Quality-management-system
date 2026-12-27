@@ -152,16 +152,10 @@ public class MasterDataService {
     public String generateNextBomCode(String type) {
         String subPrefix = getPrefixForType(type);
         String fullPrefix = "MAT-" + subPrefix + "-";
-        
-        String maxCode = materialRepository.findMaxBomCodeByPrefix(fullPrefix);
-        int maxSeq = 0;
-        if (maxCode != null && maxCode.startsWith(fullPrefix)) {
-            String numPart = maxCode.substring(fullPrefix.length()).replaceAll("\\D.*", "");
-            try {
-                maxSeq = Integer.parseInt(numPart);
-            } catch (NumberFormatException ignored) {}
-        }
-        return String.format("%s%04d", fullPrefix, maxSeq + 1);
+        // 순번 뒤에 덧붙은 글자가 있는 코드도 순번으로 센다
+        long next = com.example.ims.util.DocumentNumbers.nextSequence(materialRepository.findUsedBomCodes(fullPrefix),
+                java.util.regex.Pattern.quote(fullPrefix) + "(\\d{1,12})(?:\\D.*)?");
+        return String.format("%s%04d", fullPrefix, next);
     }
 
     /**

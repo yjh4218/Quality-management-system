@@ -78,4 +78,8 @@ public interface ProductRecallRepository extends JpaRepository<ProductRecall, Lo
         /** @return 출고 수량 대비 평균 회수율(%) */
         Double getAvgRecoveryRate();
     }
+
+    /** 삭제 자료를 포함해 이미 쓴 번호. */
+    @org.springframework.data.jpa.repository.Query(value = "SELECT recall_number FROM product_recalls WHERE recall_number LIKE CONCAT(:prefix, '%')", nativeQuery = true)
+    java.util.List<String> findUsedRecallNumbers(@org.springframework.data.repository.query.Param("prefix") String prefix);
 }

@@ -758,51 +758,23 @@ public class FacilityService {
     // =========================================================================
 
     private String generateEquipmentCode() {
-        String todayStr = LocalDate.now().format(DATE_FORMATTER);
-        String prefix = "EQ-" + todayStr + "-";
-        return equipmentRepository.findTopByEquipmentCodeStartingWithOrderByEquipmentCodeDesc(prefix)
-                .map(e -> {
-                    String lastCode = e.getEquipmentCode();
-                    int lastSeq = Integer.parseInt(lastCode.substring(lastCode.lastIndexOf("-") + 1));
-                    return String.format("%s%03d", prefix, lastSeq + 1);
-                })
-                .orElse(prefix + "001");
+        String prefix = "EQ-" + LocalDate.now().format(DATE_FORMATTER) + "-";
+        return com.example.ims.util.DocumentNumbers.next(prefix, equipmentRepository.findUsedEquipmentCodes(prefix), 3);
     }
 
     private String generateCalibrationNumber() {
-        String todayStr = LocalDate.now().format(DATE_FORMATTER);
-        String prefix = "CAL-" + todayStr + "-";
-        return calibrationRepository.findTopByCalibrationNumberStartingWithOrderByCalibrationNumberDesc(prefix)
-                .map(c -> {
-                    String lastNumber = c.getCalibrationNumber();
-                    int lastSeq = Integer.parseInt(lastNumber.substring(lastNumber.lastIndexOf("-") + 1));
-                    return String.format("%s%03d", prefix, lastSeq + 1);
-                })
-                .orElse(prefix + "001");
+        String prefix = "CAL-" + LocalDate.now().format(DATE_FORMATTER) + "-";
+        return com.example.ims.util.DocumentNumbers.next(prefix, calibrationRepository.findUsedCalibrationNumbers(prefix), 3);
     }
 
     private String generateMaintenanceNumber() {
-        String todayStr = LocalDate.now().format(DATE_FORMATTER);
-        String prefix = "MNT-" + todayStr + "-";
-        return maintenanceRepository.findTopByMaintenanceNumberStartingWithOrderByMaintenanceNumberDesc(prefix)
-                .map(m -> {
-                    String lastNumber = m.getMaintenanceNumber();
-                    int lastSeq = Integer.parseInt(lastNumber.substring(lastNumber.lastIndexOf("-") + 1));
-                    return String.format("%s%03d", prefix, lastSeq + 1);
-                })
-                .orElse(prefix + "001");
+        String prefix = "MNT-" + LocalDate.now().format(DATE_FORMATTER) + "-";
+        return com.example.ims.util.DocumentNumbers.next(prefix, maintenanceRepository.findUsedMaintenanceNumbers(prefix), 3);
     }
 
     private String generateMonitoringNumber() {
-        String todayStr = LocalDate.now().format(DATE_FORMATTER);
-        String prefix = "ENV-" + todayStr + "-";
-        return environmentalRepository.findTopByMonitoringNumberStartingWithOrderByMonitoringNumberDesc(prefix)
-                .map(env -> {
-                    String lastNumber = env.getMonitoringNumber();
-                    int lastSeq = Integer.parseInt(lastNumber.substring(lastNumber.lastIndexOf("-") + 1));
-                    return String.format("%s%03d", prefix, lastSeq + 1);
-                })
-                .orElse(prefix + "001");
+        String prefix = "ENV-" + LocalDate.now().format(DATE_FORMATTER) + "-";
+        return com.example.ims.util.DocumentNumbers.next(prefix, environmentalRepository.findUsedMonitoringNumbers(prefix), 3);
     }
 
     private EquipmentResponse toEquipmentResponse(Equipment e) {

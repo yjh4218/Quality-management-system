@@ -178,4 +178,8 @@ public interface ChangeRequestRepository extends JpaRepository<ChangeRequest, Lo
      */
     @Query("SELECT COUNT(cr) FROM ChangeRequest cr WHERE cr.isDeleted = false AND cr.status = 'CLOSED'")
     long countTotalClosedChanges();
+
+    /** 삭제 자료를 포함해 이미 쓴 번호. */
+    @org.springframework.data.jpa.repository.Query(value = "SELECT change_number FROM change_requests WHERE change_number LIKE CONCAT(:prefix, '%')", nativeQuery = true)
+    java.util.List<String> findUsedChangeNumbers(@org.springframework.data.repository.query.Param("prefix") String prefix);
 }

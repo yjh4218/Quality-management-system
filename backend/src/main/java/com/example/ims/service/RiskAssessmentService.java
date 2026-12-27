@@ -311,8 +311,8 @@ public class RiskAssessmentService {
 
         String itemNo = request.getItemNo();
         if (itemNo == null || itemNo.isBlank()) {
-            long count = hazardItemRepository.countByAssessmentId(assessmentId);
-            itemNo = String.format("HAZ-%03d", count + 1);
+            long next = com.example.ims.util.DocumentNumbers.nextSequence(hazardItemRepository.findUsedNumbers(assessmentId), "HAZ-(\\d{1,12})");
+            itemNo = String.format("HAZ-%03d", next);
         }
 
         RiskHazardItem item = RiskHazardItem.builder()
@@ -481,7 +481,7 @@ public class RiskAssessmentService {
 
     private String generateAssessmentNo() {
         String prefix = "RSK-" + LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMM")) + "-";
-        long count = assessmentRepository.count();
-        return String.format("%s%03d", prefix, count + 1);
+        long next = com.example.ims.util.DocumentNumbers.nextSequence(assessmentRepository.findUsedAssessmentNos("RSK-"), "RSK-\\d{6}-(\\d{1,12})");
+        return String.format("%s%03d", prefix, next);
     }
 }

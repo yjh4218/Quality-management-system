@@ -125,4 +125,8 @@ public interface TraceabilityBatchRepository extends JpaRepository<TraceabilityB
      * @return 해당 품질 상태의 배치 건수
      */
     long countByQualityStatus(TraceabilityQualityStatus status);
+
+    /** 삭제 자료를 포함해 이미 쓴 번호. */
+    @org.springframework.data.jpa.repository.Query(value = "SELECT batch_number FROM traceability_batches WHERE batch_number LIKE CONCAT(:prefix, '%')", nativeQuery = true)
+    java.util.List<String> findUsedBatchNumbers(@org.springframework.data.repository.query.Param("prefix") String prefix);
 }

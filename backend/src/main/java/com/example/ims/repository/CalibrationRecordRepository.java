@@ -55,4 +55,8 @@ public interface CalibrationRecordRepository extends JpaRepository<CalibrationRe
      * @return 해당 판정 결과의 미삭제 이력 건수
      */
     long countByResultAndIsDeletedFalse(CalibrationResult result);
+
+    /** 삭제 자료를 포함해 이미 쓴 번호. */
+    @org.springframework.data.jpa.repository.Query(value = "SELECT calibration_number FROM calibration_records WHERE calibration_number LIKE CONCAT(:prefix, '%')", nativeQuery = true)
+    java.util.List<String> findUsedCalibrationNumbers(@org.springframework.data.repository.query.Param("prefix") String prefix);
 }

@@ -46,4 +46,8 @@ public interface MaintenanceRecordRepository extends JpaRepository<MaintenanceRe
      * @return 정비일 내림차순 정렬된 해당 설비의 정비 이력 목록
      */
     List<MaintenanceRecord> findAllByEquipmentIdAndIsDeletedFalseOrderByMaintenanceDateDesc(Long equipmentId);
+
+    /** 삭제 자료를 포함해 이미 쓴 번호. */
+    @org.springframework.data.jpa.repository.Query(value = "SELECT maintenance_number FROM maintenance_records WHERE maintenance_number LIKE CONCAT(:prefix, '%')", nativeQuery = true)
+    java.util.List<String> findUsedMaintenanceNumbers(@org.springframework.data.repository.query.Param("prefix") String prefix);
 }

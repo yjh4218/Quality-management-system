@@ -224,15 +224,7 @@ public class SupplierManagementService {
 
     private String generateNextSupplierCode() {
         String prefix = "SUP-" + LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMM")) + "-";
-        Optional<SupplierQualification> top = qualificationRepository.findTopByOrderBySupplierCodeDesc();
-        int seq = 1;
-        if (top.isPresent() && top.get().getSupplierCode() != null && top.get().getSupplierCode().startsWith(prefix)) {
-            try {
-                String sub = top.get().getSupplierCode().substring(prefix.length());
-                seq = Integer.parseInt(sub) + 1;
-            } catch (NumberFormatException ignored) {}
-        }
-        return String.format("%s%03d", prefix, seq);
+        return com.example.ims.util.DocumentNumbers.next(prefix, qualificationRepository.findUsedSupplierCodes(prefix), 3);
     }
 
     // =========================================================================
@@ -532,15 +524,7 @@ public class SupplierManagementService {
 
     private String generateNextAgreementNumber() {
         String prefix = "QAA-" + LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMM")) + "-";
-        Optional<QualityAgreement> top = agreementRepository.findTopByOrderByAgreementNumberDesc();
-        int seq = 1;
-        if (top.isPresent() && top.get().getAgreementNumber() != null && top.get().getAgreementNumber().startsWith(prefix)) {
-            try {
-                String sub = top.get().getAgreementNumber().substring(prefix.length());
-                seq = Integer.parseInt(sub) + 1;
-            } catch (NumberFormatException ignored) {}
-        }
-        return String.format("%s%03d", prefix, seq);
+        return com.example.ims.util.DocumentNumbers.next(prefix, agreementRepository.findUsedAgreementNumbers(prefix), 3);
     }
 
     // =========================================================================

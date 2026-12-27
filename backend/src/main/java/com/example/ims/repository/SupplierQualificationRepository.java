@@ -111,4 +111,8 @@ public interface SupplierQualificationRepository extends JpaRepository<SupplierQ
      * @return 해당 상태의 건수
      */
     long countByApprovalStatus(SupplierApprovalStatus status);
+
+    /** 삭제 자료를 포함해 이미 쓴 번호. */
+    @org.springframework.data.jpa.repository.Query(value = "SELECT supplier_code FROM supplier_qualifications WHERE supplier_code LIKE CONCAT(:prefix, '%')", nativeQuery = true)
+    java.util.List<String> findUsedSupplierCodes(@org.springframework.data.repository.query.Param("prefix") String prefix);
 }

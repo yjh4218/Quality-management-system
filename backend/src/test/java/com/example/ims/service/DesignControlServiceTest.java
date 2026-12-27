@@ -181,9 +181,6 @@ class DesignControlServiceTest {
                 .targetCompletionDate(LocalDate.now().plusMonths(12))
                 .build();
 
-        when(projectRepository.count()).thenReturn(1L);
-        when(projectRepository.existsByProjectCode(any())).thenReturn(false);
-        when(projectRepository.existsByDhfNumber(any())).thenReturn(false);
         when(projectRepository.save(any(DesignProject.class))).thenAnswer(inv -> {
             DesignProject p = inv.getArgument(0);
             p.setId(2L);
@@ -261,8 +258,6 @@ class DesignControlServiceTest {
     @DisplayName("설계통제 항목 등록 성공")
     void addControlItem_success() {
         when(projectRepository.findById(1L)).thenReturn(Optional.of(sampleProject));
-        when(controlItemRepository.countByProjectId(1L)).thenReturn(2L);
-        when(controlItemRepository.existsByProjectIdAndItemCode(eq(1L), any())).thenReturn(false);
         when(controlItemRepository.save(any(DesignControlItem.class))).thenAnswer(inv -> {
             DesignControlItem item = inv.getArgument(0);
             item.setId(50L);
@@ -287,8 +282,6 @@ class DesignControlServiceTest {
     @DisplayName("설계 심의 기록 등록 성공")
     void addReviewRecord_success() {
         when(projectRepository.findById(1L)).thenReturn(Optional.of(sampleProject));
-        when(reviewRecordRepository.countByProjectId(1L)).thenReturn(1L);
-        when(reviewRecordRepository.existsByProjectIdAndReviewNumber(eq(1L), any())).thenReturn(false);
         when(reviewRecordRepository.save(any(DesignReviewRecord.class))).thenAnswer(inv -> {
             DesignReviewRecord record = inv.getArgument(0);
             record.setId(200L);

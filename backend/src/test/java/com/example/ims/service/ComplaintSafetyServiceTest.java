@@ -114,7 +114,6 @@ class ComplaintSafetyServiceTest {
                 .investigationRequired(true)
                 .build();
 
-        when(evaluationRepository.existsByEvaluationNumber(anyString())).thenReturn(false);
         when(evaluationRepository.save(any(ComplaintSafetyEvaluation.class))).thenAnswer(i -> {
             ComplaintSafetyEvaluation e = i.getArgument(0);
             e.setId(2L);
@@ -171,7 +170,6 @@ class ComplaintSafetyServiceTest {
                 .investigationRequired(true)
                 .build();
 
-        when(evaluationRepository.existsByEvaluationNumber(anyString())).thenReturn(false);
         when(evaluationRepository.save(any(ComplaintSafetyEvaluation.class))).thenAnswer(i -> {
             ComplaintSafetyEvaluation e = i.getArgument(0);
             e.setId(3L);
@@ -202,7 +200,6 @@ class ComplaintSafetyServiceTest {
                 .build();
 
         when(claimRepository.findById(100L)).thenReturn(Optional.of(claim));
-        when(evaluationRepository.existsByEvaluationNumber(anyString())).thenReturn(false);
         when(evaluationRepository.save(any(ComplaintSafetyEvaluation.class))).thenAnswer(i -> {
             ComplaintSafetyEvaluation e = i.getArgument(0);
             e.setId(4L);

@@ -93,12 +93,9 @@ public class WmsService {
         // [추가] GRN 번호 자동 채번 (GRN-YYYYMMDD-001)
         if (inbound.getGrnNumber() == null || inbound.getGrnNumber().isEmpty()) {
             LocalDateTime now = inbound.getInboundDate();
-            LocalDateTime startOfDay = now.toLocalDate().atStartOfDay();
-            LocalDateTime endOfDay = now.toLocalDate().atTime(23, 59, 59);
-            
-            long count = inboundRepository.countByInboundDateBetween(startOfDay, endOfDay);
             String dateStr = now.toLocalDate().toString().replace("-", "");
-            String newNumber = String.format("GRN-%s-%03d", dateStr, count + 1);
+            String prefix = "GRN-" + dateStr + "-";
+            String newNumber = com.example.ims.util.DocumentNumbers.next(prefix, inboundRepository.findUsedGrnNumbers(prefix), 3);
             inbound.setGrnNumber(newNumber);
         }
 

@@ -7,9 +7,6 @@ import com.example.ims.entity.CapaSourceType;
 import com.example.ims.entity.CapaStatus;
 import com.example.ims.entity.Claim;
 import com.example.ims.entity.NonConformanceReport;
-import com.example.ims.entity.QualityAgreement;
-import com.example.ims.entity.SupplierQualification;
-import com.example.ims.entity.VigilanceReport;
 import com.example.ims.repository.CapaRecordRepository;
 import com.example.ims.repository.ChangeRequestRepository;
 import com.example.ims.repository.ComplaintSafetyEvaluationRepository;
@@ -34,20 +31,17 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.util.Optional;
+import java.util.List;
 import java.util.function.Supplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 /**
- * 문서 번호 생성의 현재 동작 고정. 날짜는 실제 시각 대신 고정한 날짜를 쓴다.
+ * 문서 번호 생성 규칙 고정. 날짜는 실제 시각 대신 고정한 날짜를 쓴다.
  * 생성 함수만 부르려고 서비스는 저장소 하나만 채운 객체로 만든다.
  */
 @SpringBootTest
@@ -126,8 +120,8 @@ class DocumentNumberPinTest {
     }
 
     @Test
-    @DisplayName("CAPA·NCR: 1000번이 저장돼 있어도 999번을 마지막으로 보고 1000번을 다시 만든다")
-    void repeatsAfterThousand() {
+    @DisplayName("CAPA·NCR: 999 다음은 1000, 1001 로 이어진다")
+    void continuesAfterThousand() {
         storeCapa("CAPA-203103-999");
         storeNcr("NCR-203103-999");
         assertThat(capa(MARCH)).isEqualTo("CAPA-203103-1000");
@@ -135,97 +129,92 @@ class DocumentNumberPinTest {
 
         storeCapa("CAPA-203103-1000");
         storeNcr("NCR-203103-1000");
-        assertThat(capa(MARCH)).isEqualTo("CAPA-203103-1000");
-        assertThat(ncr(MARCH)).isEqualTo("NCR-203103-1000");
+        assertThat(capa(MARCH)).isEqualTo("CAPA-203103-1001");
+        assertThat(ncr(MARCH)).isEqualTo("NCR-203103-1001");
     }
 
     @Test
-    @DisplayName("CAPA·NCR: 마지막 번호를 숫자로 읽지 못하면 001로 돌아간다")
-    void unreadableLastNumberRestarts() {
+    @DisplayName("삭제 처리한 자료의 번호도 다시 쓰지 않는다")
+    void deletedNumbersAreNotReused() {
+        storeNcr("NCR-203103-005");
+        jdbcTemplate.update("UPDATE ncr_reports SET is_deleted = true WHERE ncr_number = 'NCR-203103-005'");
+
+        assertThat(ncr(MARCH)).isEqualTo("NCR-203103-006");
+    }
+
+    @Test
+    @DisplayName("CAPA·NCR: 읽지 못하는 번호는 건너뛰고 가장 큰 번호 다음을 쓴다")
+    void unreadableNumbersAreSkipped() {
         storeCapa("CAPA-203103-001");
         storeNcr("NCR-203103-001");
         storeCapa("CAPA-203103-A01");
         storeNcr("NCR-203103-A01");
 
-        assertThat(capa(MARCH)).isEqualTo("CAPA-203103-001");
-        assertThat(ncr(MARCH)).isEqualTo("NCR-203103-001");
+        assertThat(capa(MARCH)).isEqualTo("CAPA-203103-002");
+        assertThat(ncr(MARCH)).isEqualTo("NCR-203103-002");
     }
 
     @Test
-    @DisplayName("위해 보고·회수: 월별로 이어지고, 마지막 번호를 읽지 못하면 오류가 난다")
+    @DisplayName("위해 보고·회수: 월별로 이어지고, 읽지 못하는 번호는 건너뛴다")
     void vigilanceAndRecall() {
         VigilanceReportRepository reports = mock(VigilanceReportRepository.class);
         ProductRecallRepository recalls = mock(ProductRecallRepository.class);
-        when(reports.findTopByReportNumberStartingWithOrderByReportNumberDesc(anyString())).thenReturn(Optional.empty());
-        when(recalls.findTopByRecallNumberStartingWithOrderByRecallNumberDesc(anyString())).thenReturn(Optional.empty());
 
         assertThat(generate(MARCH, VigilanceRecallService.class, "vigilanceRepository", reports,
                 "generateVigilanceNumber")).isEqualTo("VIG-203103-001");
         assertThat(generate(APRIL, VigilanceRecallService.class, "recallRepository", recalls,
                 "generateRecallNumber")).isEqualTo("RCL-203104-001");
 
-        VigilanceReport broken = new VigilanceReport();
-        broken.setReportNumber("VIG-203103-A01");
-        when(reports.findTopByReportNumberStartingWithOrderByReportNumberDesc(anyString()))
-                .thenReturn(Optional.of(broken));
-        assertThatThrownBy(() -> generate(MARCH, VigilanceRecallService.class, "vigilanceRepository", reports,
-                "generateVigilanceNumber")).isInstanceOf(NumberFormatException.class);
+        when(reports.findUsedReportNumbers("VIG-203103-"))
+                .thenReturn(List.of("VIG-203103-A01", "VIG-203103-004"));
+        assertThat(generate(MARCH, VigilanceRecallService.class, "vigilanceRepository", reports,
+                "generateVigilanceNumber")).isEqualTo("VIG-203103-005");
     }
 
     @Test
-    @DisplayName("변경요청·교육·위험평가: 뒷번호는 달이 바뀌어도 초기화되지 않고 저장 건수를 따른다")
-    void countBasedNumbers() {
+    @DisplayName("변경요청·교육·위험평가: 뒷번호는 달이 바뀌어도 이어지고, 가장 큰 순번의 다음이다")
+    void sequencesContinueAcrossMonths() {
         ChangeRequestRepository changes = mock(ChangeRequestRepository.class);
-        when(changes.countByIsDeletedFalse()).thenReturn(4L);
-        assertThat(generate(APRIL, ChangeControlService.class, "changeRequestRepository", changes,
-                "generateNextChangeNumber")).isEqualTo("CR-203104-005");
-        when(changes.existsByChangeNumberAndIsDeletedFalse("CR-203104-005")).thenReturn(true);
+        when(changes.findUsedChangeNumbers("CR-")).thenReturn(List.of("CR-203103-005", "CR-203101-002"));
         assertThat(generate(APRIL, ChangeControlService.class, "changeRequestRepository", changes,
                 "generateNextChangeNumber")).isEqualTo("CR-203104-006");
 
         TrainingRecordRepository trainings = mock(TrainingRecordRepository.class);
-        when(trainings.countByIsDeletedFalse()).thenReturn(4L);
+        when(trainings.findUsedRecordNos("TRR-")).thenReturn(List.of("TRR-203103-004"));
         assertThat(generate(NEXT_JANUARY, TrainingService.class, "recordRepository", trainings, "generateRecordNo"))
                 .isEqualTo("TRR-203201-005");
 
         RiskAssessmentRepository risks = mock(RiskAssessmentRepository.class);
-        when(risks.count()).thenReturn(4L);
+        when(risks.findUsedAssessmentNos("RSK-")).thenReturn(List.of("RSK-203103-004"));
         assertThat(generate(NEXT_JANUARY, RiskAssessmentService.class, "assessmentRepository", risks,
                 "generateAssessmentNo")).isEqualTo("RSK-203201-005");
     }
 
     @Test
-    @DisplayName("안전성 평가: 그 달의 비어 있는 가장 작은 번호를 쓴다")
-    void safetyEvaluationFillsGap() {
+    @DisplayName("안전성 평가: 그 달의 가장 큰 번호 다음을 쓴다")
+    void safetyEvaluationUsesNextAfterMaximum() {
         ComplaintSafetyEvaluationRepository evaluations = mock(ComplaintSafetyEvaluationRepository.class);
-        when(evaluations.existsByEvaluationNumber(any())).thenReturn(false);
-        when(evaluations.existsByEvaluationNumber("SAFE-203103-001")).thenReturn(true);
-        when(evaluations.existsByEvaluationNumber("SAFE-203103-003")).thenReturn(true);
+        when(evaluations.findUsedEvaluationNumbers("SAFE-203103-"))
+                .thenReturn(List.of("SAFE-203103-001", "SAFE-203103-003"));
 
         assertThat(generate(MARCH, ComplaintSafetyService.class, "evaluationRepository", evaluations,
-                "generateEvaluationNumber")).isEqualTo("SAFE-203103-002");
+                "generateEvaluationNumber")).isEqualTo("SAFE-203103-004");
     }
 
     @Test
-    @DisplayName("공급업체·품질협약: 전체에서 가장 큰 번호가 이번 달 형식이 아니면 001부터 만든다")
-    void supplierNumbersLookAtGlobalMaximum() {
+    @DisplayName("공급업체·품질협약: 이번 달 번호 가운데 가장 큰 순번의 다음이다")
+    void supplierNumbersUseCurrentMonth() {
         SupplierQualificationRepository suppliers = mock(SupplierQualificationRepository.class);
         QualityAgreementRepository agreements = mock(QualityAgreementRepository.class);
-        SupplierQualification supplier = new SupplierQualification();
-        supplier.setSupplierCode("SUP-203103-004");
-        QualityAgreement agreement = new QualityAgreement();
-        agreement.setAgreementNumber("QAA-203103-004");
-        when(suppliers.findTopByOrderBySupplierCodeDesc()).thenReturn(Optional.of(supplier));
-        when(agreements.findTopByOrderByAgreementNumberDesc()).thenReturn(Optional.of(agreement));
+        when(suppliers.findUsedSupplierCodes("SUP-203103-")).thenReturn(List.of("SUP-203103-004"));
+        when(agreements.findUsedAgreementNumbers("QAA-203103-")).thenReturn(List.of("QAA-203103-004"));
 
         assertThat(generate(MARCH, SupplierManagementService.class, "qualificationRepository", suppliers,
                 "generateNextSupplierCode")).isEqualTo("SUP-203103-005");
         assertThat(generate(MARCH, SupplierManagementService.class, "agreementRepository", agreements,
                 "generateNextAgreementNumber")).isEqualTo("QAA-203103-005");
-
-        supplier.setSupplierCode("VENDOR-9");
-        assertThat(generate(MARCH, SupplierManagementService.class, "qualificationRepository", suppliers,
-                "generateNextSupplierCode")).isEqualTo("SUP-203103-001");
+        assertThat(generate(APRIL, SupplierManagementService.class, "qualificationRepository", suppliers,
+                "generateNextSupplierCode")).isEqualTo("SUP-203104-001");
     }
 
     @Test

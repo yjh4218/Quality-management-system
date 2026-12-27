@@ -85,4 +85,8 @@ public interface RiskAssessmentRepository extends JpaRepository<RiskAssessment, 
      */
     @Query("SELECT r.riskPhase, COUNT(r) FROM RiskAssessment r GROUP BY r.riskPhase")
     List<Object[]> countByRiskPhaseGroup();
+
+    /** 삭제 자료를 포함해 이미 쓴 번호. */
+    @org.springframework.data.jpa.repository.Query(value = "SELECT assessment_no FROM risk_assessments WHERE assessment_no LIKE CONCAT(:prefix, '%')", nativeQuery = true)
+    java.util.List<String> findUsedAssessmentNos(@org.springframework.data.repository.query.Param("prefix") String prefix);
 }

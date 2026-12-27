@@ -645,7 +645,7 @@ public class TrainingService {
 
     private String generateRecordNo() {
         String ym = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMM"));
-        long count = recordRepository.countByIsDeletedFalse() + 1;
-        return String.format("TRR-%s-%03d", ym, count);
+        long next = com.example.ims.util.DocumentNumbers.nextSequence(recordRepository.findUsedRecordNos("TRR-"), "TRR-\\d{6}-(\\d{1,12})");
+        return String.format("TRR-%s-%03d", ym, next);
     }
 }

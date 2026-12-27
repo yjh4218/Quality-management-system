@@ -59,4 +59,8 @@ public interface ExternalIntegrationLogRepository extends JpaRepository<External
      * @return 해당 상태의 로그 건수
      */
     long countByStatus(IntegrationStatus status);
+
+    /** 삭제 자료를 포함해 이미 쓴 번호. */
+    @org.springframework.data.jpa.repository.Query(value = "SELECT log_number FROM external_integration_logs WHERE log_number LIKE CONCAT(:prefix, '%')", nativeQuery = true)
+    java.util.List<String> findUsedLogNumbers(@org.springframework.data.repository.query.Param("prefix") String prefix);
 }

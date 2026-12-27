@@ -704,19 +704,7 @@ public class NonConformanceService {
     }
 
     private synchronized String generateNcrNumber() {
-        String yearMonth = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMM"));
-        String prefix = "NCR-" + yearMonth + "-";
-
-        return ncrRepository.findTopByNcrNumberStartingWithOrderByNcrNumberDesc(prefix)
-                .map(last -> {
-                    try {
-                        String suffix = last.getNcrNumber().substring(prefix.length());
-                        int nextNum = Integer.parseInt(suffix) + 1;
-                        return String.format("%s%03d", prefix, nextNum);
-                    } catch (Exception e) {
-                        return prefix + "001";
-                    }
-                })
-                .orElse(prefix + "001");
+        String prefix = "NCR-" + LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMM")) + "-";
+        return com.example.ims.util.DocumentNumbers.next(prefix, ncrRepository.findUsedNcrNumbers(prefix), 3);
     }
 }

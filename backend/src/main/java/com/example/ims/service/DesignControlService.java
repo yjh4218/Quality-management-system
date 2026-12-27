@@ -737,24 +737,14 @@ public class DesignControlService {
 
     private String generateProjectCode() {
         int year = LocalDate.now().getYear();
-        long count = projectRepository.count() + 1;
-        String candidate = String.format("DP-%d-%03d", year, count);
-        while (projectRepository.existsByProjectCode(candidate)) {
-            count++;
-            candidate = String.format("DP-%d-%03d", year, count);
-        }
-        return candidate;
+        long next = com.example.ims.util.DocumentNumbers.nextSequence(projectRepository.findUsedProjectCodes("DP-"), "DP-\\d{4}-(\\d{1,12})");
+        return String.format("DP-%d-%03d", year, next);
     }
 
     private String generateDhfNumber() {
         int year = LocalDate.now().getYear();
-        long count = projectRepository.count() + 1;
-        String candidate = String.format("DHF-%d-%03d", year, count);
-        while (projectRepository.existsByDhfNumber(candidate)) {
-            count++;
-            candidate = String.format("DHF-%d-%03d", year, count);
-        }
-        return candidate;
+        long next = com.example.ims.util.DocumentNumbers.nextSequence(projectRepository.findUsedDhfNumbers("DHF-"), "DHF-\\d{4}-(\\d{1,12})");
+        return String.format("DHF-%d-%03d", year, next);
     }
 
     private String generateItemCode(Long projectId, DesignItemType type) {
@@ -765,23 +755,13 @@ public class DesignControlService {
             case DESIGN_VALIDATION -> "VAL";
             case DESIGN_TRANSFER -> "TRF";
         };
-        long count = controlItemRepository.countByProjectId(projectId) + 1;
-        String candidate = String.format("%s-%03d", prefix, count);
-        while (controlItemRepository.existsByProjectIdAndItemCode(projectId, candidate)) {
-            count++;
-            candidate = String.format("%s-%03d", prefix, count);
-        }
-        return candidate;
+        long next = com.example.ims.util.DocumentNumbers.nextSequence(controlItemRepository.findUsedNumbers(projectId), "[A-Z]+-(\\d{1,12})");
+        return String.format("%s-%03d", prefix, next);
     }
 
     private String generateReviewNumber(Long projectId) {
-        long count = reviewRecordRepository.countByProjectId(projectId) + 1;
-        String candidate = String.format("DR-%03d", count);
-        while (reviewRecordRepository.existsByProjectIdAndReviewNumber(projectId, candidate)) {
-            count++;
-            candidate = String.format("DR-%03d", count);
-        }
-        return candidate;
+        long next = com.example.ims.util.DocumentNumbers.nextSequence(reviewRecordRepository.findUsedNumbers(projectId), "DR-(\\d{1,12})");
+        return String.format("DR-%03d", next);
     }
 
     private void publishEvent(String entityType, Long entityId, String action, String username, String description) {

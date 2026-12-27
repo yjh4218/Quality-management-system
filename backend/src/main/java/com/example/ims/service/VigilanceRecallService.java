@@ -663,26 +663,12 @@ public class VigilanceRecallService {
     }
 
     private synchronized String generateVigilanceNumber() {
-        String ym = YearMonth.now().format(DateTimeFormatter.ofPattern("yyyyMM"));
-        String prefix = "VIG-" + ym + "-";
-        return vigilanceRepository.findTopByReportNumberStartingWithOrderByReportNumberDesc(prefix)
-                .map(v -> {
-                    String lastSeqStr = v.getReportNumber().substring(prefix.length());
-                    int nextSeq = Integer.parseInt(lastSeqStr) + 1;
-                    return prefix + String.format("%03d", nextSeq);
-                })
-                .orElse(prefix + "001");
+        String prefix = "VIG-" + YearMonth.now().format(DateTimeFormatter.ofPattern("yyyyMM")) + "-";
+        return com.example.ims.util.DocumentNumbers.next(prefix, vigilanceRepository.findUsedReportNumbers(prefix), 3);
     }
 
     private synchronized String generateRecallNumber() {
-        String ym = YearMonth.now().format(DateTimeFormatter.ofPattern("yyyyMM"));
-        String prefix = "RCL-" + ym + "-";
-        return recallRepository.findTopByRecallNumberStartingWithOrderByRecallNumberDesc(prefix)
-                .map(r -> {
-                    String lastSeqStr = r.getRecallNumber().substring(prefix.length());
-                    int nextSeq = Integer.parseInt(lastSeqStr) + 1;
-                    return prefix + String.format("%03d", nextSeq);
-                })
-                .orElse(prefix + "001");
+        String prefix = "RCL-" + YearMonth.now().format(DateTimeFormatter.ofPattern("yyyyMM")) + "-";
+        return com.example.ims.util.DocumentNumbers.next(prefix, recallRepository.findUsedRecallNumbers(prefix), 3);
     }
 }

@@ -89,4 +89,8 @@ public interface RiskHazardItemRepository extends JpaRepository<RiskHazardItem, 
            "WHERE (:assessmentId IS NULL OR h.assessment.id = :assessmentId) " +
            "GROUP BY h.residualSeverity, h.residualProbability")
     List<Object[]> countResidualMatrix(@Param("assessmentId") Long assessmentId);
+
+    /** 삭제 자료를 포함해 이미 쓴 번호. */
+    @org.springframework.data.jpa.repository.Query(value = "SELECT item_no FROM risk_hazard_items WHERE assessment_id = :scopeId", nativeQuery = true)
+    java.util.List<String> findUsedNumbers(@org.springframework.data.repository.query.Param("scopeId") Long scopeId);
 }

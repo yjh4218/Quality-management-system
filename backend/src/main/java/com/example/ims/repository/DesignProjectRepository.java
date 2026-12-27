@@ -111,4 +111,12 @@ public interface DesignProjectRepository extends JpaRepository<DesignProject, Lo
      */
     @Query("SELECT p.status, COUNT(p) FROM DesignProject p GROUP BY p.status")
     List<Object[]> countByStatusGroup();
+
+    /** 삭제 자료를 포함해 이미 쓴 번호. */
+    @org.springframework.data.jpa.repository.Query(value = "SELECT project_code FROM design_projects WHERE project_code LIKE CONCAT(:prefix, '%')", nativeQuery = true)
+    java.util.List<String> findUsedProjectCodes(@org.springframework.data.repository.query.Param("prefix") String prefix);
+
+    /** 삭제 자료를 포함해 이미 쓴 번호. */
+    @org.springframework.data.jpa.repository.Query(value = "SELECT dhf_number FROM design_projects WHERE dhf_number LIKE CONCAT(:prefix, '%')", nativeQuery = true)
+    java.util.List<String> findUsedDhfNumbers(@org.springframework.data.repository.query.Param("prefix") String prefix);
 }

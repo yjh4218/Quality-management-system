@@ -146,4 +146,8 @@ public interface TrainingRecordRepository extends JpaRepository<TrainingRecord, 
      * @return 최신 교육훈련 이수 기록(Optional)
      */
     Optional<TrainingRecord> findFirstByUsernameAndCourseCodeAndIsDeletedFalseOrderByTrainingDateDesc(String username, String courseCode);
+
+    /** 삭제 자료를 포함해 이미 쓴 번호. */
+    @org.springframework.data.jpa.repository.Query(value = "SELECT record_no FROM training_records WHERE record_no LIKE CONCAT(:prefix, '%')", nativeQuery = true)
+    java.util.List<String> findUsedRecordNos(@org.springframework.data.repository.query.Param("prefix") String prefix);
 }

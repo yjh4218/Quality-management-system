@@ -91,4 +91,8 @@ public interface MasterPackagingMaterialRepository extends JpaRepository<MasterP
             @org.springframework.data.repository.query.Param("detailedType") String detailedType,
             @org.springframework.data.repository.query.Param("detailedMaterial") String detailedMaterial,
             @org.springframework.data.repository.query.Param("manufacturer") String manufacturer);
+
+    /** 삭제 자료를 포함해 이미 쓴 번호. */
+    @org.springframework.data.jpa.repository.Query(value = "SELECT bom_code FROM master_packaging_materials WHERE bom_code LIKE CONCAT(:prefix, '%')", nativeQuery = true)
+    java.util.List<String> findUsedBomCodes(@org.springframework.data.repository.query.Param("prefix") String prefix);
 }

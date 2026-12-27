@@ -492,13 +492,6 @@ public class ComplaintSafetyService {
      */
     private synchronized String generateEvaluationNumber() {
         String prefix = "SAFE-" + LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMM")) + "-";
-        int seq = 1;
-        while (true) {
-            String candidate = String.format("%s%03d", prefix, seq);
-            if (!evaluationRepository.existsByEvaluationNumber(candidate)) {
-                return candidate;
-            }
-            seq++;
-        }
+        return com.example.ims.util.DocumentNumbers.next(prefix, evaluationRepository.findUsedEvaluationNumbers(prefix), 3);
     }
 }

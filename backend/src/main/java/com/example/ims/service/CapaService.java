@@ -538,16 +538,6 @@ public class CapaService {
 
     private synchronized String generateCapaNumber() {
         String prefix = "CAPA-" + LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMM")) + "-";
-        return capaRepository.findTopByCapaNumberStartingWithOrderByCapaNumberDesc(prefix)
-                .map(last -> {
-                    try {
-                        String seqStr = last.getCapaNumber().substring(prefix.length());
-                        int seq = Integer.parseInt(seqStr) + 1;
-                        return prefix + String.format("%03d", seq);
-                    } catch (Exception e) {
-                        return prefix + "001";
-                    }
-                })
-                .orElse(prefix + "001");
+        return com.example.ims.util.DocumentNumbers.next(prefix, capaRepository.findUsedCapaNumbers(prefix), 3);
     }
 }

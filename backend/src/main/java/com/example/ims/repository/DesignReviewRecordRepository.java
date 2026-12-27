@@ -66,4 +66,8 @@ public interface DesignReviewRecordRepository extends JpaRepository<DesignReview
      * @return 해당 판정 결과의 전체 리뷰 건수
      */
     long countByGateDecision(GateDecision decision);
+
+    /** 삭제 자료를 포함해 이미 쓴 번호. */
+    @org.springframework.data.jpa.repository.Query(value = "SELECT review_number FROM design_review_records WHERE project_id = :scopeId", nativeQuery = true)
+    java.util.List<String> findUsedNumbers(@org.springframework.data.repository.query.Param("scopeId") Long scopeId);
 }
