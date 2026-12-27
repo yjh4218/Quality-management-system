@@ -31416,7 +31416,7 @@
     },
     "/api/quality/coa-requests/history" : {
       "get" : {
-        "description" : "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/coa-requests/history) - 권한: @perm.canAny('VIEW', 'quality', 'coaHistory')",
+        "description" : "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/coa-requests/history) - 권한: @perm.can('quality', 'VIEW') or (@perm.can('coaHistory', 'VIEW') and !@perm.isManufacturer())",
         "operationId" : "getCoaRequestHistory",
         "parameters" : [ {
           "in" : "query",

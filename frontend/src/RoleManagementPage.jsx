@@ -72,7 +72,6 @@ const FP_DEPENDENCIES = {
     'DASHBOARD_QUALITY_VIEW': 'dashboard',
     'DASHBOARD_SALES_VIEW': 'dashboard',
     'PRODUCT_PACKAGING_VIEW': 'products',
-    'MANUFACTURER_SCORECARD_VIEW': 'manufacturers',
     'PRODUCT_VENDOR_VIEW': 'products',
     'INGREDIENT_SAFETY_VIEW': 'products',
     'AUDIT_EDIT_APPROVED': 'qualityPhotoAudit',
@@ -332,7 +331,8 @@ const RoleManagementPage = ({ user }) => {
         if (selectedRole.isSystemRole && isInitialSystemRole && !isAdmin) return;
 
         const depMenu = FP_DEPENDENCIES[permissionKey];
-        if (depMenu) {
+        const alreadyOn = getParsedPermissions(selectedRole.allowedPermissions, true).includes(permissionKey);
+        if (depMenu && !alreadyOn) {
             const currentMenus = getParsedPermissions(selectedRole.allowedMenus);
             if (!currentMenus[depMenu] || !currentMenus[depMenu].includes('VIEW')) {
                 const menuLabel = menuOptions.find(m => m.key === depMenu)?.label || depMenu;

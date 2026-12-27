@@ -171,6 +171,84 @@ class ScreenCellPermissionTest extends AuthzTestBase {
     }
 
     @Test
+    @DisplayName("제조사는 성적서 이력 칸만으로 이력을 보지 않는다")
+    void coaHistoryCellIsInternal() throws Exception {
+        User maker = account("c6_coa_maker", "ROLE_C6_MANUFACTURER_COA", "{\"coaHistory\":[\"VIEW\"]}", "[]");
+        assertThat(status(maker, COA)).isEqualTo(403);
+    }
+
+    @Test
+    @DisplayName("성적서 이력·서류 유형·알림 규칙 칸은 끄거나 계정별로 차단하면 닫힌다")
+    void cellsOffAndDenied() throws Exception {
+        User user = account("c6_off", "ROLE_C6_OFF", "{\"coaHistory\":[\"VIEW\"],\"documentTypeConfig\":[\"VIEW\"]}", "[]");
+        assertThat(status(user, COA)).isEqualTo(200);
+        assertThat(status(user, CUSTOM_TYPES)).isEqualTo(200);
+        assertThat(allow(user, "coaHistory", "VIEW", "DENY")).isEqualTo(200);
+        assertThat(status(user, COA)).isEqualTo(403);
+        saveRole("ROLE_C6_OFF", "{}", "[]");
+        assertThat(status(user, CUSTOM_TYPES)).isEqualTo(403);
+
+        saveRole("ROLE_C6_OFF", "{\"approvalNotificationRules\":[\"VIEW\"]}", "[]");
+        assertThat(status(user, RULES)).isEqualTo(200);
+        for (String url : List.of(DOC_TYPES, HISTORY, TEMPLATE)) {
+            assertThat(status(user, url)).as(url).isEqualTo(403);
+        }
+    }
+
+    @Test
+    @DisplayName("평가표의 자사 판정은 연결된 제조사를 따르고, 계정별 차단이 적용된다")
+    void scorecardOwnership() throws Exception {
+        Manufacturer first = manufacturer("C6비슷제조");
+        Manufacturer second = manufacturer("C6비슷제조 2");
+        String firstUrl = "/api/manufacturers/" + first.getId() + "/scorecard";
+        String secondUrl = "/api/manufacturers/" + second.getId() + "/scorecard";
+        seedRoles();
+        saveUser("c6_admin", "ROLE_ADMIN", "더파운더즈");
+
+        User byName = saveUser("c6_name", "ROLE_MANUFACTURER", first.getName());
+        assertThat(status(byName, firstUrl)).isEqualTo(200);
+        assertThat(status(byName, secondUrl)).isEqualTo(404);
+
+        User linked = saveUser("c6_linked", "ROLE_MANUFACTURER", first.getName());
+        linked.setManufacturer(second);
+        users.save(linked);
+        assertThat(status(linked, firstUrl)).isEqualTo(404);
+        assertThat(status(linked, secondUrl)).isEqualTo(200);
+
+        assertThat(allow(linked, "MANUFACTURER_SCORECARD_VIEW", "MANAGE", "DENY")).isEqualTo(200);
+        assertThat(status(linked, secondUrl)).isEqualTo(403);
+    }
+
+    @Test
+    @DisplayName("V204 는 빈 값을 채우고 기존 값은 남기며 배열이 아닌 값은 두고 간다")
+    void migrationKeepsValues() throws Exception {
+        seedRoles();
+        String quality = rolePermissions("ROLE_QUALITY");
+        String maker = rolePermissions("ROLE_MANUFACTURER");
+        jdbc.update("UPDATE roles SET allowed_permissions = NULL WHERE role_key = 'ROLE_QUALITY'");
+        saveRole("ROLE_QUALITY_TEAM", "{}", "[\"C6_KEEP\"]");
+        saveRole("ROLE_RESPONSIBLE_SALES_C6", "{}", "[]");
+        jdbc.update("UPDATE roles SET allowed_permissions = 'C6_A,C6_B' WHERE role_key = 'ROLE_MANUFACTURER'");
+        String previous = "[\"MANUFACTURER_SCORECARD_VIEW\"]";
+        try {
+            apply();
+            assertThat(rolePermissions("ROLE_QUALITY")).isEqualTo(previous);
+            assertThat(rolePermissions("ROLE_QUALITY_TEAM")).contains("C6_KEEP", "MANUFACTURER_SCORECARD_VIEW");
+            assertThat(rolePermissions("ROLE_MANUFACTURER")).isEqualTo("C6_A,C6_B");
+            assertThat(rolePermissions("ROLE_RESPONSIBLE_SALES_C6")).isEqualTo("[]");
+        } finally {
+            String restore = "UPDATE roles SET allowed_permissions = ? WHERE role_key = ?";
+            jdbc.update(restore, quality, "ROLE_QUALITY");
+            jdbc.update(restore, maker, "ROLE_MANUFACTURER");
+            permissionService.invalidateCache();
+        }
+    }
+
+    private String rolePermissions(String role) {
+        return jdbc.queryForObject("SELECT allowed_permissions FROM roles WHERE role_key = ?", String.class, role);
+    }
+
+    @Test
     @DisplayName("없어진 칸이 남아 있는 계정도 저장되고, 옛 항목은 삭제 표시된다")
     void removedCellDoesNotBlockSave() throws Exception {
         User user = account("c6_stale", ROLE + "_STALE", "{}", "[]");

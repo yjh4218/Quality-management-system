@@ -441,8 +441,8 @@ public class QualityReportController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'QA', 'QC', 'RESPONSIBLE_SALES', 'MANUFACTURER')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "입고 품질검사 & COA 일괄 요청 목록/상세 조회 (getCoaRequestHistory)", description = "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/coa-requests/history) - 권한: @perm.canAny('VIEW', 'quality', 'coaHistory')")
-    @PreAuthorize("@perm.canAny('VIEW', 'quality', 'coaHistory')")
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 목록/상세 조회 (getCoaRequestHistory)", description = "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/coa-requests/history) - 권한: @perm.can('quality', 'VIEW') or (@perm.can('coaHistory', 'VIEW') and !@perm.isManufacturer())")
+    @PreAuthorize("@perm.can('quality', 'VIEW') or (@perm.can('coaHistory', 'VIEW') and !@perm.isManufacturer())")
     @GetMapping("/coa-requests/history")
     public ResponseEntity<java.util.Map<String, Object>> getCoaRequestHistory(
             @AuthenticationPrincipal UserDetails userDetails,

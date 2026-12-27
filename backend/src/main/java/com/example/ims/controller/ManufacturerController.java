@@ -161,24 +161,22 @@ public class ManufacturerController {
     public ResponseEntity<com.example.ims.dto.ManufacturerScorecardDto> getScorecard(
             @PathVariable Long id,
             @AuthenticationPrincipal UserDetails userDetails) {
-        if (userDetails != null) {
-            User user = userRepository.findByUsername(userDetails.getUsername()).orElse(null);
-            if (user != null && ManufacturerScope.isManufacturer(user)) {
-                Manufacturer mfr;
-                try {
-                    mfr = manufacturerService.getById(id);
-                } catch (RuntimeException e) {
-                    return ResponseEntity.notFound().build();
-                }
-                String userCompany = (user.getManufacturer() != null && user.getManufacturer().getName() != null)
-                        ? user.getManufacturer().getName().trim()
-                        : (user.getCompanyName() != null ? user.getCompanyName().trim() : "");
-                String mfrName = mfr != null && mfr.getName() != null ? mfr.getName().trim() : "";
-                if (userCompany.isEmpty() || !userCompany.equalsIgnoreCase(mfrName)) {
-                    log.warn("[SECURITY] Manufacturer user '{}' (company: '{}') unauthorized scorecard access attempt for ID: {} ('{}')",
-                            user.getUsername(), userCompany, id, mfrName);
-                    return ResponseEntity.notFound().build();
-                }
+        User user = userDetails == null ? null
+                : userRepository.findByUsername(userDetails.getUsername()).orElse(null);
+        if (user == null) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.FORBIDDEN).build();
+        }
+        if (ManufacturerScope.isManufacturer(user)) {
+            Manufacturer mfr;
+            try {
+                mfr = manufacturerService.getById(id);
+            } catch (RuntimeException e) {
+                return ResponseEntity.notFound().build();
+            }
+            if (!ManufacturerScope.owns(user, mfr)) {
+                log.warn("[SECURITY] Manufacturer user '{}' unauthorized scorecard access attempt for ID: {}",
+                        user.getUsername(), id);
+                return ResponseEntity.notFound().build();
             }
         }
         return ResponseEntity.ok(manufacturerService.getScorecard(id));
