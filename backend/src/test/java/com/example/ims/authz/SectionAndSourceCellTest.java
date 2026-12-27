@@ -68,6 +68,19 @@ class SectionAndSourceCellTest extends AuthzTestBase {
     }
 
     @Test
+    @DisplayName("입고 조회 칸이 없으면 합격률을 비우고, 칸이 있으면 값을 보낸다")
+    void inboundRate() throws Exception {
+        JsonNode hidden = body("pf_section_none", "/api/dashboard/stats");
+        assertThat(hidden.hasNonNull("qualityPassRate")).isFalse();
+        assertThat(hidden.hasNonNull("qualityTotal")).isFalse();
+
+        saveRole(NONE, "{\"dashboard\":[\"VIEW\"],\"quality\":[\"VIEW\"]}", "[]");
+        JsonNode shown = body("pf_section_none", "/api/dashboard/stats");
+        assertThat(shown.hasNonNull("qualityPassRate")).isTrue();
+        assertThat(shown.hasNonNull("qualityTotal")).isTrue();
+    }
+
+    @Test
     @DisplayName("기본 역할별로 보이는 대시보드 구역 (클레임·생산감리·입고)")
     void defaultRoleSections() {
         Map<String, String> actual = new LinkedHashMap<>();

@@ -13,10 +13,10 @@ import java.util.Map;
 @Getter
 @Builder
 public class DashboardStatsDTO {
-    /** 입고 품질 합격률 (%) */
-    private double qualityPassRate;
-    /** 전체 입고 품질 검사 건수 */
-    private long qualityTotal;
+    /** 입고 품질 합격률 (%). 입고 조회 권한이 없으면 비운다. */
+    private Double qualityPassRate;
+    /** 전체 입고 품질 검사 건수. 입고 조회 권한이 없으면 비운다. */
+    private Long qualityTotal;
     /** 당월 클레임 발생 건수 */
     private long claimCountThisMonth;
     /** 클레임 유형별 분포 맵 */

@@ -429,7 +429,8 @@ public class DashboardService {
 
         // 1. WMS 입고 통계 (합격율)
         List<WmsInbound> inbounds;
-        if (!canViewSection(user, INBOUND_MENU)) {
+        boolean inboundVisible = canViewSection(user, INBOUND_MENU);
+        if (!inboundVisible) {
             inbounds = new ArrayList<>();
         } else if ("ROLE_MANUFACTURER".equals(role)) {
             inbounds = wmsInboundRepository.findTop50ByManufacturerAndInboundDateAfterOrderByInboundDateDesc(ManufacturerScope.filterName(company), periodStart);
@@ -499,8 +500,8 @@ public class DashboardService {
         }
 
         return DashboardStatsDTO.builder()
-                .qualityPassRate(Math.round(qualityPassRate * 10.0) / 10.0)
-                .qualityTotal(totalInbounds)
+                .qualityPassRate(inboundVisible ? Math.round(qualityPassRate * 10.0) / 10.0 : null)
+                .qualityTotal(inboundVisible ? totalInbounds : null)
                 .claimCountThisMonth(claimCountThisMonth)
                 .claimByCategory(claimByCategory)
                 .auditGradeDistribution(auditGradeDistribution)
