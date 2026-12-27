@@ -114,10 +114,11 @@ class AccessScopeRegressionTest {
         // 대시보드 조회 칸 (V180 의 제조사 기본 메뉴)
         role("ROLE_MANUFACTURER", "{\"dashboard\":[\"VIEW\"],\"products\":[\"VIEW\",\"EXPORT\"],\"medicalDevices\":[\"VIEW\"],\"qualityPhotoAudit\":[\"VIEW\"],"
                 + "\"quality\":[\"VIEW\",\"EDIT\"],\"claims\":[\"VIEW\",\"EDIT\",\"EXPORT\"]}");
-        functions("ROLE_MANUFACTURER", "[\"VIEW_CHANGE_HISTORY\"]");
-        functions("ROLE_QUALITY", "[\"VIEW_CHANGE_HISTORY\"]");
+        functions("ROLE_MANUFACTURER", "[\"VIEW_CHANGE_HISTORY\",\"PRODUCT_PACKAGING_VIEW\",\"MANUFACTURER_SCORECARD_VIEW\"]");
+        functions("ROLE_QUALITY", "[\"VIEW_CHANGE_HISTORY\",\"PRODUCT_PACKAGING_VIEW\"]");
         role("ROLE_SCOPE_VIEW", "{\"products\":[\"VIEW\"],\"quality\":[\"VIEW\"]}");
         role("ROLE_SCOPE_NONE", "{\"dashboard\":[\"VIEW\"]}");
+        functions("ROLE_SCOPE_VIEW", "[\"PRODUCT_PACKAGING_VIEW\"]");
         account("scope_viewer", "ROLE_SCOPE_VIEW", null);
         account("scope_none", "ROLE_SCOPE_NONE", null);
         account("scope_quality", "ROLE_QUALITY", null);
