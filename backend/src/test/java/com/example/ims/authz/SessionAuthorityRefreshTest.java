@@ -170,7 +170,13 @@ class SessionAuthorityRefreshTest extends AuthzTestBase {
 
     @Test
     @DisplayName("요청당 계정 재조회 쿼리 수")
-    void queriesPerRequest() {
+    void queriesPerRequest() throws InterruptedException {
+        // 통계는 전체 스레드를 세므로, 기동 때 도는 파일 백업 스레드가 끝난 뒤에 센다.
+        for (Thread thread : Thread.getAllStackTraces().keySet()) {
+            if (thread.getName().equals("FileStorageSyncThread")) {
+                thread.join();
+            }
+        }
         var statistics = emf.unwrap(SessionFactory.class).getStatistics();
         statistics.setStatisticsEnabled(true);
         statistics.clear();
