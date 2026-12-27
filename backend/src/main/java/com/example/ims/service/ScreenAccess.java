@@ -20,7 +20,7 @@ public class ScreenAccess {
 
     /** 메뉴에서 화면을 여는 권한: 그 화면의 조회 칸 */
     public boolean canOpen(User user, DynamicScreen screen) {
-        return user != null && !ManufacturerScope.isManufacturer(user)
+        return user != null && Boolean.TRUE.equals(screen.getIsActive()) && !ManufacturerScope.isManufacturer(user)
                 && permissionService.userCan(user, PermissionCatalog.screenKey(screen.getScreenCode()), "VIEW");
     }
 

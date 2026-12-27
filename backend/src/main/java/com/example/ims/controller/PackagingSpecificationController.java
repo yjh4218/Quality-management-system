@@ -433,6 +433,7 @@ public class PackagingSpecificationController {
             var rows = visibleRows(productId, userDetails);
             if (rows != null && fullDto.getSpec() != null) {
                 fullDto.setSpec(sharing.redactedSpec(fullDto.getSpec()));
+                fullDto.setRevisions(new java.util.ArrayList<>());
                 fullDto.setComponents(fullDto.getComponents().stream().filter(rows).toList());
             }
             return ResponseEntity.ok(fullDto);

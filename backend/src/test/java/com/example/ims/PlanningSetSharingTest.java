@@ -228,6 +228,31 @@ class PlanningSetSharingTest {
         assertThat(sheetText("/api/products/export", "ps_unrelated")).doesNotContain("PS-SET");
     }
 
+    @Autowired com.example.ims.repository.PackagingSpecRevisionRepository revisionRows;
+
+    @Test
+    @DisplayName("포장 전용 조회: 공동 제조사에게 다른 회사 부자재와 개정 내용이 담기지 않는다")
+    void packagingEndpoints() throws Exception {
+        var revision = new com.example.ims.entity.PackagingSpecRevision();
+        revision.setSpecId(setSpec.getId());
+        revision.setContent("REV-NOTE");
+        revisionRows.save(revision);
+        String full = "/api/packaging-specs/full/product/" + set.getId();
+        assertThat(body(full, "ps_quality")).contains("REV-NOTE");
+        assertThat(body(full, "ps_maker")).doesNotContain("REV-NOTE", "O-NEW", "BOM-O");
+        for (String url : List.of("/api/packaging-specs/product-info/PS-SET",
+                "/api/packaging-specs/master-copy/PS-SET",
+                "/api/packaging-specs/" + setSpec.getId() + "/method-images")) {
+            assertThat(body(url, "ps_maker")).as(url).doesNotContain("O-NEW", "BOM-O", "REV-NOTE");
+        }
+        String aggregated = mockMvc.perform(post("/api/packaging-specs/components/aggregate-bom")
+                        .with(user("ps_maker").roles(role("ps_maker"))).with(csrf())
+                        .header("Origin", "http://localhost:3000")
+                        .contentType(MediaType.APPLICATION_JSON).content("[{\"itemCode\":\"PS-SET\"}]"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(aggregated).doesNotContain("O-NEW", "BOM-O");
+    }
+
     @Test
     @DisplayName("관계없는 제조사와 회사 정보 없는 계정은 없는 품목처럼 응답한다")
     void none() throws Exception {

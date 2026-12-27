@@ -32,6 +32,7 @@ class PackagingPermissionTest extends AuthzTestBase {
     @Autowired ManufacturerRepository manufacturers;
     @Autowired ProductRepository products;
     @Autowired ObjectMapper json;
+    @Autowired com.example.ims.repository.PackagingSpecificationRepository specs;
     @Autowired com.example.ims.repository.SalesChannelRepository salesChannels;
 
     private User account(String name, String roleKey, String permissions) {
@@ -161,6 +162,46 @@ class PackagingPermissionTest extends AuthzTestBase {
         assertThat(status(mine, full)).isEqualTo(200);
         assertThat(body(other, url)).doesNotContain("PET-BODY", "pkg-cert");
         assertThat(status(other, full)).isNotEqualTo(200);
+    }
+
+    @Test
+    @DisplayName("제품 엑셀의 포장사양 열은 권한이 있을 때만 채운다")
+    void productExport() throws Exception {
+        Product product = product("PKG-XLS");
+        specs.save(com.example.ims.entity.PackagingSpecification.builder()
+                .product(product).version(1).containerMarkingText("PKG-MARK").build());
+        User user = account("pkg_xls", ROLE, "[]");
+        String url = "/api/products/export?itemCode=PKG-XLS";
+        assertThat(sheet(user, url)).contains("PKG-XLS").doesNotContain("PKG-MARK");
+        assertThat(override(user, "ALLOW")).isEqualTo(200);
+        assertThat(sheet(user, url)).contains("PKG-MARK");
+    }
+
+    private String sheet(User user, String url) throws Exception {
+        permissionService.forgetOverrides(user.getId());
+        byte[] bytes = mockMvc.perform(as(user.getUsername(), get(url))).andReturn().getResponse().getContentAsByteArray();
+        StringBuilder text = new StringBuilder();
+        try (var workbook = org.apache.poi.ss.usermodel.WorkbookFactory.create(new java.io.ByteArrayInputStream(bytes))) {
+            workbook.forEach(s -> s.forEach(line -> line.forEach(cell -> text.append(cell).append('\n'))));
+        }
+        return text.toString();
+    }
+
+    @Test
+    @DisplayName("업체명 권한 없이 저장해도 부자재 업체명이 남는다")
+    void savingWithoutVendorPermission() throws Exception {
+        User user = account("pkg_vendor", ROLE + "_V", "[\"PRODUCT_PACKAGING_VIEW\"]");
+        Product product = product("PKG-VENDOR");
+        String url = "/api/products/" + product.getId();
+        ObjectNode received = (ObjectNode) json.readTree(body(user, url));
+        var channel = salesChannels.save(com.example.ims.entity.SalesChannel.builder().name("PKG-CH-V").build());
+        received.putArray("channels").addObject().put("id", channel.getId());
+        var response = mockMvc.perform(as(user.getUsername(), put(url))
+                        .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(received)))
+                .andReturn().getResponse();
+        assertThat(response.getStatus()).as(response.getContentAsString()).isEqualTo(200);
+        assertThat(jdbc.queryForObject("SELECT manufacturer_container FROM products WHERE id = ?",
+                String.class, product.getId())).isEqualTo("용기업체");
     }
 
     @Test

@@ -1353,9 +1353,13 @@ public class ProductService {
                 "인박스 날짜표기양식", "아웃박스 날짜표기양식", "팔레트 날짜표기양식"
         };
 
+        // 포장사양에서 오는 열은 포장 정보 조회 권한이 있고 자사 품목일 때만 채운다.
+        boolean packagingVisible = com.example.ims.config.PackagingVisibility.allowed();
+
         return excelExportService.exportToExcel("제품마스터", headers, data, p -> {
-            List<com.example.ims.entity.PackagingSpecification> specs = packagingSpecService
-                    .getSpecsByProductId(p.id());
+            List<com.example.ims.entity.PackagingSpecification> specs = packagingVisible
+                    && !planningSetSharing.isShared(username, p.id())
+                    ? packagingSpecService.getSpecsByProductId(p.id()) : null;
             com.example.ims.entity.PackagingSpecification spec = (specs != null && !specs.isEmpty())
                     ? specs.get(specs.size() - 1)
                     : null;

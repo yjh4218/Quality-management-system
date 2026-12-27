@@ -17,3 +17,9 @@ WHERE role_key NOT LIKE '%MANUFACTURER%' AND TRIM(allowed_menus) LIKE '{%_}' AND
           POSITION(']' IN SUBSTRING(allowed_menus, POSITION('"dynScreenProduct":[' IN allowed_menus)))) LIKE '%"VIEW"%')
     OR (allowed_menus LIKE '%"dynScreenClaim":[%' AND SUBSTRING(SUBSTRING(allowed_menus, POSITION('"dynScreenClaim":[' IN allowed_menus)), 1,
           POSITION(']' IN SUBSTRING(allowed_menus, POSITION('"dynScreenClaim":[' IN allowed_menus)))) LIKE '%"VIEW"%'));
+
+-- 품질 파트 역할의 포장 정보 조회 권한을 품질 담당자와 같게 둔다.
+UPDATE roles SET allowed_permissions = '["PRODUCT_PACKAGING_VIEW"]'
+WHERE role_key = 'ROLE_QUALITY_TEAM' AND (allowed_permissions IS NULL OR TRIM(allowed_permissions) IN ('', '[]'));
+UPDATE roles SET allowed_permissions = SUBSTRING(TRIM(allowed_permissions), 1, LENGTH(TRIM(allowed_permissions)) - 1) || ',"PRODUCT_PACKAGING_VIEW"]'
+WHERE role_key = 'ROLE_QUALITY_TEAM' AND TRIM(allowed_permissions) LIKE '[%_]' AND allowed_permissions NOT LIKE '%"PRODUCT_PACKAGING_VIEW"%';

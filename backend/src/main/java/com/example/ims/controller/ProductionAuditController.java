@@ -158,7 +158,7 @@ public class ProductionAuditController {
      */
     @Operation(summary = "신제품 생산감리(사진 감리) 목록/상세 조회 (getHistory)", description = "신제품 생산감리(사진 감리) GET 엔드포인트(/{id}/history) - 권한: @perm.can('qualityPhotoAudit', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/{id}/history")
-    @PreAuthorize("@perm.can('qualityPhotoAudit', 'VIEW') and !@perm.isManufacturer()")
+    @PreAuthorize("@perm.can('qualityPhotoAudit', 'VIEW') and !@perm.isManufacturer() and @perm.has('VIEW_CHANGE_HISTORY')")
     public ResponseEntity<List<com.example.ims.entity.ProductionAuditHistory>> getHistory(@PathVariable Long id,
             @AuthenticationPrincipal UserDetails userDetails) {
         return ResponseEntity.ok(service.getHistory(id, userDetails.getUsername()));

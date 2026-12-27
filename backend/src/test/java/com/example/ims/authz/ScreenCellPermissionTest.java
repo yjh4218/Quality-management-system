@@ -233,7 +233,8 @@ class ScreenCellPermissionTest extends AuthzTestBase {
         try {
             apply();
             assertThat(rolePermissions("ROLE_QUALITY")).isEqualTo(previous);
-            assertThat(rolePermissions("ROLE_QUALITY_TEAM")).contains("C6_KEEP", "MANUFACTURER_SCORECARD_VIEW");
+            assertThat(rolePermissions("ROLE_QUALITY_TEAM"))
+                    .contains("C6_KEEP", "MANUFACTURER_SCORECARD_VIEW", "PRODUCT_PACKAGING_VIEW");
             assertThat(rolePermissions("ROLE_MANUFACTURER")).isEqualTo("C6_A,C6_B");
             assertThat(rolePermissions("ROLE_RESPONSIBLE_SALES_C6")).isEqualTo("[]");
         } finally {
@@ -327,6 +328,16 @@ class ScreenCellPermissionTest extends AuthzTestBase {
         assertThat(inMenu(builder, "MENU_C6_SCREEN")).isFalse();
 
         Manufacturer mine = manufacturer("C6가나제조");
+        screen.setIsActive(false);
+        screens.save(screen);
+        saveRole("ROLE_C6_SCR", "{\"dynScreen_C6_SCREEN\":[\"VIEW\"]}", "[]");
+        User c = account("c6_scr_c", "ROLE_C6_SCR", "{\"dynScreen_C6_SCREEN\":[\"VIEW\"]}", "[]");
+        assertThat(status(c, meta)).isEqualTo(403);
+        assertThat(inMenu(c, "MENU_C6_SCREEN")).isFalse();
+        assertThat(status(builder, meta)).isEqualTo(200);
+        screen.setIsActive(true);
+        screens.save(screen);
+
         User byRole = account("c6_scr_role", "ROLE_C6_MANUFACTURER_SCR",
                 "{\"dynScreen_C6_SCREEN\":[\"VIEW\"],\"screenPositionManagement\":[\"VIEW\"]}", "[]");
         User byDepartment = saveDepartmentMaker("c6_scr_dept", "ROLE_C6_SCR", mine.getName(), mine);
