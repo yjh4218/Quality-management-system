@@ -61,6 +61,9 @@ class ApprovalServiceTest {
     @Mock
     private ApprovalDocumentReadRepository readRepository;
 
+    @Mock
+    private com.example.ims.service.PermissionService permissionService;
+
     @InjectMocks
     private ApprovalService approvalService;
 
@@ -73,6 +76,7 @@ class ApprovalServiceTest {
 
     @BeforeEach
     void setUp() {
+        when(permissionService.userCan(any(), any(), any())).thenReturn(true);
         submitter = User.builder()
                 .id(1L)
                 .username("submitter")

@@ -38,6 +38,8 @@ class Batch2DeepLinkAndMasterSpecTest {
     @Autowired private ApprovalDocTypeRepository docTypeRepository;
     @Autowired private ProductionAuditRepository productionAuditRepository;
     @Autowired private ProductRepository productRepository;
+    @Autowired private com.example.ims.repository.RoleRepository roleRepository;
+    @Autowired private com.example.ims.service.PermissionService permissionService;
 
     @Test
     @WithMockUser(username = "b2admin", roles = {"ADMIN"})
@@ -72,6 +74,13 @@ class Batch2DeepLinkAndMasterSpecTest {
 
         User lineApprover = userRepository.save(User.builder().username("b2approver").password("encoded")
                 .name("결재자").companyName(admin.getCompanyName()).role("ROLE_QUALITY").enabled(true).build());
+
+        // 마지막 결재자는 생산감리 수정 칸이 있어야 상신할 수 있다.
+        com.example.ims.entity.Role quality = roleRepository.findByRoleKey("ROLE_QUALITY").orElseGet(() ->
+                com.example.ims.entity.Role.builder().roleKey("ROLE_QUALITY").displayName("품질").build());
+        quality.setAllowedMenus("{\"qualityPhotoAudit\":[\"VIEW\",\"EDIT\"]}");
+        roleRepository.saveAndFlush(quality);
+        permissionService.invalidateCache();
 
         Map<String, Object> submitReq = Map.of(
                 "docTypeCode", "PROD_AUDIT",

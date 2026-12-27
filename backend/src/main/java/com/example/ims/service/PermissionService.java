@@ -97,6 +97,13 @@ public class PermissionService {
                 .anyMatch(a -> RoleConstants.ADMIN.equals(a.getAuthority()) || RoleConstants.ADMIN_NAME.equals(a.getAuthority()));
         if (isAdmin || user.getRole().equals(RoleConstants.ADMIN_NAME) || user.getRole().equals(RoleConstants.ADMIN)) return true;
 
+        return userCan(user, menuKey, action);
+    }
+
+    /** 로그인 사용자가 아닌 특정 계정의 칸을 확인합니다. 계정 단위 판정은 여기 한곳에서 합니다. */
+    public boolean userCan(User user, String menuKey, String action) {
+        if (user == null || !user.isEnabled() || user.getRole() == null) return false;
+        if (RoleConstants.isSystemAdmin(user.getRole())) return true;
         return roleCan(ManufacturerScope.effectiveRole(user), menuKey, action);
     }
 

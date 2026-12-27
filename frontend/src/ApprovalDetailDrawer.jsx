@@ -173,7 +173,7 @@ const ApprovalDetailDrawer = ({ documentId, onClose, onActionCompleted, showAler
             loadDetail();
             onActionCompleted?.();
         } catch (err) {
-            showAlert?.("결재자 추가에 실패했습니다.");
+            showAlert?.(err.response?.data?.message || "결재자 추가에 실패했습니다.");
         }
     };
 

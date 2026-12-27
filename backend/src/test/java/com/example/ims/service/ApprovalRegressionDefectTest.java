@@ -69,6 +69,9 @@ class ApprovalRegressionDefectTest {
     @Mock
     private NonConformanceReportRepository ncrRepository;
 
+    @Mock
+    private com.example.ims.service.PermissionService permissionService;
+
     @InjectMocks
     private ApprovalService approvalService;
 
@@ -79,6 +82,7 @@ class ApprovalRegressionDefectTest {
 
     @BeforeEach
     void setUp() {
+        when(permissionService.userCan(any(), any(), any())).thenReturn(true);
         approver = User.builder().id(1L).username("approver").name("결재자").role("ADMIN").build();
         submitter = User.builder().id(2L).username("submitter").name("기안자").role("QUALITY").build();
 

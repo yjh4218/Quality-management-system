@@ -178,6 +178,7 @@ public class ApprovalService {
 
         // 2. 결재선 인스턴스 생성 및 저장
         List<ApprovalStepInstance> instances = createStepInstances(savedDoc, template, dto, submitter);
+        requireFinalApprovers(savedDoc, instances);
         List<ApprovalStepInstance> savedInstances = stepInstanceRepository.saveAll(instances);
         savedDoc.setStepInstances(savedInstances);
 
@@ -270,6 +271,13 @@ public class ApprovalService {
                         && !"REFERENCE".equalsIgnoreCase(s.getStepType()))
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("현재 승인 권한이 없거나 이미 처리된 단계입니다."));
+
+        // 이 승인으로 결재가 끝나면 승인하는 계정의 업무 칸을 다시 확인한다.
+        boolean completes = allSteps.stream().noneMatch(s -> s != myStep
+                && !"REFERENCE".equalsIgnoreCase(s.getStepType()) && "PENDING".equalsIgnoreCase(s.getStatus()));
+        if (completes) {
+            requireFinalCell(doc, approver, "최종 승인할 수 없습니다.");
+        }
 
         myStep.setStatus("APPROVED");
         myStep.setComment(dto != null ? dto.getComment() : null);
@@ -700,6 +708,7 @@ public class ApprovalService {
                 .orElse(null);
         doc.setTemplate(template);
         List<ApprovalStepInstance> newInstances = createStepInstances(doc, template, dto, user);
+        requireFinalApprovers(doc, newInstances);
         for (ApprovalStepInstance step : newInstances) {
             step.setDocument(doc);
             doc.getStepInstances().add(step);
@@ -787,6 +796,8 @@ public class ApprovalService {
         }
         if (!"REFERENCE".equalsIgnoreCase(stepType)) {
             requireApprover(targetUser, doc.getSubmittedBy());
+            // 추가하는 결재자가 마지막 단계가 된다.
+            requireFinalCell(doc, targetUser, "결재자를 추가할 수 없습니다.");
         }
 
         List<ApprovalStepInstance> allSteps = stepInstanceRepository.findByDocumentIdOrderByStepOrderAscIdAsc(documentId);
@@ -1338,6 +1349,38 @@ public class ApprovalService {
                         + (s.getProcessedAt() != null ? " " + s.getProcessedAt().withNano(0) : "")
                         + (s.getComment() != null && !s.getComment().isBlank() ? " \"" + s.getComment() + "\"" : ""))
                 .collect(java.util.stream.Collectors.joining(", "));
+    }
+
+    /** 최종 승인 때 업무 상태를 바꾸는 문서 유형과, 그때 필요한 칸. */
+    private record FinalCell(String menuKey, String action, String label) {
+    }
+
+    private static final Map<String, FinalCell> FINAL_CELLS = Map.of(
+            "MARKET_RELEASE", new FinalCell("quality", "APPROVE", "입고 품질 관리 - 승인"),
+            "CLAIM_REPORT", new FinalCell("claims", "EDIT", "클레임 조회 및 입력 - 수정"),
+            "PROD_AUDIT", new FinalCell("qualityPhotoAudit", "EDIT", "신제품 생산감리 (사진감리) - 수정"),
+            "MFR_AUDIT", new FinalCell("manufacturerAudits", "EDIT", "제조사 Audit 관리 - 수정"),
+            "CONTROLLED_DOC", new FinalCell("controlledDocuments", "EDIT", "통제문서 및 개정관리 (DMS) - 수정"));
+
+    /** 마지막 단계의 결재자는 누구든 마지막 승인자가 될 수 있으므로 모두 확인한다. */
+    private void requireFinalApprovers(ApprovalDocument doc, List<ApprovalStepInstance> steps) {
+        List<ApprovalStepInstance> line = steps.stream()
+                .filter(s -> !"REFERENCE".equalsIgnoreCase(s.getStepType()))
+                .toList();
+        int lastOrder = line.stream().mapToInt(ApprovalStepInstance::getStepOrder).max().orElse(0);
+        line.stream().filter(s -> s.getStepOrder() == lastOrder)
+                .forEach(s -> requireFinalCell(doc, s.getAssigneeUser(), "상신할 수 없습니다."));
+    }
+
+    private void requireFinalCell(ApprovalDocument doc, User approver, String refusal) {
+        if (doc.getSourceRecordId() == null || doc.getDocType() == null) {
+            return;
+        }
+        FinalCell cell = FINAL_CELLS.get(doc.getDocType().getCode().toUpperCase());
+        if (cell != null && !permissionService.userCan(approver, cell.menuKey(), cell.action())) {
+            throw new IllegalStateException(String.format("최종 결재자 '%s'에게 '%s' 권한이 없어 %s",
+                    approver.getName(), cell.label(), refusal));
+        }
     }
 
     private boolean requireApprover(User approver, User submitter) {
