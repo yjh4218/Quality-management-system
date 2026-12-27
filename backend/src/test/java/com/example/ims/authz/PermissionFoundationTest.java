@@ -271,6 +271,8 @@ class PermissionFoundationTest extends AuthzTestBase {
             assertThat(menusByRole()).isEqualTo(once);
 
             for (String key : before.keySet()) {
+                // V197 은 객체 형식 메뉴만 다룬다.
+                if (before.get(key) == null || !before.get(key).trim().startsWith("{")) continue;
                 var old = parse(before.get(key));
                 var now = parse(once.get(key));
                 for (var entry : old.entrySet()) {

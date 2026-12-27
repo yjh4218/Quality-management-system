@@ -27,6 +27,8 @@
 		<url/>
 	</scm>
 	<properties>
+		<!-- 컴퓨터마다 테스트 클래스 순서가 달라지지 않게 한다 -->
+		<surefire.runOrder>alphabetical</surefire.runOrder>
 		<java.version>17</java.version>
 		<maven.compiler.source>17</maven.compiler.source>
 		<maven.compiler.target>17</maven.compiler.target>

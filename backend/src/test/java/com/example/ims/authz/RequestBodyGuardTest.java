@@ -28,6 +28,18 @@ class RequestBodyGuardTest extends AuthzTestBase {
 
     @Autowired EntityManager em;
 
+    /** 배열 형식 메뉴 역할은 다른 테스트가 읽지 않도록 지운다. */
+    @org.junit.jupiter.api.AfterEach
+    void removeArrayMenuRoles() {
+        for (String name : new String[] {"rb_pack", "rb_novendor"}) {
+            users.findByUsername(name).ifPresent(users::delete);
+        }
+        for (String key : new String[] {"ROLE_RB_PACK", "ROLE_RB_NOVENDOR"}) {
+            roles.findByRoleKey(key).ifPresent(roles::delete);
+        }
+        permissionService.invalidateCache();
+    }
+
     @BeforeEach
     void setUp() {
         seedRoles();

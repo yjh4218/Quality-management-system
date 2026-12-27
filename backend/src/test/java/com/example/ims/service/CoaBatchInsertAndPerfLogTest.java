@@ -43,6 +43,7 @@ class CoaBatchInsertAndPerfLogTest {
     @Autowired private ManufacturerRepository manufacturerRepository;
     @Autowired private CoaRequestLogRepository coaRequestLogRepository;
     @Autowired private MockMvc mockMvc;
+    @Autowired private com.example.ims.repository.UserRepository userRepository;
 
     @Test
     @DisplayName("120건 이상 CoaRequestLog JdbcTemplate.batchUpdate 저장 및 이력 조회 API 100% 호환 검증")
@@ -86,9 +87,13 @@ class CoaBatchInsertAndPerfLogTest {
                 .count();
         assertThat(countForMfr).isEqualTo(125);
 
+        String admin = "coa_batch_admin_" + System.nanoTime();
+        userRepository.save(com.example.ims.entity.User.builder().username(admin).password("unused").name(admin)
+                .companyName("더파운더즈").role("ROLE_ADMIN").enabled(true).build());
+
         mockMvc.perform(get("/api/quality/coa-requests/history")
                         .param("manufacturer", mfrName)
-                        .with(user("admin").roles("ADMIN")))
+                        .with(user(admin).roles("ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.summary.totalRequested").value(125))
                 .andExpect(jsonPath("$.logs.length()").value(125));
