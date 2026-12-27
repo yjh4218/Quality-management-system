@@ -150,7 +150,7 @@ const QualityDetailDrawer = ({
             },
             onSave: async () => {
                 if (handleSave) {
-                    await handleSave();
+                    if (await handleSave() === false) return false;
                     isUserInteractedRef.current = false;
                     return true;
                 }

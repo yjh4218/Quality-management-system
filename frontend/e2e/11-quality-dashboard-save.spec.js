@@ -62,15 +62,17 @@ test('저장에 실패하면 창과 입력값이 남는다', async ({ page }) =>
     await expect(remarks).toHaveValue('대시보드 수정값');
 });
 
-test('첨부한 성적서가 저장되고 다시 열어도 남는다', async ({ page }) => {
-    const admin = { ...user, roles: [{ ...user.roles[0], authority: 'ROLE_ADMIN' }] };
-    let record = { ...inbound };
-    const fileUrl = '/uploads/coa/e2e-coa.pdf';
+const admin = { ...user, roles: [{ ...user.roles[0], authority: 'ROLE_ADMIN' }] };
+const fileUrl = '/uploads/coa/e2e-coa.pdf';
+
+/** 저장한 값을 다시 돌려주는 서버. uploadGate 가 풀릴 때까지 업로드 응답을 미룬다. */
+async function openListAsAdmin(page, uploadGate = Promise.resolve()) {
+    const server = { record: { ...inbound }, saves: 0 };
     await page.addInitScript((value) => {
         localStorage.setItem('user_info', JSON.stringify(value));
         sessionStorage.setItem('qms_authenticated', 'true');
     }, admin);
-    await page.route((url) => url.pathname.startsWith('/api/'), (route) => {
+    await page.route((url) => url.pathname.startsWith('/api/'), async (route) => {
         const request = route.request();
         const path = new URL(request.url()).pathname;
         const headers = {
@@ -78,26 +80,63 @@ test('첨부한 성적서가 저장되고 다시 열어도 남는다', async ({ 
             'access-control-allow-methods': 'GET,POST,PUT,OPTIONS', 'access-control-allow-headers': 'content-type,x-xsrf-token',
         };
         if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
-        if (path === '/api/quality/inbound/upload-coa') return route.fulfill({ body: fileUrl, contentType: 'text/plain', headers });
+        if (path === '/api/quality/inbound/upload-coa') {
+            await uploadGate;
+            return route.fulfill({ body: fileUrl, contentType: 'text/plain', headers });
+        }
         let body = [];
         if (path === '/api/auth/me') body = admin;
-        else if (path === '/api/quality/inbound') body = [record];
-        else if (request.method() === 'PUT' && path === '/api/quality/inbound/4321') body = record = request.postDataJSON();
+        else if (path === '/api/quality/inbound') body = [server.record];
+        else if (request.method() === 'PUT' && path === '/api/quality/inbound/4321') {
+            server.saves += 1;
+            body = server.record = request.postDataJSON();
+        }
         return route.fulfill({ json: body, headers });
     });
-    const openDetail = async () => {
-        await page.goto('/#/qualityDashboard');
-        await page.locator('.recharts-bar-rectangle').first().click();
-        await page.getByRole('row', { name: /ITEM-E2E|검수 품목/ }).getByRole('button').last().click();
-    };
-    await openDetail();
-    await page.locator('input[type="file"][accept=".pdf"]').first()
-        .setInputFiles({ name: 'e2e-coa.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') });
-    await expect(page.getByText('✓ e2e-coa.pdf')).toBeVisible();
+    await page.goto('/#/qualityDashboard');
+    await page.locator('.recharts-bar-rectangle').first().click();
+    return server;
+}
+
+const openDetail = (page) => page.getByRole('row', { name: /ITEM-E2E|검수 품목/ }).getByRole('button', { name: /상세/ }).first().click();
+const remarksOf = (page) => page.locator('.form-group', { hasText: '완제품 검사 중 특이사항' }).locator('textarea');
+const attach = (page) => page.locator('input[type="file"][accept=".pdf"]').first()
+    .setInputFiles({ name: 'e2e-coa.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') });
+
+async function save(page) {
     await page.getByRole('button', { name: '💾 변경 사항 저장' }).click();
     await page.getByRole('button', { name: '💾 저장', exact: true }).click();
-    await expect.poll(() => record.coaFileUrl).toBe(fileUrl);
-    await page.goto('about:blank');
-    await openDetail();
+}
+
+test('저장한 뒤 목록에서 다시 열어 다른 항목을 저장해도 첨부와 앞의 값이 남는다', async ({ page }) => {
+    const server = await openListAsAdmin(page);
+    await openDetail(page);
+    await attach(page);
     await expect(page.getByText('✓ e2e-coa.pdf')).toBeVisible();
+    await remarksOf(page).fill('첫 번째 수정');
+    await save(page);
+    await expect.poll(() => server.saves).toBe(1);
+    await expect(remarksOf(page)).toHaveCount(0);
+
+    await openDetail(page);
+    await expect(page.getByText('✓ e2e-coa.pdf')).toBeVisible();
+    await page.getByPlaceholder('예: 1.025').fill('1.025');
+    await save(page);
+    await expect.poll(() => server.saves).toBe(2);
+    expect(server.record.coaFileUrl).toBe(fileUrl);
+    expect(server.record.finalInspectionRemarks).toBe('첫 번째 수정');
+});
+
+test('성적서를 올리는 동안에는 저장하지 않고 안내한다', async ({ page }) => {
+    let finishUpload;
+    const server = await openListAsAdmin(page, new Promise((resolve) => { finishUpload = resolve; }));
+    await openDetail(page);
+    await attach(page);
+    await save(page);
+    await expect(page.getByText('성적서를 올리는 중입니다').first()).toBeVisible();
+    expect(server.saves).toBe(0);
+    finishUpload();
+    await expect(page.getByText('✓ e2e-coa.pdf')).toBeVisible();
+    await save(page);
+    await expect.poll(() => server.record.coaFileUrl).toBe(fileUrl);
 });

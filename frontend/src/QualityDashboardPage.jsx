@@ -67,11 +67,14 @@ const QualityDashboardPage = ({ user, onNavigate }) => {
     // 업로드가 끝날 때 상세 창이 보여 주는 건
     const openInboundIdRef = useRef(null);
     openInboundIdRef.current = selectedInboundDetail?.id;
+    // 성적서를 올리는 중인 입고 건
+    const uploadingIdsRef = useRef([]);
 
     /** 상세 창의 성적서 첨부. DB 반영은 상세 창의 저장 버튼에서 한다. */
     const handleFileUpload = async (e, record, field = 'coaFileUrl') => {
         const picked = pickCoaFile(e);
         if (!picked) return;
+        uploadingIdsRef.current.push(record.id);
         try {
             const res = await uploadCoaFile(picked.file, record.productName);
             if (openInboundIdRef.current !== record.id) {
@@ -85,6 +88,7 @@ const QualityDashboardPage = ({ user, onNavigate }) => {
         } catch (error) {
             toast.error('업로드 실패: ' + (error.response?.data?.message || error.response?.data || error.message));
         } finally {
+            uploadingIdsRef.current.splice(uploadingIdsRef.current.indexOf(record.id), 1);
             picked.resetInput();
         }
     };
@@ -197,6 +201,7 @@ const QualityDashboardPage = ({ user, onNavigate }) => {
             const list = res.data || [];
             setInbounds(list);
             calculateStats(list);
+            return list;
         } catch (error) {
             console.error("Failed to load quality dashboard data", error);
         } finally {
@@ -504,14 +509,22 @@ const QualityDashboardPage = ({ user, onNavigate }) => {
                 getCleanFileName={fileNameOf}
                 handleFileUpload={handleFileUpload}
                 handleSave={async () => {
+                    // false 를 돌려주면 이탈 확인 창이 상세 창을 닫지 않는다
+                    if (uploadingIdsRef.current.includes(selectedInboundDetail.id)) {
+                        toast.warn('성적서를 올리는 중입니다. 첨부가 끝난 뒤 저장해 주세요.');
+                        return false;
+                    }
                     try {
-                        await updateInboundData(selectedInboundDetail.id, selectedInboundDetail);
+                        const { data: saved } = await updateInboundData(selectedInboundDetail.id, selectedInboundDetail);
                         import('react-toastify').then(({ toast }) => toast.success("상세 품질 정보가 성공적으로 저장되었습니다."));
                         setSelectedInboundDetail(null);
-                        loadData();
+                        // 목록에서 같은 건을 다시 열 수 있으므로 저장 응답을 먼저 넣고, 응답에 없는 검수 이력 값은 다시 조회해 채운다
+                        setListModalInbounds(rows => rows.map(row => row.id === saved.id ? { ...row, ...saved } : row));
+                        loadData().then(list => setListModalInbounds(rows => rows.map(row => list?.find(fresh => fresh.id === row.id) || row)));
                     } catch (err) {
                         // 실패 알림은 api 공통 처리가 띄운다. 창과 입력값은 그대로 둔다.
                         console.error('Failed to save inbound detail:', err);
+                        return false;
                     }
                 }}
             />
