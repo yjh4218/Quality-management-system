@@ -14,6 +14,7 @@ import { getUsers, getRoles, approveUser, toggleUserStatus, updateUserRole, upda
 import { usePermissions } from './usePermissions';
 import { matchesAllTokens, matchesMultiFieldTokens } from './utils/searchUtils';
 import DepartmentManagementTab from './DepartmentManagementTab';
+import UserPermissionModal from './UserPermissionModal';
 import useGridTabRecovery from './hooks/useGridTabRecovery';
 import useGridStatePersistence from './hooks/useGridStatePersistence';
 import SearchActionButtons from './components/common/SearchActionButtons';
@@ -262,15 +263,20 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
         const displayName = roleObj ? roleObj.displayName : newRole;
 
         // 2. 변경 확인 후 권한 업데이트 API 호출 및 목록 갱신
-        showConfirm(`권한을 ${displayName}로 변경하시겠습니까?`, async () => {
+        const change = async (overrides) => {
             try {
-                await updateUserRole(id, newRole);
+                await updateUserRole(id, newRole, overrides);
                 showAlert("권한이 업데이트되었습니다!");
                 await fetchUsers(); // 데이터 새로고침
             } catch (error) {
-                showAlert("권한 변경에 실패했습니다.");
+                if (error.response?.status === 409 && !overrides) {
+                    setOverrideChoice(() => change);
+                } else {
+                    showAlert("권한 변경에 실패했습니다.");
+                }
             }
-        });
+        };
+        showConfirm(`권한을 ${displayName}로 변경하시겠습니까?`, () => change());
     }, [roles, fetchUsers, showConfirm, showAlert]);
 
     /**
@@ -316,6 +322,9 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
      * 비밀번호 초기화 모달을 대상 사용자 정보로 초기화하여 엽니다.
      * @param {Object} targetUser - 비밀번호 초기화 대상 사용자 객체
      */
+    const [permissionTarget, setPermissionTarget] = useState(null);
+    const [overrideChoice, setOverrideChoice] = useState(null);
+
     const handleResetPassword = (targetUser) => {
         if (!targetUser) return;
         setResetModal({
@@ -374,6 +383,12 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
 
         return (
             <div style={{ display: 'flex', gap: '4px', alignItems: 'center', height: '100%', opacity: cannotEdit ? 0.7 : 1, flexWrap: 'nowrap' }}>
+                {!notAdmin && (
+                    <button type="button" onClick={(e) => { e.stopPropagation(); setPermissionTarget(user); }}
+                        style={{ cursor: 'pointer', backgroundColor: '#475569', color: 'white', padding: '4px 7px', border: 'none', borderRadius: '4px', fontSize: '11px', fontWeight: '600', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                        권한
+                    </button>
+                )}
                 {isPendingApproval ? (
                     <button
                         disabled={cannotEdit || notAdmin}
@@ -517,8 +532,8 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
         {
             headerName: "관리 작업",
             cellRenderer: ActionsRenderer,
-            width: 345,
-            minWidth: 320,
+            width: 395,
+            minWidth: 370,
             pinned: 'right',
             sortable: false,
             filter: false
@@ -1032,6 +1047,22 @@ const UserManagementPage = ({ user: currentUser, navigationData, onNavigated, is
                                 setConfirmModal({ isOpen: false, message: '', onConfirm: null });
                                 if (confirmModal.onConfirm) confirmModal.onConfirm();
                             }} style={{ padding: '8px 24px', backgroundColor: '#003366', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '14px', fontWeight: 'bold', minWidth: '80px' }}>확인</button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {permissionTarget && <UserPermissionModal user={permissionTarget} onClose={() => setPermissionTarget(null)} />}
+
+            {overrideChoice && (
+                <div className="modal-overlay" style={{ zIndex: 9999 }}>
+                    <div style={{ backgroundColor: '#fff', padding: '24px', borderRadius: '8px', minWidth: '360px', textAlign: 'center' }}>
+                        <p>계정별 권한이 있는 계정입니다. 역할을 바꾸면서 어떻게 할까요?</p>
+                        <div style={{ display: 'flex', justifyContent: 'center', gap: '12px' }}>
+                            <button type="button" onClick={() => setOverrideChoice(null)}>취소</button>
+                            {[['KEEP', '유지'], ['DELETE', '삭제']].map(([value, label]) => (
+                                <button type="button" key={value} onClick={() => { setOverrideChoice(null); overrideChoice(value); }}>{label}</button>
+                            ))}
                         </div>
                     </div>
                 </div>

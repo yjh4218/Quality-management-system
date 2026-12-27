@@ -536,6 +536,10 @@ api.interceptors.response.use(
         if (error.response && error.response.status === 401 && !isLoginRequest && !isSilentAuthCheck) {
             window.dispatchEvent(new Event('auth-unauthorized'));
         }
+        // 권한이 바뀌었을 수 있으므로 메뉴를 다시 읽게 한다
+        if (error.response && error.response.status === 403 && !isSilentAuthCheck) {
+            window.dispatchEvent(new Event('auth-forbidden'));
+        }
 
         if (!isBugReportRequest && !isAuthMe401) {
             const skipToast = !!(error.config && error.config.skipToast);
@@ -890,7 +894,9 @@ export const getRoleLogs = (id) => api.get(`/api/admin/roles/${id}/logs`);
 
 export const approveUser = (id) => api.post(`/api/admin/users/${id}/approve`);
 export const toggleUserStatus = (id) => api.post(`/api/admin/users/${id}/toggle-status`);
-export const updateUserRole = (id, role) => api.put(`/api/admin/users/${id}/role`, { role });
+export const updateUserRole = (id, role, overrides) => api.put(`/api/admin/users/${id}/role`, { role, overrides }, { skipToast: true });
+export const getUserPermissions = (id) => api.get(`/api/admin/users/${id}/permissions`);
+export const saveUserPermissions = (id, items) => api.put(`/api/admin/users/${id}/permissions`, { items });
 export const updateUserDepartment = (id, department) => api.put(`/api/admin/users/${id}/department`, { department });
 export const adminResendVerification = (id) => api.post(`/api/admin/users/${id}/resend-verification`);
 export const adminVerifyEmailManual = (id) => api.post(`/api/admin/users/${id}/verify-email-manual`);

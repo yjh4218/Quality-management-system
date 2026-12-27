@@ -994,6 +994,22 @@ const App = () => {
         };
         document.addEventListener('mousedown', handleOutsideClick);
 
+        // 권한 변경을 반영한다. 실패해도 로그인 상태는 바꾸지 않는다.
+        let lastPermissionRefresh = 0;
+        const refreshPermissions = () => {
+            if (Date.now() - lastPermissionRefresh < 10000 || sessionStorage.getItem('qms_authenticated') !== 'true') return;
+            lastPermissionRefresh = Date.now();
+            getCurrentUser({ skipLoading: true, silentAuthCheck: true })
+                .then(response => {
+                    if (response?.data) {
+                        setUser(response.data);
+                        localStorage.setItem('user_info', JSON.stringify(response.data));
+                    }
+                })
+                .catch(() => {});
+        };
+        window.addEventListener('auth-forbidden', refreshPermissions);
+
         // [SWR 포커스 재검증] 브라우저 복귀 시 상태 최신화 (60초 쿨다운 적용으로 불필요한 네트워크 스팸 차단)
         const handleWindowFocus = () => {
             const now = Date.now();
@@ -1001,6 +1017,7 @@ const App = () => {
                 return; // 60초 쿨다운 동안 중복 호출 스킵
             }
             lastWindowFocusTimeRef.current = now;
+            refreshPermissions();
             fetchUnreadCount();
             loadApprovalUnreadCounts();
             fetchOpenBugCount();
@@ -1035,6 +1052,7 @@ const App = () => {
             clearInterval(interval);
             document.removeEventListener('mousedown', handleOutsideClick);
             window.removeEventListener('focus', handleWindowFocus);
+            window.removeEventListener('auth-forbidden', refreshPermissions);
             window.removeEventListener('dynamic-menu-updated', handleDynamicMenuUpdated);
             window.removeEventListener('qms_menu_updated', handleDynamicMenuUpdated);
             window.removeEventListener('bug-reports-updated', handleBugReportUpdated);
