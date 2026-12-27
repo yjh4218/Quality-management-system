@@ -18722,7 +18722,7 @@
     },
     "/api/approvals/status-by-source" : {
       "get" : {
-        "description" : "통합 전자결재 GET 엔드포인트(/status-by-source) - 권한: SecurityConfig 전역 인증/인가 정책 적용",
+        "description" : "통합 전자결재 GET 엔드포인트(/status-by-source) - 권한: 최신 결재 문서의 기안자·결재선 참여자 또는 원문서 메뉴의 VIEW 칸, 제조사 제외",
         "operationId" : "getApprovalStatusBySource",
         "parameters" : [ {
           "in" : "query",
@@ -21936,7 +21936,7 @@
     },
     "/api/complaints/safety/from-claim/{claimId}" : {
       "post" : {
-        "description" : "고객불만·이상사례 POST 엔드포인트(/from-claim/{claimId}) - 권한: @perm.can('complaintSafetyManagement', 'EDIT') and !@perm.isManufacturer()",
+        "description" : "고객불만·이상사례 POST 엔드포인트(/from-claim/{claimId}) - 권한: @perm.can('complaintSafetyManagement', 'EDIT') and @perm.can('claims', 'VIEW') and !@perm.isManufacturer()",
         "operationId" : "createFromClaim",
         "parameters" : [ {
           "in" : "path",

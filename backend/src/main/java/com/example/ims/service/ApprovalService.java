@@ -68,6 +68,7 @@ public class ApprovalService {
     private final ApprovalDocumentReadRepository readRepository;
     private final ControlledDocumentRepository controlledDocumentRepository;
     private final NonConformanceReportRepository ncrRepository;
+    private final PermissionService permissionService;
 
     // ═══════════════════════════════════════════
     // 1. Submit (상신)
@@ -1097,6 +1098,40 @@ public class ApprovalService {
                 && doc.getSubmittedBy().getId().equals(user.getId());
 
         return toDetailDto(doc, steps, history, canApprove, canReject, canRecall, canResubmit);
+    }
+
+    /**
+     * 원본 레코드의 결재 상태를 볼 수 있는지 확인합니다. 제조사는 제외합니다.
+     * 최신 결재 문서의 기안자·결재선 참여자이거나, 원문서가 있고 그 메뉴의 VIEW 칸이 있어야 합니다.
+     */
+    @Transactional(readOnly = true)
+    public void checkSourceStatusReadable(String docTypeCode, Long sourceRecordId, ApprovalDocument latest, String username) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new AccessDeniedException("인증된 사용자 정보가 필요합니다."));
+        validateNotManufacturer(user);
+        if (RoleConstants.isSystemAdmin(user.getRole())) return;
+
+        if (latest != null) {
+            boolean isSubmitter = latest.getSubmittedBy() != null && latest.getSubmittedBy().getId().equals(user.getId());
+            if (isSubmitter || stepInstanceRepository.findByDocumentIdOrderByStepOrderAscIdAsc(latest.getId()).stream()
+                    .anyMatch(s -> s.getAssigneeUser() != null && s.getAssigneeUser().getId().equals(user.getId()))) {
+                return;
+            }
+        }
+
+        String menuKey = null;
+        boolean found = false;
+        switch (docTypeCode.toUpperCase()) {
+            case "MARKET_RELEASE" -> { menuKey = "quality"; found = wmsInboundRepository.existsById(sourceRecordId); }
+            case "CLAIM_REPORT", "CX_CLAIM" -> { menuKey = "claims"; found = claimRepository.existsById(sourceRecordId); }
+            case "PROD_AUDIT" -> { menuKey = "qualityPhotoAudit"; found = productionAuditRepository.existsById(sourceRecordId); }
+            case "MFR_AUDIT" -> { menuKey = "manufacturerAudits"; found = manufacturerAuditRepository.existsById(sourceRecordId); }
+            case "CONTROLLED_DOC" -> { menuKey = "controlledDocuments"; found = controlledDocumentRepository.existsById(sourceRecordId); }
+            default -> { }
+        }
+        if (!found || !permissionService.can(menuKey, "VIEW")) {
+            throw new AccessDeniedException("해당 결재 상태를 조회할 권한이 없습니다.");
+        }
     }
 
     // ═══════════════════════════════════════════

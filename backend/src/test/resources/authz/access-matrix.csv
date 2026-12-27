@@ -48,7 +48,7 @@ POST,/api/approvals,"approvals:EDIT|approvalPending:EDIT|approvalSubmitted:EDIT|
 GET,/api/approvals,"approvals:VIEW|approvalPending:VIEW|approvalSubmitted:VIEW|approvalInProgress:VIEW|approvalCompleted:VIEW|approvalRejected:VIEW|approvalReference:VIEW|approvalHistory:VIEW","RESPONSIBLE_SALES|QUALITY",,전체
 GET,/api/approvals/division-head,"approvals:VIEW|approvalPending:VIEW|approvalSubmitted:VIEW|approvalInProgress:VIEW|approvalCompleted:VIEW|approvalRejected:VIEW|approvalReference:VIEW|approvalHistory:VIEW","RESPONSIBLE_SALES|QUALITY",,전체
 GET,/api/approvals/unread-counts,"approvals:VIEW|approvalPending:VIEW|approvalSubmitted:VIEW|approvalInProgress:VIEW|approvalCompleted:VIEW|approvalRejected:VIEW|approvalReference:VIEW|approvalHistory:VIEW","RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,제조사는 0건
-GET,/api/approvals/status-by-source,"approvals:VIEW|approvalPending:VIEW|approvalSubmitted:VIEW|approvalInProgress:VIEW|approvalCompleted:VIEW|approvalRejected:VIEW|approvalReference:VIEW|approvalHistory:VIEW","RESPONSIBLE_SALES|QUALITY",,전체
+GET,/api/approvals/status-by-source,"approvals:VIEW|approvalPending:VIEW|approvalSubmitted:VIEW|approvalInProgress:VIEW|approvalCompleted:VIEW|approvalRejected:VIEW|approvalReference:VIEW|approvalHistory:VIEW","RESPONSIBLE_SALES|QUALITY",,참여자 또는 원문서 메뉴 VIEW·제조사 제외
 GET,/api/approvals/{id:\\d+},"approvals:VIEW|approvalPending:VIEW|approvalSubmitted:VIEW|approvalInProgress:VIEW|approvalCompleted:VIEW|approvalRejected:VIEW|approvalReference:VIEW|approvalHistory:VIEW","RESPONSIBLE_SALES|QUALITY",,전체
 POST,/api/approvals/{id}/approve,"approvals:EDIT|approvalPending:EDIT|approvalSubmitted:EDIT|approvalInProgress:EDIT|approvalCompleted:EDIT|approvalRejected:EDIT|approvalReference:EDIT|approvalHistory:EDIT","RESPONSIBLE_SALES|QUALITY",,전체
 POST,/api/approvals/{id}/reject,"approvals:EDIT|approvalPending:EDIT|approvalSubmitted:EDIT|approvalInProgress:EDIT|approvalCompleted:EDIT|approvalRejected:EDIT|approvalReference:EDIT|approvalHistory:EDIT","RESPONSIBLE_SALES|QUALITY",,전체
@@ -154,8 +154,8 @@ POST,/api/claims/{id}/re-request,claims:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
 GET,/api/complaints/safety/kpis,complaintSafetyManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 GET,/api/complaints/safety,complaintSafetyManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 GET,/api/complaints/safety/{id},complaintSafetyManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-POST,/api/complaints/safety,complaintSafetyManagement:EDIT,"QUALITY|DEVICE",,전체
-POST,/api/complaints/safety/from-claim/{claimId},complaintSafetyManagement:EDIT,"QUALITY|DEVICE",,전체
+POST,/api/complaints/safety,complaintSafetyManagement:EDIT,"QUALITY|DEVICE",,claimId 를 보내면 claims:VIEW 도 필요
+POST,/api/complaints/safety/from-claim/{claimId},complaintSafetyManagement:EDIT,"QUALITY",,claims:VIEW 도 필요
 PUT,/api/complaints/safety/{id}/causality,complaintSafetyManagement:EDIT,"QUALITY|DEVICE",,전체
 PUT,/api/complaints/safety/{id}/regulatory-report,complaintSafetyManagement:EDIT,"QUALITY|DEVICE",,전체
 PUT,/api/complaints/safety/{id}/investigation,complaintSafetyManagement:EDIT,"QUALITY|DEVICE",,전체
@@ -191,9 +191,9 @@ PUT,/api/csv-validation/defects/{id},csvValidation:EDIT,"RESPONSIBLE_SALES|QUALI
 DELETE,/api/csv-validation/defects/{id},csvValidation:DELETE,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 GET,/api/csv-validation/projects/{projectId}/go-live,csvValidation:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 POST,/api/csv-validation/go-live,csvValidation:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-GET,/api/dashboard,dashboard:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,제조사는 소속 회사의 공개 자료
-GET,/api/dashboard/stats,dashboard:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,제조사는 소속 회사의 공개 자료
-GET,/api/dashboard/summary,dashboard:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,제조사는 소속 회사의 공개 자료
+GET,/api/dashboard,dashboard:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,제조사는 소속 회사의 공개 자료·구역별 VIEW 칸
+GET,/api/dashboard/stats,dashboard:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,제조사는 소속 회사의 공개 자료·구역별 VIEW 칸
+GET,/api/dashboard/summary,dashboard:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,제조사는 소속 회사의 공개 자료·구역별 VIEW 칸
 GET,/api/dashboard-layouts,dashboardMgmt:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
 POST,/api/dashboard-layouts,dashboardMgmt:EDIT,,,전체
 PUT,/api/dashboard-layouts/{id},dashboardMgmt:EDIT,,,전체

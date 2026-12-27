@@ -108,12 +108,14 @@ public class ApprovalController {
     /**
      * 원본 레코드 기준 최신 결재 상태 확인 (기존 업무 화면에서 결재 버튼 상태 연동용)
      */
-    @Operation(summary = "통합 전자결재 통계/KPI 조회 (getApprovalStatusBySource)", description = "통합 전자결재 GET 엔드포인트(/status-by-source) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
+    @Operation(summary = "통합 전자결재 통계/KPI 조회 (getApprovalStatusBySource)", description = "통합 전자결재 GET 엔드포인트(/status-by-source) - 권한: 최신 결재 문서의 기안자·결재선 참여자 또는 원문서 메뉴의 VIEW 칸, 제조사 제외")
     @GetMapping("/status-by-source")
     public ResponseEntity<Map<String, Object>> getApprovalStatusBySource(
             @RequestParam String docTypeCode,
-            @RequestParam Long sourceRecordId) {
+            @RequestParam Long sourceRecordId,
+            Principal principal) {
         List<ApprovalDocument> docs = documentRepository.findByDocTypeCodeAndSourceRecordIdOrderByCreatedAtDesc(docTypeCode, sourceRecordId);
+        approvalService.checkSourceStatusReadable(docTypeCode, sourceRecordId, docs.isEmpty() ? null : docs.get(0), principal.getName());
         if (docs.isEmpty()) {
             return ResponseEntity.ok(Map.of("hasApproval", false));
         }

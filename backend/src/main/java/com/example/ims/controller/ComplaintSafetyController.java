@@ -90,7 +90,7 @@ public class ComplaintSafetyController {
      */
     @Operation(summary = "고객불만·이상사례 신규 등록/제출 (createEvaluation)", description = "고객불만·이상사례 POST 엔드포인트(/) - 권한: @perm.can('complaintSafetyManagement', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping
-    @PreAuthorize("@perm.can('complaintSafetyManagement', 'EDIT') and !@perm.isManufacturer()")
+    @PreAuthorize("@perm.can('complaintSafetyManagement', 'EDIT') and !@perm.isManufacturer() and (#req.claimId == null or @perm.can('claims', 'VIEW'))")
     public ResponseEntity<ComplaintSafetyResponse> createEvaluation(
             @Valid @RequestBody ComplaintSafetyCreateRequest req,
             Authentication auth) {
@@ -102,9 +102,9 @@ public class ComplaintSafetyController {
     /**
      * 기존 클레임으로부터 안전성 평가 원클릭 연동 생성
      */
-    @Operation(summary = "고객불만·이상사례 신규 등록/제출 (createFromClaim)", description = "고객불만·이상사례 POST 엔드포인트(/from-claim/{claimId}) - 권한: @perm.can('complaintSafetyManagement', 'EDIT') and !@perm.isManufacturer()")
+    @Operation(summary = "고객불만·이상사례 신규 등록/제출 (createFromClaim)", description = "고객불만·이상사례 POST 엔드포인트(/from-claim/{claimId}) - 권한: @perm.can('complaintSafetyManagement', 'EDIT') and @perm.can('claims', 'VIEW') and !@perm.isManufacturer()")
     @PostMapping("/from-claim/{claimId}")
-    @PreAuthorize("@perm.can('complaintSafetyManagement', 'EDIT') and !@perm.isManufacturer()")
+    @PreAuthorize("@perm.can('complaintSafetyManagement', 'EDIT') and @perm.can('claims', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<ComplaintSafetyResponse> createFromClaim(
             @PathVariable Long claimId,
             Authentication auth) {

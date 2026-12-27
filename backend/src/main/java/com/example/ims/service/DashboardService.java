@@ -69,6 +69,7 @@ public class DashboardService {
     private final ManufacturerAuditRepository manufacturerAuditRepository;
     private final DashboardLayoutRepository dashboardLayoutRepository;
     private final RoleRepository roleRepository;
+    private final PermissionService permissionService;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd");
@@ -82,7 +83,7 @@ public class DashboardService {
      * @param user 현재 세션의 사용자 엔티티
      * @return 위젯 데이터 및 레이아웃 설정이 포함된 DashboardDTO
      */
-    @org.springframework.cache.annotation.Cacheable(value = "dashboard", key = "#user.username + ':' + #user.role")
+    @org.springframework.cache.annotation.Cacheable(value = "dashboard", key = "#user.username + ':' + #user.role + ':' + #root.target.sectionCells(#user)")
     @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public DashboardDTO getDashboardData(User user) {
         String role = effectiveRole(user);
@@ -194,6 +195,17 @@ public class DashboardService {
             builder.completedMfrClaims(new ArrayList<>());
         }
 
+        // 구역별 조회 칸이 없으면 해당 구역을 비운다
+        if (!canViewSection(user, CLAIM_MENU)) {
+            builder.recentClaims(new ArrayList<>()).completedMfrClaims(new ArrayList<>());
+        }
+        if (!canViewSection(user, AUDIT_MENU)) {
+            builder.needsAuditReview(new ArrayList<>()).needsAuditProgress(new ArrayList<>());
+        }
+        if (!canViewSection(user, INBOUND_MENU)) {
+            builder.qualityInbounds(new ArrayList<>());
+        }
+
         // 5. Dashboard Layout Configuration
         builder.widgetConfig(getWidgetConfigForUser(user));
 
@@ -265,6 +277,20 @@ public class DashboardService {
             // Default for any other role
             return List.of("WIDGET_ANNOUNCEMENTS", "WIDGET_QUALITY_STATS", "WIDGET_CLAIM_TREND", "WIDGET_NEW_PRODUCTS", "WIDGET_RECENT_CLAIMS");
         }
+    }
+
+    private static final String CLAIM_MENU = "claims";
+    private static final String AUDIT_MENU = "qualityPhotoAudit";
+    private static final String INBOUND_MENU = "quality";
+
+    private boolean canViewSection(User user, String menuKey) {
+        return DepartmentPositionService.isAdmin(user)
+                || permissionService.roleCan(ManufacturerScope.effectiveRole(user), menuKey, "VIEW");
+    }
+
+    /** 캐시 키에 쓰는 구역별 조회 칸 상태. */
+    public String sectionCells(User user) {
+        return "" + canViewSection(user, CLAIM_MENU) + canViewSection(user, AUDIT_MENU) + canViewSection(user, INBOUND_MENU);
     }
 
     /** 역할이 여러 개("ROLE_ADMIN,...")여도 관리자 역할이 있으면 관리자 화면을 보여 준다. */
@@ -392,7 +418,7 @@ public class DashboardService {
      * @param user 현재 인증된 사용자 엔티티
      * @return 대시보드 통계 DTO
      */
-    @org.springframework.cache.annotation.Cacheable(value = "dashboard_stats", key = "#user.username + ':' + #user.role")
+    @org.springframework.cache.annotation.Cacheable(value = "dashboard_stats", key = "#user.username + ':' + #user.role + ':' + #root.target.sectionCells(#user)")
     @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public DashboardStatsDTO getDashboardStats(User user) {
         String accountCompany = ManufacturerScope.companyName(user);
@@ -403,7 +429,9 @@ public class DashboardService {
 
         // 1. WMS 입고 통계 (합격율)
         List<WmsInbound> inbounds;
-        if ("ROLE_MANUFACTURER".equals(role)) {
+        if (!canViewSection(user, INBOUND_MENU)) {
+            inbounds = new ArrayList<>();
+        } else if ("ROLE_MANUFACTURER".equals(role)) {
             inbounds = wmsInboundRepository.findTop50ByManufacturerAndInboundDateAfterOrderByInboundDateDesc(ManufacturerScope.filterName(company), periodStart);
         } else {
             inbounds = wmsInboundRepository.findTop50ByInboundDateAfterOrderByInboundDateDesc(periodStart);
@@ -417,7 +445,9 @@ public class DashboardService {
 
         // 2. CX 클레임 건수 (당월)
         List<Claim> claims;
-        if ("ROLE_MANUFACTURER".equals(role)) {
+        if (!canViewSection(user, CLAIM_MENU)) {
+            claims = new ArrayList<>();
+        } else if ("ROLE_MANUFACTURER".equals(role)) {
             claims = claimRepository.findTop50ByManufacturerAndSharedWithManufacturerTrueAndReceiptDateAfterOrderByReceiptDateDesc(
                     ManufacturerScope.filterName(company), periodStart.toLocalDate());
         } else {
@@ -462,6 +492,10 @@ public class DashboardService {
             productionAuditStatus.put("PENDING", pending);
             productionAuditStatus.put("SUBMITTED", submitted);
             productionAuditStatus.put("APPROVED", (long) approvedAudits.size());
+        }
+
+        if (!canViewSection(user, AUDIT_MENU)) {
+            productionAuditStatus.clear();
         }
 
         return DashboardStatsDTO.builder()
