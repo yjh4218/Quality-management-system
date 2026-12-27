@@ -1,4 +1,4 @@
 #
-#Sun Dec 27 19:36:32 KST 2026
-no\ classes\ that\ controllers\ should\ depend\ on\ classes\ that\ repositories=21c58622-82b1-4ef4-9868-daa619046b94
-no\ classes\ that\ services\ should\ depend\ on\ classes\ that\ controllers=774b95e5-6947-4c9d-9699-2b03ccc1f01f
+#Sun Dec 27 19:45:49 KST 2026
+classes\ should\ keep\ controllers\ independent\ of\ repositories=c5ae755b-efe6-464c-b6cf-61637d12b9a9
+classes\ should\ keep\ services\ independent\ of\ controllers=15fcf45d-69ad-4ba0-83a2-3526533587e1
