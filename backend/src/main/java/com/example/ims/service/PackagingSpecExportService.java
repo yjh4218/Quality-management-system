@@ -260,9 +260,10 @@ public class PackagingSpecExportService {
 
             String capacityInfo = product.getCapacity() != null && !product.getCapacity().isEmpty() ? " " + product.getCapacity() : "";
             String weightInfo = product.getWeight() != null && !product.getWeight().isEmpty() ? " (" + product.getWeight() + ")" : "";
-            String productNameWithSpecs = product.getProductName() + capacityInfo + weightInfo;
+            String productNameWithSpecs = product.getProductName() == null || product.getProductName().isBlank() ? ""
+                    : withCapacity(product.getProductName(), product.getCapacity()) + weightInfo;
             String englishProductNameWithSpecs = (product.getEnglishProductName() != null && !product.getEnglishProductName().isBlank()) 
-                ? (product.getEnglishProductName() + capacityInfo) 
+                ? withCapacity(product.getEnglishProductName(), product.getCapacity()) 
                 : "-";
             String channelNames = product.getChannels() != null && !product.getChannels().isEmpty() 
                 ? product.getChannels().stream().map(com.example.ims.entity.SalesChannel::getName).collect(Collectors.joining(", "))
@@ -3352,6 +3353,18 @@ public class PackagingSpecExportService {
         }
 
         return currentRow;
+    }
+
+    /** 제품명에 용량이 이미 적혀 있으면 다시 붙이지 않는다. 170ml 안의 70ml 처럼 일부만 겹치는 것은 다른 용량이다. */
+    static String withCapacity(String name, String capacity) {
+        if (capacity == null || capacity.isBlank()) return name;
+        String written = capacity.replaceAll("\\s", "").chars()
+                .mapToObj(ch -> java.util.regex.Pattern.quote(String.valueOf((char) ch)))
+                .collect(Collectors.joining("\\s*"));
+        boolean present = java.util.regex.Pattern
+                .compile("(?<![0-9.,])" + written + "(?![0-9A-Za-z])", java.util.regex.Pattern.CASE_INSENSITIVE)
+                .matcher(name).find();
+        return present ? name : name + " " + capacity;
     }
 
     private static List<PackagingSpecComponent> visible(List<PackagingSpecComponent> components,

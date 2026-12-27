@@ -104,6 +104,17 @@ class PackagingSpecExcelPinTest {
         assertMatchesBaseline("packaging_spec_empty.snap", exportService.generateExcel(2L));
     }
 
+    @Test
+    @DisplayName("용량은 제품명에 같은 용량이 없을 때만 붙인다")
+    void capacityIsAppendedOnce() {
+        assertEquals("크림 70ml", PackagingSpecExportService.withCapacity("크림 70ml", "70ml"));
+        assertEquals("크림 70 ML", PackagingSpecExportService.withCapacity("크림 70 ML", "70ml"));
+        assertEquals("크림70ml_AA", PackagingSpecExportService.withCapacity("크림70ml_AA", "70ml"));
+        assertEquals("크림 170ml 70ml", PackagingSpecExportService.withCapacity("크림 170ml", "70ml"));
+        assertEquals("크림 1.70ml 70ml", PackagingSpecExportService.withCapacity("크림 1.70ml", "70ml"));
+        assertEquals("크림 70ml 7ml", PackagingSpecExportService.withCapacity("크림 70ml", "7ml"));
+    }
+
     /** 비어 있는 String 칸은 "[필드명]", Integer 칸은 선언 순서 번호로 채워 어느 칸이 어디에 나오는지 드러낸다. */
     private static <T> T fill(T target) throws IllegalAccessException {
         int n = 1;
