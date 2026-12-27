@@ -77,6 +77,7 @@ public class ProductService {
     private final SalesChannelService salesChannelService;
     private final org.springframework.cache.CacheManager cacheManager;
     private final AuditLogService auditLogService;
+    private final com.example.ims.repository.AuditLogRepository auditLogRepository;
     private final PlanningSetSharing planningSetSharing;
     private final ManufacturerFileGuard fileGuard;
 
@@ -1001,7 +1002,89 @@ public class ProductService {
                 throw new jakarta.persistence.EntityNotFoundException("품목을 찾을 수 없습니다.");
             }
         }
-        return historyRepository.findByProductIdOrderByModifiedAtDesc(productId);
+        List<ProductHistory> history = historyRepository.findByProductIdOrderByModifiedAtDesc(productId);
+        // 감사 기록에 남은 수정 내용은 제품 값을 모두 볼 수 있는 계정에만 함께 보여 준다.
+        if (username == null || manufacturerRequester(username) != null
+                || !permissionService.has("PRODUCT_PACKAGING_VIEW")
+                || !com.example.ims.config.VendorVisibility.allowed()) {
+            return history;
+        }
+        List<ProductHistory> merged = new java.util.ArrayList<>(history);
+        auditLogRepository.findByEntityTypeAndEntityIdOrderByModifiedAtDesc("PRODUCT", productId).stream()
+                .filter(log -> "UPDATE".equals(log.getAction()))
+                .forEach(log -> merged.addAll(changedFields(log)));
+        merged.sort(java.util.Comparator.comparing(ProductHistory::getModifiedAt,
+                java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())));
+        return merged;
+    }
+
+    /** 변경 이력에 보여 줄 감사 스냅샷 항목과 화면 이름. 여기에 없는 항목은 보여 주지 않는다. */
+    private static final java.util.Map<String, String> HISTORY_FIELDS = historyFields(
+            "itemCode", "품목코드", "productName", "제품명(한글)", "englishProductName", "제품명(영문)",
+            "productType", "제품구분", "brand", "브랜드", "manufacturerInfo", "제조사",
+            "capacity", "용량", "weight", "중량", "shelfLifeMonths", "사용기한(개월)",
+            "openedShelfLifeMonths", "개봉 후 사용기한(개월)", "productBarcode", "제품 바코드",
+            "inboxBarcode", "인박스 바코드", "outboxBarcode", "아웃박스 바코드", "dimensions", "제품 체적",
+            "ingredients", "전성분", "recycleGrade", "재활용 등급", "recycleEvalNo", "재활용 평가번호",
+            "recycleMaterial", "재활용 재질분류", "parentItemCode", "부모 품목코드");
+
+    private static java.util.Map<String, String> historyFields(String... pairs) {
+        java.util.Map<String, String> fields = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < pairs.length; i += 2) {
+            fields.put(pairs[i], pairs[i + 1]);
+        }
+        return fields;
+    }
+
+    private List<ProductHistory> changedFields(com.example.ims.entity.AuditLog log) {
+        com.fasterxml.jackson.databind.JsonNode before;
+        com.fasterxml.jackson.databind.JsonNode after;
+        try {
+            before = objectMapper.readTree(log.getOldValue() == null ? "" : log.getOldValue());
+            after = objectMapper.readTree(log.getNewValue() == null ? "" : log.getNewValue());
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            return List.of(); // 스냅샷이 없는 기록
+        }
+        if (!before.isObject() || !after.isObject()) {
+            return List.of();
+        }
+        List<ProductHistory> changes = new java.util.ArrayList<>();
+        HISTORY_FIELDS.forEach((key, label) -> {
+            String oldText = historyText(before.get(key));
+            String newText = historyText(after.get(key));
+            if (!oldText.equals(newText)) {
+                changes.add(ProductHistory.builder()
+                        .productId(log.getEntityId())
+                        .modifier(log.getModifier())
+                        .modifierId(log.getModifierId())
+                        .modifierUsername(log.getModifierUsername())
+                        .modifierName(log.getModifierName())
+                        .modifierCompany(log.getModifierCompany())
+                        .modifiedAt(log.getModifiedAt())
+                        .fieldName(label)
+                        .oldValue(oldText)
+                        .newValue(newText)
+                        .build());
+            }
+        });
+        return changes;
+    }
+
+    private static String historyText(com.fasterxml.jackson.databind.JsonNode node) {
+        if (node == null || node.isNull()) {
+            return "";
+        }
+        if (node.isObject()) {
+            if (node.has("name")) {
+                return node.get("name").asText("");
+            }
+            java.util.List<String> parts = new java.util.ArrayList<>();
+            node.fields().forEachRemaining(e -> {
+                if (!e.getValue().isNull()) parts.add(e.getKey() + "=" + e.getValue().asText());
+            });
+            return String.join(", ", parts);
+        }
+        return node.asText("");
     }
 
     /**

@@ -44,6 +44,7 @@ class ProductSavePinTest {
 
     private static final String ACTOR = "pin_product_admin";
 
+    @Autowired private com.example.ims.repository.AuditLogRepository auditLogs;
     @Autowired private ProductService productService;
     @Autowired private ProductRepository products;
     @Autowired private UserRepository users;
@@ -209,7 +210,7 @@ class ProductSavePinTest {
     }
 
     @Test
-    @DisplayName("수정 이력: 감사 기록 요청은 나가고 제품 변경 이력(history)에는 남지 않는다")
+    @DisplayName("수정 이력: 감사 기록 요청은 나가고 제품 변경 이력 테이블에는 남지 않는다")
     void updateIsAuditedButNotInProductHistory() {
         Long id = productService.createProduct(draft("PIN-H1"), ACTOR).getId();
         entityManager.flush();
@@ -224,4 +225,43 @@ class ProductSavePinTest {
         assertThat(String.valueOf(productChanges(id).get(1).getNewEntity())).contains("200ml");
         assertThat(productService.getHistory(id)).isEmpty();
     }
+
+    @Test
+    @DisplayName("수정 이력: 감사 기록의 변경 항목은 제품 값을 모두 볼 수 있는 계정의 조회에만 보인다")
+    void auditedChangesAreShownOnlyToFullViewers() {
+        users.save(User.builder().username("pin_history_maker").name("maker").password("x")
+                .role("ROLE_MANUFACTURER").companyName("핀제조사").enabled(true).build());
+        auditLogs.save(com.example.ims.entity.AuditLog.builder()
+                .entityType("PRODUCT").entityId(987654L).action("UPDATE").modifier(ACTOR)
+                .modifiedAt(java.time.LocalDateTime.of(2026, 3, 2, 9, 0))
+                .oldValue("{\"productName\":\"전\",\"capacity\":null,\"brand\":{\"name\":\"브랜드\"},\"version\":1}")
+                .newValue("{\"productName\":\"후\",\"capacity\":\"\",\"brand\":{\"name\":\"브랜드\"},\"version\":2}")
+                .build());
+
+        signIn(ACTOR, "ROLE_ADMIN");
+        try {
+            assertThat(productService.getHistory(987654L, ACTOR))
+                    .extracting(h -> h.getFieldName() + ":" + h.getOldValue() + ">" + h.getNewValue())
+                    .containsExactly("제품명(한글):전>후");
+
+            // 포장 정보 조회 권한이 없는 계정에는 보이지 않는다
+            users.save(User.builder().username("pin_history_viewer").name("viewer").password("x")
+                    .role("ROLE_USER").companyName("더파운더즈").enabled(true).build());
+            signIn("pin_history_viewer", "ROLE_USER");
+            assertThat(productService.getHistory(987654L, "pin_history_viewer")).isEmpty();
+
+            signIn("pin_history_maker", "ROLE_MANUFACTURER");
+            assertThatThrownBy(() -> productService.getHistory(987654L, "pin_history_maker"))
+                    .isInstanceOf(jakarta.persistence.EntityNotFoundException.class);
+        } finally {
+            org.springframework.security.core.context.SecurityContextHolder.clearContext();
+        }
+    }
+
+    private static void signIn(String username, String role) {
+        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
+                new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(username, "x",
+                        java.util.List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority(role))));
+    }
+
 }
