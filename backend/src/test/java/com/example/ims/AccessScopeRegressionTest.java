@@ -108,7 +108,8 @@ class AccessScopeRegressionTest {
                         "riskManagement", "supplierManagement", "traceabilityManagement", "trainingManagement",
                         "vigilanceRecallManagement", "products", "medicalDevices", "qualityPhotoAudit", "quality", "claims")
                 .map(menu -> "\"" + menu + "\":" + (menu.equals("claims") ? "[\"VIEW\",\"EDIT\",\"SEND_MAIL\",\"EXPORT\"]"
-                        : menu.equals("products") || menu.equals("qualityPhotoAudit") || menu.equals("quality") ? "[\"VIEW\",\"EDIT\"]" : "[\"VIEW\"]"))
+                        : menu.equals("quality") ? "[\"VIEW\",\"EDIT\",\"APPROVE\"]"
+                        : menu.equals("products") || menu.equals("qualityPhotoAudit") ? "[\"VIEW\",\"EDIT\"]" : "[\"VIEW\"]"))
                 .collect(java.util.stream.Collectors.joining(",", "{", "}")));
         // 대시보드 조회 칸 (V180 의 제조사 기본 메뉴)
         role("ROLE_MANUFACTURER", "{\"dashboard\":[\"VIEW\"],\"products\":[\"VIEW\",\"EXPORT\"],\"medicalDevices\":[\"VIEW\"],\"qualityPhotoAudit\":[\"VIEW\"],"

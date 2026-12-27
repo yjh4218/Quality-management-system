@@ -55,6 +55,7 @@ public class QualityReportService {
     private final WmsService wmsService;
     private final ExcelExportService excelExportService;
     private final UserRepository userRepository;
+    private final PermissionService permissionService;
     private final com.example.ims.repository.ProductRepository productRepository;
     private final org.springframework.context.ApplicationEventPublisher eventPublisher;
     private final com.example.ims.repository.ManufacturerRepository manufacturerRepository;
@@ -251,6 +252,11 @@ public class QualityReportService {
         WmsInbound original = inboundRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("해당 입고 정보를 찾을 수 없습니다."));
 
+        // 아래 try 는 예외를 400 으로 감싸므로 권한 거부는 먼저 판정한다.
+        if (!ManufacturerScope.isManufacturer(modifierUser)) {
+            requireApprovalForFinal(original, updatedData);
+        }
+
         try {
             boolean isManufacturer = ManufacturerScope.isManufacturer(modifierUser);
             if (isManufacturer) {
@@ -376,6 +382,26 @@ public class QualityReportService {
         } catch (Exception e) {
             log.error("Failed to update quality report for inbound ID {}: {}", id, e.getMessage(), e);
             throw new RuntimeException("수정 중 오류 발생: " + e.getMessage(), e);
+        }
+    }
+
+    /** 최종 판정 변경과 최종 완료 전이는 승인 칸이 있어야 한다. 자동 전이까지 미리 계산해 본다. */
+    private void requireApprovalForFinal(WmsInbound original, WmsInbound requested) {
+        WmsInbound after = new WmsInbound();
+        org.springframework.beans.BeanUtils.copyProperties(original, after);
+        if (requested.getOverallStatus() != null) after.setOverallStatus(requested.getOverallStatus());
+        after.setInboundInspectionStatus(requested.getInboundInspectionStatus());
+        after.setInboundInspectionResult(requested.getInboundInspectionResult());
+        after.setControlSampleStatus(requested.getControlSampleStatus());
+        after.setFinalInspectionResult(requested.getFinalInspectionResult());
+        updateOverallStatus(after);
+
+        boolean judged = !java.util.Objects.toString(original.getFinalInspectionResult(), "").trim()
+                .equals(java.util.Objects.toString(after.getFinalInspectionResult(), "").trim());
+        boolean completed = after.getOverallStatus() == WmsInbound.OverallStatus.STEP5_FINAL_COMPLETE
+                && original.getOverallStatus() != WmsInbound.OverallStatus.STEP5_FINAL_COMPLETE;
+        if ((judged || completed) && !permissionService.can("quality", "APPROVE")) {
+            throw new org.springframework.security.access.AccessDeniedException("최종 판정과 최종 완료는 승인 권한이 필요합니다.");
         }
     }
 

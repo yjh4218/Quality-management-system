@@ -318,9 +318,9 @@ public class QualityReportController {
      * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "입고 품질검사 & COA 일괄 요청 신규 등록/제출 (submitReport)", description = "입고 품질검사 & COA 일괄 요청 POST 엔드포인트(/report) - 권한: @perm.can('quality', 'EDIT') and !@perm.isManufacturer()")
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 신규 등록/제출 (submitReport)", description = "입고 품질검사 & COA 일괄 요청 POST 엔드포인트(/report) - 권한: @perm.can('quality', 'EDIT') and @perm.can('quality', 'APPROVE') and !@perm.isManufacturer()")
     @PostMapping("/report")
-    @PreAuthorize("@perm.can('quality', 'EDIT') and !@perm.isManufacturer()")
+    @PreAuthorize("@perm.can('quality', 'EDIT') and @perm.can('quality', 'APPROVE') and !@perm.isManufacturer()")
     public ResponseEntity<QualityReport> submitReport(@RequestBody QualityReport report,
             @AuthenticationPrincipal UserDetails userDetails) {
         report.setInspector(userDetails.getUsername());
@@ -542,4 +542,5 @@ public class QualityReportController {
         }
         java.util.Map<String, Object> labelInfo = qualityReportService.getInboundLabelInfo(id);
         return ResponseEntity.ok(labelInfo);
-    }}
+    }
+}

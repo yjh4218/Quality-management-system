@@ -32761,7 +32761,7 @@
     },
     "/api/quality/report" : {
       "post" : {
-        "description" : "입고 품질검사 & COA 일괄 요청 POST 엔드포인트(/report) - 권한: @perm.can('quality', 'EDIT') and !@perm.isManufacturer()",
+        "description" : "입고 품질검사 & COA 일괄 요청 POST 엔드포인트(/report) - 권한: @perm.can('quality', 'EDIT') and @perm.can('quality', 'APPROVE') and !@perm.isManufacturer()",
         "operationId" : "submitReport",
         "requestBody" : {
           "content" : {

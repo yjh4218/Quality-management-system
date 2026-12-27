@@ -500,7 +500,7 @@ DELETE,/api/quality/inbound/{id},quality:DELETE,"RESPONSIBLE_SALES|QUALITY",,전
 POST,/api/quality/inbound/{id}/complete,quality:APPROVE,"RESPONSIBLE_SALES|QUALITY",,전체
 GET,/api/quality/inbound/{id}/history,quality:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER",,제조사는 소속 회사의 공개 자료
 POST,/api/quality/inbound/upload-coa,quality:EDIT,"RESPONSIBLE_SALES|QUALITY|MANUFACTURER",,제조사는 소속 회사의 공개 자료
-POST,/api/quality/report,quality:EDIT,"RESPONSIBLE_SALES|QUALITY",,제조사는 소속 회사의 공개 자료
+POST,/api/quality/report,quality:APPROVE,"RESPONSIBLE_SALES|QUALITY",,제조사는 소속 회사의 공개 자료
 POST,/api/quality/fetch-wms,quality:EDIT,"RESPONSIBLE_SALES|QUALITY",,제조사는 소속 회사의 공개 자료
 POST,/api/quality/import,quality:EDIT,"RESPONSIBLE_SALES|QUALITY",,제조사는 소속 회사의 공개 자료
 GET,/api/quality/import-template,quality:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체

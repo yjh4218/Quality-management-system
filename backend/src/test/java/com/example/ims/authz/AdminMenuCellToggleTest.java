@@ -85,7 +85,7 @@ class AdminMenuCellToggleTest extends AuthzTestBase {
             {"qualityPhotoAudit:SEND_MAIL", "", "GET /api/mail-templates/active"},
             {"quality:VIEW", "maker", "GET /api/quality/inbound", "GET /api/quality/non-conforming-stats", "GET /api/quality/inbound/inspection-level/{itemCode}", "GET /api/quality/inbound/release-record", "GET /api/quality/inbound/{id}/history", "GET /api/quality/import-template", "GET /api/quality/coa-requests/history", "GET /api/quality/inbound/{id}/label-info"},
             {"quality:EDIT", "maker", "PUT /api/quality/inbound/{id}", "PUT /api/quality/inbound/batch", "POST /api/quality/inbound/upload-coa"},
-            {"quality:EDIT", "", "POST /api/quality/report", "POST /api/quality/fetch-wms", "POST /api/quality/import", "PUT /api/quality-reports/inspection-grade-criteria"},
+            {"quality:EDIT", "", "POST /api/quality/fetch-wms", "POST /api/quality/import", "PUT /api/quality-reports/inspection-grade-criteria"},
             {"quality:DELETE", "", "DELETE /api/quality/inbound/{id}"},
             {"quality:APPROVE", "", "POST /api/quality/inbound/{id}/complete"},
             {"quality:SEND_MAIL", "", "POST /api/quality/request-coa", "GET /api/quality/request-coa/preview", "POST /api/quality/coa-requests/remind"},

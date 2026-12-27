@@ -366,15 +366,6 @@ WHERE role_key IN ('ROLE_QA', 'ROLE_QC') AND allowed_menus LIKE '{%_}' AND allow
 UPDATE roles SET allowed_menus = SUBSTRING(TRIM(allowed_menus), 1, LENGTH(TRIM(allowed_menus)) - 1) || ',"quality":["VIEW"]}'
 WHERE role_key IN ('ROLE_QA', 'ROLE_QC') AND TRIM(allowed_menus) LIKE '{%_}' AND allowed_menus NOT LIKE '%"quality"%';
 
--- quality: EDIT 추가
-UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"quality":[]', '"quality":["EDIT"]')
-WHERE role_key IN ('ROLE_QA', 'ROLE_QC') AND allowed_menus LIKE '{%_}';
-UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"quality":["', '"quality":["EDIT","')
-WHERE role_key IN ('ROLE_QA', 'ROLE_QC') AND allowed_menus LIKE '{%_}' AND allowed_menus NOT LIKE '%"quality":["EDIT"%'
-  AND allowed_menus NOT LIKE '%"quality":["VIEW","EDIT"%' AND allowed_menus NOT LIKE '%"quality":["VIEW","EDIT","EDIT"%';
-UPDATE roles SET allowed_menus = SUBSTRING(TRIM(allowed_menus), 1, LENGTH(TRIM(allowed_menus)) - 1) || ',"quality":["EDIT"]}'
-WHERE role_key IN ('ROLE_QA', 'ROLE_QC') AND TRIM(allowed_menus) LIKE '{%_}' AND allowed_menus NOT LIKE '%"quality"%';
-
 -- quality: SEND_MAIL 추가
 UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"quality":[]', '"quality":["SEND_MAIL"]')
 WHERE role_key IN ('ROLE_QA', 'ROLE_QC') AND allowed_menus LIKE '{%_}';
