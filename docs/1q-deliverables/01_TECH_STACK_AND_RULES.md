@@ -1,7 +1,7 @@
 # 01. 사용 기술 스택 & 개발·보안 규칙 정의서 (`1Q-L1`)
 
 > **연계 4DX 선행지표**: **`1Q-L1`** (매주 1Q 설계·보안 산출물 2개 영역 문서화)  
-> **기준 저장소**: Spring Boot `3.5.16`(목표 `4.2`) + Java `17` + PostgreSQL `17` + React `18.3.1` + Vite `4.5.14` + AG-Grid `35.1.0` + MUI `7.3.9`
+> **기준 저장소**: Spring Boot `3.5.16`(목표 `4.2`) + Java `17` + PostgreSQL `17` + React `18.3.1` + Vite `6.4.6` + AG-Grid `35.1.0` + MUI `7.3.9`
 
 ---
 
@@ -10,12 +10,12 @@
 | 계층 | 기술 / 라이브러리 | 버전 | 용도 및 선정 근거 | 출처 |
 |---|---|---:|---|---|
 | **Backend Runtime** | Java / Spring Boot | `17` / `3.5.16` (목표 `4.2`) | LTS 기반 안정성, Virtual/Async 및 Spring Security 6 지원 | `backend/pom.xml:8, 30` |
-| **DB & Migration** | PostgreSQL / Flyway / Spring Data JPA | `17` / Boot managed | 168개 SQL 마이그레이션(`V2`~`V164`) 기반 무중단 DDL 관리 | `application-prod.properties:6-15` |
+| **DB & Migration** | PostgreSQL / Flyway / Spring Data JPA | `17` / Boot managed | Flyway SQL 마이그레이션(`db/migration`, `V2` 이후) 기반 무중단 DDL 관리 | `application-prod.properties:6-15` |
 | **Auth & Session** | Spring Security + Spring Session JDBC | Boot managed | 쿠키(`QMS_SESSION_V2`) DB 영속 세션, 동시 세션 최대 5개 | `application-prod.properties:18-22`, `SecurityConfig.java:166-170` |
 | **Security & RateLimit** | Bucket4j + Caffeine + Jsoup + Tika + AES-GCM | `7.6.0` / `1.16.1` / `2.9.1` | API 속도 제한(429), XSS 정제, MIME 검증, AES-GCM 암호화 | `backend/pom.xml:104-162` |
 | **Doc / Export** | Apache POI / iTextPDF*(교체 권고)* | `5.2.3` / `5.5.13.3` | 포장사양서·품목·클레임 엑셀 입출력 및 PDF 출력 *(iText AGPLv3→OpenPDF/PDFBox 교체 대상)* | `backend/pom.xml:88-97` |
 | **API Spec** | Springdoc OpenAPI UI | `2.8.5` | `/swagger-ui/index.html` 및 `/v3/api-docs/*` (`ROLE_ADMIN` 보호) | `backend/pom.xml:166-169`, `SecurityConfig.java:146` |
-| **Frontend Core** | React / Vite / Axios / MUI / AG-Grid | `18.3.1` / `4.5.14` / `1.22.0` / `7.3.9` / `35.1.0` | MDI 다중 탭 워크스페이스, 대용량 그리드, 반응형 다이얼로그 | `frontend/package.json:14-30` |
+| **Frontend Core** | React / Vite / Axios / MUI / AG-Grid | `18.3.1` / `6.4.6` / `1.22.0` / `7.3.9` / `35.1.0` | MDI 다중 탭 워크스페이스, 대용량 그리드, 반응형 다이얼로그 | `frontend/package.json:14-30` |
 | **3D / Chart / Sanitizer** | Three.js / Recharts / DOMPurify | `0.185.1` / `3.8.0` / `3.5.1` | 3D 적재 시뮬레이션, KPI 차트, 클라이언트 HTML 정제 | `frontend/package.json:23-29` |
 | **QA & Automation** | Playwright (`@playwright/test`) | `1.65.1` *(devOnly)* | `qa:local` 로컬 전수 E2E + `qa:prod` 실운영 읽기 전용 스모크 | `frontend/package.json:10-12, 31-35` |
 
@@ -38,12 +38,12 @@
 |  1) PreflightBypassFilter (HIGHEST_PRECEDENCE): Origin 검증 + POST _method/text/plain 복원  |
 |  2) RateLimitFilter (HIGHEST_PRECEDENCE+1): Bucket4j IP+Category 429 차단                    |
 |  3) SecurityConfig: Spring Session JDBC + Origin/Referer 가드 + 동적 RBAC(@perm.can)        |
-|  4) Domain Controllers (68개) & Services (84개) & JdbcTemplate 배치 / FileStorageService     |
+|  4) Domain Controllers & Services & JdbcTemplate 배치 / FileStorageService                   |
 +---------------+-----------------------------------+---------------------------------+-------+
                 |                                   |                                 |
                 v                                   v                                 v
 +-------------------------------+   +-------------------------------+   +---------------------------+
-| PostgreSQL 17 (Flyway 168SQL) |   | File Storage (Self-Healing)   |   | Mail Dispatcher (Async)   |
+| PostgreSQL 17 (Flyway SQL)    |   | File Storage (Self-Healing)   |   | Mail Dispatcher (Async)   |
 | - 업무 데이터 + Spring Session|   | - 1차: /app/uploads 로컬 캐시 |   | - Resend REST/Batch API   |
 | - stored_files (BYTEA 백업)   |   | - 2차: stored_files DB / S3   |   |   (사내 이관 시 SMTP 가능) |
 +-------------------------------+   +-------------------------------+   +---------------------------+

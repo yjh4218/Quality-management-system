@@ -45,27 +45,26 @@
 | Key | Value | 비고 |
 | :--- | :--- | :--- |
 | **SPRING_PROFILES_ACTIVE** | `prod` | 운영 프로필 활성화 |
-| **SUPABASE_URL** | `jdbc:postgresql://xxx.supabase.co:5432/postgres` | Secret으로 등록 |
-| **SUPABASE_USERNAME** | `postgres.xxx` | Secret으로 등록 |
-| **SUPABASE_PASSWORD** | `실제비밀번호` | Secret으로 등록 |
-| **JWT_SECRET** | `{랜덤 256bit 값}` | Secret으로 등록 (Security) |
+| **SPRING_DATASOURCE_URL** | (DB 접속 주소) | Secret으로 등록 |
+| **SPRING_DATASOURCE_USERNAME** | (DB 사용자) | Secret으로 등록 |
+| **SPRING_DATASOURCE_PASSWORD** | (DB 비밀번호) | Secret으로 등록 |
 | **CORS_ALLOWED_ORIGINS** | `https://{project}.pages.dev` | Cloudflare Pages 프론트 도메인 |
 
 ### 2-2. Dockerfile 구조 이해
 
 ```dockerfile
-# 1단계: Maven 빌드 (openjdk-17 기반)
-FROM maven:3.8.5-openjdk-17 AS build
-WORKDIR /app/backend
+# 핵심 줄만 발췌 (전체는 저장소 루트의 Dockerfile)
+# 1단계: Maven 빌드
+FROM maven:3.9-eclipse-temurin-17 AS build
 RUN mvn clean package -DskipTests
 
-# 2단계: 실행 이미지 (경량)
-FROM openjdk:17-jdk-slim
+# 2단계: 실행 이미지
+FROM eclipse-temurin:17-jre
+RUN useradd -m -s /bin/bash qmsuser
+USER qmsuser
 EXPOSE 7860
-ENTRYPOINT ["java", "-Xmx512m", \
-  "-Dspring.profiles.active=prod", \
-  "-Dserver.port=7860", \
-  "-jar", "app.jar"]
+ENV JAVA_OPTS="-XX:MaxRAMPercentage=75.0 -XX:+UseG1GC -XX:+ExitOnOutOfMemoryError"
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -Djava.awt.headless=true -Dspring.profiles.active=prod -Dserver.port=${SERVER_PORT:-7860} -jar app.jar"]
 ```
 
 > [!WARNING]
@@ -95,8 +94,8 @@ Health Check: GET /api/admin/system/health → 200 OK
 # Hugging Face Space URL에서 헬스체크 호출
 curl https://{space-name}.hf.space/api/admin/system/health
 
-# 응답 예시
-{"status": "UP", "profile": "prod"}
+# 응답 예시 (JSON이 아닌 문자열, 뒤는 서버 시각)
+OK-v26-SECURED-2026-12-27T09:00:00
 ```
 
 ---

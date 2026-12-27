@@ -25,8 +25,8 @@
 ### 1.2 권장 기술 스택
 | 계층 | 선정 기술 | 선정 사유 |
 | :--- | :--- | :--- |
-| **Frontend** | React 18 + Vite 4 + MUI 7 + AG-Grid 35 + Recharts + Three.js | 엔터프라이즈 대용량 그리드, 3D 적재 시뮬레이션, MDI 멀티탭 상태 보존에 최적화 |
-| **Backend** | Java 17 LTS + Spring Boot 3.4 + Spring Security + Spring Session JDBC | 강력한 트랜잭션/메서드 보안(`@PreAuthorize`), 분산 세션 영속화, 배치 처리(`JdbcTemplate`) |
+| **Frontend** | React 18 + Vite 6 + MUI 7 + AG-Grid 35 + Recharts + Three.js | 엔터프라이즈 대용량 그리드, 3D 적재 시뮬레이션, MDI 멀티탭 상태 보존에 최적화 |
+| **Backend** | Java 17 LTS + Spring Boot 3.5 + Spring Security + Spring Session JDBC | 강력한 트랜잭션/메서드 보안(`@PreAuthorize`), 분산 세션 영속화, 배치 처리(`JdbcTemplate`) |
 | **Database** | PostgreSQL 17 (Prod / Supabase) + H2 (Local / CI) + Flyway | 엄격한 스키마 버전 마이그레이션(`168+` 스크립트), JSONB·인덱스·대용량 이력 확장성 |
 | **Storage / Mail** | S3 호환 Object Storage + DB 자가복구 캐시 + Resend API | 컨테이너 휘발성 방어(Self-Healing Cache), Resend Batch/Keep-Alive 고속 메일 발송 |
 | **Security / CI** | Bucket4j + Caffeine + Apache Tika + DOMPurify + GitHub Actions + Playwright | IP Rate Limit, MIME/XSS 방어, PR/Push 단위 자동 회귀 & 취약점 게이트 |

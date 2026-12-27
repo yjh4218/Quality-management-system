@@ -9,7 +9,7 @@
 
 | 선행지표 ID | 선행지표 정의 | 산출물 파일 | 핵심 수록 내용 | 연계 실화면 캡처 (`./screenshots/`) |
 |---|---|---|---|---|
-| **`1Q-L1`** *(설계·보안 산출물 주 2개 영역 문서화, 8주 16영역)* | 매주 1Q 설계·보안 산출물 2개 영역을 문서화한다. | [01_TECH_STACK_AND_RULES.md](./01_TECH_STACK_AND_RULES.md) | Spring Boot 3.4.13 / PG17 / React 18 스택, 프록시↔WAS↔DB 아키텍처, Tailwind 미사용, MDI·2프레임 로더·조회기간·PG17 규칙 | `07`, `15b` |
+| **`1Q-L1`** *(설계·보안 산출물 주 2개 영역 문서화, 8주 16영역)* | 매주 1Q 설계·보안 산출물 2개 영역을 문서화한다. | [01_TECH_STACK_AND_RULES.md](./01_TECH_STACK_AND_RULES.md) | Spring Boot 3.5.16 / PG17 / React 18 스택, 프록시↔WAS↔DB 아키텍처, Tailwind 미사용, MDI·2프레임 로더·조회기간·PG17 규칙 | `07`, `15b` |
 | **`1Q-L1`** | (동일) | [02_DB_GOVERNANCE_COO_LEGAL_CHECK.md](./02_DB_GOVERNANCE_COO_LEGAL_CHECK.md) | 사내 PG17 거버넌스, 계정 분리, 백업/PITR, iText AGPLv3 교체, Zero External Footprint 이관 체크리스트 & **COO Staff·법무팀 승인 서명표** | `04`, `06a`, `06b` |
 | **`1Q-L1` · `1Q-L3`** | (동일 + 주 1회 유관부서 시연) | [03_SCREEN_AND_FEATURE_SPEC.md](./03_SCREEN_AND_FEATURE_SPEC.md) | 1Q 대상 **15대 화면·팝업·드로어 그룹 (총 32장 실화면 캡처 삽입)**, 표시 항목 정의표, 버튼·API·권한·예외 동작표 | `01` ~ `15b` (전체 **32종 PNG**) |
 | **`1Q-L1`** | (동일) | [04_TABLE_AND_API_SPEC.md](./04_TABLE_AND_API_SPEC.md) | 1Q 도메인 텍스트 ERD, 실제 JPA 엔티티 기반 12대 테이블 정의표, 1Q REST API 전체 명세(`파일:라인` 증빙 포함) | `08a~d`, `09a~b`, `10a~b`, `11a~d`, `12a~c`, `14a~c` |

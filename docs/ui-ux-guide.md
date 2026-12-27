@@ -100,29 +100,26 @@
 | `lg` | 880px | 복잡한 등록 폼 (필드 다수, 2단 레이아웃) |
 | `xl` | 1120px | 문서 미리보기, 상세 조회 + 이력 탭 |
 
+> 이 프로젝트에는 Tailwind CSS가 없습니다. 이 문서의 다른 예시에 남아 있는 Tailwind 클래스는 배치 의도를 보여 주는 참고용이며 그대로 쓰지 않습니다. 새 화면은 MUI `sx`, `index.css`, 인라인 `style`을 씁니다.
+
 ```jsx
-// shadcn Dialog 공통 wrapper
-const DIALOG_SIZES = {
-  sm: 'sm:max-w-[420px]',
-  md: 'sm:max-w-[640px]',
-  lg: 'sm:max-w-[880px]',
-  xl: 'sm:max-w-[1120px]',
-};
-// <DialogContent className={DIALOG_SIZES[size]}>
+// MUI Dialog 너비 (px)
+const DIALOG_WIDTHS = { sm: 420, md: 640, lg: 880, xl: 1120 };
+// <Dialog open={open} onClose={onClose} PaperProps={{ sx: { width: DIALOG_WIDTHS[size], maxWidth: '96vw' } }}>
 ```
 
-- 팝업 내부 패딩: 항상 `p-6`
-- 헤더(타이틀) / 본문 / 푸터(버튼) **3단 구조 고정** — 본문만 스크롤(`max-h-[70vh] overflow-y-auto`), 헤더·푸터 고정
+- 팝업 내부 패딩: 항상 24px
+- 헤더(타이틀) / 본문 / 푸터(버튼) **3단 구조 고정** — 본문만 스크롤(`maxHeight: '70vh'`, `overflowY: 'auto'`), 헤더·푸터 고정
 
 #### 공통 팝업 규칙
 
 ```jsx
-<div className="flex justify-end gap-2 pt-4 border-t">
-  <Button variant="outline" onClick={onClose}>취소</Button>
-  <Button onClick={handleSave} disabled={isLoading}>
-    {isLoading ? <Spinner /> : '저장'}
+<DialogActions sx={{ px: 3, py: 2, borderTop: 1, borderColor: 'divider' }}>
+  <Button variant="outlined" onClick={onClose}>취소</Button>
+  <Button variant="contained" onClick={handleSave} disabled={isLoading}>
+    {isLoading ? <CircularProgress size={18} /> : '저장'}
   </Button>
-</div>
+</DialogActions>
 ```
 
 - **[취소] 항상 왼쪽(outline), [저장] 항상 오른쪽(filled)** — 어느 팝업에서도 동일

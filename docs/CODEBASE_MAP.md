@@ -1,6 +1,6 @@
 # QMS/IMS 코드베이스 아키텍처 맵 & API 문서 안내
 
-> **대상 커밋 기준**: `2d04443` 이후 (Spring Boot 3.4.13 + Java 17 + PostgreSQL 17 + React + Vite + AG-Grid + MUI + Cloudflare Pages)  
+> **대상 커밋 기준**: `2d04443` 이후 (Spring Boot 3.5.16 + Java 17 + PostgreSQL 17 + React + Vite + AG-Grid + MUI + Cloudflare Pages)  
 > **문서 목적**: 신규 개발자 및 외부 유지보수 담당자가 백엔드 패키지 구조, 68개 REST 컨트롤러, 프론트엔드 화면/컴포넌트/API 연결 관계, 영구 자동 QA 체계(`qa:local` / `qa:prod`), 그리고 외부 접속용 Swagger UI 사용 절차를 즉시 파악할 수 있도록 정리한 기준 문서입니다.  
 > **주석 표준화 완료**: 백엔드 전 계층(`config`/`controller`/`service`/`repository`/`entity`/`dto` 등 100%) 및 프론트엔드 전 계층(`functions`/`lib`/`pages`/`modals`/`drawers`/`components`/`hooks`/`utils` 100%) 한국어 Javadoc/JSDoc 및 내부 `//` 로직 주석 표준화 완료.
 

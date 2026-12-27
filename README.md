@@ -17,8 +17,8 @@ app_port: 7860
 > 환경변수 구성 예시는 루트의 [`.env.example`](.env.example), 보안·위생 감사 내역은 [`docs/SECURITY_HANDOFF_AUDIT.md`](docs/SECURITY_HANDOFF_AUDIT.md)를 참고하십시오.
 
 ## 기술 스택
-- **Backend**: Java 17, Spring Boot 3.4.13, Spring Security 6, Spring Data JPA / Hibernate 6.6, Flyway, PostgreSQL 17 (CI: H2 PostgreSQL Mode)
-- **Frontend**: React 18, Vite 4, AG-Grid v35, MUI, Three.js, Axios
+- **Backend**: Java 17, Spring Boot 3.5.16, Spring Security 6, Spring Data JPA / Hibernate 6.6, Flyway, PostgreSQL 17 (CI: H2 PostgreSQL Mode)
+- **Frontend**: React 18, Vite 6, AG-Grid v35, MUI, Three.js, Axios
 
 ## 로컬 실행 및 검증 명령어
 
