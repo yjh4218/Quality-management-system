@@ -69,9 +69,9 @@ public class SystemGuideController {
      * - 접근 권한: @perm.can('guideManagement', 'EDIT')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "화면 도움말·매뉴얼 관리 신규 등록/제출 (saveGuide)", description = "화면 도움말·매뉴얼 관리 POST 엔드포인트(/) - 권한: @perm.can('guideManagement', 'EDIT')")
+    @Operation(summary = "화면 도움말·매뉴얼 관리 신규 등록/제출 (saveGuide)", description = "화면 도움말·매뉴얼 관리 POST 엔드포인트(/) - 권한: @perm.can('guideManagement', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping
-    @PreAuthorize("@perm.can('guideManagement', 'EDIT')")
+    @PreAuthorize("@perm.can('guideManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<SystemPageGuide> saveGuide(@RequestBody SystemPageGuide guide) {
         // [수정] ID가 있으면 기존 가이드 업데이트, 없으면 신규 생성
         SystemPageGuide existing = systemPageGuideRepository.findByPageKey(guide.getPageKey()).orElse(null);

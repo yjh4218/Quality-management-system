@@ -15990,7 +15990,7 @@
     },
     "/api/admin/approval-doc-types" : {
       "get" : {
-        "description" : "전자결재 기준정보 관리 GET 엔드포인트(/api/admin/approval-doc-types) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_NAME) or hasRole(T(com.example.ims.config.RoleConstants).RESPONSIBLE_SALES_NAME)",
+        "description" : "전자결재 기준정보 관리 GET 엔드포인트(/api/admin/approval-doc-types) - 권한: (hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_NAME) or hasRole(T(com.example.ims.config.RoleConstants).RESPONSIBLE_SALES_NAME)) and !@perm.isManufacturer()",
         "operationId" : "getAllDocTypes",
         "responses" : {
           "200" : {
@@ -16138,7 +16138,7 @@
     },
     "/api/admin/approval-templates/{docTypeId}/history" : {
       "get" : {
-        "description" : "전자결재 기준정보 관리 GET 엔드포인트(/api/admin/approval-templates/{docTypeId:\\d+}/history) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_NAME)",
+        "description" : "전자결재 기준정보 관리 GET 엔드포인트(/api/admin/approval-templates/{docTypeId:\\d+}/history) - 권한: (hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_NAME)) and !@perm.isManufacturer()",
         "operationId" : "getTemplateHistory",
         "parameters" : [ {
           "in" : "path",
@@ -16318,7 +16318,7 @@
     },
     "/api/admin/departments" : {
       "get" : {
-        "description" : "부서·조직도 관리 GET 엔드포인트(/api/admin/departments) - 권한: hasRole('ADMIN') or @perm.can('users', 'VIEW')",
+        "description" : "부서·조직도 관리 GET 엔드포인트(/api/admin/departments) - 권한: (hasRole('ADMIN') or @perm.can('users', 'VIEW')) and !@perm.isManufacturer()",
         "operationId" : "getAllDepartments",
         "parameters" : [ {
           "in" : "query",
@@ -16355,7 +16355,7 @@
         "tags" : [ "05-부서·조직도 관리" ]
       },
       "post" : {
-        "description" : "부서·조직도 관리 POST 엔드포인트(/api/admin/departments) - 권한: hasRole('ADMIN') or @perm.can('users', 'EDIT')",
+        "description" : "부서·조직도 관리 POST 엔드포인트(/api/admin/departments) - 권한: (hasRole('ADMIN') or @perm.can('users', 'EDIT')) and !@perm.isManufacturer()",
         "operationId" : "createDepartment",
         "requestBody" : {
           "content" : {
@@ -16416,7 +16416,7 @@
     },
     "/api/admin/departments/{id}" : {
       "delete" : {
-        "description" : "부서·조직도 관리 DELETE 엔드포인트(/api/admin/departments/{id}) - 권한: hasRole('ADMIN') or @perm.can('users', 'EDIT')",
+        "description" : "부서·조직도 관리 DELETE 엔드포인트(/api/admin/departments/{id}) - 권한: (hasRole('ADMIN') or @perm.can('users', 'EDIT')) and !@perm.isManufacturer()",
         "operationId" : "deleteDepartment",
         "parameters" : [ {
           "in" : "path",
@@ -16436,7 +16436,7 @@
         "tags" : [ "05-부서·조직도 관리" ]
       },
       "get" : {
-        "description" : "부서·조직도 관리 GET 엔드포인트(/api/admin/departments/{id}) - 권한: hasRole('ADMIN') or @perm.can('users', 'VIEW')",
+        "description" : "부서·조직도 관리 GET 엔드포인트(/api/admin/departments/{id}) - 권한: (hasRole('ADMIN') or @perm.can('users', 'VIEW')) and !@perm.isManufacturer()",
         "operationId" : "getDepartment",
         "parameters" : [ {
           "in" : "path",
@@ -16463,7 +16463,7 @@
         "tags" : [ "05-부서·조직도 관리" ]
       },
       "put" : {
-        "description" : "부서·조직도 관리 PUT 엔드포인트(/api/admin/departments/{id}) - 권한: hasRole('ADMIN') or @perm.can('users', 'EDIT')",
+        "description" : "부서·조직도 관리 PUT 엔드포인트(/api/admin/departments/{id}) - 권한: (hasRole('ADMIN') or @perm.can('users', 'EDIT')) and !@perm.isManufacturer()",
         "operationId" : "updateDepartment",
         "parameters" : [ {
           "in" : "path",
@@ -16600,7 +16600,7 @@
     },
     "/api/admin/logs" : {
       "get" : {
-        "description" : "시스템 변경 감사로그 GET 엔드포인트(/) - 권한: @perm.can('logs', 'VIEW')",
+        "description" : "시스템 변경 감사로그 GET 엔드포인트(/) - 권한: @perm.can('logs', 'VIEW') and !@perm.isManufacturer()",
         "operationId" : "getAllLogs",
         "parameters" : [ {
           "in" : "query",
@@ -17168,7 +17168,7 @@
     },
     "/api/admin/master-data/templates" : {
       "get" : {
-        "description" : "마스터 기준데이터 관리 GET 엔드포인트(/templates) - 권한: hasRole('ADMIN') or @perm.canAny('VIEW', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_VIEW')",
+        "description" : "마스터 기준데이터 관리 GET 엔드포인트(/templates) - 권한: (hasRole('ADMIN') or @perm.canAny('VIEW', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_VIEW')) and !@perm.isManufacturer()",
         "operationId" : "getTemplates",
         "responses" : {
           "200" : {
@@ -17264,7 +17264,7 @@
     },
     "/api/admin/notification-rules" : {
       "get" : {
-        "description" : "전자결재 기준정보 관리 GET 엔드포인트(/api/admin/notification-rules) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_NAME)",
+        "description" : "전자결재 기준정보 관리 GET 엔드포인트(/api/admin/notification-rules) - 권한: (hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_NAME)) and !@perm.isManufacturer()",
         "operationId" : "getNotificationRules",
         "responses" : {
           "200" : {
@@ -17329,7 +17329,7 @@
     },
     "/api/admin/roles" : {
       "get" : {
-        "description" : "역할·권한 매트릭스 관리 GET 엔드포인트(/) - 권한: @perm.can('roles', 'VIEW')",
+        "description" : "역할·권한 매트릭스 관리 GET 엔드포인트(/) - 권한: @perm.can('roles', 'VIEW') and !@perm.isManufacturer()",
         "operationId" : "getAllRoles",
         "responses" : {
           "200" : {
@@ -17439,7 +17439,7 @@
     },
     "/api/admin/roles/{id}/logs" : {
       "get" : {
-        "description" : "역할·권한 매트릭스 관리 GET 엔드포인트(/{id}/logs) - 권한: @perm.can('roles', 'VIEW')",
+        "description" : "역할·권한 매트릭스 관리 GET 엔드포인트(/{id}/logs) - 권한: @perm.can('roles', 'VIEW') and !@perm.isManufacturer()",
         "operationId" : "getRoleLogs",
         "parameters" : [ {
           "in" : "path",
@@ -17812,7 +17812,7 @@
     },
     "/api/admin/users" : {
       "get" : {
-        "description" : "관리자 사용자 관리 GET 엔드포인트(/) - 권한: @perm.can('users', 'VIEW')",
+        "description" : "관리자 사용자 관리 GET 엔드포인트(/) - 권한: @perm.can('users', 'VIEW') and !@perm.isManufacturer()",
         "operationId" : "getAllUsers",
         "parameters" : [ {
           "in" : "query",
@@ -17933,7 +17933,7 @@
     },
     "/api/admin/users/{id}/resend-verification" : {
       "post" : {
-        "description" : "관리자 사용자 관리 POST 엔드포인트(/{id}/resend-verification) - 권한: @perm.can('users', 'EDIT')",
+        "description" : "관리자 사용자 관리 POST 엔드포인트(/{id}/resend-verification) - 권한: @perm.can('users', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "resendVerificationEmail",
         "parameters" : [ {
           "in" : "path",
@@ -18039,7 +18039,7 @@
     },
     "/api/admin/users/{id}/toggle-status" : {
       "post" : {
-        "description" : "관리자 사용자 관리 POST 엔드포인트(/{id}/toggle-status) - 권한: @perm.can('users', 'EDIT')",
+        "description" : "관리자 사용자 관리 POST 엔드포인트(/{id}/toggle-status) - 권한: @perm.can('users', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "toggleUserStatus",
         "parameters" : [ {
           "in" : "path",
@@ -18068,7 +18068,7 @@
     },
     "/api/admin/users/{id}/unlock" : {
       "put" : {
-        "description" : "관리자 사용자 관리 PUT 엔드포인트(/{id}/unlock) - 권한: @perm.can('users', 'EDIT')",
+        "description" : "관리자 사용자 관리 PUT 엔드포인트(/{id}/unlock) - 권한: @perm.can('users', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "unlockUser",
         "parameters" : [ {
           "in" : "path",
@@ -18097,7 +18097,7 @@
     },
     "/api/admin/users/{id}/verify-email-manual" : {
       "post" : {
-        "description" : "관리자 사용자 관리 POST 엔드포인트(/{id}/verify-email-manual) - 권한: @perm.can('users', 'EDIT')",
+        "description" : "관리자 사용자 관리 POST 엔드포인트(/{id}/verify-email-manual) - 권한: @perm.can('users', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "manuallyVerifyEmail",
         "parameters" : [ {
           "in" : "path",
@@ -18147,7 +18147,7 @@
         "tags" : [ "05-전체공지·수신자 검색" ]
       },
       "post" : {
-        "description" : "전체공지·수신자 검색 POST 엔드포인트(/) - 권한: @perm.can('announcements', 'EDIT')",
+        "description" : "전체공지·수신자 검색 POST 엔드포인트(/) - 권한: @perm.can('announcements', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "createAnnouncement",
         "requestBody" : {
           "content" : {
@@ -18310,7 +18310,7 @@
     },
     "/api/announcements/preview-recipients" : {
       "post" : {
-        "description" : "전체공지·수신자 검색 POST 엔드포인트(/preview-recipients) - 권한: @perm.can('announcements', 'VIEW')",
+        "description" : "전체공지·수신자 검색 POST 엔드포인트(/preview-recipients) - 권한: @perm.can('announcements', 'VIEW') and !@perm.isManufacturer()",
         "operationId" : "previewRecipients",
         "requestBody" : {
           "content" : {
@@ -18390,7 +18390,7 @@
     },
     "/api/announcements/{id}" : {
       "delete" : {
-        "description" : "전체공지·수신자 검색 DELETE 엔드포인트(/{id}) - 권한: @perm.can('announcements', 'DELETE')",
+        "description" : "전체공지·수신자 검색 DELETE 엔드포인트(/{id}) - 권한: @perm.can('announcements', 'DELETE') and !@perm.isManufacturer()",
         "operationId" : "deleteAnnouncement",
         "parameters" : [ {
           "in" : "path",
@@ -18410,7 +18410,7 @@
         "tags" : [ "05-전체공지·수신자 검색" ]
       },
       "put" : {
-        "description" : "전체공지·수신자 검색 PUT 엔드포인트(/{id}) - 권한: @perm.can('announcements', 'EDIT')",
+        "description" : "전체공지·수신자 검색 PUT 엔드포인트(/{id}) - 권한: @perm.can('announcements', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "updateAnnouncement",
         "parameters" : [ {
           "in" : "path",
@@ -18449,7 +18449,7 @@
     },
     "/api/announcements/{id}/recipients" : {
       "get" : {
-        "description" : "전체공지·수신자 검색 GET 엔드포인트(/{id}/recipients) - 권한: @perm.can('announcements', 'VIEW')",
+        "description" : "전체공지·수신자 검색 GET 엔드포인트(/{id}/recipients) - 권한: @perm.can('announcements', 'VIEW') and !@perm.isManufacturer()",
         "operationId" : "getAnnouncementRecipients",
         "parameters" : [ {
           "in" : "path",
@@ -18481,7 +18481,7 @@
     },
     "/api/announcements/{id}/send-email" : {
       "post" : {
-        "description" : "전체공지·수신자 검색 POST 엔드포인트(/{id}/send-email) - 권한: @perm.can('announcements', 'EDIT')",
+        "description" : "전체공지·수신자 검색 POST 엔드포인트(/{id}/send-email) - 권한: @perm.can('announcements', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "sendAnnouncementEmail",
         "parameters" : [ {
           "in" : "path",
@@ -19060,7 +19060,7 @@
     },
     "/api/audit-templates" : {
       "get" : {
-        "description" : "제조사 점검항목 템플릿 GET 엔드포인트(/) - 권한: @perm.can('manufacturerAuditItems', 'VIEW')",
+        "description" : "제조사 점검항목 템플릿 GET 엔드포인트(/) - 권한: @perm.can('manufacturerAuditItems', 'VIEW') and !@perm.isManufacturer()",
         "operationId" : "getAllTemplates",
         "responses" : {
           "200" : {
@@ -19131,7 +19131,7 @@
         "tags" : [ "03-제조사 점검항목 템플릿" ]
       },
       "get" : {
-        "description" : "제조사 점검항목 템플릿 GET 엔드포인트(/{id}) - 권한: @perm.can('manufacturerAuditItems', 'VIEW')",
+        "description" : "제조사 점검항목 템플릿 GET 엔드포인트(/{id}) - 권한: @perm.can('manufacturerAuditItems', 'VIEW') and !@perm.isManufacturer()",
         "operationId" : "getTemplateById",
         "parameters" : [ {
           "in" : "path",
@@ -22269,7 +22269,7 @@
     },
     "/api/controlled-documents" : {
       "get" : {
-        "description" : "통제문서 개정(DMS) GET 엔드포인트(/) - 권한: @perm.can('controlledDocuments', 'VIEW')",
+        "description" : "통제문서 개정(DMS) GET 엔드포인트(/) - 권한: @perm.can('controlledDocuments', 'VIEW') and !@perm.isManufacturer()",
         "operationId" : "getDocuments",
         "parameters" : [ {
           "in" : "query",
@@ -22326,7 +22326,7 @@
         "tags" : [ "04-통제문서 개정(DMS)" ]
       },
       "post" : {
-        "description" : "통제문서 개정(DMS) POST 엔드포인트(/) - 권한: @perm.can('controlledDocuments', 'CREATE')",
+        "description" : "통제문서 개정(DMS) POST 엔드포인트(/) - 권한: @perm.can('controlledDocuments', 'CREATE') and !@perm.isManufacturer()",
         "operationId" : "createDocument",
         "requestBody" : {
           "content" : {
@@ -22356,7 +22356,7 @@
     },
     "/api/controlled-documents/history/{docNo}" : {
       "get" : {
-        "description" : "통제문서 개정(DMS) GET 엔드포인트(/history/{docNo}) - 권한: @perm.can('controlledDocuments', 'VIEW')",
+        "description" : "통제문서 개정(DMS) GET 엔드포인트(/history/{docNo}) - 권한: @perm.can('controlledDocuments', 'VIEW') and !@perm.isManufacturer()",
         "operationId" : "getRevisionHistory",
         "parameters" : [ {
           "in" : "path",
@@ -22387,7 +22387,7 @@
     },
     "/api/controlled-documents/metrics" : {
       "get" : {
-        "description" : "통제문서 개정(DMS) GET 엔드포인트(/metrics) - 권한: @perm.can('controlledDocuments', 'VIEW')",
+        "description" : "통제문서 개정(DMS) GET 엔드포인트(/metrics) - 권한: @perm.can('controlledDocuments', 'VIEW') and !@perm.isManufacturer()",
         "operationId" : "getMetrics",
         "responses" : {
           "200" : {
@@ -22407,7 +22407,7 @@
     },
     "/api/controlled-documents/{id}" : {
       "delete" : {
-        "description" : "통제문서 개정(DMS) DELETE 엔드포인트(/{id}) - 권한: @perm.can('controlledDocuments', 'DELETE')",
+        "description" : "통제문서 개정(DMS) DELETE 엔드포인트(/{id}) - 권한: @perm.can('controlledDocuments', 'DELETE') and !@perm.isManufacturer()",
         "operationId" : "deleteDocument",
         "parameters" : [ {
           "in" : "path",
@@ -22427,7 +22427,7 @@
         "tags" : [ "04-통제문서 개정(DMS)" ]
       },
       "get" : {
-        "description" : "통제문서 개정(DMS) GET 엔드포인트(/{id}) - 권한: @perm.can('controlledDocuments', 'VIEW')",
+        "description" : "통제문서 개정(DMS) GET 엔드포인트(/{id}) - 권한: @perm.can('controlledDocuments', 'VIEW') and !@perm.isManufacturer()",
         "operationId" : "getDocumentById",
         "parameters" : [ {
           "in" : "path",
@@ -22454,7 +22454,7 @@
         "tags" : [ "04-통제문서 개정(DMS)" ]
       },
       "put" : {
-        "description" : "통제문서 개정(DMS) PUT 엔드포인트(/{id}) - 권한: @perm.can('controlledDocuments', 'EDIT')",
+        "description" : "통제문서 개정(DMS) PUT 엔드포인트(/{id}) - 권한: @perm.can('controlledDocuments', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "updateDocument",
         "parameters" : [ {
           "in" : "path",
@@ -22493,7 +22493,7 @@
     },
     "/api/controlled-documents/{id}/revision" : {
       "post" : {
-        "description" : "통제문서 개정(DMS) POST 엔드포인트(/{id}/revision) - 권한: @perm.can('controlledDocuments', 'CREATE')",
+        "description" : "통제문서 개정(DMS) POST 엔드포인트(/{id}/revision) - 권한: @perm.can('controlledDocuments', 'CREATE') and !@perm.isManufacturer()",
         "operationId" : "createRevision",
         "parameters" : [ {
           "in" : "path",
@@ -22532,7 +22532,7 @@
     },
     "/api/controlled-documents/{id}/status" : {
       "patch" : {
-        "description" : "통제문서 개정(DMS) PATCH 엔드포인트(/{id}/status) - 권한: @perm.can('controlledDocuments', 'EDIT')",
+        "description" : "통제문서 개정(DMS) PATCH 엔드포인트(/{id}/status) - 권한: @perm.can('controlledDocuments', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "changeStatus",
         "parameters" : [ {
           "in" : "path",
@@ -22571,7 +22571,7 @@
     },
     "/api/csv-validation/defects" : {
       "post" : {
-        "description" : "컴퓨터화 시스템 밸리데이션(CSV) POST 엔드포인트(/defects) - 권한: @perm.can('csvValidation', 'EDIT')",
+        "description" : "컴퓨터화 시스템 밸리데이션(CSV) POST 엔드포인트(/defects) - 권한: @perm.can('csvValidation', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "createDefect",
         "requestBody" : {
           "content" : {
@@ -22601,7 +22601,7 @@
     },
     "/api/csv-validation/defects/{id}" : {
       "delete" : {
-        "description" : "컴퓨터화 시스템 밸리데이션(CSV) DELETE 엔드포인트(/defects/{id}) - 권한: @perm.can('csvValidation', 'DELETE')",
+        "description" : "컴퓨터화 시스템 밸리데이션(CSV) DELETE 엔드포인트(/defects/{id}) - 권한: @perm.can('csvValidation', 'DELETE') and !@perm.isManufacturer()",
         "operationId" : "deleteDefect",
         "parameters" : [ {
           "in" : "path",
@@ -22621,7 +22621,7 @@
         "tags" : [ "04-컴퓨터화 시스템 밸리데이션(CSV)" ]
       },
       "put" : {
-        "description" : "컴퓨터화 시스템 밸리데이션(CSV) PUT 엔드포인트(/defects/{id}) - 권한: @perm.can('csvValidation', 'EDIT')",
+        "description" : "컴퓨터화 시스템 밸리데이션(CSV) PUT 엔드포인트(/defects/{id}) - 권한: @perm.can('csvValidation', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "updateDefect",
         "parameters" : [ {
           "in" : "path",
@@ -22660,7 +22660,7 @@
     },
     "/api/csv-validation/go-live" : {
       "post" : {
-        "description" : "컴퓨터화 시스템 밸리데이션(CSV) POST 엔드포인트(/go-live) - 권한: @perm.can('csvValidation', 'EDIT')",
+        "description" : "컴퓨터화 시스템 밸리데이션(CSV) POST 엔드포인트(/go-live) - 권한: @perm.can('csvValidation', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "createOrUpdateGoLiveApproval",
         "requestBody" : {
           "content" : {
@@ -22731,7 +22731,7 @@
         "tags" : [ "04-컴퓨터화 시스템 밸리데이션(CSV)" ]
       },
       "post" : {
-        "description" : "컴퓨터화 시스템 밸리데이션(CSV) POST 엔드포인트(/projects) - 권한: @perm.can('csvValidation', 'EDIT')",
+        "description" : "컴퓨터화 시스템 밸리데이션(CSV) POST 엔드포인트(/projects) - 권한: @perm.can('csvValidation', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "createProject",
         "requestBody" : {
           "content" : {
@@ -22761,7 +22761,7 @@
     },
     "/api/csv-validation/projects/{id}" : {
       "delete" : {
-        "description" : "컴퓨터화 시스템 밸리데이션(CSV) DELETE 엔드포인트(/projects/{id}) - 권한: @perm.can('csvValidation', 'DELETE')",
+        "description" : "컴퓨터화 시스템 밸리데이션(CSV) DELETE 엔드포인트(/projects/{id}) - 권한: @perm.can('csvValidation', 'DELETE') and !@perm.isManufacturer()",
         "operationId" : "deleteProject",
         "parameters" : [ {
           "in" : "path",
@@ -22808,7 +22808,7 @@
         "tags" : [ "04-컴퓨터화 시스템 밸리데이션(CSV)" ]
       },
       "put" : {
-        "description" : "컴퓨터화 시스템 밸리데이션(CSV) PUT 엔드포인트(/projects/{id}) - 권한: @perm.can('csvValidation', 'EDIT')",
+        "description" : "컴퓨터화 시스템 밸리데이션(CSV) PUT 엔드포인트(/projects/{id}) - 권한: @perm.can('csvValidation', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "updateProject",
         "parameters" : [ {
           "in" : "path",
@@ -22940,7 +22940,7 @@
     },
     "/api/csv-validation/protocols" : {
       "post" : {
-        "description" : "컴퓨터화 시스템 밸리데이션(CSV) POST 엔드포인트(/protocols) - 권한: @perm.can('csvValidation', 'EDIT')",
+        "description" : "컴퓨터화 시스템 밸리데이션(CSV) POST 엔드포인트(/protocols) - 권한: @perm.can('csvValidation', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "createProtocol",
         "requestBody" : {
           "content" : {
@@ -22970,7 +22970,7 @@
     },
     "/api/csv-validation/protocols/{id}" : {
       "delete" : {
-        "description" : "컴퓨터화 시스템 밸리데이션(CSV) DELETE 엔드포인트(/protocols/{id}) - 권한: @perm.can('csvValidation', 'DELETE')",
+        "description" : "컴퓨터화 시스템 밸리데이션(CSV) DELETE 엔드포인트(/protocols/{id}) - 권한: @perm.can('csvValidation', 'DELETE') and !@perm.isManufacturer()",
         "operationId" : "deleteProtocol",
         "parameters" : [ {
           "in" : "path",
@@ -22990,7 +22990,7 @@
         "tags" : [ "04-컴퓨터화 시스템 밸리데이션(CSV)" ]
       },
       "put" : {
-        "description" : "컴퓨터화 시스템 밸리데이션(CSV) PUT 엔드포인트(/protocols/{id}) - 권한: @perm.can('csvValidation', 'EDIT')",
+        "description" : "컴퓨터화 시스템 밸리데이션(CSV) PUT 엔드포인트(/protocols/{id}) - 권한: @perm.can('csvValidation', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "updateProtocol",
         "parameters" : [ {
           "in" : "path",
@@ -24971,7 +24971,7 @@
         "tags" : [ "01-화면 도움말·매뉴얼 관리" ]
       },
       "post" : {
-        "description" : "화면 도움말·매뉴얼 관리 POST 엔드포인트(/) - 권한: @perm.can('guideManagement', 'EDIT')",
+        "description" : "화면 도움말·매뉴얼 관리 POST 엔드포인트(/) - 권한: @perm.can('guideManagement', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "saveGuide",
         "requestBody" : {
           "content" : {
@@ -25678,7 +25678,7 @@
     },
     "/api/logs" : {
       "get" : {
-        "description" : "화면 이동·활동 로그 GET 엔드포인트(/) - 권한: @perm.can('accessLogs', 'VIEW')",
+        "description" : "화면 이동·활동 로그 GET 엔드포인트(/) - 권한: @perm.can('accessLogs', 'VIEW') and !@perm.isManufacturer()",
         "operationId" : "getLogs",
         "parameters" : [ {
           "in" : "query",
@@ -25729,7 +25729,7 @@
     },
     "/api/logs/access" : {
       "get" : {
-        "description" : "접근 로그 관리 GET 엔드포인트(/) - 권한: @perm.can('accessLogs', 'VIEW')",
+        "description" : "접근 로그 관리 GET 엔드포인트(/) - 권한: @perm.can('accessLogs', 'VIEW') and !@perm.isManufacturer()",
         "operationId" : "getAllLogs",
         "parameters" : [ {
           "in" : "query",
@@ -30638,7 +30638,7 @@
     },
     "/api/products/{productId}/space-ratio-check" : {
       "post" : {
-        "description" : "포장공간비율 계산기 POST 엔드포인트(/products/{productId}/space-ratio-check) - 권한: hasRole('ADMIN') or @perm.canAny('VIEW', 'spaceRatioCalculator', 'outboxCalculator', 'packagingTemplates') or hasAuthority('MENU_PACKAGING_VIEW')",
+        "description" : "포장공간비율 계산기 POST 엔드포인트(/products/{productId}/space-ratio-check) - 권한: (hasRole('ADMIN') or @perm.canAny('VIEW', 'spaceRatioCalculator', 'outboxCalculator', 'packagingTemplates') or hasAuthority('MENU_PACKAGING_VIEW')) and !@perm.isManufacturer()",
         "operationId" : "checkProductSpaceRatio",
         "parameters" : [ {
           "in" : "path",
@@ -30926,7 +30926,7 @@
         "tags" : [ "04-변경관리(Change Control)" ]
       },
       "post" : {
-        "description" : "변경관리(Change Control) POST 엔드포인트(/requests) - 권한: @perm.can('changeControl', 'CREATE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)",
+        "description" : "변경관리(Change Control) POST 엔드포인트(/requests) - 권한: @perm.can('changeControl', 'CREATE') and !@perm.isManufacturer()",
         "operationId" : "createChangeRequest",
         "requestBody" : {
           "content" : {
@@ -30956,7 +30956,7 @@
     },
     "/api/quality/change-controls/requests/{id}" : {
       "delete" : {
-        "description" : "변경관리(Change Control) DELETE 엔드포인트(/requests/{id}) - 권한: @perm.can('changeControl', 'DELETE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)",
+        "description" : "변경관리(Change Control) DELETE 엔드포인트(/requests/{id}) - 권한: @perm.can('changeControl', 'DELETE') and !@perm.isManufacturer()",
         "operationId" : "deleteChangeRequest",
         "parameters" : [ {
           "in" : "path",
@@ -31003,7 +31003,7 @@
         "tags" : [ "04-변경관리(Change Control)" ]
       },
       "put" : {
-        "description" : "변경관리(Change Control) PUT 엔드포인트(/requests/{id}) - 권한: @perm.can('changeControl', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)",
+        "description" : "변경관리(Change Control) PUT 엔드포인트(/requests/{id}) - 권한: @perm.can('changeControl', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "updateChangeRequest",
         "parameters" : [ {
           "in" : "path",
@@ -31072,7 +31072,7 @@
         "tags" : [ "04-변경관리(Change Control)" ]
       },
       "post" : {
-        "description" : "변경관리(Change Control) POST 엔드포인트(/requests/{id}/action-items) - 권한: @perm.can('changeControl', 'CREATE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)",
+        "description" : "변경관리(Change Control) POST 엔드포인트(/requests/{id}/action-items) - 권한: @perm.can('changeControl', 'CREATE') and !@perm.isManufacturer()",
         "operationId" : "addActionItem",
         "parameters" : [ {
           "in" : "path",
@@ -31111,7 +31111,7 @@
     },
     "/api/quality/change-controls/requests/{id}/action-items/{itemId}" : {
       "delete" : {
-        "description" : "변경관리(Change Control) DELETE 엔드포인트(/requests/{id}/action-items/{itemId}) - 권한: @perm.can('changeControl', 'DELETE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)",
+        "description" : "변경관리(Change Control) DELETE 엔드포인트(/requests/{id}/action-items/{itemId}) - 권한: @perm.can('changeControl', 'DELETE') and !@perm.isManufacturer()",
         "operationId" : "deleteActionItem",
         "parameters" : [ {
           "in" : "path",
@@ -31139,7 +31139,7 @@
         "tags" : [ "04-변경관리(Change Control)" ]
       },
       "put" : {
-        "description" : "변경관리(Change Control) PUT 엔드포인트(/requests/{id}/action-items/{itemId}) - 권한: @perm.can('changeControl', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)",
+        "description" : "변경관리(Change Control) PUT 엔드포인트(/requests/{id}/action-items/{itemId}) - 권한: @perm.can('changeControl', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "updateActionItem",
         "parameters" : [ {
           "in" : "path",
@@ -31186,7 +31186,7 @@
     },
     "/api/quality/change-controls/requests/{id}/ccb-review" : {
       "post" : {
-        "description" : "변경관리(Change Control) POST 엔드포인트(/requests/{id}/ccb-review) - 권한: @perm.can('changeControl', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)",
+        "description" : "변경관리(Change Control) POST 엔드포인트(/requests/{id}/ccb-review) - 권한: @perm.can('changeControl', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "reviewCcb",
         "parameters" : [ {
           "in" : "path",
@@ -31225,7 +31225,7 @@
     },
     "/api/quality/change-controls/requests/{id}/effectiveness" : {
       "post" : {
-        "description" : "변경관리(Change Control) POST 엔드포인트(/requests/{id}/effectiveness) - 권한: @perm.can('changeControl', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)",
+        "description" : "변경관리(Change Control) POST 엔드포인트(/requests/{id}/effectiveness) - 권한: @perm.can('changeControl', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "evaluateEffectiveness",
         "parameters" : [ {
           "in" : "path",
@@ -31264,7 +31264,7 @@
     },
     "/api/quality/change-controls/requests/{id}/transition" : {
       "post" : {
-        "description" : "변경관리(Change Control) POST 엔드포인트(/requests/{id}/transition) - 권한: @perm.can('changeControl', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)",
+        "description" : "변경관리(Change Control) POST 엔드포인트(/requests/{id}/transition) - 권한: @perm.can('changeControl', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "transitionStatus",
         "parameters" : [ {
           "in" : "path",
@@ -31469,7 +31469,7 @@
         "tags" : [ "04-설계개발 & DHF" ]
       },
       "post" : {
-        "description" : "설계개발 & DHF POST 엔드포인트(/projects) - 권한: @perm.can('designControls', 'CREATE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)",
+        "description" : "설계개발 & DHF POST 엔드포인트(/projects) - 권한: @perm.can('designControls', 'CREATE') and !@perm.isManufacturer()",
         "operationId" : "createProject",
         "requestBody" : {
           "content" : {
@@ -31499,7 +31499,7 @@
     },
     "/api/quality/design-controls/projects/{id}" : {
       "delete" : {
-        "description" : "설계개발 & DHF DELETE 엔드포인트(/projects/{id}) - 권한: @perm.can('designControls', 'DELETE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)",
+        "description" : "설계개발 & DHF DELETE 엔드포인트(/projects/{id}) - 권한: @perm.can('designControls', 'DELETE') and !@perm.isManufacturer()",
         "operationId" : "deleteProject",
         "parameters" : [ {
           "in" : "path",
@@ -31546,7 +31546,7 @@
         "tags" : [ "04-설계개발 & DHF" ]
       },
       "put" : {
-        "description" : "설계개발 & DHF PUT 엔드포인트(/projects/{id}) - 권한: @perm.can('designControls', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)",
+        "description" : "설계개발 & DHF PUT 엔드포인트(/projects/{id}) - 권한: @perm.can('designControls', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "updateProject",
         "parameters" : [ {
           "in" : "path",
@@ -31585,7 +31585,7 @@
     },
     "/api/quality/design-controls/projects/{id}/dhf-status" : {
       "post" : {
-        "description" : "설계개발 & DHF POST 엔드포인트(/projects/{id}/dhf-status) - 권한: @perm.can('designControls', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)",
+        "description" : "설계개발 & DHF POST 엔드포인트(/projects/{id}/dhf-status) - 권한: @perm.can('designControls', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "updateDhfStatus",
         "parameters" : [ {
           "in" : "path",
@@ -31621,7 +31621,7 @@
     },
     "/api/quality/design-controls/projects/{id}/phase" : {
       "post" : {
-        "description" : "설계개발 & DHF POST 엔드포인트(/projects/{id}/phase) - 권한: @perm.can('designControls', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)",
+        "description" : "설계개발 & DHF POST 엔드포인트(/projects/{id}/phase) - 권한: @perm.can('designControls', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "advancePhase",
         "parameters" : [ {
           "in" : "path",
@@ -31688,7 +31688,7 @@
         "tags" : [ "04-설계개발 & DHF" ]
       },
       "post" : {
-        "description" : "설계개발 & DHF POST 엔드포인트(/projects/{projectId}/items) - 권한: @perm.can('designControls', 'CREATE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)",
+        "description" : "설계개발 & DHF POST 엔드포인트(/projects/{projectId}/items) - 권한: @perm.can('designControls', 'CREATE') and !@perm.isManufacturer()",
         "operationId" : "addControlItem",
         "parameters" : [ {
           "in" : "path",
@@ -31727,7 +31727,7 @@
     },
     "/api/quality/design-controls/projects/{projectId}/items/{itemId}" : {
       "delete" : {
-        "description" : "설계개발 & DHF DELETE 엔드포인트(/projects/{projectId}/items/{itemId}) - 권한: @perm.can('designControls', 'DELETE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)",
+        "description" : "설계개발 & DHF DELETE 엔드포인트(/projects/{projectId}/items/{itemId}) - 권한: @perm.can('designControls', 'DELETE') and !@perm.isManufacturer()",
         "operationId" : "deleteControlItem",
         "parameters" : [ {
           "in" : "path",
@@ -31755,7 +31755,7 @@
         "tags" : [ "04-설계개발 & DHF" ]
       },
       "put" : {
-        "description" : "설계개발 & DHF PUT 엔드포인트(/projects/{projectId}/items/{itemId}) - 권한: @perm.can('designControls', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)",
+        "description" : "설계개발 & DHF PUT 엔드포인트(/projects/{projectId}/items/{itemId}) - 권한: @perm.can('designControls', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "updateControlItem",
         "parameters" : [ {
           "in" : "path",
@@ -31832,7 +31832,7 @@
         "tags" : [ "04-설계개발 & DHF" ]
       },
       "post" : {
-        "description" : "설계개발 & DHF POST 엔드포인트(/projects/{projectId}/reviews) - 권한: @perm.can('designControls', 'CREATE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)",
+        "description" : "설계개발 & DHF POST 엔드포인트(/projects/{projectId}/reviews) - 권한: @perm.can('designControls', 'CREATE') and !@perm.isManufacturer()",
         "operationId" : "addReviewRecord",
         "parameters" : [ {
           "in" : "path",
@@ -31871,7 +31871,7 @@
     },
     "/api/quality/design-controls/projects/{projectId}/reviews/{recordId}" : {
       "delete" : {
-        "description" : "설계개발 & DHF DELETE 엔드포인트(/projects/{projectId}/reviews/{recordId}) - 권한: @perm.can('designControls', 'DELETE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)",
+        "description" : "설계개발 & DHF DELETE 엔드포인트(/projects/{projectId}/reviews/{recordId}) - 권한: @perm.can('designControls', 'DELETE') and !@perm.isManufacturer()",
         "operationId" : "deleteReviewRecord",
         "parameters" : [ {
           "in" : "path",
@@ -31899,7 +31899,7 @@
         "tags" : [ "04-설계개발 & DHF" ]
       },
       "put" : {
-        "description" : "설계개발 & DHF PUT 엔드포인트(/projects/{projectId}/reviews/{recordId}) - 권한: @perm.can('designControls', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)",
+        "description" : "설계개발 & DHF PUT 엔드포인트(/projects/{projectId}/reviews/{recordId}) - 권한: @perm.can('designControls', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "updateReviewRecord",
         "parameters" : [ {
           "in" : "path",
@@ -32539,7 +32539,7 @@
     },
     "/api/quality/ingredients/export" : {
       "get" : {
-        "description" : "성분 안전성 규제 기준 GET 엔드포인트(/export) - 권한: hasAnyAuthority('ROLE_ADMIN', 'MENU_INGREDIENTCOMPLIANCE_EDIT', 'INGREDIENT_SAFETY_SYNC')",
+        "description" : "성분 안전성 규제 기준 GET 엔드포인트(/export) - 권한: hasAnyAuthority('ROLE_ADMIN', 'MENU_INGREDIENTCOMPLIANCE_EDIT', 'INGREDIENT_SAFETY_SYNC') and !@perm.isManufacturer()",
         "operationId" : "exportToExcel",
         "responses" : {
           "200" : {
@@ -32652,7 +32652,7 @@
     },
     "/api/quality/ingredients/sync" : {
       "post" : {
-        "description" : "성분 안전성 규제 기준 POST 엔드포인트(/sync) - 권한: hasAnyAuthority('ROLE_ADMIN', 'MENU_INGREDIENTCOMPLIANCE_EDIT', 'INGREDIENT_SAFETY_SYNC')",
+        "description" : "성분 안전성 규제 기준 POST 엔드포인트(/sync) - 권한: hasAnyAuthority('ROLE_ADMIN', 'MENU_INGREDIENTCOMPLIANCE_EDIT', 'INGREDIENT_SAFETY_SYNC') and !@perm.isManufacturer()",
         "operationId" : "triggerManualSync",
         "parameters" : [ {
           "in" : "query",
@@ -32701,7 +32701,7 @@
     },
     "/api/quality/ingredients/{id}" : {
       "put" : {
-        "description" : "성분 안전성 규제 기준 PUT 엔드포인트(/{id}) - 권한: hasAnyAuthority('ROLE_ADMIN', 'MENU_INGREDIENTCOMPLIANCE_EDIT')",
+        "description" : "성분 안전성 규제 기준 PUT 엔드포인트(/{id}) - 권한: hasAnyAuthority('ROLE_ADMIN', 'MENU_INGREDIENTCOMPLIANCE_EDIT') and !@perm.isManufacturer()",
         "operationId" : "updateIngredient",
         "parameters" : [ {
           "in" : "path",
@@ -32926,7 +32926,7 @@
         "tags" : [ "04-위험관리 (ISO 14971 FMEA)" ]
       },
       "post" : {
-        "description" : "위험관리 (ISO 14971 FMEA) POST 엔드포인트(/) - 권한: @perm.can('riskManagement', 'CREATE') or hasRole('ADMIN')",
+        "description" : "위험관리 (ISO 14971 FMEA) POST 엔드포인트(/) - 권한: @perm.can('riskManagement', 'CREATE') and !@perm.isManufacturer()",
         "operationId" : "createAssessment",
         "requestBody" : {
           "content" : {
@@ -32976,7 +32976,7 @@
     },
     "/api/quality/risks/{id}" : {
       "delete" : {
-        "description" : "위험관리 (ISO 14971 FMEA) DELETE 엔드포인트(/{id}) - 권한: @perm.can('riskManagement', 'DELETE') or hasRole('ADMIN')",
+        "description" : "위험관리 (ISO 14971 FMEA) DELETE 엔드포인트(/{id}) - 권한: @perm.can('riskManagement', 'DELETE') and !@perm.isManufacturer()",
         "operationId" : "deleteAssessment",
         "parameters" : [ {
           "in" : "path",
@@ -33023,7 +33023,7 @@
         "tags" : [ "04-위험관리 (ISO 14971 FMEA)" ]
       },
       "put" : {
-        "description" : "위험관리 (ISO 14971 FMEA) PUT 엔드포인트(/{id}) - 권한: @perm.can('riskManagement', 'EDIT') or hasRole('ADMIN')",
+        "description" : "위험관리 (ISO 14971 FMEA) PUT 엔드포인트(/{id}) - 권한: @perm.can('riskManagement', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "updateAssessment",
         "parameters" : [ {
           "in" : "path",
@@ -33062,7 +33062,7 @@
     },
     "/api/quality/risks/{id}/approve" : {
       "post" : {
-        "description" : "위험관리 (ISO 14971 FMEA) POST 엔드포인트(/{id}/approve) - 권한: @perm.can('riskManagement', 'EDIT') or hasRole('ADMIN')",
+        "description" : "위험관리 (ISO 14971 FMEA) POST 엔드포인트(/{id}/approve) - 권한: @perm.can('riskManagement', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "approveAssessment",
         "parameters" : [ {
           "in" : "path",
@@ -33128,7 +33128,7 @@
         "tags" : [ "04-위험관리 (ISO 14971 FMEA)" ]
       },
       "post" : {
-        "description" : "위험관리 (ISO 14971 FMEA) POST 엔드포인트(/{id}/hazards) - 권한: @perm.can('riskManagement', 'CREATE') or hasRole('ADMIN')",
+        "description" : "위험관리 (ISO 14971 FMEA) POST 엔드포인트(/{id}/hazards) - 권한: @perm.can('riskManagement', 'CREATE') and !@perm.isManufacturer()",
         "operationId" : "addHazardItem",
         "parameters" : [ {
           "in" : "path",
@@ -33167,7 +33167,7 @@
     },
     "/api/quality/risks/{id}/hazards/{hazardId}" : {
       "delete" : {
-        "description" : "위험관리 (ISO 14971 FMEA) DELETE 엔드포인트(/{id}/hazards/{hazardId}) - 권한: @perm.can('riskManagement', 'DELETE') or hasRole('ADMIN')",
+        "description" : "위험관리 (ISO 14971 FMEA) DELETE 엔드포인트(/{id}/hazards/{hazardId}) - 권한: @perm.can('riskManagement', 'DELETE') and !@perm.isManufacturer()",
         "operationId" : "deleteHazardItem",
         "parameters" : [ {
           "in" : "path",
@@ -33195,7 +33195,7 @@
         "tags" : [ "04-위험관리 (ISO 14971 FMEA)" ]
       },
       "put" : {
-        "description" : "위험관리 (ISO 14971 FMEA) PUT 엔드포인트(/{id}/hazards/{hazardId}) - 권한: @perm.can('riskManagement', 'EDIT') or hasRole('ADMIN')",
+        "description" : "위험관리 (ISO 14971 FMEA) PUT 엔드포인트(/{id}/hazards/{hazardId}) - 권한: @perm.can('riskManagement', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "updateHazardItem",
         "parameters" : [ {
           "in" : "path",
@@ -33302,7 +33302,7 @@
         "tags" : [ "03-공급업체·위탁제조 적격성(ASL/QAA)" ]
       },
       "post" : {
-        "description" : "공급업체·위탁제조 적격성(ASL/QAA) POST 엔드포인트(/agreements) - 권한: @perm.can('supplierManagement', 'CREATE') or hasRole('ADMIN')",
+        "description" : "공급업체·위탁제조 적격성(ASL/QAA) POST 엔드포인트(/agreements) - 권한: @perm.can('supplierManagement', 'CREATE') and !@perm.isManufacturer()",
         "operationId" : "createAgreement",
         "requestBody" : {
           "content" : {
@@ -33332,7 +33332,7 @@
     },
     "/api/quality/suppliers/agreements/{id}" : {
       "delete" : {
-        "description" : "공급업체·위탁제조 적격성(ASL/QAA) DELETE 엔드포인트(/agreements/{id}) - 권한: @perm.can('supplierManagement', 'DELETE') or hasRole('ADMIN')",
+        "description" : "공급업체·위탁제조 적격성(ASL/QAA) DELETE 엔드포인트(/agreements/{id}) - 권한: @perm.can('supplierManagement', 'DELETE') and !@perm.isManufacturer()",
         "operationId" : "deleteAgreement",
         "parameters" : [ {
           "in" : "path",
@@ -33379,7 +33379,7 @@
         "tags" : [ "03-공급업체·위탁제조 적격성(ASL/QAA)" ]
       },
       "put" : {
-        "description" : "공급업체·위탁제조 적격성(ASL/QAA) PUT 엔드포인트(/agreements/{id}) - 권한: @perm.can('supplierManagement', 'EDIT') or hasRole('ADMIN')",
+        "description" : "공급업체·위탁제조 적격성(ASL/QAA) PUT 엔드포인트(/agreements/{id}) - 권한: @perm.can('supplierManagement', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "updateAgreement",
         "parameters" : [ {
           "in" : "path",
@@ -33494,7 +33494,7 @@
         "tags" : [ "03-공급업체·위탁제조 적격성(ASL/QAA)" ]
       },
       "post" : {
-        "description" : "공급업체·위탁제조 적격성(ASL/QAA) POST 엔드포인트(/evaluations) - 권한: @perm.can('supplierManagement', 'CREATE') or hasRole('ADMIN')",
+        "description" : "공급업체·위탁제조 적격성(ASL/QAA) POST 엔드포인트(/evaluations) - 권한: @perm.can('supplierManagement', 'CREATE') and !@perm.isManufacturer()",
         "operationId" : "createEvaluation",
         "requestBody" : {
           "content" : {
@@ -33524,7 +33524,7 @@
     },
     "/api/quality/suppliers/evaluations/{id}" : {
       "delete" : {
-        "description" : "공급업체·위탁제조 적격성(ASL/QAA) DELETE 엔드포인트(/evaluations/{id}) - 권한: @perm.can('supplierManagement', 'DELETE') or hasRole('ADMIN')",
+        "description" : "공급업체·위탁제조 적격성(ASL/QAA) DELETE 엔드포인트(/evaluations/{id}) - 권한: @perm.can('supplierManagement', 'DELETE') and !@perm.isManufacturer()",
         "operationId" : "deleteEvaluation",
         "parameters" : [ {
           "in" : "path",
@@ -33544,7 +33544,7 @@
         "tags" : [ "03-공급업체·위탁제조 적격성(ASL/QAA)" ]
       },
       "put" : {
-        "description" : "공급업체·위탁제조 적격성(ASL/QAA) PUT 엔드포인트(/evaluations/{id}) - 권한: @perm.can('supplierManagement', 'EDIT') or hasRole('ADMIN')",
+        "description" : "공급업체·위탁제조 적격성(ASL/QAA) PUT 엔드포인트(/evaluations/{id}) - 권한: @perm.can('supplierManagement', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "updateEvaluation",
         "parameters" : [ {
           "in" : "path",
@@ -33671,7 +33671,7 @@
         "tags" : [ "03-공급업체·위탁제조 적격성(ASL/QAA)" ]
       },
       "post" : {
-        "description" : "공급업체·위탁제조 적격성(ASL/QAA) POST 엔드포인트(/qualifications) - 권한: @perm.can('supplierManagement', 'CREATE') or hasRole('ADMIN')",
+        "description" : "공급업체·위탁제조 적격성(ASL/QAA) POST 엔드포인트(/qualifications) - 권한: @perm.can('supplierManagement', 'CREATE') and !@perm.isManufacturer()",
         "operationId" : "createQualification",
         "requestBody" : {
           "content" : {
@@ -33701,7 +33701,7 @@
     },
     "/api/quality/suppliers/qualifications/{id}" : {
       "delete" : {
-        "description" : "공급업체·위탁제조 적격성(ASL/QAA) DELETE 엔드포인트(/qualifications/{id}) - 권한: @perm.can('supplierManagement', 'DELETE') or hasRole('ADMIN')",
+        "description" : "공급업체·위탁제조 적격성(ASL/QAA) DELETE 엔드포인트(/qualifications/{id}) - 권한: @perm.can('supplierManagement', 'DELETE') and !@perm.isManufacturer()",
         "operationId" : "deleteQualification",
         "parameters" : [ {
           "in" : "path",
@@ -33748,7 +33748,7 @@
         "tags" : [ "03-공급업체·위탁제조 적격성(ASL/QAA)" ]
       },
       "put" : {
-        "description" : "공급업체·위탁제조 적격성(ASL/QAA) PUT 엔드포인트(/qualifications/{id}) - 권한: @perm.can('supplierManagement', 'EDIT') or hasRole('ADMIN')",
+        "description" : "공급업체·위탁제조 적격성(ASL/QAA) PUT 엔드포인트(/qualifications/{id}) - 권한: @perm.can('supplierManagement', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "updateQualification",
         "parameters" : [ {
           "in" : "path",
@@ -33819,7 +33819,7 @@
     },
     "/api/quality/suppliers/qualifications/{id}/status" : {
       "post" : {
-        "description" : "공급업체·위탁제조 적격성(ASL/QAA) POST 엔드포인트(/qualifications/{id}/status) - 권한: @perm.can('supplierManagement', 'EDIT') or hasRole('ADMIN')",
+        "description" : "공급업체·위탁제조 적격성(ASL/QAA) POST 엔드포인트(/qualifications/{id}/status) - 권한: @perm.can('supplierManagement', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "transitionStatus",
         "parameters" : [ {
           "in" : "path",
@@ -34225,7 +34225,7 @@
     },
     "/api/space-ratio/calculator" : {
       "post" : {
-        "description" : "포장공간비율 계산기 POST 엔드포인트(/space-ratio/calculator) - 권한: hasRole('ADMIN') or @perm.canAny('VIEW', 'spaceRatioCalculator', 'outboxCalculator', 'packagingTemplates') or hasAuthority('MENU_PACKAGING_VIEW')",
+        "description" : "포장공간비율 계산기 POST 엔드포인트(/space-ratio/calculator) - 권한: (hasRole('ADMIN') or @perm.canAny('VIEW', 'spaceRatioCalculator', 'outboxCalculator', 'packagingTemplates') or hasAuthority('MENU_PACKAGING_VIEW')) and !@perm.isManufacturer()",
         "operationId" : "calculateSpaceRatio",
         "requestBody" : {
           "content" : {
@@ -34286,7 +34286,7 @@
     },
     "/api/space-ratio/rules" : {
       "get" : {
-        "description" : "포장공간비율 계산기 GET 엔드포인트(/space-ratio/rules) - 권한: hasRole('ADMIN') or @perm.canAny('VIEW', 'spaceRatioCalculator', 'outboxCalculator', 'packagingTemplates') or hasAuthority('MENU_PACKAGING_VIEW')",
+        "description" : "포장공간비율 계산기 GET 엔드포인트(/space-ratio/rules) - 권한: (hasRole('ADMIN') or @perm.canAny('VIEW', 'spaceRatioCalculator', 'outboxCalculator', 'packagingTemplates') or hasAuthority('MENU_PACKAGING_VIEW')) and !@perm.isManufacturer()",
         "operationId" : "getSpaceRatioRules",
         "responses" : {
           "200" : {
@@ -34429,7 +34429,7 @@
     },
     "/api/system-settings/{key}" : {
       "delete" : {
-        "description" : "시스템 환경 설정 DELETE 엔드포인트(/{key}) - 권한: hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasAuthority('GRID_SYSTEM_LEGEND_MANAGE')",
+        "description" : "시스템 환경 설정 DELETE 엔드포인트(/{key}) - 권한: (hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasAuthority('GRID_SYSTEM_LEGEND_MANAGE')) and !@perm.isManufacturer()",
         "operationId" : "deleteSettingByKey",
         "parameters" : [ {
           "in" : "path",
@@ -34474,7 +34474,7 @@
         "tags" : [ "01-시스템 환경 설정" ]
       },
       "post" : {
-        "description" : "시스템 환경 설정 POST 엔드포인트(/{key}) - 권한: hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasAuthority('GRID_SYSTEM_LEGEND_MANAGE')",
+        "description" : "시스템 환경 설정 POST 엔드포인트(/{key}) - 권한: (hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasAuthority('GRID_SYSTEM_LEGEND_MANAGE')) and !@perm.isManufacturer()",
         "operationId" : "saveSettingByKey",
         "parameters" : [ {
           "in" : "path",
@@ -34568,7 +34568,7 @@
         "tags" : [ "04-전공정 추적성 & GS1 UDI" ]
       },
       "post" : {
-        "description" : "전공정 추적성 & GS1 UDI POST 엔드포인트(/barcodes) - 권한: @perm.can('traceabilityManagement', 'CREATE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)",
+        "description" : "전공정 추적성 & GS1 UDI POST 엔드포인트(/barcodes) - 권한: @perm.can('traceabilityManagement', 'CREATE') and !@perm.isManufacturer()",
         "operationId" : "issueBarcode",
         "requestBody" : {
           "content" : {
@@ -34701,7 +34701,7 @@
         "tags" : [ "04-전공정 추적성 & GS1 UDI" ]
       },
       "post" : {
-        "description" : "전공정 추적성 & GS1 UDI POST 엔드포인트(/batches) - 권한: @perm.can('traceabilityManagement', 'CREATE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)",
+        "description" : "전공정 추적성 & GS1 UDI POST 엔드포인트(/batches) - 권한: @perm.can('traceabilityManagement', 'CREATE') and !@perm.isManufacturer()",
         "operationId" : "createBatch",
         "requestBody" : {
           "content" : {
@@ -34759,7 +34759,7 @@
     },
     "/api/traceability/batches/{id}" : {
       "delete" : {
-        "description" : "전공정 추적성 & GS1 UDI DELETE 엔드포인트(/batches/{id}) - 권한: @perm.can('traceabilityManagement', 'DELETE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)",
+        "description" : "전공정 추적성 & GS1 UDI DELETE 엔드포인트(/batches/{id}) - 권한: @perm.can('traceabilityManagement', 'DELETE') and !@perm.isManufacturer()",
         "operationId" : "deleteBatch",
         "parameters" : [ {
           "in" : "path",
@@ -34806,7 +34806,7 @@
         "tags" : [ "04-전공정 추적성 & GS1 UDI" ]
       },
       "put" : {
-        "description" : "전공정 추적성 & GS1 UDI PUT 엔드포인트(/batches/{id}) - 권한: @perm.can('traceabilityManagement', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)",
+        "description" : "전공정 추적성 & GS1 UDI PUT 엔드포인트(/batches/{id}) - 권한: @perm.can('traceabilityManagement', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "updateBatch",
         "parameters" : [ {
           "in" : "path",
@@ -34905,7 +34905,7 @@
         "tags" : [ "04-전공정 추적성 & GS1 UDI" ]
       },
       "post" : {
-        "description" : "전공정 추적성 & GS1 UDI POST 엔드포인트(/integrations) - 권한: @perm.can('traceabilityManagement', 'CREATE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)",
+        "description" : "전공정 추적성 & GS1 UDI POST 엔드포인트(/integrations) - 권한: @perm.can('traceabilityManagement', 'CREATE') and !@perm.isManufacturer()",
         "operationId" : "createIntegrationLog",
         "requestBody" : {
           "content" : {
@@ -34935,7 +34935,7 @@
     },
     "/api/traceability/integrations/{id}/reconcile" : {
       "post" : {
-        "description" : "전공정 추적성 & GS1 UDI POST 엔드포인트(/integrations/{id}/reconcile) - 권한: @perm.can('traceabilityManagement', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)",
+        "description" : "전공정 추적성 & GS1 UDI POST 엔드포인트(/integrations/{id}/reconcile) - 권한: @perm.can('traceabilityManagement', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "reconcileLog",
         "parameters" : [ {
           "in" : "path",
@@ -35023,7 +35023,7 @@
         "tags" : [ "04-전공정 추적성 & GS1 UDI" ]
       },
       "post" : {
-        "description" : "전공정 추적성 & GS1 UDI POST 엔드포인트(/links) - 권한: @perm.can('traceabilityManagement', 'CREATE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)",
+        "description" : "전공정 추적성 & GS1 UDI POST 엔드포인트(/links) - 권한: @perm.can('traceabilityManagement', 'CREATE') and !@perm.isManufacturer()",
         "operationId" : "createLink",
         "requestBody" : {
           "content" : {
@@ -35053,7 +35053,7 @@
     },
     "/api/traceability/links/{id}" : {
       "delete" : {
-        "description" : "전공정 추적성 & GS1 UDI DELETE 엔드포인트(/links/{id}) - 권한: @perm.can('traceabilityManagement', 'DELETE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)",
+        "description" : "전공정 추적성 & GS1 UDI DELETE 엔드포인트(/links/{id}) - 권한: @perm.can('traceabilityManagement', 'DELETE') and !@perm.isManufacturer()",
         "operationId" : "deleteLink",
         "parameters" : [ {
           "in" : "path",
@@ -35163,7 +35163,7 @@
         "tags" : [ "04-교육훈련 및 자격관리" ]
       },
       "post" : {
-        "description" : "교육훈련 및 자격관리 POST 엔드포인트(/courses) - 권한: @perm.can('trainingManagement', 'CREATE') or hasRole('ADMIN')",
+        "description" : "교육훈련 및 자격관리 POST 엔드포인트(/courses) - 권한: @perm.can('trainingManagement', 'CREATE') and !@perm.isManufacturer()",
         "operationId" : "createCourse",
         "requestBody" : {
           "content" : {
@@ -35193,7 +35193,7 @@
     },
     "/api/training/courses/{id}" : {
       "delete" : {
-        "description" : "교육훈련 및 자격관리 DELETE 엔드포인트(/courses/{id}) - 권한: @perm.can('trainingManagement', 'DELETE') or hasRole('ADMIN')",
+        "description" : "교육훈련 및 자격관리 DELETE 엔드포인트(/courses/{id}) - 권한: @perm.can('trainingManagement', 'DELETE') and !@perm.isManufacturer()",
         "operationId" : "deleteCourse",
         "parameters" : [ {
           "in" : "path",
@@ -35240,7 +35240,7 @@
         "tags" : [ "04-교육훈련 및 자격관리" ]
       },
       "put" : {
-        "description" : "교육훈련 및 자격관리 PUT 엔드포인트(/courses/{id}) - 권한: @perm.can('trainingManagement', 'EDIT') or hasRole('ADMIN')",
+        "description" : "교육훈련 및 자격관리 PUT 엔드포인트(/courses/{id}) - 권한: @perm.can('trainingManagement', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "updateCourse",
         "parameters" : [ {
           "in" : "path",
@@ -35351,7 +35351,7 @@
         "tags" : [ "04-교육훈련 및 자격관리" ]
       },
       "post" : {
-        "description" : "교육훈련 및 자격관리 POST 엔드포인트(/qualifications) - 권한: @perm.can('trainingManagement', 'CREATE') or hasRole('ADMIN')",
+        "description" : "교육훈련 및 자격관리 POST 엔드포인트(/qualifications) - 권한: @perm.can('trainingManagement', 'CREATE') and !@perm.isManufacturer()",
         "operationId" : "createQualification",
         "requestBody" : {
           "content" : {
@@ -35381,7 +35381,7 @@
     },
     "/api/training/qualifications/{id}" : {
       "delete" : {
-        "description" : "교육훈련 및 자격관리 DELETE 엔드포인트(/qualifications/{id}) - 권한: @perm.can('trainingManagement', 'DELETE') or hasRole('ADMIN')",
+        "description" : "교육훈련 및 자격관리 DELETE 엔드포인트(/qualifications/{id}) - 권한: @perm.can('trainingManagement', 'DELETE') and !@perm.isManufacturer()",
         "operationId" : "deleteQualification",
         "parameters" : [ {
           "in" : "path",
@@ -35428,7 +35428,7 @@
         "tags" : [ "04-교육훈련 및 자격관리" ]
       },
       "put" : {
-        "description" : "교육훈련 및 자격관리 PUT 엔드포인트(/qualifications/{id}) - 권한: @perm.can('trainingManagement', 'EDIT') or hasRole('ADMIN')",
+        "description" : "교육훈련 및 자격관리 PUT 엔드포인트(/qualifications/{id}) - 권한: @perm.can('trainingManagement', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "updateQualification",
         "parameters" : [ {
           "in" : "path",
@@ -35535,7 +35535,7 @@
         "tags" : [ "04-교육훈련 및 자격관리" ]
       },
       "post" : {
-        "description" : "교육훈련 및 자격관리 POST 엔드포인트(/records) - 권한: @perm.can('trainingManagement', 'CREATE') or hasRole('ADMIN')",
+        "description" : "교육훈련 및 자격관리 POST 엔드포인트(/records) - 권한: @perm.can('trainingManagement', 'CREATE') and !@perm.isManufacturer()",
         "operationId" : "createRecord",
         "requestBody" : {
           "content" : {
@@ -35565,7 +35565,7 @@
     },
     "/api/training/records/{id}" : {
       "delete" : {
-        "description" : "교육훈련 및 자격관리 DELETE 엔드포인트(/records/{id}) - 권한: @perm.can('trainingManagement', 'DELETE') or hasRole('ADMIN')",
+        "description" : "교육훈련 및 자격관리 DELETE 엔드포인트(/records/{id}) - 권한: @perm.can('trainingManagement', 'DELETE') and !@perm.isManufacturer()",
         "operationId" : "deleteRecord",
         "parameters" : [ {
           "in" : "path",
@@ -35612,7 +35612,7 @@
         "tags" : [ "04-교육훈련 및 자격관리" ]
       },
       "put" : {
-        "description" : "교육훈련 및 자격관리 PUT 엔드포인트(/records/{id}) - 권한: @perm.can('trainingManagement', 'EDIT') or hasRole('ADMIN')",
+        "description" : "교육훈련 및 자격관리 PUT 엔드포인트(/records/{id}) - 권한: @perm.can('trainingManagement', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "updateRecord",
         "parameters" : [ {
           "in" : "path",

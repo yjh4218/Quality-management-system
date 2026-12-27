@@ -30,9 +30,9 @@ public class AdminLogController {
      * - 접근 권한: @perm.can('logs', 'VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "시스템 변경 감사로그 목록/상세 조회 (getAllLogs)", description = "시스템 변경 감사로그 GET 엔드포인트(/) - 권한: @perm.can('logs', 'VIEW')")
+    @Operation(summary = "시스템 변경 감사로그 목록/상세 조회 (getAllLogs)", description = "시스템 변경 감사로그 GET 엔드포인트(/) - 권한: @perm.can('logs', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping
-    @PreAuthorize("@perm.can('logs', 'VIEW')")
+    @PreAuthorize("@perm.can('logs', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<org.springframework.data.domain.Page<AuditLog>> getAllLogs(
             @org.springframework.web.bind.annotation.RequestParam(required = false) String entityType,
             @org.springframework.web.bind.annotation.RequestParam(required = false) String search,

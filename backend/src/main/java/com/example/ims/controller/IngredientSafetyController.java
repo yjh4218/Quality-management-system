@@ -25,7 +25,7 @@ import io.swagger.v3.oas.annotations.Operation;
 @RequestMapping("/api/quality/ingredients")
 @RequiredArgsConstructor
 @Slf4j
-@PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'MENU_INGREDIENTCOMPLIANCE_VIEW')")
+@PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'MENU_INGREDIENTCOMPLIANCE_VIEW') and !@perm.isManufacturer()")
 public class IngredientSafetyController {
 
     private final ProductIngredientService ingredientService;
@@ -101,9 +101,9 @@ public class IngredientSafetyController {
      * - 접근 권한: hasAnyAuthority('ROLE_ADMIN', 'MENU_INGREDIENTCOMPLIANCE_EDIT', 'INGREDIENT_SAFETY_SYNC')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "성분 안전성 규제 기준 등록/처리 (triggerManualSync)", description = "성분 안전성 규제 기준 POST 엔드포인트(/sync) - 권한: hasAnyAuthority('ROLE_ADMIN', 'MENU_INGREDIENTCOMPLIANCE_EDIT', 'INGREDIENT_SAFETY_SYNC')")
+    @Operation(summary = "성분 안전성 규제 기준 등록/처리 (triggerManualSync)", description = "성분 안전성 규제 기준 POST 엔드포인트(/sync) - 권한: hasAnyAuthority('ROLE_ADMIN', 'MENU_INGREDIENTCOMPLIANCE_EDIT', 'INGREDIENT_SAFETY_SYNC') and !@perm.isManufacturer()")
     @PostMapping("/sync")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'MENU_INGREDIENTCOMPLIANCE_EDIT', 'INGREDIENT_SAFETY_SYNC')")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'MENU_INGREDIENTCOMPLIANCE_EDIT', 'INGREDIENT_SAFETY_SYNC') and !@perm.isManufacturer()")
     public ResponseEntity<ApiResponse<String>> triggerManualSync(
             @RequestParam(value = "countries", defaultValue = "KR,EU,US,CN,JP") String countries) {
         try {
@@ -123,9 +123,9 @@ public class IngredientSafetyController {
      * - 접근 권한: hasAnyAuthority('ROLE_ADMIN', 'MENU_INGREDIENTCOMPLIANCE_EDIT', 'INGREDIENT_SAFETY_SYNC')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "성분 안전성 규제 기준 파일/문서 내보내기 (exportToExcel)", description = "성분 안전성 규제 기준 GET 엔드포인트(/export) - 권한: hasAnyAuthority('ROLE_ADMIN', 'MENU_INGREDIENTCOMPLIANCE_EDIT', 'INGREDIENT_SAFETY_SYNC')")
+    @Operation(summary = "성분 안전성 규제 기준 파일/문서 내보내기 (exportToExcel)", description = "성분 안전성 규제 기준 GET 엔드포인트(/export) - 권한: hasAnyAuthority('ROLE_ADMIN', 'MENU_INGREDIENTCOMPLIANCE_EDIT', 'INGREDIENT_SAFETY_SYNC') and !@perm.isManufacturer()")
     @GetMapping("/export")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'MENU_INGREDIENTCOMPLIANCE_EDIT', 'INGREDIENT_SAFETY_SYNC')")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'MENU_INGREDIENTCOMPLIANCE_EDIT', 'INGREDIENT_SAFETY_SYNC') and !@perm.isManufacturer()")
     public ResponseEntity<byte[]> exportToExcel() {
         try {
             byte[] excelContent = ingredientService.exportRegulatoryIngredientsToExcel();
@@ -158,9 +158,9 @@ public class IngredientSafetyController {
      * - 접근 권한: hasAnyAuthority('ROLE_ADMIN', 'MENU_INGREDIENTCOMPLIANCE_EDIT')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "성분 안전성 규제 기준 수정/상태 전이 (updateIngredient)", description = "성분 안전성 규제 기준 PUT 엔드포인트(/{id}) - 권한: hasAnyAuthority('ROLE_ADMIN', 'MENU_INGREDIENTCOMPLIANCE_EDIT')")
+    @Operation(summary = "성분 안전성 규제 기준 수정/상태 전이 (updateIngredient)", description = "성분 안전성 규제 기준 PUT 엔드포인트(/{id}) - 권한: hasAnyAuthority('ROLE_ADMIN', 'MENU_INGREDIENTCOMPLIANCE_EDIT') and !@perm.isManufacturer()")
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'MENU_INGREDIENTCOMPLIANCE_EDIT')")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'MENU_INGREDIENTCOMPLIANCE_EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<ApiResponse<com.example.ims.entity.RegulatoryIngredient>> updateIngredient(
             @PathVariable("id") Long id,
             @RequestBody com.example.ims.dto.RegulatoryIngredientUpdateDto updatedData) {

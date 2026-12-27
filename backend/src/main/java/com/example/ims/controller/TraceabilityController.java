@@ -114,9 +114,9 @@ public class TraceabilityController {
      * - 접근 권한: @perm.can('traceabilityManagement', 'CREATE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "전공정 추적성 & GS1 UDI 신규 등록/제출 (createBatch)", description = "전공정 추적성 & GS1 UDI POST 엔드포인트(/batches) - 권한: @perm.can('traceabilityManagement', 'CREATE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @Operation(summary = "전공정 추적성 & GS1 UDI 신규 등록/제출 (createBatch)", description = "전공정 추적성 & GS1 UDI POST 엔드포인트(/batches) - 권한: @perm.can('traceabilityManagement', 'CREATE') and !@perm.isManufacturer()")
     @PostMapping("/batches")
-    @PreAuthorize("@perm.can('traceabilityManagement', 'CREATE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('traceabilityManagement', 'CREATE') and !@perm.isManufacturer()")
     public ResponseEntity<TraceabilityBatchResponse> createBatch(
             @Valid @RequestBody TraceabilityBatchRequest request,
             Authentication authentication) {
@@ -130,9 +130,9 @@ public class TraceabilityController {
      * - 접근 권한: @perm.can('traceabilityManagement', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "전공정 추적성 & GS1 UDI 수정/상태 전이 (updateBatch)", description = "전공정 추적성 & GS1 UDI PUT 엔드포인트(/batches/{id}) - 권한: @perm.can('traceabilityManagement', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @Operation(summary = "전공정 추적성 & GS1 UDI 수정/상태 전이 (updateBatch)", description = "전공정 추적성 & GS1 UDI PUT 엔드포인트(/batches/{id}) - 권한: @perm.can('traceabilityManagement', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/batches/{id}")
-    @PreAuthorize("@perm.can('traceabilityManagement', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('traceabilityManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<TraceabilityBatchResponse> updateBatch(
             @PathVariable Long id,
             @Valid @RequestBody TraceabilityBatchRequest request,
@@ -147,9 +147,9 @@ public class TraceabilityController {
      * - 접근 권한: @perm.can('traceabilityManagement', 'DELETE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "전공정 추적성 & GS1 UDI 삭제/복구 (deleteBatch)", description = "전공정 추적성 & GS1 UDI DELETE 엔드포인트(/batches/{id}) - 권한: @perm.can('traceabilityManagement', 'DELETE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @Operation(summary = "전공정 추적성 & GS1 UDI 삭제/복구 (deleteBatch)", description = "전공정 추적성 & GS1 UDI DELETE 엔드포인트(/batches/{id}) - 권한: @perm.can('traceabilityManagement', 'DELETE') and !@perm.isManufacturer()")
     @DeleteMapping("/batches/{id}")
-    @PreAuthorize("@perm.can('traceabilityManagement', 'DELETE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('traceabilityManagement', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Void> deleteBatch(@PathVariable Long id, Authentication authentication) {
         String username = authentication != null ? authentication.getName() : "system";
         service.deleteBatch(id, username);
@@ -180,9 +180,9 @@ public class TraceabilityController {
      * - 접근 권한: @perm.can('traceabilityManagement', 'CREATE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "전공정 추적성 & GS1 UDI 신규 등록/제출 (createLink)", description = "전공정 추적성 & GS1 UDI POST 엔드포인트(/links) - 권한: @perm.can('traceabilityManagement', 'CREATE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @Operation(summary = "전공정 추적성 & GS1 UDI 신규 등록/제출 (createLink)", description = "전공정 추적성 & GS1 UDI POST 엔드포인트(/links) - 권한: @perm.can('traceabilityManagement', 'CREATE') and !@perm.isManufacturer()")
     @PostMapping("/links")
-    @PreAuthorize("@perm.can('traceabilityManagement', 'CREATE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('traceabilityManagement', 'CREATE') and !@perm.isManufacturer()")
     public ResponseEntity<TraceabilityLinkResponse> createLink(
             @Valid @RequestBody TraceabilityLinkRequest request,
             Authentication authentication) {
@@ -196,9 +196,9 @@ public class TraceabilityController {
      * - 접근 권한: @perm.can('traceabilityManagement', 'DELETE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "전공정 추적성 & GS1 UDI 삭제/복구 (deleteLink)", description = "전공정 추적성 & GS1 UDI DELETE 엔드포인트(/links/{id}) - 권한: @perm.can('traceabilityManagement', 'DELETE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @Operation(summary = "전공정 추적성 & GS1 UDI 삭제/복구 (deleteLink)", description = "전공정 추적성 & GS1 UDI DELETE 엔드포인트(/links/{id}) - 권한: @perm.can('traceabilityManagement', 'DELETE') and !@perm.isManufacturer()")
     @DeleteMapping("/links/{id}")
-    @PreAuthorize("@perm.can('traceabilityManagement', 'DELETE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('traceabilityManagement', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Void> deleteLink(@PathVariable Long id, Authentication authentication) {
         String username = authentication != null ? authentication.getName() : "system";
         service.deleteLink(id, username);
@@ -253,9 +253,9 @@ public class TraceabilityController {
      * - 접근 권한: @perm.can('traceabilityManagement', 'CREATE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "전공정 추적성 & GS1 UDI 신규 등록/제출 (createIntegrationLog)", description = "전공정 추적성 & GS1 UDI POST 엔드포인트(/integrations) - 권한: @perm.can('traceabilityManagement', 'CREATE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @Operation(summary = "전공정 추적성 & GS1 UDI 신규 등록/제출 (createIntegrationLog)", description = "전공정 추적성 & GS1 UDI POST 엔드포인트(/integrations) - 권한: @perm.can('traceabilityManagement', 'CREATE') and !@perm.isManufacturer()")
     @PostMapping("/integrations")
-    @PreAuthorize("@perm.can('traceabilityManagement', 'CREATE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('traceabilityManagement', 'CREATE') and !@perm.isManufacturer()")
     public ResponseEntity<ExternalIntegrationResponse> createIntegrationLog(
             @Valid @RequestBody ExternalIntegrationRequest request,
             Authentication authentication) {
@@ -269,9 +269,9 @@ public class TraceabilityController {
      * - 접근 권한: @perm.can('traceabilityManagement', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "전공정 추적성 & GS1 UDI 등록/처리 (reconcileLog)", description = "전공정 추적성 & GS1 UDI POST 엔드포인트(/integrations/{id}/reconcile) - 권한: @perm.can('traceabilityManagement', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @Operation(summary = "전공정 추적성 & GS1 UDI 등록/처리 (reconcileLog)", description = "전공정 추적성 & GS1 UDI POST 엔드포인트(/integrations/{id}/reconcile) - 권한: @perm.can('traceabilityManagement', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/integrations/{id}/reconcile")
-    @PreAuthorize("@perm.can('traceabilityManagement', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('traceabilityManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<ExternalIntegrationResponse> reconcileLog(
             @PathVariable Long id,
             @Valid @RequestBody ReconciliationActionRequest request,
@@ -309,9 +309,9 @@ public class TraceabilityController {
      * - 접근 권한: @perm.can('traceabilityManagement', 'CREATE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "전공정 추적성 & GS1 UDI 등록/처리 (issueBarcode)", description = "전공정 추적성 & GS1 UDI POST 엔드포인트(/barcodes) - 권한: @perm.can('traceabilityManagement', 'CREATE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @Operation(summary = "전공정 추적성 & GS1 UDI 등록/처리 (issueBarcode)", description = "전공정 추적성 & GS1 UDI POST 엔드포인트(/barcodes) - 권한: @perm.can('traceabilityManagement', 'CREATE') and !@perm.isManufacturer()")
     @PostMapping("/barcodes")
-    @PreAuthorize("@perm.can('traceabilityManagement', 'CREATE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('traceabilityManagement', 'CREATE') and !@perm.isManufacturer()")
     public ResponseEntity<BarcodeRecordResponse> issueBarcode(
             @Valid @RequestBody BarcodeIssueRequest request,
             Authentication authentication) {

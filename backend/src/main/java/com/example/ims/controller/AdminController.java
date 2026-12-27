@@ -51,9 +51,9 @@ public class AdminController {
      * - 접근 권한: @perm.can('users', 'VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "관리자 사용자 관리 목록/상세 조회 (getAllUsers)", description = "관리자 사용자 관리 GET 엔드포인트(/) - 권한: @perm.can('users', 'VIEW')")
+    @Operation(summary = "관리자 사용자 관리 목록/상세 조회 (getAllUsers)", description = "관리자 사용자 관리 GET 엔드포인트(/) - 권한: @perm.can('users', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping
-    @PreAuthorize("@perm.can('users', 'VIEW')")
+    @PreAuthorize("@perm.can('users', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<UserResponseDto>> getAllUsers(
             @RequestParam(required = false) String name,
             @RequestParam(required = false) String companyName,
@@ -204,9 +204,9 @@ public class AdminController {
      * - 접근 권한: @perm.can('users', 'EDIT')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "관리자 사용자 관리 통계/KPI 등록/처리 (toggleUserStatus)", description = "관리자 사용자 관리 POST 엔드포인트(/{id}/toggle-status) - 권한: @perm.can('users', 'EDIT')")
+    @Operation(summary = "관리자 사용자 관리 통계/KPI 등록/처리 (toggleUserStatus)", description = "관리자 사용자 관리 POST 엔드포인트(/{id}/toggle-status) - 권한: @perm.can('users', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/{id}/toggle-status")
-    @PreAuthorize("@perm.can('users', 'EDIT')")
+    @PreAuthorize("@perm.can('users', 'EDIT') and !@perm.isManufacturer()")
     @org.springframework.cache.annotation.CacheEvict(value = { "dashboard", "dashboard_stats" }, allEntries = true)
     public ResponseEntity<?> toggleUserStatus(
             @PathVariable Long id,
@@ -247,9 +247,9 @@ public class AdminController {
     /**
      * 관리자 화면에서 미인증 사용자의 인증 이메일을 수동 재발송합니다.
      */
-    @Operation(summary = "관리자 사용자 관리 메일/독촉 발송 (resendVerificationEmail)", description = "관리자 사용자 관리 POST 엔드포인트(/{id}/resend-verification) - 권한: @perm.can('users', 'EDIT')")
+    @Operation(summary = "관리자 사용자 관리 메일/독촉 발송 (resendVerificationEmail)", description = "관리자 사용자 관리 POST 엔드포인트(/{id}/resend-verification) - 권한: @perm.can('users', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/{id}/resend-verification")
-    @PreAuthorize("@perm.can('users', 'EDIT')")
+    @PreAuthorize("@perm.can('users', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<?> resendVerificationEmail(
             @PathVariable Long id,
             @AuthenticationPrincipal UserDetails userDetails) {
@@ -289,9 +289,9 @@ public class AdminController {
     /**
      * 폐쇄망/테스트 환경 등을 위해 관리자가 이메일 인증을 수동 강제 완료 처리합니다.
      */
-    @Operation(summary = "관리자 사용자 관리 메일/독촉 발송 (manuallyVerifyEmail)", description = "관리자 사용자 관리 POST 엔드포인트(/{id}/verify-email-manual) - 권한: @perm.can('users', 'EDIT')")
+    @Operation(summary = "관리자 사용자 관리 메일/독촉 발송 (manuallyVerifyEmail)", description = "관리자 사용자 관리 POST 엔드포인트(/{id}/verify-email-manual) - 권한: @perm.can('users', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/{id}/verify-email-manual")
-    @PreAuthorize("@perm.can('users', 'EDIT')")
+    @PreAuthorize("@perm.can('users', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<?> manuallyVerifyEmail(
             @PathVariable Long id,
             @AuthenticationPrincipal UserDetails userDetails) {
@@ -322,9 +322,9 @@ public class AdminController {
     /**
      * 관리자 화면: 잠긴 사용자 계정 잠금 해제 및 실패 횟수 초기화
      */
-    @Operation(summary = "관리자 사용자 관리 전체 수정 (unlockUser)", description = "관리자 사용자 관리 PUT 엔드포인트(/{id}/unlock) - 권한: @perm.can('users', 'EDIT')")
+    @Operation(summary = "관리자 사용자 관리 전체 수정 (unlockUser)", description = "관리자 사용자 관리 PUT 엔드포인트(/{id}/unlock) - 권한: @perm.can('users', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/{id}/unlock")
-    @PreAuthorize("@perm.can('users', 'EDIT')")
+    @PreAuthorize("@perm.can('users', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<?> unlockUser(
             @PathVariable Long id,
             @AuthenticationPrincipal UserDetails userDetails) {

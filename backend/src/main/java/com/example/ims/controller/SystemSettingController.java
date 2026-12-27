@@ -135,9 +135,9 @@ public class SystemSettingController {
      * - 접근 권한: hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasAuthority('GRID_SYSTEM_LEGEND_MANAGE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "시스템 환경 설정 신규 등록/제출 (saveSettingByKey)", description = "시스템 환경 설정 POST 엔드포인트(/{key}) - 권한: hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasAuthority('GRID_SYSTEM_LEGEND_MANAGE')")
+    @Operation(summary = "시스템 환경 설정 신규 등록/제출 (saveSettingByKey)", description = "시스템 환경 설정 POST 엔드포인트(/{key}) - 권한: (hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasAuthority('GRID_SYSTEM_LEGEND_MANAGE')) and !@perm.isManufacturer()")
     @PostMapping("/{key}")
-    @PreAuthorize("hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasAuthority('GRID_SYSTEM_LEGEND_MANAGE')")
+    @PreAuthorize("(hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasAuthority('GRID_SYSTEM_LEGEND_MANAGE')) and !@perm.isManufacturer()")
     public ResponseEntity<Void> saveSettingByKey(@PathVariable String key, @RequestBody Map<String, String> body,
             Authentication authentication) {
         requireAdminForNonLegendKey(key, authentication);
@@ -152,9 +152,9 @@ public class SystemSettingController {
      * - 접근 권한: hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasAuthority('GRID_SYSTEM_LEGEND_MANAGE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "시스템 환경 설정 삭제/복구 (deleteSettingByKey)", description = "시스템 환경 설정 DELETE 엔드포인트(/{key}) - 권한: hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasAuthority('GRID_SYSTEM_LEGEND_MANAGE')")
+    @Operation(summary = "시스템 환경 설정 삭제/복구 (deleteSettingByKey)", description = "시스템 환경 설정 DELETE 엔드포인트(/{key}) - 권한: (hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasAuthority('GRID_SYSTEM_LEGEND_MANAGE')) and !@perm.isManufacturer()")
     @DeleteMapping("/{key}")
-    @PreAuthorize("hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasAuthority('GRID_SYSTEM_LEGEND_MANAGE')")
+    @PreAuthorize("(hasAuthority(T(com.example.ims.config.RoleConstants).ADMIN) or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasAuthority('GRID_SYSTEM_LEGEND_MANAGE')) and !@perm.isManufacturer()")
     public ResponseEntity<Void> deleteSettingByKey(@PathVariable String key, Authentication authentication) {
         requireAdminForNonLegendKey(key, authentication);
         service.deleteSetting(key);

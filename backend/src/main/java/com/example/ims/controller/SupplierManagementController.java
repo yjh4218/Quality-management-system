@@ -79,9 +79,9 @@ public class SupplierManagementController {
      * - 접근 권한: @perm.can('supplierManagement', 'CREATE') or hasRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "공급업체·위탁제조 적격성(ASL/QAA) 신규 등록/제출 (createQualification)", description = "공급업체·위탁제조 적격성(ASL/QAA) POST 엔드포인트(/qualifications) - 권한: @perm.can('supplierManagement', 'CREATE') or hasRole('ADMIN')")
+    @Operation(summary = "공급업체·위탁제조 적격성(ASL/QAA) 신규 등록/제출 (createQualification)", description = "공급업체·위탁제조 적격성(ASL/QAA) POST 엔드포인트(/qualifications) - 권한: @perm.can('supplierManagement', 'CREATE') and !@perm.isManufacturer()")
     @PostMapping("/qualifications")
-    @PreAuthorize("@perm.can('supplierManagement', 'CREATE') or hasRole('ADMIN')")
+    @PreAuthorize("@perm.can('supplierManagement', 'CREATE') and !@perm.isManufacturer()")
     public ResponseEntity<SupplierQualificationResponse> createQualification(
             @Valid @RequestBody SupplierQualificationRequest request,
             Authentication authentication) {
@@ -95,9 +95,9 @@ public class SupplierManagementController {
      * - 접근 권한: @perm.can('supplierManagement', 'EDIT') or hasRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "공급업체·위탁제조 적격성(ASL/QAA) 수정/상태 전이 (updateQualification)", description = "공급업체·위탁제조 적격성(ASL/QAA) PUT 엔드포인트(/qualifications/{id}) - 권한: @perm.can('supplierManagement', 'EDIT') or hasRole('ADMIN')")
+    @Operation(summary = "공급업체·위탁제조 적격성(ASL/QAA) 수정/상태 전이 (updateQualification)", description = "공급업체·위탁제조 적격성(ASL/QAA) PUT 엔드포인트(/qualifications/{id}) - 권한: @perm.can('supplierManagement', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/qualifications/{id}")
-    @PreAuthorize("@perm.can('supplierManagement', 'EDIT') or hasRole('ADMIN')")
+    @PreAuthorize("@perm.can('supplierManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<SupplierQualificationResponse> updateQualification(
             @PathVariable Long id,
             @Valid @RequestBody SupplierQualificationRequest request,
@@ -112,9 +112,9 @@ public class SupplierManagementController {
      * - 접근 권한: @perm.can('supplierManagement', 'DELETE') or hasRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "공급업체·위탁제조 적격성(ASL/QAA) 삭제/복구 (deleteQualification)", description = "공급업체·위탁제조 적격성(ASL/QAA) DELETE 엔드포인트(/qualifications/{id}) - 권한: @perm.can('supplierManagement', 'DELETE') or hasRole('ADMIN')")
+    @Operation(summary = "공급업체·위탁제조 적격성(ASL/QAA) 삭제/복구 (deleteQualification)", description = "공급업체·위탁제조 적격성(ASL/QAA) DELETE 엔드포인트(/qualifications/{id}) - 권한: @perm.can('supplierManagement', 'DELETE') and !@perm.isManufacturer()")
     @DeleteMapping("/qualifications/{id}")
-    @PreAuthorize("@perm.can('supplierManagement', 'DELETE') or hasRole('ADMIN')")
+    @PreAuthorize("@perm.can('supplierManagement', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Void> deleteQualification(
             @PathVariable Long id,
             Authentication authentication) {
@@ -129,9 +129,9 @@ public class SupplierManagementController {
      * - 접근 권한: @perm.can('supplierManagement', 'EDIT') or hasRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "공급업체·위탁제조 적격성(ASL/QAA) 통계/KPI 등록/처리 (transitionStatus)", description = "공급업체·위탁제조 적격성(ASL/QAA) POST 엔드포인트(/qualifications/{id}/status) - 권한: @perm.can('supplierManagement', 'EDIT') or hasRole('ADMIN')")
+    @Operation(summary = "공급업체·위탁제조 적격성(ASL/QAA) 통계/KPI 등록/처리 (transitionStatus)", description = "공급업체·위탁제조 적격성(ASL/QAA) POST 엔드포인트(/qualifications/{id}/status) - 권한: @perm.can('supplierManagement', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/qualifications/{id}/status")
-    @PreAuthorize("@perm.can('supplierManagement', 'EDIT') or hasRole('ADMIN')")
+    @PreAuthorize("@perm.can('supplierManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<SupplierQualificationResponse> transitionStatus(
             @PathVariable Long id,
             @RequestParam SupplierApprovalStatus status,
@@ -185,9 +185,9 @@ public class SupplierManagementController {
      * - 접근 권한: @perm.can('supplierManagement', 'CREATE') or hasRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "공급업체·위탁제조 적격성(ASL/QAA) 신규 등록/제출 (createEvaluation)", description = "공급업체·위탁제조 적격성(ASL/QAA) POST 엔드포인트(/evaluations) - 권한: @perm.can('supplierManagement', 'CREATE') or hasRole('ADMIN')")
+    @Operation(summary = "공급업체·위탁제조 적격성(ASL/QAA) 신규 등록/제출 (createEvaluation)", description = "공급업체·위탁제조 적격성(ASL/QAA) POST 엔드포인트(/evaluations) - 권한: @perm.can('supplierManagement', 'CREATE') and !@perm.isManufacturer()")
     @PostMapping("/evaluations")
-    @PreAuthorize("@perm.can('supplierManagement', 'CREATE') or hasRole('ADMIN')")
+    @PreAuthorize("@perm.can('supplierManagement', 'CREATE') and !@perm.isManufacturer()")
     public ResponseEntity<SupplierEvaluationResponse> createEvaluation(
             @Valid @RequestBody SupplierEvaluationRequest request,
             Authentication authentication) {
@@ -201,9 +201,9 @@ public class SupplierManagementController {
      * - 접근 권한: @perm.can('supplierManagement', 'EDIT') or hasRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "공급업체·위탁제조 적격성(ASL/QAA) 수정/상태 전이 (updateEvaluation)", description = "공급업체·위탁제조 적격성(ASL/QAA) PUT 엔드포인트(/evaluations/{id}) - 권한: @perm.can('supplierManagement', 'EDIT') or hasRole('ADMIN')")
+    @Operation(summary = "공급업체·위탁제조 적격성(ASL/QAA) 수정/상태 전이 (updateEvaluation)", description = "공급업체·위탁제조 적격성(ASL/QAA) PUT 엔드포인트(/evaluations/{id}) - 권한: @perm.can('supplierManagement', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/evaluations/{id}")
-    @PreAuthorize("@perm.can('supplierManagement', 'EDIT') or hasRole('ADMIN')")
+    @PreAuthorize("@perm.can('supplierManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<SupplierEvaluationResponse> updateEvaluation(
             @PathVariable Long id,
             @Valid @RequestBody SupplierEvaluationRequest request,
@@ -218,9 +218,9 @@ public class SupplierManagementController {
      * - 접근 권한: @perm.can('supplierManagement', 'DELETE') or hasRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "공급업체·위탁제조 적격성(ASL/QAA) 삭제/복구 (deleteEvaluation)", description = "공급업체·위탁제조 적격성(ASL/QAA) DELETE 엔드포인트(/evaluations/{id}) - 권한: @perm.can('supplierManagement', 'DELETE') or hasRole('ADMIN')")
+    @Operation(summary = "공급업체·위탁제조 적격성(ASL/QAA) 삭제/복구 (deleteEvaluation)", description = "공급업체·위탁제조 적격성(ASL/QAA) DELETE 엔드포인트(/evaluations/{id}) - 권한: @perm.can('supplierManagement', 'DELETE') and !@perm.isManufacturer()")
     @DeleteMapping("/evaluations/{id}")
-    @PreAuthorize("@perm.can('supplierManagement', 'DELETE') or hasRole('ADMIN')")
+    @PreAuthorize("@perm.can('supplierManagement', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Void> deleteEvaluation(
             @PathVariable Long id,
             Authentication authentication) {
@@ -271,9 +271,9 @@ public class SupplierManagementController {
      * - 접근 권한: @perm.can('supplierManagement', 'CREATE') or hasRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "공급업체·위탁제조 적격성(ASL/QAA) 신규 등록/제출 (createAgreement)", description = "공급업체·위탁제조 적격성(ASL/QAA) POST 엔드포인트(/agreements) - 권한: @perm.can('supplierManagement', 'CREATE') or hasRole('ADMIN')")
+    @Operation(summary = "공급업체·위탁제조 적격성(ASL/QAA) 신규 등록/제출 (createAgreement)", description = "공급업체·위탁제조 적격성(ASL/QAA) POST 엔드포인트(/agreements) - 권한: @perm.can('supplierManagement', 'CREATE') and !@perm.isManufacturer()")
     @PostMapping("/agreements")
-    @PreAuthorize("@perm.can('supplierManagement', 'CREATE') or hasRole('ADMIN')")
+    @PreAuthorize("@perm.can('supplierManagement', 'CREATE') and !@perm.isManufacturer()")
     public ResponseEntity<QualityAgreementResponse> createAgreement(
             @Valid @RequestBody QualityAgreementRequest request,
             Authentication authentication) {
@@ -287,9 +287,9 @@ public class SupplierManagementController {
      * - 접근 권한: @perm.can('supplierManagement', 'EDIT') or hasRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "공급업체·위탁제조 적격성(ASL/QAA) 수정/상태 전이 (updateAgreement)", description = "공급업체·위탁제조 적격성(ASL/QAA) PUT 엔드포인트(/agreements/{id}) - 권한: @perm.can('supplierManagement', 'EDIT') or hasRole('ADMIN')")
+    @Operation(summary = "공급업체·위탁제조 적격성(ASL/QAA) 수정/상태 전이 (updateAgreement)", description = "공급업체·위탁제조 적격성(ASL/QAA) PUT 엔드포인트(/agreements/{id}) - 권한: @perm.can('supplierManagement', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/agreements/{id}")
-    @PreAuthorize("@perm.can('supplierManagement', 'EDIT') or hasRole('ADMIN')")
+    @PreAuthorize("@perm.can('supplierManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<QualityAgreementResponse> updateAgreement(
             @PathVariable Long id,
             @Valid @RequestBody QualityAgreementRequest request,
@@ -304,9 +304,9 @@ public class SupplierManagementController {
      * - 접근 권한: @perm.can('supplierManagement', 'DELETE') or hasRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "공급업체·위탁제조 적격성(ASL/QAA) 삭제/복구 (deleteAgreement)", description = "공급업체·위탁제조 적격성(ASL/QAA) DELETE 엔드포인트(/agreements/{id}) - 권한: @perm.can('supplierManagement', 'DELETE') or hasRole('ADMIN')")
+    @Operation(summary = "공급업체·위탁제조 적격성(ASL/QAA) 삭제/복구 (deleteAgreement)", description = "공급업체·위탁제조 적격성(ASL/QAA) DELETE 엔드포인트(/agreements/{id}) - 권한: @perm.can('supplierManagement', 'DELETE') and !@perm.isManufacturer()")
     @DeleteMapping("/agreements/{id}")
-    @PreAuthorize("@perm.can('supplierManagement', 'DELETE') or hasRole('ADMIN')")
+    @PreAuthorize("@perm.can('supplierManagement', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Void> deleteAgreement(
             @PathVariable Long id,
             Authentication authentication) {

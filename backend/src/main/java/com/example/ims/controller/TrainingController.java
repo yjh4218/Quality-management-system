@@ -76,9 +76,9 @@ public class TrainingController {
      * - 접근 권한: @perm.can('trainingManagement', 'CREATE') or hasRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "교육훈련 및 자격관리 신규 등록/제출 (createCourse)", description = "교육훈련 및 자격관리 POST 엔드포인트(/courses) - 권한: @perm.can('trainingManagement', 'CREATE') or hasRole('ADMIN')")
+    @Operation(summary = "교육훈련 및 자격관리 신규 등록/제출 (createCourse)", description = "교육훈련 및 자격관리 POST 엔드포인트(/courses) - 권한: @perm.can('trainingManagement', 'CREATE') and !@perm.isManufacturer()")
     @PostMapping("/courses")
-    @PreAuthorize("@perm.can('trainingManagement', 'CREATE') or hasRole('ADMIN')")
+    @PreAuthorize("@perm.can('trainingManagement', 'CREATE') and !@perm.isManufacturer()")
     public ResponseEntity<TrainingCourse> createCourse(
             @Valid @RequestBody TrainingCourseRequest request,
             Authentication authentication) {
@@ -92,9 +92,9 @@ public class TrainingController {
      * - 접근 권한: @perm.can('trainingManagement', 'EDIT') or hasRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "교육훈련 및 자격관리 수정/상태 전이 (updateCourse)", description = "교육훈련 및 자격관리 PUT 엔드포인트(/courses/{id}) - 권한: @perm.can('trainingManagement', 'EDIT') or hasRole('ADMIN')")
+    @Operation(summary = "교육훈련 및 자격관리 수정/상태 전이 (updateCourse)", description = "교육훈련 및 자격관리 PUT 엔드포인트(/courses/{id}) - 권한: @perm.can('trainingManagement', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/courses/{id}")
-    @PreAuthorize("@perm.can('trainingManagement', 'EDIT') or hasRole('ADMIN')")
+    @PreAuthorize("@perm.can('trainingManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<TrainingCourse> updateCourse(
             @PathVariable Long id,
             @Valid @RequestBody TrainingCourseRequest request,
@@ -109,9 +109,9 @@ public class TrainingController {
      * - 접근 권한: @perm.can('trainingManagement', 'DELETE') or hasRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "교육훈련 및 자격관리 삭제/복구 (deleteCourse)", description = "교육훈련 및 자격관리 DELETE 엔드포인트(/courses/{id}) - 권한: @perm.can('trainingManagement', 'DELETE') or hasRole('ADMIN')")
+    @Operation(summary = "교육훈련 및 자격관리 삭제/복구 (deleteCourse)", description = "교육훈련 및 자격관리 DELETE 엔드포인트(/courses/{id}) - 권한: @perm.can('trainingManagement', 'DELETE') and !@perm.isManufacturer()")
     @DeleteMapping("/courses/{id}")
-    @PreAuthorize("@perm.can('trainingManagement', 'DELETE') or hasRole('ADMIN')")
+    @PreAuthorize("@perm.can('trainingManagement', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Void> deleteCourse(
             @PathVariable Long id,
             Authentication authentication) {
@@ -162,9 +162,9 @@ public class TrainingController {
      * - 접근 권한: @perm.can('trainingManagement', 'CREATE') or hasRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "교육훈련 및 자격관리 신규 등록/제출 (createRecord)", description = "교육훈련 및 자격관리 POST 엔드포인트(/records) - 권한: @perm.can('trainingManagement', 'CREATE') or hasRole('ADMIN')")
+    @Operation(summary = "교육훈련 및 자격관리 신규 등록/제출 (createRecord)", description = "교육훈련 및 자격관리 POST 엔드포인트(/records) - 권한: @perm.can('trainingManagement', 'CREATE') and !@perm.isManufacturer()")
     @PostMapping("/records")
-    @PreAuthorize("@perm.can('trainingManagement', 'CREATE') or hasRole('ADMIN')")
+    @PreAuthorize("@perm.can('trainingManagement', 'CREATE') and !@perm.isManufacturer()")
     public ResponseEntity<TrainingRecord> createRecord(
             @Valid @RequestBody TrainingRecordRequest request,
             Authentication authentication) {
@@ -178,9 +178,9 @@ public class TrainingController {
      * - 접근 권한: @perm.can('trainingManagement', 'EDIT') or hasRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "교육훈련 및 자격관리 수정/상태 전이 (updateRecord)", description = "교육훈련 및 자격관리 PUT 엔드포인트(/records/{id}) - 권한: @perm.can('trainingManagement', 'EDIT') or hasRole('ADMIN')")
+    @Operation(summary = "교육훈련 및 자격관리 수정/상태 전이 (updateRecord)", description = "교육훈련 및 자격관리 PUT 엔드포인트(/records/{id}) - 권한: @perm.can('trainingManagement', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/records/{id}")
-    @PreAuthorize("@perm.can('trainingManagement', 'EDIT') or hasRole('ADMIN')")
+    @PreAuthorize("@perm.can('trainingManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<TrainingRecord> updateRecord(
             @PathVariable Long id,
             @Valid @RequestBody TrainingRecordRequest request,
@@ -195,9 +195,9 @@ public class TrainingController {
      * - 접근 권한: @perm.can('trainingManagement', 'DELETE') or hasRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "교육훈련 및 자격관리 삭제/복구 (deleteRecord)", description = "교육훈련 및 자격관리 DELETE 엔드포인트(/records/{id}) - 권한: @perm.can('trainingManagement', 'DELETE') or hasRole('ADMIN')")
+    @Operation(summary = "교육훈련 및 자격관리 삭제/복구 (deleteRecord)", description = "교육훈련 및 자격관리 DELETE 엔드포인트(/records/{id}) - 권한: @perm.can('trainingManagement', 'DELETE') and !@perm.isManufacturer()")
     @DeleteMapping("/records/{id}")
-    @PreAuthorize("@perm.can('trainingManagement', 'DELETE') or hasRole('ADMIN')")
+    @PreAuthorize("@perm.can('trainingManagement', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Void> deleteRecord(
             @PathVariable Long id,
             Authentication authentication) {
@@ -246,9 +246,9 @@ public class TrainingController {
      * - 접근 권한: @perm.can('trainingManagement', 'CREATE') or hasRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "교육훈련 및 자격관리 신규 등록/제출 (createQualification)", description = "교육훈련 및 자격관리 POST 엔드포인트(/qualifications) - 권한: @perm.can('trainingManagement', 'CREATE') or hasRole('ADMIN')")
+    @Operation(summary = "교육훈련 및 자격관리 신규 등록/제출 (createQualification)", description = "교육훈련 및 자격관리 POST 엔드포인트(/qualifications) - 권한: @perm.can('trainingManagement', 'CREATE') and !@perm.isManufacturer()")
     @PostMapping("/qualifications")
-    @PreAuthorize("@perm.can('trainingManagement', 'CREATE') or hasRole('ADMIN')")
+    @PreAuthorize("@perm.can('trainingManagement', 'CREATE') and !@perm.isManufacturer()")
     public ResponseEntity<UserQualification> createQualification(
             @Valid @RequestBody UserQualificationRequest request,
             Authentication authentication) {
@@ -262,9 +262,9 @@ public class TrainingController {
      * - 접근 권한: @perm.can('trainingManagement', 'EDIT') or hasRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "교육훈련 및 자격관리 수정/상태 전이 (updateQualification)", description = "교육훈련 및 자격관리 PUT 엔드포인트(/qualifications/{id}) - 권한: @perm.can('trainingManagement', 'EDIT') or hasRole('ADMIN')")
+    @Operation(summary = "교육훈련 및 자격관리 수정/상태 전이 (updateQualification)", description = "교육훈련 및 자격관리 PUT 엔드포인트(/qualifications/{id}) - 권한: @perm.can('trainingManagement', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/qualifications/{id}")
-    @PreAuthorize("@perm.can('trainingManagement', 'EDIT') or hasRole('ADMIN')")
+    @PreAuthorize("@perm.can('trainingManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<UserQualification> updateQualification(
             @PathVariable Long id,
             @Valid @RequestBody UserQualificationRequest request,
@@ -279,9 +279,9 @@ public class TrainingController {
      * - 접근 권한: @perm.can('trainingManagement', 'DELETE') or hasRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "교육훈련 및 자격관리 삭제/복구 (deleteQualification)", description = "교육훈련 및 자격관리 DELETE 엔드포인트(/qualifications/{id}) - 권한: @perm.can('trainingManagement', 'DELETE') or hasRole('ADMIN')")
+    @Operation(summary = "교육훈련 및 자격관리 삭제/복구 (deleteQualification)", description = "교육훈련 및 자격관리 DELETE 엔드포인트(/qualifications/{id}) - 권한: @perm.can('trainingManagement', 'DELETE') and !@perm.isManufacturer()")
     @DeleteMapping("/qualifications/{id}")
-    @PreAuthorize("@perm.can('trainingManagement', 'DELETE') or hasRole('ADMIN')")
+    @PreAuthorize("@perm.can('trainingManagement', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Void> deleteQualification(
             @PathVariable Long id,
             Authentication authentication) {

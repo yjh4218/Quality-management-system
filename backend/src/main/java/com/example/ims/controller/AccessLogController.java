@@ -36,9 +36,9 @@ public class AccessLogController {
      * - 접근 권한: @perm.can('accessLogs', 'VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "접근 로그 관리 목록/상세 조회 (getAllLogs)", description = "접근 로그 관리 GET 엔드포인트(/) - 권한: @perm.can('accessLogs', 'VIEW')")
+    @Operation(summary = "접근 로그 관리 목록/상세 조회 (getAllLogs)", description = "접근 로그 관리 GET 엔드포인트(/) - 권한: @perm.can('accessLogs', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping
-    @PreAuthorize("@perm.can('accessLogs', 'VIEW')")
+    @PreAuthorize("@perm.can('accessLogs', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<?> getAllLogs(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE_TIME) java.time.LocalDateTime startDate,

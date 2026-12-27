@@ -49,9 +49,9 @@ public class ControlledDocumentController {
      * - 접근 권한: @perm.can('controlledDocuments', 'VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "통제문서 개정(DMS) 목록/상세 조회 (getDocuments)", description = "통제문서 개정(DMS) GET 엔드포인트(/) - 권한: @perm.can('controlledDocuments', 'VIEW')")
+    @Operation(summary = "통제문서 개정(DMS) 목록/상세 조회 (getDocuments)", description = "통제문서 개정(DMS) GET 엔드포인트(/) - 권한: @perm.can('controlledDocuments', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping
-    @PreAuthorize("@perm.can('controlledDocuments', 'VIEW')")
+    @PreAuthorize("@perm.can('controlledDocuments', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<Page<ControlledDocument>> getDocuments(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) ControlledDocType docType,
@@ -67,9 +67,9 @@ public class ControlledDocumentController {
      * - 접근 권한: @perm.can('controlledDocuments', 'VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "통제문서 개정(DMS) 목록/상세 조회 (getDocumentById)", description = "통제문서 개정(DMS) GET 엔드포인트(/{id}) - 권한: @perm.can('controlledDocuments', 'VIEW')")
+    @Operation(summary = "통제문서 개정(DMS) 목록/상세 조회 (getDocumentById)", description = "통제문서 개정(DMS) GET 엔드포인트(/{id}) - 권한: @perm.can('controlledDocuments', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/{id}")
-    @PreAuthorize("@perm.can('controlledDocuments', 'VIEW')")
+    @PreAuthorize("@perm.can('controlledDocuments', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<ControlledDocument> getDocumentById(@PathVariable Long id) {
         return ResponseEntity.ok(service.getDocumentById(id));
     }
@@ -80,9 +80,9 @@ public class ControlledDocumentController {
      * - 접근 권한: @perm.can('controlledDocuments', 'VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "통제문서 개정(DMS) 목록/상세 조회 (getRevisionHistory)", description = "통제문서 개정(DMS) GET 엔드포인트(/history/{docNo}) - 권한: @perm.can('controlledDocuments', 'VIEW')")
+    @Operation(summary = "통제문서 개정(DMS) 목록/상세 조회 (getRevisionHistory)", description = "통제문서 개정(DMS) GET 엔드포인트(/history/{docNo}) - 권한: @perm.can('controlledDocuments', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/history/{docNo}")
-    @PreAuthorize("@perm.can('controlledDocuments', 'VIEW')")
+    @PreAuthorize("@perm.can('controlledDocuments', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<ControlledDocument>> getRevisionHistory(@PathVariable String docNo) {
         return ResponseEntity.ok(service.getDocumentRevisionHistory(docNo));
     }
@@ -93,9 +93,9 @@ public class ControlledDocumentController {
      * - 접근 권한: @perm.can('controlledDocuments', 'VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "통제문서 개정(DMS) 목록/상세 조회 (getMetrics)", description = "통제문서 개정(DMS) GET 엔드포인트(/metrics) - 권한: @perm.can('controlledDocuments', 'VIEW')")
+    @Operation(summary = "통제문서 개정(DMS) 목록/상세 조회 (getMetrics)", description = "통제문서 개정(DMS) GET 엔드포인트(/metrics) - 권한: @perm.can('controlledDocuments', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/metrics")
-    @PreAuthorize("@perm.can('controlledDocuments', 'VIEW')")
+    @PreAuthorize("@perm.can('controlledDocuments', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<ControlledDocumentMetricsResponse> getMetrics() {
         return ResponseEntity.ok(service.getMetrics());
     }
@@ -106,9 +106,9 @@ public class ControlledDocumentController {
      * - 접근 권한: @perm.can('controlledDocuments', 'CREATE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "통제문서 개정(DMS) 신규 등록/제출 (createDocument)", description = "통제문서 개정(DMS) POST 엔드포인트(/) - 권한: @perm.can('controlledDocuments', 'CREATE')")
+    @Operation(summary = "통제문서 개정(DMS) 신규 등록/제출 (createDocument)", description = "통제문서 개정(DMS) POST 엔드포인트(/) - 권한: @perm.can('controlledDocuments', 'CREATE') and !@perm.isManufacturer()")
     @PostMapping
-    @PreAuthorize("@perm.can('controlledDocuments', 'CREATE')")
+    @PreAuthorize("@perm.can('controlledDocuments', 'CREATE') and !@perm.isManufacturer()")
     public ResponseEntity<ControlledDocument> createDocument(
             @Valid @RequestBody ControlledDocumentRequest request,
             Authentication authentication) {
@@ -122,9 +122,9 @@ public class ControlledDocumentController {
      * - 접근 권한: @perm.can('controlledDocuments', 'EDIT')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "통제문서 개정(DMS) 수정/상태 전이 (updateDocument)", description = "통제문서 개정(DMS) PUT 엔드포인트(/{id}) - 권한: @perm.can('controlledDocuments', 'EDIT')")
+    @Operation(summary = "통제문서 개정(DMS) 수정/상태 전이 (updateDocument)", description = "통제문서 개정(DMS) PUT 엔드포인트(/{id}) - 권한: @perm.can('controlledDocuments', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/{id}")
-    @PreAuthorize("@perm.can('controlledDocuments', 'EDIT')")
+    @PreAuthorize("@perm.can('controlledDocuments', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<ControlledDocument> updateDocument(
             @PathVariable Long id,
             @Valid @RequestBody ControlledDocumentRequest request,
@@ -139,9 +139,9 @@ public class ControlledDocumentController {
      * - 접근 권한: @perm.can('controlledDocuments', 'CREATE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "통제문서 개정(DMS) 신규 등록/제출 (createRevision)", description = "통제문서 개정(DMS) POST 엔드포인트(/{id}/revision) - 권한: @perm.can('controlledDocuments', 'CREATE')")
+    @Operation(summary = "통제문서 개정(DMS) 신규 등록/제출 (createRevision)", description = "통제문서 개정(DMS) POST 엔드포인트(/{id}/revision) - 권한: @perm.can('controlledDocuments', 'CREATE') and !@perm.isManufacturer()")
     @PostMapping("/{id}/revision")
-    @PreAuthorize("@perm.can('controlledDocuments', 'CREATE')")
+    @PreAuthorize("@perm.can('controlledDocuments', 'CREATE') and !@perm.isManufacturer()")
     public ResponseEntity<ControlledDocument> createRevision(
             @PathVariable Long id,
             @Valid @RequestBody ControlledDocumentRevisionRequest request,
@@ -156,9 +156,9 @@ public class ControlledDocumentController {
      * - 접근 권한: @perm.can('controlledDocuments', 'EDIT')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "통제문서 개정(DMS) 통계/KPI 부분 수정 (changeStatus)", description = "통제문서 개정(DMS) PATCH 엔드포인트(/{id}/status) - 권한: @perm.can('controlledDocuments', 'EDIT')")
+    @Operation(summary = "통제문서 개정(DMS) 통계/KPI 부분 수정 (changeStatus)", description = "통제문서 개정(DMS) PATCH 엔드포인트(/{id}/status) - 권한: @perm.can('controlledDocuments', 'EDIT') and !@perm.isManufacturer()")
     @PatchMapping("/{id}/status")
-    @PreAuthorize("@perm.can('controlledDocuments', 'EDIT')")
+    @PreAuthorize("@perm.can('controlledDocuments', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<ControlledDocument> changeStatus(
             @PathVariable Long id,
             @Valid @RequestBody ControlledDocumentStatusRequest request,
@@ -173,9 +173,9 @@ public class ControlledDocumentController {
      * - 접근 권한: @perm.can('controlledDocuments', 'DELETE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "통제문서 개정(DMS) 삭제/복구 (deleteDocument)", description = "통제문서 개정(DMS) DELETE 엔드포인트(/{id}) - 권한: @perm.can('controlledDocuments', 'DELETE')")
+    @Operation(summary = "통제문서 개정(DMS) 삭제/복구 (deleteDocument)", description = "통제문서 개정(DMS) DELETE 엔드포인트(/{id}) - 권한: @perm.can('controlledDocuments', 'DELETE') and !@perm.isManufacturer()")
     @DeleteMapping("/{id}")
-    @PreAuthorize("@perm.can('controlledDocuments', 'DELETE')")
+    @PreAuthorize("@perm.can('controlledDocuments', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Void> deleteDocument(
             @PathVariable Long id,
             Authentication authentication) {

@@ -34,9 +34,9 @@ public class PageLogController {
      * - 접근 권한: @perm.can('accessLogs', 'VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "화면 이동·활동 로그 목록/상세 조회 (getLogs)", description = "화면 이동·활동 로그 GET 엔드포인트(/) - 권한: @perm.can('accessLogs', 'VIEW')")
+    @Operation(summary = "화면 이동·활동 로그 목록/상세 조회 (getLogs)", description = "화면 이동·활동 로그 GET 엔드포인트(/) - 권한: @perm.can('accessLogs', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping
-    @PreAuthorize("@perm.can('accessLogs', 'VIEW')")
+    @PreAuthorize("@perm.can('accessLogs', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<?> getLogs(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE_TIME) java.time.LocalDateTime startDate,

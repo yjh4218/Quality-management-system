@@ -39,9 +39,9 @@ public class SpaceRatioController {
     /**
      * 특정 상품 기준 6개국 포장공간비율 자동 검증 실행 API
      */
-    @Operation(summary = "포장공간비율 계산기 등록/처리 (checkProductSpaceRatio)", description = "포장공간비율 계산기 POST 엔드포인트(/products/{productId}/space-ratio-check) - 권한: hasRole('ADMIN') or @perm.canAny('VIEW', 'spaceRatioCalculator', 'outboxCalculator', 'packagingTemplates') or hasAuthority('MENU_PACKAGING_VIEW')")
+    @Operation(summary = "포장공간비율 계산기 등록/처리 (checkProductSpaceRatio)", description = "포장공간비율 계산기 POST 엔드포인트(/products/{productId}/space-ratio-check) - 권한: (hasRole('ADMIN') or @perm.canAny('VIEW', 'spaceRatioCalculator', 'outboxCalculator', 'packagingTemplates') or hasAuthority('MENU_PACKAGING_VIEW')) and !@perm.isManufacturer()")
     @PostMapping("/products/{productId}/space-ratio-check")
-    @PreAuthorize("hasRole('ADMIN') or @perm.canAny('VIEW', 'spaceRatioCalculator', 'outboxCalculator', 'packagingTemplates') or hasAuthority('MENU_PACKAGING_VIEW')")
+    @PreAuthorize("(hasRole('ADMIN') or @perm.canAny('VIEW', 'spaceRatioCalculator', 'outboxCalculator', 'packagingTemplates') or hasAuthority('MENU_PACKAGING_VIEW')) and !@perm.isManufacturer()")
     public ResponseEntity<List<SpaceRatioResult>> checkProductSpaceRatio(
             @PathVariable Long productId,
             Principal principal) {
@@ -53,9 +53,9 @@ public class SpaceRatioController {
     /**
      * 독립 계산기 전용 6개국 공간비율 산출 API
      */
-    @Operation(summary = "포장공간비율 계산기 등록/처리 (calculateSpaceRatio)", description = "포장공간비율 계산기 POST 엔드포인트(/space-ratio/calculator) - 권한: hasRole('ADMIN') or @perm.canAny('VIEW', 'spaceRatioCalculator', 'outboxCalculator', 'packagingTemplates') or hasAuthority('MENU_PACKAGING_VIEW')")
+    @Operation(summary = "포장공간비율 계산기 등록/처리 (calculateSpaceRatio)", description = "포장공간비율 계산기 POST 엔드포인트(/space-ratio/calculator) - 권한: (hasRole('ADMIN') or @perm.canAny('VIEW', 'spaceRatioCalculator', 'outboxCalculator', 'packagingTemplates') or hasAuthority('MENU_PACKAGING_VIEW')) and !@perm.isManufacturer()")
     @PostMapping("/space-ratio/calculator")
-    @PreAuthorize("hasRole('ADMIN') or @perm.canAny('VIEW', 'spaceRatioCalculator', 'outboxCalculator', 'packagingTemplates') or hasAuthority('MENU_PACKAGING_VIEW')")
+    @PreAuthorize("(hasRole('ADMIN') or @perm.canAny('VIEW', 'spaceRatioCalculator', 'outboxCalculator', 'packagingTemplates') or hasAuthority('MENU_PACKAGING_VIEW')) and !@perm.isManufacturer()")
     public ResponseEntity<List<SpaceRatioResult>> calculateSpaceRatio(
             @RequestBody SpaceRatioRequest request,
             Principal principal) {
@@ -79,9 +79,9 @@ public class SpaceRatioController {
     /**
      * 국가별 포장공간비율 법규 기준 목록 조회 API (DB 동적 관리)
      */
-    @Operation(summary = "포장공간비율 계산기 목록/상세 조회 (getSpaceRatioRules)", description = "포장공간비율 계산기 GET 엔드포인트(/space-ratio/rules) - 권한: hasRole('ADMIN') or @perm.canAny('VIEW', 'spaceRatioCalculator', 'outboxCalculator', 'packagingTemplates') or hasAuthority('MENU_PACKAGING_VIEW')")
+    @Operation(summary = "포장공간비율 계산기 목록/상세 조회 (getSpaceRatioRules)", description = "포장공간비율 계산기 GET 엔드포인트(/space-ratio/rules) - 권한: (hasRole('ADMIN') or @perm.canAny('VIEW', 'spaceRatioCalculator', 'outboxCalculator', 'packagingTemplates') or hasAuthority('MENU_PACKAGING_VIEW')) and !@perm.isManufacturer()")
     @GetMapping("/space-ratio/rules")
-    @PreAuthorize("hasRole('ADMIN') or @perm.canAny('VIEW', 'spaceRatioCalculator', 'outboxCalculator', 'packagingTemplates') or hasAuthority('MENU_PACKAGING_VIEW')")
+    @PreAuthorize("(hasRole('ADMIN') or @perm.canAny('VIEW', 'spaceRatioCalculator', 'outboxCalculator', 'packagingTemplates') or hasAuthority('MENU_PACKAGING_VIEW')) and !@perm.isManufacturer()")
     public ResponseEntity<List<PackagingSpaceRule>> getSpaceRatioRules() {
         return ResponseEntity.ok(spaceRatioRuleService.getAllRules());
     }

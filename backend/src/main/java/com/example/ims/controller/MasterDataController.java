@@ -60,9 +60,9 @@ public class MasterDataController {
      * - 접근 권한: hasRole('ADMIN') or @perm.canAny('VIEW', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "마스터 기준데이터 관리 목록/상세 조회 (getTemplates)", description = "마스터 기준데이터 관리 GET 엔드포인트(/templates) - 권한: hasRole('ADMIN') or @perm.canAny('VIEW', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_VIEW')")
+    @Operation(summary = "마스터 기준데이터 관리 목록/상세 조회 (getTemplates)", description = "마스터 기준데이터 관리 GET 엔드포인트(/templates) - 권한: (hasRole('ADMIN') or @perm.canAny('VIEW', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_VIEW')) and !@perm.isManufacturer()")
     @GetMapping("/templates")
-    @PreAuthorize("hasRole('ADMIN') or @perm.canAny('VIEW', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_VIEW')")
+    @PreAuthorize("(hasRole('ADMIN') or @perm.canAny('VIEW', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_VIEW')) and !@perm.isManufacturer()")
     public ResponseEntity<List<PackagingMethodTemplate>> getTemplates() {
         return ResponseEntity.ok(masterDataService.getAllTemplates());
     }

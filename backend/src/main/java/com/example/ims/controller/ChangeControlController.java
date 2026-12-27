@@ -83,9 +83,9 @@ public class ChangeControlController {
      * - 접근 권한: @perm.can('changeControl', 'CREATE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "변경관리(Change Control) 신규 등록/제출 (createChangeRequest)", description = "변경관리(Change Control) POST 엔드포인트(/requests) - 권한: @perm.can('changeControl', 'CREATE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @Operation(summary = "변경관리(Change Control) 신규 등록/제출 (createChangeRequest)", description = "변경관리(Change Control) POST 엔드포인트(/requests) - 권한: @perm.can('changeControl', 'CREATE') and !@perm.isManufacturer()")
     @PostMapping("/requests")
-    @PreAuthorize("@perm.can('changeControl', 'CREATE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('changeControl', 'CREATE') and !@perm.isManufacturer()")
     public ResponseEntity<ChangeRequestResponse> createChangeRequest(
             @Valid @RequestBody ChangeRequestRequest request,
             Authentication authentication) {
@@ -99,9 +99,9 @@ public class ChangeControlController {
      * - 접근 권한: @perm.can('changeControl', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "변경관리(Change Control) 수정/상태 전이 (updateChangeRequest)", description = "변경관리(Change Control) PUT 엔드포인트(/requests/{id}) - 권한: @perm.can('changeControl', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @Operation(summary = "변경관리(Change Control) 수정/상태 전이 (updateChangeRequest)", description = "변경관리(Change Control) PUT 엔드포인트(/requests/{id}) - 권한: @perm.can('changeControl', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/requests/{id}")
-    @PreAuthorize("@perm.can('changeControl', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('changeControl', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<ChangeRequestResponse> updateChangeRequest(
             @PathVariable Long id,
             @Valid @RequestBody ChangeRequestRequest request,
@@ -116,9 +116,9 @@ public class ChangeControlController {
      * - 접근 권한: @perm.can('changeControl', 'DELETE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "변경관리(Change Control) 삭제/복구 (deleteChangeRequest)", description = "변경관리(Change Control) DELETE 엔드포인트(/requests/{id}) - 권한: @perm.can('changeControl', 'DELETE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @Operation(summary = "변경관리(Change Control) 삭제/복구 (deleteChangeRequest)", description = "변경관리(Change Control) DELETE 엔드포인트(/requests/{id}) - 권한: @perm.can('changeControl', 'DELETE') and !@perm.isManufacturer()")
     @DeleteMapping("/requests/{id}")
-    @PreAuthorize("@perm.can('changeControl', 'DELETE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('changeControl', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Void> deleteChangeRequest(
             @PathVariable Long id,
             Authentication authentication) {
@@ -133,9 +133,9 @@ public class ChangeControlController {
      * - 접근 권한: @perm.can('changeControl', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "변경관리(Change Control) 통계/KPI 등록/처리 (transitionStatus)", description = "변경관리(Change Control) POST 엔드포인트(/requests/{id}/transition) - 권한: @perm.can('changeControl', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @Operation(summary = "변경관리(Change Control) 통계/KPI 등록/처리 (transitionStatus)", description = "변경관리(Change Control) POST 엔드포인트(/requests/{id}/transition) - 권한: @perm.can('changeControl', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/requests/{id}/transition")
-    @PreAuthorize("@perm.can('changeControl', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('changeControl', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<ChangeRequestResponse> transitionStatus(
             @PathVariable Long id,
             @RequestParam ChangeStatus nextStatus,
@@ -154,9 +154,9 @@ public class ChangeControlController {
      * - 접근 권한: @perm.can('changeControl', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "변경관리(Change Control) 등록/처리 (reviewCcb)", description = "변경관리(Change Control) POST 엔드포인트(/requests/{id}/ccb-review) - 권한: @perm.can('changeControl', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @Operation(summary = "변경관리(Change Control) 등록/처리 (reviewCcb)", description = "변경관리(Change Control) POST 엔드포인트(/requests/{id}/ccb-review) - 권한: @perm.can('changeControl', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/requests/{id}/ccb-review")
-    @PreAuthorize("@perm.can('changeControl', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('changeControl', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<ChangeRequestResponse> reviewCcb(
             @PathVariable Long id,
             @Valid @RequestBody CcbReviewRequest request,
@@ -171,9 +171,9 @@ public class ChangeControlController {
      * - 접근 권한: @perm.can('changeControl', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "변경관리(Change Control) 등록/처리 (evaluateEffectiveness)", description = "변경관리(Change Control) POST 엔드포인트(/requests/{id}/effectiveness) - 권한: @perm.can('changeControl', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @Operation(summary = "변경관리(Change Control) 등록/처리 (evaluateEffectiveness)", description = "변경관리(Change Control) POST 엔드포인트(/requests/{id}/effectiveness) - 권한: @perm.can('changeControl', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/requests/{id}/effectiveness")
-    @PreAuthorize("@perm.can('changeControl', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('changeControl', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<ChangeRequestResponse> evaluateEffectiveness(
             @PathVariable Long id,
             @Valid @RequestBody ChangeEffectivenessRequest request,
@@ -205,9 +205,9 @@ public class ChangeControlController {
      * - 접근 권한: @perm.can('changeControl', 'CREATE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "변경관리(Change Control) 신규 등록/제출 (addActionItem)", description = "변경관리(Change Control) POST 엔드포인트(/requests/{id}/action-items) - 권한: @perm.can('changeControl', 'CREATE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @Operation(summary = "변경관리(Change Control) 신규 등록/제출 (addActionItem)", description = "변경관리(Change Control) POST 엔드포인트(/requests/{id}/action-items) - 권한: @perm.can('changeControl', 'CREATE') and !@perm.isManufacturer()")
     @PostMapping("/requests/{id}/action-items")
-    @PreAuthorize("@perm.can('changeControl', 'CREATE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('changeControl', 'CREATE') and !@perm.isManufacturer()")
     public ResponseEntity<ChangeActionItemResponse> addActionItem(
             @PathVariable Long id,
             @Valid @RequestBody ChangeActionItemRequest request,
@@ -222,9 +222,9 @@ public class ChangeControlController {
      * - 접근 권한: @perm.can('changeControl', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "변경관리(Change Control) 수정/상태 전이 (updateActionItem)", description = "변경관리(Change Control) PUT 엔드포인트(/requests/{id}/action-items/{itemId}) - 권한: @perm.can('changeControl', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @Operation(summary = "변경관리(Change Control) 수정/상태 전이 (updateActionItem)", description = "변경관리(Change Control) PUT 엔드포인트(/requests/{id}/action-items/{itemId}) - 권한: @perm.can('changeControl', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/requests/{id}/action-items/{itemId}")
-    @PreAuthorize("@perm.can('changeControl', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('changeControl', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<ChangeActionItemResponse> updateActionItem(
             @PathVariable Long id,
             @PathVariable Long itemId,
@@ -240,9 +240,9 @@ public class ChangeControlController {
      * - 접근 권한: @perm.can('changeControl', 'DELETE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "변경관리(Change Control) 삭제/복구 (deleteActionItem)", description = "변경관리(Change Control) DELETE 엔드포인트(/requests/{id}/action-items/{itemId}) - 권한: @perm.can('changeControl', 'DELETE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @Operation(summary = "변경관리(Change Control) 삭제/복구 (deleteActionItem)", description = "변경관리(Change Control) DELETE 엔드포인트(/requests/{id}/action-items/{itemId}) - 권한: @perm.can('changeControl', 'DELETE') and !@perm.isManufacturer()")
     @DeleteMapping("/requests/{id}/action-items/{itemId}")
-    @PreAuthorize("@perm.can('changeControl', 'DELETE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('changeControl', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Void> deleteActionItem(
             @PathVariable Long id,
             @PathVariable Long itemId,

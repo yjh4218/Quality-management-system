@@ -27,7 +27,7 @@ import io.swagger.v3.oas.annotations.Operation;
 @RequestMapping("/api/csv-validation")
 @RequiredArgsConstructor
 @Slf4j
-@PreAuthorize("@perm.can('csvValidation', 'VIEW')")
+@PreAuthorize("@perm.can('csvValidation', 'VIEW') and !@perm.isManufacturer()")
 public class CsvValidationController {
 
     private final CsvValidationService csvService;
@@ -82,9 +82,9 @@ public class CsvValidationController {
      * - 접근 권한: @perm.can('csvValidation', 'EDIT')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "컴퓨터화 시스템 밸리데이션(CSV) 신규 등록/제출 (createProject)", description = "컴퓨터화 시스템 밸리데이션(CSV) POST 엔드포인트(/projects) - 권한: @perm.can('csvValidation', 'EDIT')")
+    @Operation(summary = "컴퓨터화 시스템 밸리데이션(CSV) 신규 등록/제출 (createProject)", description = "컴퓨터화 시스템 밸리데이션(CSV) POST 엔드포인트(/projects) - 권한: @perm.can('csvValidation', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/projects")
-    @PreAuthorize("@perm.can('csvValidation', 'EDIT')")
+    @PreAuthorize("@perm.can('csvValidation', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<CsvProjectResponse> createProject(
             @Valid @RequestBody CsvProjectRequest req,
             @AuthenticationPrincipal UserDetails userDetails) {
@@ -98,9 +98,9 @@ public class CsvValidationController {
      * - 접근 권한: @perm.can('csvValidation', 'EDIT')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "컴퓨터화 시스템 밸리데이션(CSV) 수정/상태 전이 (updateProject)", description = "컴퓨터화 시스템 밸리데이션(CSV) PUT 엔드포인트(/projects/{id}) - 권한: @perm.can('csvValidation', 'EDIT')")
+    @Operation(summary = "컴퓨터화 시스템 밸리데이션(CSV) 수정/상태 전이 (updateProject)", description = "컴퓨터화 시스템 밸리데이션(CSV) PUT 엔드포인트(/projects/{id}) - 권한: @perm.can('csvValidation', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/projects/{id}")
-    @PreAuthorize("@perm.can('csvValidation', 'EDIT')")
+    @PreAuthorize("@perm.can('csvValidation', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<CsvProjectResponse> updateProject(
             @PathVariable Long id,
             @Valid @RequestBody CsvProjectRequest req,
@@ -115,9 +115,9 @@ public class CsvValidationController {
      * - 접근 권한: @perm.can('csvValidation', 'DELETE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "컴퓨터화 시스템 밸리데이션(CSV) 삭제/복구 (deleteProject)", description = "컴퓨터화 시스템 밸리데이션(CSV) DELETE 엔드포인트(/projects/{id}) - 권한: @perm.can('csvValidation', 'DELETE')")
+    @Operation(summary = "컴퓨터화 시스템 밸리데이션(CSV) 삭제/복구 (deleteProject)", description = "컴퓨터화 시스템 밸리데이션(CSV) DELETE 엔드포인트(/projects/{id}) - 권한: @perm.can('csvValidation', 'DELETE') and !@perm.isManufacturer()")
     @DeleteMapping("/projects/{id}")
-    @PreAuthorize("@perm.can('csvValidation', 'DELETE')")
+    @PreAuthorize("@perm.can('csvValidation', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Void> deleteProject(@PathVariable Long id) {
         csvService.deleteProject(id);
         return ResponseEntity.noContent().build();
@@ -145,9 +145,9 @@ public class CsvValidationController {
      * - 접근 권한: @perm.can('csvValidation', 'EDIT')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "컴퓨터화 시스템 밸리데이션(CSV) 신규 등록/제출 (createProtocol)", description = "컴퓨터화 시스템 밸리데이션(CSV) POST 엔드포인트(/protocols) - 권한: @perm.can('csvValidation', 'EDIT')")
+    @Operation(summary = "컴퓨터화 시스템 밸리데이션(CSV) 신규 등록/제출 (createProtocol)", description = "컴퓨터화 시스템 밸리데이션(CSV) POST 엔드포인트(/protocols) - 권한: @perm.can('csvValidation', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/protocols")
-    @PreAuthorize("@perm.can('csvValidation', 'EDIT')")
+    @PreAuthorize("@perm.can('csvValidation', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<CsvProtocolResponse> createProtocol(
             @Valid @RequestBody CsvProtocolRequest req,
             @AuthenticationPrincipal UserDetails userDetails) {
@@ -161,9 +161,9 @@ public class CsvValidationController {
      * - 접근 권한: @perm.can('csvValidation', 'EDIT')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "컴퓨터화 시스템 밸리데이션(CSV) 수정/상태 전이 (updateProtocol)", description = "컴퓨터화 시스템 밸리데이션(CSV) PUT 엔드포인트(/protocols/{id}) - 권한: @perm.can('csvValidation', 'EDIT')")
+    @Operation(summary = "컴퓨터화 시스템 밸리데이션(CSV) 수정/상태 전이 (updateProtocol)", description = "컴퓨터화 시스템 밸리데이션(CSV) PUT 엔드포인트(/protocols/{id}) - 권한: @perm.can('csvValidation', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/protocols/{id}")
-    @PreAuthorize("@perm.can('csvValidation', 'EDIT')")
+    @PreAuthorize("@perm.can('csvValidation', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<CsvProtocolResponse> updateProtocol(
             @PathVariable Long id,
             @Valid @RequestBody CsvProtocolRequest req,
@@ -178,9 +178,9 @@ public class CsvValidationController {
      * - 접근 권한: @perm.can('csvValidation', 'DELETE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "컴퓨터화 시스템 밸리데이션(CSV) 삭제/복구 (deleteProtocol)", description = "컴퓨터화 시스템 밸리데이션(CSV) DELETE 엔드포인트(/protocols/{id}) - 권한: @perm.can('csvValidation', 'DELETE')")
+    @Operation(summary = "컴퓨터화 시스템 밸리데이션(CSV) 삭제/복구 (deleteProtocol)", description = "컴퓨터화 시스템 밸리데이션(CSV) DELETE 엔드포인트(/protocols/{id}) - 권한: @perm.can('csvValidation', 'DELETE') and !@perm.isManufacturer()")
     @DeleteMapping("/protocols/{id}")
-    @PreAuthorize("@perm.can('csvValidation', 'DELETE')")
+    @PreAuthorize("@perm.can('csvValidation', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Void> deleteProtocol(@PathVariable Long id) {
         csvService.deleteProtocol(id);
         return ResponseEntity.noContent().build();
@@ -208,9 +208,9 @@ public class CsvValidationController {
      * - 접근 권한: @perm.can('csvValidation', 'EDIT')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "컴퓨터화 시스템 밸리데이션(CSV) 신규 등록/제출 (createDefect)", description = "컴퓨터화 시스템 밸리데이션(CSV) POST 엔드포인트(/defects) - 권한: @perm.can('csvValidation', 'EDIT')")
+    @Operation(summary = "컴퓨터화 시스템 밸리데이션(CSV) 신규 등록/제출 (createDefect)", description = "컴퓨터화 시스템 밸리데이션(CSV) POST 엔드포인트(/defects) - 권한: @perm.can('csvValidation', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/defects")
-    @PreAuthorize("@perm.can('csvValidation', 'EDIT')")
+    @PreAuthorize("@perm.can('csvValidation', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<CsvDefectResponse> createDefect(
             @Valid @RequestBody CsvDefectRequest req,
             @AuthenticationPrincipal UserDetails userDetails) {
@@ -224,9 +224,9 @@ public class CsvValidationController {
      * - 접근 권한: @perm.can('csvValidation', 'EDIT')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "컴퓨터화 시스템 밸리데이션(CSV) 수정/상태 전이 (updateDefect)", description = "컴퓨터화 시스템 밸리데이션(CSV) PUT 엔드포인트(/defects/{id}) - 권한: @perm.can('csvValidation', 'EDIT')")
+    @Operation(summary = "컴퓨터화 시스템 밸리데이션(CSV) 수정/상태 전이 (updateDefect)", description = "컴퓨터화 시스템 밸리데이션(CSV) PUT 엔드포인트(/defects/{id}) - 권한: @perm.can('csvValidation', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/defects/{id}")
-    @PreAuthorize("@perm.can('csvValidation', 'EDIT')")
+    @PreAuthorize("@perm.can('csvValidation', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<CsvDefectResponse> updateDefect(
             @PathVariable Long id,
             @Valid @RequestBody CsvDefectRequest req,
@@ -241,9 +241,9 @@ public class CsvValidationController {
      * - 접근 권한: @perm.can('csvValidation', 'DELETE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "컴퓨터화 시스템 밸리데이션(CSV) 삭제/복구 (deleteDefect)", description = "컴퓨터화 시스템 밸리데이션(CSV) DELETE 엔드포인트(/defects/{id}) - 권한: @perm.can('csvValidation', 'DELETE')")
+    @Operation(summary = "컴퓨터화 시스템 밸리데이션(CSV) 삭제/복구 (deleteDefect)", description = "컴퓨터화 시스템 밸리데이션(CSV) DELETE 엔드포인트(/defects/{id}) - 권한: @perm.can('csvValidation', 'DELETE') and !@perm.isManufacturer()")
     @DeleteMapping("/defects/{id}")
-    @PreAuthorize("@perm.can('csvValidation', 'DELETE')")
+    @PreAuthorize("@perm.can('csvValidation', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Void> deleteDefect(@PathVariable Long id) {
         csvService.deleteDefect(id);
         return ResponseEntity.noContent().build();
@@ -272,9 +272,9 @@ public class CsvValidationController {
      * - 접근 권한: @perm.can('csvValidation', 'EDIT')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "컴퓨터화 시스템 밸리데이션(CSV) 신규 등록/제출 (createOrUpdateGoLiveApproval)", description = "컴퓨터화 시스템 밸리데이션(CSV) POST 엔드포인트(/go-live) - 권한: @perm.can('csvValidation', 'EDIT')")
+    @Operation(summary = "컴퓨터화 시스템 밸리데이션(CSV) 신규 등록/제출 (createOrUpdateGoLiveApproval)", description = "컴퓨터화 시스템 밸리데이션(CSV) POST 엔드포인트(/go-live) - 권한: @perm.can('csvValidation', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/go-live")
-    @PreAuthorize("@perm.can('csvValidation', 'EDIT')")
+    @PreAuthorize("@perm.can('csvValidation', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<CsvGoLiveResponse> createOrUpdateGoLiveApproval(
             @Valid @RequestBody CsvGoLiveRequest req,
             @AuthenticationPrincipal UserDetails userDetails) {

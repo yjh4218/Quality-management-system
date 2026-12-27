@@ -72,9 +72,9 @@ public class DepartmentController {
     /**
      * 관리자용 부서 목록 조회
      */
-    @Operation(summary = "부서·조직도 관리 목록/상세 조회 (getAllDepartments)", description = "부서·조직도 관리 GET 엔드포인트(/api/admin/departments) - 권한: hasRole('ADMIN') or @perm.can('users', 'VIEW')")
+    @Operation(summary = "부서·조직도 관리 목록/상세 조회 (getAllDepartments)", description = "부서·조직도 관리 GET 엔드포인트(/api/admin/departments) - 권한: (hasRole('ADMIN') or @perm.can('users', 'VIEW')) and !@perm.isManufacturer()")
     @GetMapping("/api/admin/departments")
-    @PreAuthorize("hasRole('ADMIN') or @perm.can('users', 'VIEW')")
+    @PreAuthorize("(hasRole('ADMIN') or @perm.can('users', 'VIEW')) and !@perm.isManufacturer()")
     public ResponseEntity<List<DepartmentDto>> getAllDepartments(
             @RequestParam(required = false) String companyName,
             @RequestParam(required = false, defaultValue = "false") Boolean activeOnly,
@@ -86,9 +86,9 @@ public class DepartmentController {
     /**
      * 부서 단건 조회
      */
-    @Operation(summary = "부서·조직도 관리 목록/상세 조회 (getDepartment)", description = "부서·조직도 관리 GET 엔드포인트(/api/admin/departments/{id}) - 권한: hasRole('ADMIN') or @perm.can('users', 'VIEW')")
+    @Operation(summary = "부서·조직도 관리 목록/상세 조회 (getDepartment)", description = "부서·조직도 관리 GET 엔드포인트(/api/admin/departments/{id}) - 권한: (hasRole('ADMIN') or @perm.can('users', 'VIEW')) and !@perm.isManufacturer()")
     @GetMapping("/api/admin/departments/{id}")
-    @PreAuthorize("hasRole('ADMIN') or @perm.can('users', 'VIEW')")
+    @PreAuthorize("(hasRole('ADMIN') or @perm.can('users', 'VIEW')) and !@perm.isManufacturer()")
     public ResponseEntity<DepartmentDto> getDepartment(@PathVariable Long id, Principal principal) {
         requireOwnDepartment(id, principal);
         return ResponseEntity.ok(departmentService.getDepartment(id));
@@ -97,9 +97,9 @@ public class DepartmentController {
     /**
      * 부서 등록
      */
-    @Operation(summary = "부서·조직도 관리 신규 등록/제출 (createDepartment)", description = "부서·조직도 관리 POST 엔드포인트(/api/admin/departments) - 권한: hasRole('ADMIN') or @perm.can('users', 'EDIT')")
+    @Operation(summary = "부서·조직도 관리 신규 등록/제출 (createDepartment)", description = "부서·조직도 관리 POST 엔드포인트(/api/admin/departments) - 권한: (hasRole('ADMIN') or @perm.can('users', 'EDIT')) and !@perm.isManufacturer()")
     @PostMapping("/api/admin/departments")
-    @PreAuthorize("hasRole('ADMIN') or @perm.can('users', 'EDIT')")
+    @PreAuthorize("(hasRole('ADMIN') or @perm.can('users', 'EDIT')) and !@perm.isManufacturer()")
     public ResponseEntity<DepartmentDto> createDepartment(
             @RequestBody DepartmentDto dto,
             Principal principal) {
@@ -115,9 +115,9 @@ public class DepartmentController {
     /**
      * 부서 수정
      */
-    @Operation(summary = "부서·조직도 관리 수정/상태 전이 (updateDepartment)", description = "부서·조직도 관리 PUT 엔드포인트(/api/admin/departments/{id}) - 권한: hasRole('ADMIN') or @perm.can('users', 'EDIT')")
+    @Operation(summary = "부서·조직도 관리 수정/상태 전이 (updateDepartment)", description = "부서·조직도 관리 PUT 엔드포인트(/api/admin/departments/{id}) - 권한: (hasRole('ADMIN') or @perm.can('users', 'EDIT')) and !@perm.isManufacturer()")
     @PutMapping("/api/admin/departments/{id}")
-    @PreAuthorize("hasRole('ADMIN') or @perm.can('users', 'EDIT')")
+    @PreAuthorize("(hasRole('ADMIN') or @perm.can('users', 'EDIT')) and !@perm.isManufacturer()")
     public ResponseEntity<DepartmentDto> updateDepartment(
             @PathVariable Long id,
             @RequestBody DepartmentDto dto,
@@ -140,9 +140,9 @@ public class DepartmentController {
     /**
      * 부서 비활성화
      */
-    @Operation(summary = "부서·조직도 관리 삭제/복구 (deleteDepartment)", description = "부서·조직도 관리 DELETE 엔드포인트(/api/admin/departments/{id}) - 권한: hasRole('ADMIN') or @perm.can('users', 'EDIT')")
+    @Operation(summary = "부서·조직도 관리 삭제/복구 (deleteDepartment)", description = "부서·조직도 관리 DELETE 엔드포인트(/api/admin/departments/{id}) - 권한: (hasRole('ADMIN') or @perm.can('users', 'EDIT')) and !@perm.isManufacturer()")
     @DeleteMapping("/api/admin/departments/{id}")
-    @PreAuthorize("hasRole('ADMIN') or @perm.can('users', 'EDIT')")
+    @PreAuthorize("(hasRole('ADMIN') or @perm.can('users', 'EDIT')) and !@perm.isManufacturer()")
     public ResponseEntity<Void> deleteDepartment(
             @PathVariable Long id,
             Principal principal) {
@@ -200,7 +200,7 @@ public class DepartmentController {
      */
     @Operation(summary = "부서·조직도 관리 목록/상세 조회 (getRoleHistory)", description = "부서·조직도 관리 GET 엔드포인트(/api/admin/departments/{id}/roles) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
     @GetMapping("/api/admin/departments/{id}/roles")
-    @PreAuthorize("hasRole('ADMIN') or @perm.can('users', 'VIEW')")
+    @PreAuthorize("(hasRole('ADMIN') or @perm.can('users', 'VIEW')) and !@perm.isManufacturer()")
     public ResponseEntity<List<DepartmentRoleDto>> getRoleHistory(@PathVariable Long id, Principal principal) {
         requireOwnDepartment(id, principal);
         return ResponseEntity.ok(departmentService.getRoleHistory(id));

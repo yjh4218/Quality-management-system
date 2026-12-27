@@ -79,9 +79,9 @@ public class RiskAssessmentController {
      * - 접근 권한: @perm.can('riskManagement', 'CREATE') or hasRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "위험관리 (ISO 14971 FMEA) 신규 등록/제출 (createAssessment)", description = "위험관리 (ISO 14971 FMEA) POST 엔드포인트(/) - 권한: @perm.can('riskManagement', 'CREATE') or hasRole('ADMIN')")
+    @Operation(summary = "위험관리 (ISO 14971 FMEA) 신규 등록/제출 (createAssessment)", description = "위험관리 (ISO 14971 FMEA) POST 엔드포인트(/) - 권한: @perm.can('riskManagement', 'CREATE') and !@perm.isManufacturer()")
     @PostMapping
-    @PreAuthorize("@perm.can('riskManagement', 'CREATE') or hasRole('ADMIN')")
+    @PreAuthorize("@perm.can('riskManagement', 'CREATE') and !@perm.isManufacturer()")
     public ResponseEntity<RiskAssessmentResponse> createAssessment(
             @Valid @RequestBody RiskAssessmentRequest request,
             Authentication authentication) {
@@ -95,9 +95,9 @@ public class RiskAssessmentController {
      * - 접근 권한: @perm.can('riskManagement', 'EDIT') or hasRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "위험관리 (ISO 14971 FMEA) 수정/상태 전이 (updateAssessment)", description = "위험관리 (ISO 14971 FMEA) PUT 엔드포인트(/{id}) - 권한: @perm.can('riskManagement', 'EDIT') or hasRole('ADMIN')")
+    @Operation(summary = "위험관리 (ISO 14971 FMEA) 수정/상태 전이 (updateAssessment)", description = "위험관리 (ISO 14971 FMEA) PUT 엔드포인트(/{id}) - 권한: @perm.can('riskManagement', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/{id}")
-    @PreAuthorize("@perm.can('riskManagement', 'EDIT') or hasRole('ADMIN')")
+    @PreAuthorize("@perm.can('riskManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<RiskAssessmentResponse> updateAssessment(
             @PathVariable Long id,
             @Valid @RequestBody RiskAssessmentRequest request,
@@ -112,9 +112,9 @@ public class RiskAssessmentController {
      * - 접근 권한: @perm.can('riskManagement', 'DELETE') or hasRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "위험관리 (ISO 14971 FMEA) 삭제/복구 (deleteAssessment)", description = "위험관리 (ISO 14971 FMEA) DELETE 엔드포인트(/{id}) - 권한: @perm.can('riskManagement', 'DELETE') or hasRole('ADMIN')")
+    @Operation(summary = "위험관리 (ISO 14971 FMEA) 삭제/복구 (deleteAssessment)", description = "위험관리 (ISO 14971 FMEA) DELETE 엔드포인트(/{id}) - 권한: @perm.can('riskManagement', 'DELETE') and !@perm.isManufacturer()")
     @DeleteMapping("/{id}")
-    @PreAuthorize("@perm.can('riskManagement', 'DELETE') or hasRole('ADMIN')")
+    @PreAuthorize("@perm.can('riskManagement', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Void> deleteAssessment(
             @PathVariable Long id,
             Authentication authentication) {
@@ -129,9 +129,9 @@ public class RiskAssessmentController {
      * - 접근 권한: @perm.can('riskManagement', 'EDIT') or hasRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "위험관리 (ISO 14971 FMEA) 수정/상태 전이 (approveAssessment)", description = "위험관리 (ISO 14971 FMEA) POST 엔드포인트(/{id}/approve) - 권한: @perm.can('riskManagement', 'EDIT') or hasRole('ADMIN')")
+    @Operation(summary = "위험관리 (ISO 14971 FMEA) 수정/상태 전이 (approveAssessment)", description = "위험관리 (ISO 14971 FMEA) POST 엔드포인트(/{id}/approve) - 권한: @perm.can('riskManagement', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/{id}/approve")
-    @PreAuthorize("@perm.can('riskManagement', 'EDIT') or hasRole('ADMIN')")
+    @PreAuthorize("@perm.can('riskManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<RiskAssessmentResponse> approveAssessment(
             @PathVariable Long id,
             @RequestParam(required = false) String approver,
@@ -163,9 +163,9 @@ public class RiskAssessmentController {
      * - 접근 권한: @perm.can('riskManagement', 'CREATE') or hasRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "위험관리 (ISO 14971 FMEA) 신규 등록/제출 (addHazardItem)", description = "위험관리 (ISO 14971 FMEA) POST 엔드포인트(/{id}/hazards) - 권한: @perm.can('riskManagement', 'CREATE') or hasRole('ADMIN')")
+    @Operation(summary = "위험관리 (ISO 14971 FMEA) 신규 등록/제출 (addHazardItem)", description = "위험관리 (ISO 14971 FMEA) POST 엔드포인트(/{id}/hazards) - 권한: @perm.can('riskManagement', 'CREATE') and !@perm.isManufacturer()")
     @PostMapping("/{id}/hazards")
-    @PreAuthorize("@perm.can('riskManagement', 'CREATE') or hasRole('ADMIN')")
+    @PreAuthorize("@perm.can('riskManagement', 'CREATE') and !@perm.isManufacturer()")
     public ResponseEntity<RiskHazardItem> addHazardItem(
             @PathVariable Long id,
             @Valid @RequestBody RiskHazardItemRequest request,
@@ -180,9 +180,9 @@ public class RiskAssessmentController {
      * - 접근 권한: @perm.can('riskManagement', 'EDIT') or hasRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "위험관리 (ISO 14971 FMEA) 수정/상태 전이 (updateHazardItem)", description = "위험관리 (ISO 14971 FMEA) PUT 엔드포인트(/{id}/hazards/{hazardId}) - 권한: @perm.can('riskManagement', 'EDIT') or hasRole('ADMIN')")
+    @Operation(summary = "위험관리 (ISO 14971 FMEA) 수정/상태 전이 (updateHazardItem)", description = "위험관리 (ISO 14971 FMEA) PUT 엔드포인트(/{id}/hazards/{hazardId}) - 권한: @perm.can('riskManagement', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/{id}/hazards/{hazardId}")
-    @PreAuthorize("@perm.can('riskManagement', 'EDIT') or hasRole('ADMIN')")
+    @PreAuthorize("@perm.can('riskManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<RiskHazardItem> updateHazardItem(
             @PathVariable Long id,
             @PathVariable Long hazardId,
@@ -198,9 +198,9 @@ public class RiskAssessmentController {
      * - 접근 권한: @perm.can('riskManagement', 'DELETE') or hasRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "위험관리 (ISO 14971 FMEA) 삭제/복구 (deleteHazardItem)", description = "위험관리 (ISO 14971 FMEA) DELETE 엔드포인트(/{id}/hazards/{hazardId}) - 권한: @perm.can('riskManagement', 'DELETE') or hasRole('ADMIN')")
+    @Operation(summary = "위험관리 (ISO 14971 FMEA) 삭제/복구 (deleteHazardItem)", description = "위험관리 (ISO 14971 FMEA) DELETE 엔드포인트(/{id}/hazards/{hazardId}) - 권한: @perm.can('riskManagement', 'DELETE') and !@perm.isManufacturer()")
     @DeleteMapping("/{id}/hazards/{hazardId}")
-    @PreAuthorize("@perm.can('riskManagement', 'DELETE') or hasRole('ADMIN')")
+    @PreAuthorize("@perm.can('riskManagement', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Void> deleteHazardItem(
             @PathVariable Long id,
             @PathVariable Long hazardId,

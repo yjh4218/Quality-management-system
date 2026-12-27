@@ -64,9 +64,9 @@ public class AnnouncementController {
     /**
      * 신규 전체공지 등록
      */
-    @Operation(summary = "전체공지·수신자 검색 신규 등록/제출 (createAnnouncement)", description = "전체공지·수신자 검색 POST 엔드포인트(/) - 권한: @perm.can('announcements', 'EDIT')")
+    @Operation(summary = "전체공지·수신자 검색 신규 등록/제출 (createAnnouncement)", description = "전체공지·수신자 검색 POST 엔드포인트(/) - 권한: @perm.can('announcements', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping
-    @PreAuthorize("@perm.can('announcements', 'EDIT')")
+    @PreAuthorize("@perm.can('announcements', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<Announcement> createAnnouncement(@jakarta.validation.Valid @RequestBody Announcement announcement,
                                                            @AuthenticationPrincipal UserDetails userDetails) {
         announcement.setId(null);
@@ -76,9 +76,9 @@ public class AnnouncementController {
     /**
      * 전체공지 정보 수정
      */
-    @Operation(summary = "전체공지·수신자 검색 수정/상태 전이 (updateAnnouncement)", description = "전체공지·수신자 검색 PUT 엔드포인트(/{id}) - 권한: @perm.can('announcements', 'EDIT')")
+    @Operation(summary = "전체공지·수신자 검색 수정/상태 전이 (updateAnnouncement)", description = "전체공지·수신자 검색 PUT 엔드포인트(/{id}) - 권한: @perm.can('announcements', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/{id}")
-    @PreAuthorize("@perm.can('announcements', 'EDIT')")
+    @PreAuthorize("@perm.can('announcements', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<Announcement> updateAnnouncement(@PathVariable Long id,
                                                            @jakarta.validation.Valid @RequestBody Announcement announcement,
                                                            @AuthenticationPrincipal UserDetails userDetails) {
@@ -88,9 +88,9 @@ public class AnnouncementController {
     /**
      * 전체공지 삭제 (Soft Delete)
      */
-    @Operation(summary = "전체공지·수신자 검색 삭제/복구 (deleteAnnouncement)", description = "전체공지·수신자 검색 DELETE 엔드포인트(/{id}) - 권한: @perm.can('announcements', 'DELETE')")
+    @Operation(summary = "전체공지·수신자 검색 삭제/복구 (deleteAnnouncement)", description = "전체공지·수신자 검색 DELETE 엔드포인트(/{id}) - 권한: @perm.can('announcements', 'DELETE') and !@perm.isManufacturer()")
     @DeleteMapping("/{id}")
-    @PreAuthorize("@perm.can('announcements', 'DELETE')")
+    @PreAuthorize("@perm.can('announcements', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Void> deleteAnnouncement(@PathVariable Long id,
                                                     @AuthenticationPrincipal UserDetails userDetails) {
         announcementService.deleteAnnouncement(id, userDetails.getUsername());
@@ -100,9 +100,9 @@ public class AnnouncementController {
     /**
      * 전체공지 대상 사용자들에게 이메일 발송 (지정된 커스텀 수신 목록이 있으면 해당 목록으로 발송)
      */
-    @Operation(summary = "전체공지·수신자 검색 메일/독촉 발송 (sendAnnouncementEmail)", description = "전체공지·수신자 검색 POST 엔드포인트(/{id}/send-email) - 권한: @perm.can('announcements', 'EDIT')")
+    @Operation(summary = "전체공지·수신자 검색 메일/독촉 발송 (sendAnnouncementEmail)", description = "전체공지·수신자 검색 POST 엔드포인트(/{id}/send-email) - 권한: @perm.can('announcements', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/{id}/send-email")
-    @PreAuthorize("@perm.can('announcements', 'EDIT')")
+    @PreAuthorize("@perm.can('announcements', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<Void> sendAnnouncementEmail(
             @PathVariable Long id,
             @RequestBody(required = false) AnnouncementEmailSendRequestDto request) {
@@ -117,9 +117,9 @@ public class AnnouncementController {
     /**
      * 특정 공지의 실제 수신 대상자 리스트 조회
      */
-    @Operation(summary = "전체공지·수신자 검색 목록/상세 조회 (getAnnouncementRecipients)", description = "전체공지·수신자 검색 GET 엔드포인트(/{id}/recipients) - 권한: @perm.can('announcements', 'VIEW')")
+    @Operation(summary = "전체공지·수신자 검색 목록/상세 조회 (getAnnouncementRecipients)", description = "전체공지·수신자 검색 GET 엔드포인트(/{id}/recipients) - 권한: @perm.can('announcements', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/{id}/recipients")
-    @PreAuthorize("@perm.can('announcements', 'VIEW')")
+    @PreAuthorize("@perm.can('announcements', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<UserRecipientDto>> getAnnouncementRecipients(@PathVariable Long id,
             @AuthenticationPrincipal UserDetails userDetails) {
         if (announcementService.isManufacturerUser(userDetails.getUsername())) {
@@ -131,9 +131,9 @@ public class AnnouncementController {
     /**
      * 작성/수정 중인 공지 초안 기준 수신 대상자 리스트 실시간 미리보기
      */
-    @Operation(summary = "전체공지·수신자 검색 미리보기 데이터 조회 (previewRecipients)", description = "전체공지·수신자 검색 POST 엔드포인트(/preview-recipients) - 권한: @perm.can('announcements', 'VIEW')")
+    @Operation(summary = "전체공지·수신자 검색 미리보기 데이터 조회 (previewRecipients)", description = "전체공지·수신자 검색 POST 엔드포인트(/preview-recipients) - 권한: @perm.can('announcements', 'VIEW') and !@perm.isManufacturer()")
     @PostMapping("/preview-recipients")
-    @PreAuthorize("@perm.can('announcements', 'VIEW')")
+    @PreAuthorize("@perm.can('announcements', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<UserRecipientDto>> previewRecipients(@RequestBody Announcement announcement,
             @AuthenticationPrincipal UserDetails userDetails) {
         if (announcementService.isManufacturerUser(userDetails.getUsername())) {

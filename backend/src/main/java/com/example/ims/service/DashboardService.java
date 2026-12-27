@@ -302,7 +302,7 @@ public class DashboardService {
     }
 
     private boolean isQualityDept(String role) {
-        if (role == null)
+        if (role == null || RoleConstants.MANUFACTURER.equals(role))
             return false;
         try {
             return roleService.hasPermission(role, "DASHBOARD_QUALITY_VIEW");
@@ -312,7 +312,7 @@ public class DashboardService {
     }
 
     private boolean isSalesDept(String role) {
-        if (role == null)
+        if (role == null || RoleConstants.MANUFACTURER.equals(role))
             return false;
         try {
             return roleService.hasPermission(role, "DASHBOARD_SALES_VIEW");

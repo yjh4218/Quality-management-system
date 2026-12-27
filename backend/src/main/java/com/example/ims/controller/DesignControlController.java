@@ -78,9 +78,9 @@ public class DesignControlController {
      * - 접근 권한: @perm.can('designControls', 'CREATE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "설계개발 & DHF 신규 등록/제출 (createProject)", description = "설계개발 & DHF POST 엔드포인트(/projects) - 권한: @perm.can('designControls', 'CREATE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @Operation(summary = "설계개발 & DHF 신규 등록/제출 (createProject)", description = "설계개발 & DHF POST 엔드포인트(/projects) - 권한: @perm.can('designControls', 'CREATE') and !@perm.isManufacturer()")
     @PostMapping("/projects")
-    @PreAuthorize("@perm.can('designControls', 'CREATE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('designControls', 'CREATE') and !@perm.isManufacturer()")
     public ResponseEntity<DesignProjectResponse> createProject(
             @Valid @RequestBody DesignProjectRequest request,
             Authentication authentication) {
@@ -94,9 +94,9 @@ public class DesignControlController {
      * - 접근 권한: @perm.can('designControls', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "설계개발 & DHF 수정/상태 전이 (updateProject)", description = "설계개발 & DHF PUT 엔드포인트(/projects/{id}) - 권한: @perm.can('designControls', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @Operation(summary = "설계개발 & DHF 수정/상태 전이 (updateProject)", description = "설계개발 & DHF PUT 엔드포인트(/projects/{id}) - 권한: @perm.can('designControls', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/projects/{id}")
-    @PreAuthorize("@perm.can('designControls', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('designControls', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<DesignProjectResponse> updateProject(
             @PathVariable Long id,
             @Valid @RequestBody DesignProjectRequest request,
@@ -111,9 +111,9 @@ public class DesignControlController {
      * - 접근 권한: @perm.can('designControls', 'DELETE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "설계개발 & DHF 삭제/복구 (deleteProject)", description = "설계개발 & DHF DELETE 엔드포인트(/projects/{id}) - 권한: @perm.can('designControls', 'DELETE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @Operation(summary = "설계개발 & DHF 삭제/복구 (deleteProject)", description = "설계개발 & DHF DELETE 엔드포인트(/projects/{id}) - 권한: @perm.can('designControls', 'DELETE') and !@perm.isManufacturer()")
     @DeleteMapping("/projects/{id}")
-    @PreAuthorize("@perm.can('designControls', 'DELETE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('designControls', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Void> deleteProject(
             @PathVariable Long id,
             Authentication authentication) {
@@ -128,9 +128,9 @@ public class DesignControlController {
      * - 접근 권한: @perm.can('designControls', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "설계개발 & DHF 등록/처리 (advancePhase)", description = "설계개발 & DHF POST 엔드포인트(/projects/{id}/phase) - 권한: @perm.can('designControls', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @Operation(summary = "설계개발 & DHF 등록/처리 (advancePhase)", description = "설계개발 & DHF POST 엔드포인트(/projects/{id}/phase) - 권한: @perm.can('designControls', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/projects/{id}/phase")
-    @PreAuthorize("@perm.can('designControls', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('designControls', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<DesignProjectResponse> advancePhase(
             @PathVariable Long id,
             @RequestParam DesignPhase nextPhase,
@@ -145,9 +145,9 @@ public class DesignControlController {
      * - 접근 권한: @perm.can('designControls', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "설계개발 & DHF 통계/KPI 등록/처리 (updateDhfStatus)", description = "설계개발 & DHF POST 엔드포인트(/projects/{id}/dhf-status) - 권한: @perm.can('designControls', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @Operation(summary = "설계개발 & DHF 통계/KPI 등록/처리 (updateDhfStatus)", description = "설계개발 & DHF POST 엔드포인트(/projects/{id}/dhf-status) - 권한: @perm.can('designControls', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/projects/{id}/dhf-status")
-    @PreAuthorize("@perm.can('designControls', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('designControls', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<DesignProjectResponse> updateDhfStatus(
             @PathVariable Long id,
             @RequestParam String dhfStatus,
@@ -179,9 +179,9 @@ public class DesignControlController {
      * - 접근 권한: @perm.can('designControls', 'CREATE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "설계개발 & DHF 신규 등록/제출 (addControlItem)", description = "설계개발 & DHF POST 엔드포인트(/projects/{projectId}/items) - 권한: @perm.can('designControls', 'CREATE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @Operation(summary = "설계개발 & DHF 신규 등록/제출 (addControlItem)", description = "설계개발 & DHF POST 엔드포인트(/projects/{projectId}/items) - 권한: @perm.can('designControls', 'CREATE') and !@perm.isManufacturer()")
     @PostMapping("/projects/{projectId}/items")
-    @PreAuthorize("@perm.can('designControls', 'CREATE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('designControls', 'CREATE') and !@perm.isManufacturer()")
     public ResponseEntity<DesignControlItem> addControlItem(
             @PathVariable Long projectId,
             @Valid @RequestBody DesignControlItemRequest request,
@@ -196,9 +196,9 @@ public class DesignControlController {
      * - 접근 권한: @perm.can('designControls', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "설계개발 & DHF 수정/상태 전이 (updateControlItem)", description = "설계개발 & DHF PUT 엔드포인트(/projects/{projectId}/items/{itemId}) - 권한: @perm.can('designControls', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @Operation(summary = "설계개발 & DHF 수정/상태 전이 (updateControlItem)", description = "설계개발 & DHF PUT 엔드포인트(/projects/{projectId}/items/{itemId}) - 권한: @perm.can('designControls', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/projects/{projectId}/items/{itemId}")
-    @PreAuthorize("@perm.can('designControls', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('designControls', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<DesignControlItem> updateControlItem(
             @PathVariable Long projectId,
             @PathVariable Long itemId,
@@ -214,9 +214,9 @@ public class DesignControlController {
      * - 접근 권한: @perm.can('designControls', 'DELETE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "설계개발 & DHF 삭제/복구 (deleteControlItem)", description = "설계개발 & DHF DELETE 엔드포인트(/projects/{projectId}/items/{itemId}) - 권한: @perm.can('designControls', 'DELETE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @Operation(summary = "설계개발 & DHF 삭제/복구 (deleteControlItem)", description = "설계개발 & DHF DELETE 엔드포인트(/projects/{projectId}/items/{itemId}) - 권한: @perm.can('designControls', 'DELETE') and !@perm.isManufacturer()")
     @DeleteMapping("/projects/{projectId}/items/{itemId}")
-    @PreAuthorize("@perm.can('designControls', 'DELETE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('designControls', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Void> deleteControlItem(
             @PathVariable Long projectId,
             @PathVariable Long itemId,
@@ -249,9 +249,9 @@ public class DesignControlController {
      * - 접근 권한: @perm.can('designControls', 'CREATE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "설계개발 & DHF 신규 등록/제출 (addReviewRecord)", description = "설계개발 & DHF POST 엔드포인트(/projects/{projectId}/reviews) - 권한: @perm.can('designControls', 'CREATE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @Operation(summary = "설계개발 & DHF 신규 등록/제출 (addReviewRecord)", description = "설계개발 & DHF POST 엔드포인트(/projects/{projectId}/reviews) - 권한: @perm.can('designControls', 'CREATE') and !@perm.isManufacturer()")
     @PostMapping("/projects/{projectId}/reviews")
-    @PreAuthorize("@perm.can('designControls', 'CREATE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('designControls', 'CREATE') and !@perm.isManufacturer()")
     public ResponseEntity<DesignReviewRecord> addReviewRecord(
             @PathVariable Long projectId,
             @Valid @RequestBody DesignReviewRecordRequest request,
@@ -266,9 +266,9 @@ public class DesignControlController {
      * - 접근 권한: @perm.can('designControls', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "설계개발 & DHF 수정/상태 전이 (updateReviewRecord)", description = "설계개발 & DHF PUT 엔드포인트(/projects/{projectId}/reviews/{recordId}) - 권한: @perm.can('designControls', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @Operation(summary = "설계개발 & DHF 수정/상태 전이 (updateReviewRecord)", description = "설계개발 & DHF PUT 엔드포인트(/projects/{projectId}/reviews/{recordId}) - 권한: @perm.can('designControls', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/projects/{projectId}/reviews/{recordId}")
-    @PreAuthorize("@perm.can('designControls', 'EDIT') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('designControls', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<DesignReviewRecord> updateReviewRecord(
             @PathVariable Long projectId,
             @PathVariable Long recordId,
@@ -284,9 +284,9 @@ public class DesignControlController {
      * - 접근 권한: @perm.can('designControls', 'DELETE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "설계개발 & DHF 삭제/복구 (deleteReviewRecord)", description = "설계개발 & DHF DELETE 엔드포인트(/projects/{projectId}/reviews/{recordId}) - 권한: @perm.can('designControls', 'DELETE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @Operation(summary = "설계개발 & DHF 삭제/복구 (deleteReviewRecord)", description = "설계개발 & DHF DELETE 엔드포인트(/projects/{projectId}/reviews/{recordId}) - 권한: @perm.can('designControls', 'DELETE') and !@perm.isManufacturer()")
     @DeleteMapping("/projects/{projectId}/reviews/{recordId}")
-    @PreAuthorize("@perm.can('designControls', 'DELETE') or hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('designControls', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Void> deleteReviewRecord(
             @PathVariable Long projectId,
             @PathVariable Long recordId,

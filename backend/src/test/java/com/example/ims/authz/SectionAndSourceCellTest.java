@@ -17,6 +17,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -109,6 +111,63 @@ class SectionAndSourceCellTest extends AuthzTestBase {
         assertThat(mockMvc.perform(as("pf_section_none", post("/api/complaints/safety/from-claim/" + claimId)))
                 .andReturn().getResponse().getStatus()).isEqualTo(403);
     }
+
+    @Test
+    @DisplayName("제조사 계정은 칸과 대시보드 플래그를 모두 켜도 사내 기능을 쓰지 못한다")
+    void makerWithEveryCell() throws Exception {
+        StringBuilder cells = new StringBuilder("{\"dashboard\":[\"VIEW\"]");
+        for (String menu : MENUS) {
+            cells.append(",\"").append(menu).append("\":[\"VIEW\",\"CREATE\",\"EDIT\",\"DELETE\",\"APPROVE\"]");
+        }
+        String flags = "[\"DASHBOARD_QUALITY_VIEW\",\"DASHBOARD_SALES_VIEW\",\"MENU_INGREDIENTCOMPLIANCE_VIEW\","
+                + "\"MENU_INGREDIENTCOMPLIANCE_EDIT\",\"MENU_PACKAGING_VIEW\",\"GRID_SYSTEM_LEGEND_MANAGE\"]";
+        saveRole("ROLE_PF_ALL_MANUFACTURER", cells + "}", flags);
+        saveRole("ROLE_PF_ALL_INTERNAL", cells + "}", flags);
+        saveUser("pf_all_maker", "ROLE_PF_ALL_MANUFACTURER", "타사");
+        saveUser("pf_all_internal", "ROLE_PF_ALL_INTERNAL", "당사");
+
+        List<String> open = new ArrayList<>();
+        for (String url : URLS) {
+            if (status("pf_all_maker", url) != 403) {
+                open.add(url);
+            }
+        }
+        assertThat(open).isEmpty();
+        assertThat(status("pf_all_internal", "/api/admin/roles")).isEqualTo(200);
+        assertThat(body("pf_all_maker", "/api/dashboard").get("pendingDimensions")).isNullOrEmpty();
+        assertThat(body("pf_all_maker", "/api/dashboard").get("completedMfrClaims")).isNullOrEmpty();
+    }
+
+    private static final String[] MENUS = {"accessLogs", "users", "logs", "announcements", "manufacturerAuditItems", "changeControl", "controlledDocuments", "csvValidation", "designControls", "packagingTemplates", "spaceRatioCalculator", "outboxCalculator", "riskManagement", "roles", "supplierManagement", "guideManagement", "traceabilityManagement", "trainingManagement", "capaManagement", "ncrManagement", "complaintSafetyManagement", "facilityManagement", "internalAuditManagement", "officialRecords", "vigilanceRecallManagement"};
+
+    private static final String[] URLS = {
+            "/api/logs/access",
+            "/api/admin/users",
+            "/api/admin/logs",
+            "/api/announcements/1/recipients",
+            "/api/admin/approval-doc-types",
+            "/api/admin/approval-templates/1/history",
+            "/api/admin/notification-rules",
+            "/api/audit-templates",
+            "/api/audit-templates/1",
+            "/api/controlled-documents",
+            "/api/controlled-documents/1",
+            "/api/controlled-documents/history/1",
+            "/api/controlled-documents/metrics",
+            "/api/admin/departments",
+            "/api/admin/departments/1",
+            "/api/admin/departments/1/roles",
+            "/api/quality/ingredients/export",
+            "/api/admin/master-data/templates",
+            "/api/logs",
+            "/api/admin/roles",
+            "/api/admin/roles/1/logs",
+            "/api/space-ratio/rules",
+            "/api/csv-validation/kpi",
+            "/api/csv-validation/projects",
+            "/api/quality/ingredients/list",
+            "/api/quality/ingredients/history",
+            "/api/quality/ingredients/sync-status"};
 
     private int create(String username, String content) throws Exception {
         return mockMvc.perform(as(username, post("/api/complaints/safety")

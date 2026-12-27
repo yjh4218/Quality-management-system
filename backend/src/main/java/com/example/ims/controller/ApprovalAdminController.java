@@ -49,9 +49,9 @@ public class ApprovalAdminController {
     /**
      * 관리자용 결재 문서유형 전체 목록
      */
-    @Operation(summary = "전자결재 기준정보 관리 목록/상세 조회 (getAllDocTypes)", description = "전자결재 기준정보 관리 GET 엔드포인트(/api/admin/approval-doc-types) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_NAME) or hasRole(T(com.example.ims.config.RoleConstants).RESPONSIBLE_SALES_NAME)")
+    @Operation(summary = "전자결재 기준정보 관리 목록/상세 조회 (getAllDocTypes)", description = "전자결재 기준정보 관리 GET 엔드포인트(/api/admin/approval-doc-types) - 권한: (hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_NAME) or hasRole(T(com.example.ims.config.RoleConstants).RESPONSIBLE_SALES_NAME)) and !@perm.isManufacturer()")
     @GetMapping("/api/admin/approval-doc-types")
-    @PreAuthorize("hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_NAME) or hasRole(T(com.example.ims.config.RoleConstants).RESPONSIBLE_SALES_NAME)")
+    @PreAuthorize("(hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_NAME) or hasRole(T(com.example.ims.config.RoleConstants).RESPONSIBLE_SALES_NAME)) and !@perm.isManufacturer()")
     public ResponseEntity<List<ApprovalDocTypeDto>> getAllDocTypes() {
         return ResponseEntity.ok(adminService.getDocTypes(false));
     }
@@ -111,9 +111,9 @@ public class ApprovalAdminController {
      * - 접근 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_NAME)
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "전자결재 기준정보 관리 목록/상세 조회 (getTemplateHistory)", description = "전자결재 기준정보 관리 GET 엔드포인트(/api/admin/approval-templates/{docTypeId:\\d+}/history) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_NAME)")
+    @Operation(summary = "전자결재 기준정보 관리 목록/상세 조회 (getTemplateHistory)", description = "전자결재 기준정보 관리 GET 엔드포인트(/api/admin/approval-templates/{docTypeId:\\d+}/history) - 권한: (hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_NAME)) and !@perm.isManufacturer()")
     @GetMapping("/api/admin/approval-templates/{docTypeId:\\d+}/history")
-    @PreAuthorize("hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_NAME)")
+    @PreAuthorize("(hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_NAME)) and !@perm.isManufacturer()")
     public ResponseEntity<List<ApprovalTemplateDto>> getTemplateHistory(@PathVariable Long docTypeId) {
         return ResponseEntity.ok(adminService.getTemplateHistory(docTypeId));
     }
@@ -142,9 +142,9 @@ public class ApprovalAdminController {
      * - 접근 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_NAME)
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "전자결재 기준정보 관리 목록/상세 조회 (getNotificationRules)", description = "전자결재 기준정보 관리 GET 엔드포인트(/api/admin/notification-rules) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_NAME)")
+    @Operation(summary = "전자결재 기준정보 관리 목록/상세 조회 (getNotificationRules)", description = "전자결재 기준정보 관리 GET 엔드포인트(/api/admin/notification-rules) - 권한: (hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_NAME)) and !@perm.isManufacturer()")
     @GetMapping("/api/admin/notification-rules")
-    @PreAuthorize("hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_NAME)")
+    @PreAuthorize("(hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_NAME)) and !@perm.isManufacturer()")
     public ResponseEntity<List<NotificationRuleDto>> getNotificationRules() {
         return ResponseEntity.ok(adminService.getNotificationRules());
     }

@@ -33,9 +33,9 @@ public class RoleManagementController {
      * - 접근 권한: @perm.can('roles', 'VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "역할·권한 매트릭스 관리 목록/상세 조회 (getAllRoles)", description = "역할·권한 매트릭스 관리 GET 엔드포인트(/) - 권한: @perm.can('roles', 'VIEW')")
+    @Operation(summary = "역할·권한 매트릭스 관리 목록/상세 조회 (getAllRoles)", description = "역할·권한 매트릭스 관리 GET 엔드포인트(/) - 권한: @perm.can('roles', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping
-    @PreAuthorize("@perm.can('roles', 'VIEW')")
+    @PreAuthorize("@perm.can('roles', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<Role>> getAllRoles() {
         return ResponseEntity.ok(roleService.getAllRoles());
     }
@@ -86,9 +86,9 @@ public class RoleManagementController {
      * - 접근 권한: @perm.can('roles', 'VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "역할·권한 매트릭스 관리 목록/상세 조회 (getRoleLogs)", description = "역할·권한 매트릭스 관리 GET 엔드포인트(/{id}/logs) - 권한: @perm.can('roles', 'VIEW')")
+    @Operation(summary = "역할·권한 매트릭스 관리 목록/상세 조회 (getRoleLogs)", description = "역할·권한 매트릭스 관리 GET 엔드포인트(/{id}/logs) - 권한: @perm.can('roles', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/{id}/logs")
-    @PreAuthorize("@perm.can('roles', 'VIEW')")
+    @PreAuthorize("@perm.can('roles', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<com.example.ims.entity.AuditLog>> getRoleLogs(@PathVariable Long id) {
         return ResponseEntity.ok(roleService.getRoleLogs(id));
     }
