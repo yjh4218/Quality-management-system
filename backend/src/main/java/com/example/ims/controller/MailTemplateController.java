@@ -31,9 +31,9 @@ public class MailTemplateController {
      * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "메일 템플릿 관리 목록/상세 조회 (getAllTemplates)", description = "메일 템플릿 관리 GET 엔드포인트(/) - 권한: hasAnyRole('ADMIN','QUALITY','QUALITY_TEAM')")
+    @Operation(summary = "메일 템플릿 관리 목록/상세 조회 (getAllTemplates)", description = "메일 템플릿 관리 GET 엔드포인트(/) - 권한: @perm.can('mailTemplates', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN','QUALITY','QUALITY_TEAM')")
+    @PreAuthorize("@perm.can('mailTemplates', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<MailTemplate>> getAllTemplates() {
         return ResponseEntity.ok(mailTemplateService.getAllTemplates());
     }
@@ -44,9 +44,9 @@ public class MailTemplateController {
      * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "메일 템플릿 관리 목록/상세 조회 (getActiveTemplates)", description = "메일 템플릿 관리 GET 엔드포인트(/active) - 권한: hasAnyRole('ADMIN','QUALITY','QUALITY_TEAM')")
+    @Operation(summary = "메일 템플릿 관리 목록/상세 조회 (getActiveTemplates)", description = "메일 템플릿 관리 GET 엔드포인트(/active) - 권한: (@perm.can('mailTemplates', 'VIEW') or @perm.canAny('SEND_MAIL', 'claims', 'qualityPhotoAudit')) and !@perm.isManufacturer()")
     @GetMapping("/active")
-    @PreAuthorize("hasAnyRole('ADMIN','QUALITY','QUALITY_TEAM')")
+    @PreAuthorize("(@perm.can('mailTemplates', 'VIEW') or @perm.canAny('SEND_MAIL', 'claims', 'qualityPhotoAudit')) and !@perm.isManufacturer()")
     public ResponseEntity<List<MailTemplate>> getActiveTemplates(@RequestParam(required = false) String category) {
         if (category != null) {
             return ResponseEntity.ok(mailTemplateService.getActiveTemplatesByCategory(category));

@@ -136,7 +136,7 @@ POST,/api/sales-channels/{channelId}/special-notes,channelNoteConfig:EDIT,QUALIT
 GET,/api/claims,claims:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|DEVICE",,제조사는 소속 회사의 공개 자료
 GET,/api/claims/paged,claims:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|DEVICE",,제조사는 소속 회사의 공개 자료
 GET,/api/claims/{id},claims:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|DEVICE",,제조사는 소속 회사의 공개 자료
-GET,/api/claims/stats/status,claims:VIEW,,,제조사는 소속 회사의 공개 자료
+GET,/api/claims/stats/status,claims:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES",,제조사는 소속 회사의 공개 자료
 GET,/api/claims/dashboard,claims:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|DEVICE",,제조사는 소속 회사의 공개 자료
 POST,/api/claims,claims:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
 DELETE,/api/claims/{id},claims:DELETE,,,전체
@@ -146,7 +146,7 @@ POST,/api/mail-recipients/classify,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALE
 POST,/api/attachments/names,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
 GET,/api/claims/{id}/email-preview,claims:VIEW,"RESPONSIBLE_SALES|QUALITY",,제조사는 소속 회사의 공개 자료
 PUT,/api/claims/{id},claims:EDIT,"RESPONSIBLE_SALES|QUALITY|MANUFACTURER",,전체
-GET,/api/claims/{id}/history,claims:VIEW,"RESPONSIBLE_SALES|QUALITY",,제조사는 소속 회사의 공개 자료
+GET,/api/claims/{id}/history,claims:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES",,제조사는 소속 회사의 공개 자료
 POST,/api/claims/{id}/upload-response,claims:EDIT,"RESPONSIBLE_SALES|QUALITY|MANUFACTURER",,전체
 POST,/api/claims/upload-photo,claims:EDIT,"RESPONSIBLE_SALES|QUALITY|MANUFACTURER",,전체
 GET,/api/claims/export,claims:EXPORT,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER",,전체
@@ -341,7 +341,7 @@ GET,/api/mail-histories/analytics/manufacturer-lead-time,mailTemplates:VIEW,QUAL
 POST,/api/mail-histories/{id}/mark-replied,mailTemplates:EDIT,QUALITY,,전체
 POST,/api/mail-histories/{id}/send-reminder,mailTemplates:SEND_MAIL,QUALITY,,전체
 GET,/api/mail-templates,mailTemplates:VIEW,QUALITY,,전체
-GET,/api/mail-templates/active,mailTemplates:VIEW,QUALITY,,전체
+GET,/api/mail-templates/active,mailTemplates:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
 POST,/api/mail-templates,mailTemplates:EDIT,QUALITY,,전체
 PUT,/api/mail-templates/{id},mailTemplates:EDIT,QUALITY,,전체
 DELETE,/api/mail-templates/{id},mailTemplates:DELETE,QUALITY,,전체
@@ -490,25 +490,25 @@ GET,/api/products/{id}/test-reports,products:VIEW,"RESPONSIBLE_SALES|QUALITY|SAL
 POST,/api/products/{id}/test-reports,products:EDIT,"RESPONSIBLE_SALES|QUALITY",,제조사는 자사 품목만 (없는 번호는 거부)
 DELETE,/api/products/test-reports/{reportId},products:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
 GET,/api/quality/inbound,quality:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,제조사는 소속 회사의 공개 자료
-GET,/api/quality/non-conforming-stats,quality:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER",,제조사는 소속 회사의 공개 자료
-GET,/api/quality/inbound/inspection-level/{itemCode},quality:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER",,제조사는 소속 회사의 공개 자료
+GET,/api/quality/non-conforming-stats,quality:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER",,제조사는 소속 회사의 공개 자료
+GET,/api/quality/inbound/inspection-level/{itemCode},quality:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER",,제조사는 소속 회사의 공개 자료
 GET,/api/quality/inbound/release-record,quality:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,제조사는 소속 회사의 공개 자료
 GET,/api/quality/export,quality:EXPORT,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER",,전체
 PUT,/api/quality/inbound/{id},quality:EDIT,"RESPONSIBLE_SALES|QUALITY|MANUFACTURER",,제조사는 소속 회사의 공개 자료
 PUT,/api/quality/inbound/batch,quality:EDIT,"RESPONSIBLE_SALES|QUALITY|MANUFACTURER",,제조사는 소속 회사의 공개 자료
 DELETE,/api/quality/inbound/{id},quality:DELETE,"RESPONSIBLE_SALES|QUALITY",,전체
 POST,/api/quality/inbound/{id}/complete,quality:APPROVE,"RESPONSIBLE_SALES|QUALITY",,전체
-GET,/api/quality/inbound/{id}/history,quality:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,제조사는 소속 회사의 공개 자료
+GET,/api/quality/inbound/{id}/history,quality:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER",,제조사는 소속 회사의 공개 자료
 POST,/api/quality/inbound/upload-coa,quality:EDIT,"RESPONSIBLE_SALES|QUALITY|MANUFACTURER",,제조사는 소속 회사의 공개 자료
 POST,/api/quality/report,quality:EDIT,"RESPONSIBLE_SALES|QUALITY",,제조사는 소속 회사의 공개 자료
 POST,/api/quality/fetch-wms,quality:EDIT,"RESPONSIBLE_SALES|QUALITY",,제조사는 소속 회사의 공개 자료
-POST,/api/quality/import,quality:EDIT,QUALITY,,제조사는 소속 회사의 공개 자료
+POST,/api/quality/import,quality:EDIT,"RESPONSIBLE_SALES|QUALITY",,제조사는 소속 회사의 공개 자료
 GET,/api/quality/import-template,quality:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
-POST,/api/quality/request-coa,quality:SEND_MAIL,QUALITY,,전체
-GET,/api/quality/request-coa/preview,quality:VIEW,QUALITY,,제조사는 소속 회사의 공개 자료
-GET,/api/quality/coa-requests/history,quality:VIEW,"RESPONSIBLE_SALES|QUALITY|MANUFACTURER",,제조사는 소속 회사의 공개 자료
+POST,/api/quality/request-coa,quality:SEND_MAIL,"RESPONSIBLE_SALES|QUALITY",,전체
+GET,/api/quality/request-coa/preview,quality:VIEW,"RESPONSIBLE_SALES|QUALITY",,제조사는 소속 회사의 공개 자료
+GET,/api/quality/coa-requests/history,quality:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER",,제조사는 소속 회사의 공개 자료
 POST,/api/quality/coa-requests/remind,quality:SEND_MAIL,"RESPONSIBLE_SALES|QUALITY",,전체
-GET,/api/quality/inbound/{id}/label-info,quality:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER",,제조사는 소속 회사의 공개 자료
+GET,/api/quality/inbound/{id}/label-info,quality:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER",,제조사는 소속 회사의 공개 자료
 GET,/api/quality/risks,riskManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 GET,/api/quality/risks/{id},riskManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 POST,/api/quality/risks,riskManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
@@ -533,7 +533,7 @@ POST,/api/admin/master-data/sales-channels/{id}/toggle,salesChannels:EDIT,,,전�
 DELETE,/api/admin/master-data/sales-channels/{id},salesChannels:DELETE,,,전체
 POST,/api/products/{productId}/space-ratio-check,"spaceRatioCalculator:VIEW|outboxCalculator:VIEW|packagingTemplates:VIEW",RESPONSIBLE_SALES,,전체
 POST,/api/space-ratio/calculator,"spaceRatioCalculator:VIEW|outboxCalculator:VIEW|packagingTemplates:VIEW",RESPONSIBLE_SALES,,전체
-GET,/api/space-ratio/logs,"spaceRatioCalculator:VIEW|quality:VIEW","RESPONSIBLE_SALES|QUALITY|SALES",,제조사 제외
+GET,/api/space-ratio/logs,"spaceRatioCalculator:VIEW|quality:VIEW","RESPONSIBLE_SALES|QUALITY|SALES|USER",,제조사 제외
 GET,/api/space-ratio/rules,"spaceRatioCalculator:VIEW|outboxCalculator:VIEW|packagingTemplates:VIEW",RESPONSIBLE_SALES,,전체
 PUT,/api/space-ratio/rules/{id},"spaceRatioCalculator:EDIT|quality:EDIT","RESPONSIBLE_SALES|QUALITY",,제조사 제외
 GET,/api/quality/suppliers/qualifications,supplierManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체

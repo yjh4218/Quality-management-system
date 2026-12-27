@@ -75,6 +75,25 @@ class AdminMenuCellToggleTest extends AuthzTestBase {
             {"notificationSettings:EDIT", "", "POST /api/notifications/settings", "PUT /api/notifications/settings/{id}"},
             {"guideManagement:DELETE", "", "DELETE /api/guides/{id}"},
             {"ingredientCompliance:VIEW", "maker-always", "POST /api/compliance/scan", "POST /api/compliance/evaluate-precautions"},
+            {"claims:VIEW", "maker", "GET /api/claims", "GET /api/claims/paged", "GET /api/claims/{id}", "GET /api/claims/dashboard"},
+            {"claims:VIEW", "", "GET /api/claims/stats/status", "GET /api/claims/{id}/history"},
+            {"claims:EDIT", "maker", "PUT /api/claims/{id}", "POST /api/claims/{id}/upload-response", "POST /api/claims/upload-photo"},
+            {"claims:EDIT", "", "POST /api/claims", "POST /api/claims/{id}/re-request"},
+            {"claims:DELETE", "", "DELETE /api/claims/{id}"},
+            {"claims:SEND_MAIL", "", "POST /api/claims/{id}/send-email", "POST /api/claims/{id}/recipient-check", "GET /api/claims/{id}/email-preview", "GET /api/mail-templates/active"},
+            {"claims:EXPORT", "maker", "GET /api/claims/export"},
+            {"qualityPhotoAudit:SEND_MAIL", "", "GET /api/mail-templates/active"},
+            {"quality:VIEW", "maker", "GET /api/quality/inbound", "GET /api/quality/non-conforming-stats", "GET /api/quality/inbound/inspection-level/{itemCode}", "GET /api/quality/inbound/release-record", "GET /api/quality/inbound/{id}/history", "GET /api/quality/import-template", "GET /api/quality/coa-requests/history", "GET /api/quality/inbound/{id}/label-info"},
+            {"quality:EDIT", "maker", "PUT /api/quality/inbound/{id}", "PUT /api/quality/inbound/batch", "POST /api/quality/inbound/upload-coa"},
+            {"quality:EDIT", "", "POST /api/quality/report", "POST /api/quality/fetch-wms", "POST /api/quality/import", "PUT /api/quality-reports/inspection-grade-criteria"},
+            {"quality:DELETE", "", "DELETE /api/quality/inbound/{id}"},
+            {"quality:APPROVE", "", "POST /api/quality/inbound/{id}/complete"},
+            {"quality:SEND_MAIL", "", "POST /api/quality/request-coa", "GET /api/quality/request-coa/preview", "POST /api/quality/coa-requests/remind"},
+            {"quality:EXPORT", "maker", "GET /api/quality/export"},
+            {"lotPpmDashboard:VIEW", "", "GET /api/quality-analytics/lot-ppm", "GET /api/quality-analytics/summary"},
+            {"mailTemplates:VIEW", "", "GET /api/mail-templates", "GET /api/mail-templates/active", "GET /api/mail-histories/all", "GET /api/mail-histories/analytics/manufacturer-lead-time", "GET /api/mail-histories/domain/{domain}/{sourceId}"},
+            {"documentRequests:VIEW", "maker-always", "GET /api/document-requests", "GET /api/document-requests/{id}/histories", "GET /api/document-requests/custom-types"},
+            {"notificationSettings:VIEW", "", "GET /api/notifications/settings"},
     };
 
     @Autowired org.springframework.beans.factory.BeanFactory beans;
@@ -119,7 +138,7 @@ class AdminMenuCellToggleTest extends AuthzTestBase {
         }
         assertThat(wrong).isEmpty();
         // 본문 검사가 권한 확인보다 먼저인 API 는 ValidBodyAccessMatrixTest 가 확인한다
-        assertThat(bodyFirst).hasSizeLessThanOrEqualTo(12);
+        assertThat(bodyFirst).hasSizeLessThanOrEqualTo(15);
     }
 
     @Test
@@ -135,6 +154,21 @@ class AdminMenuCellToggleTest extends AuthzTestBase {
             assertThat(authorities()).as(cell[0]).doesNotContain(authority);
             assertThat(me()).as(cell[0]).doesNotContain(box[0] + "\\");
         }
+    }
+
+    @Test
+    @DisplayName("권한 화면에서 뺀 기능 권한이 저장돼 있던 역할도 다시 저장된다")
+    void retiredKeysResave() throws Exception {
+        String keys = "[\"SENSITIVE_DATA_VIEW\",\"PRODUCT_MASTER_MANAGE\"]";
+        var role = saveRole(ROLE, "{}", keys);
+        saveUser("pf_cell_admin", "ROLE_ADMIN", "당사");
+        var response = mockMvc.perform(as("pf_cell_admin",
+                org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/admin/roles/{id}", role.getId())
+                        .contentType("application/json")
+                        .content(new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(
+                                Map.of("roleKey", ROLE, "displayName", ROLE, "allowedMenus", "{}", "allowedPermissions", keys)))))
+                .andReturn().getResponse();
+        assertThat(response.getStatus()).as(response.getContentAsString()).isEqualTo(200);
     }
 
     @Test

@@ -1,6 +1,5 @@
 package com.example.ims.service;
 
-import com.example.ims.controller.QualityReportController;
 import com.example.ims.entity.*;
 import com.example.ims.repository.*;
 import org.junit.jupiter.api.DisplayName;
@@ -61,35 +60,6 @@ class AdminRoleExactMatchTest {
         UserDetails d = mock(UserDetails.class);
         when(d.getUsername()).thenReturn("someone");
         return d;
-    }
-
-    @ParameterizedTest
-    @NullSource
-    @ValueSource(strings = {ADMIN, MULTI, BARE, LOOKALIKE})
-    @DisplayName("품질검사 수정·일괄수정·권한검사")
-    void qualityReportController(String role) {
-        user(role);
-        QualityReportService service = mock(QualityReportService.class);
-        QualityReportController controller = build(QualityReportController.class, users, service);
-        boolean qualityToo = MULTI.equals(role); // ROLE_QUALITY 는 관리자가 아니어도 통과한다
-
-        Throwable single = catchThrowable(() -> controller.updateInbound(1L, new WmsInbound(), principal()));
-        Throwable batch = catchThrowable(() -> controller.updateInboundBatch(List.of(), principal()));
-        Throwable check = catchThrowable(() ->
-                ReflectionTestUtils.invokeMethod(controller, "checkQualityAuthority", principal()));
-
-        if (isAllowed(role) || qualityToo) {
-            assertThat(single).isNull();
-            assertThat(batch).isNull();
-            assertThat(check).isNull();
-            verify(service).updateInbound(eq(1L), any(), any(), eq(true));
-            verify(service).updateInboundBatch(anyList(), any(), eq(true));
-        } else {
-            assertThat(single).hasMessageContaining("권한이 없습니다");
-            assertThat(batch).hasMessageContaining("권한이 없습니다");
-            assertThat(check).hasMessageContaining("권한이 없습니다");
-            verifyNoInteractions(service);
-        }
     }
 
     @ParameterizedTest

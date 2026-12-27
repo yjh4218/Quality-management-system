@@ -71,9 +71,9 @@ public class ClaimController {
      * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "클레임 관리 목록/상세 조회 (getClaims)", description = "클레임 관리 GET 엔드포인트(/) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
+    @Operation(summary = "클레임 관리 목록/상세 조회 (getClaims)", description = "클레임 관리 GET 엔드포인트(/) - 권한: @perm.canAny('VIEW', 'claims', 'claimDashboard', 'lotPpmDashboard', 'complaintSafetyManagement', 'dynScreenClaim')")
     @GetMapping
-    @PreAuthorize("hasRole('MANUFACTURER') or @perm.canAny('VIEW', 'claims', 'claimDashboard', 'lotPpmDashboard', 'complaintSafetyManagement', 'dynScreenClaim')")
+    @PreAuthorize("@perm.canAny('VIEW', 'claims', 'claimDashboard', 'lotPpmDashboard', 'complaintSafetyManagement', 'dynScreenClaim')")
     public ResponseEntity<List<Claim>> getClaims(
             @AuthenticationPrincipal UserDetails userDetails,
             @RequestParam(required = false) String startDate,
@@ -101,9 +101,9 @@ public class ClaimController {
      * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "클레임 관리 목록/상세 조회 (getClaimsPaged)", description = "클레임 관리 GET 엔드포인트(/paged) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
+    @Operation(summary = "클레임 관리 목록/상세 조회 (getClaimsPaged)", description = "클레임 관리 GET 엔드포인트(/paged) - 권한: @perm.canAny('VIEW', 'claims', 'claimDashboard', 'lotPpmDashboard', 'complaintSafetyManagement', 'dynScreenClaim')")
     @GetMapping("/paged")
-    @PreAuthorize("hasRole('MANUFACTURER') or @perm.canAny('VIEW', 'claims', 'claimDashboard', 'lotPpmDashboard', 'complaintSafetyManagement', 'dynScreenClaim')")
+    @PreAuthorize("@perm.canAny('VIEW', 'claims', 'claimDashboard', 'lotPpmDashboard', 'complaintSafetyManagement', 'dynScreenClaim')")
     public ResponseEntity<org.springframework.data.domain.Page<Claim>> getClaimsPaged(
             @AuthenticationPrincipal UserDetails userDetails,
             @RequestParam(required = false) String startDate,
@@ -140,9 +140,9 @@ public class ClaimController {
      * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "클레임 관리 목록/상세 조회 (getClaim)", description = "클레임 관리 GET 엔드포인트(/{id}) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
+    @Operation(summary = "클레임 관리 목록/상세 조회 (getClaim)", description = "클레임 관리 GET 엔드포인트(/{id}) - 권한: @perm.canAny('VIEW', 'claims', 'claimDashboard', 'lotPpmDashboard', 'complaintSafetyManagement', 'dynScreenClaim')")
     @GetMapping("/{id}")
-    @PreAuthorize("hasRole('MANUFACTURER') or @perm.canAny('VIEW', 'claims', 'claimDashboard', 'lotPpmDashboard', 'complaintSafetyManagement', 'dynScreenClaim')")
+    @PreAuthorize("@perm.canAny('VIEW', 'claims', 'claimDashboard', 'lotPpmDashboard', 'complaintSafetyManagement', 'dynScreenClaim')")
     public ResponseEntity<Claim> getClaim(
             @PathVariable Long id, 
             @RequestParam(required = false, defaultValue = "false") boolean fromEmail,
@@ -157,9 +157,9 @@ public class ClaimController {
      * - 접근 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "클레임 관리 통계/KPI 조회 (getDebugStatus)", description = "클레임 관리 GET 엔드포인트(/stats/status) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @Operation(summary = "클레임 관리 통계/KPI 조회 (getDebugStatus)", description = "클레임 관리 GET 엔드포인트(/stats/status) - 권한: @perm.can('claims', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/stats/status")
-    @PreAuthorize("hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('claims', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<java.util.Map<String, Object>> getDebugStatus() {
         long total = claimService.countTotalClaims();
         long shared = claimService.countSharedClaims();
@@ -178,9 +178,9 @@ public class ClaimController {
      * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "클레임 관리 통계/KPI 조회 (getDashboardStats)", description = "클레임 관리 GET 엔드포인트(/dashboard) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
+    @Operation(summary = "클레임 관리 통계/KPI 조회 (getDashboardStats)", description = "클레임 관리 GET 엔드포인트(/dashboard) - 권한: @perm.canAny('VIEW', 'claims', 'claimDashboard', 'lotPpmDashboard', 'complaintSafetyManagement', 'dynScreenClaim')")
     @GetMapping("/dashboard")
-    @PreAuthorize("hasRole('MANUFACTURER') or @perm.canAny('VIEW', 'claims', 'claimDashboard', 'lotPpmDashboard', 'complaintSafetyManagement', 'dynScreenClaim')")
+    @PreAuthorize("@perm.canAny('VIEW', 'claims', 'claimDashboard', 'lotPpmDashboard', 'complaintSafetyManagement', 'dynScreenClaim')")
     public ResponseEntity<ClaimDashboardDto> getDashboardStats(
             @AuthenticationPrincipal UserDetails userDetails,
             @RequestParam(required = false) String startDate,
@@ -200,9 +200,9 @@ public class ClaimController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_CLAIMS_EDIT')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "클레임 관리 신규 등록/제출 (createClaim)", description = "클레임 관리 POST 엔드포인트(/) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_CLAIMS_EDIT')")
+    @Operation(summary = "클레임 관리 신규 등록/제출 (createClaim)", description = "클레임 관리 POST 엔드포인트(/) - 권한: @perm.can('claims', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_CLAIMS_EDIT')")
+    @PreAuthorize("@perm.can('claims', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<Claim> createClaim(
             @jakarta.validation.Valid @RequestBody Claim claim,
             @AuthenticationPrincipal UserDetails userDetails) {
@@ -216,9 +216,9 @@ public class ClaimController {
      * - 접근 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "클레임 관리 삭제/복구 (deleteClaim)", description = "클레임 관리 DELETE 엔드포인트(/{id}) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @Operation(summary = "클레임 관리 삭제/복구 (deleteClaim)", description = "클레임 관리 DELETE 엔드포인트(/{id}) - 권한: @perm.can('claims', 'DELETE') and !@perm.isManufacturer()")
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)")
+    @PreAuthorize("@perm.can('claims', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Void> deleteClaim(
             @PathVariable Long id,
             @AuthenticationPrincipal UserDetails userDetails) {
@@ -233,9 +233,9 @@ public class ClaimController {
      * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "클레임 관리 메일/독촉 발송 (sendEmailToManufacturer)", description = "클레임 관리 POST 엔드포인트(/{id}/send-email) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
+    @Operation(summary = "클레임 관리 메일/독촉 발송 (sendEmailToManufacturer)", description = "클레임 관리 POST 엔드포인트(/{id}/send-email) - 권한: @perm.can('claims', 'SEND_MAIL') and !@perm.isManufacturer()")
     @PostMapping("/{id}/send-email")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
+    @PreAuthorize("@perm.can('claims', 'SEND_MAIL') and !@perm.isManufacturer()")
     public ResponseEntity<java.util.Map<String, Object>> sendEmailToManufacturer(
             @PathVariable Long id,
             @RequestBody java.util.Map<String, String> emailRequest,
@@ -259,9 +259,9 @@ public class ClaimController {
         }
     }
 
-    @Operation(summary = "클레임 메일 수신자 확인 (checkEmailRecipients)", description = "POST /{id}/recipient-check - 발송·저장 없이 수신자만 확인한다. 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
+    @Operation(summary = "클레임 메일 수신자 확인 (checkEmailRecipients)", description = "POST /{id}/recipient-check - 발송·저장 없이 수신자만 확인한다. 권한: @perm.can('claims', 'SEND_MAIL') and !@perm.isManufacturer()")
     @PostMapping("/{id}/recipient-check")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
+    @PreAuthorize("@perm.can('claims', 'SEND_MAIL') and !@perm.isManufacturer()")
     public ResponseEntity<Void> checkEmailRecipients(@PathVariable Long id,
             @RequestBody java.util.Map<String, String> emailRequest) {
         claimService.checkEmailRecipients(id, emailRequest.get("toEmail"));
@@ -274,9 +274,9 @@ public class ClaimController {
      * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "클레임 관리 메일/독촉 발송 (getClaimEmailPreview)", description = "클레임 관리 GET 엔드포인트(/{id}/email-preview) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
+    @Operation(summary = "클레임 관리 메일/독촉 발송 (getClaimEmailPreview)", description = "클레임 관리 GET 엔드포인트(/{id}/email-preview) - 권한: @perm.can('claims', 'SEND_MAIL') and !@perm.isManufacturer()")
     @GetMapping("/{id}/email-preview")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
+    @PreAuthorize("@perm.can('claims', 'SEND_MAIL') and !@perm.isManufacturer()")
     public ResponseEntity<java.util.Map<String, Object>> getClaimEmailPreview(
             @PathVariable Long id,
             @RequestParam String templateCode) {
@@ -294,9 +294,9 @@ public class ClaimController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'MANUFACTURER') or hasAuthority('MENU_CLAIMS_EDIT')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "클레임 관리 수정/상태 전이 (updateClaim)", description = "클레임 관리 PUT 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'MANUFACTURER') or hasAuthority('MENU_CLAIMS_EDIT')")
+    @Operation(summary = "클레임 관리 수정/상태 전이 (updateClaim)", description = "클레임 관리 PUT 엔드포인트(/{id}) - 권한: @perm.can('claims', 'EDIT')")
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'MANUFACTURER') or hasAuthority('MENU_CLAIMS_EDIT')")
+    @PreAuthorize("@perm.can('claims', 'EDIT')")
     public ResponseEntity<Claim> updateClaim(
             @PathVariable Long id, 
             @jakarta.validation.Valid @RequestBody Claim claim, 
@@ -316,9 +316,9 @@ public class ClaimController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "클레임 관리 목록/상세 조회 (getClaimHistory)", description = "클레임 관리 GET 엔드포인트(/{id}/history) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
+    @Operation(summary = "클레임 관리 목록/상세 조회 (getClaimHistory)", description = "클레임 관리 GET 엔드포인트(/{id}/history) - 권한: @perm.can('claims', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/{id}/history")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
+    @PreAuthorize("@perm.can('claims', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<ClaimHistory>> getClaimHistory(@PathVariable Long id) {
         return ResponseEntity.ok(claimService.getClaimHistory(id));
     }
@@ -329,9 +329,9 @@ public class ClaimController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'MANUFACTURER')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "클레임 관리 파일 업로드/서빙 (uploadResponse)", description = "클레임 관리 POST 엔드포인트(/{id}/upload-response) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'MANUFACTURER')")
+    @Operation(summary = "클레임 관리 파일 업로드/서빙 (uploadResponse)", description = "클레임 관리 POST 엔드포인트(/{id}/upload-response) - 권한: @perm.can('claims', 'EDIT')")
     @PostMapping("/{id}/upload-response")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'MANUFACTURER')")
+    @PreAuthorize("@perm.can('claims', 'EDIT')")
     public ResponseEntity<String> uploadResponse(@PathVariable Long id,
                                                  @RequestParam("file") MultipartFile file,
                                                  @RequestParam(value = "productName", required = false) String productName,
@@ -359,9 +359,9 @@ public class ClaimController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'MANUFACTURER')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "클레임 관리 파일 업로드/서빙 (uploadPhoto)", description = "클레임 관리 POST 엔드포인트(/upload-photo) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'MANUFACTURER')")
+    @Operation(summary = "클레임 관리 파일 업로드/서빙 (uploadPhoto)", description = "클레임 관리 POST 엔드포인트(/upload-photo) - 권한: @perm.can('claims', 'EDIT')")
     @PostMapping("/upload-photo")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'MANUFACTURER')")
+    @PreAuthorize("@perm.can('claims', 'EDIT')")
     public ResponseEntity<String> uploadPhoto(@RequestParam("file") MultipartFile file) {
         if (file.isEmpty()) {
             return ResponseEntity.badRequest().body("File is empty");
@@ -380,9 +380,9 @@ public class ClaimController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'SALES', 'MANUFACTURER', 'RESPONSIBLE_SALES')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "클레임 관리 파일/문서 내보내기 (exportClaims)", description = "클레임 관리 GET 엔드포인트(/export) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'SALES', 'MANUFACTURER', 'RESPONSIBLE_SALES')")
+    @Operation(summary = "클레임 관리 파일/문서 내보내기 (exportClaims)", description = "클레임 관리 GET 엔드포인트(/export) - 권한: @perm.can('claims', 'EXPORT')")
     @GetMapping("/export")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'SALES', 'MANUFACTURER', 'RESPONSIBLE_SALES')")
+    @PreAuthorize("@perm.can('claims', 'EXPORT')")
     public ResponseEntity<byte[]> exportClaims(
             @AuthenticationPrincipal UserDetails userDetails,
             @RequestParam(required = false) String startDate,
@@ -424,9 +424,9 @@ public class ClaimController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "클레임 관리 등록/처리 (reRequestCriticalCapa)", description = "클레임 관리 POST 엔드포인트(/{id}/re-request) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
+    @Operation(summary = "클레임 관리 등록/처리 (reRequestCriticalCapa)", description = "클레임 관리 POST 엔드포인트(/{id}/re-request) - 권한: @perm.can('claims', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/{id}/re-request")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
+    @PreAuthorize("@perm.can('claims', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<Claim> reRequestCriticalCapa(
             @PathVariable Long id,
             @RequestBody java.util.Map<String, String> body,

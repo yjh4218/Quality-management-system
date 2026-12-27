@@ -52,9 +52,9 @@ public class DocumentRequestManagementController {
     /**
      * 필터 조건 및 페이징 처리를 지원하는 품질 서류 요구사항 리스트 조회 API
      */
-    @Operation(summary = "협력사 필수 품질서류 관리 목록/상세 조회 (getDocumentRequirements)", description = "협력사 필수 품질서류 관리 GET 엔드포인트(/) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER')")
+    @Operation(summary = "협력사 필수 품질서류 관리 목록/상세 조회 (getDocumentRequirements)", description = "협력사 필수 품질서류 관리 GET 엔드포인트(/) - 권한: @perm.can('documentRequests', 'VIEW') or @perm.isManufacturer()")
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER')")
+    @PreAuthorize("@perm.can('documentRequests', 'VIEW') or @perm.isManufacturer()")
     public ResponseEntity<?> getDocumentRequirements(
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String manufacturer,
@@ -372,9 +372,9 @@ public class DocumentRequestManagementController {
     /**
      * 개별 요구서류 변경 이력 타임라인 조회 API
      */
-    @Operation(summary = "협력사 필수 품질서류 관리 목록/상세 조회 (getRequirementHistories)", description = "협력사 필수 품질서류 관리 GET 엔드포인트(/{id}/histories) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER')")
+    @Operation(summary = "협력사 필수 품질서류 관리 목록/상세 조회 (getRequirementHistories)", description = "협력사 필수 품질서류 관리 GET 엔드포인트(/{id}/histories) - 권한: @perm.can('documentRequests', 'VIEW') or @perm.isManufacturer()")
     @GetMapping("/{id}/histories")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER')")
+    @PreAuthorize("@perm.can('documentRequests', 'VIEW') or @perm.isManufacturer()")
     public ResponseEntity<?> getRequirementHistories(
             @PathVariable Long id,
             @org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.core.userdetails.UserDetails userDetails) {
@@ -423,9 +423,9 @@ public class DocumentRequestManagementController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "협력사 필수 품질서류 관리 목록/상세 조회 (getCustomDocumentTypes)", description = "협력사 필수 품질서류 관리 GET 엔드포인트(/custom-types) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER')")
+    @Operation(summary = "협력사 필수 품질서류 관리 목록/상세 조회 (getCustomDocumentTypes)", description = "협력사 필수 품질서류 관리 GET 엔드포인트(/custom-types) - 권한: @perm.can('documentRequests', 'VIEW') or @perm.isManufacturer()")
     @GetMapping("/custom-types")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER')")
+    @PreAuthorize("@perm.can('documentRequests', 'VIEW') or @perm.isManufacturer()")
     public ResponseEntity<?> getCustomDocumentTypes() {
         return ResponseEntity.ok(customDocumentTypeRepository.findAll());
     }

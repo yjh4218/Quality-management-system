@@ -35,9 +35,9 @@ public class MailDispatchHistoryController {
      * - 접근 권한: hasAnyRole('ADMIN','QUALITY','QUALITY_TEAM')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "메일 발송·회신 이력 목록/상세 조회 (getHistoriesByDomain)", description = "메일 발송·회신 이력 GET 엔드포인트(/domain/{domain}/{sourceId}) - 권한: hasAnyRole('ADMIN','QUALITY','QUALITY_TEAM')")
+    @Operation(summary = "메일 발송·회신 이력 목록/상세 조회 (getHistoriesByDomain)", description = "메일 발송·회신 이력 GET 엔드포인트(/domain/{domain}/{sourceId}) - 권한: @perm.can('mailTemplates', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/domain/{domain}/{sourceId}")
-    @PreAuthorize("hasAnyRole('ADMIN','QUALITY','QUALITY_TEAM')")
+    @PreAuthorize("@perm.can('mailTemplates', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<MailDispatchHistory>> getHistoriesByDomain(
             @PathVariable String domain,
             @PathVariable Long sourceId) {
@@ -50,9 +50,9 @@ public class MailDispatchHistoryController {
      * - 접근 권한: hasAnyRole('ADMIN','QUALITY','QUALITY_TEAM')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "메일 발송·회신 이력 목록/상세 조회 (getAllHistories)", description = "메일 발송·회신 이력 GET 엔드포인트(/all) - 권한: hasAnyRole('ADMIN','QUALITY','QUALITY_TEAM')")
+    @Operation(summary = "메일 발송·회신 이력 목록/상세 조회 (getAllHistories)", description = "메일 발송·회신 이력 GET 엔드포인트(/all) - 권한: @perm.can('mailTemplates', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/all")
-    @PreAuthorize("hasAnyRole('ADMIN','QUALITY','QUALITY_TEAM')")
+    @PreAuthorize("@perm.can('mailTemplates', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<?> getAllHistories(
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size,
@@ -72,9 +72,9 @@ public class MailDispatchHistoryController {
      * - 접근 권한: hasAnyRole('ADMIN','QUALITY','QUALITY_TEAM')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "메일 발송·회신 이력 통계/KPI 조회 (getManufacturerLeadTimeStats)", description = "메일 발송·회신 이력 GET 엔드포인트(/analytics/manufacturer-lead-time) - 권한: hasAnyRole('ADMIN','QUALITY','QUALITY_TEAM')")
+    @Operation(summary = "메일 발송·회신 이력 통계/KPI 조회 (getManufacturerLeadTimeStats)", description = "메일 발송·회신 이력 GET 엔드포인트(/analytics/manufacturer-lead-time) - 권한: @perm.can('mailTemplates', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/analytics/manufacturer-lead-time")
-    @PreAuthorize("hasAnyRole('ADMIN','QUALITY','QUALITY_TEAM')")
+    @PreAuthorize("@perm.can('mailTemplates', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<MailDispatchHistoryRepository.ManufacturerLeadTimeStatsProjection>> getManufacturerLeadTimeStats() {
         return ResponseEntity.ok(mailDispatchHistoryService.getManufacturerLeadTimeStats());
     }

@@ -341,7 +341,7 @@ const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, is
     };
 
     const { canEdit: canEditClaim } = usePermissions(user);
-    const canCreate = canEditClaim('claims');
+    const canCreate = canEditClaim('claims') && !isManufacturer;
     const canViewDashboard = canView('claimDashboard');
 
     /**

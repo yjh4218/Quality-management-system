@@ -33,8 +33,9 @@ public class NotificationSettingController {
      * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "알림 수신 설정 목록/상세 조회 (getAllSettings)", description = "알림 수신 설정 GET 엔드포인트(/) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
+    @Operation(summary = "알림 수신 설정 목록/상세 조회 (getAllSettings)", description = "알림 수신 설정 GET 엔드포인트(/) - 권한: @perm.can('notificationSettings', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping
+    @PreAuthorize("@perm.can('notificationSettings', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<ApiResponse<List<NotificationSetting>>> getAllSettings() {
         List<NotificationSetting> settings = notificationSettingRepository.findAll();
         return ResponseEntity.ok(ApiResponse.success(settings));

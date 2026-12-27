@@ -34,9 +34,9 @@ public class LotPpmAnalyticsController {
      * - 접근 권한: hasAnyRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME, T(com.example.ims.config.RoleConstants).QUALITY_NAME, T(com.example.ims.config.RoleConstants).QUALITY_TEAM_NAME)
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "LOT PPM·근본원인 분석 목록/상세 조회 (getLotPpmAnalysis)", description = "LOT PPM·근본원인 분석 GET 엔드포인트(/lot-ppm) - 권한: hasAnyRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME, T(com.example.ims.config.RoleConstants).QUALITY_NAME, T(com.example.ims.config.RoleConstants).QUALITY_TEAM_NAME)")
+    @Operation(summary = "LOT PPM·근본원인 분석 목록/상세 조회 (getLotPpmAnalysis)", description = "LOT PPM·근본원인 분석 GET 엔드포인트(/lot-ppm) - 권한: @perm.can('lotPpmDashboard', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/lot-ppm")
-    @PreAuthorize("hasAnyRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME, T(com.example.ims.config.RoleConstants).QUALITY_NAME, T(com.example.ims.config.RoleConstants).QUALITY_TEAM_NAME)")
+    @PreAuthorize("@perm.can('lotPpmDashboard', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<LotPpmAnalysisDto>> getLotPpmAnalysis(
             @RequestParam(required = false) String itemCode,
             @RequestParam(required = false) String productName,
@@ -55,9 +55,9 @@ public class LotPpmAnalyticsController {
      * - 접근 권한: hasAnyRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME, T(com.example.ims.config.RoleConstants).QUALITY_NAME, T(com.example.ims.config.RoleConstants).QUALITY_TEAM_NAME)
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "LOT PPM·근본원인 분석 통계/KPI 조회 (getQualityAnalyticsSummary)", description = "LOT PPM·근본원인 분석 GET 엔드포인트(/summary) - 권한: hasAnyRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME, T(com.example.ims.config.RoleConstants).QUALITY_NAME, T(com.example.ims.config.RoleConstants).QUALITY_TEAM_NAME)")
+    @Operation(summary = "LOT PPM·근본원인 분석 통계/KPI 조회 (getQualityAnalyticsSummary)", description = "LOT PPM·근본원인 분석 GET 엔드포인트(/summary) - 권한: @perm.can('lotPpmDashboard', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/summary")
-    @PreAuthorize("hasAnyRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME, T(com.example.ims.config.RoleConstants).QUALITY_NAME, T(com.example.ims.config.RoleConstants).QUALITY_TEAM_NAME)")
+    @PreAuthorize("@perm.can('lotPpmDashboard', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<QualityAnalyticsSummaryDto> getQualityAnalyticsSummary(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {

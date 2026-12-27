@@ -107,10 +107,12 @@ class AccessScopeRegressionTest {
                         "designControls", "facilityManagement", "internalAuditManagement", "officialRecords",
                         "riskManagement", "supplierManagement", "traceabilityManagement", "trainingManagement",
                         "vigilanceRecallManagement", "products", "medicalDevices", "qualityPhotoAudit", "quality", "claims")
-                .map(menu -> "\"" + menu + "\":" + (menu.equals("products") || menu.equals("qualityPhotoAudit") ? "[\"VIEW\",\"EDIT\"]" : "[\"VIEW\"]"))
+                .map(menu -> "\"" + menu + "\":" + (menu.equals("claims") ? "[\"VIEW\",\"EDIT\",\"SEND_MAIL\",\"EXPORT\"]"
+                        : menu.equals("products") || menu.equals("qualityPhotoAudit") || menu.equals("quality") ? "[\"VIEW\",\"EDIT\"]" : "[\"VIEW\"]"))
                 .collect(java.util.stream.Collectors.joining(",", "{", "}")));
         // 대시보드 조회 칸 (V180 의 제조사 기본 메뉴)
-        role("ROLE_MANUFACTURER", "{\"dashboard\":[\"VIEW\"],\"products\":[\"VIEW\",\"EXPORT\"],\"medicalDevices\":[\"VIEW\"],\"qualityPhotoAudit\":[\"VIEW\"]}");
+        role("ROLE_MANUFACTURER", "{\"dashboard\":[\"VIEW\"],\"products\":[\"VIEW\",\"EXPORT\"],\"medicalDevices\":[\"VIEW\"],\"qualityPhotoAudit\":[\"VIEW\"],"
+                + "\"quality\":[\"VIEW\",\"EDIT\"],\"claims\":[\"VIEW\",\"EDIT\",\"EXPORT\"]}");
         functions("ROLE_MANUFACTURER", "[\"VIEW_CHANGE_HISTORY\"]");
         functions("ROLE_QUALITY", "[\"VIEW_CHANGE_HISTORY\"]");
         role("ROLE_SCOPE_VIEW", "{\"products\":[\"VIEW\"],\"quality\":[\"VIEW\"]}");

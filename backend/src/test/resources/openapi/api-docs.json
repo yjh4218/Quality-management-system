@@ -20891,7 +20891,7 @@
     },
     "/api/claims" : {
       "get" : {
-        "description" : "클레임 관리 GET 엔드포인트(/) - 권한: SecurityConfig 전역 인증/인가 정책 적용",
+        "description" : "클레임 관리 GET 엔드포인트(/) - 권한: @perm.canAny('VIEW', 'claims', 'claimDashboard', 'lotPpmDashboard', 'complaintSafetyManagement', 'dynScreenClaim')",
         "operationId" : "getClaims",
         "parameters" : [ {
           "in" : "query",
@@ -20990,7 +20990,7 @@
         "tags" : [ "04-클레임 관리" ]
       },
       "post" : {
-        "description" : "클레임 관리 POST 엔드포인트(/) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_CLAIMS_EDIT')",
+        "description" : "클레임 관리 POST 엔드포인트(/) - 권한: @perm.can('claims', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "createClaim",
         "requestBody" : {
           "content" : {
@@ -21020,7 +21020,7 @@
     },
     "/api/claims/dashboard" : {
       "get" : {
-        "description" : "클레임 관리 GET 엔드포인트(/dashboard) - 권한: SecurityConfig 전역 인증/인가 정책 적용",
+        "description" : "클레임 관리 GET 엔드포인트(/dashboard) - 권한: @perm.canAny('VIEW', 'claims', 'claimDashboard', 'lotPpmDashboard', 'complaintSafetyManagement', 'dynScreenClaim')",
         "operationId" : "getDashboardStats",
         "parameters" : [ {
           "in" : "query",
@@ -21076,7 +21076,7 @@
     },
     "/api/claims/export" : {
       "get" : {
-        "description" : "클레임 관리 GET 엔드포인트(/export) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'SALES', 'MANUFACTURER', 'RESPONSIBLE_SALES')",
+        "description" : "클레임 관리 GET 엔드포인트(/export) - 권한: @perm.can('claims', 'EXPORT')",
         "operationId" : "exportClaims",
         "parameters" : [ {
           "in" : "query",
@@ -21182,7 +21182,7 @@
     },
     "/api/claims/paged" : {
       "get" : {
-        "description" : "클레임 관리 GET 엔드포인트(/paged) - 권한: SecurityConfig 전역 인증/인가 정책 적용",
+        "description" : "클레임 관리 GET 엔드포인트(/paged) - 권한: @perm.canAny('VIEW', 'claims', 'claimDashboard', 'lotPpmDashboard', 'complaintSafetyManagement', 'dynScreenClaim')",
         "operationId" : "getClaimsPaged",
         "parameters" : [ {
           "in" : "query",
@@ -21305,7 +21305,7 @@
     },
     "/api/claims/stats/status" : {
       "get" : {
-        "description" : "클레임 관리 GET 엔드포인트(/stats/status) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)",
+        "description" : "클레임 관리 GET 엔드포인트(/stats/status) - 권한: @perm.can('claims', 'VIEW') and !@perm.isManufacturer()",
         "operationId" : "getDebugStatus",
         "responses" : {
           "200" : {
@@ -21326,7 +21326,7 @@
     },
     "/api/claims/upload-photo" : {
       "post" : {
-        "description" : "클레임 관리 POST 엔드포인트(/upload-photo) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'MANUFACTURER')",
+        "description" : "클레임 관리 POST 엔드포인트(/upload-photo) - 권한: @perm.can('claims', 'EDIT')",
         "operationId" : "uploadPhoto",
         "requestBody" : {
           "content" : {
@@ -21362,7 +21362,7 @@
     },
     "/api/claims/{id}" : {
       "delete" : {
-        "description" : "클레임 관리 DELETE 엔드포인트(/{id}) - 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME)",
+        "description" : "클레임 관리 DELETE 엔드포인트(/{id}) - 권한: @perm.can('claims', 'DELETE') and !@perm.isManufacturer()",
         "operationId" : "deleteClaim",
         "parameters" : [ {
           "in" : "path",
@@ -21382,7 +21382,7 @@
         "tags" : [ "04-클레임 관리" ]
       },
       "get" : {
-        "description" : "클레임 관리 GET 엔드포인트(/{id}) - 권한: SecurityConfig 전역 인증/인가 정책 적용",
+        "description" : "클레임 관리 GET 엔드포인트(/{id}) - 권한: @perm.canAny('VIEW', 'claims', 'claimDashboard', 'lotPpmDashboard', 'complaintSafetyManagement', 'dynScreenClaim')",
         "operationId" : "getClaim",
         "parameters" : [ {
           "in" : "path",
@@ -21417,7 +21417,7 @@
         "tags" : [ "04-클레임 관리" ]
       },
       "put" : {
-        "description" : "클레임 관리 PUT 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'MANUFACTURER') or hasAuthority('MENU_CLAIMS_EDIT')",
+        "description" : "클레임 관리 PUT 엔드포인트(/{id}) - 권한: @perm.can('claims', 'EDIT')",
         "operationId" : "updateClaim",
         "parameters" : [ {
           "in" : "path",
@@ -21456,7 +21456,7 @@
     },
     "/api/claims/{id}/email-preview" : {
       "get" : {
-        "description" : "클레임 관리 GET 엔드포인트(/{id}/email-preview) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')",
+        "description" : "클레임 관리 GET 엔드포인트(/{id}/email-preview) - 권한: @perm.can('claims', 'SEND_MAIL') and !@perm.isManufacturer()",
         "operationId" : "getClaimEmailPreview",
         "parameters" : [ {
           "in" : "path",
@@ -21493,7 +21493,7 @@
     },
     "/api/claims/{id}/history" : {
       "get" : {
-        "description" : "클레임 관리 GET 엔드포인트(/{id}/history) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')",
+        "description" : "클레임 관리 GET 엔드포인트(/{id}/history) - 권한: @perm.can('claims', 'VIEW') and !@perm.isManufacturer()",
         "operationId" : "getClaimHistory",
         "parameters" : [ {
           "in" : "path",
@@ -21525,7 +21525,7 @@
     },
     "/api/claims/{id}/re-request" : {
       "post" : {
-        "description" : "클레임 관리 POST 엔드포인트(/{id}/re-request) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')",
+        "description" : "클레임 관리 POST 엔드포인트(/{id}/re-request) - 권한: @perm.can('claims', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "reRequestCriticalCapa",
         "parameters" : [ {
           "in" : "path",
@@ -21567,7 +21567,7 @@
     },
     "/api/claims/{id}/recipient-check" : {
       "post" : {
-        "description" : "POST /{id}/recipient-check - 발송·저장 없이 수신자만 확인한다. 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')",
+        "description" : "POST /{id}/recipient-check - 발송·저장 없이 수신자만 확인한다. 권한: @perm.can('claims', 'SEND_MAIL') and !@perm.isManufacturer()",
         "operationId" : "checkEmailRecipients",
         "parameters" : [ {
           "in" : "path",
@@ -21602,7 +21602,7 @@
     },
     "/api/claims/{id}/send-email" : {
       "post" : {
-        "description" : "클레임 관리 POST 엔드포인트(/{id}/send-email) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')",
+        "description" : "클레임 관리 POST 엔드포인트(/{id}/send-email) - 권한: @perm.can('claims', 'SEND_MAIL') and !@perm.isManufacturer()",
         "operationId" : "sendEmailToManufacturer",
         "parameters" : [ {
           "in" : "path",
@@ -21645,7 +21645,7 @@
     },
     "/api/claims/{id}/upload-response" : {
       "post" : {
-        "description" : "클레임 관리 POST 엔드포인트(/{id}/upload-response) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'MANUFACTURER')",
+        "description" : "클레임 관리 POST 엔드포인트(/{id}/upload-response) - 권한: @perm.can('claims', 'EDIT')",
         "operationId" : "uploadResponse",
         "parameters" : [ {
           "in" : "path",
@@ -23270,7 +23270,7 @@
     },
     "/api/document-requests" : {
       "get" : {
-        "description" : "협력사 필수 품질서류 관리 GET 엔드포인트(/) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER')",
+        "description" : "협력사 필수 품질서류 관리 GET 엔드포인트(/) - 권한: @perm.can('documentRequests', 'VIEW') or @perm.isManufacturer()",
         "operationId" : "getDocumentRequirements",
         "parameters" : [ {
           "in" : "query",
@@ -23395,7 +23395,7 @@
     },
     "/api/document-requests/custom-types" : {
       "get" : {
-        "description" : "협력사 필수 품질서류 관리 GET 엔드포인트(/custom-types) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER')",
+        "description" : "협력사 필수 품질서류 관리 GET 엔드포인트(/custom-types) - 권한: @perm.can('documentRequests', 'VIEW') or @perm.isManufacturer()",
         "operationId" : "getCustomDocumentTypes",
         "responses" : {
           "200" : {
@@ -23675,7 +23675,7 @@
     },
     "/api/document-requests/{id}/histories" : {
       "get" : {
-        "description" : "협력사 필수 품질서류 관리 GET 엔드포인트(/{id}/histories) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER')",
+        "description" : "협력사 필수 품질서류 관리 GET 엔드포인트(/{id}/histories) - 권한: @perm.can('documentRequests', 'VIEW') or @perm.isManufacturer()",
         "operationId" : "getRequirementHistories",
         "parameters" : [ {
           "in" : "path",
@@ -25955,7 +25955,7 @@
     },
     "/api/mail-histories/all" : {
       "get" : {
-        "description" : "메일 발송·회신 이력 GET 엔드포인트(/all) - 권한: hasAnyRole('ADMIN','QUALITY','QUALITY_TEAM')",
+        "description" : "메일 발송·회신 이력 GET 엔드포인트(/all) - 권한: @perm.can('mailTemplates', 'VIEW') and !@perm.isManufacturer()",
         "operationId" : "getAllHistories",
         "parameters" : [ {
           "in" : "query",
@@ -26021,7 +26021,7 @@
     },
     "/api/mail-histories/analytics/manufacturer-lead-time" : {
       "get" : {
-        "description" : "메일 발송·회신 이력 GET 엔드포인트(/analytics/manufacturer-lead-time) - 권한: hasAnyRole('ADMIN','QUALITY','QUALITY_TEAM')",
+        "description" : "메일 발송·회신 이력 GET 엔드포인트(/analytics/manufacturer-lead-time) - 권한: @perm.can('mailTemplates', 'VIEW') and !@perm.isManufacturer()",
         "operationId" : "getManufacturerLeadTimeStats",
         "responses" : {
           "200" : {
@@ -26044,7 +26044,7 @@
     },
     "/api/mail-histories/domain/{domain}/{sourceId}" : {
       "get" : {
-        "description" : "메일 발송·회신 이력 GET 엔드포인트(/domain/{domain}/{sourceId}) - 권한: hasAnyRole('ADMIN','QUALITY','QUALITY_TEAM')",
+        "description" : "메일 발송·회신 이력 GET 엔드포인트(/domain/{domain}/{sourceId}) - 권한: @perm.can('mailTemplates', 'VIEW') and !@perm.isManufacturer()",
         "operationId" : "getHistoriesByDomain",
         "parameters" : [ {
           "in" : "path",
@@ -26187,7 +26187,7 @@
     },
     "/api/mail-templates" : {
       "get" : {
-        "description" : "메일 템플릿 관리 GET 엔드포인트(/) - 권한: hasAnyRole('ADMIN','QUALITY','QUALITY_TEAM')",
+        "description" : "메일 템플릿 관리 GET 엔드포인트(/) - 권한: @perm.can('mailTemplates', 'VIEW') and !@perm.isManufacturer()",
         "operationId" : "getAllTemplates",
         "responses" : {
           "200" : {
@@ -26238,7 +26238,7 @@
     },
     "/api/mail-templates/active" : {
       "get" : {
-        "description" : "메일 템플릿 관리 GET 엔드포인트(/active) - 권한: hasAnyRole('ADMIN','QUALITY','QUALITY_TEAM')",
+        "description" : "메일 템플릿 관리 GET 엔드포인트(/active) - 권한: (@perm.can('mailTemplates', 'VIEW') or @perm.canAny('SEND_MAIL', 'claims', 'qualityPhotoAudit')) and !@perm.isManufacturer()",
         "operationId" : "getActiveTemplates",
         "parameters" : [ {
           "in" : "query",
@@ -28099,7 +28099,7 @@
     },
     "/api/notifications/settings" : {
       "get" : {
-        "description" : "알림 수신 설정 GET 엔드포인트(/) - 권한: SecurityConfig 전역 인증/인가 정책 적용",
+        "description" : "알림 수신 설정 GET 엔드포인트(/) - 권한: @perm.can('notificationSettings', 'VIEW') and !@perm.isManufacturer()",
         "operationId" : "getAllSettings",
         "responses" : {
           "200" : {
@@ -30670,7 +30670,7 @@
     },
     "/api/quality-analytics/lot-ppm" : {
       "get" : {
-        "description" : "LOT PPM·근본원인 분석 GET 엔드포인트(/lot-ppm) - 권한: hasAnyRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME, T(com.example.ims.config.RoleConstants).QUALITY_NAME, T(com.example.ims.config.RoleConstants).QUALITY_TEAM_NAME)",
+        "description" : "LOT PPM·근본원인 분석 GET 엔드포인트(/lot-ppm) - 권한: @perm.can('lotPpmDashboard', 'VIEW') and !@perm.isManufacturer()",
         "operationId" : "getLotPpmAnalysis",
         "parameters" : [ {
           "in" : "query",
@@ -30739,7 +30739,7 @@
     },
     "/api/quality-analytics/summary" : {
       "get" : {
-        "description" : "LOT PPM·근본원인 분석 GET 엔드포인트(/summary) - 권한: hasAnyRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME, T(com.example.ims.config.RoleConstants).QUALITY_NAME, T(com.example.ims.config.RoleConstants).QUALITY_TEAM_NAME)",
+        "description" : "LOT PPM·근본원인 분석 GET 엔드포인트(/summary) - 권한: @perm.can('lotPpmDashboard', 'VIEW') and !@perm.isManufacturer()",
         "operationId" : "getQualityAnalyticsSummary",
         "parameters" : [ {
           "in" : "query",
@@ -30794,7 +30794,7 @@
         "tags" : [ "03-입고검사 난이도 기준 설정" ]
       },
       "put" : {
-        "description" : "입고검사 난이도 기준 설정 PUT 엔드포인트(/inspection-grade-criteria) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'QA', 'QC', 'RESPONSIBLE_SALES') or hasAuthority('MENU_QUALITY_EDIT'), 제조사 제외",
+        "description" : "입고검사 난이도 기준 설정 PUT 엔드포인트(/inspection-grade-criteria) - 권한: @perm.can('quality', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "updateCriteria",
         "requestBody" : {
           "content" : {
@@ -31301,7 +31301,7 @@
     },
     "/api/quality/coa-requests/history" : {
       "get" : {
-        "description" : "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/coa-requests/history) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'QA', 'QC', 'RESPONSIBLE_SALES', 'MANUFACTURER')",
+        "description" : "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/coa-requests/history) - 권한: @perm.can('quality', 'VIEW')",
         "operationId" : "getCoaRequestHistory",
         "parameters" : [ {
           "in" : "query",
@@ -31351,7 +31351,7 @@
     },
     "/api/quality/coa-requests/remind" : {
       "post" : {
-        "description" : "입고 품질검사 & COA 일괄 요청 POST 엔드포인트(/coa-requests/remind) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'QA', 'QC', 'RESPONSIBLE_SALES')",
+        "description" : "입고 품질검사 & COA 일괄 요청 POST 엔드포인트(/coa-requests/remind) - 권한: @perm.can('quality', 'SEND_MAIL') and !@perm.isManufacturer()",
         "operationId" : "sendCoaReminders",
         "requestBody" : {
           "content" : {
@@ -31978,7 +31978,7 @@
     },
     "/api/quality/export" : {
       "get" : {
-        "description" : "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/export) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'SALES', 'RESPONSIBLE_SALES')",
+        "description" : "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/export) - 권한: @perm.can('quality', 'EXPORT')",
         "operationId" : "exportInbound",
         "parameters" : [ {
           "in" : "query",
@@ -32049,7 +32049,7 @@
     },
     "/api/quality/fetch-wms" : {
       "post" : {
-        "description" : "입고 품질검사 & COA 일괄 요청 POST 엔드포인트(/fetch-wms) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')",
+        "description" : "입고 품질검사 & COA 일괄 요청 POST 엔드포인트(/fetch-wms) - 권한: @perm.can('quality', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "triggerWmsFetch",
         "responses" : {
           "200" : {
@@ -32069,7 +32069,7 @@
     },
     "/api/quality/import" : {
       "post" : {
-        "description" : "입고 품질검사 & COA 일괄 요청 POST 엔드포인트(/import) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')",
+        "description" : "입고 품질검사 & COA 일괄 요청 POST 엔드포인트(/import) - 권한: @perm.can('quality', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "importExcel",
         "requestBody" : {
           "content" : {
@@ -32105,7 +32105,7 @@
     },
     "/api/quality/import-template" : {
       "get" : {
-        "description" : "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/import-template) - 권한: SecurityConfig 전역 인증/인가 정책 적용",
+        "description" : "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/import-template) - 권한: @perm.canAny('VIEW', 'quality', 'officialRecords')",
         "operationId" : "downloadImportTemplate",
         "responses" : {
           "200" : {
@@ -32126,7 +32126,7 @@
     },
     "/api/quality/inbound" : {
       "get" : {
-        "description" : "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/inbound) - 권한: SecurityConfig 전역 인증/인가 정책 적용",
+        "description" : "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/inbound) - 권한: @perm.canAny('VIEW', 'quality', 'officialRecords')",
         "operationId" : "getInboundData",
         "parameters" : [ {
           "in" : "query",
@@ -32206,7 +32206,7 @@
     },
     "/api/quality/inbound/batch" : {
       "put" : {
-        "description" : "입고 품질검사 & COA 일괄 요청 PUT 엔드포인트(/inbound/batch) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'RESPONSIBLE_SALES')",
+        "description" : "입고 품질검사 & COA 일괄 요청 PUT 엔드포인트(/inbound/batch) - 권한: @perm.can('quality', 'EDIT')",
         "operationId" : "updateInboundBatch",
         "requestBody" : {
           "content" : {
@@ -32242,7 +32242,7 @@
     },
     "/api/quality/inbound/inspection-level/{itemCode}" : {
       "get" : {
-        "description" : "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/inbound/inspection-level/{itemCode}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'SALES', 'RESPONSIBLE_SALES')",
+        "description" : "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/inbound/inspection-level/{itemCode}) - 권한: @perm.can('quality', 'VIEW')",
         "operationId" : "getItemInspectionLevel",
         "parameters" : [ {
           "in" : "path",
@@ -32271,7 +32271,7 @@
     },
     "/api/quality/inbound/release-record" : {
       "get" : {
-        "description" : "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/inbound/release-record) - 권한: SecurityConfig 전역 인증/인가 정책 적용",
+        "description" : "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/inbound/release-record) - 권한: @perm.canAny('VIEW', 'quality', 'releaseRecord', 'officialRecords')",
         "operationId" : "getReleaseRecord",
         "parameters" : [ {
           "in" : "query",
@@ -32316,7 +32316,7 @@
     },
     "/api/quality/inbound/upload-coa" : {
       "post" : {
-        "description" : "입고 품질검사 & COA 일괄 요청 POST 엔드포인트(/inbound/upload-coa) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'RESPONSIBLE_SALES')",
+        "description" : "입고 품질검사 & COA 일괄 요청 POST 엔드포인트(/inbound/upload-coa) - 권한: @perm.can('quality', 'EDIT')",
         "operationId" : "uploadCoa",
         "parameters" : [ {
           "in" : "query",
@@ -32360,7 +32360,7 @@
     },
     "/api/quality/inbound/{id}" : {
       "delete" : {
-        "description" : "입고 품질검사 & COA 일괄 요청 DELETE 엔드포인트(/inbound/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')",
+        "description" : "입고 품질검사 & COA 일괄 요청 DELETE 엔드포인트(/inbound/{id}) - 권한: @perm.can('quality', 'DELETE') and !@perm.isManufacturer()",
         "operationId" : "deleteInbound",
         "parameters" : [ {
           "in" : "path",
@@ -32380,7 +32380,7 @@
         "tags" : [ "03-입고 품질검사 & COA 일괄 요청" ]
       },
       "put" : {
-        "description" : "입고 품질검사 & COA 일괄 요청 PUT 엔드포인트(/inbound/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'RESPONSIBLE_SALES')",
+        "description" : "입고 품질검사 & COA 일괄 요청 PUT 엔드포인트(/inbound/{id}) - 권한: @perm.can('quality', 'EDIT')",
         "operationId" : "updateInbound",
         "parameters" : [ {
           "in" : "path",
@@ -32419,7 +32419,7 @@
     },
     "/api/quality/inbound/{id}/complete" : {
       "post" : {
-        "description" : "입고 품질검사 & COA 일괄 요청 POST 엔드포인트(/inbound/{id}/complete) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')",
+        "description" : "입고 품질검사 & COA 일괄 요청 POST 엔드포인트(/inbound/{id}/complete) - 권한: @perm.can('quality', 'APPROVE') and !@perm.isManufacturer()",
         "operationId" : "completeInspection",
         "parameters" : [ {
           "in" : "path",
@@ -32441,7 +32441,7 @@
     },
     "/api/quality/inbound/{id}/history" : {
       "get" : {
-        "description" : "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/inbound/{id}/history) - 권한: SecurityConfig 전역 인증/인가 정책 적용",
+        "description" : "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/inbound/{id}/history) - 권한: @perm.can('quality', 'VIEW')",
         "operationId" : "getInboundHistory",
         "parameters" : [ {
           "in" : "path",
@@ -32473,7 +32473,7 @@
     },
     "/api/quality/inbound/{id}/label-info" : {
       "get" : {
-        "description" : "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/inbound/{id}/label-info) - 권한: hasRole('MANUFACTURER') or @perm.can('quality', 'VIEW')",
+        "description" : "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/inbound/{id}/label-info) - 권한: @perm.can('quality', 'VIEW')",
         "operationId" : "getInboundLabelInfo",
         "parameters" : [ {
           "in" : "path",
@@ -32740,7 +32740,7 @@
     },
     "/api/quality/non-conforming-stats" : {
       "get" : {
-        "description" : "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/non-conforming-stats) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'SALES', 'RESPONSIBLE_SALES')",
+        "description" : "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/non-conforming-stats) - 권한: @perm.can('quality', 'VIEW')",
         "operationId" : "getNonConformingStats",
         "responses" : {
           "200" : {
@@ -32761,7 +32761,7 @@
     },
     "/api/quality/report" : {
       "post" : {
-        "description" : "입고 품질검사 & COA 일괄 요청 POST 엔드포인트(/report) - 권한: SecurityConfig 전역 인증/인가 정책 적용",
+        "description" : "입고 품질검사 & COA 일괄 요청 POST 엔드포인트(/report) - 권한: @perm.can('quality', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "submitReport",
         "requestBody" : {
           "content" : {
@@ -32791,7 +32791,7 @@
     },
     "/api/quality/request-coa" : {
       "post" : {
-        "description" : "입고 품질검사 & COA 일괄 요청 POST 엔드포인트(/request-coa) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')",
+        "description" : "입고 품질검사 & COA 일괄 요청 POST 엔드포인트(/request-coa) - 권한: @perm.can('quality', 'SEND_MAIL') and !@perm.isManufacturer()",
         "operationId" : "requestCoaEmails",
         "requestBody" : {
           "content" : {
@@ -32822,7 +32822,7 @@
     },
     "/api/quality/request-coa/preview" : {
       "get" : {
-        "description" : "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/request-coa/preview) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')",
+        "description" : "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/request-coa/preview) - 권한: @perm.can('quality', 'SEND_MAIL') and !@perm.isManufacturer()",
         "operationId" : "getCoaRequestPreview",
         "parameters" : [ {
           "in" : "query",

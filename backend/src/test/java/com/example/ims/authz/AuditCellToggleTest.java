@@ -210,7 +210,7 @@ class AuditCellToggleTest extends AuthzTestBase {
     }
 
     @Test
-    @DisplayName("V199: 관리자 외 역할의 제조사 삭제 칸은 저장 순서와 관계없이 빠진다")
+    @DisplayName("V199: 관리자 외 역할의 제조사·클레임 삭제 칸은 저장 순서와 관계없이 빠진다")
     void manufacturerDeleteRemovedInAnyOrder() throws Exception {
         String sql;
         try (var in = getClass().getResourceAsStream(
@@ -243,6 +243,20 @@ class AuditCellToggleTest extends AuthzTestBase {
         assertThat(jdbc.queryForObject("SELECT allowed_menus FROM roles WHERE role_key = 'ROLE_ADMIN'", String.class))
                 .isEqualTo(adminMenus);
         saved.forEach(roles::delete);
+
+        String script2;
+        try (var in = getClass().getResourceAsStream(
+                "/db/migration/V199__connect_product_quality_permissions.sql")) {
+            script2 = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        int claimsAt = script2.indexOf("SUBSTRING(allowed_menus, 1, POSITION('\"claims\":['");
+        assertThat(claimsAt).isPositive();
+        String claimsSql = script2.substring(script2.lastIndexOf("UPDATE roles", claimsAt));
+        Role claimsRole = saveRole(tag + "_CLAIMS", "{\"claims\":[\"DELETE\",\"VIEW\"],\"brands\":[\"DELETE\"]}", "[]");
+        jdbc.update(claimsSql.substring(0, claimsSql.indexOf(';')));
+        assertThat(jdbc.queryForObject("SELECT allowed_menus FROM roles WHERE role_key = ?", String.class,
+                claimsRole.getRoleKey())).isEqualTo("{\"claims\":[\"VIEW\"],\"brands\":[\"DELETE\"]}");
+        roles.delete(claimsRole);
     }
 
     private ManufacturerAudit audit(Manufacturer manufacturer) {

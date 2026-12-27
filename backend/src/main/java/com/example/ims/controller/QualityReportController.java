@@ -41,6 +41,7 @@ public class QualityReportController {
     private final WmsService wmsService;
     private final QualityReportService qualityReportService;
     private final UserRepository userRepository;
+    private final com.example.ims.service.PermissionService permissionService;
     private final FileStorageService fileStorageService;
 
     @org.springframework.beans.factory.annotation.Value("${app.quality.inbound.default-months:3}")
@@ -60,8 +61,9 @@ public class QualityReportController {
      * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "입고 품질검사 & COA 일괄 요청 목록/상세 조회 (getInboundData)", description = "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/inbound) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 목록/상세 조회 (getInboundData)", description = "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/inbound) - 권한: @perm.canAny('VIEW', 'quality', 'officialRecords')")
     @GetMapping("/inbound")
+    @PreAuthorize("@perm.canAny('VIEW', 'quality', 'officialRecords')")
     public ResponseEntity<List<WmsInbound>> getInboundData(
             @AuthenticationPrincipal UserDetails userDetails,
             @RequestParam(required = false) String startDate,
@@ -112,9 +114,9 @@ public class QualityReportController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'SALES', 'RESPONSIBLE_SALES')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "입고 품질검사 & COA 일괄 요청 통계/KPI 조회 (getNonConformingStats)", description = "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/non-conforming-stats) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'SALES', 'RESPONSIBLE_SALES')")
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 통계/KPI 조회 (getNonConformingStats)", description = "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/non-conforming-stats) - 권한: @perm.can('quality', 'VIEW')")
     @GetMapping("/non-conforming-stats")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'SALES', 'RESPONSIBLE_SALES')")
+    @PreAuthorize("@perm.can('quality', 'VIEW')")
     public ResponseEntity<java.util.Map<String, Object>> getNonConformingStats(
             @AuthenticationPrincipal UserDetails userDetails) {
         User user = userRepository.findByUsername(userDetails.getUsername())
@@ -128,9 +130,9 @@ public class QualityReportController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'SALES', 'RESPONSIBLE_SALES')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "입고 품질검사 & COA 일괄 요청 목록/상세 조회 (getItemInspectionLevel)", description = "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/inbound/inspection-level/{itemCode}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'SALES', 'RESPONSIBLE_SALES')")
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 목록/상세 조회 (getItemInspectionLevel)", description = "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/inbound/inspection-level/{itemCode}) - 권한: @perm.can('quality', 'VIEW')")
     @GetMapping("/inbound/inspection-level/{itemCode}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'SALES', 'RESPONSIBLE_SALES')")
+    @PreAuthorize("@perm.can('quality', 'VIEW')")
     public ResponseEntity<java.util.Map<String, Object>> getItemInspectionLevel(
             @PathVariable String itemCode,
             @AuthenticationPrincipal UserDetails userDetails) {
@@ -152,8 +154,9 @@ public class QualityReportController {
      * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "입고 품질검사 & COA 일괄 요청 목록/상세 조회 (getReleaseRecord)", description = "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/inbound/release-record) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 목록/상세 조회 (getReleaseRecord)", description = "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/inbound/release-record) - 권한: @perm.canAny('VIEW', 'quality', 'releaseRecord', 'officialRecords')")
     @GetMapping("/inbound/release-record")
+    @PreAuthorize("@perm.canAny('VIEW', 'quality', 'releaseRecord', 'officialRecords')")
     public ResponseEntity<List<WmsInbound>> getReleaseRecord(
             @AuthenticationPrincipal UserDetails userDetails,
             @RequestParam(required = false) String date,
@@ -174,9 +177,9 @@ public class QualityReportController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'SALES', 'RESPONSIBLE_SALES')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "입고 품질검사 & COA 일괄 요청 파일/문서 내보내기 (exportInbound)", description = "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/export) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'SALES', 'RESPONSIBLE_SALES')")
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 파일/문서 내보내기 (exportInbound)", description = "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/export) - 권한: @perm.can('quality', 'EXPORT')")
     @GetMapping("/export")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'SALES', 'RESPONSIBLE_SALES')")
+    @PreAuthorize("@perm.can('quality', 'EXPORT')")
     public ResponseEntity<byte[]> exportInbound(
             @AuthenticationPrincipal UserDetails userDetails,
             @RequestParam(required = false) String startDate,
@@ -217,22 +220,14 @@ public class QualityReportController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'RESPONSIBLE_SALES')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "입고 품질검사 & COA 일괄 요청 수정/상태 전이 (updateInbound)", description = "입고 품질검사 & COA 일괄 요청 PUT 엔드포인트(/inbound/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'RESPONSIBLE_SALES')")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'RESPONSIBLE_SALES')")
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 수정/상태 전이 (updateInbound)", description = "입고 품질검사 & COA 일괄 요청 PUT 엔드포인트(/inbound/{id}) - 권한: @perm.can('quality', 'EDIT')")
+    @PreAuthorize("@perm.can('quality', 'EDIT')")
     @PutMapping("/inbound/{id}")
     public ResponseEntity<WmsInbound> updateInbound(@PathVariable Long id, @RequestBody WmsInbound updatedData,
                                                    @AuthenticationPrincipal UserDetails userDetails) {
         User user = userRepository.findByUsername(userDetails.getUsername())
                 .orElseThrow(() -> new RuntimeException("User not found"));
-        boolean isInternalQuality = (user.getRole() != null && (ManufacturerScope.effectiveRole(user).contains("QUALITY") || ManufacturerScope.effectiveRole(user).contains("QUALITY_TEAM")))
-                || "Quality".equalsIgnoreCase(user.getDepartment());
-        boolean isResponsibleSales = user.getRole() != null && ManufacturerScope.effectiveRole(user).contains("RESPONSIBLE_SALES");
         boolean isAdmin = RoleConstants.isSystemAdmin(user.getRole());
-        boolean isManufacturer = user.getRole() != null && ManufacturerScope.effectiveRole(user).contains("MANUFACTURER");
-        
-        if (!isAdmin && !isInternalQuality && !isResponsibleSales && !isManufacturer) {
-            throw new RuntimeException("수정 권한이 없습니다.");
-        }
         return ResponseEntity.ok(qualityReportService.updateInbound(id, updatedData, user, isAdmin));
     }
 
@@ -242,22 +237,14 @@ public class QualityReportController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'RESPONSIBLE_SALES')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "입고 품질검사 & COA 일괄 요청 수정/상태 전이 (updateInboundBatch)", description = "입고 품질검사 & COA 일괄 요청 PUT 엔드포인트(/inbound/batch) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'RESPONSIBLE_SALES')")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'RESPONSIBLE_SALES')")
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 수정/상태 전이 (updateInboundBatch)", description = "입고 품질검사 & COA 일괄 요청 PUT 엔드포인트(/inbound/batch) - 권한: @perm.can('quality', 'EDIT')")
+    @PreAuthorize("@perm.can('quality', 'EDIT')")
     @PutMapping("/inbound/batch")
     public ResponseEntity<List<WmsInbound>> updateInboundBatch(@RequestBody List<WmsInbound> updates,
                                                                @AuthenticationPrincipal UserDetails userDetails) {
         User user = userRepository.findByUsername(userDetails.getUsername())
                 .orElseThrow(() -> new RuntimeException("User not found"));
-        boolean isInternalQuality = (user.getRole() != null && (ManufacturerScope.effectiveRole(user).contains("QUALITY") || ManufacturerScope.effectiveRole(user).contains("QUALITY_TEAM")))
-                || "Quality".equalsIgnoreCase(user.getDepartment());
-        boolean isResponsibleSales = user.getRole() != null && ManufacturerScope.effectiveRole(user).contains("RESPONSIBLE_SALES");
         boolean isAdmin = RoleConstants.isSystemAdmin(user.getRole());
-        boolean isManufacturer = user.getRole() != null && ManufacturerScope.effectiveRole(user).contains("MANUFACTURER");
-        
-        if (!isAdmin && !isInternalQuality && !isResponsibleSales && !isManufacturer) {
-            throw new RuntimeException("수정 권한이 없습니다.");
-        }
         return ResponseEntity.ok(qualityReportService.updateInboundBatch(updates, user, isAdmin));
     }
 
@@ -267,8 +254,8 @@ public class QualityReportController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "입고 품질검사 & COA 일괄 요청 삭제/복구 (deleteInbound)", description = "입고 품질검사 & COA 일괄 요청 DELETE 엔드포인트(/inbound/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 삭제/복구 (deleteInbound)", description = "입고 품질검사 & COA 일괄 요청 DELETE 엔드포인트(/inbound/{id}) - 권한: @perm.can('quality', 'DELETE') and !@perm.isManufacturer()")
+    @PreAuthorize("@perm.can('quality', 'DELETE') and !@perm.isManufacturer()")
     @DeleteMapping("/inbound/{id}")
     public ResponseEntity<Void> deleteInbound(@PathVariable Long id, @AuthenticationPrincipal UserDetails userDetails) {
         User user = userRepository.findByUsername(userDetails.getUsername())
@@ -283,11 +270,10 @@ public class QualityReportController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "입고 품질검사 & COA 일괄 요청 등록/처리 (completeInspection)", description = "입고 품질검사 & COA 일괄 요청 POST 엔드포인트(/inbound/{id}/complete) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 등록/처리 (completeInspection)", description = "입고 품질검사 & COA 일괄 요청 POST 엔드포인트(/inbound/{id}/complete) - 권한: @perm.can('quality', 'APPROVE') and !@perm.isManufacturer()")
+    @PreAuthorize("@perm.can('quality', 'APPROVE') and !@perm.isManufacturer()")
     @PostMapping("/inbound/{id}/complete")
     public ResponseEntity<Void> completeInspection(@PathVariable Long id, @AuthenticationPrincipal UserDetails userDetails) {
-        checkQualityAuthority(userDetails);
         qualityReportService.completeInspection(id, userDetails.getUsername());
         return ResponseEntity.ok().build();
     }
@@ -298,8 +284,9 @@ public class QualityReportController {
      * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "입고 품질검사 & COA 일괄 요청 목록/상세 조회 (getInboundHistory)", description = "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/inbound/{id}/history) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 목록/상세 조회 (getInboundHistory)", description = "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/inbound/{id}/history) - 권한: @perm.can('quality', 'VIEW')")
     @GetMapping("/inbound/{id}/history")
+    @PreAuthorize("@perm.can('quality', 'VIEW')")
     public ResponseEntity<List<WmsInboundHistory>> getInboundHistory(@PathVariable Long id, @AuthenticationPrincipal UserDetails userDetails) {
         User user = userRepository.findByUsername(userDetails.getUsername())
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
@@ -312,8 +299,8 @@ public class QualityReportController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'RESPONSIBLE_SALES')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "입고 품질검사 & COA 일괄 요청 파일 업로드/서빙 (uploadCoa)", description = "입고 품질검사 & COA 일괄 요청 POST 엔드포인트(/inbound/upload-coa) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'RESPONSIBLE_SALES')")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER', 'RESPONSIBLE_SALES')")
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 파일 업로드/서빙 (uploadCoa)", description = "입고 품질검사 & COA 일괄 요청 POST 엔드포인트(/inbound/upload-coa) - 권한: @perm.can('quality', 'EDIT')")
+    @PreAuthorize("@perm.can('quality', 'EDIT')")
     @PostMapping("/inbound/upload-coa")
     public ResponseEntity<String> uploadCoa(@RequestParam("file") MultipartFile file,
                                              @RequestParam(value = "productName", required = false) String productName) {
@@ -331,11 +318,11 @@ public class QualityReportController {
      * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "입고 품질검사 & COA 일괄 요청 신규 등록/제출 (submitReport)", description = "입고 품질검사 & COA 일괄 요청 POST 엔드포인트(/report) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 신규 등록/제출 (submitReport)", description = "입고 품질검사 & COA 일괄 요청 POST 엔드포인트(/report) - 권한: @perm.can('quality', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/report")
+    @PreAuthorize("@perm.can('quality', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<QualityReport> submitReport(@RequestBody QualityReport report,
             @AuthenticationPrincipal UserDetails userDetails) {
-        checkQualityAuthority(userDetails);
         report.setInspector(userDetails.getUsername());
         return ResponseEntity.ok(qualityReportService.submitReport(report));
     }
@@ -346,8 +333,8 @@ public class QualityReportController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "입고 품질검사 & COA 일괄 요청 목록/상세 조회 (triggerWmsFetch)", description = "입고 품질검사 & COA 일괄 요청 POST 엔드포인트(/fetch-wms) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES')")
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 목록/상세 조회 (triggerWmsFetch)", description = "입고 품질검사 & COA 일괄 요청 POST 엔드포인트(/fetch-wms) - 권한: @perm.can('quality', 'EDIT') and !@perm.isManufacturer()")
+    @PreAuthorize("@perm.can('quality', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/fetch-wms")
     public ResponseEntity<String> triggerWmsFetch() {
         wmsService.fetchAndSaveInboundData();
@@ -360,8 +347,8 @@ public class QualityReportController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "입고 품질검사 & COA 일괄 요청 파일/문서 내보내기 (importExcel)", description = "입고 품질검사 & COA 일괄 요청 POST 엔드포인트(/import) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 파일/문서 내보내기 (importExcel)", description = "입고 품질검사 & COA 일괄 요청 POST 엔드포인트(/import) - 권한: @perm.can('quality', 'EDIT') and !@perm.isManufacturer()")
+    @PreAuthorize("@perm.can('quality', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/import")
     public ResponseEntity<String> importExcel(@RequestParam("file") MultipartFile file) {
         log.info(">>>> [IMPORT] Quality Excel Upload Request - File: {}", file.getOriginalFilename());
@@ -380,8 +367,9 @@ public class QualityReportController {
      * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "입고 품질검사 & COA 일괄 요청 파일/문서 내보내기 (downloadImportTemplate)", description = "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/import-template) - 권한: SecurityConfig 전역 인증/인가 정책 적용")
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 파일/문서 내보내기 (downloadImportTemplate)", description = "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/import-template) - 권한: @perm.canAny('VIEW', 'quality', 'officialRecords')")
     @GetMapping("/import-template")
+    @PreAuthorize("@perm.canAny('VIEW', 'quality', 'officialRecords')")
     public ResponseEntity<byte[]> downloadImportTemplate() throws java.io.IOException {
         byte[] template = qualityReportService.getImportTemplate();
         return ResponseEntity.ok()
@@ -409,8 +397,8 @@ public class QualityReportController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "입고 품질검사 & COA 일괄 요청 메일/독촉 발송 (requestCoaEmails)", description = "입고 품질검사 & COA 일괄 요청 POST 엔드포인트(/request-coa) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 메일/독촉 발송 (requestCoaEmails)", description = "입고 품질검사 & COA 일괄 요청 POST 엔드포인트(/request-coa) - 권한: @perm.can('quality', 'SEND_MAIL') and !@perm.isManufacturer()")
+    @PreAuthorize("@perm.can('quality', 'SEND_MAIL') and !@perm.isManufacturer()")
     @PostMapping("/request-coa")
     public ResponseEntity<java.util.Map<String, Object>> requestCoaEmails(
             @RequestBody CoaRequestDto dto) {
@@ -428,8 +416,8 @@ public class QualityReportController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "입고 품질검사 & COA 일괄 요청 미리보기 데이터 조회 (getCoaRequestPreview)", description = "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/request-coa/preview) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM')")
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 미리보기 데이터 조회 (getCoaRequestPreview)", description = "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/request-coa/preview) - 권한: @perm.can('quality', 'SEND_MAIL') and !@perm.isManufacturer()")
+    @PreAuthorize("@perm.can('quality', 'SEND_MAIL') and !@perm.isManufacturer()")
     @GetMapping("/request-coa/preview")
     public ResponseEntity<List<java.util.Map<String, Object>>> getCoaRequestPreview(
             @RequestParam String startDate,
@@ -452,8 +440,8 @@ public class QualityReportController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'QA', 'QC', 'RESPONSIBLE_SALES', 'MANUFACTURER')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "입고 품질검사 & COA 일괄 요청 목록/상세 조회 (getCoaRequestHistory)", description = "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/coa-requests/history) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'QA', 'QC', 'RESPONSIBLE_SALES', 'MANUFACTURER')")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'QA', 'QC', 'RESPONSIBLE_SALES', 'MANUFACTURER')")
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 목록/상세 조회 (getCoaRequestHistory)", description = "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/coa-requests/history) - 권한: @perm.can('quality', 'VIEW')")
+    @PreAuthorize("@perm.can('quality', 'VIEW')")
     @GetMapping("/coa-requests/history")
     public ResponseEntity<java.util.Map<String, Object>> getCoaRequestHistory(
             @AuthenticationPrincipal UserDetails userDetails,
@@ -477,8 +465,28 @@ public class QualityReportController {
         java.util.Map<String, Object> history = user != null && ManufacturerScope.isManufacturer(user)
                 ? qualityReportService.getCoaRequestHistoryFor(user, effectiveStatus, start, end)
                 : qualityReportService.getCoaRequestHistory(effectiveManufacturer, effectiveStatus, start, end);
+        // 받는 사람 주소는 발송 권한이 있는 계정에만 그대로 보낸다.
+        if (!permissionService.can("quality", "SEND_MAIL")) {
+            history.put("logs", ((java.util.List<?>) history.get("logs")).stream()
+                    .map(entry -> maskedCopy((com.example.ims.entity.CoaRequestLog) entry))
+                    .toList());
+        }
         return ResponseEntity.ok(history);
     }
+
+    /** 저장된 이력은 그대로 두고 주소만 가린 복사본을 만든다. 예: hon***@gmail.com */
+    private static com.example.ims.entity.CoaRequestLog maskedCopy(com.example.ims.entity.CoaRequestLog source) {
+        com.example.ims.entity.CoaRequestLog copy = new com.example.ims.entity.CoaRequestLog();
+        org.springframework.beans.BeanUtils.copyProperties(source, copy);
+        if (copy.getRecipientEmail() != null) {
+            copy.setRecipientEmail(EMAIL.matcher(copy.getRecipientEmail()).replaceAll(match ->
+                    match.group(1).substring(0, Math.min(3, match.group(1).length() / 2)) + "***@" + match.group(2)));
+        }
+        return copy;
+    }
+
+    private static final java.util.regex.Pattern EMAIL =
+            java.util.regex.Pattern.compile("([^\\s,;<>@]+)@([^\\s,;<>]+)");
 
     private String normalizeFilterParam(String val) {
         if (val == null) return null;
@@ -505,8 +513,8 @@ public class QualityReportController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'QA', 'QC', 'RESPONSIBLE_SALES')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "입고 품질검사 & COA 일괄 요청 메일/독촉 발송 (sendCoaReminders)", description = "입고 품질검사 & COA 일괄 요청 POST 엔드포인트(/coa-requests/remind) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'QA', 'QC', 'RESPONSIBLE_SALES')")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'QA', 'QC', 'RESPONSIBLE_SALES')")
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 메일/독촉 발송 (sendCoaReminders)", description = "입고 품질검사 & COA 일괄 요청 POST 엔드포인트(/coa-requests/remind) - 권한: @perm.can('quality', 'SEND_MAIL') and !@perm.isManufacturer()")
+    @PreAuthorize("@perm.can('quality', 'SEND_MAIL') and !@perm.isManufacturer()")
     @PostMapping("/coa-requests/remind")
     public ResponseEntity<java.util.Map<String, Object>> sendCoaReminders(
             @AuthenticationPrincipal UserDetails userDetails,
@@ -522,9 +530,9 @@ public class QualityReportController {
      * - 접근 권한: SecurityConfig 전역 인증/인가 정책 적용
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "입고 품질검사 & COA 일괄 요청 목록/상세 조회 (getInboundLabelInfo)", description = "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/inbound/{id}/label-info) - 권한: hasRole('MANUFACTURER') or @perm.can('quality', 'VIEW')")
+    @Operation(summary = "입고 품질검사 & COA 일괄 요청 목록/상세 조회 (getInboundLabelInfo)", description = "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/inbound/{id}/label-info) - 권한: @perm.can('quality', 'VIEW')")
     @GetMapping("/inbound/{id}/label-info")
-    @PreAuthorize("hasRole('MANUFACTURER') or @perm.can('quality', 'VIEW')")
+    @PreAuthorize("@perm.can('quality', 'VIEW')")
     public ResponseEntity<java.util.Map<String, Object>> getInboundLabelInfo(@PathVariable Long id,
             @AuthenticationPrincipal UserDetails userDetails) {
         User user = userRepository.findByUsername(userDetails.getUsername())
@@ -534,18 +542,4 @@ public class QualityReportController {
         }
         java.util.Map<String, Object> labelInfo = qualityReportService.getInboundLabelInfo(id);
         return ResponseEntity.ok(labelInfo);
-    }
-
-    private void checkQualityAuthority(UserDetails userDetails) {
-        User user = userRepository.findByUsername(userDetails.getUsername())
-                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
-
-        boolean isInternalQuality = (user.getRole() != null && (ManufacturerScope.effectiveRole(user).contains("QUALITY") || ManufacturerScope.effectiveRole(user).contains("QUALITY_TEAM")))
-                || "Quality".equalsIgnoreCase(user.getDepartment());
-        boolean isResponsibleSales = user.getRole() != null && ManufacturerScope.effectiveRole(user).contains("RESPONSIBLE_SALES");
-        boolean isAdmin = RoleConstants.isSystemAdmin(user.getRole());
-        if (!isAdmin && !isInternalQuality && !isResponsibleSales) {
-            throw new RuntimeException("품질 검사 및 수정을 위한 권한이 없습니다. (품질팀 또는 책임판매관리자만 가능)");
-        }
-    }
-}
+    }}
