@@ -99,9 +99,9 @@ const RoleManagementPage = ({ user }) => {
     useEffect(() => {
         fetchDynamicScreens().then(res => setScreens(res.data || [])).catch(() => setScreens([]));
     }, []);
-    const menuOptions = useMemo(() => [...MENU_OPTIONS, ...screens
+    const menuOptions = useMemo(() => /** @type {any[]} */ ([...MENU_OPTIONS, ...screens
         .filter(s => !['SCR_NOTION_PRODUCT', 'SCR_DYNAMIC_CLAIM'].includes(s.screenCode))
-        .map(s => ({ key: `dynScreen_${s.screenCode}`, label: s.screenName, category: '직접 만든 화면', path: `dynScreen_${s.screenCode}`, icon: '📋', actions: ['VIEW'] }))], [screens]);
+        .map(s => ({ key: `dynScreen_${s.screenCode}`, label: s.screenName, category: '직접 만든 화면', path: `dynScreen_${s.screenCode}`, icon: '📋', actions: ['VIEW'] }))]), [screens]);
     const canDelete = isAdmin;
     const [rowData, setRowData] = useState([]);
     const [isModalOpen, setIsModalOpen] = useState(false);
