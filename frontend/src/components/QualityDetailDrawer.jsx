@@ -54,7 +54,9 @@ const QualityDetailDrawer = ({
 }) => {
     useFileNames();
     // 권한, 내비게이션 가드, 모달 및 연계 마스터/검사 가이드 상태
-    const { canViewHistory } = usePermissions(user);
+    const { canViewHistory, canEdit, canDelete } = usePermissions(user);
+    const canSubmitApproval = ['approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress',
+        'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'].some(key => canEdit(key));
     const { registerGuard, unregisterGuard, requestNavigation } = useNavigationGuard();
     const [isConfirmOpen, setIsConfirmOpen] = useState(false);
     const [isApprovalModalOpen, setIsApprovalModalOpen] = useState(false);
@@ -417,7 +419,7 @@ const QualityDetailDrawer = ({
                                 <span>관리품 라벨 출력</span>
                             </button>
                         )}
-                        {(isInternalQuality || isAdmin) && !isManufacturer && (
+                        {(isInternalQuality || isAdmin) && !isManufacturer && canSubmitApproval && (
                             <button 
                                 type="button"
                                 onClick={() => setIsApprovalModalOpen(true)}
@@ -953,7 +955,7 @@ const QualityDetailDrawer = ({
 
                 <div className="drawer-footer">
                     <div className="footer-left">
-                        {(isAdmin || isInternalQuality) && (
+                        {(isAdmin || (isInternalQuality && canDelete('quality'))) && (
                             <button 
                                 type="button" 
                                 className="outline" 

@@ -1270,12 +1270,9 @@ const App = () => {
     const checkRole = (roleName) => user?.roles?.some(r => r.authority?.includes(roleName));
     const isAdmin = checkRole('ADMIN');
     const isResponsibleSales = checkRole('RESPONSIBLE_SALES');
-    const isQuality = checkRole('QUALITY');
     const isManufacturer = checkRole('MANUFACTURER');
     const isSales = checkRole('SALES');
 
-    const isACompany = !isManufacturer;
-    const isAQualityTeam = isQuality || (isACompany && (user?.department === 'Quality' || user?.department === '품질팀'));
 
     const hasPermission = (menuKey, action = 'VIEW') => {
         if (isAdmin) return true;
@@ -1322,7 +1319,7 @@ const App = () => {
             if (isManufacturer) return false;
             return isAdmin || hasPermission(menuKey, 'VIEW');
         }
-        if (menuKey === 'systemBenchmark') return isAdmin || isAQualityTeam || hasPermission('logs') || hasPermission('systemBenchmark');
+        if (menuKey === 'systemBenchmark') return isAdmin || hasPermission('systemBenchmark');
         if (menuKey?.startsWith('dynScreen_') || menuKey === 'dynScreenProduct' || menuKey === 'dynScreenClaim') {
             const cell = menuKey === 'dynScreen_SCR_NOTION_PRODUCT' ? 'dynScreenProduct'
                 : menuKey === 'dynScreen_SCR_DYNAMIC_CLAIM' ? 'dynScreenClaim' : menuKey;

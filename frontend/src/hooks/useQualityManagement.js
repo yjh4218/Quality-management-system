@@ -70,7 +70,9 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
     }, []);
 
     const { canEdit: canEditPerm, isAdmin: isPermAdmin } = usePermissions(user);
-    const canEdit = canEditPerm('inboundInspection');
+    // 제조사도 quality 수정 칸을 가지므로 사내 편집 플래그에서는 제외한다.
+    const canEdit = canEditPerm('quality') && user?.department !== '제조사'
+        && !user?.roles?.some(r => r.authority?.includes('MANUFACTURER'));
     const isAdmin = isPermAdmin;
     const isInternalQuality = canEdit;
     const isManufacturer = user?.roles?.some(r => r.authority === 'ROLE_MANUFACTURER');

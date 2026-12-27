@@ -23,3 +23,10 @@ UPDATE roles SET allowed_permissions = '["PRODUCT_PACKAGING_VIEW"]'
 WHERE role_key = 'ROLE_QUALITY_TEAM' AND (allowed_permissions IS NULL OR TRIM(allowed_permissions) IN ('', '[]'));
 UPDATE roles SET allowed_permissions = SUBSTRING(TRIM(allowed_permissions), 1, LENGTH(TRIM(allowed_permissions)) - 1) || ',"PRODUCT_PACKAGING_VIEW"]'
 WHERE role_key = 'ROLE_QUALITY_TEAM' AND TRIM(allowed_permissions) LIKE '[%_]' AND allowed_permissions NOT LIKE '%"PRODUCT_PACKAGING_VIEW"%';
+
+-- 품질 역할의 속도 측정 메뉴 칸. 이미 항목이 있으면 그대로 둔다.
+UPDATE roles SET allowed_menus = '{"systemBenchmark":["VIEW"]}'
+WHERE role_key IN ('ROLE_QUALITY', 'ROLE_QUALITY_TEAM') AND (allowed_menus IS NULL OR TRIM(allowed_menus) IN ('', '{}'));
+UPDATE roles SET allowed_menus = SUBSTRING(TRIM(allowed_menus), 1, LENGTH(TRIM(allowed_menus)) - 1) || ',"systemBenchmark":["VIEW"]}'
+WHERE role_key IN ('ROLE_QUALITY', 'ROLE_QUALITY_TEAM') AND TRIM(allowed_menus) LIKE '{%_}' AND TRIM(allowed_menus) <> '{}'
+  AND allowed_menus NOT LIKE '%"systemBenchmark"%';

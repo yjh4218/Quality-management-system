@@ -235,6 +235,8 @@ class ScreenCellPermissionTest extends AuthzTestBase {
             assertThat(rolePermissions("ROLE_QUALITY")).isEqualTo(previous);
             assertThat(rolePermissions("ROLE_QUALITY_TEAM"))
                     .contains("C6_KEEP", "MANUFACTURER_SCORECARD_VIEW", "PRODUCT_PACKAGING_VIEW");
+            assertThat(jdbc.queryForObject("SELECT allowed_menus FROM roles WHERE role_key = 'ROLE_QUALITY_TEAM'", String.class))
+                    .containsOnlyOnce("\"systemBenchmark\":[\"VIEW\"]");
             assertThat(rolePermissions("ROLE_MANUFACTURER")).isEqualTo("C6_A,C6_B");
             assertThat(rolePermissions("ROLE_RESPONSIBLE_SALES_C6")).isEqualTo("[]");
         } finally {
