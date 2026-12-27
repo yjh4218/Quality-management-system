@@ -36,15 +36,15 @@ POST,/api/announcements/categories,announcements:EDIT,RESPONSIBLE_SALES,,전체
 PUT,/api/announcements/categories/{id},announcements:EDIT,RESPONSIBLE_SALES,,전체
 DELETE,/api/announcements/categories/{id},announcements:DELETE,RESPONSIBLE_SALES,,전체
 GET,/api/approval-doc-types,approvalTemplates:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",,제조사 제외
-GET,/api/admin/approval-doc-types,approvalTemplates:VIEW,"RESPONSIBLE_SALES|QUALITY",,제조사 제외
+GET,/api/admin/approval-doc-types,approvalDocTypes:VIEW,,,제조사 제외
 POST,/api/admin/approval-doc-types,ADMIN_ONLY,,,전체
 PUT,/api/admin/approval-doc-types/{id},ADMIN_ONLY,,,전체
 GET,/api/approval-templates/{identifier},approvalTemplates:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",,제조사 제외
-GET,/api/admin/approval-templates/{identifier},approvalTemplates:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",,제조사 제외
-GET,/api/admin/approval-templates/code/{identifier},approvalTemplates:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",,제조사 제외
-GET,/api/admin/approval-templates/{docTypeId:\\d+}/history,approvalTemplates:VIEW,QUALITY,,전체
+GET,/api/admin/approval-templates/{identifier},approvalTemplates:VIEW,,,제조사 제외
+GET,/api/admin/approval-templates/code/{identifier},approvalTemplates:VIEW,,,제조사 제외
+GET,/api/admin/approval-templates/{docTypeId:\\d+}/history,approvalTemplates:VIEW,,,전체
 POST,/api/admin/approval-templates,ADMIN_ONLY,,,전체
-GET,/api/admin/notification-rules,approvalTemplates:VIEW,QUALITY,,전체
+GET,/api/admin/notification-rules,approvalNotificationRules:VIEW,,,전체
 PUT,/api/admin/notification-rules/{id},ADMIN_ONLY,,,전체
 POST,/api/approvals,"approvals:EDIT|approvalPending:EDIT|approvalSubmitted:EDIT|approvalInProgress:EDIT|approvalCompleted:EDIT|approvalRejected:EDIT|approvalReference:EDIT|approvalHistory:EDIT","RESPONSIBLE_SALES|QUALITY",,전체
 GET,/api/approvals,"approvals:VIEW|approvalPending:VIEW|approvalSubmitted:VIEW|approvalInProgress:VIEW|approvalCompleted:VIEW|approvalRejected:VIEW|approvalReference:VIEW|approvalHistory:VIEW","RESPONSIBLE_SALES|QUALITY",,전체
@@ -366,7 +366,7 @@ PUT,/api/manufacturers/{id},manufacturers:EDIT,"RESPONSIBLE_SALES|QUALITY",,전�
 DELETE,/api/manufacturers/{id},manufacturers:DELETE,,,전체
 POST,/api/manufacturers/{id}/restore,ADMIN_ONLY,,,전체
 DELETE,/api/manufacturers/{id}/hard,ADMIN_ONLY,,,전체
-GET,/api/manufacturers/{id}/scorecard,manufacturers:VIEW,"QUALITY|MANUFACTURER",,전체
+GET,/api/manufacturers/{id}/scorecard,MANUFACTURER_SCORECARD_VIEW,"RESPONSIBLE_SALES|QUALITY|MANUFACTURER",,전체
 POST,/api/admin/master-data/upload,bomMaster:EDIT,,,전체
 GET,/api/admin/master-data/templates,"packagingTemplates:VIEW|spaceRatioCalculator:VIEW|outboxCalculator:VIEW",RESPONSIBLE_SALES,,전체
 POST,/api/admin/master-data/templates,packagingTemplates:EDIT,RESPONSIBLE_SALES,,전체

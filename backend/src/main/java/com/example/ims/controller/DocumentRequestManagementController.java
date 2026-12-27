@@ -423,9 +423,9 @@ public class DocumentRequestManagementController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'MANUFACTURER')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "협력사 필수 품질서류 관리 목록/상세 조회 (getCustomDocumentTypes)", description = "협력사 필수 품질서류 관리 GET 엔드포인트(/custom-types) - 권한: @perm.can('documentRequests', 'VIEW') or @perm.isManufacturer()")
+    @Operation(summary = "협력사 필수 품질서류 관리 목록/상세 조회 (getCustomDocumentTypes)", description = "협력사 필수 품질서류 관리 GET 엔드포인트(/custom-types) - 권한: @perm.can('documentRequests', 'VIEW') or @perm.isManufacturer() or (@perm.can('documentTypeConfig', 'VIEW') and !@perm.isManufacturer())")
     @GetMapping("/custom-types")
-    @PreAuthorize("@perm.can('documentRequests', 'VIEW') or @perm.isManufacturer()")
+    @PreAuthorize("@perm.can('documentRequests', 'VIEW') or @perm.isManufacturer() or (@perm.can('documentTypeConfig', 'VIEW') and !@perm.isManufacturer())")
     public ResponseEntity<?> getCustomDocumentTypes() {
         return ResponseEntity.ok(customDocumentTypeRepository.findAll());
     }

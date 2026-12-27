@@ -31,7 +31,8 @@ public final class PermissionCatalog {
             "APPROVAL_CLAIM_ENABLE",
             "APPROVAL_MFG_AUDIT_ENABLE",
             "APPROVAL_MARKET_RELEASE_ENABLE",
-            "INGREDIENT_SAFETY_SYNC");
+            "INGREDIENT_SAFETY_SYNC",
+            "MANUFACTURER_SCORECARD_VIEW");
 
     /** 서버가 '등록'을 따로 검사하는 메뉴. 나머지 메뉴의 등록은 수정에 포함된다. */
     public static final Set<String> CREATE_MENUS = Set.of("changeControl", "controlledDocuments", "designControls",
@@ -41,13 +42,13 @@ public final class PermissionCatalog {
     public static final Set<String> SCREEN_ONLY = Set.of(
             "notifications:VIEW", "approvalPending:DELETE", "approvalSubmitted:DELETE", "approvalInProgress:DELETE", 
             "approvalCompleted:DELETE", "approvalRejected:DELETE", "approvalReference:DELETE", 
-            "approvalHistory:DELETE", "approvalDocTypes:VIEW", "approvalDocTypes:EDIT", "approvalTemplates:VIEW", 
-            "approvalTemplates:EDIT", "approvalNotificationRules:VIEW", "approvalNotificationRules:EDIT", 
+            "approvalHistory:DELETE", "approvalDocTypes:EDIT", 
+            "approvalTemplates:EDIT", "approvalNotificationRules:EDIT", 
             "roles:EDIT", "roles:DELETE", "guideManagement:VIEW", "dashboardMgmt:VIEW", "productDashboard:VIEW", 
             "brands:VIEW", "salesChannels:VIEW", "manufacturers:VIEW", "manufacturerCategories:VIEW", 
             "manufacturerGuide:VIEW", "manufacturerAuditDashboard:VIEW", "outboxCalculator:EDIT", 
-            "releaseRecord:EDIT", "coaHistory:VIEW", "coaHistory:EDIT", "dynScreenClaim:EDIT", 
-            "approvals:DELETE", "documentTypeConfig:VIEW", "channelNoteConfig:VIEW", "dynScreenProduct:EDIT", 
+            "releaseRecord:EDIT", "coaHistory:EDIT", "dynScreenClaim:EDIT", 
+            "approvals:DELETE", "channelNoteConfig:VIEW", "dynScreenProduct:EDIT", 
             "systemBenchmark:VIEW", "screenPositionManagement:VIEW", "sopManual:VIEW", "sopManual:EDIT", 
             "sopManual:DELETE", "regulatoryGuide:VIEW", "regulatoryGuide:EDIT", "ncrManagement:DELETE", 
             "capaManagement:DELETE", "GRID_SYSTEM_LEGEND_VIEW:MANAGE", "PRODUCT_PACKAGING_VIEW:MANAGE");
@@ -58,7 +59,8 @@ public final class PermissionCatalog {
             "notifications:DELETE", "quality:VIEW", "quality:EDIT", "quality:EXPORT",
             "claims:VIEW", "claims:EDIT", "claims:EXPORT", "qualityPhotoAudit:VIEW",
             "qualityPhotoAudit:EXPORT", "products:VIEW", "products:EXPORT", "medicalDevices:VIEW",
-            "VIEW_CHANGE_HISTORY:MANAGE", "PRODUCT_VENDOR_VIEW:MANAGE");
+            "VIEW_CHANGE_HISTORY:MANAGE", "PRODUCT_VENDOR_VIEW:MANAGE",
+            "MANUFACTURER_SCORECARD_VIEW:MANAGE");
 
     private static final Map<String, Set<String>> BUILDING = new LinkedHashMap<>();
 

@@ -101,7 +101,7 @@ function startBackend(workDir) {
         'V193__approval_roles_and_line', 'V197__add_permission_action_columns',
         'V198__connect_admin_menu_permissions', 'V199__connect_product_quality_permissions',
         'V200__connect_quality_system_permissions', 'V201__grant_manufacturer_audit_view_edit',
-        'V203__grant_approval_submit_permissions']
+        'V203__grant_approval_submit_permissions', 'V204__grant_screen_cell_permissions']
         .map((n) => `classpath:db/migration/${n}.sql`)
         .join(',')}`,
       '--com.example.ims.util.SystemStartupRunner.enabled=true',

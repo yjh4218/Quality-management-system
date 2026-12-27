@@ -42,7 +42,8 @@ const ManufacturerManagementPage = ({ user, isActive = true }) => {
     const gridRef = useRef(null);
     useGridTabRecovery(gridRef, isActive);
     // 리소스 권한(편집/삭제) 확인
-    const { canEdit: checkEdit, canDelete: checkDelete } = usePermissions(user);
+    const { canEdit: checkEdit, canDelete: checkDelete, hasPerm } = usePermissions(user);
+    const canViewScorecard = hasPerm('MANUFACTURER_SCORECARD_VIEW');
     const canEdit = checkEdit('manufacturers');
     const canDelete = checkDelete('manufacturers');
     // 제조사 목록, 선택된 제조사, Drawer/스코어카드 모달 및 통합 검색 상태
@@ -195,13 +196,15 @@ const ManufacturerManagementPage = ({ user, isActive = true }) => {
             pinned: 'right',
             cellRenderer: (params) => (
                 <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', height: '100%', alignItems: 'center' }}>
-                    <button
-                        className="secondary"
-                        onClick={() => handleShowScorecard(params.data)}
-                        style={{ padding: '4px 12px', fontSize: '12px', fontWeight: '800', backgroundColor: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe' }}
-                    >
-                        💯 등급
-                    </button>
+                    {canViewScorecard && (
+                        <button
+                            className="secondary"
+                            onClick={() => handleShowScorecard(params.data)}
+                            style={{ padding: '4px 12px', fontSize: '12px', fontWeight: '800', backgroundColor: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe' }}
+                        >
+                            💯 등급
+                        </button>
+                    )}
                     <button
                         className="secondary"
                         onClick={() => { setSelectedManufacturer(params.data); setIsDrawerOpen(true); }}

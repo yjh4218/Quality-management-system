@@ -16037,7 +16037,7 @@
     },
     "/api/admin/approval-doc-types" : {
       "get" : {
-        "description" : "전자결재 기준정보 관리 GET 엔드포인트(/api/admin/approval-doc-types) - 권한: (hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_NAME) or hasRole(T(com.example.ims.config.RoleConstants).RESPONSIBLE_SALES_NAME)) and !@perm.isManufacturer()",
+        "description" : "전자결재 기준정보 관리 GET 엔드포인트(/api/admin/approval-doc-types) - 권한: @perm.can('approvalDocTypes', 'VIEW') and !@perm.isManufacturer()",
         "operationId" : "getAllDocTypes",
         "responses" : {
           "200" : {
@@ -16157,8 +16157,8 @@
     },
     "/api/admin/approval-templates/code/{identifier}" : {
       "get" : {
-        "description" : "전자결재 기준정보 관리 GET 엔드포인트(/api/approval-templates/{identifier}) - 권한: isAuthenticated(), 제조사 제외",
-        "operationId" : "getCurrentTemplate",
+        "description" : "전자결재 기준정보 관리 GET 엔드포인트(/api/admin/approval-templates/{identifier}) - 권한: @perm.can('approvalTemplates', 'VIEW') and !@perm.isManufacturer()",
+        "operationId" : "getCurrentTemplateForSettings",
         "parameters" : [ {
           "in" : "path",
           "name" : "identifier",
@@ -16179,13 +16179,13 @@
             "description" : "OK"
           }
         },
-        "summary" : "전자결재 기준정보 관리 목록/상세 조회 (getCurrentTemplate)",
+        "summary" : "전자결재 기준정보 관리 목록/상세 조회 (getCurrentTemplateForSettings)",
         "tags" : [ "05-전자결재 기준정보 관리" ]
       }
     },
     "/api/admin/approval-templates/{docTypeId}/history" : {
       "get" : {
-        "description" : "전자결재 기준정보 관리 GET 엔드포인트(/api/admin/approval-templates/{docTypeId:\\d+}/history) - 권한: (hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_NAME)) and !@perm.isManufacturer()",
+        "description" : "전자결재 기준정보 관리 GET 엔드포인트(/api/admin/approval-templates/{docTypeId:\\d+}/history) - 권한: @perm.can('approvalTemplates', 'VIEW') and !@perm.isManufacturer()",
         "operationId" : "getTemplateHistory",
         "parameters" : [ {
           "in" : "path",
@@ -16217,8 +16217,8 @@
     },
     "/api/admin/approval-templates/{identifier}" : {
       "get" : {
-        "description" : "전자결재 기준정보 관리 GET 엔드포인트(/api/approval-templates/{identifier}) - 권한: isAuthenticated(), 제조사 제외",
-        "operationId" : "getCurrentTemplate",
+        "description" : "전자결재 기준정보 관리 GET 엔드포인트(/api/admin/approval-templates/{identifier}) - 권한: @perm.can('approvalTemplates', 'VIEW') and !@perm.isManufacturer()",
+        "operationId" : "getCurrentTemplateForSettings",
         "parameters" : [ {
           "in" : "path",
           "name" : "identifier",
@@ -16239,7 +16239,7 @@
             "description" : "OK"
           }
         },
-        "summary" : "전자결재 기준정보 관리 목록/상세 조회 (getCurrentTemplate)",
+        "summary" : "전자결재 기준정보 관리 목록/상세 조회 (getCurrentTemplateForSettings)",
         "tags" : [ "05-전자결재 기준정보 관리" ]
       }
     },
@@ -17311,7 +17311,7 @@
     },
     "/api/admin/notification-rules" : {
       "get" : {
-        "description" : "전자결재 기준정보 관리 GET 엔드포인트(/api/admin/notification-rules) - 권한: (hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_NAME)) and !@perm.isManufacturer()",
+        "description" : "전자결재 기준정보 관리 GET 엔드포인트(/api/admin/notification-rules) - 권한: @perm.can('approvalNotificationRules', 'VIEW') and !@perm.isManufacturer()",
         "operationId" : "getNotificationRules",
         "responses" : {
           "200" : {
@@ -23510,7 +23510,7 @@
     },
     "/api/document-requests/custom-types" : {
       "get" : {
-        "description" : "협력사 필수 품질서류 관리 GET 엔드포인트(/custom-types) - 권한: @perm.can('documentRequests', 'VIEW') or @perm.isManufacturer()",
+        "description" : "협력사 필수 품질서류 관리 GET 엔드포인트(/custom-types) - 권한: @perm.can('documentRequests', 'VIEW') or @perm.isManufacturer() or (@perm.can('documentTypeConfig', 'VIEW') and !@perm.isManufacturer())",
         "operationId" : "getCustomDocumentTypes",
         "responses" : {
           "200" : {
@@ -27050,7 +27050,7 @@
     },
     "/api/manufacturers/{id}/scorecard" : {
       "get" : {
-        "description" : "제조사 마스터 관리 GET 엔드포인트(/{id}/scorecard) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'MANUFACTURER')",
+        "description" : "제조사 마스터 관리 GET 엔드포인트(/{id}/scorecard) - 권한: @perm.has('MANUFACTURER_SCORECARD_VIEW')",
         "operationId" : "getScorecard",
         "parameters" : [ {
           "in" : "path",
@@ -31416,7 +31416,7 @@
     },
     "/api/quality/coa-requests/history" : {
       "get" : {
-        "description" : "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/coa-requests/history) - 권한: @perm.can('quality', 'VIEW')",
+        "description" : "입고 품질검사 & COA 일괄 요청 GET 엔드포인트(/coa-requests/history) - 권한: @perm.canAny('VIEW', 'quality', 'coaHistory')",
         "operationId" : "getCoaRequestHistory",
         "parameters" : [ {
           "in" : "query",

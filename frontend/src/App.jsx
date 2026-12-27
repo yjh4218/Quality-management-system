@@ -2792,7 +2792,7 @@ const App = () => {
                                                 onNavigateToConfig={() => handleNavigate('documentTypeConfig')}
                                             />
                                         )}
-                                        {canAccess('documentRequests') && tab.page === 'documentTypeConfig' && (
+                                        {(canAccess('documentRequests') || canAccess('documentTypeConfig')) && tab.page === 'documentTypeConfig' && (
                                             <DocumentCycleConfigPage 
                                                 user={user} 
                                                 onBack={() => handleNavigate('documentRequests')}

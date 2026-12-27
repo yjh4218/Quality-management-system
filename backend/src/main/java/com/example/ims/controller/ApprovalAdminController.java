@@ -49,9 +49,9 @@ public class ApprovalAdminController {
     /**
      * 관리자용 결재 문서유형 전체 목록
      */
-    @Operation(summary = "전자결재 기준정보 관리 목록/상세 조회 (getAllDocTypes)", description = "전자결재 기준정보 관리 GET 엔드포인트(/api/admin/approval-doc-types) - 권한: (hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_NAME) or hasRole(T(com.example.ims.config.RoleConstants).RESPONSIBLE_SALES_NAME)) and !@perm.isManufacturer()")
+    @Operation(summary = "전자결재 기준정보 관리 목록/상세 조회 (getAllDocTypes)", description = "전자결재 기준정보 관리 GET 엔드포인트(/api/admin/approval-doc-types) - 권한: @perm.can('approvalDocTypes', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/api/admin/approval-doc-types")
-    @PreAuthorize("(hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_NAME) or hasRole(T(com.example.ims.config.RoleConstants).RESPONSIBLE_SALES_NAME)) and !@perm.isManufacturer()")
+    @PreAuthorize("@perm.can('approvalDocTypes', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<ApprovalDocTypeDto>> getAllDocTypes() {
         return ResponseEntity.ok(adminService.getDocTypes(false));
     }
@@ -93,7 +93,7 @@ public class ApprovalAdminController {
      * 특정 문서유형의 현재 활성 결재선 템플릿 조회 (숫자 ID 또는 문자열 Code 다형성 지원)
      */
     @Operation(summary = "전자결재 기준정보 관리 목록/상세 조회 (getCurrentTemplate)", description = "전자결재 기준정보 관리 GET 엔드포인트(/api/approval-templates/{identifier}) - 권한: isAuthenticated(), 제조사 제외")
-    @GetMapping({"/api/approval-templates/{identifier}", "/api/admin/approval-templates/{identifier}", "/api/admin/approval-templates/code/{identifier}"})
+    @GetMapping("/api/approval-templates/{identifier}")
     @PreAuthorize("isAuthenticated() and !@perm.isManufacturer()")
     public ResponseEntity<ApprovalTemplateDto> getCurrentTemplate(@PathVariable String identifier) {
         ApprovalTemplateDto tpl;
@@ -105,15 +105,23 @@ public class ApprovalAdminController {
         return tpl != null ? ResponseEntity.ok(tpl) : ResponseEntity.noContent().build();
     }
 
+    /** 결재 템플릿 설정 화면의 현재 템플릿 조회 */
+    @Operation(summary = "전자결재 기준정보 관리 목록/상세 조회 (getCurrentTemplateForSettings)", description = "전자결재 기준정보 관리 GET 엔드포인트(/api/admin/approval-templates/{identifier}) - 권한: @perm.can('approvalTemplates', 'VIEW') and !@perm.isManufacturer()")
+    @GetMapping({"/api/admin/approval-templates/{identifier}", "/api/admin/approval-templates/code/{identifier}"})
+    @PreAuthorize("@perm.can('approvalTemplates', 'VIEW') and !@perm.isManufacturer()")
+    public ResponseEntity<ApprovalTemplateDto> getCurrentTemplateForSettings(@PathVariable String identifier) {
+        return getCurrentTemplate(identifier);
+    }
+
     /**
      * 전자결재 기준정보 관리 목록/상세 조회 (getTemplateHistory)
      * - 주요 처리 흐름: 전자결재 기준정보 관리 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_NAME)
+     * - 접근 권한: approvalTemplates 조회 칸, 제조사 제외
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "전자결재 기준정보 관리 목록/상세 조회 (getTemplateHistory)", description = "전자결재 기준정보 관리 GET 엔드포인트(/api/admin/approval-templates/{docTypeId:\\d+}/history) - 권한: (hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_NAME)) and !@perm.isManufacturer()")
+    @Operation(summary = "전자결재 기준정보 관리 목록/상세 조회 (getTemplateHistory)", description = "전자결재 기준정보 관리 GET 엔드포인트(/api/admin/approval-templates/{docTypeId:\\d+}/history) - 권한: @perm.can('approvalTemplates', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/api/admin/approval-templates/{docTypeId:\\d+}/history")
-    @PreAuthorize("(hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_NAME)) and !@perm.isManufacturer()")
+    @PreAuthorize("@perm.can('approvalTemplates', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<ApprovalTemplateDto>> getTemplateHistory(@PathVariable Long docTypeId) {
         return ResponseEntity.ok(adminService.getTemplateHistory(docTypeId));
     }
@@ -142,9 +150,9 @@ public class ApprovalAdminController {
      * - 접근 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_NAME)
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "전자결재 기준정보 관리 목록/상세 조회 (getNotificationRules)", description = "전자결재 기준정보 관리 GET 엔드포인트(/api/admin/notification-rules) - 권한: (hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_NAME)) and !@perm.isManufacturer()")
+    @Operation(summary = "전자결재 기준정보 관리 목록/상세 조회 (getNotificationRules)", description = "전자결재 기준정보 관리 GET 엔드포인트(/api/admin/notification-rules) - 권한: @perm.can('approvalNotificationRules', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/api/admin/notification-rules")
-    @PreAuthorize("(hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_NAME)) and !@perm.isManufacturer()")
+    @PreAuthorize("@perm.can('approvalNotificationRules', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<NotificationRuleDto>> getNotificationRules() {
         return ResponseEntity.ok(adminService.getNotificationRules());
     }

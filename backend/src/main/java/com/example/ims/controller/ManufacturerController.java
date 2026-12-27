@@ -152,12 +152,12 @@ public class ManufacturerController {
     /**
      * 제조사 마스터 관리 통계/KPI 조회 (getScorecard)
      * - 주요 처리 흐름: 제조사 마스터 관리 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'MANUFACTURER')
+     * - 접근 권한: 제조사 평가표 조회 칸, 제조사는 자사만
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "제조사 마스터 관리 통계/KPI 조회 (getScorecard)", description = "제조사 마스터 관리 GET 엔드포인트(/{id}/scorecard) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'MANUFACTURER')")
+    @Operation(summary = "제조사 마스터 관리 통계/KPI 조회 (getScorecard)", description = "제조사 마스터 관리 GET 엔드포인트(/{id}/scorecard) - 권한: @perm.has('MANUFACTURER_SCORECARD_VIEW')")
     @GetMapping("/{id}/scorecard")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'MANUFACTURER')")
+    @PreAuthorize("@perm.has('MANUFACTURER_SCORECARD_VIEW')")
     public ResponseEntity<com.example.ims.dto.ManufacturerScorecardDto> getScorecard(
             @PathVariable Long id,
             @AuthenticationPrincipal UserDetails userDetails) {
