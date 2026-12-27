@@ -2066,7 +2066,7 @@ const ProductDrawer = ({ product, onClose, user }) => {
             toast.error("기획세트 단품 BOM 취합 중 오류가 발생했습니다.");
         }
     };
-    const { canEdit: canEditProduct, canDelete: canDeleteProduct, canExport, isAdmin } = usePermissions(user);
+    const { canEdit: canEditProduct, canDelete: canDeleteProduct, canExport, isAdmin, canViewHistory } = usePermissions(user);
     const canEdit = canEditProduct('products') && !isSharedViewer;
     const isDimensionsConfirmed = formData.dimensions?.status === '확정';
     const canEditBoxes = canEdit && !isDimensionsConfirmed;
@@ -3851,7 +3851,7 @@ const ProductDrawer = ({ product, onClose, user }) => {
                             <button type="button" className={`drawer-tab-btn ${activeTab === 'spaceRatio' ? 'active' : ''}`} onClick={() => setActiveTab('spaceRatio')}>⚖️ 국가별 공간비율 검증</button>
                         )}
                         <button type="button" className={`drawer-tab-btn ${activeTab === 'testReports' ? 'active' : ''}`} onClick={() => setActiveTab('testReports')}>공인성적서 관리</button>
-                        {product && permissions.canViewHistory && (
+                        {product && canViewHistory && (
                             <button type="button" className={`drawer-tab-btn ${activeTab === 'history' ? 'active' : ''}`} onClick={() => setActiveTab('history')}>변경 이력</button>
                         )}
                     </div>

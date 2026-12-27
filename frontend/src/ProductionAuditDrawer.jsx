@@ -130,7 +130,7 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
 
         // 세부 기능 권한 기반 플래그
         const canManageDisclosure = isAdmin || hasPerm('AUDIT_DISCLOSE_MANAGE');
-        const canViewHistory = isAdmin || isQualityUser || user?.roles?.some(r => r.authority?.includes('RESPONSIBLE_SALES'));
+        const canViewHistory = isAdmin || (hasPerm('VIEW_CHANGE_HISTORY') && !isManufacturerAccount);
         const canEditApproved = isAdmin || hasPerm('AUDIT_EDIT_APPROVED');
 
         setPermissions({ canManageDisclosure, canViewHistory, canEditApproved });
