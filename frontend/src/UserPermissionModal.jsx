@@ -10,7 +10,7 @@ const ACTIONS = [
 ];
 const FEATURE = 'MANAGE';
 const border = '1px solid #e2e8f0';
-const cellStyle = { border, padding: '6px', textAlign: 'center', fontSize: '12px' };
+const cellStyle = /** @type {import('react').CSSProperties} */ ({ border, padding: '6px', textAlign: 'center', fontSize: '12px' });
 
 const parse = (value, fallback) => {
     try {
@@ -35,6 +35,8 @@ const UserPermissionModal = ({ user, onClose }) => {
 
     useEffect(() => {
         getUserPermissions(user.id).then(res => load(res.data)).catch(() => onClose());
+        // onClose 는 부모가 그릴 때마다 새로 생겨 넣으면 고르던 값이 지워진다
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [user.id]);
 
     if (!data) return null;

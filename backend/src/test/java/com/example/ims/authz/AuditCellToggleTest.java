@@ -59,7 +59,7 @@ class AuditCellToggleTest extends AuthzTestBase {
             {"manufacturerAudits:EDIT", "", "POST " + MA, "PUT " + MA + "/{id}", "POST " + MA + "/upload-photo"},
             {"manufacturerAudits:DELETE", "", "DELETE " + MA + "/{id}"},
             {"manufacturerAudits:EXPORT", "maker", "GET " + MA + "/export/excel"},
-            {"manufacturerAuditItems:VIEW", "maker", "GET /api/audit-templates", "GET /api/audit-templates/{id}"},
+            {"manufacturerAuditItems:VIEW", "", "GET /api/audit-templates", "GET /api/audit-templates/{id}"},
             {"manufacturerAuditItems:EDIT", "", "POST /api/audit-templates"},
             {"manufacturerAuditItems:DELETE", "", "DELETE /api/audit-templates/{id}"},
             {"manufacturers:EDIT", "", "POST /api/manufacturers", "PUT /api/manufacturers/{id}"},

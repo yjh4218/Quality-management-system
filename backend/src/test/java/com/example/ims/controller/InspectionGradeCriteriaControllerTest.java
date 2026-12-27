@@ -37,6 +37,29 @@ class InspectionGradeCriteriaControllerTest {
     @MockBean
     private QualityReportService qualityReportService;
 
+    @Autowired private com.example.ims.repository.UserRepository userRepository;
+    @Autowired private com.example.ims.repository.RoleRepository roleRepository;
+    @Autowired private org.springframework.jdbc.core.JdbcTemplate jdbc;
+    @Autowired private com.example.ims.service.PermissionService permissionService;
+
+    /** 권한은 DB 계정의 역할로 확인하므로 품질 담당자·관리자 계정이 있어야 한다. */
+    @org.junit.jupiter.api.BeforeEach
+    void seedAccounts() {
+        if (roleRepository.findByRoleKey("ROLE_ADMIN").isEmpty()) {
+            com.example.ims.ReferenceRoleSeed.apply(jdbc);
+        }
+        permissionService.invalidateCache();
+        account("qa", "ROLE_QUALITY");
+        account("admin", "ROLE_ADMIN");
+    }
+
+    private void account(String username, String role) {
+        if (userRepository.findByUsername(username).isEmpty()) {
+            userRepository.save(com.example.ims.entity.User.builder().username(username).password("encoded")
+                    .name(username).companyName("더파운더즈").role(role).enabled(true).build());
+        }
+    }
+
     @Test
     @DisplayName("GET /api/quality-reports/inspection-grade-criteria - 로그인 사용자는 기준 조회 성공(200)")
     @WithMockUser(username = "sales", roles = {"SALES"})

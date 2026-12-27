@@ -63,6 +63,10 @@ class SalesDisclosePermissionMigrationTest {
         ReflectionTestUtils.setField(service, "roleService", new RoleService(roles,
                 mock(ApplicationEventPublisher.class), mock(AuditLogService.class), mock(PermissionService.class)));
         ReflectionTestUtils.setField(service, "userRepository", users);
+        com.example.ims.service.PermissionService accountPermissions = mock(com.example.ims.service.PermissionService.class);
+        // 계정별 설정 없음: 역할 권한을 그대로 쓴다
+        when(accountPermissions.featureOverride(any(), any())).thenReturn(null);
+        ReflectionTestUtils.setField(service, "permissionService", accountPermissions);
         ReflectionTestUtils.setField(service, "repository", audits);
         ReflectionTestUtils.setField(service, "productRepository", mock(ProductRepository.class, RETURNS_DEFAULTS));
         ReflectionTestUtils.setField(service, "packagingSpecificationRepository",
