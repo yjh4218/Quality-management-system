@@ -76,6 +76,8 @@ class Batch2DeepLinkAndMasterSpecTest {
                 .name("결재자").companyName(admin.getCompanyName()).role("ROLE_QUALITY").enabled(true).build());
 
         // 마지막 결재자는 생산감리 수정 칸이 있어야 상신할 수 있다.
+        // 앞 테스트가 되돌린 역할이 캐시에 남아 있을 수 있어 먼저 비운다
+        permissionService.invalidateCache();
         com.example.ims.entity.Role quality = roleRepository.findByRoleKey("ROLE_QUALITY").orElseGet(() ->
                 com.example.ims.entity.Role.builder().roleKey("ROLE_QUALITY").displayName("품질").build());
         quality.setAllowedMenus("{\"qualityPhotoAudit\":[\"VIEW\",\"EDIT\"]}");
