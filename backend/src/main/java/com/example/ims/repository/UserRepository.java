@@ -84,23 +84,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
          *
          * @return 이메일 발송 가능한 활성 사용자 목록
          */
+        @org.springframework.data.jpa.repository.EntityGraph(attributePaths = "manufacturer")
         List<User> findByEnabledTrueAndEmailIsNotNull();
-
-        /**
-         * 특정 회사 소속 중 이메일이 등록되어 있는 활성 사용자 목록을 조회합니다.
-         *
-         * @param companyName 회사명
-         * @return 해당 회사의 이메일 발송 가능 활성 사용자 목록
-         */
-        List<User> findByEnabledTrueAndEmailIsNotNullAndCompanyName(String companyName);
-
-        /**
-         * 여러 회사명 목록에 속하며 이메일이 등록되어 있는 활성 사용자 목록을 일괄(IN) 조회합니다.
-         *
-         * @param companyNames 회사명 컬렉션
-         * @return 이메일 발송 가능한 활성 사용자 목록
-         */
-        List<User> findByEnabledTrueAndEmailIsNotNullAndCompanyNameIn(java.util.Collection<String> companyNames);
 
         /**
          * 이름, 회사명, 부서명, 역할 조건으로 사용자를 다중 조건 검색합니다.

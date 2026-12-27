@@ -24,6 +24,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
@@ -499,9 +500,11 @@ public class AnnouncementService {
                 continue;
             }
             String emailTrimmed = u.getEmail().trim();
-            String company = u.getCompanyName() != null ? u.getCompanyName().trim() : "";
+            // 제조사 계정은 지정된 제조사 이름을, 그 밖의 계정은 저장된 회사명을 소속으로 본다
+            String accountCompany = ManufacturerScope.isManufacturer(u) ? ManufacturerScope.companyName(u) : u.getCompanyName();
+            String company = accountCompany != null ? accountCompany.trim() : "";
 
-            if (!mfrFilterLower.isEmpty() && !company.toLowerCase().equals(mfrFilterLower)) {
+            if (!mfrFilterLower.isEmpty() && !ManufacturerScope.sameCompany(company, effectiveMfrFilter)) {
                 continue;
             }
             if (!kw.isEmpty() && !matchesRecipientKeyword(kw, u.getName(), company, u.getDepartment(), u.getPosition(), u.getUsername(), emailTrimmed)) {
@@ -606,21 +609,11 @@ public class AnnouncementService {
                     .filter(u -> !u.getEmail().trim().isEmpty())
                     .collect(Collectors.toList());
         } else if ("CATEGORY".equalsIgnoreCase(type)) {
-            List<String> targetCompanies = (targetCategory != null && !targetCategory.isEmpty())
-                    ? manufacturerRepository.findByCategory(targetCategory).stream().map(Manufacturer::getName).filter(Objects::nonNull).toList()
-                    : Collections.emptyList();
-            return targetCompanies.isEmpty() ? Collections.emptyList() :
-                    userRepository.findByEnabledTrueAndEmailIsNotNullAndCompanyNameIn(targetCompanies).stream()
-                            .filter(u -> u.getRole() != null && u.getRole().contains("ROLE_MANUFACTURER"))
-                            .filter(u -> !u.getEmail().trim().isEmpty())
-                            .collect(Collectors.toList());
+            return targetCategory == null || targetCategory.isEmpty()
+                    ? Collections.emptyList()
+                    : categoryUsers(targetCategory);
         } else if ("MANUFACTURER".equalsIgnoreCase(type)) {
-            List<User> mfrUsers = (targetManufacturer != null && !targetManufacturer.isEmpty())
-                    ? userRepository.findByEnabledTrueAndEmailIsNotNullAndCompanyName(targetManufacturer)
-                    : Collections.emptyList();
-            return mfrUsers.stream()
-                    .filter(u -> u.getRole() != null && u.getRole().contains("ROLE_MANUFACTURER"))
-                    .filter(u -> !u.getEmail().trim().isEmpty())
+            return manufacturerUsers(u -> ManufacturerScope.owns(u, targetManufacturer)).stream()
                     .filter(u -> {
                         if (targetDepartments == null || targetDepartments.trim().isEmpty()) {
                             return true; // 부서 미지정 시 회사 소속 전체 발송
@@ -633,14 +626,23 @@ public class AnnouncementService {
                     .collect(Collectors.toList());
         } else {
             // 하위 호환성 카테고리 매칭
-            List<String> targetCompanies = manufacturerRepository.findByCategory(type).stream()
-                    .map(Manufacturer::getName).filter(Objects::nonNull).toList();
-            return targetCompanies.isEmpty() ? Collections.emptyList() :
-                    userRepository.findByEnabledTrueAndEmailIsNotNullAndCompanyNameIn(targetCompanies).stream()
-                            .filter(u -> u.getRole() != null && u.getRole().contains("ROLE_MANUFACTURER"))
-                            .filter(u -> !u.getEmail().trim().isEmpty())
-                            .collect(Collectors.toList());
+            return categoryUsers(type);
         }
+    }
+
+    private List<User> categoryUsers(String category) {
+        List<Manufacturer> targets = manufacturerRepository.findByCategory(category);
+        return targets.isEmpty() ? Collections.emptyList()
+                : manufacturerUsers(u -> targets.stream().anyMatch(m -> ManufacturerScope.owns(u, m)));
+    }
+
+    /** 이메일이 있는 활성 제조사 계정 중 회사 조건에 맞는 계정 */
+    private List<User> manufacturerUsers(Predicate<User> company) {
+        return userRepository.findByEnabledTrueAndEmailIsNotNull().stream()
+                .filter(u -> !u.getEmail().trim().isEmpty())
+                .filter(ManufacturerScope::isManufacturer)
+                .filter(company)
+                .collect(Collectors.toList());
     }
 
     /**
