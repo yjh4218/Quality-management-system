@@ -29,7 +29,7 @@ public class SignaturePermission {
     public boolean canSign(User user, String documentType) {
         if (documentType == null || !DOCUMENT_TYPES.contains(documentType)
                 || user.getRole() == null || ManufacturerScope.isManufacturer(user)
-                || !permissionService.roleCan(ManufacturerScope.effectiveRole(user), "officialRecords", "SIGN")) {
+                || !permissionService.cellCan(user, "officialRecords", "SIGN")) {
             return false;
         }
         Set<String> roles = Arrays.stream(user.getRole().split(","))
@@ -48,7 +48,7 @@ public class SignaturePermission {
             case "DOCUMENT", "CONTROLLED_DOCUMENT" -> "controlledDocuments";
             default -> null;
         };
-        return menu != null && permissionService.roleCan(ManufacturerScope.effectiveRole(user), menu, "EDIT");
+        return menu != null && permissionService.cellCan(user, menu, "EDIT");
     }
 
     /** 이 계정이 서명할 수 있는 문서 유형 */

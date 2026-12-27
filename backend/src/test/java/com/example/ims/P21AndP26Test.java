@@ -170,7 +170,7 @@ class P21AndP26Test {
 
     private static com.example.ims.service.PermissionService signCellOn() {
         var permissions = mock(com.example.ims.service.PermissionService.class);
-        org.mockito.Mockito.when(permissions.roleCan(org.mockito.ArgumentMatchers.anyString(),
+        org.mockito.Mockito.when(permissions.cellCan(org.mockito.ArgumentMatchers.any(),
                 org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString())).thenReturn(true);
         return permissions;
     }

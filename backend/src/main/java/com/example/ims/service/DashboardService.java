@@ -130,7 +130,7 @@ public class DashboardService {
                     productRepository.findTop50ByCreatedAtAfterAndDimensionsStatus(periodStart, "확정")
                             .stream().map(this::mapProductToItem).collect(Collectors.toList()));
 
-        } else if (isQualityDept(role)) {
+        } else if (isQualityDept(user, role)) {
             builder.newProducts(productRepository.findTop50ByCreatedAtAfterOrderByCreatedAtDesc(twoWeeksAgo)
                     .stream().map(this::mapProductToItem).collect(Collectors.toList()));
 
@@ -144,7 +144,7 @@ public class DashboardService {
                     productRepository.findTop50ByCreatedAtAfterAndDimensionsStatus(twoWeeksAgo, "확정")
                             .stream().map(this::mapProductToItem).collect(Collectors.toList()));
 
-        } else if (isSalesDept(role)) {
+        } else if (isSalesDept(user, role)) {
             builder.newProducts(productRepository.findTop50ByCreatedAtAfterOrderByCreatedAtDesc(twoWeeksAgo)
                     .stream().map(this::mapProductToItem).collect(Collectors.toList()));
 
@@ -159,7 +159,7 @@ public class DashboardService {
         }
 
         // 3. Production Audit Dashboard Logic
-        if (RoleConstants.ADMIN.equals(role) || isQualityDept(role)) {
+        if (RoleConstants.ADMIN.equals(role) || isQualityDept(user, role)) {
             // Managers: Review = SUBMITTED, Progress = PENDING (no audit yet)
             builder.needsAuditReview(
                     productionAuditRepository.findTop50ByStatusAndIsDeletedFalseOrderByUploadDateDesc("SUBMITTED")
@@ -186,7 +186,7 @@ public class DashboardService {
 
         // 4. New Logic: Manufacturer Quality Responses Complete (Admin, Quality, Sales)
         try {
-            if (isQualityDept(role) || isSalesDept(role)) {
+            if (isQualityDept(user, role) || isSalesDept(user, role)) {
                 builder.completedMfrClaims(claimRepository
                         .findTop50ByMfrTerminationDateAfterOrderByMfrTerminationDateDesc(periodStart.toLocalDate())
                         .stream().map(this::mapClaimToItem).collect(Collectors.toList()));
@@ -285,7 +285,7 @@ public class DashboardService {
 
     private boolean canViewSection(User user, String menuKey) {
         return DepartmentPositionService.isAdmin(user)
-                || permissionService.roleCan(ManufacturerScope.effectiveRole(user), menuKey, "VIEW");
+                || permissionService.cellCan(user, menuKey, "VIEW");
     }
 
     /** 캐시 키에 쓰는 구역별 조회 칸 상태. */
@@ -301,9 +301,12 @@ public class DashboardService {
         return ManufacturerScope.isManufacturer(user) ? RoleConstants.MANUFACTURER : user.getRole();
     }
 
-    private boolean isQualityDept(String role) {
+    private boolean isQualityDept(User user, String role) {
         if (role == null || RoleConstants.MANUFACTURER.equals(role))
             return false;
+        Boolean override = permissionService.featureOverride(user, "DASHBOARD_QUALITY_VIEW");
+        if (override != null)
+            return override;
         try {
             return roleService.hasPermission(role, "DASHBOARD_QUALITY_VIEW");
         } catch (Exception e) {
@@ -311,9 +314,12 @@ public class DashboardService {
         }
     }
 
-    private boolean isSalesDept(String role) {
+    private boolean isSalesDept(User user, String role) {
         if (role == null || RoleConstants.MANUFACTURER.equals(role))
             return false;
+        Boolean override = permissionService.featureOverride(user, "DASHBOARD_SALES_VIEW");
+        if (override != null)
+            return override;
         try {
             return roleService.hasPermission(role, "DASHBOARD_SALES_VIEW");
         } catch (Exception e) {

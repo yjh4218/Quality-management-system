@@ -108,6 +108,9 @@ class RoleServicePermissionTest {
         User quality = User.builder().username("qa").role("ROLE_QUALITY").build();
         ProductionAuditService audits = mock(ProductionAuditService.class, CALLS_REAL_METHODS);
         ReflectionTestUtils.setField(audits, "roleService", service);
+        PermissionService accountItems = mock(PermissionService.class);
+        when(accountItems.featureOverride(quality, "AUDIT_EDIT_APPROVED")).thenReturn(null);
+        ReflectionTestUtils.setField(audits, "permissionService", accountItems);
 
         assertThat((Boolean) ReflectionTestUtils.invokeMethod(audits, "canEditApproved", quality)).isEqualTo(checked);
     }

@@ -44,6 +44,7 @@ public class AdminController {
     private final AuditLogService auditLogService;
     private final com.example.ims.service.AuthService authService;
     private final com.example.ims.service.PermissionService permissionService;
+    private final com.example.ims.service.UserPermissionService userPermissionService;
 
     /**
      * 관리자 사용자 관리 목록/상세 조회 (getAllUsers)
@@ -139,6 +140,7 @@ public class AdminController {
                     String before = user.getDepartment();
                     user.setDepartment(cleaned);
                     userRepository.save(user);
+                    userPermissionService.prune(user, userDetails != null ? userDetails.getUsername() : "ADMIN");
                     auditLogService.logAction(userDetails != null ? userDetails.getUsername() : "ADMIN",
                             "USER_DEPARTMENT_UPDATE", "사용자 부서 변경",
                             String.format("사용자 ID:%d 부서 변경: [%s] -> [%s]", user.getId(), before, cleaned));
@@ -177,11 +179,22 @@ public class AdminController {
                     }
 
                     String oldRole = user.getRole();
+                    String modifier = (userDetails != null) ? userDetails.getUsername() : "ADMIN";
+                    boolean choose = !java.util.Objects.equals(oldRole, newRole) && !RoleConstants.isSystemAdmin(newRole)
+                            && userPermissionService.hasItems(user.getId());
+                    if (choose && payload.overrides() == null) {
+                        return ResponseEntity.status(org.springframework.http.HttpStatus.CONFLICT)
+                                .body("계정별 권한이 있는 계정입니다. 유지할지 삭제할지 선택해 주세요.");
+                    }
                     user.setRole(newRole);
                     userRepository.save(user);
+                    if (choose && "DELETE".equals(payload.overrides())) {
+                        userPermissionService.deleteAll(user, modifier);
+                    } else {
+                        userPermissionService.prune(user, modifier);
+                    }
                     permissionService.invalidateCache();
 
-                    String modifier = (userDetails != null) ? userDetails.getUsername() : "ADMIN";
                     try {
                         auditLogService.logAction(
                                 modifier,

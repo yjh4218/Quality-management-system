@@ -1,6 +1,5 @@
 package com.example.ims.service;
 
-import com.example.ims.entity.Role;
 import com.example.ims.entity.User;
 import com.example.ims.repository.UserRepository;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -69,13 +68,11 @@ public class CustomUserDetailsService implements UserDetailsService {
             log.debug("[RBAC] User '{}' has primary role: {}", username, roleKey);
             authorities.add(new SimpleGrantedAuthority(roleKey));
             
-            // 2. Add Dynamic Authorities from Role JSON Mapping
-            java.util.Optional.ofNullable(effective.role()).ifPresentOrElse(roleEntity -> {
-                log.debug("[RBAC] Found Role entity for '{}'. Parsing dynamic permissions...", roleKey);
-                addDynamicAuthorities(authorities, roleEntity);
-            }, () -> {
+            // 2. 역할과 계정별 항목을 합친 최종 값으로 권한을 만든다
+            if (effective.role() == null) {
                 log.warn("[RBAC] Role entity NOT found for '{}' in database.", roleKey);
-            });
+            }
+            addDynamicAuthorities(authorities, roleKey, effective.allowedMenus(), effective.allowedPermissions());
         }
         
         log.debug("[RBAC] Final Authorities for '{}': {}", username, authorities);
@@ -95,11 +92,12 @@ public class CustomUserDetailsService implements UserDetailsService {
      * @param authorities 누적할 GrantedAuthority 목록
      * @param role        사용자 역할 엔티티
      */
-    private void addDynamicAuthorities(List<SimpleGrantedAuthority> authorities, Role role) {
+    private void addDynamicAuthorities(List<SimpleGrantedAuthority> authorities, String roleKey,
+            String allowedMenus, String allowedPermissions) {
         try {
             // Parse Menus: {"dashboard":["VIEW"],"users":["VIEW","EDIT"]...}
-            if (role.getAllowedMenus() != null && !role.getAllowedMenus().isEmpty()) {
-                JsonNode menuNodes = objectMapper.readTree(role.getAllowedMenus());
+            if (allowedMenus != null && !allowedMenus.isEmpty()) {
+                JsonNode menuNodes = objectMapper.readTree(allowedMenus);
                 menuNodes.fields().forEachRemaining(entry -> {
                     String menuKey = entry.getKey().toUpperCase();
                     JsonNode permissions = entry.getValue();
@@ -114,8 +112,8 @@ public class CustomUserDetailsService implements UserDetailsService {
             }
 
             // Parse Permissions: ["PERM1", "PERM2"...]
-            if (role.getAllowedPermissions() != null && !role.getAllowedPermissions().isEmpty()) {
-                JsonNode permNodes = objectMapper.readTree(role.getAllowedPermissions());
+            if (allowedPermissions != null && !allowedPermissions.isEmpty()) {
+                JsonNode permNodes = objectMapper.readTree(allowedPermissions);
                 if (permNodes.isArray()) {
                     permNodes.forEach(p -> {
                         authorities.add(new SimpleGrantedAuthority(p.asText().toUpperCase()));
@@ -123,7 +121,7 @@ public class CustomUserDetailsService implements UserDetailsService {
                 }
             }
         } catch (Exception e) {
-            log.error("Failed to parse dynamic authorities for role: {}", role.getRoleKey(), e);
+            log.error("Failed to parse dynamic authorities for role: {}", roleKey, e);
         }
     }
 }

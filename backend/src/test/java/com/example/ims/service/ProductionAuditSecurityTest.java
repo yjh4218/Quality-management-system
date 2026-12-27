@@ -43,8 +43,15 @@ class ProductionAuditSecurityTest {
     @Mock private NotificationService notificationService;
     @Mock private MailDispatchHistoryService mailDispatchHistoryService;
 
+    @Mock private PermissionService permissionService;
+
     @InjectMocks
     private ProductionAuditService service;
+
+    @org.junit.jupiter.api.BeforeEach
+    void noAccountOverride() {
+        lenient().when(permissionService.featureOverride(any(), any())).thenReturn(null);
+    }
 
     @Test
     @DisplayName("승인됨(APPROVED) 생산감리는 일반 사용자(ROLE_QUALITY)가 수정/삭제할 수 없다 (403)")

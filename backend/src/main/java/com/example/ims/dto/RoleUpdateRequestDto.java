@@ -14,5 +14,9 @@ import lombok.Builder;
 public record RoleUpdateRequestDto(
     /** 변경할 역할 키 (필수) */
     @NotBlank(message = "변경할 권한(role)은 필수 입력 항목입니다.")
-    String role
+    String role,
+
+    /** 계정별 권한 항목이 있는 계정의 처리: KEEP(유지) 또는 DELETE(삭제) */
+    @jakarta.validation.constraints.Pattern(regexp = "KEEP|DELETE")
+    String overrides
 ) {}

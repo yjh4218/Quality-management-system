@@ -5,6 +5,8 @@ GET,/api/admin/users,users:VIEW,RESPONSIBLE_SALES,,전체
 POST,/api/admin/users/{id}/approve,ADMIN_ONLY,,,전체
 PUT,/api/admin/users/{id}/department,ADMIN_ONLY,,,전체
 PUT,/api/admin/users/{id}/role,ADMIN_ONLY,,,전체
+GET,/api/admin/users/{id}/permissions,ADMIN_ONLY,,,전체
+PUT,/api/admin/users/{id}/permissions,ADMIN_ONLY,,,전체
 POST,/api/admin/users/{id}/toggle-status,users:EDIT,RESPONSIBLE_SALES,,전체
 POST,/api/admin/users/{id}/resend-verification,users:EDIT,RESPONSIBLE_SALES,,전체
 POST,/api/admin/users/{id}/verify-email-manual,users:EDIT,RESPONSIBLE_SALES,,전체

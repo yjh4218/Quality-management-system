@@ -62,6 +62,7 @@ public class ProductionAuditService {
     private final UserRepository userRepository;
     private final ProductRepository productRepository;
     private final RoleService roleService;
+    private final PermissionService permissionService;
     private final ApplicationEventPublisher eventPublisher;
     private final ObjectMapper objectMapper;
     private final FileStorageService fileStorageService;
@@ -497,8 +498,7 @@ public class ProductionAuditService {
     }
 
     private boolean canManageDisclosure(User user) {
-        return isAdmin(user) || (user.getRole() != null
-                && roleService.hasPermission(ManufacturerScope.effectiveRole(user), "AUDIT_DISCLOSE_MANAGE"));
+        return isAdmin(user) || (user.getRole() != null && hasFeature(user, "AUDIT_DISCLOSE_MANAGE"));
     }
 
     private boolean canEditApproved(User user) {
@@ -506,7 +506,13 @@ public class ProductionAuditService {
             return true;
         if (user == null || user.getRole() == null)
             return false;
-        return roleService.hasPermission(ManufacturerScope.effectiveRole(user), "AUDIT_EDIT_APPROVED");
+        return hasFeature(user, "AUDIT_EDIT_APPROVED");
+    }
+
+    private boolean hasFeature(User user, String permissionKey) {
+        Boolean override = permissionService.featureOverride(user, permissionKey);
+        return override != null ? override
+                : roleService.hasPermission(ManufacturerScope.effectiveRole(user), permissionKey);
     }
 
     private void validateManufacturerOwnership(User user, ProductionAudit audit, String action) {

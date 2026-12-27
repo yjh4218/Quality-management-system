@@ -61,6 +61,7 @@ public class AnnouncementService {
     private final AnnouncementRepository announcementRepository;
     private final UserRepository userRepository;
     private final RoleService roleService;
+    private final PermissionService permissionService;
     private final ApplicationEventPublisher eventPublisher;
     private final ManufacturerRepository manufacturerRepository;
     private final EmailService emailService;
@@ -118,6 +119,11 @@ public class AnnouncementService {
                     break;
                 }
             }
+        }
+
+        Boolean override = permissionService.featureOverride(user, "ANNOUNCEMENT_ALL_VIEW");
+        if (override != null) {
+            hasAllViewPermission = override;
         }
 
         boolean isManufacturer = ManufacturerScope.isManufacturer(user);

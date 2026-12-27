@@ -7002,6 +7002,30 @@
         },
         "type" : "object"
       },
+      "Item" : {
+        "properties" : {
+          "action" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "effect" : {
+            "minLength" : 1,
+            "pattern" : "ALLOW|DENY",
+            "type" : "string"
+          },
+          "menuKey" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "reason" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "action", "effect", "menuKey", "reason" ],
+        "type" : "object"
+      },
       "LinkedMenuDto" : {
         "properties" : {
           "icon" : {
@@ -13440,6 +13464,10 @@
       },
       "RoleUpdateRequestDto" : {
         "properties" : {
+          "overrides" : {
+            "pattern" : "KEEP|DELETE",
+            "type" : "string"
+          },
           "role" : {
             "minLength" : 1,
             "type" : "string"
@@ -15155,6 +15183,20 @@
             "type" : "string"
           }
         },
+        "type" : "object"
+      },
+      "UserPermissionUpdateRequestDto" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Item"
+            },
+            "maxItems" : 500,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        },
+        "required" : [ "items" ],
         "type" : "object"
       },
       "UserQualification" : {
@@ -17929,6 +17971,74 @@
           }
         },
         "tags" : [ "01-관리자 사용자 관리" ]
+      }
+    },
+    "/api/admin/users/{id}/permissions" : {
+      "get" : {
+        "description" : "권한: 관리자",
+        "operationId" : "get",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "additionalProperties" : { },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "계정별 권한 조회",
+        "tags" : [ "01-관리자 계정별 권한" ]
+      },
+      "put" : {
+        "description" : "권한: 관리자",
+        "operationId" : "put",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UserPermissionUpdateRequestDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "additionalProperties" : { },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "계정별 권한 저장",
+        "tags" : [ "01-관리자 계정별 권한" ]
       }
     },
     "/api/admin/users/{id}/resend-verification" : {
@@ -36072,6 +36182,9 @@
   }, {
     "description" : "결재 상신·승인·반려·결재함 조회 및 미확인 카운트 API",
     "name" : "05-통합 전자결재"
+  }, {
+    "description" : "계정별 권한 추가·차단 API",
+    "name" : "01-관리자 계정별 권한"
   }, {
     "description" : "국내/수입/수출 포장사양서 작성·개정 및 Apache POI/iText 문서 출력 API",
     "name" : "02-포장사양서 & 엑셀/PDF 출력"

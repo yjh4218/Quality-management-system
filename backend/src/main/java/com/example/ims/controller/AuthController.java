@@ -231,8 +231,8 @@ public class AuthController {
             Map<String, Object> roleMap = new HashMap<>();
             roleMap.put("authority", effective.roleKey());
             roleMap.put("displayName", r.getDisplayName());
-            roleMap.put("allowedMenus", r.getAllowedMenus());
-            roleMap.put("allowedPermissions", r.getAllowedPermissions());
+            roleMap.put("allowedMenus", effective.allowedMenus());
+            roleMap.put("allowedPermissions", effective.allowedPermissions());
             roles.add(roleMap);
         });
         response.put("roles", roles);

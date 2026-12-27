@@ -1,0 +1,247 @@
+package com.example.ims.authz;
+
+import com.example.ims.entity.User;
+import com.example.ims.entity.UserPermissionOverride;
+import com.example.ims.repository.AuditLogRepository;
+import com.example.ims.repository.UserPermissionOverrideRepository;
+import com.example.ims.service.PermissionCatalog;
+import com.example.ims.service.SignaturePermission;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.GrantedAuthority;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Pattern;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+
+/** 계정별 권한: 저장 규칙, 판정 순서, 즉시 반영. */
+class UserPermissionOverrideTest extends AuthzTestBase {
+
+    private static final String ROLE = "ROLE_OVR_STAFF";
+
+    @Autowired UserPermissionOverrideRepository overrides;
+    @Autowired AuditLogRepository auditLogs;
+    @Autowired SignaturePermission signature;
+    @Autowired ObjectMapper json;
+
+    private User staff(String name) {
+        seedRoles();
+        saveRole(ROLE, "{\"quality\":[\"VIEW\",\"EDIT\"]}", "[\"PRODUCT_VENDOR_VIEW\"]");
+        saveUser("ovr_admin", "ROLE_ADMIN", "더파운더즈");
+        User user = saveUser(name, ROLE, "더파운더즈");
+        overrides.deleteAll(overrides.findByUserIdAndDeletedFalse(user.getId()));
+        user.setRole(ROLE);
+        return users.save(user);
+    }
+
+    private static Map<String, String> item(String menu, String action, String effect) {
+        return Map.of("menuKey", menu, "action", action, "effect", effect, "reason", "담당 변경");
+    }
+
+    @SafeVarargs
+    private int save(String actor, User target, Map<String, String>... items) throws Exception {
+        return mockMvc.perform(as(actor, put("/api/admin/users/" + target.getId() + "/permissions"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("items", List.of(items)))))
+                .andReturn().getResponse().getStatus();
+    }
+
+    /** 테스트 스레드는 요청 하나로 보이므로, 직접 판정하기 전에 새 요청처럼 비운다. */
+    private User fresh(User user) {
+        permissionService.forgetOverrides(user.getId());
+        return users.findById(user.getId()).orElseThrow();
+    }
+
+    private List<String> authorities(User user) {
+        fresh(user);
+        return userDetailsService.loadUserByUsername(user.getUsername()).getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority).toList();
+    }
+
+    private String me(User user) throws Exception {
+        return mockMvc.perform(as(user.getUsername(), get("/api/auth/me"))).andReturn().getResponse().getContentAsString();
+    }
+
+    private boolean can(User user, String menu, String action) {
+        return permissionService.userCan(fresh(user), menu, action);
+    }
+
+    @Test
+    @DisplayName("같은 역할의 다른 계정에는 영향이 없다")
+    void onlyThatAccount() throws Exception {
+        User a = staff("ovr_a");
+        User b = staff("ovr_b");
+        assertThat(save("ovr_admin", a, item("quality", "EDIT", "DENY"), item("claims", "VIEW", "ALLOW"))).isEqualTo(200);
+        for (User first : List.of(a, b)) {
+            permissionService.invalidateCache();
+            can(first, "quality", "EDIT");
+            assertThat(can(a, "quality", "EDIT")).isFalse();
+            assertThat(can(b, "quality", "EDIT")).isTrue();
+            assertThat(can(a, "claims", "VIEW")).isTrue();
+            assertThat(can(b, "claims", "VIEW")).isFalse();
+        }
+    }
+
+    @Test
+    @DisplayName("조회 차단은 메뉴 전체를, 수정 차단은 등록까지 닫고, 판정·권한 목록·내 정보가 같다")
+    void denyOrder() throws Exception {
+        User user = staff("ovr_order");
+        assertThat(save("ovr_admin", user, item("quality", "EDIT", "DENY"), item("claims", "EDIT", "ALLOW"),
+                item("PRODUCT_VENDOR_VIEW", "MANAGE", "DENY"))).isEqualTo(200);
+        assertThat(can(user, "quality", "VIEW")).isTrue();
+        assertThat(can(user, "quality", "EDIT")).isFalse();
+        assertThat(can(user, "quality", "CREATE")).isFalse();
+        assertThat(can(user, "claims", "CREATE")).isTrue();
+        assertThat(authorities(user)).contains("MENU_QUALITY_VIEW", "MENU_CLAIMS_EDIT")
+                .doesNotContain("MENU_QUALITY_EDIT", "PRODUCT_VENDOR_VIEW");
+        assertThat(me(user)).contains("claims").doesNotContain("PRODUCT_VENDOR_VIEW");
+
+        assertThat(save("ovr_admin", user, item("quality", "VIEW", "DENY"), item("quality", "DELETE", "ALLOW"),
+                item("claims", "CREATE", "DENY"), item("claims", "EDIT", "ALLOW"))).isEqualTo(200);
+        assertThat(can(user, "quality", "VIEW")).isFalse();
+        assertThat(can(user, "quality", "EDIT")).isFalse();
+        assertThat(can(user, "quality", "DELETE")).isFalse();
+        assertThat(can(user, "claims", "EDIT")).isTrue();
+        assertThat(can(user, "claims", "CREATE")).isFalse();
+        assertThat(authorities(user)).noneMatch(a -> a.startsWith("MENU_QUALITY_"));
+
+        assertThat(save("ovr_admin", user)).isEqualTo(200);
+        assertThat(can(user, "quality", "EDIT")).isTrue();
+        assertThat(authorities(user)).contains("PRODUCT_VENDOR_VIEW");
+        assertThat(auditLogs.findAll()).anyMatch(log -> String.valueOf(log.getChangeDetail())
+                .contains("claims:CREATE"));
+    }
+
+    @Test
+    @DisplayName("추가·차단은 다음 요청부터 API 에 적용된다")
+    void appliesToNextRequest() throws Exception {
+        User user = staff("ovr_api");
+        assertThat(status(user)).isEqualTo(403);
+        assertThat(save("ovr_admin", user, item("notificationSettings", "VIEW", "ALLOW"))).isEqualTo(200);
+        assertThat(status(user)).isEqualTo(200);
+        assertThat(save("ovr_admin", user, item("notificationSettings", "VIEW", "DENY"))).isEqualTo(200);
+        assertThat(status(user)).isEqualTo(403);
+    }
+
+    private int status(User user) throws Exception {
+        return mockMvc.perform(as(user.getUsername(), get("/api/notifications/settings")))
+                .andReturn().getResponse().getStatus();
+    }
+
+    @Test
+    @DisplayName("저장할 수 없는 값·대상은 거절하고, 관리자 전용 기능은 열리지 않는다")
+    void rejected() throws Exception {
+        User user = staff("ovr_bad");
+        assertThat(save("ovr_admin", user, item("ROLE_ADMIN", "MANAGE", "ALLOW"))).isEqualTo(400);
+        assertThat(save("ovr_admin", user, item("noSuchMenu", "VIEW", "ALLOW"))).isEqualTo(400);
+        assertThat(save("ovr_admin", user, item("quality", "VIEW", "DENY"), item("quality", "VIEW", "ALLOW"))).isEqualTo(400);
+        User admin = users.findByUsername("ovr_admin").orElseThrow();
+        assertThat(save("ovr_admin", admin, item("quality", "VIEW", "DENY"))).isEqualTo(400);
+        saveUser("ovr_admin2", "ROLE_ADMIN", "더파운더즈");
+        assertThat(save("ovr_admin2", admin, item("quality", "VIEW", "DENY"))).isEqualTo(400);
+        assertThat(save("ovr_bad", user, item("quality", "DELETE", "ALLOW"))).isEqualTo(403);
+        assertThat(overrides.findByUserIdAndDeletedFalse(user.getId())).isEmpty();
+
+        assertThat(save("ovr_admin", user, item("users", "EDIT", "ALLOW"), item("roles", "EDIT", "ALLOW")))
+                .isIn(200, 400);
+        assertThat(save("ovr_bad", user)).isEqualTo(403);
+    }
+
+    @Test
+    @DisplayName("제조사 계정에는 허용 목록만 더할 수 있고, 제조사가 되면 나머지 추가 항목은 지워진다")
+    void maker() throws Exception {
+        User user = staff("ovr_maker");
+        assertThat(save("ovr_admin", user, item("approvalTemplates", "VIEW", "ALLOW"),
+                item("claims", "VIEW", "ALLOW"), item("quality", "EDIT", "DENY"))).isEqualTo(200);
+        assertThat(mockMvc.perform(as("ovr_admin", put("/api/admin/users/" + user.getId() + "/department"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"department\":\"제조사\"}"))
+                .andReturn().getResponse().getStatus()).isEqualTo(200);
+        assertThat(overrides.findByUserIdAndDeletedFalse(user.getId())).extracting(UserPermissionOverride::getMenuKey)
+                .containsExactlyInAnyOrder("claims", "quality");
+        assertThat(save("ovr_admin", user, item("approvalTemplates", "VIEW", "ALLOW"))).isEqualTo(400);
+
+        // 표에 직접 들어간 값도 판정에서 다시 거른다
+        UserPermissionOverride direct = new UserPermissionOverride();
+        direct.setUserId(user.getId());
+        direct.setMenuKey("approvalTemplates");
+        direct.setAction("VIEW");
+        direct.setEffect(UserPermissionOverride.ALLOW);
+        direct.setReason("직접 입력");
+        direct.setCreatedBy("test");
+        direct.setCreatedAt(LocalDateTime.now());
+        overrides.save(direct);
+        assertThat(can(user, "approvalTemplates", "VIEW")).isFalse();
+        assertThat(authorities(user)).doesNotContain("MENU_APPROVALTEMPLATES_VIEW");
+        assertThat(me(user)).doesNotContain("approvalTemplates");
+    }
+
+    @Test
+    @DisplayName("역할을 바꿀 때는 계정 항목의 유지·삭제를 골라야 한다")
+    void roleChange() throws Exception {
+        User user = staff("ovr_role");
+        saveRole("ROLE_OVR_OTHER", "{\"claims\":[\"VIEW\"]}", "[]");
+        assertThat(save("ovr_admin", user, item("quality", "VIEW", "ALLOW"))).isEqualTo(200);
+        assertThat(changeRole(user, "{\"role\":\"ROLE_OVR_OTHER\"}")).isEqualTo(409);
+        assertThat(users.findById(user.getId()).orElseThrow().getRole()).isEqualTo(ROLE);
+        assertThat(changeRole(user, "{\"role\":\"ROLE_OVR_OTHER\",\"overrides\":\"KEEP\"}")).isEqualTo(200);
+        assertThat(can(user, "quality", "VIEW")).isTrue();
+        assertThat(changeRole(user, "{\"role\":\"" + ROLE + "\",\"overrides\":\"DELETE\"}")).isEqualTo(200);
+        assertThat(overrides.findByUserIdAndDeletedFalse(user.getId())).isEmpty();
+    }
+
+    private int changeRole(User user, String body) throws Exception {
+        return mockMvc.perform(as("ovr_admin", put("/api/admin/users/" + user.getId() + "/role"))
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andReturn().getResponse().getStatus();
+    }
+
+    @Test
+    @DisplayName("전자서명은 계정 추가·차단을 따르고 제조사에게는 열리지 않는다")
+    void signature() throws Exception {
+        User user = staff("ovr_sign");
+        assertThat(signature.canSign(user, "NCR")).isFalse();
+        assertThat(save("ovr_admin", user, item("officialRecords", "SIGN", "ALLOW"))).isEqualTo(200);
+        assertThat(signature.canSign(fresh(user), "NCR")).isTrue();
+        assertThat(save("ovr_admin", user, item("officialRecords", "SIGN", "DENY"))).isEqualTo(200);
+        assertThat(signature.canSign(fresh(user), "NCR")).isFalse();
+    }
+
+    @Test
+    @DisplayName("같은 칸의 유효한 항목은 DB 에서 하나만 허용한다")
+    void oneActiveRow() throws Exception {
+        User user = staff("ovr_unique");
+        try (var connection = jdbc.getDataSource().getConnection()) {
+            org.junit.jupiter.api.Assumptions.assumeTrue(
+                    connection.getMetaData().getDatabaseProductName().contains("PostgreSQL"));
+        }
+        assertThat(save("ovr_admin", user, item("quality", "VIEW", "DENY"))).isEqualTo(200);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.update(
+                        "INSERT INTO user_permission_overrides (user_id, menu_key, action, effect, reason, created_by, created_at) "
+                                + "VALUES (?, 'quality', 'VIEW', 'ALLOW', 'x', 'test', CURRENT_TIMESTAMP)", user.getId()))
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+        assertThat(save("ovr_admin", user, item("quality", "VIEW", "ALLOW"))).isEqualTo(200);
+    }
+
+    @Test
+    @DisplayName("저장 가능한 키는 화면의 메뉴·기능 권한 목록과 같다")
+    void catalogMatchesScreen() throws Exception {
+        String registry = Files.readString(Path.of("../frontend/src/config/menuRegistry.js"));
+        List<String> menus = Pattern.compile("key: '(\\w+)'[\\s\\S]*?actions: \\[").matcher(registry).results()
+                .map(match -> match.group(1)).toList();
+        assertThat(PermissionCatalog.MENUS.keySet()).containsExactlyInAnyOrderElementsOf(menus);
+        String page = Files.readString(Path.of("../frontend/src/RoleManagementPage.jsx"));
+        String block = page.substring(page.indexOf("const FUNCTIONAL_PERMISSIONS"), page.indexOf("const EXTRA_ACTIONS"));
+        assertThat(PermissionCatalog.FEATURES).containsExactlyInAnyOrderElementsOf(
+                Pattern.compile("key: '(\\w+)'").matcher(block).results().map(match -> match.group(1)).toList());
+    }
+}
