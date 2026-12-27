@@ -179,6 +179,42 @@ class ApprovalLineTest {
     }
 
     @Test
+    @DisplayName("직책 담당자가 시스템 관리자면 그 직책은 없는 것으로 보고 상신을 막는다")
+    void adminInPositionIsNotAnApprover() {
+        User admin = user("line_admin");
+        admin.setRole("ROLE_ADMIN");
+        assign("DEPUTY_HEAD", partLeader);
+        assign("DEPT_HEAD", admin);
+        assertThatThrownBy(() -> submit(staff, false)).hasMessageContaining("결재자를 지정하세요").hasMessageContaining("팀장");
+    }
+
+    @Test
+    @DisplayName("자기 차례가 아닌 결재자와 결재선에 없는 관리자는 승인할 수 없다")
+    void onlyCurrentApproverCanApprove() {
+        assign("DEPUTY_HEAD", partLeader);
+        assign("DEPT_HEAD", teamLeader);
+        User admin = user("line_admin");
+        admin.setRole("ROLE_ADMIN");
+        Long id = approvalService.submitApproval(ApprovalSubmitRequestDto.builder().docTypeCode("LINE_TEST")
+                .title("시험").build(), staff.getUsername()).getId();
+        entityManager.flush();
+
+        for (String username : List.of(teamLeader.getUsername(), admin.getUsername())) {
+            assertThatThrownBy(() -> approvalService.approve(id, null, username))
+                    .isInstanceOf(IllegalStateException.class).hasMessageContaining("승인 권한이 없");
+        }
+
+        approvalService.approve(id, null, partLeader.getUsername());
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(entityManager.createQuery("select s.status from ApprovalStepInstance s "
+                        + "where s.document.id = :id order by s.stepOrder", String.class)
+                .setParameter("id", id).getResultList()).containsExactly("APPROVED", "PENDING");
+        assertThat(entityManager.find(com.example.ims.entity.ApprovalDocument.class, id).getStatus()).isEqualTo("PENDING");
+    }
+
+    @Test
     @DisplayName("상세 응답에 결재자·처리자 이름이 들어가고, 참여자가 아닌 계정은 열람할 수 없다")
     void detailContainsNames() throws Exception {
         assign("DEPUTY_HEAD", partLeader);
