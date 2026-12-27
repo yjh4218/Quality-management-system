@@ -35,7 +35,7 @@ test('칸을 차단하고 사유와 함께 저장한다', async ({ page }) => {
     await page.getByRole('button', { name: '권한', exact: true }).click();
     await page.getByLabel('quality:EDIT').selectOption('DENY');
     await expect(page.getByLabel('quality:EDIT').locator('..')).toContainText('다음 권한으로도 열림');
-    await expect(page.getByLabel('quality:VIEW').locator('..')).toContainText('화면 표시만');
+    await expect(page.getByLabel('quality:VIEW').locator('..')).toContainText('메뉴 표시');
     await expect(page.getByText('수정에 포함').first()).toBeVisible();
     await page.getByPlaceholder('변경 사유 (필수)').fill('담당 변경');
     await page.getByRole('button', { name: '저장', exact: true }).click();
