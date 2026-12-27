@@ -876,7 +876,7 @@ const ScreenBuilderModal = ({ isOpen, onClose, onSuccess, mode = 'create', scree
             }
 
             const res = await createDynamicScreen(payload);
-            toast.success(`새 화면 [${finalScreenName}]이(가) 성공적으로 생성되었습니다!`);
+            toast.success(`새 화면 [${finalScreenName}]이(가) 성공적으로 생성되었습니다! 권한 페이지에서 역할을 켜야 보입니다.`);
 
             window.dispatchEvent(new CustomEvent('qms_menu_updated'));
 

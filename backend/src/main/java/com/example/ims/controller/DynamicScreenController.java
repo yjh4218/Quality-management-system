@@ -40,6 +40,7 @@ public class DynamicScreenController {
 
     private final DynamicScreenService screenService;
     private final UserRepository userRepository;
+    private final com.example.ims.service.ScreenAccess screenAccess;
 
     private Long getCurrentUserId() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -61,7 +62,10 @@ public class DynamicScreenController {
     @GetMapping
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<DynamicScreen>> getAllActiveScreens() {
-        return ResponseEntity.ok(screenService.getAllActiveScreens());
+        User user = screenAccess.currentUser();
+        return ResponseEntity.ok(screenService.getAllActiveScreens().stream()
+                .filter(screen -> screenAccess.canRead(user, screen))
+                .toList());
     }
 
     /**
@@ -72,7 +76,7 @@ public class DynamicScreenController {
      */
     @Operation(summary = "노코드 동적 화면 빌더 목록/상세 조회 (getScreenMeta)", description = "노코드 동적 화면 빌더 GET 엔드포인트(/{id}/meta) - 권한: isAuthenticated()")
     @GetMapping("/{id}/meta")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@screenAccess.byId(#id)")
     public ResponseEntity<DynamicScreenMetaResponse> getScreenMeta(@PathVariable Long id) {
         Long userId = getCurrentUserId();
         return ResponseEntity.ok(screenService.getScreenMeta(id, userId));
@@ -86,7 +90,7 @@ public class DynamicScreenController {
      */
     @Operation(summary = "노코드 동적 화면 빌더 목록/상세 조회 (getScreenMetaByCode)", description = "노코드 동적 화면 빌더 GET 엔드포인트(/by-code/{code}/meta) - 권한: isAuthenticated()")
     @GetMapping("/by-code/{code}/meta")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@screenAccess.byCode(#code)")
     public ResponseEntity<DynamicScreenMetaResponse> getScreenMetaByCode(@PathVariable String code) {
         Long userId = getCurrentUserId();
         return ResponseEntity.ok(screenService.getScreenMetaByCode(code, userId));
@@ -100,7 +104,7 @@ public class DynamicScreenController {
      */
     @Operation(summary = "노코드 동적 화면 빌더 신규 등록/제출 (saveUserViews)", description = "노코드 동적 화면 빌더 PUT 엔드포인트(/{id}/user-views) - 권한: isAuthenticated()")
     @PutMapping("/{id}/user-views")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@screenAccess.byId(#id)")
     public ResponseEntity<Void> saveUserViews(@PathVariable Long id, @RequestBody UserViewUpdateRequest request) {
         Long userId = getCurrentUserId();
         if (userId == null) {
@@ -148,7 +152,7 @@ public class DynamicScreenController {
      */
     @Operation(summary = "노코드 동적 화면 빌더 목록/상세 조회 (getSearchFieldCatalogs)", description = "노코드 동적 화면 빌더 GET 엔드포인트(/catalogs) - 권한: isAuthenticated()")
     @GetMapping("/catalogs")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@perm.can('screenPositionManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<SearchFieldCatalog>> getSearchFieldCatalogs() {
         return ResponseEntity.ok(screenService.getAllSearchCatalogs());
     }
@@ -161,7 +165,7 @@ public class DynamicScreenController {
      */
     @Operation(summary = "노코드 동적 화면 빌더 목록/상세 조회 (getMasterDataSources)", description = "노코드 동적 화면 빌더 GET 엔드포인트(/data-sources) - 권한: isAuthenticated()")
     @GetMapping("/data-sources")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@perm.can('screenPositionManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<MasterDataSource>> getMasterDataSources() {
         return ResponseEntity.ok(screenService.getAllMasterDataSources());
     }

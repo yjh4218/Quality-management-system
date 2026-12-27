@@ -76,7 +76,7 @@ const UserPermissionModal = ({ user, onClose }) => {
         }
     };
 
-    const label = (menu) => MENU_REGISTRY.find(m => m.key === menu)?.label || menu;
+    const label = (menu) => MENU_REGISTRY.find(m => m.key === menu)?.label || data.screenLabels?.[menu] || menu;
 
     const selector = (menu, action) => {
         const key = `${menu}:${action}`;

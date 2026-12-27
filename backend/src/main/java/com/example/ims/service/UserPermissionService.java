@@ -42,6 +42,7 @@ public class UserPermissionService {
 
     private final UserRepository userRepository;
     private final UserPermissionOverrideRepository repository;
+    private final com.example.ims.repository.DynamicScreenRepository screenRepository;
     private final ApprovalStepInstanceRepository stepRepository;
     private final PermissionService permissionService;
     private final AuditLogService auditLogService;
@@ -60,12 +61,16 @@ public class UserPermissionService {
         view.put("rolePermissions", effective.role() == null ? null : effective.role().getAllowedPermissions());
         view.put("finalMenus", effective.allowedMenus());
         view.put("finalPermissions", effective.allowedPermissions());
+        Map<String, String> screens = screenCells();
         view.put("items", repository.findByUserIdAndDeletedFalse(userId).stream()
-                .filter(item -> PermissionCatalog.contains(item.getMenuKey(), item.getAction()))
+                .filter(item -> known(screens, item.getMenuKey(), item.getAction()))
                 .map(item -> Map.of("menuKey", item.getMenuKey(), "action", item.getAction(),
                         "effect", item.getEffect(), "reason", item.getReason()))
                 .toList());
-        view.put("catalog", PermissionCatalog.MENUS);
+        Map<String, Set<String>> catalog = new LinkedHashMap<>(PermissionCatalog.MENUS);
+        screens.keySet().forEach(key -> catalog.put(key, Set.of("VIEW")));
+        view.put("catalog", catalog);
+        view.put("screenLabels", screens);
         view.put("features", PermissionCatalog.FEATURES);
         List<String> makerAllowable = new ArrayList<>();
         PermissionCatalog.MENUS.forEach((menu, actions) -> actions.stream()
@@ -91,9 +96,10 @@ public class UserPermissionService {
             throw new IllegalArgumentException("본인 계정의 권한은 바꿀 수 없습니다.");
         }
         boolean maker = ManufacturerScope.isManufacturer(user);
+        Map<String, String> screens = screenCells();
         Map<String, Item> requested = new LinkedHashMap<>();
         for (Item item : items) {
-            if (!PermissionCatalog.contains(item.menuKey(), item.action())) {
+            if (!known(screens, item.menuKey(), item.action())) {
                 throw new IllegalArgumentException("저장할 수 없는 권한입니다: " + item.menuKey() + " " + item.action());
             }
             if (maker && UserPermissionOverride.ALLOW.equals(item.effect())
@@ -109,7 +115,7 @@ public class UserPermissionService {
         List<UserPermissionOverride> removed = new ArrayList<>();
         for (UserPermissionOverride current : repository.findByUserIdAndDeletedFalse(userId)) {
             String key = current.getMenuKey() + ":" + current.getAction();
-            if (!PermissionCatalog.contains(current.getMenuKey(), current.getAction())) {
+            if (!known(screens, current.getMenuKey(), current.getAction())) {
                 markDeleted(current, actor);
                 removed.add(current);
                 changes.add(key + " " + current.getEffect() + " -> 삭제 (사유: 없어진 권한 칸)");
@@ -146,6 +152,23 @@ public class UserPermissionService {
                     + " (사유: " + item.reason().trim() + ")");
         });
         applied(user, actor, changes);
+    }
+
+    /** 사용 중인 직접 만든 화면의 조회 칸과 화면 이름 */
+    private Map<String, String> screenCells() {
+        Map<String, String> cells = new LinkedHashMap<>();
+        screenRepository.findByIsActiveTrue().forEach(screen -> {
+            String key = PermissionCatalog.screenKey(screen.getScreenCode());
+            if (PermissionCatalog.isScreenCell(key, "VIEW")) {
+                cells.put(key, screen.getScreenName());
+            }
+        });
+        return cells;
+    }
+
+    private static boolean known(Map<String, String> screens, String menuKey, String action) {
+        return PermissionCatalog.contains(menuKey, action)
+                || ("VIEW".equals(action) && screens.containsKey(menuKey));
     }
 
     public boolean hasItems(Long userId) {

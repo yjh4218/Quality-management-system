@@ -252,7 +252,7 @@ GET,/api/document-requests/{id}/histories,documentRequests:VIEW,"QUALITY|MANUFAC
 GET,/api/document-requests/custom-types,documentRequests:VIEW,"QUALITY|MANUFACTURER",,전체
 POST,/api/document-requests/custom-types,documentRequests:EDIT,QUALITY,,전체
 PUT,/api/document-requests/custom-types/{id},documentRequests:EDIT,QUALITY,,전체
-GET,/api/dynamic/dashboards/screen/{screenId},dashboardMgmt:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
+GET,/api/dynamic/dashboards/screen/{screenId},dynScreen_*:VIEW,,,전체
 POST,/api/dynamic/dashboards/screen/{screenId}/auto-generate,dashboardMgmt:EDIT,,,전체
 GET,/api/dynamic/menus/my-menus,menuManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
 GET,/api/dynamic/menus/tree,menuManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
@@ -263,13 +263,13 @@ GET,/api/dynamic/menus/screens,menuManagement:VIEW,,,전체
 PUT,/api/dynamic/menus/screens/{screenId}/link,menuManagement:EDIT,,,전체
 PUT,/api/dynamic/menus/batch-reorder,menuManagement:EDIT,,,전체
 GET,/api/dynamic/screens,screenPositionManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
-GET,/api/dynamic/screens/{id}/meta,screenPositionManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
-GET,/api/dynamic/screens/by-code/{code}/meta,screenPositionManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
-PUT,/api/dynamic/screens/{id}/user-views,screenPositionManagement:EDIT,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
+GET,/api/dynamic/screens/{id}/meta,dynScreen_*:VIEW,,,전체
+GET,/api/dynamic/screens/by-code/{code}/meta,dynScreen_*:VIEW,,,전체
+PUT,/api/dynamic/screens/{id}/user-views,dynScreen_*:VIEW,,,전체
 POST,/api/dynamic/screens,screenPositionManagement:EDIT,,,전체
 PUT,/api/dynamic/screens/{id},screenPositionManagement:EDIT,,,전체
-GET,/api/dynamic/screens/catalogs,screenPositionManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
-GET,/api/dynamic/screens/data-sources,screenPositionManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
+GET,/api/dynamic/screens/catalogs,screenPositionManagement:VIEW,,,전체
+GET,/api/dynamic/screens/data-sources,screenPositionManagement:VIEW,,,전체
 DELETE,/api/dynamic/screens/{id},screenPositionManagement:DELETE,,,전체
 GET,/api/facilities/kpi,facilityManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 GET,/api/facilities/equipments,facilityManagement:VIEW,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체

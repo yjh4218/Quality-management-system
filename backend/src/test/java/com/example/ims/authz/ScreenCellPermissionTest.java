@@ -43,6 +43,9 @@ class ScreenCellPermissionTest extends AuthzTestBase {
     @Autowired ManufacturerRepository manufacturers;
     @Autowired CoaRequestLogRepository coaLogs;
     @Autowired ObjectMapper json;
+    @Autowired com.example.ims.repository.DynamicScreenRepository screens;
+    @Autowired com.example.ims.service.DynamicMenuService menuService;
+    @Autowired com.example.ims.repository.DynamicMenuRepository menus;
 
     private User account(String name, String roleKey, String menus, String permissions) {
         seedRoles();
@@ -187,6 +190,97 @@ class ScreenCellPermissionTest extends AuthzTestBase {
         assertThat(allow(user, "claims", "VIEW", "ALLOW")).isEqualTo(200);
         assertThat(overrides.findByUserIdAndDeletedFalse(user.getId()))
                 .extracting(UserPermissionOverride::getMenuKey).containsExactly("claims");
+    }
+
+    private com.example.ims.entity.DynamicScreen screen(String code) {
+        return screens.findByScreenCode(code).orElseGet(() -> screens.save(com.example.ims.entity.DynamicScreen.builder()
+                .screenCode(code).screenName(code + " 화면").screenType("GRID").build()));
+    }
+
+    private String body(User user, String url) throws Exception {
+        permissionService.forgetOverrides(user.getId());
+        return mockMvc.perform(as(user.getUsername(), get(url))).andReturn().getResponse().getContentAsString();
+    }
+
+    private boolean inMenu(User user, String menuCode) {
+        permissionService.forgetOverrides(user.getId());
+        return menuService.getMyMenus(users.findById(user.getId()).orElseThrow()).stream()
+                .anyMatch(m -> menuCode.equals(m.getMenuCode()));
+    }
+
+    @Test
+    @DisplayName("직접 만든 화면은 화면별 조회 칸으로 목록·구성·메뉴가 열린다")
+    void customScreens() throws Exception {
+        com.example.ims.entity.DynamicScreen screen = screen("C6_SCREEN");
+        if (menus.findByMenuCode("MENU_C6_SCREEN").isEmpty()) {
+            menus.save(com.example.ims.entity.DynamicMenu.builder().menuName("C6").menuCode("MENU_C6_SCREEN")
+                    .screen(screen).menuOrder(99).isActive(true).build());
+        }
+        String meta = "/api/dynamic/screens/" + screen.getId() + "/meta";
+        String byCode = "/api/dynamic/screens/by-code/C6_SCREEN/meta";
+        String dashboard = "/api/dynamic/dashboards/screen/" + screen.getId();
+        User a = account("c6_scr_a", "ROLE_C6_SCR", "{}", "[]");
+        User b = account("c6_scr_b", "ROLE_C6_SCR", "{}", "[]");
+        for (String url : List.of(meta, byCode, dashboard, "/api/dynamic/screens/catalogs", "/api/dynamic/screens/data-sources")) {
+            assertThat(status(a, url)).as(url).isEqualTo(403);
+        }
+        assertThat(body(a, "/api/dynamic/screens")).doesNotContain("C6_SCREEN");
+        assertThat(inMenu(a, "MENU_C6_SCREEN")).isFalse();
+
+        assertThat(allow(a, "dynScreen_NONE", "VIEW", "ALLOW")).isEqualTo(400);
+        assertThat(allow(a, "dynScreen_C6_SCREEN", "VIEW", "ALLOW")).isEqualTo(200);
+        assertThat(status(a, meta)).isEqualTo(200);
+        assertThat(status(a, byCode)).isEqualTo(200);
+        assertThat(body(a, "/api/dynamic/screens")).contains("C6_SCREEN");
+        assertThat(inMenu(a, "MENU_C6_SCREEN")).isTrue();
+        assertThat(status(b, meta)).isEqualTo(403);
+        assertThat(body(b, "/api/admin/users/" + a.getId() + "/permissions")).doesNotContain("C6 화면");
+        assertThat(body(saveUser("c6_admin", "ROLE_ADMIN", "더파운더즈"), "/api/admin/users/" + a.getId() + "/permissions"))
+                .contains("dynScreen_C6_SCREEN", "C6_SCREEN 화면");
+
+        saveRole("ROLE_C6_SCR", "{\"dynScreen_C6_SCREEN\":[\"VIEW\"]}", "[]");
+        assertThat(status(b, meta)).isEqualTo(200);
+        assertThat(allow(b, "dynScreen_C6_SCREEN", "VIEW", "DENY")).isEqualTo(200);
+        assertThat(status(b, meta)).isEqualTo(403);
+
+        User builder = account("c6_builder", "ROLE_C6_BUILDER", "{\"screenPositionManagement\":[\"VIEW\"]}", "[]");
+        assertThat(status(builder, meta)).isEqualTo(200);
+        assertThat(status(builder, "/api/dynamic/screens/catalogs")).isEqualTo(200);
+        assertThat(inMenu(builder, "MENU_C6_SCREEN")).isFalse();
+
+        Manufacturer mine = manufacturer("C6가나제조");
+        User byRole = account("c6_scr_role", "ROLE_C6_MANUFACTURER_SCR",
+                "{\"dynScreen_C6_SCREEN\":[\"VIEW\"],\"screenPositionManagement\":[\"VIEW\"]}", "[]");
+        User byDepartment = saveDepartmentMaker("c6_scr_dept", "ROLE_C6_SCR", mine.getName(), mine);
+        User byLink = saveUser("c6_scr_link", "ROLE_C6_SCR", mine.getName());
+        byLink.setManufacturer(mine);
+        users.save(byLink);
+        for (User maker : List.of(byRole, byDepartment, byLink)) {
+            assertThat(status(maker, meta)).as(maker.getUsername()).isEqualTo(403);
+            assertThat(body(maker, "/api/dynamic/screens")).doesNotContain("C6_SCREEN");
+            assertThat(inMenu(maker, "MENU_C6_SCREEN")).isFalse();
+            assertThat(allow(maker, "dynScreen_C6_SCREEN", "VIEW", "ALLOW")).isEqualTo(400);
+        }
+    }
+
+    @Test
+    @DisplayName("V204 는 기본 화면 조회가 있는 사내 역할에만 기존 화면을 켠다")
+    void migrationEnablesExistingScreens() throws Exception {
+        screen("C6_OLD");
+        seedRoles();
+        saveRole("ROLE_C6_HAS", "{\"dynScreenClaim\":[\"VIEW\"]}", "[]");
+        saveRole("ROLE_C6_NOT", "{\"dynScreenProduct\":[],\"claims\":[\"VIEW\"]}", "[]");
+        saveRole("ROLE_C6_MANUFACTURER_OLD", "{\"dynScreenClaim\":[\"VIEW\"]}", "[]");
+        apply();
+        apply();
+        assertThat(json.readTree(roleMenus("ROLE_C6_HAS")).get("dynScreen_C6_OLD")).isNotNull();
+        assertThat(roleMenus("ROLE_C6_NOT")).doesNotContain("C6_OLD");
+        assertThat(roleMenus("ROLE_C6_MANUFACTURER_OLD")).doesNotContain("C6_OLD");
+        permissionService.invalidateCache();
+    }
+
+    private String roleMenus(String role) {
+        return jdbc.queryForObject("SELECT allowed_menus FROM roles WHERE role_key = ?", String.class, role);
     }
 
     @Test

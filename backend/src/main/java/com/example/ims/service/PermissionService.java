@@ -164,7 +164,8 @@ public class PermissionService {
             String key = item.getMenuKey() + ":" + item.getAction();
             if (UserPermissionOverride.DENY.equals(item.getEffect())) {
                 deny.add(key);
-            } else if (PermissionCatalog.contains(item.getMenuKey(), item.getAction())
+            } else if ((PermissionCatalog.contains(item.getMenuKey(), item.getAction())
+                    || PermissionCatalog.isScreenCell(item.getMenuKey(), item.getAction()))
                     && (!maker || PermissionCatalog.makerAllowable(item.getMenuKey(), item.getAction()))) {
                 allow.add(key);
             }

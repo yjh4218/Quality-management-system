@@ -24,6 +24,7 @@ import SearchActionButtons from './components/common/SearchActionButtons';
  */
 
 import { MENU_REGISTRY as MENU_OPTIONS } from './config/menuRegistry';
+import { fetchDynamicScreens } from './api';
 
 
 export const FUNCTIONAL_PERMISSIONS = [
@@ -93,6 +94,14 @@ const RoleManagementPage = ({ user }) => {
     const { isAdmin } = usePermissions(user);
     // 역할 추가·수정·삭제는 시스템 관리자만 한다(자기 역할 권한 확대 방지). 서버도 같은 기준으로 막는다.
     const canEdit = isAdmin;
+    // 직접 만든 화면은 화면마다 조회 칸 하나를 둔다. 기본 화면 두 개는 메뉴 목록에 이미 있다.
+    const [screens, setScreens] = useState([]);
+    useEffect(() => {
+        fetchDynamicScreens().then(res => setScreens(res.data || [])).catch(() => setScreens([]));
+    }, []);
+    const menuOptions = useMemo(() => [...MENU_OPTIONS, ...screens
+        .filter(s => !['SCR_NOTION_PRODUCT', 'SCR_DYNAMIC_CLAIM'].includes(s.screenCode))
+        .map(s => ({ key: `dynScreen_${s.screenCode}`, label: s.screenName, category: '직접 만든 화면', path: `dynScreen_${s.screenCode}`, icon: '📋', actions: ['VIEW'] }))], [screens]);
     const canDelete = isAdmin;
     const [rowData, setRowData] = useState([]);
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -237,7 +246,7 @@ const RoleManagementPage = ({ user }) => {
     const isMakerRole = String(selectedRole?.roleKey || '').toUpperCase().includes('MANUFACTURER');
     const isMakerBlocked = (menuKey, key) => isMakerRole && (menuKey === null
         ? MAKER_BLOCKED_PERMS.includes(key)
-        : MAKER_HIDDEN_MENUS.includes(menuKey) || (MAKER_BLOCKED_MENUS.includes(menuKey) && MAKER_BLOCKED_ACTIONS.includes(key)));
+        : MAKER_HIDDEN_MENUS.includes(menuKey) || menuKey.startsWith('dynScreen_') || (MAKER_BLOCKED_MENUS.includes(menuKey) && MAKER_BLOCKED_ACTIONS.includes(key)));
 
     // 제조사 역할에 이미 들어 있는 저장 불가 권한은 빼고 보낸다
     const toSavable = (role) => {
@@ -290,7 +299,7 @@ const RoleManagementPage = ({ user }) => {
     const handleBatchPermission = (category, action) => {
         if (selectedRole.isSystemRole && isInitialSystemRole && !isAdmin) return;
 
-        const categoryMenus = MENU_OPTIONS.filter(m => m.category === category && m.actions.includes(action));
+        const categoryMenus = menuOptions.filter(m => m.category === category && m.actions.includes(action));
         if (categoryMenus.length === 0) return;
 
         setSelectedRole(prev => {
@@ -326,7 +335,7 @@ const RoleManagementPage = ({ user }) => {
         if (depMenu) {
             const currentMenus = getParsedPermissions(selectedRole.allowedMenus);
             if (!currentMenus[depMenu] || !currentMenus[depMenu].includes('VIEW')) {
-                const menuLabel = MENU_OPTIONS.find(m => m.key === depMenu)?.label || depMenu;
+                const menuLabel = menuOptions.find(m => m.key === depMenu)?.label || depMenu;
                 toast.warn(`[${menuLabel}] 메뉴 조회 권한이 선행되어야 합니다.`);
                 return;
             }
@@ -628,7 +637,7 @@ const RoleManagementPage = ({ user }) => {
                                                 <tbody>
                                                     {(() => {
                                                         const currentAllowedMenus = getParsedPermissions(selectedRole.allowedMenus);
-                                                        const categories = Array.from(new Set(MENU_OPTIONS.map(m => m.category)));
+                                                        const categories = Array.from(new Set(menuOptions.map(m => m.category)));
                                                         return categories.map(cat => (
                                                             <React.Fragment key={cat}>
                                                                 <tr style={{ background: '#eef2ff', borderTop: '2px solid #c7d2fe' }}>
@@ -653,7 +662,7 @@ const RoleManagementPage = ({ user }) => {
                                                                     </td>
                                                                     {EXTRA_ACTIONS.map(a => <td key={a.key} />)}
                                                                 </tr>
-                                                                {MENU_OPTIONS.filter(m => m.category === cat).map(menu => {
+                                                                {menuOptions.filter(m => m.category === cat).map(menu => {
                                                                     const permissions = currentAllowedMenus[menu.key] || [];
                                                                     return (
                                                                         <tr key={menu.key}>

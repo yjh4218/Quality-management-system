@@ -49,7 +49,7 @@ public class DynamicDashboardController {
      */
     @Operation(summary = "동적 대시보드 빌더 통계/KPI 조회 (getDashboardByScreenId)", description = "동적 대시보드 빌더 GET 엔드포인트(/screen/{screenId}) - 권한: isAuthenticated()")
     @GetMapping("/screen/{screenId}")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@screenAccess.byId(#screenId)")
     public ResponseEntity<DashboardDto> getDashboardByScreenId(@PathVariable Long screenId) {
         return dashboardService.getDashboardByScreenId(screenId)
                 .map(ResponseEntity::ok)

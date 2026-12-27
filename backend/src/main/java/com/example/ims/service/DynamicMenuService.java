@@ -42,6 +42,7 @@ public class DynamicMenuService {
     private final DynamicMenuPermissionRepository permissionRepository;
     private final RoleRepository roleRepository;
     private final DynamicScreenRepository screenRepository;
+    private final ScreenAccess screenAccess;
 
     /**
      * 현재 로그인 사용자의 역할(Role) 및 권한(canView)에 따라 접근 가능한 계층형 메뉴 트리를 조회합니다.
@@ -56,8 +57,7 @@ public class DynamicMenuService {
         }
 
         String userRoleKey = ManufacturerScope.effectiveRole(user);
-        boolean isAdmin = "ROLE_ADMIN".equalsIgnoreCase(userRoleKey) 
-                || (user.getUsername() != null && "admin".equalsIgnoreCase(user.getUsername()));
+        boolean isAdmin = userRoleKey != null && com.example.ims.config.RoleConstants.isSystemAdmin(userRoleKey);
 
         List<DynamicMenu> allActiveMenus = menuRepository.findByIsActiveTrueOrderByMenuOrderAsc();
         List<DynamicMenuPermission> permissions = Collections.emptyList();
@@ -74,6 +74,10 @@ public class DynamicMenuService {
         for (DynamicMenu menu : allActiveMenus) {
             if (isAdmin) {
                 accessibleMenus.add(menu);
+            } else if (menu.getScreen() != null) {
+                if (screenAccess.canOpen(user, menu.getScreen())) {
+                    accessibleMenus.add(menu);
+                }
             } else {
                 DynamicMenuPermission perm = permMap.get(menu.getId());
                 if (perm != null && Boolean.TRUE.equals(perm.getCanView())) {

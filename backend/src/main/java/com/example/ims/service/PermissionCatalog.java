@@ -42,7 +42,7 @@ public final class PermissionCatalog {
     public static final Set<String> SCREEN_ONLY = Set.of(
             "notifications:VIEW", "guideManagement:VIEW", "dashboardMgmt:VIEW", "productDashboard:VIEW", 
             "brands:VIEW", "salesChannels:VIEW", "manufacturers:VIEW", "manufacturerCategories:VIEW", 
-            "manufacturerGuide:VIEW", "manufacturerAuditDashboard:VIEW", "channelNoteConfig:VIEW", "systemBenchmark:VIEW", "screenPositionManagement:VIEW", "sopManual:VIEW", "regulatoryGuide:VIEW", "GRID_SYSTEM_LEGEND_VIEW:MANAGE", "PRODUCT_PACKAGING_VIEW:MANAGE");
+            "manufacturerGuide:VIEW", "manufacturerAuditDashboard:VIEW", "channelNoteConfig:VIEW", "systemBenchmark:VIEW", "sopManual:VIEW", "regulatoryGuide:VIEW", "GRID_SYSTEM_LEGEND_VIEW:MANAGE", "PRODUCT_PACKAGING_VIEW:MANAGE");
 
     /** 제조사 계정에 더할 수 있는 칸. 제조사 기본 역할에서 자사 자료만 보이는 것이 확인된 범위다. */
     private static final Set<String> MAKER_ALLOWABLE = Set.of(
@@ -140,6 +140,22 @@ public final class PermissionCatalog {
     }
 
     private PermissionCatalog() {
+    }
+
+    private static final java.util.regex.Pattern SCREEN_KEY = java.util.regex.Pattern.compile("dynScreen_[A-Za-z0-9_]+");
+
+    /** 직접 만든 화면의 조회 칸 이름. 기본 화면 두 개는 기존 칸을 쓴다. */
+    public static String screenKey(String screenCode) {
+        return switch (screenCode) {
+            case "SCR_NOTION_PRODUCT" -> "dynScreenProduct";
+            case "SCR_DYNAMIC_CLAIM" -> "dynScreenClaim";
+            default -> "dynScreen_" + screenCode;
+        };
+    }
+
+    /** 화면별 조회 칸의 형식인지 본다. 화면이 실제로 있는지는 저장할 때 확인한다. */
+    public static boolean isScreenCell(String menuKey, String action) {
+        return "VIEW".equals(action) && menuKey != null && SCREEN_KEY.matcher(menuKey).matches();
     }
 
     private static void menu(String key, String... actions) {

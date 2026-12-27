@@ -1324,7 +1324,9 @@ const App = () => {
         }
         if (menuKey === 'systemBenchmark') return isAdmin || isAQualityTeam || hasPermission('logs') || hasPermission('systemBenchmark');
         if (menuKey?.startsWith('dynScreen_') || menuKey === 'dynScreenProduct' || menuKey === 'dynScreenClaim') {
-            return !isManufacturer && (isAdmin || hasPermission(menuKey, 'VIEW') || hasPermission('dynScreenProduct') || hasPermission('dynScreenClaim'));
+            const cell = menuKey === 'dynScreen_SCR_NOTION_PRODUCT' ? 'dynScreenProduct'
+                : menuKey === 'dynScreen_SCR_DYNAMIC_CLAIM' ? 'dynScreenClaim' : menuKey;
+            return !isManufacturer && (isAdmin || hasPermission(cell, 'VIEW'));
         }
         if (menuKey === 'coaHistory') return isAdmin || hasPermission('coaHistory', 'VIEW') || hasPermission('quality', 'VIEW');
         return hasPermission(menuKey, 'VIEW');
@@ -1594,6 +1596,7 @@ const App = () => {
     // [동적 화면 및 Notion형 그리드 권한 제어]
     const hasDynamicAccess = !isManufacturer && (
         isAdmin || canAccess('dynScreenProduct') || canAccess('dynScreenClaim')
+        || dynamicScreens.some(ds => canAccess(`dynScreen_${ds.screenCode}`))
     );
 
     // [동적 메뉴 표준 루트 코드 매핑]
@@ -2102,7 +2105,7 @@ const App = () => {
                                             collectCodes(dynamicMenuTree || []);
 
                                             return dynamicScreens
-                                                .filter(ds => ds.screenCode !== 'SCR_NOTION_PRODUCT' && ds.screenCode !== 'SCR_DYNAMIC_CLAIM' && !mappedCodes.has(ds.screenCode))
+                                                .filter(ds => ds.screenCode !== 'SCR_NOTION_PRODUCT' && ds.screenCode !== 'SCR_DYNAMIC_CLAIM' && !mappedCodes.has(ds.screenCode) && canAccess(`dynScreen_${ds.screenCode}`))
                                                 .map(ds => {
                                                     const navKey = `dynScreen_${ds.screenCode}`;
                                                     return renderSidebarItem(navKey, `📋 ${ds.screenName}`);
