@@ -9,7 +9,9 @@ import java.time.LocalDateTime;
 
 /** 계정별 권한 추가·차단. 바꾸면 기존 행을 삭제 표시하고 새 행을 넣는다. */
 @Entity
-@Table(name = "user_permission_overrides")
+@Table(name = "user_permission_overrides", uniqueConstraints = @UniqueConstraint(
+        name = "uk_user_permission_overrides_active",
+        columnNames = {"user_id", "menu_key", "action", "active_marker"}))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -51,4 +53,14 @@ public class UserPermissionOverride {
 
     @Column(name = "is_deleted", nullable = false)
     private boolean deleted;
+
+    /** 쓰는 행은 1, 삭제 표시한 행은 null. 쓰는 행끼리만 중복을 막는다. */
+    @Setter(lombok.AccessLevel.NONE)
+    @Column(name = "active_marker")
+    private Integer activeMarker = 1;
+
+    public void setDeleted(boolean deleted) {
+        this.deleted = deleted;
+        this.activeMarker = deleted ? null : 1;
+    }
 }

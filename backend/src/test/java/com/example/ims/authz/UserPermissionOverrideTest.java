@@ -237,16 +237,31 @@ class UserPermissionOverrideTest extends AuthzTestBase {
     @DisplayName("같은 칸의 유효한 항목은 DB 에서 하나만 허용한다")
     void oneActiveRow() throws Exception {
         User user = staff("ovr_unique");
-        try (var connection = jdbc.getDataSource().getConnection()) {
-            org.junit.jupiter.api.Assumptions.assumeTrue(
-                    connection.getMetaData().getDatabaseProductName().contains("PostgreSQL"));
-        }
         assertThat(save("ovr_admin", user, item("quality", "VIEW", "DENY"))).isEqualTo(200);
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.update(
-                        "INSERT INTO user_permission_overrides (user_id, menu_key, action, effect, reason, created_by, created_at) "
-                                + "VALUES (?, 'quality', 'VIEW', 'ALLOW', 'x', 'test', CURRENT_TIMESTAMP)", user.getId()))
-                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+        rejectsInsert(user, "is_deleted, active_marker", "FALSE, 1");
+        try (var connection = jdbc.getDataSource().getConnection()) {
+            // 기본값과 CHECK 는 마이그레이션으로 만든 표에만 있다
+            if (connection.getMetaData().getDatabaseProductName().contains("PostgreSQL")) {
+                rejectsInsert(user, "is_deleted", "FALSE");
+                rejectsInsert(user, "is_deleted, active_marker", "FALSE, NULL");
+                rejectsInsert(user, "is_deleted, active_marker", "TRUE, 1");
+            }
+        }
+        // 삭제 표시한 행은 여러 개 남을 수 있다
         assertThat(save("ovr_admin", user, item("quality", "VIEW", "ALLOW"))).isEqualTo(200);
+        assertThat(save("ovr_admin", user, item("quality", "VIEW", "DENY"))).isEqualTo(200);
+        assertThat(overrides.findByUserIdAndDeletedFalse(user.getId())).singleElement()
+                .extracting(UserPermissionOverride::getEffect).isEqualTo("DENY");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM user_permission_overrides WHERE user_id = ? "
+                + "AND is_deleted = TRUE AND active_marker IS NULL", Integer.class, user.getId())).isGreaterThanOrEqualTo(2);
+    }
+
+    private void rejectsInsert(User user, String columns, String values) {
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.update(
+                        "INSERT INTO user_permission_overrides (user_id, menu_key, action, effect, reason, created_by, created_at, "
+                                + columns + ") VALUES (?, 'quality', 'VIEW', 'ALLOW', 'x', 'test', CURRENT_TIMESTAMP, "
+                                + values + ")", user.getId()))
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
     }
 
     @Test

@@ -129,7 +129,8 @@ class ReferenceDataMigrationTest {
         assertThat(menus("ROLE_QUALITY"))
                 .containsOnlyOnce("\"ncrManagement\"")
                 .contains("\"ncrManagement\":[\"APPROVE\",\"VIEW\"]",
-                        "\"capaManagement\":[\"APPROVE\",\"VIEW\",\"EDIT\",\"DELETE\"]");
+                        // 삭제 칸은 해당 API 가 없어 V200 이 뺀다
+                        "\"capaManagement\":[\"APPROVE\",\"VIEW\",\"EDIT\"]");
     }
 
     @Test
