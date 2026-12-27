@@ -56,7 +56,7 @@ const UserPermissionModal = ({ user, onClose }) => {
     };
 
     const save = async () => {
-        if (changedKeys.some(key => effects[key]) && !reason.trim()) {
+        if (!reason.trim()) {
             toast.warn('변경 사유를 입력해 주세요.');
             return;
         }
@@ -66,7 +66,7 @@ const UserPermissionModal = ({ user, onClose }) => {
         });
         setSaving(true);
         try {
-            const res = await saveUserPermissions(user.id, items);
+            const res = await saveUserPermissions(user.id, items, reason.trim());
             load(res.data);
             toast.success('저장했습니다.');
         } finally {
@@ -74,9 +74,13 @@ const UserPermissionModal = ({ user, onClose }) => {
         }
     };
 
+    const label = (menu) => MENU_REGISTRY.find(m => m.key === menu)?.label || menu;
+
     const selector = (menu, action) => {
         const key = `${menu}:${action}`;
         const blocked = data.manufacturer && !data.makerAllowable.includes(key);
+        const menus = data.shared[key] || [];
+        const stillOpen = allowed(menu, action) ? [] : menus.filter(other => allowed(other, action));
         return (
             <div>
                 <select aria-label={key} disabled={!data.editable} value={effects[key] || ''}
@@ -89,6 +93,10 @@ const UserPermissionModal = ({ user, onClose }) => {
                 <div style={{ color: allowed(menu, action) ? '#15803d' : '#94a3b8' }}>
                     {allowed(menu, action) ? '✔ 가능' : '✖ 불가'}
                 </div>
+                {data.screenOnly.includes(key) && <div style={{ color: '#64748b' }}>화면 표시만</div>}
+                {effects[key] === 'DENY' || effects[`${menu}:VIEW`] === 'DENY' ? stillOpen.length > 0 && (
+                    <div style={{ color: '#b45309' }}>다음 권한으로도 열림: {stillOpen.map(label).join(', ')}</div>
+                ) : null}
             </div>
         );
     };
@@ -119,10 +127,11 @@ const UserPermissionModal = ({ user, onClose }) => {
                             {Object.entries(data.catalog).map(([menu, actions]) => (
                                 <tr key={menu}>
                                     <td style={{ ...cellStyle, textAlign: 'left' }}>
-                                        {MENU_REGISTRY.find(m => m.key === menu)?.label || menu}
+                                        {label(menu)}
                                     </td>
                                     {ACTIONS.map(([action]) => (
-                                        <td key={action} style={cellStyle}>{actions.includes(action) ? selector(menu, action) : '-'}</td>
+                                        <td key={action} style={cellStyle}>{actions.includes(action) ? selector(menu, action)
+                                            : action === 'CREATE' && actions.includes('EDIT') ? '수정에 포함' : '-'}</td>
                                     ))}
                                 </tr>
                             ))}

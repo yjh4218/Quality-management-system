@@ -7,8 +7,8 @@ const target = { id: 7, username: 'e2e_staff', name: '담당', role: 'ROLE_USER'
 test('칸을 차단하고 사유와 함께 저장한다', async ({ page }) => {
     let sent = null;
     const permissions = {
-        userId: 7, manufacturer: false, editable: true, roleMenus: '{"quality":["VIEW","EDIT"]}', rolePermissions: '[]',
-        items: [], catalog: { quality: ['VIEW', 'EDIT', 'CREATE'] }, features: [], makerAllowable: [], pendingApprovals: 0,
+        userId: 7, manufacturer: false, editable: true, roleMenus: '{"quality":["VIEW","EDIT"],"claims":["EDIT"]}', rolePermissions: '[]',
+        items: [], catalog: { quality: ['VIEW', 'EDIT'], claims: ['EDIT'] }, features: [], makerAllowable: [], pendingApprovals: 0, screenOnly: ['quality:VIEW'], shared: { 'quality:EDIT': ['claims'] },
     };
     await page.addInitScript((saved) => {
         localStorage.setItem('user_info', JSON.stringify(saved));
@@ -34,8 +34,10 @@ test('칸을 차단하고 사유와 함께 저장한다', async ({ page }) => {
     await page.getByText('사용자 승인 관리').first().click();
     await page.getByRole('button', { name: '권한', exact: true }).click();
     await page.getByLabel('quality:EDIT').selectOption('DENY');
-    await expect(page.getByLabel('quality:CREATE').locator('..')).toContainText('불가');
+    await expect(page.getByLabel('quality:EDIT').locator('..')).toContainText('다음 권한으로도 열림');
+    await expect(page.getByLabel('quality:VIEW').locator('..')).toContainText('화면 표시만');
+    await expect(page.getByText('수정에 포함').first()).toBeVisible();
     await page.getByPlaceholder('변경 사유 (필수)').fill('담당 변경');
     await page.getByRole('button', { name: '저장', exact: true }).click();
-    await expect.poll(() => sent).toEqual({ items: [{ menuKey: 'quality', action: 'EDIT', effect: 'DENY', reason: '담당 변경' }] });
+    await expect.poll(() => sent).toEqual({ items: [{ menuKey: 'quality', action: 'EDIT', effect: 'DENY', reason: '담당 변경' }], reason: '담당 변경' });
 });

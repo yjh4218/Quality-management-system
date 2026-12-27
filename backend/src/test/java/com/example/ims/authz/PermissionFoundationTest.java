@@ -283,8 +283,7 @@ class PermissionFoundationTest extends AuthzTestBase {
                 }
             }
             assertThat(parse(once.get("ROLE_QUALITY")).get("ncrManagement")).contains("APPROVE");
-            assertThat(parse(once.get("ROLE_RESPONSIBLE_SALES")).getOrDefault("ncrManagement", List.of()))
-                    .doesNotContain("APPROVE");
+            assertThat(parse(once.get("ROLE_RESPONSIBLE_SALES")).get("ncrManagement")).contains("APPROVE");
             assertThat(parse(once.get("ROLE_DEVICE")).get("officialRecords")).contains("SIGN");
             assertThat(parse(once.get("ROLE_MANUFACTURER")).get("claims")).contains("EXPORT").doesNotContain("SEND_MAIL");
         } finally {

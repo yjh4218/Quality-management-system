@@ -20,7 +20,6 @@ public final class PermissionCatalog {
             "GRID_SYSTEM_LEGEND_VIEW",
             "GRID_SYSTEM_LEGEND_MANAGE",
             "AUDIT_DISCLOSE_MANAGE",
-            "PRODUCT_DISCLOSE_MANAGE",
             "DASHBOARD_QUALITY_VIEW",
             "DASHBOARD_SALES_VIEW",
             "PRODUCT_PACKAGING_VIEW",
@@ -31,14 +30,36 @@ public final class PermissionCatalog {
             "APPROVAL_PROD_AUDIT_ENABLE",
             "APPROVAL_CLAIM_ENABLE",
             "APPROVAL_MFG_AUDIT_ENABLE",
-            "APPROVAL_MARKET_RELEASE_ENABLE");
+            "APPROVAL_MARKET_RELEASE_ENABLE",
+            "INGREDIENT_SAFETY_SYNC");
+
+    /** 서버가 '등록'을 따로 검사하는 메뉴. 나머지 메뉴의 등록은 수정에 포함된다. */
+    public static final Set<String> CREATE_MENUS = Set.of("changeControl", "controlledDocuments", "designControls",
+            "riskManagement", "supplierManagement", "traceabilityManagement", "trainingManagement");
+
+    /** 서버는 검사하지 않고 화면의 메뉴·버튼 표시에만 쓰는 칸 */
+    public static final Set<String> SCREEN_ONLY = Set.of(
+            "notifications:VIEW", "approvalPending:DELETE", "approvalSubmitted:DELETE", "approvalInProgress:DELETE", 
+            "approvalCompleted:DELETE", "approvalRejected:DELETE", "approvalReference:DELETE", 
+            "approvalHistory:DELETE", "approvalDocTypes:VIEW", "approvalDocTypes:EDIT", "approvalTemplates:VIEW", 
+            "approvalTemplates:EDIT", "approvalNotificationRules:VIEW", "approvalNotificationRules:EDIT", 
+            "roles:EDIT", "roles:DELETE", "guideManagement:VIEW", "dashboardMgmt:VIEW", "productDashboard:VIEW", 
+            "brands:VIEW", "salesChannels:VIEW", "manufacturers:VIEW", "manufacturerCategories:VIEW", 
+            "manufacturerGuide:VIEW", "manufacturerAuditDashboard:VIEW", "outboxCalculator:EDIT", 
+            "releaseRecord:EDIT", "coaHistory:VIEW", "coaHistory:EDIT", "dynScreenClaim:EDIT", 
+            "approvals:DELETE", "documentTypeConfig:VIEW", "channelNoteConfig:VIEW", "dynScreenProduct:EDIT", 
+            "systemBenchmark:VIEW", "screenPositionManagement:VIEW", "sopManual:VIEW", "sopManual:EDIT", 
+            "sopManual:DELETE", "regulatoryGuide:VIEW", "regulatoryGuide:EDIT", "ncrManagement:DELETE", 
+            "capaManagement:DELETE", "GRID_SYSTEM_LEGEND_VIEW:MANAGE", "PRODUCT_PACKAGING_VIEW:MANAGE", 
+            "APPROVAL_PROD_AUDIT_ENABLE:MANAGE", "APPROVAL_CLAIM_ENABLE:MANAGE", "APPROVAL_MFG_AUDIT_ENABLE:MANAGE", 
+            "APPROVAL_MARKET_RELEASE_ENABLE:MANAGE");
 
     /** 제조사 계정에 더할 수 있는 칸. 제조사 기본 역할에서 자사 자료만 보이는 것이 확인된 범위다. */
     private static final Set<String> MAKER_ALLOWABLE = Set.of(
-            "dashboard:VIEW", "announcements:VIEW", "notifications:VIEW", "notifications:EDIT", "notifications:CREATE",
-            "notifications:DELETE", "quality:VIEW", "quality:EDIT", "quality:CREATE", "quality:EXPORT",
-            "claims:VIEW", "claims:EDIT", "claims:CREATE", "claims:EXPORT", "qualityPhotoAudit:VIEW",
-            "qualityPhotoAudit:EXPORT", "products:EXPORT", "medicalDevices:VIEW",
+            "dashboard:VIEW", "announcements:VIEW", "notifications:VIEW", "notifications:EDIT", 
+            "notifications:DELETE", "quality:VIEW", "quality:EDIT", "quality:EXPORT",
+            "claims:VIEW", "claims:EDIT", "claims:EXPORT", "qualityPhotoAudit:VIEW",
+            "qualityPhotoAudit:EXPORT", "products:VIEW", "products:EXPORT", "medicalDevices:VIEW",
             "VIEW_CHANGE_HISTORY:MANAGE", "PRODUCT_VENDOR_VIEW:MANAGE");
 
     private static final Map<String, Set<String>> BUILDING = new LinkedHashMap<>();
@@ -78,11 +99,11 @@ public final class PermissionCatalog {
         menu("bomMaster", "VIEW", "EDIT", "DELETE");
         menu("bomCategories", "VIEW", "EDIT", "DELETE");
         menu("manufacturers", "VIEW", "EDIT", "DELETE");
-        menu("manufacturerCategories", "VIEW", "EDIT");
+        menu("manufacturerCategories", "VIEW", "EDIT", "DELETE");
         menu("manufacturerGuide", "VIEW");
         menu("manufacturerAudits", "VIEW", "EDIT", "DELETE", "EXPORT");
         menu("manufacturerAuditDashboard", "VIEW");
-        menu("manufacturerAuditItems", "VIEW", "EDIT");
+        menu("manufacturerAuditItems", "VIEW", "EDIT", "DELETE");
         menu("qualityPhotoAudit", "VIEW", "EDIT", "DELETE", "SEND_MAIL", "EXPORT");
         menu("productionAuditDashboard", "VIEW");
         menu("documentRequests", "VIEW", "EDIT");
@@ -120,6 +141,9 @@ public final class PermissionCatalog {
         menu("internalAuditManagement", "VIEW", "EDIT", "DELETE");
         menu("officialRecords", "VIEW", "EDIT", "DELETE", "APPROVE", "SIGN");
         menu("csvValidation", "VIEW", "EDIT", "DELETE");
+        // 화면의 메뉴 목록에는 없지만 서버가 검사하는 칸
+        menu("packaging", "VIEW", "EDIT");
+        menu("announcementCategories", "VIEW");
         MENUS = Collections.unmodifiableMap(BUILDING);
     }
 
@@ -128,7 +152,7 @@ public final class PermissionCatalog {
 
     private static void menu(String key, String... actions) {
         Set<String> set = new LinkedHashSet<>(List.of(actions));
-        if (set.contains("EDIT")) {
+        if (CREATE_MENUS.contains(key)) {
             set.add("CREATE");
         }
         BUILDING.put(key, Collections.unmodifiableSet(set));

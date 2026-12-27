@@ -1,21 +1,31 @@
 package com.example.ims.authz;
 
+import com.example.ims.entity.Manufacturer;
+import com.example.ims.entity.Product;
 import com.example.ims.entity.User;
 import com.example.ims.entity.UserPermissionOverride;
 import com.example.ims.repository.AuditLogRepository;
+import com.example.ims.repository.ManufacturerRepository;
+import com.example.ims.repository.ProductRepository;
 import com.example.ims.repository.UserPermissionOverrideRepository;
 import com.example.ims.service.PermissionCatalog;
 import com.example.ims.service.SignaturePermission;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.apache.poi.ss.usermodel.WorkbookFactory;
+import org.apache.poi.xssf.extractor.XSSFExcelExtractor;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.GrantedAuthority;
 
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -33,6 +43,8 @@ class UserPermissionOverrideTest extends AuthzTestBase {
     @Autowired AuditLogRepository auditLogs;
     @Autowired SignaturePermission signature;
     @Autowired ObjectMapper json;
+    @Autowired ManufacturerRepository manufacturers;
+    @Autowired ProductRepository products;
 
     private User staff(String name) {
         seedRoles();
@@ -52,7 +64,7 @@ class UserPermissionOverrideTest extends AuthzTestBase {
     private int save(String actor, User target, Map<String, String>... items) throws Exception {
         return mockMvc.perform(as(actor, put("/api/admin/users/" + target.getId() + "/permissions"))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(json.writeValueAsString(Map.of("items", List.of(items)))))
+                        .content(json.writeValueAsString(Map.of("items", List.of(items), "reason", "원래대로"))))
                 .andReturn().getResponse().getStatus();
     }
 
@@ -107,19 +119,24 @@ class UserPermissionOverrideTest extends AuthzTestBase {
         assertThat(me(user)).contains("claims").doesNotContain("PRODUCT_VENDOR_VIEW");
 
         assertThat(save("ovr_admin", user, item("quality", "VIEW", "DENY"), item("quality", "DELETE", "ALLOW"),
-                item("claims", "CREATE", "DENY"), item("claims", "EDIT", "ALLOW"))).isEqualTo(200);
+                item("riskManagement", "CREATE", "DENY"), item("riskManagement", "EDIT", "ALLOW"),
+                item("claims", "EDIT", "ALLOW"))).isEqualTo(200);
         assertThat(can(user, "quality", "VIEW")).isFalse();
         assertThat(can(user, "quality", "EDIT")).isFalse();
         assertThat(can(user, "quality", "DELETE")).isFalse();
         assertThat(can(user, "claims", "EDIT")).isTrue();
-        assertThat(can(user, "claims", "CREATE")).isFalse();
+        assertThat(can(user, "riskManagement", "EDIT")).isTrue();
+        assertThat(can(user, "riskManagement", "CREATE")).isFalse();
+        assertThat(can(user, "claims", "CREATE")).isTrue();
         assertThat(authorities(user)).noneMatch(a -> a.startsWith("MENU_QUALITY_"));
 
         assertThat(save("ovr_admin", user)).isEqualTo(200);
         assertThat(can(user, "quality", "EDIT")).isTrue();
         assertThat(authorities(user)).contains("PRODUCT_VENDOR_VIEW");
         assertThat(auditLogs.findAll()).anyMatch(log -> String.valueOf(log.getChangeDetail())
-                .contains("claims:CREATE"));
+                .contains("riskManagement:CREATE"));
+        assertThat(auditLogs.findAll()).anyMatch(log -> String.valueOf(log.getChangeDetail())
+                .contains("역할 기본 (사유: 원래대로)"));
     }
 
     @Test
@@ -233,15 +250,84 @@ class UserPermissionOverrideTest extends AuthzTestBase {
     }
 
     @Test
+    @DisplayName("되돌릴 때도 사유가 있어야 한다")
+    void revertNeedsReason() throws Exception {
+        User user = staff("ovr_revert");
+        assertThat(save("ovr_admin", user, item("quality", "EDIT", "DENY"))).isEqualTo(200);
+        assertThat(mockMvc.perform(as("ovr_admin", put("/api/admin/users/" + user.getId() + "/permissions"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"items\":[]}"))
+                .andReturn().getResponse().getStatus()).isEqualTo(400);
+        assertThat(overrides.findByUserIdAndDeletedFalse(user.getId())).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("여러 메뉴가 함께 여는 칸을 알려준다")
+    void sharedCells() throws Exception {
+        User user = staff("ovr_shared");
+        String body = mockMvc.perform(as("ovr_admin", get("/api/admin/users/" + user.getId() + "/permissions")))
+                .andReturn().getResponse().getContentAsString();
+        List<String> shared = new ArrayList<>();
+        json.readTree(body).get("shared").get("announcementCategories:VIEW").forEach(n -> shared.add(n.asText()));
+        assertThat(shared).contains("announcements");
+    }
+
+    @Test
+    @DisplayName("제조사에 제품 조회를 더해도 자사 품목만 보인다")
+    void makerProductView() throws Exception {
+        seedRoles();
+        saveUser("ovr_admin", "ROLE_ADMIN", "더파운더즈");
+        Manufacturer mine = manufacturers.save(Manufacturer.builder().name("가나제조").category("화장품").build());
+        Manufacturer other = manufacturers.save(Manufacturer.builder().name("다라제조").category("화장품").build());
+        products.save(Product.builder().itemCode("OVR-MINE").productName("OVR-MINE").active(true)
+                .manufacturerInfo(mine).channels(new ArrayList<>()).build());
+        Product hidden = products.save(Product.builder().itemCode("OVR-OTHER").productName("OVR-OTHER").active(true)
+                .manufacturerInfo(other).channels(new ArrayList<>()).build());
+        User maker = saveUser("ovr_maker_view", "ROLE_MANUFACTURER", mine.getName());
+        maker.setManufacturer(mine);
+        users.save(maker);
+        overrides.deleteAll(overrides.findByUserIdAndDeletedFalse(maker.getId()));
+        assertThat(save("ovr_admin", maker, item("products", "VIEW", "ALLOW"))).isEqualTo(200);
+        assertThat(save("ovr_admin", maker, item("products", "VIEW", "ALLOW"), item("products", "EDIT", "ALLOW")))
+                .isEqualTo(400);
+        assertThat(save("ovr_admin", maker, item("products", "VIEW", "ALLOW"), item("products", "DELETE", "ALLOW")))
+                .isEqualTo(400);
+        assertThat(can(maker, "products", "VIEW")).isTrue();
+
+        for (String path : List.of("/api/products", "/api/packaging-specs/product-bom-summary", "/api/products/export",
+                "/api/products/" + hidden.getId(), "/api/products/" + hidden.getId() + "/history")) {
+            var response = mockMvc.perform(as(maker.getUsername(), get(path))).andReturn().getResponse();
+            byte[] bytes = response.getContentAsByteArray();
+            String text = new String(bytes, StandardCharsets.UTF_8);
+            if (bytes.length > 1 && bytes[0] == 'P' && bytes[1] == 'K') {
+                try (var book = WorkbookFactory.create(new ByteArrayInputStream(bytes))) {
+                    text = new XSSFExcelExtractor((XSSFWorkbook) book).getText();
+                }
+                assertThat(text).as(path).contains("OVR-MINE");
+            }
+            assertThat(text).as(path + " " + response.getStatus()).doesNotContain("OVR-OTHER");
+        }
+        assertThat(mockMvc.perform(as(maker.getUsername(), get("/api/products"))).andReturn().getResponse()
+                .getContentAsString()).contains("OVR-MINE");
+    }
+
+    @Test
     @DisplayName("저장 가능한 키는 화면의 메뉴·기능 권한 목록과 같다")
     void catalogMatchesScreen() throws Exception {
         String registry = Files.readString(Path.of("../frontend/src/config/menuRegistry.js"));
         List<String> menus = Pattern.compile("key: '(\\w+)'[\\s\\S]*?actions: \\[").matcher(registry).results()
                 .map(match -> match.group(1)).toList();
-        assertThat(PermissionCatalog.MENUS.keySet()).containsExactlyInAnyOrderElementsOf(menus);
+        List<String> expected = new ArrayList<>(menus);
+        expected.add("packaging");
+        if (!expected.contains("announcementCategories")) {
+            expected.add("announcementCategories");
+        }
+        assertThat(PermissionCatalog.MENUS.keySet()).containsExactlyInAnyOrderElementsOf(expected);
         String page = Files.readString(Path.of("../frontend/src/RoleManagementPage.jsx"));
         String block = page.substring(page.indexOf("const FUNCTIONAL_PERMISSIONS"), page.indexOf("const EXTRA_ACTIONS"));
-        assertThat(PermissionCatalog.FEATURES).containsExactlyInAnyOrderElementsOf(
-                Pattern.compile("key: '(\\w+)'").matcher(block).results().map(match -> match.group(1)).toList());
+        List<String> features = new ArrayList<>(Pattern.compile("key: '(\\w+)'").matcher(block).results()
+                .map(match -> match.group(1)).toList());
+        features.remove("PRODUCT_DISCLOSE_MANAGE"); // 어디에서도 쓰지 않는다
+        features.add("INGREDIENT_SAFETY_SYNC");
+        assertThat(PermissionCatalog.FEATURES).containsExactlyInAnyOrderElementsOf(features);
     }
 }

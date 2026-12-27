@@ -10,14 +10,25 @@ import com.example.ims.repository.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.CacheManager;
+import org.springframework.context.ApplicationContext;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.util.ClassUtils;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.lang.reflect.Method;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.function.Predicate;
 
 /** 계정별 권한 항목의 조회·저장. 판정은 {@link PermissionService} 가 한다. */
@@ -25,12 +36,17 @@ import java.util.function.Predicate;
 @RequiredArgsConstructor
 public class UserPermissionService {
 
+    private static final Pattern CAN_ANY = Pattern.compile("canAny\\('(\\w+)'((?:\\s*,\\s*'\\w+')+)\\)");
+    private static final Pattern CAN = Pattern.compile("can\\('(\\w+)',\\s*'(\\w+)'\\)");
+    private static final Pattern QUOTED = Pattern.compile("'(\\w+)'");
+
     private final UserRepository userRepository;
     private final UserPermissionOverrideRepository repository;
     private final ApprovalStepInstanceRepository stepRepository;
     private final PermissionService permissionService;
     private final AuditLogService auditLogService;
     private final CacheManager cacheManager;
+    private final ApplicationContext context;
 
     @Transactional(readOnly = true)
     public Map<String, Object> view(Long userId) {
@@ -58,12 +74,14 @@ public class UserPermissionService {
                 .filter(key -> PermissionCatalog.makerAllowable(key, PermissionCatalog.FEATURE_ACTION))
                 .forEach(key -> makerAllowable.add(key + ":" + PermissionCatalog.FEATURE_ACTION));
         view.put("makerAllowable", makerAllowable);
+        view.put("screenOnly", PermissionCatalog.SCREEN_ONLY);
+        view.put("shared", sharedCells());
         view.put("pendingApprovals", stepRepository.findByAssigneeUserIdAndStatus(userId, "PENDING").size());
         return view;
     }
 
     @Transactional
-    public void save(Long userId, List<Item> items, String actor) {
+    public void save(Long userId, List<Item> items, String removalReason, String actor) {
         User user = target(userId);
         if (RoleConstants.isSystemAdmin(user.getRole())) {
             throw new IllegalArgumentException("관리자 계정에는 계정별 권한을 저장할 수 없습니다.");
@@ -95,11 +113,14 @@ public class UserPermissionService {
                 requested.remove(key);
                 continue;
             }
+            if (item == null && (removalReason == null || removalReason.isBlank())) {
+                throw new IllegalArgumentException("되돌리는 사유를 입력해 주세요.");
+            }
             before.put(key, current.getEffect());
             markDeleted(current, actor);
             removed.add(current);
             if (item == null) {
-                changes.add(key + " " + current.getEffect() + " -> 역할 기본");
+                changes.add(key + " " + current.getEffect() + " -> 역할 기본 (사유: " + removalReason.trim() + ")");
             }
         }
         // 유일 조건 때문에 삭제 표시를 먼저 반영한다
@@ -140,6 +161,38 @@ public class UserPermissionService {
         }
     }
 
+    /**
+     * 한 API 를 여러 메뉴가 함께 여는 칸. "메뉴:동작" 마다 같이 여는 다른 메뉴를 돌려준다.
+     * 컨트롤러의 권한 조건에서 읽으므로 조건이 바뀌면 함께 바뀐다.
+     */
+    private Map<String, Set<String>> sharedCells() {
+        Map<String, Set<String>> shared = new TreeMap<>();
+        for (Object bean : context.getBeansWithAnnotation(RestController.class).values()) {
+            for (Method method : ClassUtils.getUserClass(bean).getDeclaredMethods()) {
+                PreAuthorize rule = method.getAnnotation(PreAuthorize.class);
+                if (rule == null) {
+                    continue;
+                }
+                Map<String, Set<String>> opened = new LinkedHashMap<>();
+                Matcher any = CAN_ANY.matcher(rule.value());
+                while (any.find()) {
+                    Matcher menu = QUOTED.matcher(any.group(2));
+                    while (menu.find()) {
+                        opened.computeIfAbsent(any.group(1), k -> new LinkedHashSet<>()).add(menu.group(1));
+                    }
+                }
+                Matcher one = CAN.matcher(rule.value());
+                while (one.find()) {
+                    opened.computeIfAbsent(one.group(2), k -> new LinkedHashSet<>()).add(one.group(1));
+                }
+                opened.forEach((action, menus) -> menus.forEach(menu -> menus.stream()
+                        .filter(other -> !other.equals(menu))
+                        .forEach(other -> shared.computeIfAbsent(menu + ":" + action, k -> new TreeSet<>()).add(other))));
+            }
+        }
+        return shared;
+    }
+
     private void remove(User user, String actor, Predicate<UserPermissionOverride> condition) {
         List<UserPermissionOverride> removed = repository.findByUserIdAndDeletedFalse(user.getId()).stream()
                 .filter(condition)
@@ -150,7 +203,8 @@ public class UserPermissionService {
         List<String> changes = new ArrayList<>();
         removed.forEach(item -> {
             markDeleted(item, actor);
-            changes.add(item.getMenuKey() + ":" + item.getAction() + " " + item.getEffect() + " -> 역할 기본");
+            changes.add(item.getMenuKey() + ":" + item.getAction() + " " + item.getEffect()
+                    + " -> 역할 기본 (사유: 역할·부서 변경)");
         });
         repository.saveAll(removed);
         applied(user, actor, changes);

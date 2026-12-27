@@ -32,7 +32,7 @@ public class UserPermissionController {
     @PreAuthorize("hasRole('ADMIN')")
     public Map<String, Object> put(@PathVariable Long id, @Valid @RequestBody UserPermissionUpdateRequestDto request,
             Authentication authentication) {
-        service.save(id, request.items(), authentication.getName());
+        service.save(id, request.items(), request.reason(), authentication.getName());
         return service.view(id);
     }
 }

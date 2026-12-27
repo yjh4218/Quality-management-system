@@ -896,7 +896,7 @@ export const approveUser = (id) => api.post(`/api/admin/users/${id}/approve`);
 export const toggleUserStatus = (id) => api.post(`/api/admin/users/${id}/toggle-status`);
 export const updateUserRole = (id, role, overrides) => api.put(`/api/admin/users/${id}/role`, { role, overrides }, { skipToast: true });
 export const getUserPermissions = (id) => api.get(`/api/admin/users/${id}/permissions`);
-export const saveUserPermissions = (id, items) => api.put(`/api/admin/users/${id}/permissions`, { items });
+export const saveUserPermissions = (id, items, reason) => api.put(`/api/admin/users/${id}/permissions`, { items, reason });
 export const updateUserDepartment = (id, department) => api.put(`/api/admin/users/${id}/department`, { department });
 export const adminResendVerification = (id) => api.post(`/api/admin/users/${id}/resend-verification`);
 export const adminVerifyEmailManual = (id) => api.post(`/api/admin/users/${id}/verify-email-manual`);
