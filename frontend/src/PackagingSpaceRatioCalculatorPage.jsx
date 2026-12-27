@@ -553,7 +553,7 @@ const PackagingSpaceRatioCalculatorPage = ({ user, onNavigate }) => {
                                                 <label style={{ fontSize: '11px', fontWeight: '700', color: '#64748b', display: 'block', marginBottom: '4px' }}>수량 (개)</label>
                                                 <input
                                                     type="number"
-                                                    min="1"
+                                                    min="0"
                                                     value={c.quantity || 1}
                                                     onChange={e => updateContainer(c.id, 'quantity', e.target.value)}
                                                     style={{ ...inputStyle, padding: '6px 8px', fontSize: '12px' }}

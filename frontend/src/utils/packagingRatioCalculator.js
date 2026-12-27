@@ -45,6 +45,12 @@ export const calculateSingleContainerVolume = (container) => {
     return 0;
 };
 
+/** 비어 있거나 숫자가 아니면 1, 0 은 0. */
+const quantityOf = (c) => {
+    const qty = parseInt(c.quantity, 10);
+    return Number.isNaN(qty) ? 1 : qty;
+};
+
 /**
  * 1차 용기 배열 전체의 총 부피 계산 (mm³)
  * @param {Array} containers - [{ ...container, quantity }]
@@ -55,7 +61,7 @@ export const calculateTotalContainersVolume = (containers) => {
 
     return containers.reduce((sum, c) => {
         const singleVol = calculateSingleContainerVolume(c);
-        const qty = parseInt(c.quantity, 10) || 1;
+        const qty = quantityOf(c);
         return sum + (singleVol * qty);
     }, 0);
 };
@@ -131,9 +137,9 @@ export const calculateAllCountrySpaceRatios = ({
 }) => {
     const boxVolume = calculateBoxVolume(secondaryBox);
     const totalContentVolume = calculateTotalContainersVolume(primaryContainers);
-    const containerCount = primaryContainers.reduce((sum, c) => sum + (parseInt(c.quantity, 10) || 1), 0);
+    const containerCount = primaryContainers.reduce((sum, c) => sum + quantityOf(c), 0);
     const totalCapacityMl = primaryContainers.reduce(
-        (sum, c) => sum + ((parseFloat(c.capacity_ml) || 0) * (parseInt(c.quantity, 10) || 1)),
+        (sum, c) => sum + ((parseFloat(c.capacity_ml) || 0) * quantityOf(c)),
         0
     );
     const isSetProduct = productCategory === 'SET' || containerCount > 1;
@@ -293,7 +299,7 @@ export const calculateAllCountrySpaceRatios = ({
         // 세트 제품 대만 PVR 계산
         let npv = 0;
         primaryContainers.forEach(c => {
-            const qty = parseInt(c.quantity, 10) || 1;
+            const qty = quantityOf(c);
             let l = 0, w = 0, h = 0;
             if (c.shape === 'rect') {
                 l = Math.ceil(parseFloat(c.depth) || 0);
