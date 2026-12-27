@@ -380,10 +380,10 @@ DELETE,/api/admin/master-data/bom-categories/{id}/soft,bomMaster:DELETE,,,전체
 DELETE,/api/admin/master-data/bom-categories/{id}/hard,ADMIN_ONLY,,,전체
 GET,/api/admin/master-data/stickers,bomMaster:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",,전체
 POST,/api/admin/master-data/stickers,bomMaster:EDIT,,,전체
-GET,/api/medical-devices,medicalDevices:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,제조사는 소속 회사 자료
-GET,/api/medical-devices/{id},medicalDevices:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,제조사는 소속 회사 자료
+GET,/api/medical-devices,medicalDevices:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|DEVICE",,제조사는 소속 회사 자료
+GET,/api/medical-devices/{id},medicalDevices:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|DEVICE",,제조사는 소속 회사 자료
 GET,/api/medical-devices/check-duplicate/{itemCode},medicalDevices:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
-GET,/api/medical-devices/metrics,medicalDevices:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,제조사는 소속 회사 자료
+GET,/api/medical-devices/metrics,medicalDevices:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|DEVICE",,제조사는 소속 회사 자료
 POST,/api/medical-devices,medicalDevices:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 PUT,/api/medical-devices/{id},medicalDevices:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 DELETE,/api/medical-devices/{id},medicalDevices:DELETE,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
@@ -435,7 +435,7 @@ POST,/api/official-records/policies,officialRecords:EDIT,"RESPONSIBLE_SALES|QUAL
 PUT,/api/official-records/policies/{id},officialRecords:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
 DELETE,/api/official-records/policies/{id},officialRecords:DELETE,"RESPONSIBLE_SALES|QUALITY",,전체
 GET,/api/packaging-specs/product/{productId},products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",,제조사는 자사 품목만 (없는 번호는 거부)
-GET,/api/packaging-specs/product-bom-summary,products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
+GET,/api/packaging-specs/product-bom-summary,products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",,전체
 POST,/api/packaging-specs,products:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
 GET,/api/packaging-specs/master-copy/{itemCode},products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,제조사는 자사 품목만
 GET,/api/packaging-specs/export-excel/{productId},products:EXPORT,"RESPONSIBLE_SALES|QUALITY|SALES|DEVICE",,제조사는 자사 품목만 (없는 번호는 거부)
@@ -459,12 +459,12 @@ GET,/api/products,products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|US
 GET,/api/products/ingredient-template,products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
 GET,/api/products/{id},products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,제조사는 자사 품목만
 GET,/api/products/{id}/shared-manufacturers,products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,제조사는 자사 품목과 공유 기획세트만
-POST,/api/products,PRODUCT_MASTER_MANAGE,"RESPONSIBLE_SALES|QUALITY",,전체
+POST,/api/products,products:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
 GET,/api/products/check-duplicate/{itemCode},products:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
-PUT,/api/products/{id},PRODUCT_MASTER_MANAGE,"RESPONSIBLE_SALES|QUALITY",,전체
-POST,/api/products/{id},PRODUCT_MASTER_MANAGE,"RESPONSIBLE_SALES|QUALITY",,전체
-POST,/api/products/upload,PRODUCT_MASTER_MANAGE|products:EDIT|qualityPhotoAudit:EDIT|manufacturers:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
-POST,/api/products/upload-ingredients,PRODUCT_MASTER_MANAGE,"RESPONSIBLE_SALES|QUALITY",,전체
+PUT,/api/products/{id},products:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
+POST,/api/products/{id},products:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
+POST,/api/products/upload,products:EDIT|qualityPhotoAudit:EDIT|manufacturers:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
+POST,/api/products/upload-ingredients,products:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
 DELETE,/api/products/{id},products:DELETE,"RESPONSIBLE_SALES|QUALITY",,전체
 POST,/api/products/{id}/restore,ADMIN_ONLY,,,전체
 DELETE,/api/products/{id}/hard,ADMIN_ONLY,,,전체

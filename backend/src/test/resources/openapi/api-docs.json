@@ -29903,7 +29903,7 @@
         "tags" : [ "02-제품코드 마스터" ]
       },
       "post" : {
-        "description" : "제품코드 마스터 POST 엔드포인트(/) - 권한: (hasRole('ADMIN') or hasAuthority('PRODUCT_MASTER_MANAGE')) and !@perm.isManufacturer()",
+        "description" : "제품코드 마스터 POST 엔드포인트(/) - 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "createProduct",
         "requestBody" : {
           "content" : {
@@ -30244,7 +30244,7 @@
     },
     "/api/products/upload" : {
       "post" : {
-        "description" : "제품코드 마스터 POST 엔드포인트(/upload) - 권한: ((hasRole('ADMIN') or hasAuthority('PRODUCT_MASTER_MANAGE') or @perm.can('products', 'EDIT')) and !@perm.isManufacturer()) or @perm.canAny('EDIT', 'qualityPhotoAudit', 'manufacturers')",
+        "description" : "제품코드 마스터 POST 엔드포인트(/upload) - 권한: (@perm.can('products', 'EDIT') or @perm.canAny('EDIT', 'qualityPhotoAudit', 'manufacturers')) and !@perm.isManufacturer()",
         "operationId" : "uploadFile",
         "parameters" : [ {
           "in" : "query",
@@ -30302,7 +30302,7 @@
     },
     "/api/products/upload-ingredients" : {
       "post" : {
-        "description" : "제품코드 마스터 POST 엔드포인트(/upload-ingredients) - 권한: (hasRole('ADMIN') or hasAuthority('PRODUCT_MASTER_MANAGE')) and !@perm.isManufacturer()",
+        "description" : "제품코드 마스터 POST 엔드포인트(/upload-ingredients) - 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "uploadIngredientsFile",
         "requestBody" : {
           "content" : {
@@ -30388,7 +30388,7 @@
         "tags" : [ "02-제품코드 마스터" ]
       },
       "post" : {
-        "description" : "제품코드 마스터 REQUEST 엔드포인트(/{id}) - 권한: (hasRole('ADMIN') or hasAuthority('PRODUCT_MASTER_MANAGE')) and !@perm.isManufacturer()",
+        "description" : "제품코드 마스터 REQUEST 엔드포인트(/{id}) - 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "updateProduct",
         "parameters" : [ {
           "in" : "path",
@@ -30425,7 +30425,7 @@
         "tags" : [ "02-제품코드 마스터" ]
       },
       "put" : {
-        "description" : "제품코드 마스터 REQUEST 엔드포인트(/{id}) - 권한: (hasRole('ADMIN') or hasAuthority('PRODUCT_MASTER_MANAGE')) and !@perm.isManufacturer()",
+        "description" : "제품코드 마스터 REQUEST 엔드포인트(/{id}) - 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "updateProduct",
         "parameters" : [ {
           "in" : "path",

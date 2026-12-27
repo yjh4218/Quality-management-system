@@ -66,7 +66,7 @@ public class ProductService {
     private final BrandRepository brandRepository;
     private final ManufacturerRepository manufacturerRepository;
     private final com.fasterxml.jackson.databind.ObjectMapper objectMapper;
-    private final RoleService roleService;
+    private final com.example.ims.service.PermissionService permissionService;
     private final FileStorageService fileStorageService;
     private final ExcelExportService excelExportService;
     private final ExcelParsingService excelParsingService;
@@ -270,10 +270,10 @@ public class ProductService {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
-        boolean isAuthorized = roleService.hasPermission(ManufacturerScope.effectiveRole(user), "PRODUCT_MASTER_MANAGE");
+        boolean isAuthorized = permissionService.roleCan(ManufacturerScope.effectiveRole(user), "products", "EDIT");
 
         if (!isAuthorized) {
-            throw new RuntimeException("등록 권한이 없습니다. (제품 마스터 관리 권한 필요)");
+            throw new RuntimeException("등록 권한이 없습니다. (제품 편집 권한 필요)");
         }
 
         // 유통 채널 미선택 시 저장 차단
@@ -434,10 +434,10 @@ public class ProductService {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
-        boolean isAuthorized = roleService.hasPermission(ManufacturerScope.effectiveRole(user), "PRODUCT_MASTER_MANAGE");
+        boolean isAuthorized = permissionService.roleCan(ManufacturerScope.effectiveRole(user), "products", "EDIT");
 
         if (!isAuthorized) {
-            throw new RuntimeException("수정 권한이 없습니다. (제품 마스터 관리 권한 필요)");
+            throw new RuntimeException("수정 권한이 없습니다. (제품 편집 권한 필요)");
         }
 
         planningSetSharing.requireOwner(username, id);
@@ -537,7 +537,9 @@ public class ProductService {
         existingProduct.setParent(updatedProduct.isParent());
         existingProduct.setMaster(updatedProduct.isMaster());
         existingProduct.setIngredients(updatedProduct.getIngredients());
-        existingProduct.setPackagingMaterial(updatedProduct.getPackagingMaterial());
+        existingProduct.setPackagingMaterial(com.example.ims.config.VendorVisibility.allowed()
+                ? updatedProduct.getPackagingMaterial()
+                : keepVendorNames(existingProduct.getPackagingMaterial(), updatedProduct.getPackagingMaterial()));
 
         // Planning Set
         existingProduct.setPlanningSet(updatedProduct.isPlanningSet());
@@ -892,6 +894,25 @@ public class ProductService {
             auditLogService.logAction(user.getUsername(), "PRODUCT_SHARED_MANUFACTURERS",
                     "공동 제조사 변경: " + product.getItemCode(), change.before() + " -> " + change.after());
         });
+    }
+
+    /** 업체명을 볼 수 없는 계정의 저장에서는 비어 온 업체명을 저장된 값으로 둔다. */
+    private static com.example.ims.entity.PackagingMaterial keepVendorNames(
+            com.example.ims.entity.PackagingMaterial stored, com.example.ims.entity.PackagingMaterial incoming) {
+        if (stored == null) {
+            return incoming;
+        }
+        com.example.ims.entity.PackagingMaterial target = incoming != null ? incoming
+                : new com.example.ims.entity.PackagingMaterial();
+        if (isBlank(target.getManufacturerContainer())) target.setManufacturerContainer(stored.getManufacturerContainer());
+        if (isBlank(target.getManufacturerLabel())) target.setManufacturerLabel(stored.getManufacturerLabel());
+        if (isBlank(target.getManufacturerOuterBox())) target.setManufacturerOuterBox(stored.getManufacturerOuterBox());
+        if (isBlank(target.getManufacturerEtc())) target.setManufacturerEtc(stored.getManufacturerEtc());
+        return target;
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 
     private String captureJson(Object obj) {

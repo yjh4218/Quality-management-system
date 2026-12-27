@@ -758,10 +758,14 @@ public class PackagingSpecService {
         // 2. 구성품 리스트 저장 (delete 후 flush + id 초기화로 PackagingSpecComponent 409 자가 충돌 차단)
         // 업체명을 볼 수 없는 계정의 저장은 기존 업체명을 유지한다.
         java.util.Map<String, String> keptSuppliers = new java.util.HashMap<>();
+        java.util.Map<Long, String> keptSuppliersById = new java.util.HashMap<>();
         if (!com.example.ims.config.VendorVisibility.allowed()) {
             componentRepository.findBySpecId(specId).stream()
                     .filter(c -> c.getSupplier() != null)
-                    .forEach(c -> keptSuppliers.put(supplierKey(c), c.getSupplier()));
+                    .forEach(c -> {
+                        keptSuppliers.put(supplierKey(c), c.getSupplier());
+                        keptSuppliersById.put(c.getId(), c.getSupplier());
+                    });
         }
         componentRepository.deleteBySpecId(specId);
         componentRepository.flush();
@@ -769,10 +773,14 @@ public class PackagingSpecService {
         List<PackagingSpecComponent> components = dto.getComponents();
         if (components != null && !components.isEmpty()) {
             components.forEach(c -> {
+                Long previousId = c.getId();
                 c.setId(null);
                 c.setSpecId(specId);
                 if (c.getSupplier() == null || c.getSupplier().isBlank()) {
-                    String kept = keptSuppliers.get(supplierKey(c));
+                    // 구성품명을 바꿔도 같은 행이면 업체명을 유지한다. id 가 없는 요청만 이름으로 찾는다.
+                    String kept = keptSuppliersById.containsKey(previousId)
+                            ? keptSuppliersById.get(previousId)
+                            : keptSuppliers.get(supplierKey(c));
                     if (kept != null) c.setSupplier(kept);
                 }
             });

@@ -117,9 +117,9 @@ public class ProductController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "제품코드 마스터 신규 등록/제출 (createProduct)", description = "제품코드 마스터 POST 엔드포인트(/) - 권한: (hasRole('ADMIN') or hasAuthority('PRODUCT_MASTER_MANAGE')) and !@perm.isManufacturer()")
+    @Operation(summary = "제품코드 마스터 신규 등록/제출 (createProduct)", description = "제품코드 마스터 POST 엔드포인트(/) - 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping
-    @PreAuthorize("(hasRole('ADMIN') or hasAuthority('PRODUCT_MASTER_MANAGE')) and !@perm.isManufacturer()")
+    @PreAuthorize("@perm.can('products', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<Product> createProduct(@jakarta.validation.Valid @RequestBody Product product,
             @AuthenticationPrincipal UserDetails userDetails) {
         return ResponseEntity.ok(productService.createProduct(product, userDetails.getUsername()));
@@ -145,9 +145,9 @@ public class ProductController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "제품코드 마스터 수정/상태 전이 (updateProduct)", description = "제품코드 마스터 REQUEST 엔드포인트(/{id}) - 권한: (hasRole('ADMIN') or hasAuthority('PRODUCT_MASTER_MANAGE')) and !@perm.isManufacturer()")
+    @Operation(summary = "제품코드 마스터 수정/상태 전이 (updateProduct)", description = "제품코드 마스터 REQUEST 엔드포인트(/{id}) - 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()")
     @RequestMapping(value = "/{id}", method = {RequestMethod.PUT, RequestMethod.POST})
-    @PreAuthorize("(hasRole('ADMIN') or hasAuthority('PRODUCT_MASTER_MANAGE')) and !@perm.isManufacturer()")
+    @PreAuthorize("@perm.can('products', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<Product> updateProduct(@PathVariable Long id, @jakarta.validation.Valid @RequestBody Product product,
             @AuthenticationPrincipal UserDetails userDetails) {
         log.debug(">>>> [CONTROLLER] ID: {}, Product: {}, Channels count: {}", id, product.getProductName(), (product.getChannels() != null ? product.getChannels().size() : 0));
@@ -160,9 +160,9 @@ public class ProductController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "제품코드 마스터 파일 업로드/서빙 (uploadFile)", description = "제품코드 마스터 POST 엔드포인트(/upload) - 권한: ((hasRole('ADMIN') or hasAuthority('PRODUCT_MASTER_MANAGE') or @perm.can('products', 'EDIT')) and !@perm.isManufacturer()) or @perm.canAny('EDIT', 'qualityPhotoAudit', 'manufacturers')")
+    @Operation(summary = "제품코드 마스터 파일 업로드/서빙 (uploadFile)", description = "제품코드 마스터 POST 엔드포인트(/upload) - 권한: (@perm.can('products', 'EDIT') or @perm.canAny('EDIT', 'qualityPhotoAudit', 'manufacturers')) and !@perm.isManufacturer()")
     @PostMapping("/upload")
-    @PreAuthorize("((hasRole('ADMIN') or hasAuthority('PRODUCT_MASTER_MANAGE') or @perm.can('products', 'EDIT')) and !@perm.isManufacturer()) or @perm.canAny('EDIT', 'qualityPhotoAudit', 'manufacturers')")
+    @PreAuthorize("(@perm.can('products', 'EDIT') or @perm.canAny('EDIT', 'qualityPhotoAudit', 'manufacturers')) and !@perm.isManufacturer()")
     public ResponseEntity<String> uploadFile(@RequestParam("file") MultipartFile file,
                                              @RequestParam(value = "productName", required = false) String productName,
                                              @RequestParam(value = "uploadType", required = false) String uploadType,
@@ -192,9 +192,9 @@ public class ProductController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('MENU_PRODUCTS_EDIT')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "제품코드 마스터 파일 업로드/서빙 (uploadIngredientsFile)", description = "제품코드 마스터 POST 엔드포인트(/upload-ingredients) - 권한: (hasRole('ADMIN') or hasAuthority('PRODUCT_MASTER_MANAGE')) and !@perm.isManufacturer()")
+    @Operation(summary = "제품코드 마스터 파일 업로드/서빙 (uploadIngredientsFile)", description = "제품코드 마스터 POST 엔드포인트(/upload-ingredients) - 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/upload-ingredients")
-    @PreAuthorize("(hasRole('ADMIN') or hasAuthority('PRODUCT_MASTER_MANAGE')) and !@perm.isManufacturer()")
+    @PreAuthorize("@perm.can('products', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<List<ProductIngredientDto>> uploadIngredientsFile(@RequestParam("file") MultipartFile file) {
         try {
             log.info("Processing Excel file for ingredients upload: {}", file.getOriginalFilename());

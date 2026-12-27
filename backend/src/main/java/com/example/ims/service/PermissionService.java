@@ -97,8 +97,14 @@ public class PermissionService {
                 .anyMatch(a -> RoleConstants.ADMIN.equals(a.getAuthority()) || RoleConstants.ADMIN_NAME.equals(a.getAuthority()));
         if (isAdmin || user.getRole().equals(RoleConstants.ADMIN_NAME) || user.getRole().equals(RoleConstants.ADMIN)) return true;
 
-        String[] roleKeys = ManufacturerScope.effectiveRole(user).split(",");
-        for (String key : roleKeys) {
+        return roleCan(ManufacturerScope.effectiveRole(user), menuKey, action);
+    }
+
+    /** 역할(쉼표 구분) 중 하나라도 메뉴의 해당 칸이 켜져 있는지 확인합니다. */
+    public boolean roleCan(String roles, String menuKey, String action) {
+        if (roles == null) return false;
+        if (RoleConstants.isSystemAdmin(roles)) return true;
+        for (String key : roles.split(",")) {
             String roleKey = key.trim();
             if (!roleKey.startsWith("ROLE_")) {
                 roleKey = "ROLE_" + roleKey;

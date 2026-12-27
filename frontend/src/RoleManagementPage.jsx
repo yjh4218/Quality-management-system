@@ -32,7 +32,6 @@ const FUNCTIONAL_PERMISSIONS = [
     { key: 'GRID_SYSTEM_LEGEND_MANAGE', label: '🎨 시스템 기본 서식 범례 수정/관리 권한', description: '모든 페이지의 조건부 서식 설정 모달에서 [📌 시스템 기본 서식 범례]의 라벨, 색상, 설명, 아이콘을 직접 수정하고 시스템 기본값으로 저장/초기화할 수 있는 관리 권한입니다.' },
     { key: 'AUDIT_DISCLOSE_MANAGE', label: '📸 사진감리 제조사 공개 제어', description: '생산감리 리스트에서 제조사 공개/비공개 여부를 설정할 수 있습니다.' },
     { key: 'PRODUCT_DISCLOSE_MANAGE', label: '📦 제품 마스터 제조사 공개 제어', description: '제품 상세에서 제조사 공개/비공개 여부를 설정할 수 있습니다.' },
-    { key: 'PRODUCT_MASTER_MANAGE', label: '🛠️ 제품 마스터 등록/수정 권한', description: '신규 제품 등록 및 기존 마스터 정보를 수정할 수 있는 마스터 권한입니다.' },
     { key: 'DASHBOARD_QUALITY_VIEW', label: '📊 품질 대시보드 조회 권한', description: '품질 지표, 입고 현황, 체적 가안/확정 등 품질팀용 대시보드를 조회합니다.' },
     { key: 'DASHBOARD_SALES_VIEW', label: '📈 영업 대시보드 조회 권한', description: '신제품 현황, 체적 확정 내역 등 영업팀용 대시보드를 조회합니다.' },
     { key: 'SENSITIVE_DATA_VIEW', label: '🕵️ 민감 정보(BOM) 조회', description: '제품의 원재료 등 민감한 비즈니스 데이터를 조회할 수 있습니다.' },
@@ -68,7 +67,6 @@ const MAKER_BLOCKED = <span style={{ fontSize: '11px', color: '#b91c1c', fontWei
 const FP_DEPENDENCIES = {
     'AUDIT_DISCLOSE_MANAGE': 'qualityPhotoAudit',
     'PRODUCT_DISCLOSE_MANAGE': 'products',
-    'PRODUCT_MASTER_MANAGE': 'products',
     'DASHBOARD_QUALITY_VIEW': 'dashboard',
     'DASHBOARD_SALES_VIEW': 'dashboard',
     'SENSITIVE_DATA_VIEW': 'bomMaster',

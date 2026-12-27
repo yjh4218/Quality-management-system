@@ -193,7 +193,7 @@ public class PackagingSpecificationController {
      */
     @Operation(summary = "포장사양서 & 엑셀/PDF 출력 목록/상세 조회 (getProductBomSummaries)", description = "포장사양서 & 엑셀/PDF 출력 GET 엔드포인트(/product-bom-summary) - 권한: @perm.canAny('VIEW', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') and !@perm.isManufacturer()")
     @GetMapping("/product-bom-summary")
-    @PreAuthorize("@perm.canAny('VIEW', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator')")
+    @PreAuthorize("@perm.canAny('VIEW', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') and !@perm.isManufacturer()")
     public ResponseEntity<List<ProductBomSummaryDto>> getProductBomSummaries(
             @RequestParam(required = false) String productId,
             @RequestParam(required = false) String itemCode,

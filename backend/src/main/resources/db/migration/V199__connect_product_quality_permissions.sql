@@ -13,12 +13,12 @@ WHERE (role_key IN ('ROLE_QUALITY_TEAM', 'ROLE_SALES', 'ROLE_DEVICE') OR (role_k
 
 -- products: VIEW 추가
 UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"products":[]', '"products":["VIEW"]')
-WHERE role_key IN ('ROLE_QUALITY', 'ROLE_QUALITY_TEAM', 'ROLE_MANUFACTURER', 'ROLE_USER') AND allowed_menus LIKE '{%_}';
+WHERE role_key IN ('ROLE_QUALITY', 'ROLE_QUALITY_TEAM', 'ROLE_USER') AND allowed_menus LIKE '{%_}';
 UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"products":["', '"products":["VIEW","')
-WHERE role_key IN ('ROLE_QUALITY', 'ROLE_QUALITY_TEAM', 'ROLE_MANUFACTURER', 'ROLE_USER') AND allowed_menus LIKE '{%_}' AND allowed_menus NOT LIKE '%"products":["VIEW"%'
+WHERE role_key IN ('ROLE_QUALITY', 'ROLE_QUALITY_TEAM', 'ROLE_USER') AND allowed_menus LIKE '{%_}' AND allowed_menus NOT LIKE '%"products":["VIEW"%'
   AND allowed_menus NOT LIKE '%"products":["VIEW","VIEW"%' AND allowed_menus NOT LIKE '%"products":["VIEW","EDIT","VIEW"%';
 UPDATE roles SET allowed_menus = SUBSTRING(TRIM(allowed_menus), 1, LENGTH(TRIM(allowed_menus)) - 1) || ',"products":["VIEW"]}'
-WHERE role_key IN ('ROLE_QUALITY', 'ROLE_QUALITY_TEAM', 'ROLE_MANUFACTURER', 'ROLE_USER') AND TRIM(allowed_menus) LIKE '{%_}' AND allowed_menus NOT LIKE '%"products"%';
+WHERE role_key IN ('ROLE_QUALITY', 'ROLE_QUALITY_TEAM', 'ROLE_USER') AND TRIM(allowed_menus) LIKE '{%_}' AND allowed_menus NOT LIKE '%"products"%';
 
 -- products: EDIT 추가
 UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"products":[]', '"products":["EDIT"]')
@@ -49,12 +49,12 @@ WHERE role_key IN ('ROLE_MANUFACTURER', 'ROLE_DEVICE') AND TRIM(allowed_menus) L
 
 -- medicalDevices: VIEW 추가
 UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"medicalDevices":[]', '"medicalDevices":["VIEW"]')
-WHERE role_key IN ('ROLE_QUALITY', 'ROLE_QUALITY_TEAM', 'ROLE_SALES', 'ROLE_MANUFACTURER', 'ROLE_USER') AND allowed_menus LIKE '{%_}';
+WHERE role_key IN ('ROLE_QUALITY', 'ROLE_QUALITY_TEAM', 'ROLE_SALES', 'ROLE_MANUFACTURER') AND allowed_menus LIKE '{%_}';
 UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"medicalDevices":["', '"medicalDevices":["VIEW","')
-WHERE role_key IN ('ROLE_QUALITY', 'ROLE_QUALITY_TEAM', 'ROLE_SALES', 'ROLE_MANUFACTURER', 'ROLE_USER') AND allowed_menus LIKE '{%_}' AND allowed_menus NOT LIKE '%"medicalDevices":["VIEW"%'
+WHERE role_key IN ('ROLE_QUALITY', 'ROLE_QUALITY_TEAM', 'ROLE_SALES', 'ROLE_MANUFACTURER') AND allowed_menus LIKE '{%_}' AND allowed_menus NOT LIKE '%"medicalDevices":["VIEW"%'
   AND allowed_menus NOT LIKE '%"medicalDevices":["VIEW","VIEW"%' AND allowed_menus NOT LIKE '%"medicalDevices":["VIEW","EDIT","VIEW"%';
 UPDATE roles SET allowed_menus = SUBSTRING(TRIM(allowed_menus), 1, LENGTH(TRIM(allowed_menus)) - 1) || ',"medicalDevices":["VIEW"]}'
-WHERE role_key IN ('ROLE_QUALITY', 'ROLE_QUALITY_TEAM', 'ROLE_SALES', 'ROLE_MANUFACTURER', 'ROLE_USER') AND TRIM(allowed_menus) LIKE '{%_}' AND allowed_menus NOT LIKE '%"medicalDevices"%';
+WHERE role_key IN ('ROLE_QUALITY', 'ROLE_QUALITY_TEAM', 'ROLE_SALES', 'ROLE_MANUFACTURER') AND TRIM(allowed_menus) LIKE '{%_}' AND allowed_menus NOT LIKE '%"medicalDevices"%';
 
 -- medicalDevices: EDIT 추가
 UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"medicalDevices":[]', '"medicalDevices":["EDIT"]')
@@ -73,12 +73,6 @@ WHERE role_key IN ('ROLE_QUALITY_TEAM') AND allowed_menus LIKE '{%_}' AND allowe
   AND allowed_menus NOT LIKE '%"medicalDevices":["VIEW","DELETE"%' AND allowed_menus NOT LIKE '%"medicalDevices":["VIEW","EDIT","DELETE"%';
 UPDATE roles SET allowed_menus = SUBSTRING(TRIM(allowed_menus), 1, LENGTH(TRIM(allowed_menus)) - 1) || ',"medicalDevices":["DELETE"]}'
 WHERE role_key IN ('ROLE_QUALITY_TEAM') AND TRIM(allowed_menus) LIKE '{%_}' AND allowed_menus NOT LIKE '%"medicalDevices"%';
-
--- 기능 권한 PRODUCT_MASTER_MANAGE 추가
-UPDATE roles SET allowed_permissions = '["PRODUCT_MASTER_MANAGE"]'
-WHERE role_key IN ('ROLE_QUALITY_TEAM') AND (allowed_permissions IS NULL OR TRIM(allowed_permissions) IN ('', '[]'));
-UPDATE roles SET allowed_permissions = SUBSTRING(TRIM(allowed_permissions), 1, LENGTH(TRIM(allowed_permissions)) - 1) || ',"PRODUCT_MASTER_MANAGE"]'
-WHERE role_key IN ('ROLE_QUALITY_TEAM') AND TRIM(allowed_permissions) LIKE '[%_]' AND allowed_permissions NOT LIKE '%"PRODUCT_MASTER_MANAGE"%';
 
 -- 기능 권한 VIEW_CHANGE_HISTORY 추가
 UPDATE roles SET allowed_permissions = '["VIEW_CHANGE_HISTORY"]'

@@ -176,10 +176,9 @@ class ManufacturerWriteScopeTest {
             rows.save(PackagingSpecComponent.builder().specId(target.getId())
                     .bomCode("BOM-" + target.getProduct().getItemCode()).componentName("행").quantity(1).build());
         }
-        assertThat(body(get("/api/packaging-specs/product-bom-summary")))
-                .contains("BOM-WS-OWN").doesNotContain("BOM-WS-OTHER", "BOM-WS-SET");
-        for (Long target : List.of(other.getId(), shared.getId(), MISSING)) {
-            assertThat(body(get("/api/packaging-specs/product-bom-summary?productId=" + target))).isEqualTo("[]");
+        assertThat(status(get("/api/packaging-specs/product-bom-summary"))).isEqualTo(403);
+        for (Long target : List.of(own.getId(), other.getId(), shared.getId(), MISSING)) {
+            assertThat(status(get("/api/packaging-specs/product-bom-summary?productId=" + target))).isEqualTo(403);
         }
     }
 
