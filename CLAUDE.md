@@ -139,3 +139,4 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 - 모든 프론트엔드/백엔드 기능 수정 완료 전 `cd frontend && npm run qa:local`을 실행해 전체 로컬 E2E 스위트 0 실패를 확인한다.
 - 실운영 사이트(`https://qms-test.kro.kr`) 검증 시에는 읽기 전용 스모크(`npm run qa:prod`)만 사용하며 운영 DB를 변경하지 않는다.
 - CI에서 `mvnw test`(H2 + PostgreSQL 17), `npm audit --omit=dev`, `npm run lint:undef`, `npm run build`를 모두 통과한 후 배포한다.
+- 계층 의존 검사(`LayerDependencyTest`)의 기존 위반을 고쳤으면 `cd backend && ./mvnw test -Dtest=LayerDependencyTest -Darchunit.freeze.store.default.allowStoreUpdate=true`로 고정 목록을 줄여 함께 커밋한다.

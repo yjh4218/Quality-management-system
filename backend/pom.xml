@@ -100,6 +100,13 @@
 			<artifactId>spring-security-test</artifactId>
 			<scope>test</scope>
 		</dependency>
+		<!-- 계층 의존 방향 테스트 (Apache-2.0) -->
+		<dependency>
+			<groupId>com.tngtech.archunit</groupId>
+			<artifactId>archunit</artifactId>
+			<version>1.5.1</version>
+			<scope>test</scope>
+		</dependency>
 		<!-- Java Mail Sender -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
