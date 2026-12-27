@@ -98,8 +98,9 @@ class ManufacturerAuditGrantTest extends AuthzTestBase {
 
         String tag = "MA" + java.util.UUID.randomUUID().toString().substring(0, 8);
         Long makerId = manufacturers.save(Manufacturer.builder().name(tag).active(true).build()).getId();
-        // 템플릿은 필수값이다. 기본 역할은 템플릿 조회 칸이 없으므로 여기서는 저장소로 만든다.
         Long templateId = templates.save(AuditTemplate.builder().classificationName(tag).build()).getId();
+        assertThat(mockMvc.perform(as("pf_mfr_quality", get("/api/audit-templates/" + templateId)))
+                .andReturn().getResponse().getStatus()).isEqualTo(200);
         Map<String, Object> audit = Map.of("auditDate", LocalDate.now().toString(), "auditType", "정기",
                 "manufacturer", Map.of("id", makerId), "template", Map.of("id", templateId));
 

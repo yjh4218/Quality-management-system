@@ -50,9 +50,7 @@ public final class PermissionCatalog {
             "approvals:DELETE", "documentTypeConfig:VIEW", "channelNoteConfig:VIEW", "dynScreenProduct:EDIT", 
             "systemBenchmark:VIEW", "screenPositionManagement:VIEW", "sopManual:VIEW", "sopManual:EDIT", 
             "sopManual:DELETE", "regulatoryGuide:VIEW", "regulatoryGuide:EDIT", "ncrManagement:DELETE", 
-            "capaManagement:DELETE", "GRID_SYSTEM_LEGEND_VIEW:MANAGE", "PRODUCT_PACKAGING_VIEW:MANAGE", 
-            "APPROVAL_PROD_AUDIT_ENABLE:MANAGE", "APPROVAL_CLAIM_ENABLE:MANAGE", "APPROVAL_MFG_AUDIT_ENABLE:MANAGE", 
-            "APPROVAL_MARKET_RELEASE_ENABLE:MANAGE");
+            "capaManagement:DELETE", "GRID_SYSTEM_LEGEND_VIEW:MANAGE", "PRODUCT_PACKAGING_VIEW:MANAGE");
 
     /** 제조사 계정에 더할 수 있는 칸. 제조사 기본 역할에서 자사 자료만 보이는 것이 확인된 범위다. */
     private static final Set<String> MAKER_ALLOWABLE = Set.of(
@@ -144,6 +142,7 @@ public final class PermissionCatalog {
         // 화면의 메뉴 목록에는 없지만 서버가 검사하는 칸
         menu("packaging", "VIEW", "EDIT");
         menu("announcementCategories", "VIEW");
+        menu("marketRelease", "EDIT");
         MENUS = Collections.unmodifiableMap(BUILDING);
     }
 

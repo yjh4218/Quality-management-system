@@ -54,7 +54,8 @@ class FinalApprovalCellTest extends AuthzTestBase {
     @BeforeEach
     void setUp() {
         seedRoles();
-        saveRole(SUBMITTER, "{" + APPROVALS + "}", "[]");
+        saveRole(SUBMITTER, "{" + APPROVALS + "}", "[\"APPROVAL_MARKET_RELEASE_ENABLE\",\"APPROVAL_CLAIM_ENABLE\","
+                + "\"APPROVAL_PROD_AUDIT_ENABLE\",\"APPROVAL_MFG_AUDIT_ENABLE\"]");
         saveRole(PLAIN, "{" + APPROVALS + "}", "[]");
         finalRole(null);
         saveUser("pf_fa_submit", SUBMITTER, "당사");

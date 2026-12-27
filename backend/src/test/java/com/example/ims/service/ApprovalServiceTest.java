@@ -77,6 +77,9 @@ class ApprovalServiceTest {
     @BeforeEach
     void setUp() {
         when(permissionService.userCan(any(), any(), any())).thenReturn(true);
+        org.mockito.Mockito.lenient().when(permissionService.effectivePermissions(any())).thenReturn(
+                new com.example.ims.service.PermissionService.EffectivePermissions("ROLE_USER", null, "{}",
+                        "[\"APPROVAL_CLAIM_ENABLE\",\"APPROVAL_PROD_AUDIT_ENABLE\",\"APPROVAL_MFG_AUDIT_ENABLE\"]"));
         submitter = User.builder()
                 .id(1L)
                 .username("submitter")

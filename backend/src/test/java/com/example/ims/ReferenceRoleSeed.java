@@ -16,7 +16,8 @@ public final class ReferenceRoleSeed {
     private static final String[] ROLE_SCRIPTS = {"V180__seed_reference_data.sql",
             "V197__add_permission_action_columns.sql", "V198__connect_admin_menu_permissions.sql",
             "V199__connect_product_quality_permissions.sql", "V200__connect_quality_system_permissions.sql",
-            "V201__grant_manufacturer_audit_view_edit.sql"};
+            "V201__grant_manufacturer_audit_view_edit.sql",
+            "V203__grant_approval_submit_permissions.sql"};
 
     public static void apply(JdbcTemplate jdbc) {
         for (String script : ROLE_SCRIPTS) {

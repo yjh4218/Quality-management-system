@@ -95,6 +95,7 @@ public class ApprovalService {
         if (Boolean.FALSE.equals(docType.getIsActive())) {
             throw new IllegalStateException("해당 결재 문서 유형('" + docType.getName() + "')은 현재 비활성화(중지) 상태이므로 상신할 수 없습니다.");
         }
+        requireSubmitPermission(submitter, docType);
 
         // 0단계 사전 품질 검사 및 부적합(NCR) 유효성 검증 (D-3 & Step 14: 부적합 및 미해결 NCR 건 결재 상신 우회 차단)
         if (dto.getSourceRecordId() != null && "MARKET_RELEASE".equalsIgnoreCase(dto.getDocTypeCode())) {
@@ -657,6 +658,7 @@ public class ApprovalService {
         if (!"RECALLED".equalsIgnoreCase(doc.getStatus()) && !"REJECTED".equalsIgnoreCase(doc.getStatus())) {
             throw new IllegalStateException("회수 또는 반려된 문서만 재상신할 수 있습니다. 현재 상태: " + doc.getStatus());
         }
+        requireSubmitPermission(user, doc.getDocType());
 
         if (dto.getTitle() != null && !dto.getTitle().isBlank()) {
             doc.setTitle(dto.getTitle());
@@ -1352,6 +1354,27 @@ public class ApprovalService {
     }
 
     /** 최종 승인 때 업무 상태를 바꾸는 문서 유형과, 그때 필요한 칸. */
+    private static final Map<String, String> SUBMIT_PERMISSIONS = Map.of(
+            "MARKET_RELEASE", "APPROVAL_MARKET_RELEASE_ENABLE",
+            "CLAIM_REPORT", "APPROVAL_CLAIM_ENABLE",
+            "PROD_AUDIT", "APPROVAL_PROD_AUDIT_ENABLE",
+            "MFR_AUDIT", "APPROVAL_MFG_AUDIT_ENABLE");
+
+    /** 화면의 상신 버튼과 같은 조건. 시장출하는 marketRelease 수정 칸도 인정한다. */
+    private void requireSubmitPermission(User user, ApprovalDocType docType) {
+        String key = docType == null ? null : SUBMIT_PERMISSIONS.get(docType.getCode().toUpperCase());
+        if (key == null || com.example.ims.config.RoleConstants.isSystemAdmin(user.getRole())) {
+            return;
+        }
+        if ("APPROVAL_MARKET_RELEASE_ENABLE".equals(key) && permissionService.userCan(user, "marketRelease", "EDIT")) {
+            return;
+        }
+        String permissions = permissionService.effectivePermissions(user).allowedPermissions();
+        if (permissions == null || !permissions.contains("\"" + key + "\"")) {
+            throw new org.springframework.security.access.AccessDeniedException("이 문서를 상신할 권한이 없습니다.");
+        }
+    }
+
     private record FinalCell(String menuKey, String action, String label) {
     }
 

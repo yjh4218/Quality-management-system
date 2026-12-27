@@ -318,6 +318,7 @@ class UserPermissionOverrideTest extends AuthzTestBase {
                 .map(match -> match.group(1)).toList();
         List<String> expected = new ArrayList<>(menus);
         expected.add("packaging");
+        expected.add("marketRelease");
         if (!expected.contains("announcementCategories")) {
             expected.add("announcementCategories");
         }
