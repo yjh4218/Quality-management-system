@@ -116,7 +116,6 @@ class SupplierManagementServiceTest {
                 .build();
 
         when(manufacturerRepository.findById(1L)).thenReturn(Optional.of(testManufacturer));
-        when(qualificationRepository.findTopByOrderBySupplierCodeDesc()).thenReturn(Optional.empty());
         when(qualificationRepository.save(any(SupplierQualification.class))).thenAnswer(inv -> {
             SupplierQualification q = inv.getArgument(0);
             q.setId(11L);
@@ -245,7 +244,6 @@ class SupplierManagementServiceTest {
     void createAgreement_Success() {
         when(manufacturerRepository.findById(1L)).thenReturn(Optional.of(testManufacturer));
         when(qualificationRepository.findById(10L)).thenReturn(Optional.of(testQualification));
-        when(agreementRepository.findTopByOrderByAgreementNumberDesc()).thenReturn(Optional.empty());
 
         QualityAgreementRequest req = QualityAgreementRequest.builder()
                 .manufacturerId(1L)

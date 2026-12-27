@@ -130,7 +130,6 @@ class NonConformanceServiceTest {
     @Test
     @DisplayName("신규 NCR 등록 - 자동 채번 및 치명(CRITICAL) 시 CAPA 필수 자동 설정 검증")
     void createNcr_criticalForcesCapa() {
-        when(ncrRepository.findTopByNcrNumberStartingWithOrderByNcrNumberDesc(anyString())).thenReturn(Optional.empty());
         when(ncrRepository.save(any(NonConformanceReport.class))).thenAnswer(i -> {
             NonConformanceReport n = i.getArgument(0);
             n.setId(10L);
@@ -160,7 +159,6 @@ class NonConformanceServiceTest {
     @DisplayName("입고(WmsInbound) 불합격 레코드로부터 원클릭 NCR 생성 검증")
     void createFromInbound_success() {
         when(wmsInboundRepository.findById(100L)).thenReturn(Optional.of(sampleInbound));
-        when(ncrRepository.findTopByNcrNumberStartingWithOrderByNcrNumberDesc(anyString())).thenReturn(Optional.empty());
         when(ncrRepository.save(any(NonConformanceReport.class))).thenAnswer(i -> {
             NonConformanceReport n = i.getArgument(0);
             n.setId(20L);

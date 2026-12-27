@@ -85,8 +85,6 @@ class FacilityServiceTest {
                 .criticality(EquipmentCriticality.HIGH)
                 .build();
 
-        given(equipmentRepository.findTopByEquipmentCodeStartingWithOrderByEquipmentCodeDesc(anyString()))
-                .willReturn(Optional.empty());
         given(equipmentRepository.save(any(Equipment.class)))
                 .willAnswer(invocation -> {
                     Equipment e = invocation.getArgument(0);
@@ -123,8 +121,6 @@ class FacilityServiceTest {
                 .build();
 
         given(equipmentRepository.findById(1L)).willReturn(Optional.of(sampleEquipment));
-        given(calibrationRepository.findTopByCalibrationNumberStartingWithOrderByCalibrationNumberDesc(anyString()))
-                .willReturn(Optional.empty());
         given(calibrationRepository.save(any(CalibrationRecord.class)))
                 .willAnswer(invocation -> {
                     CalibrationRecord cr = invocation.getArgument(0);
@@ -162,8 +158,6 @@ class FacilityServiceTest {
                 .build();
 
         given(equipmentRepository.findById(1L)).willReturn(Optional.of(sampleEquipment));
-        given(calibrationRepository.findTopByCalibrationNumberStartingWithOrderByCalibrationNumberDesc(anyString()))
-                .willReturn(Optional.empty());
         given(calibrationRepository.save(any(CalibrationRecord.class)))
                 .willAnswer(invocation -> {
                     CalibrationRecord cr = invocation.getArgument(0);
@@ -200,8 +194,6 @@ class FacilityServiceTest {
                 .build();
 
         given(equipmentRepository.findById(1L)).willReturn(Optional.of(sampleEquipment));
-        given(maintenanceRepository.findTopByMaintenanceNumberStartingWithOrderByMaintenanceNumberDesc(anyString()))
-                .willReturn(Optional.empty());
         given(maintenanceRepository.save(any(MaintenanceRecord.class)))
                 .willAnswer(invocation -> {
                     MaintenanceRecord m = invocation.getArgument(0);
@@ -234,8 +226,6 @@ class FacilityServiceTest {
                 .inspector("최수민")
                 .build();
 
-        given(environmentalRepository.findTopByMonitoringNumberStartingWithOrderByMonitoringNumberDesc(anyString()))
-                .willReturn(Optional.empty());
         given(environmentalRepository.save(any(EnvironmentalMonitoring.class)))
                 .willAnswer(invocation -> {
                     EnvironmentalMonitoring env = invocation.getArgument(0);

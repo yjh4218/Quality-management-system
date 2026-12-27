@@ -141,7 +141,6 @@ class TraceabilityServiceTest {
                 .qualityStatus(TraceabilityQualityStatus.QUARANTINE)
                 .build();
 
-        when(batchRepository.count()).thenReturn(5L);
         when(batchRepository.save(any(TraceabilityBatch.class))).thenAnswer(invocation -> {
             TraceabilityBatch b = invocation.getArgument(0);
             b.setId(99L);
@@ -256,7 +255,6 @@ class TraceabilityServiceTest {
                 .reconciliationNotes("5EA 차이 발생")
                 .build();
 
-        when(integrationLogRepository.count()).thenReturn(2L);
         when(integrationLogRepository.save(any(ExternalIntegrationLog.class))).thenAnswer(invocation -> {
             ExternalIntegrationLog l = invocation.getArgument(0);
             l.setId(55L);

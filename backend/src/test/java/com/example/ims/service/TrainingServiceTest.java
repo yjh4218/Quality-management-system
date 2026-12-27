@@ -173,7 +173,6 @@ class TrainingServiceTest {
                 .build();
 
         when(courseRepository.findByIdAndIsDeletedFalse(1L)).thenReturn(Optional.of(sampleCourse));
-        when(recordRepository.countByIsDeletedFalse()).thenReturn(0L);
         when(recordRepository.save(any(TrainingRecord.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         TrainingRecord record = service.createRecord(request, "tester");
@@ -198,7 +197,6 @@ class TrainingServiceTest {
                 .build();
 
         when(courseRepository.findByIdAndIsDeletedFalse(1L)).thenReturn(Optional.of(sampleCourse));
-        when(recordRepository.countByIsDeletedFalse()).thenReturn(1L);
         when(recordRepository.save(any(TrainingRecord.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         TrainingRecord record = service.createRecord(request, "tester");

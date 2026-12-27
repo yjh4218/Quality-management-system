@@ -354,7 +354,7 @@ class AccessScopeRegressionTest {
                 .put("productName", "바뀐 제품").put("manufacturer", OTHERS).put("lotNumber", "LOT-X")
                 .put("claimContent", "바뀐 내용").put("qualityReceivedReturnedProduct", "수령")
                 .put("qualityReceivedDate", "2026-03-04").put("qualityRemarks", "바뀐 품질 비고")
-                .put("qualityStatus", "5. 종결").put("sharedWithManufacturer", false)
+                .put("qualityStatus", "4. 클레임 종결").put("sharedWithManufacturer", false)
                 .put("mfrStatus", "2. 원인분석").put("mfrRootCauseAnalysis", "원인")
                 .put("mfrPreventativeAction", "대책").put("mfrRecallStatus", "회수")
                 .put("mfrRecallDate", "2026-03-05").put("mfrTerminationDate", "2026-03-06")

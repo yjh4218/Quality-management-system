@@ -2836,6 +2836,14 @@
       },
       "Claim" : {
         "properties" : {
+          "cancelMfrTermination" : {
+            "type" : "boolean",
+            "writeOnly" : true
+          },
+          "cancelTermination" : {
+            "type" : "boolean",
+            "writeOnly" : true
+          },
           "claimContent" : {
             "type" : "string"
           },
@@ -2927,6 +2935,10 @@
           "mfrStatus" : {
             "type" : "string"
           },
+          "mfrTerminationCancelReason" : {
+            "type" : "string",
+            "writeOnly" : true
+          },
           "mfrTerminationDate" : {
             "format" : "date",
             "type" : "string"
@@ -2990,6 +3002,10 @@
           },
           "sharedWithManufacturer" : {
             "type" : "boolean"
+          },
+          "terminationCancelReason" : {
+            "type" : "string",
+            "writeOnly" : true
           },
           "terminationDate" : {
             "format" : "date",

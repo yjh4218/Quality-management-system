@@ -93,8 +93,6 @@ class VigilanceRecallServiceTest {
                 .incidentDescription("치료 중 피부 발적 발생")
                 .build();
 
-        when(vigilanceRepository.findTopByReportNumberStartingWithOrderByReportNumberDesc(anyString()))
-                .thenReturn(Optional.empty());
 
         when(vigilanceRepository.save(any(VigilanceReport.class))).thenAnswer(invocation -> {
             VigilanceReport entity = invocation.getArgument(0);

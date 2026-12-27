@@ -130,7 +130,6 @@ class RiskAssessmentServiceTest {
                 .assessmentDate(LocalDate.now())
                 .build();
 
-        when(assessmentRepository.count()).thenReturn(5L);
         when(assessmentRepository.save(any(RiskAssessment.class))).thenAnswer(invocation -> {
             RiskAssessment a = invocation.getArgument(0);
             a.setId(99L);
@@ -207,7 +206,6 @@ class RiskAssessmentServiceTest {
                 .build();
 
         when(assessmentRepository.findById(1L)).thenReturn(Optional.of(sampleAssessment));
-        when(hazardItemRepository.countByAssessmentId(1L)).thenReturn(0L);
         when(hazardItemRepository.save(any(RiskHazardItem.class))).thenAnswer(invocation -> {
             RiskHazardItem h = invocation.getArgument(0);
             h.setId(101L);
