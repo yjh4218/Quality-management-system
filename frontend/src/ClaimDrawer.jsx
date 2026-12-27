@@ -93,9 +93,9 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
     const stands = user?.roles || [];
     const isManufacturer = stands.some(r => r.authority === 'ROLE_MANUFACTURER');
     const isAdmin = stands.some(r => r.authority === 'ROLE_ADMIN');
-    const { canEdit: canEditClaim, canDelete: canDeleteClaim, canApproveClaim, getAccessProps } = usePermissions(user);
+    const { canEdit: canEditClaim, canDelete: canDeleteClaim, canApproveClaim, getAccessProps, isManufacturer: isMakerAccount } = usePermissions(user);
     // 품질 구역: 품질 부서(업무 규칙) 또는 클레임 저장 권한
-    const isQuality = !isManufacturer && (canEditClaim('claims') ||
+    const isQuality = !isMakerAccount && (canEditClaim('claims') ||
         user?.department === 'Quality' || user?.department === '품질팀' || user?.department === '품질');
     const [isApprovalModalOpen, setIsApprovalModalOpen] = useState(false);
     const [isClaimDocTypeActive, setIsClaimDocTypeActive] = useState(false);

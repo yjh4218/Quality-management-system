@@ -18726,7 +18726,7 @@
         "tags" : [ "05-통합 전자결재" ]
       },
       "post" : {
-        "description" : "통합 전자결재 POST 엔드포인트(/) - 권한: !hasRole(T(com.example.ims.config.RoleConstants).MANUFACTURER_NAME) and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))",
+        "description" : "통합 전자결재 POST 엔드포인트(/) - 권한: !@perm.isManufacturer() and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))",
         "operationId" : "submitApproval",
         "requestBody" : {
           "content" : {
@@ -18927,7 +18927,7 @@
     },
     "/api/approvals/{id}/adhoc-approver" : {
       "post" : {
-        "description" : "통합 전자결재 POST 엔드포인트(/{id}/adhoc-approver) - 권한: !hasRole(T(com.example.ims.config.RoleConstants).MANUFACTURER_NAME) and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))",
+        "description" : "통합 전자결재 POST 엔드포인트(/{id}/adhoc-approver) - 권한: !@perm.isManufacturer() and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))",
         "operationId" : "addAdhocApprover",
         "parameters" : [ {
           "in" : "path",
@@ -18967,7 +18967,7 @@
     },
     "/api/approvals/{id}/approve" : {
       "post" : {
-        "description" : "통합 전자결재 POST 엔드포인트(/{id}/approve) - 권한: !hasRole(T(com.example.ims.config.RoleConstants).MANUFACTURER_NAME) and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))",
+        "description" : "통합 전자결재 POST 엔드포인트(/{id}/approve) - 권한: !@perm.isManufacturer() and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))",
         "operationId" : "approve",
         "parameters" : [ {
           "in" : "path",
@@ -19035,7 +19035,7 @@
     },
     "/api/approvals/{id}/recall" : {
       "post" : {
-        "description" : "통합 전자결재 POST 엔드포인트(/{id}/recall) - 권한: !hasRole(T(com.example.ims.config.RoleConstants).MANUFACTURER_NAME) and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))",
+        "description" : "통합 전자결재 POST 엔드포인트(/{id}/recall) - 권한: !@perm.isManufacturer() and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))",
         "operationId" : "recall",
         "parameters" : [ {
           "in" : "path",
@@ -19064,7 +19064,7 @@
     },
     "/api/approvals/{id}/reject" : {
       "post" : {
-        "description" : "통합 전자결재 POST 엔드포인트(/{id}/reject) - 권한: !hasRole(T(com.example.ims.config.RoleConstants).MANUFACTURER_NAME) and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))",
+        "description" : "통합 전자결재 POST 엔드포인트(/{id}/reject) - 권한: !@perm.isManufacturer() and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))",
         "operationId" : "reject",
         "parameters" : [ {
           "in" : "path",
@@ -19103,7 +19103,7 @@
     },
     "/api/approvals/{id}/resubmit" : {
       "post" : {
-        "description" : "통합 전자결재 POST 엔드포인트(/{id}/resubmit) - 권한: !hasRole(T(com.example.ims.config.RoleConstants).MANUFACTURER_NAME) and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))",
+        "description" : "통합 전자결재 POST 엔드포인트(/{id}/resubmit) - 권한: !@perm.isManufacturer() and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))",
         "operationId" : "resubmit",
         "parameters" : [ {
           "in" : "path",

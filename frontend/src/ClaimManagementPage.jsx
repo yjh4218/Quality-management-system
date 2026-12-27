@@ -59,7 +59,7 @@ const CLAIM_FORMATTABLE_COLUMNS = [
  * @returns {JSX.Element} 클레임 검색/그리드/드로어 UI
  */
 const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, isActive = true }) => {
-    const { canView, isAdmin } = usePermissions(user);
+    const { canView, isAdmin, isManufacturer: isMakerAccount } = usePermissions(user);
     const isMobile = useIsMobile(768);
     const isCompactViewport = useIsMobile(1366);
     const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
@@ -119,7 +119,7 @@ const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, is
     );
     const [showSearchPopup, setShowSearchPopup] = useState(false);
 
-    const isInternal = !user?.roles?.some(r => r.authority?.includes('MANUFACTURER'));
+    const isInternal = !isMakerAccount;
 
     /**
      * 검색 파라미터와 페이지 번호로 클레임 목록을 서버에서 조회하고 `tabStateStore('claims')`에 저장합니다.

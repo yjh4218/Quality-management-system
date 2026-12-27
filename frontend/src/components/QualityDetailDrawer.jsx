@@ -54,7 +54,8 @@ const QualityDetailDrawer = ({
 }) => {
     useFileNames();
     // 권한, 내비게이션 가드, 모달 및 연계 마스터/검사 가이드 상태
-    const { canViewHistory, canEdit, canDelete } = usePermissions(user);
+    const { canViewHistory, canEdit, canDelete, getAccessProps } = usePermissions(user);
+    const canApproveQuality = !getAccessProps('quality', 'APPROVE').disabled;
     const canSubmitApproval = ['approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress',
         'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'].some(key => canEdit(key));
     const { registerGuard, unregisterGuard, requestNavigation } = useNavigationGuard();
@@ -571,7 +572,7 @@ const QualityDetailDrawer = ({
                                             disabled={!canEditWms}
                                         >
                                             {Object.entries(overallStatusMap).map(([key, val]) => (
-                                                <option key={key} value={key}>{val}</option>
+                                                <option key={key} value={key} disabled={key === 'STEP5_FINAL_COMPLETE' && !canApproveQuality}>{val}</option>
                                             ))}
                                         </select>
                                     </div>
@@ -720,7 +721,7 @@ const QualityDetailDrawer = ({
                                         <select 
                                             value={selectedInbound.finalInspectionResult || '판정 중'} 
                                             onChange={handleChange('finalInspectionResult')}
-                                            disabled={!canEditQuality}
+                                            disabled={!canEditQuality || !canApproveQuality}
                                             style={{
                                                 color: selectedInbound.finalInspectionResult === '적합' ? '#059669' : (selectedInbound.finalInspectionResult === '부적합' ? '#dc2626' : '#d97706'),
                                                 fontWeight: 'bold'
@@ -955,7 +956,7 @@ const QualityDetailDrawer = ({
 
                 <div className="drawer-footer">
                     <div className="footer-left">
-                        {(isAdmin || (isInternalQuality && canDelete('quality'))) && (
+                        {(isAdmin || (isInternalQuality && canDelete('quality') && selectedInbound.overallStatus !== 'STEP5_FINAL_COMPLETE')) && (
                             <button 
                                 type="button" 
                                 className="outline" 

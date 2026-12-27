@@ -185,7 +185,12 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, onNavigate, 
     } = useQualityManagement(user, navigationData, onNavigated);
 
     const { canEdit: canEditMenu } = usePermissions(user);
-    const canConfigureCriteria = !isManufacturer && user?.department !== '제조사' && (
+    const { getAccessProps } = usePermissions(user);
+    const canApproveQuality = !getAccessProps('quality', 'APPROVE').disabled;
+    const canRequestCoa = !isManufacturer && !getAccessProps('quality', 'SEND_MAIL').disabled;
+    const canViewCoaHistory = !getAccessProps('quality', 'VIEW').disabled
+        || (!isManufacturer && !getAccessProps('coaHistory', 'VIEW').disabled);
+    const canConfigureCriteria = !isManufacturer && (
         isAdmin ||
         canEditMenu('quality')
     );
@@ -495,7 +500,7 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, onNavigate, 
                     width: 130,
                     headerClass: 'quality-header',
                     valueFormatter: p => p.value || '판정 중',
-                    editable: params => (isInternalQuality || isAdmin) && params.data.overallStatus !== 'STEP5_FINAL_COMPLETE',
+                    editable: params => (isInternalQuality || isAdmin) && canApproveQuality && params.data.overallStatus !== 'STEP5_FINAL_COMPLETE',
                     cellEditor: PortalSelectCellEditor,
                     cellEditorParams: { values: ['판정 중', '적합', '부적합'] },
                     cellStyle: params => params.data.overallStatus === 'STEP5_FINAL_COMPLETE' ? { backgroundColor: '#f0f0f0', color: '#666' } : null
@@ -599,7 +604,7 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, onNavigate, 
                 </div>
             )
         }
-    ], [isInternalQuality, isManufacturer, isAdmin, customRules, handleOpenLabelModal, uploadingCoaKey, handleRemoveCoaFile]);
+    ], [isInternalQuality, isManufacturer, isAdmin, canApproveQuality, customRules, handleOpenLabelModal, uploadingCoaKey, handleRemoveCoaFile]);
 
     const defaultColDef = useMemo(() => ({
         sortable: true,
@@ -728,6 +733,8 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, onNavigate, 
                 setSearchParams={setSearchParams}
                 onSearch={fetchInboundData}
                 onRequestCoa={handleRequestCoa}
+                canRequestCoa={canRequestCoa}
+                canViewCoaHistory={canViewCoaHistory}
                 onOpenCoaHistory={() => onNavigate && onNavigate('coaHistory')}
                 onReset={() => {
                     const initD = getInitialDates();

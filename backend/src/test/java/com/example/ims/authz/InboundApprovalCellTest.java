@@ -17,6 +17,8 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
@@ -96,6 +98,41 @@ class InboundApprovalCellTest extends AuthzTestBase {
             roles.delete(roles.findByRoleKey("ROLE_QA").orElseThrow());
             permissionService.invalidateCache();
         }
+    }
+
+    @Autowired com.example.ims.repository.ManufacturerRepository manufacturers;
+
+    @Test
+    @DisplayName("확정된 입고 건은 관리자만, 미확정 건은 삭제 칸으로 삭제한다")
+    void deletion() throws Exception {
+        saveRole(ROLE, "{\"quality\":[\"VIEW\",\"EDIT\",\"DELETE\"]}", "[]");
+        WmsInbound inbound = inbounds.findById(id).orElseThrow();
+        inbound.setOverallStatus(WmsInbound.OverallStatus.STEP5_FINAL_COMPLETE);
+        inbounds.save(inbound);
+        assertThat(status(delete("/api/quality/inbound/" + id))).isEqualTo(403);
+        saveUser("pf_inbound_admin", "ROLE_ADMIN", "당사");
+        assertThat(mockMvc.perform(as("pf_inbound_admin", delete("/api/quality/inbound/" + id)))
+                .andReturn().getResponse().getStatus()).isEqualTo(200);
+
+        setUp();
+        saveRole(ROLE, "{\"quality\":[\"VIEW\",\"EDIT\",\"DELETE\"]}", "[]");
+        assertThat(status(delete("/api/quality/inbound/" + id))).isEqualTo(200);
+    }
+
+    @Test
+    @DisplayName("회사 연결만 있는 제조사 계정은 표시 값이 참이고 결재를 올릴 수 없다")
+    void linkedMaker() throws Exception {
+        var company = manufacturers.save(com.example.ims.entity.Manufacturer.builder()
+                .name("IA-MAKER-" + id).active(true).build());
+        saveRole(ROLE + "_AP", "{\"approvals\":[\"VIEW\",\"EDIT\"]}", "[]");
+        var linked = saveUser("pf_inbound_linked", ROLE + "_AP", "당사");
+        linked.setManufacturer(company);
+        users.save(linked);
+        assertThat(mockMvc.perform(as("pf_inbound_linked", get("/api/auth/me"))).andReturn()
+                .getResponse().getContentAsString()).contains("\"manufacturerAccount\":true");
+        assertThat(mockMvc.perform(as("pf_inbound_linked", post("/api/approvals")
+                .contentType(MediaType.APPLICATION_JSON).content("{}"))).andReturn().getResponse().getStatus())
+                .isEqualTo(403);
     }
 
     private int update(boolean batch, Consumer<WmsInbound> change) throws Exception {

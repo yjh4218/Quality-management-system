@@ -89,6 +89,8 @@ export const usePermissions = (user) => {
         canApproveClaim: hasFunctionalPermission('APPROVAL_CLAIM_ENABLE') || isAdmin,
         canApproveMfgAudit: hasFunctionalPermission('APPROVAL_MFG_AUDIT_ENABLE') || isAdmin,
         canApproveMarketRelease: hasFunctionalPermission('APPROVAL_MARKET_RELEASE_ENABLE') || isAdmin,
+        // 서버가 판정한 제조사 계정 여부
+        isManufacturer: !!user?.manufacturerAccount,
         // Utility for UI
         getAccessProps: (menuKey, action = 'EDIT') => ({
             disabled: !hasPermission(menuKey, action),

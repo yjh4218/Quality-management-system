@@ -47,6 +47,8 @@ const QualitySearchFilter = ({
     onExcelImport,
     onDownloadTemplate,
     onRequestCoa,
+    canRequestCoa,
+    canViewCoaHistory,
     onOpenCoaHistory,
     isInternalQuality,
     manufacturers,
@@ -273,7 +275,7 @@ const QualitySearchFilter = ({
                                 📊 다운로드
                             </button>
                         )}
-                        {isInternalQuality && (
+                        {canRequestCoa && (
                             <button 
                                 className="outline" 
                                 onClick={onRequestCoa}
@@ -282,7 +284,7 @@ const QualitySearchFilter = ({
                                 📧 성적서 요청
                             </button>
                         )}
-                        {isInternalQuality && (
+                        {canViewCoaHistory && (
                             <button 
                                 className="outline" 
                                 onClick={onOpenCoaHistory}

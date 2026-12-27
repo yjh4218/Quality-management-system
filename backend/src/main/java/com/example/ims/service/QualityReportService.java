@@ -586,6 +586,11 @@ public class QualityReportService {
     public void deleteInbound(Long id, User modifierUser) {
         WmsInbound inbound = inboundRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("해당 입고 정보를 찾을 수 없습니다."));
+        // 확정된 입고 건은 수정과 같은 기준으로 관리자만 삭제한다.
+        if (inbound.getOverallStatus() == WmsInbound.OverallStatus.STEP5_FINAL_COMPLETE
+                && !com.example.ims.config.RoleConstants.isSystemAdmin(modifierUser.getRole())) {
+            throw new org.springframework.security.access.AccessDeniedException("최종 검사 완료 건은 관리자만 삭제할 수 있습니다.");
+        }
         
         String modifier = modifierUser.getName() + " (" + (modifierUser.getCompanyName() != null ? modifierUser.getCompanyName() : "시스템") + ")";
         String oldJson = auditLogService.toCompactJson(inbound);

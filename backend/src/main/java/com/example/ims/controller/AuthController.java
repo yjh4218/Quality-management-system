@@ -223,6 +223,7 @@ public class AuthController {
         } catch (Exception ignored) {}
         response.put("manufacturerId", mfrId);
         response.put("department", user.getDepartment());
+        response.put("manufacturerAccount", com.example.ims.service.ManufacturerScope.isManufacturer(user));
         response.put("passwordResetRequired", Boolean.TRUE.equals(user.getPasswordResetRequired()));
 
         java.util.List<Map<String, Object>> roles = new java.util.ArrayList<>();

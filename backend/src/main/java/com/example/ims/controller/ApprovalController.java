@@ -32,7 +32,7 @@ import io.swagger.v3.oas.annotations.Operation;
 @RequestMapping("/api/approvals")
 @RequiredArgsConstructor
 @Slf4j
-@PreAuthorize("!hasRole(T(com.example.ims.config.RoleConstants).MANUFACTURER_NAME) and (hasRole('ADMIN') or @perm.canAny('VIEW', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))")
+@PreAuthorize("!@perm.isManufacturer() and (hasRole('ADMIN') or @perm.canAny('VIEW', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))")
 public class ApprovalController {
 
     private final ApprovalService approvalService;
@@ -42,9 +42,9 @@ public class ApprovalController {
     /**
      * 결재 상신
      */
-    @Operation(summary = "통합 전자결재 신규 등록/제출 (submitApproval)", description = "통합 전자결재 POST 엔드포인트(/) - 권한: !hasRole(T(com.example.ims.config.RoleConstants).MANUFACTURER_NAME) and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))")
+    @Operation(summary = "통합 전자결재 신규 등록/제출 (submitApproval)", description = "통합 전자결재 POST 엔드포인트(/) - 권한: !@perm.isManufacturer() and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))")
     @PostMapping
-    @PreAuthorize("!hasRole(T(com.example.ims.config.RoleConstants).MANUFACTURER_NAME) and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))")
+    @PreAuthorize("!@perm.isManufacturer() and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))")
     public ResponseEntity<ApprovalDocumentDetailDto> submitApproval(
             @RequestBody ApprovalSubmitRequestDto dto,
             Principal principal) {
@@ -145,9 +145,9 @@ public class ApprovalController {
     /**
      * 결재 승인
      */
-    @Operation(summary = "통합 전자결재 수정/상태 전이 (approve)", description = "통합 전자결재 POST 엔드포인트(/{id}/approve) - 권한: !hasRole(T(com.example.ims.config.RoleConstants).MANUFACTURER_NAME) and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))")
+    @Operation(summary = "통합 전자결재 수정/상태 전이 (approve)", description = "통합 전자결재 POST 엔드포인트(/{id}/approve) - 권한: !@perm.isManufacturer() and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))")
     @PostMapping("/{id}/approve")
-    @PreAuthorize("!hasRole(T(com.example.ims.config.RoleConstants).MANUFACTURER_NAME) and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))")
+    @PreAuthorize("!@perm.isManufacturer() and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))")
     public ResponseEntity<ApprovalDocumentDetailDto> approve(
             @PathVariable Long id,
             @RequestBody(required = false) ApprovalActionRequestDto dto,
@@ -158,9 +158,9 @@ public class ApprovalController {
     /**
      * 결재 반려
      */
-    @Operation(summary = "통합 전자결재 수정/상태 전이 (reject)", description = "통합 전자결재 POST 엔드포인트(/{id}/reject) - 권한: !hasRole(T(com.example.ims.config.RoleConstants).MANUFACTURER_NAME) and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))")
+    @Operation(summary = "통합 전자결재 수정/상태 전이 (reject)", description = "통합 전자결재 POST 엔드포인트(/{id}/reject) - 권한: !@perm.isManufacturer() and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))")
     @PostMapping("/{id}/reject")
-    @PreAuthorize("!hasRole(T(com.example.ims.config.RoleConstants).MANUFACTURER_NAME) and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))")
+    @PreAuthorize("!@perm.isManufacturer() and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))")
     public ResponseEntity<ApprovalDocumentDetailDto> reject(
             @PathVariable Long id,
             @RequestBody ApprovalActionRequestDto dto,
@@ -171,9 +171,9 @@ public class ApprovalController {
     /**
      * 결재 회수
      */
-    @Operation(summary = "통합 전자결재 목록/상세 조회 (recall)", description = "통합 전자결재 POST 엔드포인트(/{id}/recall) - 권한: !hasRole(T(com.example.ims.config.RoleConstants).MANUFACTURER_NAME) and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))")
+    @Operation(summary = "통합 전자결재 목록/상세 조회 (recall)", description = "통합 전자결재 POST 엔드포인트(/{id}/recall) - 권한: !@perm.isManufacturer() and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))")
     @PostMapping("/{id}/recall")
-    @PreAuthorize("!hasRole(T(com.example.ims.config.RoleConstants).MANUFACTURER_NAME) and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))")
+    @PreAuthorize("!@perm.isManufacturer() and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))")
     public ResponseEntity<ApprovalDocumentDetailDto> recall(
             @PathVariable Long id,
             Principal principal) {
@@ -183,9 +183,9 @@ public class ApprovalController {
     /**
      * 결재 수정 후 재상신
      */
-    @Operation(summary = "통합 전자결재 신규 등록/제출 (resubmit)", description = "통합 전자결재 POST 엔드포인트(/{id}/resubmit) - 권한: !hasRole(T(com.example.ims.config.RoleConstants).MANUFACTURER_NAME) and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))")
+    @Operation(summary = "통합 전자결재 신규 등록/제출 (resubmit)", description = "통합 전자결재 POST 엔드포인트(/{id}/resubmit) - 권한: !@perm.isManufacturer() and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))")
     @PostMapping("/{id}/resubmit")
-    @PreAuthorize("!hasRole(T(com.example.ims.config.RoleConstants).MANUFACTURER_NAME) and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))")
+    @PreAuthorize("!@perm.isManufacturer() and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))")
     public ResponseEntity<ApprovalDocumentDetailDto> resubmit(
             @PathVariable Long id,
             @RequestBody ApprovalSubmitRequestDto dto,
@@ -196,9 +196,9 @@ public class ApprovalController {
     /**
      * Ad-hoc 결재자/참조자 추가
      */
-    @Operation(summary = "통합 전자결재 신규 등록/제출 (addAdhocApprover)", description = "통합 전자결재 POST 엔드포인트(/{id}/adhoc-approver) - 권한: !hasRole(T(com.example.ims.config.RoleConstants).MANUFACTURER_NAME) and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))")
+    @Operation(summary = "통합 전자결재 신규 등록/제출 (addAdhocApprover)", description = "통합 전자결재 POST 엔드포인트(/{id}/adhoc-approver) - 권한: !@perm.isManufacturer() and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))")
     @PostMapping("/{id}/adhoc-approver")
-    @PreAuthorize("!hasRole(T(com.example.ims.config.RoleConstants).MANUFACTURER_NAME) and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))")
+    @PreAuthorize("!@perm.isManufacturer() and (hasRole('ADMIN') or @perm.canAny('EDIT', 'approvals', 'approvalPending', 'approvalSubmitted', 'approvalInProgress', 'approvalCompleted', 'approvalRejected', 'approvalReference', 'approvalHistory'))")
     public ResponseEntity<ApprovalDocumentDetailDto> addAdhocApprover(
             @PathVariable Long id,
             @RequestBody Map<String, Object> body,
