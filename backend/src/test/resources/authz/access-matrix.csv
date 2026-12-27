@@ -436,22 +436,22 @@ GET,/api/official-records/policies,officialRecords:VIEW,"RESPONSIBLE_SALES|QUALI
 POST,/api/official-records/policies,officialRecords:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 PUT,/api/official-records/policies/{id},officialRecords:EDIT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,전체
 DELETE,/api/official-records/policies/{id},officialRecords:DELETE,"RESPONSIBLE_SALES|QUALITY",,전체
-GET,/api/packaging-specs/product/{productId},products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",,제조사는 자사 품목만 (없는 번호는 거부)
-GET,/api/packaging-specs/product-bom-summary,products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",,전체
+GET,/api/packaging-specs/product/{productId},products:VIEW,"RESPONSIBLE_SALES|QUALITY|USER|DEVICE",,제조사는 자사 품목만 (없는 번호는 거부)
+GET,/api/packaging-specs/product-bom-summary,products:VIEW,"RESPONSIBLE_SALES|QUALITY|USER|DEVICE",,전체
 POST,/api/packaging-specs,products:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
-GET,/api/packaging-specs/master-copy/{itemCode},products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,제조사는 자사 품목만
-GET,/api/packaging-specs/export-excel/{productId},products:EXPORT,"RESPONSIBLE_SALES|QUALITY|SALES|DEVICE",,제조사는 자사 품목만 (없는 번호는 거부)
-GET,/api/packaging-specs/export-pdf/{productId},products:EXPORT,"RESPONSIBLE_SALES|QUALITY|SALES|DEVICE",,제조사는 자사 품목만 (없는 번호는 거부)
-GET,/api/packaging-specs/full/product/{productId},products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|USER|DEVICE",,제조사는 자사 품목만 (없는 번호는 거부)
+GET,/api/packaging-specs/master-copy/{itemCode},products:VIEW,"RESPONSIBLE_SALES|QUALITY|USER|DEVICE",,제조사는 자사 품목만
+GET,/api/packaging-specs/export-excel/{productId},products:EXPORT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,제조사는 자사 품목만 (없는 번호는 거부)
+GET,/api/packaging-specs/export-pdf/{productId},products:EXPORT,"RESPONSIBLE_SALES|QUALITY|DEVICE",,제조사는 자사 품목만 (없는 번호는 거부)
+GET,/api/packaging-specs/full/product/{productId},products:VIEW,"RESPONSIBLE_SALES|QUALITY|USER|DEVICE",,제조사는 자사 품목만 (없는 번호는 거부)
 POST,/api/packaging-specs/save-full,products:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
-GET,/api/packaging-specs/product-info/{itemCode},products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,제조사는 자사 품목만
-GET,/api/packaging-specs/{specId}/method-images,products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,제조사는 자사 품목만
+GET,/api/packaging-specs/product-info/{itemCode},products:VIEW,"RESPONSIBLE_SALES|QUALITY|USER|DEVICE",,제조사는 자사 품목만
+GET,/api/packaging-specs/{specId}/method-images,products:VIEW,"RESPONSIBLE_SALES|QUALITY|USER|DEVICE",,제조사는 자사 품목만
 POST,/api/packaging-specs/{specId}/method-images/batch-upload,products:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
 PUT,/api/packaging-specs/method-images/{id},products:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
 DELETE,/api/packaging-specs/method-images/{id},products:DELETE,"RESPONSIBLE_SALES|QUALITY",,전체
 POST,/api/packaging-specs/{targetSpecId}/method-images/copy-from/{sourceSpecId},products:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
 POST,/api/packaging-specs/{targetSpecId}/method-images/copy-from-product/{sourceItemCode},products:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
-POST,/api/packaging-specs/components/aggregate-bom,products:VIEW,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,제조사는 자사 품목만
+POST,/api/packaging-specs/components/aggregate-bom,products:VIEW,"RESPONSIBLE_SALES|QUALITY|USER|DEVICE",,제조사는 자사 품목만
 POST,/api/packaging-specs/method-images/{id}/restore,products:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
 POST,/api/packaging-specs/{specId}/3d-snapshot,products:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
 POST,/api/packaging-specs/{specId}/label-image,products:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체

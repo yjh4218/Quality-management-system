@@ -174,7 +174,7 @@ public class PackagingSpecificationController {
      */
     @Operation(summary = "포장사양서 & 엑셀/PDF 출력 목록/상세 조회 (getSpecsByProduct)", description = "포장사양서 & 엑셀/PDF 출력 GET 엔드포인트(/product/{productId}) - 권한: @perm.canReadProducts()")
     @GetMapping("/product/{productId}")
-    @PreAuthorize("@perm.canReadProducts()")
+    @PreAuthorize("@perm.has('PRODUCT_PACKAGING_VIEW') and (@perm.canReadProducts())")
     public ResponseEntity<List<PackagingSpecification>> getSpecsByProduct(
             @PathVariable Long productId,
             @AuthenticationPrincipal UserDetails userDetails) {
@@ -193,7 +193,7 @@ public class PackagingSpecificationController {
      */
     @Operation(summary = "포장사양서 & 엑셀/PDF 출력 목록/상세 조회 (getProductBomSummaries)", description = "포장사양서 & 엑셀/PDF 출력 GET 엔드포인트(/product-bom-summary) - 권한: @perm.canAny('VIEW', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') and !@perm.isManufacturer()")
     @GetMapping("/product-bom-summary")
-    @PreAuthorize("@perm.canAny('VIEW', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') and !@perm.isManufacturer()")
+    @PreAuthorize("(@perm.has('PRODUCT_PACKAGING_VIEW') and @perm.canAny('VIEW', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') and !@perm.isManufacturer()) or (@perm.canAny('VIEW', 'productBomInquiry', 'bomMaster') and !@perm.isManufacturer())")
     public ResponseEntity<List<ProductBomSummaryDto>> getProductBomSummaries(
             @RequestParam(required = false) String productId,
             @RequestParam(required = false) String itemCode,
@@ -226,7 +226,7 @@ public class PackagingSpecificationController {
     @Operation(summary = "포장사양서 & 엑셀/PDF 출력 신규 등록/제출 (saveSpec)", description = "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/) - 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping
     @org.springframework.transaction.annotation.Transactional
-    @PreAuthorize("@perm.can('products', 'EDIT') and !@perm.isManufacturer()")
+    @PreAuthorize("@perm.has('PRODUCT_PACKAGING_VIEW') and (@perm.can('products', 'EDIT') and !@perm.isManufacturer())")
     public ResponseEntity<PackagingSpecification> saveSpec(
             @jakarta.validation.Valid @RequestBody PackagingSpecification spec,
             @AuthenticationPrincipal UserDetails userDetails) {
@@ -317,7 +317,7 @@ public class PackagingSpecificationController {
      */
     @Operation(summary = "포장사양서 & 엑셀/PDF 출력 목록/상세 조회 (getMasterSpecTemplate)", description = "포장사양서 & 엑셀/PDF 출력 GET 엔드포인트(/master-copy/{itemCode}) - 권한: @perm.canReadProducts() or @perm.canAny('VIEW', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator')")
     @GetMapping("/master-copy/{itemCode}")
-    @PreAuthorize("@perm.canReadProducts() or @perm.canAny('VIEW', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator')")
+    @PreAuthorize("@perm.has('PRODUCT_PACKAGING_VIEW') and (@perm.canReadProducts() or @perm.canAny('VIEW', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator'))")
     public ResponseEntity<PackagingSpecification> getMasterSpecTemplate(@PathVariable String itemCode,
             @AuthenticationPrincipal UserDetails userDetails) {
         return productRepository.findByItemCode(itemCode)
@@ -343,7 +343,7 @@ public class PackagingSpecificationController {
      */
     @Operation(summary = "포장사양서 & 엑셀/PDF 출력 파일/문서 내보내기 (exportToExcel)", description = "포장사양서 & 엑셀/PDF 출력 GET 엔드포인트(/export-excel/{productId}) - 권한: @perm.can('products', 'EXPORT')")
     @GetMapping("/export-excel/{productId}")
-    @PreAuthorize("@perm.can('products', 'EXPORT')")
+    @PreAuthorize("@perm.has('PRODUCT_PACKAGING_VIEW') and (@perm.can('products', 'EXPORT'))")
     public ResponseEntity<Resource> exportToExcel(
             @PathVariable Long productId,
             @AuthenticationPrincipal UserDetails userDetails) {
@@ -383,7 +383,7 @@ public class PackagingSpecificationController {
      */
     @Operation(summary = "포장사양서 & 엑셀/PDF 출력 파일/문서 내보내기 (exportToPdf)", description = "포장사양서 & 엑셀/PDF 출력 GET 엔드포인트(/export-pdf/{productId}) - 권한: @perm.can('products', 'EXPORT')")
     @GetMapping("/export-pdf/{productId}")
-    @PreAuthorize("@perm.can('products', 'EXPORT')")
+    @PreAuthorize("@perm.has('PRODUCT_PACKAGING_VIEW') and (@perm.can('products', 'EXPORT'))")
     public ResponseEntity<Resource> exportToPdf(
             @PathVariable Long productId,
             @AuthenticationPrincipal UserDetails userDetails) {
@@ -421,7 +421,7 @@ public class PackagingSpecificationController {
      */
     @Operation(summary = "포장사양서 & 엑셀/PDF 출력 목록/상세 조회 (getFullSpecByProduct)", description = "포장사양서 & 엑셀/PDF 출력 GET 엔드포인트(/full/product/{productId}) - 권한: @perm.canReadProducts()")
     @GetMapping("/full/product/{productId}")
-    @PreAuthorize("@perm.canReadProducts()")
+    @PreAuthorize("@perm.has('PRODUCT_PACKAGING_VIEW') and (@perm.canReadProducts())")
     public ResponseEntity<PackagingSpecFullDto> getFullSpecByProduct(
             @PathVariable Long productId,
             @AuthenticationPrincipal UserDetails userDetails) {
@@ -450,7 +450,7 @@ public class PackagingSpecificationController {
      */
     @Operation(summary = "포장사양서 & 엑셀/PDF 출력 신규 등록/제출 (saveFullSpec)", description = "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/save-full) - 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/save-full")
-    @PreAuthorize("@perm.can('products', 'EDIT') and !@perm.isManufacturer()")
+    @PreAuthorize("@perm.has('PRODUCT_PACKAGING_VIEW') and (@perm.can('products', 'EDIT') and !@perm.isManufacturer())")
     public ResponseEntity<PackagingSpecFullDto> saveFullSpec(
             @jakarta.validation.Valid @RequestBody PackagingSpecFullDto dto,
             @AuthenticationPrincipal UserDetails userDetails) {
@@ -498,7 +498,7 @@ public class PackagingSpecificationController {
      */
     @Operation(summary = "포장사양서 & 엑셀/PDF 출력 목록/상세 조회 (getProductInfoByItemCode)", description = "포장사양서 & 엑셀/PDF 출력 GET 엔드포인트(/product-info/{itemCode}) - 권한: @perm.canReadProducts() or @perm.canAny('VIEW', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator')")
     @GetMapping("/product-info/{itemCode}")
-    @PreAuthorize("@perm.canReadProducts() or @perm.canAny('VIEW', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator')")
+    @PreAuthorize("@perm.has('PRODUCT_PACKAGING_VIEW') and (@perm.canReadProducts() or @perm.canAny('VIEW', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator'))")
     public ResponseEntity<Product> getProductInfoByItemCode(@PathVariable String itemCode,
             @AuthenticationPrincipal UserDetails userDetails) {
         return productRepository.findByItemCode(itemCode)
@@ -520,7 +520,7 @@ public class PackagingSpecificationController {
      */
     @Operation(summary = "포장사양서 & 엑셀/PDF 출력 파일 업로드/서빙 (getMethodImages)", description = "포장사양서 & 엑셀/PDF 출력 GET 엔드포인트(/{specId}/method-images) - 권한: hasRole('MANUFACTURER') or @perm.canAny('VIEW', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator', 'bomMaster', 'productBomInquiry', 'claims', 'claimDashboard', 'quality', 'qualityDashboard', 'lotPpmDashboard', 'documentRequests', 'qualityPhotoAudit', 'productionAuditDashboard', 'dynScreenProduct', 'dynScreenClaim')")
     @GetMapping("/{specId}/method-images")
-    @PreAuthorize("hasRole('MANUFACTURER') or @perm.canAny('VIEW', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator', 'bomMaster', 'productBomInquiry', 'claims', 'claimDashboard', 'quality', 'qualityDashboard', 'lotPpmDashboard', 'documentRequests', 'qualityPhotoAudit', 'productionAuditDashboard', 'dynScreenProduct', 'dynScreenClaim')")
+    @PreAuthorize("@perm.has('PRODUCT_PACKAGING_VIEW') and (hasRole('MANUFACTURER') or @perm.canAny('VIEW', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator', 'bomMaster', 'productBomInquiry', 'claims', 'claimDashboard', 'quality', 'qualityDashboard', 'lotPpmDashboard', 'documentRequests', 'qualityPhotoAudit', 'productionAuditDashboard', 'dynScreenProduct', 'dynScreenClaim'))")
     public ResponseEntity<List<com.example.ims.entity.PackagingMethodImage>> getMethodImages(
             @PathVariable Long specId,
             @AuthenticationPrincipal UserDetails userDetails) {
@@ -541,7 +541,7 @@ public class PackagingSpecificationController {
     @Operation(summary = "포장사양서 & 엑셀/PDF 출력 파일 업로드/서빙 (batchUploadMethodImages)", description = "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/{specId}/method-images/batch-upload) - 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/{specId}/method-images/batch-upload")
     @org.springframework.transaction.annotation.Transactional
-    @PreAuthorize("@perm.can('products', 'EDIT') and !@perm.isManufacturer()")
+    @PreAuthorize("@perm.has('PRODUCT_PACKAGING_VIEW') and (@perm.can('products', 'EDIT') and !@perm.isManufacturer())")
     public ResponseEntity<List<com.example.ims.entity.PackagingMethodImage>> batchUploadMethodImages(
             @PathVariable Long specId,
             @RequestParam("files") org.springframework.web.multipart.MultipartFile[] files,
@@ -654,7 +654,7 @@ public class PackagingSpecificationController {
      */
     @Operation(summary = "포장사양서 & 엑셀/PDF 출력 파일 업로드/서빙 (updateMethodImage)", description = "포장사양서 & 엑셀/PDF 출력 PUT 엔드포인트(/method-images/{id}) - 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/method-images/{id}")
-    @PreAuthorize("@perm.can('products', 'EDIT') and !@perm.isManufacturer()")
+    @PreAuthorize("@perm.has('PRODUCT_PACKAGING_VIEW') and (@perm.can('products', 'EDIT') and !@perm.isManufacturer())")
     public ResponseEntity<com.example.ims.entity.PackagingMethodImage> updateMethodImage(
             @PathVariable Long id,
             @RequestBody com.example.ims.entity.PackagingMethodImage updateDto) {
@@ -701,7 +701,7 @@ public class PackagingSpecificationController {
      */
     @Operation(summary = "포장사양서 & 엑셀/PDF 출력 파일 업로드/서빙 (deleteMethodImage)", description = "포장사양서 & 엑셀/PDF 출력 DELETE 엔드포인트(/method-images/{id}) - 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()")
     @DeleteMapping("/method-images/{id}")
-    @PreAuthorize("@perm.can('products', 'EDIT') and !@perm.isManufacturer()")
+    @PreAuthorize("@perm.has('PRODUCT_PACKAGING_VIEW') and (@perm.can('products', 'EDIT') and !@perm.isManufacturer())")
     public ResponseEntity<Void> deleteMethodImage(@PathVariable Long id) {
         requireOwnerOfImage(id);
         com.example.ims.entity.PackagingMethodImage existing = methodImageRepository.findById(id)
@@ -721,7 +721,7 @@ public class PackagingSpecificationController {
     @Operation(summary = "포장사양서 & 엑셀/PDF 출력 등록/처리 (copyFromMasterSpec)", description = "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/{targetSpecId}/method-images/copy-from/{sourceSpecId}) - 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/{targetSpecId}/method-images/copy-from/{sourceSpecId}")
     @org.springframework.transaction.annotation.Transactional
-    @PreAuthorize("@perm.can('products', 'EDIT') and !@perm.isManufacturer()")
+    @PreAuthorize("@perm.has('PRODUCT_PACKAGING_VIEW') and (@perm.can('products', 'EDIT') and !@perm.isManufacturer())")
     public ResponseEntity<List<com.example.ims.entity.PackagingMethodImage>> copyFromMasterSpec(
             @PathVariable Long targetSpecId,
             @PathVariable Long sourceSpecId) {
@@ -773,7 +773,7 @@ public class PackagingSpecificationController {
      */
     @Operation(summary = "포장사양서 & 엑셀/PDF 출력 등록/처리 (copyFromProductItemCode)", description = "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/{targetSpecId}/method-images/copy-from-product/{sourceItemCode}) - 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/{targetSpecId}/method-images/copy-from-product/{sourceItemCode}")
-    @PreAuthorize("@perm.can('products', 'EDIT') and !@perm.isManufacturer()")
+    @PreAuthorize("@perm.has('PRODUCT_PACKAGING_VIEW') and (@perm.can('products', 'EDIT') and !@perm.isManufacturer())")
     public ResponseEntity<List<com.example.ims.entity.PackagingMethodImage>> copyFromProductItemCode(
             @PathVariable Long targetSpecId,
             @PathVariable String sourceItemCode) {
@@ -802,7 +802,7 @@ public class PackagingSpecificationController {
      */
     @Operation(summary = "포장사양서 & 엑셀/PDF 출력 등록/처리 (aggregateBom)", description = "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/components/aggregate-bom) - 권한: @perm.canReadProducts()")
     @PostMapping("/components/aggregate-bom")
-    @PreAuthorize("@perm.canReadProducts()")
+    @PreAuthorize("@perm.has('PRODUCT_PACKAGING_VIEW') and (@perm.canReadProducts())")
     public ResponseEntity<List<java.util.Map<String, Object>>> aggregateBom(
             @RequestBody List<java.util.Map<String, Object>> components,
             @AuthenticationPrincipal UserDetails userDetails) {
@@ -825,7 +825,7 @@ public class PackagingSpecificationController {
      */
     @Operation(summary = "포장사양서 & 엑셀/PDF 출력 파일 업로드/서빙 (restoreMethodImage)", description = "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/method-images/{id}/restore) - 권한: @perm.can('products', 'DELETE') and !@perm.isManufacturer()")
     @PostMapping("/method-images/{id}/restore")
-    @PreAuthorize("@perm.can('products', 'DELETE') and !@perm.isManufacturer()")
+    @PreAuthorize("@perm.has('PRODUCT_PACKAGING_VIEW') and (@perm.can('products', 'DELETE') and !@perm.isManufacturer())")
     public ResponseEntity<com.example.ims.entity.PackagingMethodImage> restoreMethodImage(@PathVariable Long id) {
         requireOwnerOfImage(id);
         com.example.ims.entity.PackagingMethodImage existing = methodImageRepository.findById(id)
@@ -842,7 +842,7 @@ public class PackagingSpecificationController {
      */
     @Operation(summary = "포장사양서 & 엑셀/PDF 출력 파일 업로드/서빙 (upload3DSnapshot)", description = "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/{specId}/3d-snapshot) - 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/{specId}/3d-snapshot")
-    @PreAuthorize("@perm.can('products', 'EDIT') and !@perm.isManufacturer()")
+    @PreAuthorize("@perm.has('PRODUCT_PACKAGING_VIEW') and (@perm.can('products', 'EDIT') and !@perm.isManufacturer())")
     public ResponseEntity<java.util.Map<String, String>> upload3DSnapshot(
             @PathVariable Long specId,
             @RequestBody java.util.Map<String, String> payload) {
@@ -926,7 +926,7 @@ public class PackagingSpecificationController {
      */
     @Operation(summary = "포장사양서 & 엑셀/PDF 출력 파일 업로드/서빙 (uploadLabelImage)", description = "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/{specId}/label-image) - 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/{specId}/label-image")
-    @PreAuthorize("@perm.can('products', 'EDIT') and !@perm.isManufacturer()")
+    @PreAuthorize("@perm.has('PRODUCT_PACKAGING_VIEW') and (@perm.can('products', 'EDIT') and !@perm.isManufacturer())")
     public ResponseEntity<java.util.Map<String, String>> uploadLabelImage(
             @PathVariable Long specId,
             @RequestParam("labelType") String labelType,

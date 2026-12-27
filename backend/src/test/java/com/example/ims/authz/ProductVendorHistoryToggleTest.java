@@ -65,6 +65,16 @@ class ProductVendorHistoryToggleTest extends AuthzTestBase {
     private String makerMenus;
     private String makerPermissions;
 
+    /** 사내 시험 역할은 포장 정보를 보는 상태에서 업체명·이력 칸을 확인한다. */
+    @Override
+    com.example.ims.entity.Role saveRole(String key, String menusJson, String permsJson) {
+        if (ROLE.equals(key)) {
+            permsJson = "[]".equals(permsJson) ? "[\"PRODUCT_PACKAGING_VIEW\"]"
+                    : permsJson.replaceFirst("\\[", "[\"PRODUCT_PACKAGING_VIEW\",");
+        }
+        return super.saveRole(key, menusJson, permsJson);
+    }
+
     @BeforeEach
     void setUp() {
         seedRoles();

@@ -42,7 +42,7 @@ public final class PermissionCatalog {
     public static final Set<String> SCREEN_ONLY = Set.of(
             "notifications:VIEW", "guideManagement:VIEW", "dashboardMgmt:VIEW", "productDashboard:VIEW", 
             "brands:VIEW", "salesChannels:VIEW", "manufacturers:VIEW", "manufacturerCategories:VIEW", 
-            "manufacturerGuide:VIEW", "manufacturerAuditDashboard:VIEW", "channelNoteConfig:VIEW", "systemBenchmark:VIEW", "sopManual:VIEW", "regulatoryGuide:VIEW", "GRID_SYSTEM_LEGEND_VIEW:MANAGE", "PRODUCT_PACKAGING_VIEW:MANAGE");
+            "manufacturerGuide:VIEW", "manufacturerAuditDashboard:VIEW", "channelNoteConfig:VIEW", "systemBenchmark:VIEW", "sopManual:VIEW", "regulatoryGuide:VIEW", "GRID_SYSTEM_LEGEND_VIEW:MANAGE");
 
     /** 제조사 계정에 더할 수 있는 칸. 제조사 기본 역할에서 자사 자료만 보이는 것이 확인된 범위다. */
     private static final Set<String> MAKER_ALLOWABLE = Set.of(
@@ -51,7 +51,7 @@ public final class PermissionCatalog {
             "claims:VIEW", "claims:EDIT", "claims:EXPORT", "qualityPhotoAudit:VIEW",
             "qualityPhotoAudit:EXPORT", "products:VIEW", "products:EXPORT", "medicalDevices:VIEW",
             "VIEW_CHANGE_HISTORY:MANAGE", "PRODUCT_VENDOR_VIEW:MANAGE",
-            "MANUFACTURER_SCORECARD_VIEW:MANAGE");
+            "MANUFACTURER_SCORECARD_VIEW:MANAGE", "PRODUCT_PACKAGING_VIEW:MANAGE");
 
     private static final Map<String, Set<String>> BUILDING = new LinkedHashMap<>();
 

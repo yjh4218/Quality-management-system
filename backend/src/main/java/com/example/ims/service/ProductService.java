@@ -267,6 +267,11 @@ public class ProductService {
     @Transactional
     @org.springframework.cache.annotation.CacheEvict(value = { "dashboard", "dashboard_stats" }, allEntries = true)
     public Product createProduct(Product product, String username) {
+        if (!com.example.ims.config.PackagingVisibility.allowed()) {
+            product.setPackagingMaterial(new com.example.ims.entity.PackagingMaterial());
+            product.setPackagingMaterialType(null);
+            product.setPackagingCertificates(new java.util.ArrayList<>());
+        }
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
@@ -545,9 +550,13 @@ public class ProductService {
         existingProduct.setParent(updatedProduct.isParent());
         existingProduct.setMaster(updatedProduct.isMaster());
         existingProduct.setIngredients(updatedProduct.getIngredients());
-        existingProduct.setPackagingMaterial(com.example.ims.config.VendorVisibility.allowed()
-                ? updatedProduct.getPackagingMaterial()
-                : keepVendorNames(existingProduct.getPackagingMaterial(), updatedProduct.getPackagingMaterial()));
+        // 포장 정보를 볼 수 없는 계정의 저장에서는 저장된 포장 항목과 증빙 파일을 그대로 둔다.
+        boolean packaging = com.example.ims.config.PackagingVisibility.allowed();
+        if (packaging) {
+            existingProduct.setPackagingMaterial(com.example.ims.config.VendorVisibility.allowed()
+                    ? updatedProduct.getPackagingMaterial()
+                    : keepVendorNames(existingProduct.getPackagingMaterial(), updatedProduct.getPackagingMaterial()));
+        }
 
         // Planning Set
         existingProduct.setPlanningSet(updatedProduct.isPlanningSet());
@@ -641,7 +650,9 @@ public class ProductService {
         }
 
         // Packaging Certificates
-        if (existingProduct.getPackagingCertificates() != null) {
+        if (!packaging) {
+            log.debug("packaging fields kept: {}", id);
+        } else if (existingProduct.getPackagingCertificates() != null) {
             // [수정] 포장재 인증서 교체 시 삭제
             java.util.List<String> oldCerts = new java.util.ArrayList<>(existingProduct.getPackagingCertificates());
             java.util.List<String> newCerts = updatedProduct.getPackagingCertificates() != null

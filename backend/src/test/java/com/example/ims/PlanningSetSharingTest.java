@@ -399,7 +399,7 @@ class PlanningSetSharingTest {
     private void role(String key, String menus) {
         Role role = roles.findByRoleKey(key).orElseGet(() -> Role.builder().roleKey(key).displayName(key).build());
         role.setAllowedMenus(menus);
-        role.setAllowedPermissions("[\"VIEW_CHANGE_HISTORY\"]");
+        role.setAllowedPermissions("[\"VIEW_CHANGE_HISTORY\",\"PRODUCT_PACKAGING_VIEW\"]");
         roles.save(role);
     }
 

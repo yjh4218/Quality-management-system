@@ -95,7 +95,7 @@ const UserPermissionModal = ({ user, onClose }) => {
                 <div style={{ color: allowed(menu, action) ? '#15803d' : '#94a3b8' }}>
                     {allowed(menu, action) ? '✔ 가능' : '✖ 불가'}
                 </div>
-                {data.screenOnly.includes(key) && <div style={{ color: '#64748b' }}>{key === 'PRODUCT_PACKAGING_VIEW:MANAGE' ? '화면 표시만' : '메뉴 표시'}</div>}
+                {data.screenOnly.includes(key) && <div style={{ color: '#64748b' }}>메뉴 표시</div>}
                 {effects[key] === 'DENY' || effects[`${menu}:VIEW`] === 'DENY' ? stillOpen.length > 0 && (
                     <div style={{ color: '#b45309' }}>다음 권한으로도 열림: {stillOpen.map(label).join(', ')}</div>
                 ) : null}

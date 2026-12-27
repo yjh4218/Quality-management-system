@@ -35,7 +35,7 @@ export const FUNCTIONAL_PERMISSIONS = [
     { key: 'PRODUCT_DISCLOSE_MANAGE', label: '📦 제품 마스터 제조사 공개 제어', description: '제품 상세에서 제조사 공개/비공개 여부를 설정할 수 있습니다.' },
     { key: 'DASHBOARD_QUALITY_VIEW', label: '📊 품질 대시보드 조회 권한', description: '품질 지표, 입고 현황, 체적 가안/확정 등 품질팀용 대시보드를 조회합니다.' },
     { key: 'DASHBOARD_SALES_VIEW', label: '📈 영업 대시보드 조회 권한', description: '신제품 현황, 체적 확정 내역 등 영업팀용 대시보드를 조회합니다.' },
-    { key: 'PRODUCT_PACKAGING_VIEW', label: '📦 제품 포장재/사양서 조회 권한', description: '제품 마스터에서 포장재 정보 및 사양서 탭을 조회할 수 있는 권한입니다.' },
+    { key: 'PRODUCT_PACKAGING_VIEW', label: '📦 제품 포장재/사양서 조회 권한', description: '제품 마스터에서 포장재 정보 및 사양서 탭을 조회할 수 있는 권한입니다. 끄면 서버 응답에서도 빠집니다.' },
     { key: 'INGREDIENT_SAFETY_VIEW', label: '🧪 제품 화면 성분 검토', description: '제품 상세의 전성분 규제 스캔·주의성분 검토를 실행합니다.' },
     { key: 'MANUFACTURER_SCORECARD_VIEW', label: '💯 제조사 평가표 조회', description: '제조사 평가표(등급)를 조회합니다. 제조사 계정은 자사 평가표만 볼 수 있습니다.' },
     { key: 'PRODUCT_VENDOR_VIEW', label: '🏢 부자재 업체명 표시', description: '포장사양·BOM 화면과 엑셀/PDF 에 부자재 업체명을 표시합니다. 끄면 서버 응답에서도 빠집니다.' },
