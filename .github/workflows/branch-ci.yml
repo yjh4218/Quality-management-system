@@ -31,6 +31,29 @@ jobs:
           chmod +x mvnw
           ./mvnw test -Dspring.profiles.active=ci
 
+      # 공개 저장소라 클래스.메서드와 예외 종류만 낸다. 메시지·스택은 내지 않는다.
+      - name: Report failed tests
+        if: failure()
+        run: |
+          cat backend/target/surefire-reports/TEST-*.xml 2>/dev/null | awk '
+            function attr(key,   value) {
+              if (!match($0, " " key "=\"[^\"]*\"")) return ""
+              value = substr($0, RSTART + length(key) + 3, RLENGTH - length(key) - 4)
+              sub(/[([ ].*/, "", value)
+              gsub(/[%:\r]/, "", value)
+              return value
+            }
+            cdata { if (index($0, "]]>")) cdata = 0; next }
+            test != "" && /^[ \t]*<(failure|error)[ >]/ && count < 20 {
+              sub(/\.$/, "", test)
+              print "::error::" test " " attr("type")
+              count++
+            }
+            index($0, "<![CDATA[") && !index($0, "]]>") { cdata = 1; test = ""; next }
+            { test = "" }
+            /^[ \t]*<testcase / && !/\/>[ \t\r]*$/ { test = attr("classname") "." attr("name") }
+          '
+
   frontend:
     name: Frontend lint and build
     runs-on: ubuntu-latest
@@ -104,6 +127,29 @@ jobs:
           cd backend
           chmod +x mvnw
           ./mvnw test -Dtest='!FlywayMigrationValidationTest,!DBCheckTest' -Dsurefire.failIfNoSpecifiedTests=false
+
+      # 공개 저장소라 클래스.메서드와 예외 종류만 낸다. 메시지·스택은 내지 않는다.
+      - name: Report failed tests
+        if: failure()
+        run: |
+          cat backend/target/surefire-reports/TEST-*.xml 2>/dev/null | awk '
+            function attr(key,   value) {
+              if (!match($0, " " key "=\"[^\"]*\"")) return ""
+              value = substr($0, RSTART + length(key) + 3, RLENGTH - length(key) - 4)
+              sub(/[([ ].*/, "", value)
+              gsub(/[%:\r]/, "", value)
+              return value
+            }
+            cdata { if (index($0, "]]>")) cdata = 0; next }
+            test != "" && /^[ \t]*<(failure|error)[ >]/ && count < 20 {
+              sub(/\.$/, "", test)
+              print "::error::" test " " attr("type")
+              count++
+            }
+            index($0, "<![CDATA[") && !index($0, "]]>") { cdata = 1; test = ""; next }
+            { test = "" }
+            /^[ \t]*<testcase / && !/\/>[ \t\r]*$/ { test = attr("classname") "." attr("name") }
+          '
 
   e2e:
     name: E2E (H2)
