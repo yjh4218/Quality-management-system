@@ -3,6 +3,7 @@ package com.example.ims.authz;
 import com.example.ims.entity.CoaRequestLog;
 import com.example.ims.entity.Manufacturer;
 import com.example.ims.entity.User;
+import com.example.ims.entity.UserPermissionOverride;
 import com.example.ims.repository.CoaRequestLogRepository;
 import com.example.ims.repository.ManufacturerRepository;
 import com.example.ims.repository.UserPermissionOverrideRepository;
@@ -164,6 +165,28 @@ class ScreenCellPermissionTest extends AuthzTestBase {
                 assertThat(status(maker, url)).as(maker.getUsername() + " " + url).isEqualTo(403);
             }
         }
+    }
+
+    @Test
+    @DisplayName("없어진 칸이 남아 있는 계정도 저장되고, 옛 항목은 삭제 표시된다")
+    void removedCellDoesNotBlockSave() throws Exception {
+        User user = account("c6_stale", ROLE + "_STALE", "{}", "[]");
+        UserPermissionOverride old = new UserPermissionOverride();
+        old.setUserId(user.getId());
+        old.setMenuKey("approvalPending");
+        old.setAction("DELETE");
+        old.setEffect(UserPermissionOverride.ALLOW);
+        old.setReason("이전 설정");
+        old.setCreatedBy("c6_admin");
+        old.setCreatedAt(LocalDateTime.now());
+        overrides.save(old);
+        String view = mockMvc.perform(as("c6_admin", get("/api/admin/users/" + user.getId() + "/permissions")))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(json.readTree(view).get("items")).isEmpty();
+
+        assertThat(allow(user, "claims", "VIEW", "ALLOW")).isEqualTo(200);
+        assertThat(overrides.findByUserIdAndDeletedFalse(user.getId()))
+                .extracting(UserPermissionOverride::getMenuKey).containsExactly("claims");
     }
 
     @Test

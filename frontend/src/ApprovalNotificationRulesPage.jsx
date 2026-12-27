@@ -23,9 +23,9 @@ const ApprovalNotificationRulesPage = ({
     showAlert = (msg) => console.info(msg) 
 }) => {
     // 결재 알림 규칙 권한 체크 (조회/편집/관리자)
-    const { canView, canEdit, isAdmin } = usePermissions(user);
+    const { canView, isAdmin } = usePermissions(user);
     const hasView = isAdmin || canView('approvalNotificationRules');
-    const hasEdit = isAdmin || canEdit('approvalNotificationRules');
+    const hasEdit = isAdmin;
 
     // 알림 발송 규칙 목록 및 로딩 상태
     const [rules, setRules] = useState([]);

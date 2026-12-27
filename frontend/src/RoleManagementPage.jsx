@@ -61,6 +61,7 @@ const MAKER_BLOCKED_MENUS = ['products', 'medicalDevices', 'bomMaster', 'bomCate
 const MAKER_HIDDEN_MENUS = ['logs', 'trashBin', 'guideManagement', 'dashboardMgmt', 'mailTemplates', 'notificationSettings', 'ingredientCompliance'];
 const MAKER_BLOCKED_ACTIONS = ['EDIT', 'DELETE', 'CREATE'];
 const ADMIN_ONLY = <span style={{ fontSize: '11px', color: '#64748b', fontWeight: '800', whiteSpace: 'nowrap' }}>관리자 전용</span>;
+const DISPLAY_ONLY = <span title="조회 칸은 메뉴를 보이거나 숨기기만 합니다. 자료 접근은 따로 막지 않습니다." style={{ fontSize: '11px', color: '#64748b', whiteSpace: 'nowrap' }}>메뉴 표시</span>;
 const MAKER_BLOCKED_PERMS = ['PRODUCT_MASTER_MANAGE'];
 const MAKER_BLOCKED = <span style={{ fontSize: '11px', color: '#b91c1c', fontWeight: '800', whiteSpace: 'nowrap' }}>제조사 불가</span>;
 
@@ -660,6 +661,7 @@ const RoleManagementPage = ({ user }) => {
                                                                                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                                                                     <span>{menu.icon || '📄'}</span>
                                                                                     <span>{menu.label}</span>
+                                                                                    {menu.displayOnly && DISPLAY_ONLY}
                                                                                     <span style={{ fontSize: '11px', padding: '2px 8px', borderRadius: '6px', background: '#f1f5f9', color: '#64748b', fontFamily: 'monospace' }}>
                                                                                         /{menu.path}
                                                                                     </span>
@@ -709,7 +711,7 @@ const RoleManagementPage = ({ user }) => {
                                                     >
                                                         <input type="checkbox" style={{ width: '18px', height: '18px', marginTop: '3px' }} checked={isChecked} readOnly disabled={!canEdit || (isInitialSystemRole && isEditMode && !isAdmin)} />
                                                         <div>
-                                                            <div style={{ fontWeight: '900', fontSize: '15px', color: isChecked ? '#134e4a' : '#475569' }}>{fp.label}{isMakerBlocked(null, fp.key) && <span style={{ marginLeft: '8px' }}>{MAKER_BLOCKED}</span>}</div>
+                                                            <div style={{ fontWeight: '900', fontSize: '15px', color: isChecked ? '#134e4a' : '#475569' }}>{fp.label}{fp.key === 'GRID_SYSTEM_LEGEND_VIEW' && <span style={{ marginLeft: '8px' }}>{DISPLAY_ONLY}</span>}{isMakerBlocked(null, fp.key) && <span style={{ marginLeft: '8px' }}>{MAKER_BLOCKED}</span>}</div>
                                                             <div style={{ fontSize: '12px', color: '#64748b', marginTop: '6px', lineHeight: '1.5' }}>{fp.description}</div>
                                                         </div>
                                                     </div>

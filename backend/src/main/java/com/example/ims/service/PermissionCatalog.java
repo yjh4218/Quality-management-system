@@ -40,18 +40,9 @@ public final class PermissionCatalog {
 
     /** 서버는 검사하지 않고 화면의 메뉴·버튼 표시에만 쓰는 칸 */
     public static final Set<String> SCREEN_ONLY = Set.of(
-            "notifications:VIEW", "approvalPending:DELETE", "approvalSubmitted:DELETE", "approvalInProgress:DELETE", 
-            "approvalCompleted:DELETE", "approvalRejected:DELETE", "approvalReference:DELETE", 
-            "approvalHistory:DELETE", "approvalDocTypes:EDIT", 
-            "approvalTemplates:EDIT", "approvalNotificationRules:EDIT", 
-            "roles:EDIT", "roles:DELETE", "guideManagement:VIEW", "dashboardMgmt:VIEW", "productDashboard:VIEW", 
+            "notifications:VIEW", "guideManagement:VIEW", "dashboardMgmt:VIEW", "productDashboard:VIEW", 
             "brands:VIEW", "salesChannels:VIEW", "manufacturers:VIEW", "manufacturerCategories:VIEW", 
-            "manufacturerGuide:VIEW", "manufacturerAuditDashboard:VIEW", "outboxCalculator:EDIT", 
-            "releaseRecord:EDIT", "coaHistory:EDIT", "dynScreenClaim:EDIT", 
-            "approvals:DELETE", "channelNoteConfig:VIEW", "dynScreenProduct:EDIT", 
-            "systemBenchmark:VIEW", "screenPositionManagement:VIEW", "sopManual:VIEW", "sopManual:EDIT", 
-            "sopManual:DELETE", "regulatoryGuide:VIEW", "regulatoryGuide:EDIT", "ncrManagement:DELETE", 
-            "capaManagement:DELETE", "GRID_SYSTEM_LEGEND_VIEW:MANAGE", "PRODUCT_PACKAGING_VIEW:MANAGE");
+            "manufacturerGuide:VIEW", "manufacturerAuditDashboard:VIEW", "channelNoteConfig:VIEW", "systemBenchmark:VIEW", "screenPositionManagement:VIEW", "sopManual:VIEW", "regulatoryGuide:VIEW", "GRID_SYSTEM_LEGEND_VIEW:MANAGE", "PRODUCT_PACKAGING_VIEW:MANAGE");
 
     /** 제조사 계정에 더할 수 있는 칸. 제조사 기본 역할에서 자사 자료만 보이는 것이 확인된 범위다. */
     private static final Set<String> MAKER_ALLOWABLE = Set.of(
@@ -68,18 +59,18 @@ public final class PermissionCatalog {
         menu("dashboard", "VIEW");
         menu("announcements", "VIEW", "EDIT", "DELETE");
         menu("notifications", "VIEW");
-        menu("approvalPending", "VIEW", "EDIT", "DELETE");
-        menu("approvalSubmitted", "VIEW", "EDIT", "DELETE");
-        menu("approvalInProgress", "VIEW", "EDIT", "DELETE");
-        menu("approvalCompleted", "VIEW", "EDIT", "DELETE");
-        menu("approvalRejected", "VIEW", "EDIT", "DELETE");
-        menu("approvalReference", "VIEW", "EDIT", "DELETE");
-        menu("approvalHistory", "VIEW", "EDIT", "DELETE");
-        menu("approvalDocTypes", "VIEW", "EDIT");
-        menu("approvalTemplates", "VIEW", "EDIT");
-        menu("approvalNotificationRules", "VIEW", "EDIT");
+        menu("approvalPending", "VIEW", "EDIT");
+        menu("approvalSubmitted", "VIEW", "EDIT");
+        menu("approvalInProgress", "VIEW", "EDIT");
+        menu("approvalCompleted", "VIEW", "EDIT");
+        menu("approvalRejected", "VIEW", "EDIT");
+        menu("approvalReference", "VIEW", "EDIT");
+        menu("approvalHistory", "VIEW", "EDIT");
+        menu("approvalDocTypes", "VIEW");
+        menu("approvalTemplates", "VIEW");
+        menu("approvalNotificationRules", "VIEW");
         menu("users", "VIEW", "EDIT");
-        menu("roles", "VIEW", "EDIT", "DELETE");
+        menu("roles", "VIEW");
         menu("accessLogs", "VIEW");
         menu("logs", "VIEW");
         menu("bugReports", "VIEW", "EDIT", "DELETE");
@@ -109,23 +100,23 @@ public final class PermissionCatalog {
         menu("documentRequests", "VIEW", "EDIT");
         menu("packagingTemplates", "VIEW", "EDIT");
         menu("spaceRatioCalculator", "VIEW", "EDIT");
-        menu("outboxCalculator", "VIEW", "EDIT");
+        menu("outboxCalculator", "VIEW");
         menu("qualityDashboard", "VIEW");
         menu("quality", "VIEW", "EDIT", "DELETE", "APPROVE", "SEND_MAIL", "EXPORT");
-        menu("releaseRecord", "VIEW", "EDIT");
-        menu("coaHistory", "VIEW", "EDIT");
+        menu("releaseRecord", "VIEW");
+        menu("coaHistory", "VIEW");
         menu("claims", "VIEW", "EDIT", "DELETE", "SEND_MAIL", "EXPORT");
         menu("claimDashboard", "VIEW");
         menu("lotPpmDashboard", "VIEW");
-        menu("dynScreenClaim", "VIEW", "EDIT");
-        menu("approvals", "VIEW", "EDIT", "DELETE");
+        menu("dynScreenClaim", "VIEW");
+        menu("approvals", "VIEW", "EDIT");
         menu("documentTypeConfig", "VIEW");
         menu("channelNoteConfig", "VIEW", "EDIT");
-        menu("dynScreenProduct", "VIEW", "EDIT");
+        menu("dynScreenProduct", "VIEW");
         menu("systemBenchmark", "VIEW");
         menu("screenPositionManagement", "VIEW", "EDIT", "DELETE");
-        menu("sopManual", "VIEW", "EDIT", "DELETE");
-        menu("regulatoryGuide", "VIEW", "EDIT");
+        menu("sopManual", "VIEW");
+        menu("regulatoryGuide", "VIEW");
         menu("controlledDocuments", "VIEW", "EDIT", "DELETE");
         menu("trainingManagement", "VIEW", "EDIT", "DELETE");
         menu("riskManagement", "VIEW", "EDIT", "DELETE");
@@ -133,9 +124,9 @@ public final class PermissionCatalog {
         menu("changeControl", "VIEW", "EDIT", "DELETE");
         menu("supplierManagement", "VIEW", "EDIT", "DELETE");
         menu("traceabilityManagement", "VIEW", "EDIT", "DELETE");
-        menu("ncrManagement", "VIEW", "EDIT", "DELETE", "APPROVE");
+        menu("ncrManagement", "VIEW", "EDIT", "APPROVE");
         menu("complaintSafetyManagement", "VIEW", "EDIT", "DELETE", "APPROVE");
-        menu("capaManagement", "VIEW", "EDIT", "DELETE", "APPROVE");
+        menu("capaManagement", "VIEW", "EDIT", "APPROVE");
         menu("vigilanceRecallManagement", "VIEW", "EDIT", "DELETE", "APPROVE");
         menu("facilityManagement", "VIEW", "EDIT", "DELETE");
         menu("internalAuditManagement", "VIEW", "EDIT", "DELETE");

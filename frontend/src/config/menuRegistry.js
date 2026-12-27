@@ -25,6 +25,7 @@ export const MENU_REGISTRY = [
     },
     {
         key: 'notifications',
+        displayOnly: true,
         category: '📊 현황 모니터링',
         label: '수신 알림 확인',
         icon: '🔔',
@@ -39,7 +40,7 @@ export const MENU_REGISTRY = [
         label: '결재 대기함',
         icon: '⏳',
         path: 'approvalPending',
-        actions: ['VIEW', 'EDIT', 'DELETE']
+        actions: ['VIEW', 'EDIT']
     },
     {
         key: 'approvalSubmitted',
@@ -47,7 +48,7 @@ export const MENU_REGISTRY = [
         label: '기안 문서함',
         icon: '📤',
         path: 'approvalSubmitted',
-        actions: ['VIEW', 'EDIT', 'DELETE']
+        actions: ['VIEW', 'EDIT']
     },
     {
         key: 'approvalInProgress',
@@ -55,7 +56,7 @@ export const MENU_REGISTRY = [
         label: '진행 중 문서',
         icon: '🔄',
         path: 'approvalInProgress',
-        actions: ['VIEW', 'EDIT', 'DELETE']
+        actions: ['VIEW', 'EDIT']
     },
     {
         key: 'approvalCompleted',
@@ -63,7 +64,7 @@ export const MENU_REGISTRY = [
         label: '결재 완료함',
         icon: '✅',
         path: 'approvalCompleted',
-        actions: ['VIEW', 'EDIT', 'DELETE']
+        actions: ['VIEW', 'EDIT']
     },
     {
         key: 'approvalRejected',
@@ -71,7 +72,7 @@ export const MENU_REGISTRY = [
         label: '반려 문서함',
         icon: '❌',
         path: 'approvalRejected',
-        actions: ['VIEW', 'EDIT', 'DELETE']
+        actions: ['VIEW', 'EDIT']
     },
     {
         key: 'approvalReference',
@@ -79,7 +80,7 @@ export const MENU_REGISTRY = [
         label: '참조 문서함',
         icon: '👀',
         path: 'approvalReference',
-        actions: ['VIEW', 'EDIT', 'DELETE']
+        actions: ['VIEW', 'EDIT']
     },
     {
         key: 'approvalHistory',
@@ -87,7 +88,7 @@ export const MENU_REGISTRY = [
         label: '내 결재 내역',
         icon: '📜',
         path: 'approvalHistory',
-        actions: ['VIEW', 'EDIT', 'DELETE']
+        actions: ['VIEW', 'EDIT']
     },
     {
         key: 'approvalDocTypes',
@@ -95,7 +96,7 @@ export const MENU_REGISTRY = [
         label: '결재 문서유형 관리',
         icon: '📑',
         path: 'approvalDocTypes',
-        actions: ['VIEW', 'EDIT'],
+        actions: ['VIEW'],
         adminOnly: ['EDIT']
     },
     {
@@ -104,7 +105,7 @@ export const MENU_REGISTRY = [
         label: '결재선 템플릿 빌더',
         icon: '📐',
         path: 'approvalTemplates',
-        actions: ['VIEW', 'EDIT'],
+        actions: ['VIEW'],
         adminOnly: ['EDIT']
     },
     {
@@ -113,7 +114,7 @@ export const MENU_REGISTRY = [
         label: '결재 알림 설정',
         icon: '🔔',
         path: 'approvalNotificationRules',
-        actions: ['VIEW', 'EDIT'],
+        actions: ['VIEW'],
         adminOnly: ['EDIT']
     },
 
@@ -132,7 +133,7 @@ export const MENU_REGISTRY = [
         label: '권한 관리',
         icon: '🔐',
         path: 'roles',
-        actions: ['VIEW', 'EDIT', 'DELETE'],
+        actions: ['VIEW'],
         adminOnly: ['EDIT', 'DELETE']
     },
     {
@@ -161,6 +162,7 @@ export const MENU_REGISTRY = [
     },
     {
         key: 'guideManagement',
+        displayOnly: true,
         category: '🛠️ 시스템 관리',
         label: '가이드 관리',
         icon: '📖',
@@ -169,6 +171,7 @@ export const MENU_REGISTRY = [
     },
     {
         key: 'dashboardMgmt',
+        displayOnly: true,
         category: '🛠️ 시스템 관리',
         label: '대시보드 제작/관리',
         icon: '🎨',
@@ -227,6 +230,7 @@ export const MENU_REGISTRY = [
     },
     {
         key: 'productDashboard',
+        displayOnly: true,
         category: '📦 품목코드 관리',
         label: '제품코드 대시보드',
         icon: '📊',
@@ -235,6 +239,7 @@ export const MENU_REGISTRY = [
     },
     {
         key: 'brands',
+        displayOnly: true,
         category: '📦 품목코드 관리',
         label: '브랜드 마스터 관리',
         icon: '🏷️',
@@ -243,6 +248,7 @@ export const MENU_REGISTRY = [
     },
     {
         key: 'salesChannels',
+        displayOnly: true,
         category: '📦 품목코드 관리',
         label: '유통 채널 관리',
         icon: '🌐',
@@ -285,6 +291,7 @@ export const MENU_REGISTRY = [
     // 4. 🏭 제조사 등록 관리
     {
         key: 'manufacturers',
+        displayOnly: true,
         category: '🏭 제조사 등록 관리',
         label: '제조사 정보 관리',
         icon: '🏭',
@@ -293,6 +300,7 @@ export const MENU_REGISTRY = [
     },
     {
         key: 'manufacturerCategories',
+        displayOnly: true,
         category: '🏭 제조사 등록 관리',
         label: '제조사 구분 관리',
         icon: '📂',
@@ -301,6 +309,7 @@ export const MENU_REGISTRY = [
     },
     {
         key: 'manufacturerGuide',
+        displayOnly: true,
         category: '🏭 제조사 등록 관리',
         label: '제조사 협업 가이드',
         icon: '🤝',
@@ -319,6 +328,7 @@ export const MENU_REGISTRY = [
     },
     {
         key: 'manufacturerAuditDashboard',
+        displayOnly: true,
         category: '📝 Audit 관리',
         label: '제조사 Audit 대시보드',
         icon: '📊',
@@ -383,7 +393,7 @@ export const MENU_REGISTRY = [
         label: '아웃박스 규격 계산기',
         icon: '📦',
         path: 'outboxCalculator',
-        actions: ['VIEW', 'EDIT']
+        actions: ['VIEW']
     },
 
     // 8. 🚚 입고검사 관리
@@ -409,7 +419,7 @@ export const MENU_REGISTRY = [
         label: '시장출하 적부판정 기록',
         icon: '📄',
         path: 'releaseRecord',
-        actions: ['VIEW', 'EDIT']
+        actions: ['VIEW']
     },
     {
         key: 'coaHistory',
@@ -417,7 +427,7 @@ export const MENU_REGISTRY = [
         label: '성적서 요청 이력',
         icon: '📜',
         path: 'coaHistory',
-        actions: ['VIEW', 'EDIT']
+        actions: ['VIEW']
     },
 
     // 9. ⚠️ CX 클레임 관리
@@ -451,7 +461,7 @@ export const MENU_REGISTRY = [
         label: 'CX 클레임 관리 (동적 화면)',
         icon: '🔍',
         path: 'dynScreenClaim',
-        actions: ['VIEW', 'EDIT']
+        actions: ['VIEW']
     },
 
     // 10. ⚙️ 추가 등록 관리
@@ -461,7 +471,7 @@ export const MENU_REGISTRY = [
         label: '전자결재 통합함',
         icon: '📋',
         path: 'approvals',
-        actions: ['VIEW', 'EDIT', 'DELETE']
+        actions: ['VIEW', 'EDIT']
     },
     {
         key: 'documentTypeConfig',
@@ -473,6 +483,7 @@ export const MENU_REGISTRY = [
     },
     {
         key: 'channelNoteConfig',
+        displayOnly: true,
         category: '📦 품목코드 관리',
         label: '채널별 특이사항 설정',
         icon: '📝',
@@ -485,10 +496,11 @@ export const MENU_REGISTRY = [
         label: '제품코드 관리 (동적 화면)',
         icon: '📦',
         path: 'dynScreenProduct',
-        actions: ['VIEW', 'EDIT']
+        actions: ['VIEW']
     },
     {
         key: 'systemBenchmark',
+        displayOnly: true,
         category: '🛠️ 시스템 관리',
         label: '시스템 벤치마크',
         icon: '⚡',
@@ -507,19 +519,21 @@ export const MENU_REGISTRY = [
     // 11. 📖 표준 업무 매뉴얼 (SOP)
     {
         key: 'sopManual',
+        displayOnly: true,
         category: '📖 표준 업무 매뉴얼 (SOP)',
         label: '표준 품질경영 매뉴얼 (SOP)',
         icon: '📑',
         path: 'sopManual',
-        actions: ['VIEW', 'EDIT', 'DELETE']
+        actions: ['VIEW']
     },
     {
         key: 'regulatoryGuide',
+        displayOnly: true,
         category: '📖 표준 업무 매뉴얼 (SOP)',
         label: '규제 표준 가이드 (ISO 13485/22716)',
         icon: '⚖️',
         path: 'regulatoryGuide',
-        actions: ['VIEW', 'EDIT']
+        actions: ['VIEW']
     },
     {
         key: 'controlledDocuments',
@@ -583,7 +597,7 @@ export const MENU_REGISTRY = [
         label: '부적합품 관리 및 출하승인 (NCR)',
         icon: '⚠️',
         path: 'ncrManagement',
-        actions: ['VIEW', 'EDIT', 'DELETE', 'APPROVE']
+        actions: ['VIEW', 'EDIT', 'APPROVE']
     },
     {
         key: 'complaintSafetyManagement',
@@ -599,7 +613,7 @@ export const MENU_REGISTRY = [
         label: '시정 및 예방조치 (CAPA)',
         icon: '🛡️',
         path: 'capaManagement',
-        actions: ['VIEW', 'EDIT', 'DELETE', 'APPROVE']
+        actions: ['VIEW', 'EDIT', 'APPROVE']
     },
     {
         key: 'vigilanceRecallManagement',

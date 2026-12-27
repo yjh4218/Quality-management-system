@@ -35,9 +35,9 @@ const ApprovalDocTypeManagementPage = ({
     showConfirm = (msg, fn) => { if (window.confirm(msg)) fn?.(); } 
 }) => {
     // 결재 문서유형 권한 체크 (조회/편집/관리자)
-    const { canView, canEdit, isAdmin } = usePermissions(user);
+    const { canView, isAdmin } = usePermissions(user);
     const hasView = isAdmin || canView('approvalDocTypes');
-    const hasEdit = isAdmin || canEdit('approvalDocTypes');
+    const hasEdit = isAdmin;
 
     // 문서유형 목록 및 등록/수정 모달 폼 상태
     const [docTypes, setDocTypes] = useState([]);

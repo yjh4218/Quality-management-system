@@ -61,6 +61,7 @@ public class UserPermissionService {
         view.put("finalMenus", effective.allowedMenus());
         view.put("finalPermissions", effective.allowedPermissions());
         view.put("items", repository.findByUserIdAndDeletedFalse(userId).stream()
+                .filter(item -> PermissionCatalog.contains(item.getMenuKey(), item.getAction()))
                 .map(item -> Map.of("menuKey", item.getMenuKey(), "action", item.getAction(),
                         "effect", item.getEffect(), "reason", item.getReason()))
                 .toList());
@@ -108,6 +109,12 @@ public class UserPermissionService {
         List<UserPermissionOverride> removed = new ArrayList<>();
         for (UserPermissionOverride current : repository.findByUserIdAndDeletedFalse(userId)) {
             String key = current.getMenuKey() + ":" + current.getAction();
+            if (!PermissionCatalog.contains(current.getMenuKey(), current.getAction())) {
+                markDeleted(current, actor);
+                removed.add(current);
+                changes.add(key + " " + current.getEffect() + " -> 삭제 (사유: 없어진 권한 칸)");
+                continue;
+            }
             Item item = requested.get(key);
             if (item != null && item.effect().equals(current.getEffect())) {
                 requested.remove(key);

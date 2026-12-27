@@ -35,9 +35,9 @@ const ApprovalTemplateBuilderPage = ({
     showConfirm = (msg, fn) => { if (window.confirm(msg)) fn?.(); } 
 }) => {
     // 결재선 템플릿 권한 체크 및 소속 회사명
-    const { canView, canEdit, isAdmin } = usePermissions(currentUser);
+    const { canView, isAdmin } = usePermissions(currentUser);
     const hasView = isAdmin || canView('approvalTemplates');
-    const hasEdit = isAdmin || canEdit('approvalTemplates');
+    const hasEdit = isAdmin;
 
     const userCompany = currentUser?.companyName || '';
 
