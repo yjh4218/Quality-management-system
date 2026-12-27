@@ -352,13 +352,17 @@ public class ProductService {
                 throw new org.springframework.security.access.AccessDeniedException("이 품목을 변경할 권한이 없습니다.");
             }
             fileGuard.require(user, ManufacturerFileGuard.pathsOf(product), java.util.Set.of());
-            if (product.getProductIngredients() != null) {
-                product.getProductIngredients().forEach(ing -> ing.setId(null));
-            }
-            if (product.getComponents() != null) {
-                product.getComponents().forEach(component -> component.setId(null));
-            }
         }
+
+        // 신규 등록은 본문의 번호, 삭제 표시, 공개 표시를 받지 않는다.
+        product.setId(null);
+        product.setDeleted(false);
+        product.setDeletedAt(null);
+        product.setPhotoAuditDisclosed(false);
+        ChildIds.keepOwn(product.getProductIngredients(), null,
+                com.example.ims.entity.ProductIngredient::getId, com.example.ims.entity.ProductIngredient::setId);
+        ChildIds.keepOwn(product.getComponents(), null,
+                com.example.ims.entity.ProductComponent::getId, com.example.ims.entity.ProductComponent::setId);
 
         // 상위(모) 품목 순환 참조 검증 (사용자가 전달한 parentItemCode가 자기 자신이거나 순환인지 먼저 엄격 검증)
         if (product.getParentItemCode() != null && !product.getParentItemCode().trim().isEmpty()) {
@@ -463,8 +467,12 @@ public class ProductService {
             throw new RuntimeException("제조사 정보는 필수입니다. 올바른 제조사를 선택해 주세요.");
         }
 
+        ChildIds.keepOwn(updatedProduct.getProductIngredients(), existingProduct.getProductIngredients(),
+                com.example.ims.entity.ProductIngredient::getId, com.example.ims.entity.ProductIngredient::setId);
+        ChildIds.keepOwn(updatedProduct.getComponents(), existingProduct.getComponents(),
+                com.example.ims.entity.ProductComponent::getId, com.example.ims.entity.ProductComponent::setId);
         if (ManufacturerScope.isManufacturer(user)) {
-            restrictManufacturerUpdate(user, existingProduct, updatedProduct, manufacturerInfo);
+            restrictManufacturerUpdate(user, manufacturerInfo);
             fileGuard.require(user, ManufacturerFileGuard.pathsOf(updatedProduct), fileGuard.storedPathsOf(id));
         }
 
@@ -689,25 +697,13 @@ public class ProductService {
         return saved;
     }
 
-    /** 제조사 계정의 수정: 제조사는 자사로 유지하고, 이 품목에 없던 하위 행 번호는 새 행으로 받는다. */
-    private void restrictManufacturerUpdate(User user, Product existing, Product updated,
+    /** 제조사 계정의 수정: 제조사는 자사로 유지한다. */
+    private void restrictManufacturerUpdate(User user,
             com.example.ims.entity.Manufacturer manufacturerInfo) {
         Product probe = new Product();
         probe.setManufacturerInfo(manufacturerInfo);
         if (!ManufacturerScope.owns(user, probe)) {
             throw new org.springframework.security.access.AccessDeniedException("이 품목을 변경할 권한이 없습니다.");
-        }
-        if (updated.getProductIngredients() != null) {
-            java.util.Set<Long> ids = existing.getProductIngredients().stream()
-                    .map(com.example.ims.entity.ProductIngredient::getId).collect(java.util.stream.Collectors.toSet());
-            updated.getProductIngredients().stream().filter(ing -> !ids.contains(ing.getId()))
-                    .forEach(ing -> ing.setId(null));
-        }
-        if (updated.getComponents() != null) {
-            java.util.Set<Long> ids = existing.getComponents().stream()
-                    .map(com.example.ims.entity.ProductComponent::getId).collect(java.util.stream.Collectors.toSet());
-            updated.getComponents().stream().filter(component -> !ids.contains(component.getId()))
-                    .forEach(component -> component.setId(null));
         }
     }
 

@@ -220,13 +220,13 @@ public class PackagingSpecificationController {
     /**
      * 포장사양서 & 엑셀/PDF 출력 신규 등록/제출 (saveSpec)
      * - 주요 처리 흐름: 포장사양서 & 엑셀/PDF 출력 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: (@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()
+     * - 접근 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "포장사양서 & 엑셀/PDF 출력 신규 등록/제출 (saveSpec)", description = "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/) - 권한: (@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()")
+    @Operation(summary = "포장사양서 & 엑셀/PDF 출력 신규 등록/제출 (saveSpec)", description = "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/) - 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping
     @org.springframework.transaction.annotation.Transactional
-    @PreAuthorize("(@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()")
+    @PreAuthorize("@perm.can('products', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<PackagingSpecification> saveSpec(
             @jakarta.validation.Valid @RequestBody PackagingSpecification spec,
             @AuthenticationPrincipal UserDetails userDetails) {
@@ -252,6 +252,11 @@ public class PackagingSpecificationController {
             }
         }
 
+        // 저장할 때마다 새 버전 행이 된다. 본문의 번호는 받지 않는다.
+        spec.setId(null);
+        if (spec.getBomItems() != null) {
+            spec.getBomItems().forEach(item -> item.setId(null));
+        }
         spec.setVersion(maxVersion + 1);
 
         if (latestSpec == null) {
@@ -440,12 +445,12 @@ public class PackagingSpecificationController {
     /**
      * 포장사양서 & 엑셀/PDF 출력 신규 등록/제출 (saveFullSpec)
      * - 주요 처리 흐름: 포장사양서 & 엑셀/PDF 출력 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: (@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()
+     * - 접근 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "포장사양서 & 엑셀/PDF 출력 신규 등록/제출 (saveFullSpec)", description = "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/save-full) - 권한: (@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()")
+    @Operation(summary = "포장사양서 & 엑셀/PDF 출력 신규 등록/제출 (saveFullSpec)", description = "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/save-full) - 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/save-full")
-    @PreAuthorize("(@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()")
+    @PreAuthorize("@perm.can('products', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<PackagingSpecFullDto> saveFullSpec(
             @jakarta.validation.Valid @RequestBody PackagingSpecFullDto dto,
             @AuthenticationPrincipal UserDetails userDetails) {
@@ -530,13 +535,13 @@ public class PackagingSpecificationController {
     /**
      * 포장사양서 & 엑셀/PDF 출력 파일 업로드/서빙 (batchUploadMethodImages)
      * - 주요 처리 흐름: 포장사양서 & 엑셀/PDF 출력 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: (@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()
+     * - 접근 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "포장사양서 & 엑셀/PDF 출력 파일 업로드/서빙 (batchUploadMethodImages)", description = "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/{specId}/method-images/batch-upload) - 권한: (@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()")
+    @Operation(summary = "포장사양서 & 엑셀/PDF 출력 파일 업로드/서빙 (batchUploadMethodImages)", description = "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/{specId}/method-images/batch-upload) - 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/{specId}/method-images/batch-upload")
     @org.springframework.transaction.annotation.Transactional
-    @PreAuthorize("(@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()")
+    @PreAuthorize("@perm.can('products', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<List<com.example.ims.entity.PackagingMethodImage>> batchUploadMethodImages(
             @PathVariable Long specId,
             @RequestParam("files") org.springframework.web.multipart.MultipartFile[] files,
@@ -644,12 +649,12 @@ public class PackagingSpecificationController {
     /**
      * 포장사양서 & 엑셀/PDF 출력 파일 업로드/서빙 (updateMethodImage)
      * - 주요 처리 흐름: 포장사양서 & 엑셀/PDF 출력 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: (@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()
+     * - 접근 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "포장사양서 & 엑셀/PDF 출력 파일 업로드/서빙 (updateMethodImage)", description = "포장사양서 & 엑셀/PDF 출력 PUT 엔드포인트(/method-images/{id}) - 권한: (@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()")
+    @Operation(summary = "포장사양서 & 엑셀/PDF 출력 파일 업로드/서빙 (updateMethodImage)", description = "포장사양서 & 엑셀/PDF 출력 PUT 엔드포인트(/method-images/{id}) - 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/method-images/{id}")
-    @PreAuthorize("(@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()")
+    @PreAuthorize("@perm.can('products', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<com.example.ims.entity.PackagingMethodImage> updateMethodImage(
             @PathVariable Long id,
             @RequestBody com.example.ims.entity.PackagingMethodImage updateDto) {
@@ -691,12 +696,12 @@ public class PackagingSpecificationController {
     /**
      * 포장사양서 & 엑셀/PDF 출력 파일 업로드/서빙 (deleteMethodImage)
      * - 주요 처리 흐름: 포장사양서 & 엑셀/PDF 출력 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: (@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()
+     * - 접근 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "포장사양서 & 엑셀/PDF 출력 파일 업로드/서빙 (deleteMethodImage)", description = "포장사양서 & 엑셀/PDF 출력 DELETE 엔드포인트(/method-images/{id}) - 권한: (@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()")
+    @Operation(summary = "포장사양서 & 엑셀/PDF 출력 파일 업로드/서빙 (deleteMethodImage)", description = "포장사양서 & 엑셀/PDF 출력 DELETE 엔드포인트(/method-images/{id}) - 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()")
     @DeleteMapping("/method-images/{id}")
-    @PreAuthorize("(@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()")
+    @PreAuthorize("@perm.can('products', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<Void> deleteMethodImage(@PathVariable Long id) {
         requireOwnerOfImage(id);
         com.example.ims.entity.PackagingMethodImage existing = methodImageRepository.findById(id)
@@ -710,13 +715,13 @@ public class PackagingSpecificationController {
     /**
      * 포장사양서 & 엑셀/PDF 출력 등록/처리 (copyFromMasterSpec)
      * - 주요 처리 흐름: 포장사양서 & 엑셀/PDF 출력 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: (@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()
+     * - 접근 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "포장사양서 & 엑셀/PDF 출력 등록/처리 (copyFromMasterSpec)", description = "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/{targetSpecId}/method-images/copy-from/{sourceSpecId}) - 권한: (@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()")
+    @Operation(summary = "포장사양서 & 엑셀/PDF 출력 등록/처리 (copyFromMasterSpec)", description = "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/{targetSpecId}/method-images/copy-from/{sourceSpecId}) - 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/{targetSpecId}/method-images/copy-from/{sourceSpecId}")
     @org.springframework.transaction.annotation.Transactional
-    @PreAuthorize("(@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()")
+    @PreAuthorize("@perm.can('products', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<List<com.example.ims.entity.PackagingMethodImage>> copyFromMasterSpec(
             @PathVariable Long targetSpecId,
             @PathVariable Long sourceSpecId) {
@@ -763,12 +768,12 @@ public class PackagingSpecificationController {
     /**
      * 포장사양서 & 엑셀/PDF 출력 등록/처리 (copyFromProductItemCode)
      * - 주요 처리 흐름: 포장사양서 & 엑셀/PDF 출력 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: (@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()
+     * - 접근 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "포장사양서 & 엑셀/PDF 출력 등록/처리 (copyFromProductItemCode)", description = "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/{targetSpecId}/method-images/copy-from-product/{sourceItemCode}) - 권한: (@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()")
+    @Operation(summary = "포장사양서 & 엑셀/PDF 출력 등록/처리 (copyFromProductItemCode)", description = "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/{targetSpecId}/method-images/copy-from-product/{sourceItemCode}) - 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/{targetSpecId}/method-images/copy-from-product/{sourceItemCode}")
-    @PreAuthorize("(@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()")
+    @PreAuthorize("@perm.can('products', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<List<com.example.ims.entity.PackagingMethodImage>> copyFromProductItemCode(
             @PathVariable Long targetSpecId,
             @PathVariable String sourceItemCode) {
@@ -815,7 +820,7 @@ public class PackagingSpecificationController {
     /**
      * 포장사양서 & 엑셀/PDF 출력 파일 업로드/서빙 (restoreMethodImage)
      * - 주요 처리 흐름: 포장사양서 & 엑셀/PDF 출력 도메인 비즈니스 로직 수행 및 표준 응답 반환
-     * - 접근 권한: (@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()
+     * - 접근 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
     @Operation(summary = "포장사양서 & 엑셀/PDF 출력 파일 업로드/서빙 (restoreMethodImage)", description = "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/method-images/{id}/restore) - 권한: @perm.can('products', 'DELETE') and !@perm.isManufacturer()")
@@ -835,9 +840,9 @@ public class PackagingSpecificationController {
      * Upload Base64 3D snapshot for packaging specification (inbox / outbox /
      * pallet).
      */
-    @Operation(summary = "포장사양서 & 엑셀/PDF 출력 파일 업로드/서빙 (upload3DSnapshot)", description = "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/{specId}/3d-snapshot) - 권한: (@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()")
+    @Operation(summary = "포장사양서 & 엑셀/PDF 출력 파일 업로드/서빙 (upload3DSnapshot)", description = "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/{specId}/3d-snapshot) - 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/{specId}/3d-snapshot")
-    @PreAuthorize("(@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()")
+    @PreAuthorize("@perm.can('products', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<java.util.Map<String, String>> upload3DSnapshot(
             @PathVariable Long specId,
             @RequestBody java.util.Map<String, String> payload) {
@@ -919,9 +924,9 @@ public class PackagingSpecificationController {
      * specification.
      * labelType: "inbox" | "zipperBag" | "outbox" | "pallet" | "channelSticker"
      */
-    @Operation(summary = "포장사양서 & 엑셀/PDF 출력 파일 업로드/서빙 (uploadLabelImage)", description = "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/{specId}/label-image) - 권한: (@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()")
+    @Operation(summary = "포장사양서 & 엑셀/PDF 출력 파일 업로드/서빙 (uploadLabelImage)", description = "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/{specId}/label-image) - 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/{specId}/label-image")
-    @PreAuthorize("(@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()")
+    @PreAuthorize("@perm.can('products', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<java.util.Map<String, String>> uploadLabelImage(
             @PathVariable Long specId,
             @RequestParam("labelType") String labelType,

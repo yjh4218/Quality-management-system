@@ -159,7 +159,8 @@ class AdminRoleExactMatchTest {
         } else {
             verify(repository, never()).findByIsDeletedFalse();
             verify(repository, never()).findPendingProducts();
-            assertThat(single).hasMessageContaining("접근할 수 없습니다");
+            // 다른 회사 건은 없는 건과 같게 응답한다
+            assertThat(single).hasMessageContaining("찾을 수 없습니다");
         }
     }
 

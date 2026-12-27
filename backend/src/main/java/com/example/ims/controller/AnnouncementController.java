@@ -67,6 +67,7 @@ public class AnnouncementController {
     @PreAuthorize("@perm.can('announcements', 'EDIT')")
     public ResponseEntity<Announcement> createAnnouncement(@jakarta.validation.Valid @RequestBody Announcement announcement,
                                                            @AuthenticationPrincipal UserDetails userDetails) {
+        announcement.setId(null);
         return ResponseEntity.ok(announcementService.createAnnouncement(announcement, userDetails.getUsername()));
     }
 
@@ -179,6 +180,8 @@ public class AnnouncementController {
     @PostMapping("/categories")
     @PreAuthorize("@perm.can('announcements', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<AnnouncementCategory> createCategory(@RequestBody AnnouncementCategory category) {
+        category.setId(null);
+        category.setDeleted(false);
         return ResponseEntity.ok(categoryService.createCategory(category));
     }
 

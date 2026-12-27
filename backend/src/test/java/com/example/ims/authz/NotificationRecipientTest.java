@@ -41,6 +41,7 @@ class NotificationRecipientTest extends AuthzTestBase {
 
     @Autowired NotificationService notificationService;
     @Autowired AnnouncementService announcementService;
+    @Autowired com.example.ims.repository.ManufacturerRepository manufacturers;
     @Autowired ApplicationEvents events;
     private final ObjectMapper json = new ObjectMapper();
     private final Map<String, Long> ids = new LinkedHashMap<>();
@@ -56,6 +57,7 @@ class NotificationRecipientTest extends AuthzTestBase {
         saveUser("nt_maker_b", "ROLE_MANUFACTURER", B);
         saveUser("nt_maker_none", "ROLE_MANUFACTURER", "");
         saveUser("nt_quality", "ROLE_QUALITY", "더파운더즈");
+        linkedTo("nt_linked", A);
         saveUser("nt_admin", "ROLE_ADMIN", "더파운더즈");
 
         create("toA", null, "ROLE_MANUFACTURER", A);
@@ -71,6 +73,16 @@ class NotificationRecipientTest extends AuthzTestBase {
     @AfterEach
     void tearDown() {
         jdbc.update("DELETE FROM notifications WHERE title LIKE '" + MARK + "%'");
+    }
+
+    /** 사내 역할·영업 부서지만 제조사에 연결된 계정 */
+    private void linkedTo(String username, String maker) {
+        var manufacturer = manufacturers.findByName(maker).orElseGet(() -> manufacturers.save(
+                com.example.ims.entity.Manufacturer.builder().name(maker).active(true).build()));
+        var user = saveUser(username, "ROLE_SALES", "더파운더즈");
+        user.setDepartment("영업");
+        user.setManufacturer(manufacturer);
+        users.save(user);
     }
 
     private void create(String key, String username, String role, String company) {
@@ -108,6 +120,7 @@ class NotificationRecipientTest extends AuthzTestBase {
                 "nt_maker_a", Set.of("toA", "allMakers", "companyA", "account"),
                 "nt_maker_b", Set.of("toB", "allMakers"),
                 "nt_maker_none", Set.of("allMakers"),
+                "nt_linked", Set.of("toA", "allMakers", "companyA"),
                 "nt_quality", Set.of("quality"));
         for (var entry : expected.entrySet()) {
             assertEquals(entry.getValue(), listed(entry.getKey(), ""), entry.getKey());

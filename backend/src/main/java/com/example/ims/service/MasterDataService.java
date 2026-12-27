@@ -78,7 +78,10 @@ public class MasterDataService {
         String modifierName = user.getName() + " (" + (user.getCompanyName() != null ? user.getCompanyName() : "시스템") + ")";
         
         boolean isNew = template.getId() == null;
-        Object oldState = isNew ? null : templateRepository.findById(template.getId()).orElse(null);
+        PackagingMethodTemplate stored = isNew ? null : templateRepository.findById(template.getId()).orElse(null);
+        Object oldState = stored;
+        ChildIds.keepOwn(template.getSteps(), stored != null ? stored.getSteps() : null,
+                PackagingMethodTemplateStep::getId, PackagingMethodTemplateStep::setId);
 
         template.setUpdatedBy(username);
         // [수정] 단계별(Steps) 관계 설정 보장
@@ -114,7 +117,7 @@ public class MasterDataService {
     @Transactional(readOnly = true)
     public List<MasterPackagingMaterial> getAllMaterials(String username) {
         User user = userRepository.findByUsername(username).orElseThrow();
-        boolean isManufacturer = user.getRole().contains("ROLE_MANUFACTURER") || "제조사".equals(user.getDepartment());
+        boolean isManufacturer = ManufacturerScope.isManufacturer(user);
         
         if (isManufacturer) {
             return materialRepository.findByManufacturer(companyFilterOf(user));
@@ -229,6 +232,9 @@ public class MasterDataService {
         
         boolean isNew = material.getId() == null;
         Object oldState = isNew ? null : materialRepository.findById(material.getId()).orElse(null);
+        ChildIds.keepOwn(material.getLayers(),
+                oldState instanceof MasterPackagingMaterial stored ? stored.getLayers() : null,
+                MasterPackagingMaterialLayer::getId, MasterPackagingMaterialLayer::setId);
 
         // 업체명을 볼 수 없는 계정의 수정은 기존 업체명을 유지한다.
         if (!com.example.ims.config.VendorVisibility.allowed()
@@ -240,8 +246,8 @@ public class MasterDataService {
         // updatedBy는 이벤트 로그의 modifier 필드로 기록됨
         
         // [보안] 제조사 권한은 본인 회사 정보만 저장 가능
-        boolean isManufacturer = user.getRole().contains("ROLE_MANUFACTURER") || "제조사".equals(user.getDepartment());
-        if (isManufacturer && !java.util.Objects.equals(user.getCompanyName(), material.getManufacturer())) {
+        boolean isManufacturer = ManufacturerScope.isManufacturer(user);
+        if (isManufacturer && !java.util.Objects.equals(ManufacturerScope.companyName(user), material.getManufacturer())) {
             throw new RuntimeException("해당 제조사 정보를 등록/수정할 권한이 없습니다.");
         }
 
@@ -298,9 +304,13 @@ public class MasterDataService {
     @Transactional(readOnly = true)
     public List<MasterPackagingMaterial> searchMaterials(String username, String bomCode, String componentName, String type, String detailedType, String detailedMaterial, String manufacturer) {
         User user = userRepository.findByUsername(username).orElseThrow();
-        boolean isManufacturer = user.getRole().contains("ROLE_MANUFACTURER") || "제조사".equals(user.getDepartment());
+        boolean isManufacturer = ManufacturerScope.isManufacturer(user);
         String companyFilter = isManufacturer ? companyFilterOf(user) : null;
 
+        // 업체명을 볼 수 없는 계정의 업체명 검색 조건은 쓰지 않는다.
+        if (!com.example.ims.config.VendorVisibility.allowed()) {
+            manufacturer = null;
+        }
         return materialRepository.searchMaterials(companyFilter, bomCode, componentName, type, detailedType, detailedMaterial, manufacturer);
     }
 
@@ -353,8 +363,6 @@ public class MasterDataService {
     }
 
     private static String companyFilterOf(User user) {
-        return ManufacturerScope.filterName(
-                user.getCompanyName() != null && !user.getCompanyName().isBlank() ? user.getCompanyName()
-                        : (user.getManufacturer() != null ? user.getManufacturer().getName() : null));
+        return ManufacturerScope.filterName(ManufacturerScope.companyName(user));
     }
 }

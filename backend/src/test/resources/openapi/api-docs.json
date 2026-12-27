@@ -28757,7 +28757,7 @@
     },
     "/api/packaging-specs" : {
       "post" : {
-        "description" : "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/) - 권한: (@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()",
+        "description" : "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/) - 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "saveSpec",
         "requestBody" : {
           "content" : {
@@ -28942,7 +28942,7 @@
     },
     "/api/packaging-specs/method-images/{id}" : {
       "delete" : {
-        "description" : "포장사양서 & 엑셀/PDF 출력 DELETE 엔드포인트(/method-images/{id}) - 권한: (@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()",
+        "description" : "포장사양서 & 엑셀/PDF 출력 DELETE 엔드포인트(/method-images/{id}) - 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "deleteMethodImage",
         "parameters" : [ {
           "in" : "path",
@@ -28962,7 +28962,7 @@
         "tags" : [ "02-포장사양서 & 엑셀/PDF 출력" ]
       },
       "put" : {
-        "description" : "포장사양서 & 엑셀/PDF 출력 PUT 엔드포인트(/method-images/{id}) - 권한: (@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()",
+        "description" : "포장사양서 & 엑셀/PDF 출력 PUT 엔드포인트(/method-images/{id}) - 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "updateMethodImage",
         "parameters" : [ {
           "in" : "path",
@@ -29150,7 +29150,7 @@
     },
     "/api/packaging-specs/save-full" : {
       "post" : {
-        "description" : "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/save-full) - 권한: (@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()",
+        "description" : "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/save-full) - 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "saveFullSpec",
         "requestBody" : {
           "content" : {
@@ -29180,7 +29180,7 @@
     },
     "/api/packaging-specs/{specId}/3d-snapshot" : {
       "post" : {
-        "description" : "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/{specId}/3d-snapshot) - 권한: (@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()",
+        "description" : "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/{specId}/3d-snapshot) - 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "upload3DSnapshot",
         "parameters" : [ {
           "in" : "path",
@@ -29225,7 +29225,7 @@
     },
     "/api/packaging-specs/{specId}/label-image" : {
       "post" : {
-        "description" : "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/{specId}/label-image) - 권한: (@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()",
+        "description" : "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/{specId}/label-image) - 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "uploadLabelImage",
         "parameters" : [ {
           "in" : "path",
@@ -29312,7 +29312,7 @@
     },
     "/api/packaging-specs/{specId}/method-images/batch-upload" : {
       "post" : {
-        "description" : "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/{specId}/method-images/batch-upload) - 권한: (@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()",
+        "description" : "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/{specId}/method-images/batch-upload) - 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "batchUploadMethodImages",
         "parameters" : [ {
           "in" : "path",
@@ -29363,7 +29363,7 @@
     },
     "/api/packaging-specs/{targetSpecId}/method-images/copy-from-product/{sourceItemCode}" : {
       "post" : {
-        "description" : "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/{targetSpecId}/method-images/copy-from-product/{sourceItemCode}) - 권한: (@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()",
+        "description" : "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/{targetSpecId}/method-images/copy-from-product/{sourceItemCode}) - 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "copyFromProductItemCode",
         "parameters" : [ {
           "in" : "path",
@@ -29402,7 +29402,7 @@
     },
     "/api/packaging-specs/{targetSpecId}/method-images/copy-from/{sourceSpecId}" : {
       "post" : {
-        "description" : "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/{targetSpecId}/method-images/copy-from/{sourceSpecId}) - 권한: (@perm.canAny('EDIT', 'products', 'packagingTemplates', 'spaceRatioCalculator', 'outboxCalculator') or hasAuthority('MENU_PACKAGING_EDIT')) and !@perm.isManufacturer()",
+        "description" : "포장사양서 & 엑셀/PDF 출력 POST 엔드포인트(/{targetSpecId}/method-images/copy-from/{sourceSpecId}) - 권한: @perm.can('products', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "copyFromMasterSpec",
         "parameters" : [ {
           "in" : "path",

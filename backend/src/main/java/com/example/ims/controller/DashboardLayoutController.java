@@ -48,6 +48,7 @@ public class DashboardLayoutController {
     @PostMapping
     @PreAuthorize("@perm.can('dashboardMgmt', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<DashboardLayout> createLayout(@RequestBody DashboardLayout layout) {
+        layout.setId(null);
         return ResponseEntity.ok(dashboardLayoutRepository.save(layout));
     }
 

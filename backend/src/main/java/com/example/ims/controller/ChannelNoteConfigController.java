@@ -79,6 +79,7 @@ public class ChannelNoteConfigController {
             category.setDisplayOrder(categoryRepository.findAll().size() + 1);
         }
         category.setIsActive(true);
+        category.setId(null);
 
         ChannelNoteCategory saved = categoryRepository.save(category);
         return ResponseEntity.ok(saved);

@@ -448,6 +448,7 @@ public class DocumentRequestManagementController {
         }
 
         try {
+            reqType.setId(null);
             CustomDocumentType saved = customDocumentTypeRepository.save(reqType);
             
             // 기존 등록 대상들에 대해서도 요구 조건을 일제히 스케줄링 생성 트리거 작동

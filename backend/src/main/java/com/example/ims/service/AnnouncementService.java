@@ -135,8 +135,9 @@ public class AnnouncementService {
 
         String manufacturerCategory = null;
 
-        if (isManufacturer && user.getCompanyName() != null && !user.getCompanyName().isBlank()) {
-            manufacturerCategory = manufacturerRepository.findByName(user.getCompanyName())
+        String accountCompany = ManufacturerScope.companyName(user);
+        if (isManufacturer && accountCompany != null && !accountCompany.isBlank()) {
+            manufacturerCategory = manufacturerRepository.findByName(accountCompany)
                     .map(Manufacturer::getCategory)
                     .orElse(null);
         }
@@ -467,11 +468,8 @@ public class AnnouncementService {
             User currentUser = userRepository.findByUsername(currentUsername).orElse(null);
             if (currentUser != null && ManufacturerScope.isManufacturer(currentUser)) {
                 isManufacturerCaller = true;
-                String ownCompany = currentUser.getCompanyName() != null && !currentUser.getCompanyName().isBlank()
-                        ? currentUser.getCompanyName().trim()
-                        : (currentUser.getManufacturer() != null && currentUser.getManufacturer().getName() != null
-                                ? currentUser.getManufacturer().getName().trim()
-                                : "");
+                String accountCompany = ManufacturerScope.companyName(currentUser);
+                String ownCompany = accountCompany != null ? accountCompany.trim() : "";
                 if (ownCompany.isEmpty()) {
                     return Collections.emptyList();
                 }

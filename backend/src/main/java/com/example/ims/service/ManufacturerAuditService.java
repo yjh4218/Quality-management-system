@@ -84,6 +84,21 @@ public class ManufacturerAuditService {
     @org.springframework.cache.annotation.CacheEvict(value = "audit_templates", allEntries = true)
     @Transactional
     public AuditTemplate saveTemplate(AuditTemplate template) {
+        AuditTemplate stored = template.getId() == null ? null
+                : templateRepository.findById(template.getId()).orElse(null);
+        if (stored == null) {
+            template.setId(null);
+        }
+        template.setDeleted(stored != null && Boolean.TRUE.equals(stored.getDeleted()));
+        template.setDeletedAt(stored != null ? stored.getDeletedAt() : null);
+        ChildIds.keepOwn(template.getGroups(), stored != null ? stored.getGroups() : null,
+                com.example.ims.entity.AuditTemplateGroup::getId, com.example.ims.entity.AuditTemplateGroup::setId);
+        if (template.getGroups() != null) {
+            List<com.example.ims.entity.AuditTemplateItem> storedItems = stored == null ? null : stored.getGroups().stream()
+                    .flatMap(group -> group.getItems().stream()).toList();
+            template.getGroups().forEach(group -> ChildIds.keepOwn(group.getItems(), storedItems,
+                    com.example.ims.entity.AuditTemplateItem::getId, com.example.ims.entity.AuditTemplateItem::setId));
+        }
         // Ensure bidirectional relationship for JPA cascading
         if (template.getGroups() != null) {
             template.getGroups().forEach(group -> {
@@ -160,6 +175,13 @@ public class ManufacturerAuditService {
         if (audit.getId() != null) {
             existing = auditRepository.findById(audit.getId()).orElse(null);
         }
+        // 삭제 표시는 본문에서 받지 않고, 하위 결과는 이 감리에 속한 것만 갱신한다.
+        audit.setDeleted(existing != null && Boolean.TRUE.equals(existing.getDeleted()));
+        audit.setDeletedAt(existing != null ? existing.getDeletedAt() : null);
+        ChildIds.keepOwn(audit.getResults(), existing != null ? existing.getResults() : null,
+                com.example.ims.entity.ManufacturerAuditResult::getId, com.example.ims.entity.ManufacturerAuditResult::setId);
+        ChildIds.keepOwn(audit.getGroupResults(), existing != null ? existing.getGroupResults() : null,
+                ManufacturerAuditGroupResult::getId, ManufacturerAuditGroupResult::setId);
 
         // 1. Calculate Score & Grade
         calculateScoreAndGrade(audit);

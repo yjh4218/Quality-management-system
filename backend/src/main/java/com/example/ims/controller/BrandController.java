@@ -53,6 +53,7 @@ public class BrandController {
     @PreAuthorize("@perm.can('brands', 'EDIT') and !@perm.isManufacturer()")
     @org.springframework.cache.annotation.CacheEvict(value = "brands", allEntries = true)
     public ResponseEntity<Brand> create(@jakarta.validation.Valid @RequestBody Brand brand, @AuthenticationPrincipal UserDetails userDetails) {
+        brand.setId(null);
         Brand saved = brandRepository.save(brand);
         auditLogService.logEntityChange("BRAND", saved.getId(), "CREATE", userDetails.getUsername(),
                 null, userDetails.getUsername(), null, null,

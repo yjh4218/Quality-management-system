@@ -64,6 +64,8 @@ public class MailTemplateController {
     @PostMapping
     @PreAuthorize("@perm.can('mailTemplates', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<MailTemplate> createTemplate(@jakarta.validation.Valid @RequestBody MailTemplate template) {
+        template.setId(null);
+        template.setDeleted(false);
         return ResponseEntity.ok(mailTemplateService.saveTemplate(template));
     }
 

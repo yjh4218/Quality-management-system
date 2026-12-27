@@ -89,6 +89,11 @@ class ManufacturerIsolationMatrixTest extends AuthzTestBase {
         users.save(userA);
         saveUser("iso_none", "ROLE_MANUFACTURER", null);
         saveDepartmentMaker("iso_dept", "ROLE_QUALITY", COMPANY_A, a);
+        // 사내 역할·사내 부서지만 A 제조사에 연결된 계정
+        User linked = saveUser("iso_linked", "ROLE_SALES", "더파운더즈");
+        linked.setDepartment("영업");
+        linked.setManufacturer(a);
+        users.save(linked);
         saveDepartmentMaker("iso_dept_none", "ROLE_QUALITY", null, null);
 
         Map<String, Long> seeded = new LinkedHashMap<>();
@@ -321,6 +326,19 @@ class ManufacturerIsolationMatrixTest extends AuthzTestBase {
             leaks.addAll(sweep("iso_none", prefix, false, List.of(OTHER, HIDDEN, "OWNDATA"), errors));
         }
         verify("nocompany", leaks);
+    }
+
+    @Test
+    @DisplayName("당사가 아닌 제조사에 연결된 계정은 사내 역할이어도 소속 회사의 공개 자료만 본다")
+    void linkedAccountSeesOwnCompanyOnly() throws IOException {
+        List<String> errors = new ArrayList<>();
+        List<String> leaks = sweep("iso_linked", "a", false, List.of(OTHER), errors);
+        leaks.addAll(sweep("iso_linked", "b", false, List.of(OTHER), errors));
+        leaks.addAll(sweep("iso_linked", "b", true, List.of(OTHER), errors));
+        leaks.addAll(sweep("iso_linked", "h", false, List.of(HIDDEN), errors));
+        leaks.addAll(sweep("iso_linked", "h", true, List.of(HIDDEN), errors));
+        report("errors-linked", errors);
+        verify("linked", leaks);
     }
 
     @Test

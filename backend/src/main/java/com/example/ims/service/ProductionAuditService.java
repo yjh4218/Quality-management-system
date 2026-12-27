@@ -491,8 +491,9 @@ public class ProductionAuditService {
         if (isManufacturerUser(user)) {
             return false;
         }
-        return manufacturerRepository.findAll().stream()
-                .noneMatch(m -> ManufacturerScope.sameCompany(user.getCompanyName(), m.getName()));
+        return ManufacturerScope.isHeadquarters(ManufacturerScope.companyName(user))
+                || manufacturerRepository.findAll().stream()
+                        .noneMatch(m -> ManufacturerScope.sameCompany(user.getCompanyName(), m.getName()));
     }
 
     private boolean canManageDisclosure(User user) {
@@ -530,7 +531,7 @@ public class ProductionAuditService {
     }
 
     private boolean isManufacturerUser(User user) {
-        return user != null && (ManufacturerScope.isManufacturer(user) || user.getManufacturer() != null);
+        return user != null && ManufacturerScope.isManufacturer(user);
     }
 
     /**

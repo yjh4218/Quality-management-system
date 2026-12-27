@@ -109,7 +109,7 @@ public class ManufacturerService {
         com.example.ims.entity.User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new org.springframework.security.core.userdetails.UsernameNotFoundException("User not found"));
 
-        boolean isManufacturer = user.getRole().contains("ROLE_MANUFACTURER") || "제조사".equals(user.getDepartment());
+        boolean isManufacturer = com.example.ims.service.ManufacturerScope.isManufacturer(user);
         
         if (isManufacturer) {
             String mfrName = (user.getManufacturer() != null && user.getManufacturer().getName() != null)
@@ -135,8 +135,7 @@ public class ManufacturerService {
         if (username != null) {
             com.example.ims.entity.User user = userRepository.findByUsername(username).orElse(null);
             if (user != null) {
-                boolean isManufacturer = (user.getRole() != null && user.getRole().contains("ROLE_MANUFACTURER"))
-                        || "제조사".equals(user.getDepartment());
+                boolean isManufacturer = com.example.ims.service.ManufacturerScope.isManufacturer(user);
                 if (isManufacturer) {
                     String mfrName = (user.getManufacturer() != null && user.getManufacturer().getName() != null)
                             ? user.getManufacturer().getName().trim()
@@ -171,6 +170,11 @@ public class ManufacturerService {
         
         boolean isNew = manufacturer.getId() == null;
         Manufacturer oldManufacturer = isNew ? null : getById(manufacturer.getId());
+        // 삭제 표시는 본문에서 받지 않는다(삭제는 삭제 API 로만).
+        manufacturer.setDeleted(oldManufacturer != null && Boolean.TRUE.equals(oldManufacturer.getDeleted()));
+        manufacturer.setDeletedAt(oldManufacturer != null ? oldManufacturer.getDeletedAt() : null);
+        ChildIds.keepOwn(manufacturer.getFiles(), oldManufacturer != null ? oldManufacturer.getFiles() : null,
+                com.example.ims.entity.ManufacturerFile::getId, com.example.ims.entity.ManufacturerFile::setId);
         Manufacturer saved = manufacturerRepository.save(manufacturer);
         
         String action = isNew ? "CREATE" : "UPDATE";

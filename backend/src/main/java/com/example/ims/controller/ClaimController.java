@@ -207,6 +207,8 @@ public class ClaimController {
             @jakarta.validation.Valid @RequestBody Claim claim,
             @AuthenticationPrincipal UserDetails userDetails) {
         claim.setId(null); // Mass Assignment 방어: 클라이언트가 보낸 ID 무시
+        claim.setDeleted(false);
+        claim.setDeletedAt(null);
         return ResponseEntity.ok(claimService.saveClaim(claim));
     }
 

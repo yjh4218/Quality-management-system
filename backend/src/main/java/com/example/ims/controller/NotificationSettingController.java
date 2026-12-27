@@ -57,6 +57,7 @@ public class NotificationSettingController {
         if (setting.getSourceAction() == null || setting.getSourceAction().trim().isEmpty()) {
             setting.setSourceAction("CREATE");
         }
+        setting.setId(null);
         NotificationSetting saved = notificationSettingRepository.save(setting);
         return ResponseEntity.ok(ApiResponse.success(saved));
     }

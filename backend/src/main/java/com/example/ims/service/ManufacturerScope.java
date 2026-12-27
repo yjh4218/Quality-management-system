@@ -18,7 +18,17 @@ public final class ManufacturerScope {
     /** 제조사 계정에 회사 정보가 없을 때 조회 조건으로 쓰는 값. 어떤 회사명과도 맞지 않는다. */
     public static final String NO_COMPANY = "__NO_COMPANY__";
 
+    private static volatile String hqCompanyName = "더파운더즈";
+
     private ManufacturerScope() {
+    }
+
+    /** 당사 회사명 설정값을 판정 규칙에 넣는다. */
+    @org.springframework.stereotype.Component
+    static class HqCompany {
+        HqCompany(@org.springframework.beans.factory.annotation.Value("${app.company.hq-name:더파운더즈}") String name) {
+            hqCompanyName = name;
+        }
     }
 
     /** 제조사 계정의 조회 조건. 비어 있으면 조건 없음이 되지 않도록 NO_COMPANY 를 돌려준다. */
@@ -26,10 +36,10 @@ public final class ManufacturerScope {
         return companyName == null || companyName.isBlank() ? NO_COMPANY : companyName;
     }
 
-    /** 권한 판정에 쓰는 역할. 부서가 "제조사"인 계정은 제조사 역할로 본다(시스템 관리자 제외). */
+    /** 권한 판정에 쓰는 역할. 제조사로 판정되는 계정은 제조사 역할로 본다(시스템 관리자 제외). */
     public static String effectiveRole(User user) {
         String role = user.getRole();
-        if (role != null && "제조사".equals(user.getDepartment())
+        if (role != null && isManufacturer(user)
                 && !role.toUpperCase(Locale.ROOT).contains("MANUFACTURER")
                 && !com.example.ims.config.RoleConstants.isSystemAdmin(role)) {
             return com.example.ims.config.RoleConstants.MANUFACTURER;
@@ -37,9 +47,18 @@ public final class ManufacturerScope {
         return role;
     }
 
+    /** 제조사 역할, 부서가 "제조사", 또는 당사가 아닌 제조사에 연결된 계정(시스템 관리자 제외). */
     public static boolean isManufacturer(User user) {
         return (user.getRole() != null && user.getRole().toUpperCase(Locale.ROOT).contains("MANUFACTURER"))
-                || "제조사".equals(user.getDepartment());
+                || "제조사".equals(user.getDepartment())
+                || (user.getManufacturer() != null
+                        && !com.example.ims.config.RoleConstants.isSystemAdmin(user.getRole())
+                        && !isHeadquarters(user.getManufacturer().getName()));
+    }
+
+    /** 당사 회사명인지 */
+    public static boolean isHeadquarters(String name) {
+        return sameName(name, hqCompanyName);
     }
 
     /** 요청자가 제조사 계정이면 그 계정, 사내 계정이면 null. 계정을 찾지 못하면 거부한다. */
@@ -105,7 +124,8 @@ public final class ManufacturerScope {
         return sameName(a, b);
     }
 
-    private static String companyName(User user) {
+    /** 계정의 회사명. 연결된 제조사가 있으면 그 이름, 없으면 계정의 회사명. */
+    public static String companyName(User user) {
         Manufacturer mine = user.getManufacturer();
         return mine != null && mine.getName() != null ? mine.getName() : user.getCompanyName();
     }

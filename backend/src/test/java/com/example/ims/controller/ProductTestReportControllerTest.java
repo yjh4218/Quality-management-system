@@ -50,10 +50,22 @@ class ProductTestReportControllerTest {
     @Autowired
     private com.example.ims.repository.StoredFileRepository storedFileRepository;
 
+    @Autowired private com.example.ims.repository.RoleRepository roleRepository;
+    @Autowired private org.springframework.jdbc.core.JdbcTemplate jdbc;
+    @Autowired private com.example.ims.service.PermissionService permissionService;
+
     private Product testProduct;
 
     @BeforeEach
     void setUp() {
+        if (roleRepository.findByRoleKey("ROLE_ADMIN").isEmpty()) {
+            com.example.ims.ReferenceRoleSeed.apply(jdbc);
+        }
+        permissionService.invalidateCache();
+        if (userRepository.findByUsername("quality_user").isEmpty()) {
+            userRepository.save(com.example.ims.entity.User.builder().username("quality_user").password("encoded")
+                    .name("quality_user").companyName("더파운더즈").role("ROLE_QUALITY").enabled(true).build());
+        }
         testProduct = Product.builder()
                 .itemCode("TEST-PROD-MFR-01")
                 .productName("제조사 성적서 테스트 제품")

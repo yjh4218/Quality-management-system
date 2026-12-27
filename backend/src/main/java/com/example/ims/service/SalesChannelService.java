@@ -74,6 +74,9 @@ public class SalesChannelService {
         if (isNew && repository.existsByName(channel.getName())) {
             throw new RuntimeException("이미 존재하는 채널명입니다: " + channel.getName());
         }
+        // 삭제 표시는 본문에서 받지 않는다.
+        channel.setIsDeleted(!isNew && repository.findById(channel.getId())
+                .map(stored -> Boolean.TRUE.equals(stored.getIsDeleted())).orElse(false));
         // 2. 수정자 기록 후 엔티티 저장 및 캐시 무효화
         channel.setUpdatedBy(username);
         SalesChannel saved = repository.save(channel);

@@ -52,6 +52,7 @@ public class ManufacturerCategoryController {
     @org.springframework.cache.annotation.CacheEvict(value = "mfrCategories", allEntries = true)
     @org.springframework.transaction.annotation.Transactional
     public ManufacturerCategory create(@jakarta.validation.Valid @RequestBody ManufacturerCategory category) {
+        category.setId(null);
         return repository.save(category);
     }
 

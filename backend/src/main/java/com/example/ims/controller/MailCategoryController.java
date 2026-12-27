@@ -49,6 +49,8 @@ public class MailCategoryController {
     @PreAuthorize("@perm.can('mailTemplates', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<?> createCategory(@jakarta.validation.Valid @RequestBody MailCategory category) {
         try {
+            category.setId(null);
+            category.setDeleted(false);
             return ResponseEntity.ok(service.saveCategory(category));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(java.util.Map.of("message", e.getMessage()));

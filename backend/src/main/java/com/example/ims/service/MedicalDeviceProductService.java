@@ -154,9 +154,8 @@ public class MedicalDeviceProductService {
         }
 
         requireOwnManufacturer(device, username);
-        if (manufacturerWriter(username) != null) {
-            device.setId(null);
-        }
+        device.setId(null);
+        device.setDeletedAt(null);
 
         // 2. 활성/미삭제 기본 상태 초기화 후 저장 및 감사 이벤트 발행
         device.setItemCode(device.getItemCode().trim());

@@ -40,6 +40,10 @@ class SecurityIdorIntegrationTest {
     @Autowired private StoredFileRepository storedFileRepository;
     @Autowired private RegulatoryIngredientRepository regulatoryIngredientRepository;
 
+    @Autowired private com.example.ims.repository.RoleRepository roleRepository;
+    @Autowired private org.springframework.jdbc.core.JdbcTemplate jdbc;
+    @Autowired private com.example.ims.service.PermissionService permissionService;
+
     private Product mfgAProduct;
     private Product mfgBProduct;
     private ProductionAudit mfgAAudit;
@@ -48,6 +52,10 @@ class SecurityIdorIntegrationTest {
 
     @BeforeEach
     void setUp() {
+        if (roleRepository.findByRoleKey("ROLE_ADMIN").isEmpty()) {
+            com.example.ims.ReferenceRoleSeed.apply(jdbc);
+        }
+        permissionService.invalidateCache();
         Manufacturer mfrA = manufacturerRepository.save(Manufacturer.builder()
                 .name("한국콜마")
                 .category("화장품")

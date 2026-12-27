@@ -142,7 +142,7 @@ public class QualityReportController {
     }
 
     private String resolveManufacturerFilter(User user) {
-        if ((user.getRole() != null && user.getRole().toUpperCase().contains("MANUFACTURER")) || "제조사".equals(user.getDepartment())) {
+        if (com.example.ims.service.ManufacturerScope.isManufacturer(user)) {
             return com.example.ims.service.ManufacturerScope.filterName(getEffectiveCompanyName(user));
         }
         return null;
@@ -323,6 +323,7 @@ public class QualityReportController {
     @PreAuthorize("@perm.can('quality', 'EDIT') and @perm.can('quality', 'APPROVE') and !@perm.isManufacturer()")
     public ResponseEntity<QualityReport> submitReport(@RequestBody QualityReport report,
             @AuthenticationPrincipal UserDetails userDetails) {
+        report.setId(null);
         report.setInspector(userDetails.getUsername());
         return ResponseEntity.ok(qualityReportService.submitReport(report));
     }

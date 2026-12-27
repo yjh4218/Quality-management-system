@@ -82,6 +82,7 @@ public class SystemGuideController {
             existing.setUpdatedBy(guide.getUpdatedBy());
             return ResponseEntity.ok(systemPageGuideRepository.save(existing));
         }
+        guide.setId(null);
         return ResponseEntity.ok(systemPageGuideRepository.save(guide));
     }
 

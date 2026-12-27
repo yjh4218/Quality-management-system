@@ -86,10 +86,8 @@ public class DashboardService {
     @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public DashboardDTO getDashboardData(User user) {
         String role = effectiveRole(user);
-        String company = (user.getCompanyName() != null && !user.getCompanyName().trim().isEmpty())
-                ? user.getCompanyName().trim()
-                : ((user.getManufacturer() != null && user.getManufacturer().getName() != null)
-                        ? user.getManufacturer().getName().trim() : null);
+        String accountCompany = ManufacturerScope.companyName(user);
+        String company = accountCompany != null && !accountCompany.isBlank() ? accountCompany.trim() : null;
 
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime periodStart = now.minusMonths(defaultMonths);
@@ -397,10 +395,8 @@ public class DashboardService {
     @org.springframework.cache.annotation.Cacheable(value = "dashboard_stats", key = "#user.username + ':' + #user.role")
     @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public DashboardStatsDTO getDashboardStats(User user) {
-        String company = (user.getCompanyName() != null && !user.getCompanyName().trim().isEmpty())
-                ? user.getCompanyName().trim()
-                : ((user.getManufacturer() != null && user.getManufacturer().getName() != null)
-                        ? user.getManufacturer().getName().trim() : null);
+        String accountCompany = ManufacturerScope.companyName(user);
+        String company = accountCompany != null && !accountCompany.isBlank() ? accountCompany.trim() : null;
         String role = effectiveRole(user);
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime periodStart = now.minusMonths(defaultMonths);

@@ -1340,10 +1340,7 @@ public class ApprovalService {
     }
 
     private boolean isManufacturerUser(User user) {
-        if (user == null) return false;
-        return (user.getRole() != null && (user.getRole().contains("ROLE_MANUFACTURER") || user.getRole().contains("MANUFACTURER")))
-                || "제조사".equalsIgnoreCase(user.getDepartment())
-                || user.getManufacturer() != null;
+        return user != null && ManufacturerScope.isManufacturer(user);
     }
 
     private void validateNotManufacturer(User user) {
