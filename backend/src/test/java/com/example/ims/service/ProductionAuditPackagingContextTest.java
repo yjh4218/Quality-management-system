@@ -126,7 +126,6 @@ class ProductionAuditPackagingContextTest {
         legacyAudit.setStatus("SUBMITTED");
 
         when(userRepository.findByUsername("admin")).thenReturn(Optional.of(admin));
-        when(roleService.hasPermission("ROLE_ADMIN", "AUDIT_DISCLOSE_MANAGE")).thenReturn(true);
         when(repository.findByIsDeletedFalse()).thenReturn(List.of(legacyAudit));
         when(productRepository.findByItemCodeInWithDetails(anyCollection())).thenReturn(List.of());
 

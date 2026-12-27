@@ -235,10 +235,14 @@ WHERE role_key IN ('ROLE_QUALITY_TEAM') AND (allowed_permissions IS NULL OR TRIM
 UPDATE roles SET allowed_permissions = SUBSTRING(TRIM(allowed_permissions), 1, LENGTH(TRIM(allowed_permissions)) - 1) || ',"AUDIT_DISCLOSE_MANAGE"]'
 WHERE role_key IN ('ROLE_QUALITY_TEAM') AND TRIM(allowed_permissions) LIKE '[%_]' AND allowed_permissions NOT LIKE '%"AUDIT_DISCLOSE_MANAGE"%';
 
--- 승인표에 따라 기본값 그대로인 역할에서 칸을 뺀다: 영업의 감리 내려받기, 제조사의 감리 등록·수정, 책임판매의 제조사 삭제.
+-- 승인표에 따라 기본값 그대로인 역할에서 칸을 뺀다: 영업의 감리 내려받기, 제조사의 감리 등록·수정.
 UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"qualityPhotoAudit":["EXPORT"]', '"qualityPhotoAudit":[]')
 WHERE role_key = 'ROLE_SALES';
 UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"qualityPhotoAudit":["EXPORT","VIEW","EDIT"]', '"qualityPhotoAudit":["EXPORT","VIEW"]')
 WHERE role_key = 'ROLE_MANUFACTURER';
-UPDATE roles SET allowed_menus = REPLACE(allowed_menus, '"manufacturers":["VIEW","EDIT","DELETE"]', '"manufacturers":["VIEW","EDIT"]')
-WHERE role_key = 'ROLE_RESPONSIBLE_SALES';
+
+-- 제조사 삭제는 지금 관리자만 한다. 관리자 외 모든 역할에서 저장 순서와 관계없이 칸을 뺀다.
+UPDATE roles SET allowed_menus = SUBSTRING(allowed_menus, 1, POSITION('"manufacturers":[' IN allowed_menus) + 16)
+    || REPLACE(REPLACE(REPLACE(SUBSTRING(allowed_menus, POSITION('"manufacturers":[' IN allowed_menus) + 17, POSITION(']' IN SUBSTRING(allowed_menus, POSITION('"manufacturers":[' IN allowed_menus) + 17)) - 1), ',"DELETE"', ''), '"DELETE",', ''), '"DELETE"', '')
+    || SUBSTRING(allowed_menus, POSITION('"manufacturers":[' IN allowed_menus) + 17 + POSITION(']' IN SUBSTRING(allowed_menus, POSITION('"manufacturers":[' IN allowed_menus) + 17)) - 1)
+WHERE role_key <> 'ROLE_ADMIN' AND POSITION('"manufacturers":[' IN allowed_menus) > 0;

@@ -108,13 +108,11 @@ public class ProductionAuditService {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
-        boolean hasDiscloseManage = roleService.hasPermission(ManufacturerScope.effectiveRole(user), "AUDIT_DISCLOSE_MANAGE");
-        boolean isManager = RoleConstants.isSystemAdmin(user.getRole())
-                || (hasDiscloseManage && !ManufacturerScope.isManufacturer(user));
+        boolean internal = isInternal(user);
         List<ProductionAudit> audits;
 
-        if (isManager) {
-            // 관리 권한이 있는 사용자는 요청한 제조사명으로 조회 (필터링 없이 전체)
+        if (internal) {
+            // 사내 계정은 요청한 제조사명으로 조회 (필터링 없이 전체)
             if (manufacturerName != null && !manufacturerName.trim().isEmpty()
                     && !"ALL".equalsIgnoreCase(manufacturerName.trim())
                     && !"전체".equalsIgnoreCase(manufacturerName.trim())) {
@@ -205,10 +203,8 @@ public class ProductionAuditService {
             throw new IllegalArgumentException("생산감리 내역을 찾을 수 없습니다. ID: " + id);
         }
 
-        boolean hasDiscloseManage = roleService.hasPermission(ManufacturerScope.effectiveRole(user), "AUDIT_DISCLOSE_MANAGE");
-        boolean isManager = RoleConstants.isSystemAdmin(user.getRole())
-                || (hasDiscloseManage && !ManufacturerScope.isManufacturer(user));
-        if (!isManager) {
+        boolean internal = isInternal(user);
+        if (!internal) {
             String mfrName = (user.getManufacturer() != null) ? user.getManufacturer().getName() : user.getCompanyName();
             boolean sameName = cleanCompanyName(mfrName).equalsIgnoreCase(cleanCompanyName(audit.getManufacturerName()));
             if (manufacturer && !sameName) {
@@ -238,13 +234,11 @@ public class ProductionAuditService {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
-        boolean hasDiscloseManage = roleService.hasPermission(ManufacturerScope.effectiveRole(user), "AUDIT_DISCLOSE_MANAGE");
-        boolean isManager = RoleConstants.isSystemAdmin(user.getRole())
-                || (hasDiscloseManage && !ManufacturerScope.isManufacturer(user));
+        boolean internal = isInternal(user);
         List<Product> products;
 
-        if (isManager) {
-            // 관리 권한이 있는 사용자는 요청한 제조사의 미진행 전체 조회
+        if (internal) {
+            // 사내 계정은 요청한 제조사의 미진행 전체 조회
             if (manufacturerName != null && !manufacturerName.trim().isEmpty()
                     && !"ALL".equalsIgnoreCase(manufacturerName.trim())
                     && !"전체".equalsIgnoreCase(manufacturerName.trim())) {
@@ -486,6 +480,21 @@ public class ProductionAuditService {
         return convertToDTO(savedAudit);
     }
 
+    /**
+     * 사내 계정은 조회 칸만 있으면 전체를 본다. 제조사 계정, 제조사가 연결된 계정,
+     * 회사명이 등록 제조사와 같은 계정은 자사의 공개 건만 본다.
+     */
+    private boolean isInternal(User user) {
+        if (RoleConstants.isSystemAdmin(user.getRole())) {
+            return true;
+        }
+        if (isManufacturerUser(user)) {
+            return false;
+        }
+        return manufacturerRepository.findAll().stream()
+                .noneMatch(m -> ManufacturerScope.sameCompany(user.getCompanyName(), m.getName()));
+    }
+
     private boolean canManageDisclosure(User user) {
         return isAdmin(user) || (user.getRole() != null
                 && roleService.hasPermission(ManufacturerScope.effectiveRole(user), "AUDIT_DISCLOSE_MANAGE"));
@@ -578,7 +587,12 @@ public class ProductionAuditService {
      * @return 변경 이력 리스트
      */
     @Transactional(readOnly = true)
-    public List<ProductionAuditHistory> getHistory(Long auditId) {
+    public List<ProductionAuditHistory> getHistory(Long auditId, String username) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
+        if (!isInternal(user)) {
+            getAuditById(auditId, username);
+        }
         return historyRepository.findByAuditIdOrderByModifiedAtDesc(auditId);
     }
 
@@ -726,6 +740,15 @@ public class ProductionAuditService {
             audit = repository.findById(auditId).orElse(null);
         } else if (itemCode != null) {
             audit = repository.findByItemCode(itemCode).orElse(null);
+        }
+
+        final ProductionAudit target = audit;
+        final String targetItemCode = audit != null ? audit.getItemCode() : itemCode;
+        boolean undisclosed = (target != null && !target.isDisclosed()) || productRepository.findByItemCode(targetItemCode)
+                .map(p -> !p.isPhotoAuditDisclosed()).orElse(false);
+        if (undisclosed && (modifier == null || !canManageDisclosure(modifier))) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN,
+                    "비공개 감리는 메일을 보내면 제조사에게 공개됩니다. 공개 관리 권한이 있는 담당자가 먼저 공개한 뒤 보내 주세요.");
         }
 
         // 수신자 확인은 발송·공개 처리보다 먼저 한다.
@@ -939,8 +962,10 @@ public class ProductionAuditService {
     public PackagingAuditContext getPackagingContextFor(String itemCode, String username) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
-        if (ManufacturerScope.isManufacturer(user) && productRepository.findByItemCode(itemCode)
+        if (!isInternal(user) && productRepository.findByItemCode(itemCode)
                 .filter(product -> ManufacturerScope.owns(user, product))
+                .filter(product -> repository.findByItemCode(itemCode).map(ProductionAudit::isDisclosed)
+                        .orElse(product.isPhotoAuditDisclosed()))
                 .isEmpty()) {
             throw new org.springframework.web.server.ResponseStatusException(
                     org.springframework.http.HttpStatus.NOT_FOUND, "품목을 찾을 수 없습니다.");

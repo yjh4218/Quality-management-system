@@ -231,11 +231,14 @@ class AccessScopeRegressionTest {
     // ---- 생산감리 포장 기준 ----
 
     @Test
-    @DisplayName("생산감리 포장 기준: 고정 역할은 조회하고, 제조사는 자사 품목만 조회한다")
+    @DisplayName("생산감리 포장 기준: 고정 역할은 조회하고, 제조사는 자사 공개 품목만 조회한다")
     void packagingContextScope() throws Exception {
         String base = "/api/production-audits/packaging-context/";
         assertThat(status(get(base + "SCOPE-B"), "scope_quality", "QUALITY")).isEqualTo(200);
         assertThat(status(get(base + "SCOPE-B"), "scope_viewer", "USER")).isEqualTo(403);
+        assertThat(status(get(base + "SCOPE-A"), "scope_mfr", "MANUFACTURER")).isEqualTo(404);
+        mine.setPhotoAuditDisclosed(true);
+        products.save(mine);
         assertThat(status(get(base + "SCOPE-A"), "scope_mfr", "MANUFACTURER")).isEqualTo(200);
         assertThat(status(get(base + "SCOPE-B"), "scope_mfr", "MANUFACTURER")).isEqualTo(404);
         assertThat(status(get(base + "SCOPE-NONE"), "scope_mfr", "MANUFACTURER")).isEqualTo(404);
@@ -580,7 +583,7 @@ class AccessScopeRegressionTest {
         qualityPermissions("[]");
         boolean current = products.findByItemCode("SCOPE-A").orElseThrow().isPhotoAuditDisclosed();
 
-        assertThat(disclose(current, "scope_quality", "QUALITY")).isEqualTo(200);
+        assertThat(disclose(current, "scope_quality", "QUALITY")).isEqualTo(403);
         assertThat(disclose(!current, "scope_quality", "QUALITY")).isEqualTo(403);
         assertThat(products.findByItemCode("SCOPE-A").orElseThrow().isPhotoAuditDisclosed()).isEqualTo(current);
 

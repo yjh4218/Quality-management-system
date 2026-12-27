@@ -159,16 +159,17 @@ public class ProductionAuditController {
     @Operation(summary = "신제품 생산감리(사진 감리) 목록/상세 조회 (getHistory)", description = "신제품 생산감리(사진 감리) GET 엔드포인트(/{id}/history) - 권한: @perm.can('qualityPhotoAudit', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/{id}/history")
     @PreAuthorize("@perm.can('qualityPhotoAudit', 'VIEW') and !@perm.isManufacturer()")
-    public ResponseEntity<List<com.example.ims.entity.ProductionAuditHistory>> getHistory(@PathVariable Long id) {
-        return ResponseEntity.ok(service.getHistory(id));
+    public ResponseEntity<List<com.example.ims.entity.ProductionAuditHistory>> getHistory(@PathVariable Long id,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        return ResponseEntity.ok(service.getHistory(id, userDetails.getUsername()));
     }
 
     /**
      * 감리 공개/비공개 토글 (관리자, 품질팀 권한)
      */
-    @Operation(summary = "신제품 생산감리(사진 감리) 수정/상태 전이 (toggleProductDisclosure)", description = "신제품 생산감리(사진 감리) PATCH 엔드포인트(/pending/{itemCode}/disclosure) - 권한: (@perm.can('qualityPhotoAudit', 'EDIT') or @perm.has('AUDIT_DISCLOSE_MANAGE')) and !@perm.isManufacturer()")
+    @Operation(summary = "신제품 생산감리(사진 감리) 수정/상태 전이 (toggleProductDisclosure)", description = "신제품 생산감리(사진 감리) PATCH 엔드포인트(/pending/{itemCode}/disclosure) - 권한: (hasRole('ADMIN') or @perm.has('AUDIT_DISCLOSE_MANAGE')) and !@perm.isManufacturer()")
     @PatchMapping("/pending/{itemCode}/disclosure")
-    @PreAuthorize("(@perm.can('qualityPhotoAudit', 'EDIT') or @perm.has('AUDIT_DISCLOSE_MANAGE')) and !@perm.isManufacturer()")
+    @PreAuthorize("(hasRole('ADMIN') or @perm.has('AUDIT_DISCLOSE_MANAGE')) and !@perm.isManufacturer()")
     public ResponseEntity<Void> toggleProductDisclosure(
             @PathVariable String itemCode,
             @jakarta.validation.Valid @RequestBody com.example.ims.dto.ProductDisclosureUpdateDto body,

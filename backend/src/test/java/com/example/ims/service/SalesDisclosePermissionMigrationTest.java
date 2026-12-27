@@ -67,8 +67,11 @@ class SalesDisclosePermissionMigrationTest {
         ReflectionTestUtils.setField(service, "productRepository", mock(ProductRepository.class, RETURNS_DEFAULTS));
         ReflectionTestUtils.setField(service, "packagingSpecificationRepository",
                 mock(com.example.ims.repository.PackagingSpecificationRepository.class));
-        ReflectionTestUtils.setField(service, "manufacturerRepository",
-                mock(com.example.ims.repository.ManufacturerRepository.class));
+        com.example.ims.repository.ManufacturerRepository manufacturers =
+                mock(com.example.ims.repository.ManufacturerRepository.class);
+        when(manufacturers.findAll()).thenReturn(List.of(
+                com.example.ims.entity.Manufacturer.builder().name("제조사A").build()));
+        ReflectionTestUtils.setField(service, "manufacturerRepository", manufacturers);
         ReflectionTestUtils.setField(service, "channelStickerImageRepository",
                 mock(com.example.ims.repository.ChannelStickerImageRepository.class));
         return service;

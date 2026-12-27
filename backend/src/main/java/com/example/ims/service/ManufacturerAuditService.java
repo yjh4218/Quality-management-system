@@ -98,6 +98,16 @@ public class ManufacturerAuditService {
         return templateRepository.save(template);
     }
 
+    /** maker 가 있으면 그 제조사의 감사만 돌려준다. */
+    @Transactional(readOnly = true)
+    public List<ManufacturerAudit> searchAudits(LocalDate startDate, LocalDate endDate, String manufacturerName, String manufacturerCode, String grade, User maker) {
+        List<ManufacturerAudit> audits = searchAudits(startDate, endDate, manufacturerName, manufacturerCode, grade);
+        if (maker == null) {
+            return audits;
+        }
+        return audits.stream().filter(audit -> ManufacturerScope.owns(maker, audit.getManufacturer())).toList();
+    }
+
     /**
      * 기간, 제조사명, 제조사코드, 등급 조건으로 제조사 Audit 목록을 검색합니다.
      *
@@ -675,8 +685,8 @@ public class ManufacturerAuditService {
      * @return Excel 파일 바이트 배열
      * @throws java.io.IOException Excel 생성 중 I/O 오류 발생 시
      */
-    public byte[] exportAuditsExcel(LocalDate startDate, LocalDate endDate, String manufacturerName, String manufacturerCode, String grade, String username) throws java.io.IOException {
-        List<ManufacturerAudit> data = searchAudits(startDate, endDate, manufacturerName, manufacturerCode, grade);
+    public byte[] exportAuditsExcel(LocalDate startDate, LocalDate endDate, String manufacturerName, String manufacturerCode, String grade, String username, User maker) throws java.io.IOException {
+        List<ManufacturerAudit> data = searchAudits(startDate, endDate, manufacturerName, manufacturerCode, grade, maker);
         
         // [감사 로그] 엑셀 다운로드 이력 기록
         User userObj = userRepository.findByUsername(username).orElse(null);

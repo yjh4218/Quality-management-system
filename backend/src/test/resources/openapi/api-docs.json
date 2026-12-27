@@ -19081,7 +19081,7 @@
         "tags" : [ "03-제조사 점검항목 템플릿" ]
       },
       "post" : {
-        "description" : "제조사 점검항목 템플릿 POST 엔드포인트(/) - 권한: @perm.can('manufacturerAuditItems', 'EDIT')",
+        "description" : "제조사 점검항목 템플릿 POST 엔드포인트(/) - 권한: @perm.can('manufacturerAuditItems', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "saveTemplate",
         "requestBody" : {
           "content" : {
@@ -19111,7 +19111,7 @@
     },
     "/api/audit-templates/{id}" : {
       "delete" : {
-        "description" : "제조사 점검항목 템플릿 DELETE 엔드포인트(/{id}) - 권한: @perm.can('manufacturerAuditItems', 'DELETE')",
+        "description" : "제조사 점검항목 템플릿 DELETE 엔드포인트(/{id}) - 권한: @perm.can('manufacturerAuditItems', 'DELETE') and !@perm.isManufacturer()",
         "operationId" : "deleteTemplate",
         "parameters" : [ {
           "in" : "path",
@@ -26328,7 +26328,7 @@
     },
     "/api/manufacturer-audits" : {
       "post" : {
-        "description" : "제조사 정기 품질감사 POST 엔드포인트(/) - 권한: @perm.can('manufacturerAudits', 'EDIT')",
+        "description" : "제조사 정기 품질감사 POST 엔드포인트(/) - 권한: @perm.can('manufacturerAudits', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "createAudit",
         "requestBody" : {
           "content" : {
@@ -26477,7 +26477,7 @@
     },
     "/api/manufacturer-audits/upload-photo" : {
       "post" : {
-        "description" : "제조사 정기 품질감사 POST 엔드포인트(/upload-photo) - 권한: @perm.can('manufacturerAudits', 'EDIT')",
+        "description" : "제조사 정기 품질감사 POST 엔드포인트(/upload-photo) - 권한: @perm.can('manufacturerAudits', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "uploadPhoto",
         "requestBody" : {
           "content" : {
@@ -26513,7 +26513,7 @@
     },
     "/api/manufacturer-audits/{id}" : {
       "delete" : {
-        "description" : "제조사 정기 품질감사 DELETE 엔드포인트(/{id}) - 권한: @perm.can('manufacturerAudits', 'DELETE')",
+        "description" : "제조사 정기 품질감사 DELETE 엔드포인트(/{id}) - 권한: @perm.can('manufacturerAudits', 'DELETE') and !@perm.isManufacturer()",
         "operationId" : "deleteAudit",
         "parameters" : [ {
           "in" : "path",
@@ -26533,7 +26533,7 @@
         "tags" : [ "03-제조사 정기 품질감사" ]
       },
       "put" : {
-        "description" : "제조사 정기 품질감사 PUT 엔드포인트(/{id}) - 권한: @perm.can('manufacturerAudits', 'EDIT')",
+        "description" : "제조사 정기 품질감사 PUT 엔드포인트(/{id}) - 권한: @perm.can('manufacturerAudits', 'EDIT') and !@perm.isManufacturer()",
         "operationId" : "updateAudit",
         "parameters" : [ {
           "in" : "path",
@@ -29647,7 +29647,7 @@
     },
     "/api/production-audits/pending/{itemCode}/disclosure" : {
       "patch" : {
-        "description" : "신제품 생산감리(사진 감리) PATCH 엔드포인트(/pending/{itemCode}/disclosure) - 권한: (@perm.can('qualityPhotoAudit', 'EDIT') or @perm.has('AUDIT_DISCLOSE_MANAGE')) and !@perm.isManufacturer()",
+        "description" : "신제품 생산감리(사진 감리) PATCH 엔드포인트(/pending/{itemCode}/disclosure) - 권한: (hasRole('ADMIN') or @perm.has('AUDIT_DISCLOSE_MANAGE')) and !@perm.isManufacturer()",
         "operationId" : "toggleProductDisclosure",
         "parameters" : [ {
           "in" : "path",

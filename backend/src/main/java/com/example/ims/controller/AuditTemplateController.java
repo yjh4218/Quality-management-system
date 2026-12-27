@@ -56,9 +56,9 @@ public class AuditTemplateController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY_TEAM') or @perm.can('manufacturerAuditItems', 'EDIT')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "제조사 점검항목 템플릿 신규 등록/제출 (saveTemplate)", description = "제조사 점검항목 템플릿 POST 엔드포인트(/) - 권한: @perm.can('manufacturerAuditItems', 'EDIT')")
+    @Operation(summary = "제조사 점검항목 템플릿 신규 등록/제출 (saveTemplate)", description = "제조사 점검항목 템플릿 POST 엔드포인트(/) - 권한: @perm.can('manufacturerAuditItems', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping
-    @PreAuthorize("@perm.can('manufacturerAuditItems', 'EDIT')")
+    @PreAuthorize("@perm.can('manufacturerAuditItems', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<AuditTemplate> saveTemplate(@jakarta.validation.Valid @RequestBody AuditTemplate template) {
         return ResponseEntity.ok(auditService.saveTemplate(template));
     }
@@ -69,9 +69,9 @@ public class AuditTemplateController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY_TEAM') or @perm.can('manufacturerAuditItems', 'DELETE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "제조사 점검항목 템플릿 삭제/복구 (deleteTemplate)", description = "제조사 점검항목 템플릿 DELETE 엔드포인트(/{id}) - 권한: @perm.can('manufacturerAuditItems', 'DELETE')")
+    @Operation(summary = "제조사 점검항목 템플릿 삭제/복구 (deleteTemplate)", description = "제조사 점검항목 템플릿 DELETE 엔드포인트(/{id}) - 권한: @perm.can('manufacturerAuditItems', 'DELETE') and !@perm.isManufacturer()")
     @DeleteMapping("/{id}")
-    @PreAuthorize("@perm.can('manufacturerAuditItems', 'DELETE')")
+    @PreAuthorize("@perm.can('manufacturerAuditItems', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Void> deleteTemplate(@PathVariable Long id) {
         auditService.deleteTemplate(id);
         return ResponseEntity.noContent().build();

@@ -64,6 +64,18 @@ public final class ManufacturerScope {
                 linked != null && linked.getName() != null ? linked.getName() : product.getManufacturer());
     }
 
+    /** 제조사에 묶인 자료의 자사 여부. 연결된 제조사가 있으면 id 로, 없으면 회사명 전체 일치로 본다. */
+    public static boolean owns(User user, Manufacturer manufacturer) {
+        if (manufacturer == null) {
+            return false;
+        }
+        Manufacturer mine = user.getManufacturer();
+        if (mine != null && mine.getId() != null && manufacturer.getId() != null) {
+            return mine.getId().equals(manufacturer.getId());
+        }
+        return sameName(companyName(user), manufacturer.getName());
+    }
+
     /**
      * 계정의 소속 제조사 id. 연결된 제조사가 없으면 회사명이 정확히 한 곳과 일치할 때만 그 id, 아니면 null.
      */

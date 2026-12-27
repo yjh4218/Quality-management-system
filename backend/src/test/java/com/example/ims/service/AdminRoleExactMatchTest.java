@@ -166,7 +166,10 @@ class AdminRoleExactMatchTest {
     @ValueSource(strings = {ADMIN, MULTI, BARE, LOOKALIKE})
     @DisplayName("생산감리 목록·단건·미진행 조회")
     void productionAuditReads(String role) {
-        user(role);
+        User account = user(role);
+        if (!isAllowed(role)) {
+            account.setManufacturer(com.example.ims.entity.Manufacturer.builder().name("내회사").build());
+        }
         ProductionAuditRepository repository = mock(ProductionAuditRepository.class);
         ProductionAudit audit = new ProductionAudit();
         audit.setId(1L);

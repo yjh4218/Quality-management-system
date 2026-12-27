@@ -1,6 +1,5 @@
 package com.example.ims.controller;
 
-import com.example.ims.config.RoleConstants;
 import com.example.ims.entity.ManufacturerAudit;
 import com.example.ims.service.ManufacturerAuditService;
 import lombok.RequiredArgsConstructor;
@@ -56,12 +55,11 @@ public class ManufacturerAuditController {
             @RequestParam(required = false) String grade) {
         
         com.example.ims.entity.User user = getUser(authentication);
-        if (user != null && (user.getRole().contains(RoleConstants.MANUFACTURER) || "제조사".equals(user.getDepartment()))) {
-            String mfrName = user.getManufacturer() != null ? user.getManufacturer().getName() : user.getCompanyName();
-            manufacturerName = com.example.ims.service.ManufacturerScope.filterName(mfrName);
+        if (maker(user) != null) {
+            manufacturerName = null;
         }
 
-        return ResponseEntity.ok(auditService.searchAudits(startDate, endDate, manufacturerName, manufacturerCode, grade));
+        return ResponseEntity.ok(auditService.searchAudits(startDate, endDate, manufacturerName, manufacturerCode, grade, maker(user)));
     }
 
     /**
@@ -70,12 +68,19 @@ public class ManufacturerAuditController {
      * - 접근 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_TEAM_NAME) or @perm.can('manufacturerAudits', 'EDIT')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "제조사 정기 품질감사 신규 등록/제출 (createAudit)", description = "제조사 정기 품질감사 POST 엔드포인트(/) - 권한: @perm.can('manufacturerAudits', 'EDIT')")
+    @Operation(summary = "제조사 정기 품질감사 신규 등록/제출 (createAudit)", description = "제조사 정기 품질감사 POST 엔드포인트(/) - 권한: @perm.can('manufacturerAudits', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping
-    @PreAuthorize("@perm.can('manufacturerAudits', 'EDIT')")
+    @PreAuthorize("@perm.can('manufacturerAudits', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<ManufacturerAudit> createAudit(@jakarta.validation.Valid @RequestBody ManufacturerAudit audit, Authentication authentication) {
         if (authentication != null) {
             audit.setModifierInfo(authentication.getName());
+        }
+        audit.setId(null);
+        if (audit.getResults() != null) {
+            audit.getResults().forEach(result -> result.setId(null));
+        }
+        if (audit.getGroupResults() != null) {
+            audit.getGroupResults().forEach(result -> result.setId(null));
         }
         return ResponseEntity.ok(auditService.saveAudit(audit));
     }
@@ -87,9 +92,9 @@ public class ManufacturerAuditController {
      * - 접근 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_TEAM_NAME) or @perm.can('manufacturerAudits', 'EDIT')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "제조사 정기 품질감사 파일 업로드/서빙 (uploadPhoto)", description = "제조사 정기 품질감사 POST 엔드포인트(/upload-photo) - 권한: @perm.can('manufacturerAudits', 'EDIT')")
+    @Operation(summary = "제조사 정기 품질감사 파일 업로드/서빙 (uploadPhoto)", description = "제조사 정기 품질감사 POST 엔드포인트(/upload-photo) - 권한: @perm.can('manufacturerAudits', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/upload-photo")
-    @PreAuthorize("@perm.can('manufacturerAudits', 'EDIT')")
+    @PreAuthorize("@perm.can('manufacturerAudits', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<String> uploadPhoto(@RequestParam("file") org.springframework.web.multipart.MultipartFile file) {
         if (file.isEmpty()) {
             return ResponseEntity.badRequest().body("File is empty");
@@ -103,19 +108,15 @@ public class ManufacturerAuditController {
         return ResponseEntity.ok("/uploads/" + fileName);
     }
 
+    /** 제조사 계정이면 그 계정, 사내 계정이면 null. */
+    private static com.example.ims.entity.User maker(com.example.ims.entity.User user) {
+        return user != null && com.example.ims.service.ManufacturerScope.isManufacturer(user) ? user : null;
+    }
+
     private boolean isUserForbiddenForAudit(com.example.ims.entity.User user, Long auditId) {
-        if (user == null) return false;
-        boolean isMfr = (user.getRole() != null && user.getRole().contains(RoleConstants.MANUFACTURER))
-                || "제조사".equals(user.getDepartment());
-        if (!isMfr) return false;
-
+        if (maker(user) == null) return false;
         ManufacturerAudit audit = auditService.getAuditById(auditId).orElse(null);
-        if (audit == null) return true; // not found treated as inaccessible or not found
-
-        String callerMfr = user.getManufacturer() != null ? user.getManufacturer().getName() : user.getCompanyName();
-        String auditMfr = audit.getManufacturer() != null ? audit.getManufacturer().getName() : null;
-
-        return callerMfr == null || auditMfr == null || !callerMfr.trim().equalsIgnoreCase(auditMfr.trim());
+        return audit == null || !com.example.ims.service.ManufacturerScope.owns(user, audit.getManufacturer());
     }
 
     /**
@@ -124,14 +125,10 @@ public class ManufacturerAuditController {
      * - 접근 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_TEAM_NAME) or @perm.can('manufacturerAudits', 'EDIT')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "제조사 정기 품질감사 수정/상태 전이 (updateAudit)", description = "제조사 정기 품질감사 PUT 엔드포인트(/{id}) - 권한: @perm.can('manufacturerAudits', 'EDIT')")
+    @Operation(summary = "제조사 정기 품질감사 수정/상태 전이 (updateAudit)", description = "제조사 정기 품질감사 PUT 엔드포인트(/{id}) - 권한: @perm.can('manufacturerAudits', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/{id}")
-    @PreAuthorize("@perm.can('manufacturerAudits', 'EDIT')")
+    @PreAuthorize("@perm.can('manufacturerAudits', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<ManufacturerAudit> updateAudit(@PathVariable Long id, @jakarta.validation.Valid @RequestBody ManufacturerAudit audit, Authentication authentication) {
-        com.example.ims.entity.User user = getUser(authentication);
-        if (user != null && ((user.getRole() != null && user.getRole().contains(RoleConstants.MANUFACTURER)) || "제조사".equals(user.getDepartment()))) {
-            return ResponseEntity.status(org.springframework.http.HttpStatus.FORBIDDEN).build();
-        }
         if (authentication != null) {
             audit.setModifierInfo(authentication.getName());
         }
@@ -145,14 +142,10 @@ public class ManufacturerAuditController {
      * - 접근 권한: hasRole(T(com.example.ims.config.RoleConstants).ADMIN_NAME) or hasRole(T(com.example.ims.config.RoleConstants).QUALITY_TEAM_NAME) or @perm.can('manufacturerAudits', 'DELETE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "제조사 정기 품질감사 삭제/복구 (deleteAudit)", description = "제조사 정기 품질감사 DELETE 엔드포인트(/{id}) - 권한: @perm.can('manufacturerAudits', 'DELETE')")
+    @Operation(summary = "제조사 정기 품질감사 삭제/복구 (deleteAudit)", description = "제조사 정기 품질감사 DELETE 엔드포인트(/{id}) - 권한: @perm.can('manufacturerAudits', 'DELETE') and !@perm.isManufacturer()")
     @DeleteMapping("/{id}")
-    @PreAuthorize("@perm.can('manufacturerAudits', 'DELETE')")
+    @PreAuthorize("@perm.can('manufacturerAudits', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Void> deleteAudit(@PathVariable Long id, Authentication authentication) {
-        com.example.ims.entity.User user = getUser(authentication);
-        if (user != null && ((user.getRole() != null && user.getRole().contains(RoleConstants.MANUFACTURER)) || "제조사".equals(user.getDepartment()))) {
-            return ResponseEntity.status(org.springframework.http.HttpStatus.FORBIDDEN).build();
-        }
         auditService.deleteAudit(id);
         return ResponseEntity.noContent().build();
     }
@@ -222,14 +215,13 @@ public class ManufacturerAuditController {
             Authentication authentication) {
         try {
             com.example.ims.entity.User user = getUser(authentication);
-            if (user != null && ((user.getRole() != null && user.getRole().contains(RoleConstants.MANUFACTURER)) || "제조사".equals(user.getDepartment()))) {
-                String mfrName = user.getManufacturer() != null ? user.getManufacturer().getName() : user.getCompanyName();
-                manufacturerName = com.example.ims.service.ManufacturerScope.filterName(mfrName);
+            if (maker(user) != null) {
+                manufacturerName = null;
             }
 
             String username = authentication != null ? authentication.getName() : "anonymous";
             log.info("[EXPORT] Generating Bulk Audit Excel for user: {}", username);
-            byte[] excel = auditService.exportAuditsExcel(startDate, endDate, manufacturerName, manufacturerCode, grade, username);
+            byte[] excel = auditService.exportAuditsExcel(startDate, endDate, manufacturerName, manufacturerCode, grade, username, maker(user));
             return ResponseEntity.ok()
                     .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=Manufacturer_Audits_" + LocalDate.now() + ".xlsx")
                     .contentType(org.springframework.http.MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
