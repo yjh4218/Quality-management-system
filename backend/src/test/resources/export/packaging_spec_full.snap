@@ -1,0 +1,109 @@
+## 포장사양서
+cols: A=4800 B=10500 C=8000 D=10500 E=4800 F=9500 G=4800 H=9000
+1 h=40.0 A=📦 제품 포장 사양서 (Packaging Specification)
+2 h=15.0
+4 h=28.0 A=1. 📌 제품 및 기본 정보
+5 h=28.0 A=품목코드 | B=PIN-001 | C=브랜드명 | D=- | E=유통채널 | F=[name] | G=버전 | H=v2
+6 h=42.0 A=제품명(국문) | B=고정 확인 크림 70ml 70ml (120g) | C=제품명(영문) | D=Pin Cream 70ml 70ml | E=제조사 | F=- | G=제품구분 | H=-
+7 h=28.0 A=사용기한 | B=제조일로부터 36개월 | C=개봉후기한 | D=개봉 후 12개월 | E=제품 바코드 | F=8800000000012 | G=아웃박스 바코드 | H=18800000000019
+8 h=28.0 A=기획 담당 | B=[plannerName] | C=디자인 담당 | D=[designerName] | E=품질관리 담당 | F=[qcName] | G=바코드 담당자 | H=[barcodeManager]
+9 h=10.0
+10 h=28.0 A=2. 🔄 개정 이력 (Revision History)
+11 h=26.0 A=No. | B=개정 내용 | F=개정일 | G=개정자
+12 h=28.0 A=1 | B=최초 제정 | F=2026-01-15 | G=작성자
+13 h=10.0
+14 h=28.0 A=3. 🧩 제품 구성품 리스트 (BOM Components)
+15 h=26.0 A=BOM 코드 | B=구성품명 | C=재질 및 세부사양 | D=규격 및 사이즈 | E=개별중량(g) | F=수량 | G=합산중량(g) | H=제조/공급사 (비고)
+16 h=32.0 A=[bomCode] | B=[componentName] | C=[specDetails] | D=[sizeDimension] | E=9.50g | F=10 ea | G=95.00g | H=[supplier] ([remarks])
+17 h=32.0 A=- | B=캡 | C=- | D=- | E=- | F=1 ea | G=- | H=-
+18 h=28.0 A=합계 (Total) | B=구성품 총 2종 | C=- | D=- | E=- | F=11 ea | G=95.00g | H=단품 패키징 총 중량 합계
+19 h=10.0
+20 h=28.0 A=3-1. 🖼️ 제품 및 패키지 실물 이미지 (Product & Package Images)
+21 h=24.0 A=📷 패키지 이미지 #1 (대표) | C=📷 패키지 이미지 #2 | E=📷 패키지 이미지 #3 (대표)
+22 h=360.0
+23 h=10.0
+24 h=28.0 A=4. 📦 용기/단상자/아웃박스 착인 기준 및 포장방법
+25 h=28.0 A=용기 표기방법 | B=[containerMarkingDisplay] | C=용기 착인위치 | D=[containerMarkingLocation] | E=단상자 표기방법 | F=[unitBoxMarkingDisplay] | G=단상자 착인위치 | H=[unitBoxMarkingLocation]
+26 h=60.0 A=용기 착인기준(3줄) | B=[containerMarkingText] | C=단상자 착인기준(3줄) | D=[unitBoxMarkingText] | E=포장방법 타입 | F=서술형 지침 | G=- | H=-
+27 h=80.0 A=포장방법 (서술) | B=포장방법 사진 참조\n\n[packagingMethodText]
+28 h=10.0
+29 h=28.0 A=4-1. 🏷️ 유통 채널 전용 포장 규정 및 스티커 / 완충재 / 현품표 기준
+30 h=28.0 A=채널스티커 기준 | B=[outboxChannelStickerStandard] | C=완충재 처리기준 | D=[outboxCushioningStandard] | E=제품 POP 기준 | F=[popRequiredStandard] | G=적용 유통채널 | H=[name]
+31 h=70.0 A=인박스 현품표 | B=[inboxLabelMarkingRule] | C=아웃박스 현품표 | D=[outboxLabelMarkingRule] | E=팔레트 현품표 | F=[palletLabelMarkingRule] | G=- | H=-
+32 h=48.0 A=인박스 날짜양식 | B=[inboxDateFormat] | C=아웃박스 날짜양식 | D=[outboxDateFormat] | E=팔레트 날짜양식 | F=[palletDateFormat] | G=- | H=-
+33 h=200.0 A=채널스티커 규정사진 | B=채널 스티커 부착 규정 사진 (아웃박스 오른쪽 상단 부착)
+34 h=10.0
+35 h=28.0 A=5. 🚚 체적/적재 사양 및 검증 기준 (Volume & Loading Spec)
+36 h=28.0 A=인박스 구분 | B=[inboxType] | C=인박스 입수량 | D=23 ea | E=인박스 규격 | F=[inboxSize] | G=인박스 재질 | H=[inboxMaterial]
+37 h=28.0 A=아웃박스 구분 | B=[outboxType] | C=아웃박스 입수량 | D=30 ea | E=아웃박스 규격 | F=[outboxSize] | G=아웃박스 재질 | H=[outboxMaterial]
+38 h=28.0 A=팔레트 종류 | B=[palletTypeStr] [모서리 각대 사용] | C=적재 방법 | D=[palletStackingMethod] | E=팔레트 규격 | F=[palletSize] | G=높이 제한 | H=[palletHeightLimit] mm
+39 h=28.0 A=1아웃박스 중량 [제한12kg] | B=45.5 kg | C=1팔레트 중량 [제한630kg] | D=46.5 kg | E=1팔레트 높이 [제한1500mm] | F=47.5 mm | G=검증 상태 | H=정상 규격
+40 h=28.0 A=5-1. 3D 제품 입수 및 팔레트 적재 형태 (3D Loading Layout)
+41 h=32.0 A=인박스 입수패턴 | B=[inboxPackingPattern] | C=아웃박스 입수패턴 | D=[outboxPackingPattern] | E=팔레트 적재패턴 | F=[palletStackingPattern] | G=적재 단수 | H=62단
+42 h=26.0 A=📥 인박스 3D 입수 도면 [✓ 확정 도면] | D=📦 아웃박스 3D 입수 도면 [✓ 확정 도면] | G=🏗️ 팔레트 3D 적재 도면 [✓ 확정 도면]
+43 h=360.0
+44 h=10.0
+45 h=28.0 A=6. 📝 사양서 특이사항 (Remarks)
+46 h=60.0 A=특이사항 | B=[remarks]\n• [팔레트 보호] 모서리 각대 사용 (KPP, 아주팔레트 외 규격 팔레트 적용)
+merged: A10:H10 A14:H14 A1:H2 A20:H20 A21:B21 A22:B22 A24:H24 A29:H29 A35:H35 A40:H40 A42:C42 A43:C43 A45:H45 A4:H4 B11:E11 B12:E12 B27:H27 B33:H33 B46:H46 C21:D21 C22:D22 D42:F42 D43:F43 E21:H21 E22:H22 G11:H11 G12:H12 G42:H42 G43:H43
+images: 7
+  A22(50000,50000) C23(-50000,-50000) image/png
+  C22(50000,50000) E23(-50000,-50000) image/png
+  E22(50000,50000) I23(-50000,-50000) image/png
+  B33(100000,100000) E34(-100000,-100000) image/png
+  A43(40000,30000) D44(-40000,-30000) image/png
+  D43(40000,30000) G44(-40000,-30000) image/png
+  G43(40000,30000) I44(-40000,-30000) image/png
+## 포장방법 사진
+cols: A=3500 B=15000 C=10000 D=10000
+1 h=28.0 A=📸 순서별 포장 방법 이미지 지침
+2 h=24.0 A=순서 | B=포장 방법 사진 (Image) | C=포장 공정 단계 캡션 / 상세 지침
+3 h=320.0 A=NO.1 | C=1단계 설명
+merged: A1:D1 C2:D2 C3:D3
+images: 1
+  B3(150000,100000) C4(-150000,-100000) image/png
+## 인박스 현품표
+cols: A=6500 B=11000 C=6500 D=11000
+1 h=30.0 A=[ 인 박 스 현 품 표 / INBOX LABEL ]
+2 h=28.0 A=품목코드 (Product Code) | B=PIN-001 | C=입수량 (Quantity) | D=23 EA
+3 h=28.0 A=국문 제품명 (Product Name KOR) | B=고정 확인 크림 70ml | C=제조사 (Manufacturer) | D=-
+4 h=28.0 A=영문 제품명 (Product Name ENG) | B=Pin Cream 70ml | C=제조일자 (Mfg. Date) | D=[inboxDateFormat]
+5 h=28.0 A=제조번호 (Lot No.) | B=LOT(제조번호) | C=사용기한 (Exp. Date) | D=EXP [expDateFormat]
+6 h=70.0 A=🏷️ 현품표 착인/기재 기준 | B=[inboxLabelMarkingRule]
+7 h=28.0 A=바코드 규정 | B=⚠️ 인박스 현품표에는 바코드를 부착/표기하지 않습니다. (규정 준수)
+8 h=180.0 A=현품표 실물 부착사진
+merged: A1:D1 B6:D6 B7:D7 B8:D8
+images: 1
+  B8(100000,50000) E9(-100000,-50000) image/png
+## 아웃박스 현품표
+cols: A=6500 B=11000 C=6500 D=11000
+1 h=30.0 A=[ 아 웃 박 스 현 품 표 / OUTBOX LABEL ]
+2 h=28.0 A=품목코드 (Product Code) | B=PIN-001 | C=입수량 (Quantity) | D=30 EA
+3 h=28.0 A=국문 제품명 (Product Name KOR) | B=고정 확인 크림 70ml | C=제품무게 (Gross Weight) | D=45.5 kg
+4 h=28.0 A=영문 제품명 (Product Name ENG) | B=Pin Cream 70ml | C=제조일자 (Mfg. Date) | D=[outboxDateFormat]
+5 h=28.0 A=제조번호 (Lot No.) | B=LOT(제조번호) | C=사용기한 (Exp. Date) | D=EXP [expDateFormat]
+6 h=28.0 A=제조사 (Manufacturer) | B=- | C=바코드 텍스트 | D=18800000000019
+7 h=70.0 A=🏷️ 현품표 착인/기재 기준 | B=[outboxLabelMarkingRule]
+8 h=120.0 A=바코드 스캔 이미지
+9 h=180.0 A=아웃박스 현품표 실물사진\n(왼쪽 상단 부착)
+10 h=180.0 A=유통채널 스티커 실물사진\n(오른쪽 상단 부착)
+merged: A1:D1 B10:D10 B7:D7 B8:D8 B9:D9
+images: 3
+  B8(100000,50000) E9(-100000,-50000) image/png
+  B9(100000,50000) E10(-100000,-50000) image/png
+  B10(100000,50000) E11(-100000,-50000) image/png
+## 팔레트 현품표
+cols: A=6500 B=11000 C=6500 D=11000
+1 h=30.0 A=[ 팔 레 트 현 품 표 / PALLET LABEL ]
+2 h=28.0 A=품목코드 (Product Code) | B=PIN-001 | C=적재 박스 수량 (Box Qty/Pallet) | D=63 Box
+3 h=28.0 A=국문 제품명 (Product Name KOR) | B=고정 확인 크림 70ml | C=적재 낱개 수량 (Total Pcs/Pallet) | D=1890 EA
+4 h=28.0 A=영문 제품명 (Product Name ENG) | B=Pin Cream 70ml | C=제조일자 (Mfg. Date) | D=[palletDateFormat]
+5 h=28.0 A=제조번호 (Lot No.) | B=LOT(제조번호) | C=사용기한 (Exp. Date) | D=EXP [expDateFormat]
+6 h=28.0 A=제조사 (Manufacturer) | B=- | C=바코드 텍스트 | D=8800000000012
+7 h=70.0 A=🏷️ 현품표 착인/기재 기준 | B=[palletLabelMarkingRule]
+8 h=120.0 A=바코드 스캔 이미지
+9 h=180.0 A=팔레트 현품표 실물사진\n(전면 랩핑 부착)
+merged: A1:D1 B7:D7 B8:D8 B9:D9
+images: 2
+  B8(100000,50000) E9(-100000,-50000) image/png
+  B9(100000,50000) E10(-100000,-50000) image/png
