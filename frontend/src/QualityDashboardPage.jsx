@@ -475,20 +475,14 @@ const QualityDashboardPage = ({ user, onNavigate }) => {
                     return `${baseURL}${path.startsWith('/') ? path : '/' + path}`;
                 }}
                 getCleanFileName={fileNameOf}
-                handleSave={async (updatedItem) => {
+                handleSave={async () => {
                     try {
-                        await updateInboundData(updatedItem);
+                        await updateInboundData(selectedInboundDetail.id, selectedInboundDetail);
+                        import('react-toastify').then(({ toast }) => toast.success("상세 품질 정보가 성공적으로 저장되었습니다."));
                         setSelectedInboundDetail(null);
-                        // Refresh inbounds data
-                        const res = await getInboundData({
-                            startDate,
-                            endDate,
-                            itemCode,
-                            productName,
-                            manufacturer: selectedManufacturer
-                        });
-                        setInbounds(res.data || []);
+                        loadData();
                     } catch (err) {
+                        // 실패 알림은 api 공통 처리가 띄운다. 창과 입력값은 그대로 둔다.
                         console.error('Failed to save inbound detail:', err);
                     }
                 }}
