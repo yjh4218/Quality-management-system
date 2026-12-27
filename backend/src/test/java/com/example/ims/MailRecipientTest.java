@@ -60,6 +60,7 @@ class MailRecipientTest {
     @Autowired private WmsInboundRepository inbounds;
     @Autowired private CoaRequestLogRepository coaLogs;
     @MockBean private EmailService emailService;
+    @Autowired private com.example.ims.repository.RoleRepository roles;
 
     private Claim claim;
     private static int requests;
@@ -215,6 +216,11 @@ class MailRecipientTest {
     @DisplayName("감리·서류 제출 요청·COA 요청도 확인 전에는 보내지도 남기지도 않는다")
     void otherSendPathsAreChecked() throws Exception {
         Manufacturer mine = manufacturers.findAll().stream().filter(m -> MINE.equals(m.getName())).findFirst().orElseThrow();
+        // 비공개 감리 메일은 공개 관리 권한이 있어야 받는 사람 확인 단계까지 간다
+        com.example.ims.entity.Role quality = roles.findByRoleKey("ROLE_QUALITY").orElseGet(() ->
+                com.example.ims.entity.Role.builder().roleKey("ROLE_QUALITY").displayName("ROLE_QUALITY").build());
+        quality.setAllowedPermissions("[\"AUDIT_DISCLOSE_MANAGE\"]");
+        roles.save(quality);
         products.save(Product.builder().itemCode("RC-P").productName("RC-P").manufacturer(MINE).active(true).build());
         DocumentRequirement requirement = requirements.save(DocumentRequirement.builder()
                 .manufacturerId(mine.getId()).documentEnumType(DocumentEnumType.values()[0]).build());
