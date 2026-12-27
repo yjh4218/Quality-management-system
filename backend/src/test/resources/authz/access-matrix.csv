@@ -345,12 +345,12 @@ GET,/api/mail-templates/active,mailTemplates:VIEW,"RESPONSIBLE_SALES|QUALITY",,�
 POST,/api/mail-templates,mailTemplates:EDIT,QUALITY,,전체
 PUT,/api/mail-templates/{id},mailTemplates:EDIT,QUALITY,,전체
 DELETE,/api/mail-templates/{id},mailTemplates:DELETE,QUALITY,,전체
-GET,/api/manufacturer-audits/search,manufacturerAudits:VIEW,,,전체
-POST,/api/manufacturer-audits,manufacturerAudits:EDIT,,,전체
-POST,/api/manufacturer-audits/upload-photo,manufacturerAudits:EDIT,,,전체
-PUT,/api/manufacturer-audits/{id},manufacturerAudits:EDIT,,,전체
+GET,/api/manufacturer-audits/search,manufacturerAudits:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
+POST,/api/manufacturer-audits,manufacturerAudits:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
+POST,/api/manufacturer-audits/upload-photo,manufacturerAudits:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
+PUT,/api/manufacturer-audits/{id},manufacturerAudits:EDIT,"RESPONSIBLE_SALES|QUALITY",,전체
 DELETE,/api/manufacturer-audits/{id},manufacturerAudits:DELETE,,,전체
-GET,/api/manufacturer-audits/{id}/history,manufacturerAudits:VIEW,,,전체
+GET,/api/manufacturer-audits/{id}/history,manufacturerAudits:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
 GET,/api/manufacturer-audits/{id}/export/excel,manufacturerAudits:EXPORT,,,전체
 GET,/api/manufacturer-audits/export/excel,manufacturerAudits:EXPORT,,,전체
 GET,/api/manufacturer-categories,AUTHENTICATED,"RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체
