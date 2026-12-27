@@ -5,12 +5,12 @@
  * 차트 클릭 시 `InboundListModal` 드릴다운 팝업을 표시하고, 항목 선택 시 `QualityDetailDrawer`로 입고 이력 조회 및 판정 수정을 지원합니다.
  * 조회 기간은 `DEFAULT_RANGE_MONTHS` 기반 기본 3개월(`getDefaultDateRangeMonths`) 프리셋을 사용하며, `ROLE_MANUFACTURER` 권한 시 자사 데이터만 조회합니다.
  * 스타일은 Tailwind CSS 미사용 정책에 따라 `index.css` 및 인라인 `style`만 사용합니다.
- * @api getInboundData, getManufacturers, updateInboundData, getInboundHistory
+ * @api getInboundData, getManufacturers, updateInboundData, getInboundHistory, uploadCoaFile
  * @related AnalyticsDashboardShell, DashboardFilterBar, SummaryCardRow, ChartCard, DashboardDataTable, StatusBadgeRenderer, InboundListModal, QualityDetailDrawer, ProductSearchPopup, useDateRangePreset
  * @compliance ISO 22716(화장품 GMP) 원자재·완제품 입고검사, 시험성적서(CoA) 검증 및 부적합 판정 사유 추적 기준 준수
  */
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { getInboundData, getManufacturers, updateInboundData, getInboundHistory } from './api';
+import { getInboundData, getManufacturers, updateInboundData, getInboundHistory, uploadCoaFile } from './api';
 import AnalyticsDashboardShell from './components/dashboard/AnalyticsDashboardShell';
 import DashboardFilterBar from './components/dashboard/DashboardFilterBar';
 import SummaryCardRow from './components/dashboard/SummaryCardRow';
@@ -21,6 +21,8 @@ import ProductSearchPopup from './ProductSearchPopup';
 import useDateRangePreset, { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from './hooks/useDateRangePreset';
 import InboundListModal from './components/dashboard/InboundListModal';
 import QualityDetailDrawer from './components/QualityDetailDrawer';
+import { pickCoaFile, addCoaUrl } from './utils/coaUpload';
+import { toast } from 'react-toastify';
 import { fileNameOf } from './utils/fileNames';
 
 const QualityDashboardPage = ({ user, onNavigate }) => {
@@ -61,6 +63,31 @@ const QualityDashboardPage = ({ user, onNavigate }) => {
             setHistory([]);
         }
     }, [selectedInboundDetail?.id]);
+
+    // 업로드가 끝날 때 상세 창이 보여 주는 건
+    const openInboundIdRef = useRef(null);
+    openInboundIdRef.current = selectedInboundDetail?.id;
+
+    /** 상세 창의 성적서 첨부. DB 반영은 상세 창의 저장 버튼에서 한다. */
+    const handleFileUpload = async (e, record, field = 'coaFileUrl') => {
+        const picked = pickCoaFile(e);
+        if (!picked) return;
+        try {
+            const res = await uploadCoaFile(picked.file, record.productName);
+            if (openInboundIdRef.current !== record.id) {
+                toast.warn('상세 창의 입고 건이 바뀌어 파일을 첨부하지 않았습니다.');
+                return;
+            }
+            setSelectedInboundDetail(prev => prev?.id === record.id
+                ? { ...prev, [field]: addCoaUrl(prev[field], res.data) }
+                : prev);
+            toast.info('파일이 업로드되었습니다. [변경 사항 저장]을 눌러 최종 반영하세요.', { autoClose: 3500 });
+        } catch (error) {
+            toast.error('업로드 실패: ' + (error.response?.data?.message || error.response?.data || error.message));
+        } finally {
+            picked.resetInput();
+        }
+    };
 
     // Filter States
     const initialRange = useMemo(() => getDefaultDateRangeMonths(DEFAULT_RANGE_MONTHS), []);
@@ -475,6 +502,7 @@ const QualityDashboardPage = ({ user, onNavigate }) => {
                     return `${baseURL}${path.startsWith('/') ? path : '/' + path}`;
                 }}
                 getCleanFileName={fileNameOf}
+                handleFileUpload={handleFileUpload}
                 handleSave={async () => {
                     try {
                         await updateInboundData(selectedInboundDetail.id, selectedInboundDetail);

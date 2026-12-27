@@ -18,6 +18,7 @@ import { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } from './useDateRangeP
 import { getTabState, setTabState } from '../utils/tabStateStore';
 import { useNavigationGuard } from '../context/NavigationGuardContext';
 import { fileNameOf } from '../utils/fileNames';
+import { pickCoaFile, addCoaUrl } from '../utils/coaUpload';
 import api, {
     getInboundData,
     updateInboundData,
@@ -331,31 +332,9 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
      * @returns {Promise<void>}
      */
     const handleFileUpload = async (e, record, field = 'coaFileUrl', options = {}) => {
-        const file = e?.target?.files?.[0] || e?.dataTransfer?.files?.[0] || (e instanceof File ? e : null);
-        if (!file) return;
-
-        const resetInput = () => {
-            if (e?.target && 'value' in e.target) {
-                e.target.value = '';
-            }
-        };
-
-        const lowerName = file.name.toLowerCase();
-        const isAllowedType = file.type === 'application/pdf' || file.type.startsWith('image/') ||
-            /\.(pdf|png|jpe?g|webp|gif)$/i.test(lowerName);
-        if (!isAllowedType) {
-            toast.error("PDF 또는 이미지 파일만 업로드 가능합니다.");
-            resetInput();
-            return;
-        }
-
-        // Validation: File Size (10MB limit)
-        const MAX_SIZE = 10 * 1024 * 1024;
-        if (file.size > MAX_SIZE) {
-            toast.error("파일 크기는 10MB를 초과할 수 없습니다.");
-            resetInput();
-            return;
-        }
+        const picked = pickCoaFile(e);
+        if (!picked) return;
+        const { file, resetInput } = picked;
 
         const cellKey = `${record.id}:${field}`;
         setUploadingCoaKey(cellKey);
@@ -377,17 +356,7 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
             });
             const fileUrl = res.data;
 
-            const existingUrls = record[field] && typeof record[field] === 'string'
-                ? record[field].split(',').map(u => u.trim()).filter(Boolean)
-                : [];
-            let nextUrls;
-            if (typeof options.replaceIndex === 'number' && options.replaceIndex >= 0 && options.replaceIndex < existingUrls.length) {
-                nextUrls = existingUrls.map((u, i) => (i === options.replaceIndex ? fileUrl : u));
-            } else {
-                nextUrls = [...existingUrls, fileUrl];
-            }
-            const newCoaFileUrl = nextUrls.join(',');
-            const updated = { ...record, [field]: newCoaFileUrl };
+            const updated = { ...record, [field]: addCoaUrl(record[field], fileUrl, options.replaceIndex) };
 
             setRowData(prev => {
                 const nextRows = prev.map(row => row.id === record.id ? updated : row);

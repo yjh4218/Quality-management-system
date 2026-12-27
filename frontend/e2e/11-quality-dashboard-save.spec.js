@@ -61,3 +61,43 @@ test('저장에 실패하면 창과 입력값이 남는다', async ({ page }) =>
     await expect(page.getByText('저장 거부').first()).toBeVisible();
     await expect(remarks).toHaveValue('대시보드 수정값');
 });
+
+test('첨부한 성적서가 저장되고 다시 열어도 남는다', async ({ page }) => {
+    const admin = { ...user, roles: [{ ...user.roles[0], authority: 'ROLE_ADMIN' }] };
+    let record = { ...inbound };
+    const fileUrl = '/uploads/coa/e2e-coa.pdf';
+    await page.addInitScript((value) => {
+        localStorage.setItem('user_info', JSON.stringify(value));
+        sessionStorage.setItem('qms_authenticated', 'true');
+    }, admin);
+    await page.route((url) => url.pathname.startsWith('/api/'), (route) => {
+        const request = route.request();
+        const path = new URL(request.url()).pathname;
+        const headers = {
+            'access-control-allow-origin': request.headers().origin || '*', 'access-control-allow-credentials': 'true',
+            'access-control-allow-methods': 'GET,POST,PUT,OPTIONS', 'access-control-allow-headers': 'content-type,x-xsrf-token',
+        };
+        if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+        if (path === '/api/quality/inbound/upload-coa') return route.fulfill({ body: fileUrl, contentType: 'text/plain', headers });
+        let body = [];
+        if (path === '/api/auth/me') body = admin;
+        else if (path === '/api/quality/inbound') body = [record];
+        else if (request.method() === 'PUT' && path === '/api/quality/inbound/4321') body = record = request.postDataJSON();
+        return route.fulfill({ json: body, headers });
+    });
+    const openDetail = async () => {
+        await page.goto('/#/qualityDashboard');
+        await page.locator('.recharts-bar-rectangle').first().click();
+        await page.getByRole('row', { name: /ITEM-E2E|검수 품목/ }).getByRole('button').last().click();
+    };
+    await openDetail();
+    await page.locator('input[type="file"][accept=".pdf"]').first()
+        .setInputFiles({ name: 'e2e-coa.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') });
+    await expect(page.getByText('✓ e2e-coa.pdf')).toBeVisible();
+    await page.getByRole('button', { name: '💾 변경 사항 저장' }).click();
+    await page.getByRole('button', { name: '💾 저장', exact: true }).click();
+    await expect.poll(() => record.coaFileUrl).toBe(fileUrl);
+    await page.goto('about:blank');
+    await openDetail();
+    await expect(page.getByText('✓ e2e-coa.pdf')).toBeVisible();
+});
