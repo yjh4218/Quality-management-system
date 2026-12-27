@@ -2066,7 +2066,9 @@ const ProductDrawer = ({ product, onClose, user }) => {
             toast.error("기획세트 단품 BOM 취합 중 오류가 발생했습니다.");
         }
     };
-    const { canEdit: canEditProduct, canDelete: canDeleteProduct, canExport, isAdmin, canViewHistory } = usePermissions(user);
+    const { canEdit: canEditProduct, canDelete: canDeleteProduct, canExport, isAdmin, canViewHistory, hasPerm } = usePermissions(user);
+    // 포장 전용 API 는 이 권한이 있어야 부른다.
+    const canViewPackaging = hasPerm('PRODUCT_PACKAGING_VIEW');
     const canEdit = canEditProduct('products') && !isSharedViewer;
     const isDimensionsConfirmed = formData.dimensions?.status === '확정';
     const canEditBoxes = canEdit && !isDimensionsConfirmed;
@@ -2223,12 +2225,8 @@ const ProductDrawer = ({ product, onClose, user }) => {
 
     useEffect(() => {
         const canManageDisclosure = canEditProduct('products', 'EDIT') || isAdmin;
-        const canViewPackaging = user?.roles?.some(r => {
-            const perms = r.allowedPermissions ? JSON.parse(r.allowedPermissions) : [];
-            return perms.includes('PRODUCT_PACKAGING_VIEW');
-        }) || isAdmin;
         setPermissions({ canManageDisclosure, canViewPackaging });
-    }, [user, isAdmin, canEditProduct]);
+    }, [user, isAdmin, canEditProduct, canViewPackaging]);
 
     useEffect(() => {
         if (formData.parentItemCode) {
@@ -2526,6 +2524,7 @@ const ProductDrawer = ({ product, onClose, user }) => {
     };
 
     const fetchPackagingSpecs = async (id, loadedProduct = null) => {
+        if (!canViewPackaging) return;
         try {
             // 통합 포장사양서 단일 로드 (중복 getPackagingSpecs 제거)
             const fullRes = await api.getFullPackagingSpec(id);
@@ -3070,7 +3069,7 @@ const ProductDrawer = ({ product, onClose, user }) => {
                         setSharing(prev => ({ ...prev, designated: changedSharedIds.map(id => ({ id })) }));
                     }
                 }
-                if (isSpecLoaded && !options.skipSpecSave) {
+                if (canViewPackaging && isSpecLoaded && !options.skipSpecSave) {
                     const specToSave = { ...currentSpec };
                     delete specToSave.methodImages;
                     delete specToSave.bomItems;
@@ -3468,7 +3467,7 @@ const ProductDrawer = ({ product, onClose, user }) => {
                 // 3. 마스터 포장사양서·개정이력·구성품·포장방법 이미지까지 함께 승계
                 // 마스터 포장사양서도 자동으로 함께 조회하여 사양서 탭에 승계 (바코드는 제외)
                 const masterProductId = res.data?.id || p?.id;
-                if (masterProductId) {
+                if (masterProductId && canViewPackaging) {
                     try {
                         const masterSpecRes = await api.getPackagingSpecs(masterProductId);
                         const masterSpecData = masterSpecRes.data?.spec || (Array.isArray(masterSpecRes.data) ? masterSpecRes.data[0] : masterSpecRes.data);
@@ -3620,6 +3619,7 @@ const ProductDrawer = ({ product, onClose, user }) => {
 
     // 구성품 목록으로부터 BOM 정보를 백엔드에서 자동 취합하여 연동
     const syncBomFromComponents = async (componentsList) => {
+        if (!canViewPackaging) return;
         if (!componentsList || componentsList.length === 0) {
             setSpecComponents([]);
             setCurrentSpec(prev => ({ ...prev, bomItems: [] }));
@@ -8756,47 +8756,49 @@ const ProductDrawer = ({ product, onClose, user }) => {
                                 )}
 
                                 <div style={{ display: specSubTab === 'sheet2' ? 'block' : 'none' }}>
-                                    <PackagingMethodTab 
-                                        specId={currentSpec?.id} 
-                                        canEdit={canEdit} 
-                                        masterMethodImages={masterMethodImagesForInherit}
-                                        onImagesChange={setPackagingMethodImages}
-                                        onRegisterSaveHandler={(fn) => { packagingMethodSaveRef.current = fn; }}
-                                        onRegisterReloadHandler={(fn) => { packagingMethodReloadRef.current = fn; }}
-                                        onRegisterInheritHandler={(fn) => { packagingMethodInheritRef.current = fn; }}
-                                        onRegisterChangesCheckHandler={(fn) => { packagingMethodHasChangesRef.current = fn; }}
-                                        onEnsureSpecCreated={async () => {
-                                            if (!product || !product.id) {
-                                                toast.warn("제품 기본 정보를 먼저 저장해주세요.");
-                                                return null;
-                                            }
-                                            const specToSave = { ...currentSpec };
-                                            delete specToSave.methodImages;
-
-                                            const payload = {
-                                                spec: {
-                                                    ...specToSave,
-                                                    product: { id: product.id }
-                                                },
-                                                revisions: specRevisions,
-                                                components: specComponents,
-                                                methodImages: null
-                                            };
-                                            try {
-                                                const res = await api.saveFullPackagingSpec(payload);
-                                                const savedSpec = res.data?.spec || res.data;
-                                                const savedId = savedSpec?.id || res.data?.id || currentSpec?.id;
-                                                if (savedId) {
-                                                    setCurrentSpec(prev => ({ ...prev, ...savedSpec, id: savedId }));
-                                                    fetchPackagingSpecs(product.id);
+                                    {canViewPackaging && (
+                                        <PackagingMethodTab 
+                                            specId={currentSpec?.id} 
+                                            canEdit={canEdit} 
+                                            masterMethodImages={masterMethodImagesForInherit}
+                                            onImagesChange={setPackagingMethodImages}
+                                            onRegisterSaveHandler={(fn) => { packagingMethodSaveRef.current = fn; }}
+                                            onRegisterReloadHandler={(fn) => { packagingMethodReloadRef.current = fn; }}
+                                            onRegisterInheritHandler={(fn) => { packagingMethodInheritRef.current = fn; }}
+                                            onRegisterChangesCheckHandler={(fn) => { packagingMethodHasChangesRef.current = fn; }}
+                                            onEnsureSpecCreated={async () => {
+                                                if (!product || !product.id) {
+                                                    toast.warn("제품 기본 정보를 먼저 저장해주세요.");
+                                                    return null;
                                                 }
-                                                return savedId;
-                                            } catch (e) {
-                                                console.error("Failed to auto-create spec", e);
-                                                return null;
-                                            }
-                                        }}
-                                    />
+                                                const specToSave = { ...currentSpec };
+                                                delete specToSave.methodImages;
+    
+                                                const payload = {
+                                                    spec: {
+                                                        ...specToSave,
+                                                        product: { id: product.id }
+                                                    },
+                                                    revisions: specRevisions,
+                                                    components: specComponents,
+                                                    methodImages: null
+                                                };
+                                                try {
+                                                    const res = await api.saveFullPackagingSpec(payload);
+                                                    const savedSpec = res.data?.spec || res.data;
+                                                    const savedId = savedSpec?.id || res.data?.id || currentSpec?.id;
+                                                    if (savedId) {
+                                                        setCurrentSpec(prev => ({ ...prev, ...savedSpec, id: savedId }));
+                                                        fetchPackagingSpecs(product.id);
+                                                    }
+                                                    return savedId;
+                                                } catch (e) {
+                                                    console.error("Failed to auto-create spec", e);
+                                                    return null;
+                                                }
+                                            }}
+                                        />
+                                    )}
                                 </div>
 
                                 {specSubTab === 'sheet3' && (

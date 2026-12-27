@@ -9,7 +9,8 @@
  * @related utils/searchUtils
  */
 import React, { useState, useEffect, useMemo } from 'react';
-import { searchProducts, getPackagingSpecs, getPackagingMethodImages, getBaseURL } from './api';
+import { searchProducts, getPackagingSpecs, getPackagingMethodImages, getBaseURL, getCurrentUser } from './api';
+import { usePermissions } from './usePermissions';
 import { splitSearchTokens, matchesAllTokens } from './utils/searchUtils';
 
 const ProductSearchPopup = ({ 
@@ -40,6 +41,14 @@ const ProductSearchPopup = ({
     const [previewProduct, setPreviewProduct] = useState(null);
     const [previewImages, setPreviewImages] = useState([]);
     const [previewLoading, setPreviewLoading] = useState(false);
+
+    // 포장방법 미리보기는 포장 정보 조회 권한이 있을 때만 보인다.
+    const [currentUser, setCurrentUser] = useState(null);
+    useEffect(() => {
+        getCurrentUser().then(res => setCurrentUser(res.data)).catch(() => setCurrentUser(null));
+    }, []);
+    const { hasPerm } = usePermissions(currentUser);
+    const canViewPackaging = !!currentUser && hasPerm('PRODUCT_PACKAGING_VIEW');
 
     // 품목 선택 시 전달된 콜백(onSelectProduct 우선)으로 선택 항목 전달
     const handleItemSelect = (product) => {
@@ -144,6 +153,7 @@ const ProductSearchPopup = ({
      * 선택 품목의 최신 포장사양서를 찾아 포장방법 사진 목록을 우측 미리보기 패널에 로드합니다.
      */
     const handleLoadPackagingImages = async (prod) => {
+        if (!canViewPackaging) return;
         setPreviewProduct(prod);
         setPreviewLoading(true);
         setPreviewImages([]);
@@ -374,26 +384,28 @@ const ProductSearchPopup = ({
                                                         </td>
                                                         <td style={{ padding: '10px 12px', textAlign: 'center' }}>
                                                             <div style={{ display: 'inline-flex', gap: '6px' }}>
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={(e) => {
-                                                                        e.stopPropagation();
-                                                                        handleLoadPackagingImages(p);
-                                                                    }}
-                                                                    style={{ 
-                                                                        padding: '4px 8px', 
-                                                                        fontSize: '11.5px', 
-                                                                        borderRadius: '5px', 
-                                                                        background: '#f0f9ff', 
-                                                                        border: '1px solid #7dd3fc', 
-                                                                        color: '#0284c7', 
-                                                                        cursor: 'pointer',
-                                                                        fontWeight: '600'
-                                                                    }}
-                                                                    title="포장방법 사진 미리보기"
-                                                                >
-                                                                    📸 사진보기
-                                                                </button>
+                                                                {canViewPackaging && (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={(e) => {
+                                                                            e.stopPropagation();
+                                                                            handleLoadPackagingImages(p);
+                                                                        }}
+                                                                        style={{ 
+                                                                            padding: '4px 8px', 
+                                                                            fontSize: '11.5px', 
+                                                                            borderRadius: '5px', 
+                                                                            background: '#f0f9ff', 
+                                                                            border: '1px solid #7dd3fc', 
+                                                                            color: '#0284c7', 
+                                                                            cursor: 'pointer',
+                                                                            fontWeight: '600'
+                                                                        }}
+                                                                        title="포장방법 사진 미리보기"
+                                                                    >
+                                                                        📸 사진보기
+                                                                    </button>
+                                                                )}
                                                                 <button
                                                                     type="button"
                                                                     onClick={(e) => {
