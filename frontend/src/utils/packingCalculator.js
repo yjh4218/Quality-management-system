@@ -526,7 +526,7 @@ export function generateArrangementOptions(targetQty, maxLayers = 5, unitBox = n
  * 단위 박스 크기와 아웃박스/인박스 크기 대비 지정 배열(`cols × rows × layers`)의 물리적 적합성을 검증합니다.
  *
  * @description 정방향, 90도 수평 회전, 측면 눕힘 및 90도 회전 배치를 모두 자동 검사하여 판정하며,
- * 경계 공차(10mm 이내) 초과 시 경고(`warn`) 상태를 반환합니다.
+ * 맞는 방향이 없으면 최대 초과량이 가장 작은 방향을 골라, 10mm 이내면 경고(`warn`), 넘으면 `ng`를 반환합니다.
  * @param {Object} unitBox - 단위 박스 치수 (`{ w, d, h }`)
  * @param {Object} containerBox - 컨테이너 내경 (`{ w, d, h }`)
  * @param {Object} arrangement - 배열 정보 (`{ cols, rows, layers }`)
@@ -590,38 +590,40 @@ export function validateArrangement(unitBox, containerBox, arrangement, gap = { 
     };
   }
 
-  // 약간의 공차(5% 또는 10mm 이내) 허용 시 경고 판정
-  const minW = Math.min(needW1, needW2);
-  const minD = Math.min(needD1, needD2);
-  const minH = Math.min(needH1, needH2);
+  // 맞는 방향이 없으면, 최대 초과량이 가장 작은 방향 하나를 골라 판정 (동률이면 앞 방향)
+  const candidates = [
+    [needW1, needD1, needH1],
+    [needW2, needD2, needH2],
+    [needW3, needD3, needH3],
+    [needW4, needD4, needH4]
+  ].map(([w, d, h]) => ({ w, d, h, over: Math.max(w - cw, d - cd, h - ch) }));
+  const best = candidates.reduce((min, c) => (c.over < min.over ? c : min));
+  const needed = { w: best.w, d: best.d, h: best.h };
 
-  const diffW = minW - cw;
-  const diffD = minD - cd;
-  const diffH = minH - ch;
-
-  if (diffW <= 10 && diffD <= 10 && diffH <= 10 && (diffW > 0 || diffD > 0 || diffH > 0)) {
+  // 10mm 이내 초과는 경고 판정
+  if (best.over <= 10) {
     return {
       valid: true,
       status: 'warn',
       statusLabel: '주의',
-      fitsRotated: !fits1 && fits2,
-      actualNeeded: { w: minW, d: minD, h: minH },
-      reason: `내부 규격 경계: 가로/세로 여유공간 최소 (${Math.round(Math.max(0, diffW, diffD, diffH))}mm 차이)`
+      fitsRotated: best === candidates[1],
+      actualNeeded: needed,
+      reason: `내부 규격 경계: 가로/세로 여유공간 최소 (${Math.round(best.over)}mm 차이)`
     };
   }
 
   // 불일치 시 구체적인 초과 치수 설명 생성
   const reasons = [];
-  if (minW > cw) reasons.push(`가로 ${Math.round(minW - cw)}mm 초과 (필요 ${Math.round(minW)}mm > 박스 ${cw}mm)`);
-  if (minD > cd) reasons.push(`세로 ${Math.round(minD - cd)}mm 초과 (필요 ${Math.round(minD)}mm > 박스 ${cd}mm)`);
-  if (minH > ch) reasons.push(`높이 ${Math.round(minH - ch)}mm 초과 (필요 ${Math.round(minH)}mm > 박스 ${ch}mm)`);
+  if (best.w > cw) reasons.push(`가로 ${Math.round(best.w - cw)}mm 초과 (필요 ${Math.round(best.w)}mm > 박스 ${cw}mm)`);
+  if (best.d > cd) reasons.push(`세로 ${Math.round(best.d - cd)}mm 초과 (필요 ${Math.round(best.d)}mm > 박스 ${cd}mm)`);
+  if (best.h > ch) reasons.push(`높이 ${Math.round(best.h - ch)}mm 초과 (필요 ${Math.round(best.h)}mm > 박스 ${ch}mm)`);
 
   return {
     valid: false,
     status: 'ng',
     statusLabel: '초과',
     reason: `아웃박스 내부 규격 초과: ${reasons.join(', ')}`,
-    actualNeeded: { w: minW, d: minD, h: minH }
+    actualNeeded: needed
   };
 }
 
