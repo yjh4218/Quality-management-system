@@ -39,9 +39,9 @@ public class InternalAuditController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "내부심사·경영검토 통계/KPI 조회 (getInternalAuditKpi)", description = "내부심사·경영검토 GET 엔드포인트(/kpi) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_VIEW')")
+    @Operation(summary = "내부심사·경영검토 통계/KPI 조회 (getInternalAuditKpi)", description = "내부심사·경영검토 GET 엔드포인트(/kpi) - 권한: @perm.can('internalAuditManagement', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/kpi")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_VIEW')")
+    @PreAuthorize("@perm.can('internalAuditManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<InternalAuditKpiResponse> getInternalAuditKpi() {
         return ResponseEntity.ok(auditService.getInternalAuditKpi());
     }
@@ -56,9 +56,9 @@ public class InternalAuditController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "내부심사·경영검토 목록/상세 조회 (getAllAudits)", description = "내부심사·경영검토 GET 엔드포인트(/) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_VIEW')")
+    @Operation(summary = "내부심사·경영검토 목록/상세 조회 (getAllAudits)", description = "내부심사·경영검토 GET 엔드포인트(/) - 권한: @perm.can('internalAuditManagement', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_VIEW')")
+    @PreAuthorize("@perm.can('internalAuditManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<InternalAuditResponse>> getAllAudits(
             @RequestParam(required = false) String startDate,
             @RequestParam(required = false) String endDate) {
@@ -74,9 +74,9 @@ public class InternalAuditController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "내부심사·경영검토 목록/상세 조회 (getAuditById)", description = "내부심사·경영검토 GET 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_VIEW')")
+    @Operation(summary = "내부심사·경영검토 목록/상세 조회 (getAuditById)", description = "내부심사·경영검토 GET 엔드포인트(/{id}) - 권한: @perm.can('internalAuditManagement', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_VIEW')")
+    @PreAuthorize("@perm.can('internalAuditManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<InternalAuditResponse> getAuditById(@PathVariable Long id) {
         return ResponseEntity.ok(auditService.getAuditById(id));
     }
@@ -87,9 +87,9 @@ public class InternalAuditController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_MANAGE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "내부심사·경영검토 신규 등록/제출 (createAudit)", description = "내부심사·경영검토 POST 엔드포인트(/) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_MANAGE')")
+    @Operation(summary = "내부심사·경영검토 신규 등록/제출 (createAudit)", description = "내부심사·경영검토 POST 엔드포인트(/) - 권한: @perm.can('internalAuditManagement', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_MANAGE')")
+    @PreAuthorize("@perm.can('internalAuditManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<InternalAuditResponse> createAudit(
             @Valid @RequestBody InternalAuditRequest req,
             Authentication authentication) {
@@ -103,9 +103,9 @@ public class InternalAuditController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_MANAGE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "내부심사·경영검토 수정/상태 전이 (updateAudit)", description = "내부심사·경영검토 PUT 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_MANAGE')")
+    @Operation(summary = "내부심사·경영검토 수정/상태 전이 (updateAudit)", description = "내부심사·경영검토 PUT 엔드포인트(/{id}) - 권한: @perm.can('internalAuditManagement', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_MANAGE')")
+    @PreAuthorize("@perm.can('internalAuditManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<InternalAuditResponse> updateAudit(
             @PathVariable Long id,
             @Valid @RequestBody InternalAuditRequest req,
@@ -120,9 +120,9 @@ public class InternalAuditController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_MANAGE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "내부심사·경영검토 삭제/복구 (deleteAudit)", description = "내부심사·경영검토 DELETE 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_MANAGE')")
+    @Operation(summary = "내부심사·경영검토 삭제/복구 (deleteAudit)", description = "내부심사·경영검토 DELETE 엔드포인트(/{id}) - 권한: @perm.can('internalAuditManagement', 'DELETE') and !@perm.isManufacturer()")
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_MANAGE')")
+    @PreAuthorize("@perm.can('internalAuditManagement', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Map<String, String>> deleteAudit(
             @PathVariable Long id,
             Authentication authentication) {
@@ -141,9 +141,9 @@ public class InternalAuditController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "내부심사·경영검토 목록/상세 조회 (getChecklistsByAudit)", description = "내부심사·경영검토 GET 엔드포인트(/{auditId}/checklists) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_VIEW')")
+    @Operation(summary = "내부심사·경영검토 목록/상세 조회 (getChecklistsByAudit)", description = "내부심사·경영검토 GET 엔드포인트(/{auditId}/checklists) - 권한: @perm.can('internalAuditManagement', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/{auditId}/checklists")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_VIEW')")
+    @PreAuthorize("@perm.can('internalAuditManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<AuditChecklistResponse>> getChecklistsByAudit(@PathVariable Long auditId) {
         return ResponseEntity.ok(auditService.getChecklistsByAudit(auditId));
     }
@@ -154,9 +154,9 @@ public class InternalAuditController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_MANAGE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "내부심사·경영검토 목록/상세 조회 (createChecklist)", description = "내부심사·경영검토 POST 엔드포인트(/checklists) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_MANAGE')")
+    @Operation(summary = "내부심사·경영검토 목록/상세 조회 (createChecklist)", description = "내부심사·경영검토 POST 엔드포인트(/checklists) - 권한: @perm.can('internalAuditManagement', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/checklists")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_MANAGE')")
+    @PreAuthorize("@perm.can('internalAuditManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<AuditChecklistResponse> createChecklist(
             @Valid @RequestBody AuditChecklistRequest req,
             Authentication authentication) {
@@ -170,9 +170,9 @@ public class InternalAuditController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_MANAGE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "내부심사·경영검토 목록/상세 조회 (updateChecklist)", description = "내부심사·경영검토 PUT 엔드포인트(/checklists/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_MANAGE')")
+    @Operation(summary = "내부심사·경영검토 목록/상세 조회 (updateChecklist)", description = "내부심사·경영검토 PUT 엔드포인트(/checklists/{id}) - 권한: @perm.can('internalAuditManagement', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/checklists/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_MANAGE')")
+    @PreAuthorize("@perm.can('internalAuditManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<AuditChecklistResponse> updateChecklist(
             @PathVariable Long id,
             @Valid @RequestBody AuditChecklistRequest req,
@@ -187,9 +187,9 @@ public class InternalAuditController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_MANAGE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "내부심사·경영검토 목록/상세 조회 (deleteChecklist)", description = "내부심사·경영검토 DELETE 엔드포인트(/checklists/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_MANAGE')")
+    @Operation(summary = "내부심사·경영검토 목록/상세 조회 (deleteChecklist)", description = "내부심사·경영검토 DELETE 엔드포인트(/checklists/{id}) - 권한: @perm.can('internalAuditManagement', 'DELETE') and !@perm.isManufacturer()")
     @DeleteMapping("/checklists/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_MANAGE')")
+    @PreAuthorize("@perm.can('internalAuditManagement', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Map<String, String>> deleteChecklist(@PathVariable Long id) {
         auditService.deleteChecklist(id);
         return ResponseEntity.ok(Map.of("message", "체크리스트 항목이 삭제되었습니다.", "id", id.toString()));
@@ -205,9 +205,9 @@ public class InternalAuditController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "내부심사·경영검토 목록/상세 조회 (getAllFindings)", description = "내부심사·경영검토 GET 엔드포인트(/findings) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_VIEW')")
+    @Operation(summary = "내부심사·경영검토 목록/상세 조회 (getAllFindings)", description = "내부심사·경영검토 GET 엔드포인트(/findings) - 권한: @perm.can('internalAuditManagement', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/findings")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_VIEW')")
+    @PreAuthorize("@perm.can('internalAuditManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<AuditFindingResponse>> getAllFindings() {
         return ResponseEntity.ok(auditService.getAllFindings());
     }
@@ -218,9 +218,9 @@ public class InternalAuditController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "내부심사·경영검토 목록/상세 조회 (getFindingsByAudit)", description = "내부심사·경영검토 GET 엔드포인트(/{auditId}/findings) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_VIEW')")
+    @Operation(summary = "내부심사·경영검토 목록/상세 조회 (getFindingsByAudit)", description = "내부심사·경영검토 GET 엔드포인트(/{auditId}/findings) - 권한: @perm.can('internalAuditManagement', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/{auditId}/findings")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_VIEW')")
+    @PreAuthorize("@perm.can('internalAuditManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<AuditFindingResponse>> getFindingsByAudit(@PathVariable Long auditId) {
         return ResponseEntity.ok(auditService.getFindingsByAudit(auditId));
     }
@@ -231,9 +231,9 @@ public class InternalAuditController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_MANAGE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "내부심사·경영검토 신규 등록/제출 (createFinding)", description = "내부심사·경영검토 POST 엔드포인트(/findings) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_MANAGE')")
+    @Operation(summary = "내부심사·경영검토 신규 등록/제출 (createFinding)", description = "내부심사·경영검토 POST 엔드포인트(/findings) - 권한: @perm.can('internalAuditManagement', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/findings")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_MANAGE')")
+    @PreAuthorize("@perm.can('internalAuditManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<AuditFindingResponse> createFinding(
             @Valid @RequestBody AuditFindingRequest req,
             Authentication authentication) {
@@ -247,9 +247,9 @@ public class InternalAuditController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_MANAGE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "내부심사·경영검토 수정/상태 전이 (updateFinding)", description = "내부심사·경영검토 PUT 엔드포인트(/findings/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_MANAGE')")
+    @Operation(summary = "내부심사·경영검토 수정/상태 전이 (updateFinding)", description = "내부심사·경영검토 PUT 엔드포인트(/findings/{id}) - 권한: @perm.can('internalAuditManagement', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/findings/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_MANAGE')")
+    @PreAuthorize("@perm.can('internalAuditManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<AuditFindingResponse> updateFinding(
             @PathVariable Long id,
             @Valid @RequestBody AuditFindingRequest req,
@@ -264,9 +264,9 @@ public class InternalAuditController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_MANAGE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "내부심사·경영검토 삭제/복구 (deleteFinding)", description = "내부심사·경영검토 DELETE 엔드포인트(/findings/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_MANAGE')")
+    @Operation(summary = "내부심사·경영검토 삭제/복구 (deleteFinding)", description = "내부심사·경영검토 DELETE 엔드포인트(/findings/{id}) - 권한: @perm.can('internalAuditManagement', 'DELETE') and !@perm.isManufacturer()")
     @DeleteMapping("/findings/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_MANAGE')")
+    @PreAuthorize("@perm.can('internalAuditManagement', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Map<String, String>> deleteFinding(
             @PathVariable Long id,
             Authentication authentication) {
@@ -285,9 +285,9 @@ public class InternalAuditController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "내부심사·경영검토 목록/상세 조회 (getAllReviews)", description = "내부심사·경영검토 GET 엔드포인트(/management-reviews) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_VIEW')")
+    @Operation(summary = "내부심사·경영검토 목록/상세 조회 (getAllReviews)", description = "내부심사·경영검토 GET 엔드포인트(/management-reviews) - 권한: @perm.can('internalAuditManagement', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/management-reviews")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_VIEW')")
+    @PreAuthorize("@perm.can('internalAuditManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<ManagementReviewResponse>> getAllReviews(
             @RequestParam(required = false) String startDate,
             @RequestParam(required = false) String endDate) {
@@ -303,9 +303,9 @@ public class InternalAuditController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "내부심사·경영검토 목록/상세 조회 (getReviewById)", description = "내부심사·경영검토 GET 엔드포인트(/management-reviews/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_VIEW')")
+    @Operation(summary = "내부심사·경영검토 목록/상세 조회 (getReviewById)", description = "내부심사·경영검토 GET 엔드포인트(/management-reviews/{id}) - 권한: @perm.can('internalAuditManagement', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/management-reviews/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_VIEW')")
+    @PreAuthorize("@perm.can('internalAuditManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<ManagementReviewResponse> getReviewById(@PathVariable Long id) {
         return ResponseEntity.ok(auditService.getReviewById(id));
     }
@@ -316,9 +316,9 @@ public class InternalAuditController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_MANAGE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "내부심사·경영검토 신규 등록/제출 (createReview)", description = "내부심사·경영검토 POST 엔드포인트(/management-reviews) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_MANAGE')")
+    @Operation(summary = "내부심사·경영검토 신규 등록/제출 (createReview)", description = "내부심사·경영검토 POST 엔드포인트(/management-reviews) - 권한: @perm.can('internalAuditManagement', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/management-reviews")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_MANAGE')")
+    @PreAuthorize("@perm.can('internalAuditManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<ManagementReviewResponse> createReview(
             @Valid @RequestBody ManagementReviewRequest req,
             Authentication authentication) {
@@ -332,9 +332,9 @@ public class InternalAuditController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_MANAGE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "내부심사·경영검토 수정/상태 전이 (updateReview)", description = "내부심사·경영검토 PUT 엔드포인트(/management-reviews/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_MANAGE')")
+    @Operation(summary = "내부심사·경영검토 수정/상태 전이 (updateReview)", description = "내부심사·경영검토 PUT 엔드포인트(/management-reviews/{id}) - 권한: @perm.can('internalAuditManagement', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/management-reviews/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_MANAGE')")
+    @PreAuthorize("@perm.can('internalAuditManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<ManagementReviewResponse> updateReview(
             @PathVariable Long id,
             @Valid @RequestBody ManagementReviewRequest req,
@@ -349,9 +349,9 @@ public class InternalAuditController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_MANAGE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "내부심사·경영검토 삭제/복구 (deleteReview)", description = "내부심사·경영검토 DELETE 엔드포인트(/management-reviews/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_MANAGE')")
+    @Operation(summary = "내부심사·경영검토 삭제/복구 (deleteReview)", description = "내부심사·경영검토 DELETE 엔드포인트(/management-reviews/{id}) - 권한: @perm.can('internalAuditManagement', 'DELETE') and !@perm.isManufacturer()")
     @DeleteMapping("/management-reviews/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('AUDIT_MANAGE')")
+    @PreAuthorize("@perm.can('internalAuditManagement', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Map<String, String>> deleteReview(
             @PathVariable Long id,
             Authentication authentication) {

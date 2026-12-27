@@ -39,9 +39,9 @@ public class CapaController {
     /**
      * 6대 핵심 KPI 요약 조회
      */
-    @Operation(summary = "시정 및 예방조치(CAPA) 통계/KPI 조회 (getKpiSummary)", description = "시정 및 예방조치(CAPA) GET 엔드포인트(/kpis) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('VIEW_CAPA')")
+    @Operation(summary = "시정 및 예방조치(CAPA) 통계/KPI 조회 (getKpiSummary)", description = "시정 및 예방조치(CAPA) GET 엔드포인트(/kpis) - 권한: @perm.can('capaManagement', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/kpis")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('VIEW_CAPA')")
+    @PreAuthorize("@perm.can('capaManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<CapaKpiResponse> getKpiSummary() {
         return ResponseEntity.ok(capaService.getKpiSummary());
     }
@@ -49,9 +49,9 @@ public class CapaController {
     /**
      * 다차원 검색 및 페이징 목록 조회
      */
-    @Operation(summary = "시정 및 예방조치(CAPA) 목록/상세 조회 (searchCapas)", description = "시정 및 예방조치(CAPA) GET 엔드포인트(/) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('VIEW_CAPA')")
+    @Operation(summary = "시정 및 예방조치(CAPA) 목록/상세 조회 (searchCapas)", description = "시정 및 예방조치(CAPA) GET 엔드포인트(/) - 권한: @perm.can('capaManagement', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('VIEW_CAPA')")
+    @PreAuthorize("@perm.can('capaManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<Page<CapaResponse>> searchCapas(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) CapaSourceType sourceType,
@@ -75,9 +75,9 @@ public class CapaController {
     /**
      * 상세 조회
      */
-    @Operation(summary = "시정 및 예방조치(CAPA) 목록/상세 조회 (getCapaById)", description = "시정 및 예방조치(CAPA) GET 엔드포인트(/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('VIEW_CAPA')")
+    @Operation(summary = "시정 및 예방조치(CAPA) 목록/상세 조회 (getCapaById)", description = "시정 및 예방조치(CAPA) GET 엔드포인트(/{id}) - 권한: @perm.can('capaManagement', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('VIEW_CAPA')")
+    @PreAuthorize("@perm.can('capaManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<CapaResponse> getCapaById(@PathVariable Long id) {
         return ResponseEntity.ok(capaService.getCapaById(id));
     }
@@ -85,9 +85,9 @@ public class CapaController {
     /**
      * 신규 CAPA 발의/등록
      */
-    @Operation(summary = "시정 및 예방조치(CAPA) 신규 등록/제출 (createCapa)", description = "시정 및 예방조치(CAPA) POST 엔드포인트(/) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_CAPA')")
+    @Operation(summary = "시정 및 예방조치(CAPA) 신규 등록/제출 (createCapa)", description = "시정 및 예방조치(CAPA) POST 엔드포인트(/) - 권한: @perm.can('capaManagement', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_CAPA')")
+    @PreAuthorize("@perm.can('capaManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<CapaResponse> createCapa(
             @Valid @RequestBody CapaCreateRequest request,
             Authentication auth) {
@@ -99,9 +99,9 @@ public class CapaController {
     /**
      * 근본원인 분석 (5-Why & Fishbone) 기록
      */
-    @Operation(summary = "시정 및 예방조치(CAPA) 전체 수정 (recordRootCause)", description = "시정 및 예방조치(CAPA) PUT 엔드포인트(/{id}/root-cause) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_CAPA')")
+    @Operation(summary = "시정 및 예방조치(CAPA) 전체 수정 (recordRootCause)", description = "시정 및 예방조치(CAPA) PUT 엔드포인트(/{id}/root-cause) - 권한: @perm.can('capaManagement', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/{id}/root-cause")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_CAPA')")
+    @PreAuthorize("@perm.can('capaManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<CapaResponse> recordRootCause(
             @PathVariable Long id,
             @Valid @RequestBody CapaRootCauseRequest request,
@@ -113,9 +113,9 @@ public class CapaController {
     /**
      * 조치과제 추가
      */
-    @Operation(summary = "시정 및 예방조치(CAPA) 신규 등록/제출 (addActionItem)", description = "시정 및 예방조치(CAPA) POST 엔드포인트(/{id}/actions) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_CAPA')")
+    @Operation(summary = "시정 및 예방조치(CAPA) 신규 등록/제출 (addActionItem)", description = "시정 및 예방조치(CAPA) POST 엔드포인트(/{id}/actions) - 권한: @perm.can('capaManagement', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/{id}/actions")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_CAPA')")
+    @PreAuthorize("@perm.can('capaManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<CapaActionItemResponse> addActionItem(
             @PathVariable Long id,
             @Valid @RequestBody CapaActionItemRequest request,
@@ -127,9 +127,9 @@ public class CapaController {
     /**
      * 조치과제 수정
      */
-    @Operation(summary = "시정 및 예방조치(CAPA) 수정/상태 전이 (updateActionItem)", description = "시정 및 예방조치(CAPA) PUT 엔드포인트(/actions/{itemId}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_CAPA')")
+    @Operation(summary = "시정 및 예방조치(CAPA) 수정/상태 전이 (updateActionItem)", description = "시정 및 예방조치(CAPA) PUT 엔드포인트(/actions/{itemId}) - 권한: @perm.can('capaManagement', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/actions/{itemId}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_CAPA')")
+    @PreAuthorize("@perm.can('capaManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<CapaActionItemResponse> updateActionItem(
             @PathVariable Long itemId,
             @Valid @RequestBody CapaActionItemRequest request,
@@ -141,9 +141,9 @@ public class CapaController {
     /**
      * 조치과제 완료 검증
      */
-    @Operation(summary = "시정 및 예방조치(CAPA) 전체 수정 (verifyActionItem)", description = "시정 및 예방조치(CAPA) PUT 엔드포인트(/actions/{itemId}/verify) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_CAPA')")
+    @Operation(summary = "시정 및 예방조치(CAPA) 전체 수정 (verifyActionItem)", description = "시정 및 예방조치(CAPA) PUT 엔드포인트(/actions/{itemId}/verify) - 권한: @perm.can('capaManagement', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/actions/{itemId}/verify")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_CAPA')")
+    @PreAuthorize("@perm.can('capaManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<CapaActionItemResponse> verifyActionItem(
             @PathVariable Long itemId,
             @RequestParam(required = false) String verifiedBy,
@@ -155,7 +155,7 @@ public class CapaController {
 
     @Operation(summary = "조치과제 취소 요청 (사유 필수, 다른 직책자의 승인 필요)")
     @PostMapping("/actions/{itemId}/cancel")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_CAPA')")
+    @PreAuthorize("@perm.can('capaManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<com.example.ims.entity.RecordCancellationRequest> cancelActionItem(
             @PathVariable Long itemId, @RequestBody java.util.Map<String, String> body, Authentication auth) {
         return ResponseEntity.status(org.springframework.http.HttpStatus.CREATED)
@@ -165,9 +165,9 @@ public class CapaController {
     /**
      * 효과성 검증 (Effectiveness Review) 수행
      */
-    @Operation(summary = "시정 및 예방조치(CAPA) 전체 수정 (evaluateEffectiveness)", description = "시정 및 예방조치(CAPA) PUT 엔드포인트(/{id}/effectiveness) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_CAPA')")
+    @Operation(summary = "시정 및 예방조치(CAPA) 전체 수정 (evaluateEffectiveness)", description = "시정 및 예방조치(CAPA) PUT 엔드포인트(/{id}/effectiveness) - 권한: @perm.can('capaManagement', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/{id}/effectiveness")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_CAPA')")
+    @PreAuthorize("@perm.can('capaManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<CapaResponse> evaluateEffectiveness(
             @PathVariable Long id,
             @Valid @RequestBody CapaEffectivenessRequest request,
@@ -179,9 +179,9 @@ public class CapaController {
     /**
      * 최종 종결 (Closure)
      */
-    @Operation(summary = "시정 및 예방조치(CAPA) 전체 수정 (closeCapa)", description = "시정 및 예방조치(CAPA) PUT 엔드포인트(/{id}/close) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_CAPA')")
+    @Operation(summary = "시정 및 예방조치(CAPA) 전체 수정 (closeCapa)", description = "시정 및 예방조치(CAPA) PUT 엔드포인트(/{id}/close) - 권한: @perm.can('capaManagement', 'APPROVE') and !@perm.isManufacturer()")
     @PutMapping("/{id}/close")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_CAPA')")
+    @PreAuthorize("@perm.can('capaManagement', 'APPROVE') and !@perm.isManufacturer()")
     public ResponseEntity<CapaResponse> closeCapa(
             @PathVariable Long id,
             @Valid @RequestBody CapaCloseRequest request,
@@ -194,7 +194,7 @@ public class CapaController {
 
     @Operation(summary = "취소 요청 이력 조회")
     @GetMapping("/{id}/cancellation-requests")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('VIEW_CAPA')")
+    @PreAuthorize("@perm.can('capaManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<java.util.List<com.example.ims.entity.RecordCancellationRequest>> getCancellationHistory(
             @PathVariable Long id) {
         return ResponseEntity.ok(capaService.getCancellationHistory(id));
@@ -202,7 +202,7 @@ public class CapaController {
 
     @Operation(summary = "취소 요청 (사유 필수)")
     @PostMapping("/{id}/cancellation-requests")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM') or hasAuthority('MANAGE_CAPA')")
+    @PreAuthorize("@perm.can('capaManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<com.example.ims.entity.RecordCancellationRequest> requestCancellation(
             @PathVariable Long id, @RequestBody java.util.Map<String, String> body, Authentication auth) {
         return ResponseEntity.status(org.springframework.http.HttpStatus.CREATED)
@@ -211,7 +211,7 @@ public class CapaController {
 
     @Operation(summary = "취소 승인 (요청자·작성자 본인 불가)")
     @PostMapping("/{id}/cancellation-requests/{requestId}/approve")
-    @PreAuthorize("hasAnyRole('QUALITY', 'RESPONSIBLE_SALES')")
+    @PreAuthorize("@perm.can('capaManagement', 'APPROVE') and !@perm.isManufacturer() and !hasRole('ADMIN')")
     public ResponseEntity<CapaResponse> approveCancellation(
             @PathVariable Long id, @PathVariable Long requestId,
             @RequestBody(required = false) java.util.Map<String, String> body, Authentication auth) {
@@ -221,7 +221,7 @@ public class CapaController {
 
     @Operation(summary = "취소 반려 (의견 필수)")
     @PostMapping("/{id}/cancellation-requests/{requestId}/reject")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'RESPONSIBLE_SALES')")
+    @PreAuthorize("@perm.can('capaManagement', 'APPROVE') and !@perm.isManufacturer()")
     public ResponseEntity<com.example.ims.entity.RecordCancellationRequest> rejectCancellation(
             @PathVariable Long id, @PathVariable Long requestId,
             @RequestBody java.util.Map<String, String> body, Authentication auth) {

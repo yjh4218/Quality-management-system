@@ -30,15 +30,16 @@ class SignaturePermissionTest {
             "ROLE_RESPONSIBLE_SALES                | " + ALL,
             "ROLE_DEVICE                           | CONTROLLED_DOCUMENT DOCUMENT CHANGE_CONTROL",
             "ROLE_ADMIN                            | ''",
-            "ROLE_SALES                            | ''",
-            "ROLE_USER                             | ''",
+            "ROLE_SALES                            | " + ALL,
+            "ROLE_USER                             | " + ALL,
             "ROLE_MANUFACTURER                     | ''",
             "ROLE_ADMIN,ROLE_QUALITY               | " + ALL,
             "ROLE_QUALITY,ROLE_MANUFACTURER        | ''"
     })
-    @DisplayName("역할별 서명 가능 문서 유형")
+    @DisplayName("전자서명 칸이 있을 때 역할별 서명 가능 문서 유형")
     void matrix(String role, String types) {
-        when(permissions.can(anyString(), eq("EDIT"))).thenReturn(true);
+        when(permissions.roleCan(anyString(), anyString(), eq("EDIT"))).thenReturn(true);
+        when(permissions.roleCan(anyString(), eq("officialRecords"), eq("SIGN"))).thenReturn(true);
 
         assertThat(String.join(" ", signature.signableTypes(user(role, null)))).isEqualTo(types);
     }
@@ -46,8 +47,18 @@ class SignaturePermissionTest {
     @Test
     @DisplayName("디바이스 담당자는 메뉴 EDIT 권한이 없으면 서명할 수 없고, 부서명은 허용 조건이 아니다")
     void deviceNeedsEditAndDepartmentDoesNotGrant() {
+        when(permissions.roleCan(anyString(), eq("officialRecords"), eq("SIGN"))).thenReturn(true);
+        assertThat(signature.signableTypes(user("ROLE_DEVICE", null))).isEmpty();
+        assertThat(signature.canSign(user("ROLE_QUALITY", null), "UNKNOWN")).isFalse();
+    }
+
+    @Test
+    @DisplayName("전자서명 칸이 없으면 어떤 역할도 서명할 수 없다")
+    void noSignCell() {
+        when(permissions.roleCan(anyString(), anyString(), eq("EDIT"))).thenReturn(true);
+
+        assertThat(signature.signableTypes(user("ROLE_QUALITY", null))).isEmpty();
         assertThat(signature.signableTypes(user("ROLE_DEVICE", null))).isEmpty();
         assertThat(signature.signableTypes(user("ROLE_USER", "Quality"))).isEmpty();
-        assertThat(signature.canSign(user("ROLE_QUALITY", null), "UNKNOWN")).isFalse();
     }
 }

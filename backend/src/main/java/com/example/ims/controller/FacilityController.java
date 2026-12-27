@@ -40,9 +40,9 @@ public class FacilityController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "시설·설비 교정 및 청정환경 통계/KPI 조회 (getFacilityKpi)", description = "시설·설비 교정 및 청정환경 GET 엔드포인트(/kpi) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_VIEW')")
+    @Operation(summary = "시설·설비 교정 및 청정환경 통계/KPI 조회 (getFacilityKpi)", description = "시설·설비 교정 및 청정환경 GET 엔드포인트(/kpi) - 권한: @perm.can('facilityManagement', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/kpi")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_VIEW')")
+    @PreAuthorize("@perm.can('facilityManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<FacilityKpiResponse> getFacilityKpi() {
         return ResponseEntity.ok(facilityService.getFacilityKpi());
     }
@@ -57,9 +57,9 @@ public class FacilityController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "시설·설비 교정 및 청정환경 목록/상세 조회 (getAllEquipments)", description = "시설·설비 교정 및 청정환경 GET 엔드포인트(/equipments) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_VIEW')")
+    @Operation(summary = "시설·설비 교정 및 청정환경 목록/상세 조회 (getAllEquipments)", description = "시설·설비 교정 및 청정환경 GET 엔드포인트(/equipments) - 권한: @perm.can('facilityManagement', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/equipments")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_VIEW')")
+    @PreAuthorize("@perm.can('facilityManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<EquipmentResponse>> getAllEquipments() {
         return ResponseEntity.ok(facilityService.getAllEquipments());
     }
@@ -70,9 +70,9 @@ public class FacilityController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "시설·설비 교정 및 청정환경 목록/상세 조회 (getEquipmentById)", description = "시설·설비 교정 및 청정환경 GET 엔드포인트(/equipments/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_VIEW')")
+    @Operation(summary = "시설·설비 교정 및 청정환경 목록/상세 조회 (getEquipmentById)", description = "시설·설비 교정 및 청정환경 GET 엔드포인트(/equipments/{id}) - 권한: @perm.can('facilityManagement', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/equipments/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_VIEW')")
+    @PreAuthorize("@perm.can('facilityManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<EquipmentResponse> getEquipmentById(@PathVariable Long id) {
         return ResponseEntity.ok(facilityService.getEquipmentById(id));
     }
@@ -83,9 +83,9 @@ public class FacilityController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_MANAGE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "시설·설비 교정 및 청정환경 신규 등록/제출 (createEquipment)", description = "시설·설비 교정 및 청정환경 POST 엔드포인트(/equipments) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_MANAGE')")
+    @Operation(summary = "시설·설비 교정 및 청정환경 신규 등록/제출 (createEquipment)", description = "시설·설비 교정 및 청정환경 POST 엔드포인트(/equipments) - 권한: @perm.can('facilityManagement', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/equipments")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_MANAGE')")
+    @PreAuthorize("@perm.can('facilityManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<EquipmentResponse> createEquipment(
             @Valid @RequestBody EquipmentRequest req,
             Authentication authentication) {
@@ -99,9 +99,9 @@ public class FacilityController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_MANAGE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "시설·설비 교정 및 청정환경 수정/상태 전이 (updateEquipment)", description = "시설·설비 교정 및 청정환경 PUT 엔드포인트(/equipments/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_MANAGE')")
+    @Operation(summary = "시설·설비 교정 및 청정환경 수정/상태 전이 (updateEquipment)", description = "시설·설비 교정 및 청정환경 PUT 엔드포인트(/equipments/{id}) - 권한: @perm.can('facilityManagement', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/equipments/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_MANAGE')")
+    @PreAuthorize("@perm.can('facilityManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<EquipmentResponse> updateEquipment(
             @PathVariable Long id,
             @Valid @RequestBody EquipmentRequest req,
@@ -116,9 +116,9 @@ public class FacilityController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_MANAGE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "시설·설비 교정 및 청정환경 삭제/복구 (deleteEquipment)", description = "시설·설비 교정 및 청정환경 DELETE 엔드포인트(/equipments/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_MANAGE')")
+    @Operation(summary = "시설·설비 교정 및 청정환경 삭제/복구 (deleteEquipment)", description = "시설·설비 교정 및 청정환경 DELETE 엔드포인트(/equipments/{id}) - 권한: @perm.can('facilityManagement', 'DELETE') and !@perm.isManufacturer()")
     @DeleteMapping("/equipments/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_MANAGE')")
+    @PreAuthorize("@perm.can('facilityManagement', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Map<String, String>> deleteEquipment(
             @PathVariable Long id,
             Authentication authentication) {
@@ -137,9 +137,9 @@ public class FacilityController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "시설·설비 교정 및 청정환경 목록/상세 조회 (getAllCalibrationRecords)", description = "시설·설비 교정 및 청정환경 GET 엔드포인트(/calibrations) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_VIEW')")
+    @Operation(summary = "시설·설비 교정 및 청정환경 목록/상세 조회 (getAllCalibrationRecords)", description = "시설·설비 교정 및 청정환경 GET 엔드포인트(/calibrations) - 권한: @perm.can('facilityManagement', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/calibrations")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_VIEW')")
+    @PreAuthorize("@perm.can('facilityManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<CalibrationRecordResponse>> getAllCalibrationRecords() {
         return ResponseEntity.ok(facilityService.getAllCalibrationRecords());
     }
@@ -150,9 +150,9 @@ public class FacilityController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "시설·설비 교정 및 청정환경 목록/상세 조회 (getCalibrationRecordById)", description = "시설·설비 교정 및 청정환경 GET 엔드포인트(/calibrations/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_VIEW')")
+    @Operation(summary = "시설·설비 교정 및 청정환경 목록/상세 조회 (getCalibrationRecordById)", description = "시설·설비 교정 및 청정환경 GET 엔드포인트(/calibrations/{id}) - 권한: @perm.can('facilityManagement', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/calibrations/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_VIEW')")
+    @PreAuthorize("@perm.can('facilityManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<CalibrationRecordResponse> getCalibrationRecordById(@PathVariable Long id) {
         return ResponseEntity.ok(facilityService.getCalibrationRecordById(id));
     }
@@ -163,9 +163,9 @@ public class FacilityController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "시설·설비 교정 및 청정환경 목록/상세 조회 (getCalibrationRecordsByEquipment)", description = "시설·설비 교정 및 청정환경 GET 엔드포인트(/equipments/{equipmentId}/calibrations) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_VIEW')")
+    @Operation(summary = "시설·설비 교정 및 청정환경 목록/상세 조회 (getCalibrationRecordsByEquipment)", description = "시설·설비 교정 및 청정환경 GET 엔드포인트(/equipments/{equipmentId}/calibrations) - 권한: @perm.can('facilityManagement', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/equipments/{equipmentId}/calibrations")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_VIEW')")
+    @PreAuthorize("@perm.can('facilityManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<CalibrationRecordResponse>> getCalibrationRecordsByEquipment(@PathVariable Long equipmentId) {
         return ResponseEntity.ok(facilityService.getCalibrationRecordsByEquipment(equipmentId));
     }
@@ -176,9 +176,9 @@ public class FacilityController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_MANAGE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "시설·설비 교정 및 청정환경 신규 등록/제출 (createCalibrationRecord)", description = "시설·설비 교정 및 청정환경 POST 엔드포인트(/calibrations) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_MANAGE')")
+    @Operation(summary = "시설·설비 교정 및 청정환경 신규 등록/제출 (createCalibrationRecord)", description = "시설·설비 교정 및 청정환경 POST 엔드포인트(/calibrations) - 권한: @perm.can('facilityManagement', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/calibrations")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_MANAGE')")
+    @PreAuthorize("@perm.can('facilityManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<CalibrationRecordResponse> createCalibrationRecord(
             @Valid @RequestBody CalibrationRecordRequest req,
             Authentication authentication) {
@@ -192,9 +192,9 @@ public class FacilityController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_MANAGE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "시설·설비 교정 및 청정환경 수정/상태 전이 (updateCalibrationRecord)", description = "시설·설비 교정 및 청정환경 PUT 엔드포인트(/calibrations/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_MANAGE')")
+    @Operation(summary = "시설·설비 교정 및 청정환경 수정/상태 전이 (updateCalibrationRecord)", description = "시설·설비 교정 및 청정환경 PUT 엔드포인트(/calibrations/{id}) - 권한: @perm.can('facilityManagement', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/calibrations/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_MANAGE')")
+    @PreAuthorize("@perm.can('facilityManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<CalibrationRecordResponse> updateCalibrationRecord(
             @PathVariable Long id,
             @Valid @RequestBody CalibrationRecordRequest req,
@@ -209,9 +209,9 @@ public class FacilityController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_MANAGE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "시설·설비 교정 및 청정환경 삭제/복구 (deleteCalibrationRecord)", description = "시설·설비 교정 및 청정환경 DELETE 엔드포인트(/calibrations/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_MANAGE')")
+    @Operation(summary = "시설·설비 교정 및 청정환경 삭제/복구 (deleteCalibrationRecord)", description = "시설·설비 교정 및 청정환경 DELETE 엔드포인트(/calibrations/{id}) - 권한: @perm.can('facilityManagement', 'DELETE') and !@perm.isManufacturer()")
     @DeleteMapping("/calibrations/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_MANAGE')")
+    @PreAuthorize("@perm.can('facilityManagement', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Map<String, String>> deleteCalibrationRecord(
             @PathVariable Long id,
             Authentication authentication) {
@@ -230,9 +230,9 @@ public class FacilityController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "시설·설비 교정 및 청정환경 목록/상세 조회 (getAllMaintenanceRecords)", description = "시설·설비 교정 및 청정환경 GET 엔드포인트(/maintenances) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_VIEW')")
+    @Operation(summary = "시설·설비 교정 및 청정환경 목록/상세 조회 (getAllMaintenanceRecords)", description = "시설·설비 교정 및 청정환경 GET 엔드포인트(/maintenances) - 권한: @perm.can('facilityManagement', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/maintenances")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_VIEW')")
+    @PreAuthorize("@perm.can('facilityManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<MaintenanceRecordResponse>> getAllMaintenanceRecords() {
         return ResponseEntity.ok(facilityService.getAllMaintenanceRecords());
     }
@@ -243,9 +243,9 @@ public class FacilityController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "시설·설비 교정 및 청정환경 목록/상세 조회 (getMaintenanceRecordById)", description = "시설·설비 교정 및 청정환경 GET 엔드포인트(/maintenances/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_VIEW')")
+    @Operation(summary = "시설·설비 교정 및 청정환경 목록/상세 조회 (getMaintenanceRecordById)", description = "시설·설비 교정 및 청정환경 GET 엔드포인트(/maintenances/{id}) - 권한: @perm.can('facilityManagement', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/maintenances/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_VIEW')")
+    @PreAuthorize("@perm.can('facilityManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<MaintenanceRecordResponse> getMaintenanceRecordById(@PathVariable Long id) {
         return ResponseEntity.ok(facilityService.getMaintenanceRecordById(id));
     }
@@ -256,9 +256,9 @@ public class FacilityController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "시설·설비 교정 및 청정환경 목록/상세 조회 (getMaintenanceRecordsByEquipment)", description = "시설·설비 교정 및 청정환경 GET 엔드포인트(/equipments/{equipmentId}/maintenances) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_VIEW')")
+    @Operation(summary = "시설·설비 교정 및 청정환경 목록/상세 조회 (getMaintenanceRecordsByEquipment)", description = "시설·설비 교정 및 청정환경 GET 엔드포인트(/equipments/{equipmentId}/maintenances) - 권한: @perm.can('facilityManagement', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/equipments/{equipmentId}/maintenances")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_VIEW')")
+    @PreAuthorize("@perm.can('facilityManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<MaintenanceRecordResponse>> getMaintenanceRecordsByEquipment(@PathVariable Long equipmentId) {
         return ResponseEntity.ok(facilityService.getMaintenanceRecordsByEquipment(equipmentId));
     }
@@ -269,9 +269,9 @@ public class FacilityController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_MANAGE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "시설·설비 교정 및 청정환경 신규 등록/제출 (createMaintenanceRecord)", description = "시설·설비 교정 및 청정환경 POST 엔드포인트(/maintenances) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_MANAGE')")
+    @Operation(summary = "시설·설비 교정 및 청정환경 신규 등록/제출 (createMaintenanceRecord)", description = "시설·설비 교정 및 청정환경 POST 엔드포인트(/maintenances) - 권한: @perm.can('facilityManagement', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/maintenances")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_MANAGE')")
+    @PreAuthorize("@perm.can('facilityManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<MaintenanceRecordResponse> createMaintenanceRecord(
             @Valid @RequestBody MaintenanceRecordRequest req,
             Authentication authentication) {
@@ -285,9 +285,9 @@ public class FacilityController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_MANAGE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "시설·설비 교정 및 청정환경 수정/상태 전이 (updateMaintenanceRecord)", description = "시설·설비 교정 및 청정환경 PUT 엔드포인트(/maintenances/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_MANAGE')")
+    @Operation(summary = "시설·설비 교정 및 청정환경 수정/상태 전이 (updateMaintenanceRecord)", description = "시설·설비 교정 및 청정환경 PUT 엔드포인트(/maintenances/{id}) - 권한: @perm.can('facilityManagement', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/maintenances/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_MANAGE')")
+    @PreAuthorize("@perm.can('facilityManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<MaintenanceRecordResponse> updateMaintenanceRecord(
             @PathVariable Long id,
             @Valid @RequestBody MaintenanceRecordRequest req,
@@ -302,9 +302,9 @@ public class FacilityController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_MANAGE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "시설·설비 교정 및 청정환경 삭제/복구 (deleteMaintenanceRecord)", description = "시설·설비 교정 및 청정환경 DELETE 엔드포인트(/maintenances/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_MANAGE')")
+    @Operation(summary = "시설·설비 교정 및 청정환경 삭제/복구 (deleteMaintenanceRecord)", description = "시설·설비 교정 및 청정환경 DELETE 엔드포인트(/maintenances/{id}) - 권한: @perm.can('facilityManagement', 'DELETE') and !@perm.isManufacturer()")
     @DeleteMapping("/maintenances/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_MANAGE')")
+    @PreAuthorize("@perm.can('facilityManagement', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Map<String, String>> deleteMaintenanceRecord(
             @PathVariable Long id,
             Authentication authentication) {
@@ -323,9 +323,9 @@ public class FacilityController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "시설·설비 교정 및 청정환경 목록/상세 조회 (getAllEnvironmentalMonitorings)", description = "시설·설비 교정 및 청정환경 GET 엔드포인트(/environments) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_VIEW')")
+    @Operation(summary = "시설·설비 교정 및 청정환경 목록/상세 조회 (getAllEnvironmentalMonitorings)", description = "시설·설비 교정 및 청정환경 GET 엔드포인트(/environments) - 권한: @perm.can('facilityManagement', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/environments")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_VIEW')")
+    @PreAuthorize("@perm.can('facilityManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<EnvironmentalMonitoringResponse>> getAllEnvironmentalMonitorings(
             @RequestParam(required = false) EnvironmentalArea area) {
         if (area != null) {
@@ -340,9 +340,9 @@ public class FacilityController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "시설·설비 교정 및 청정환경 목록/상세 조회 (getEnvironmentalMonitoringById)", description = "시설·설비 교정 및 청정환경 GET 엔드포인트(/environments/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_VIEW')")
+    @Operation(summary = "시설·설비 교정 및 청정환경 목록/상세 조회 (getEnvironmentalMonitoringById)", description = "시설·설비 교정 및 청정환경 GET 엔드포인트(/environments/{id}) - 권한: @perm.can('facilityManagement', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/environments/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_VIEW')")
+    @PreAuthorize("@perm.can('facilityManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<EnvironmentalMonitoringResponse> getEnvironmentalMonitoringById(@PathVariable Long id) {
         return ResponseEntity.ok(facilityService.getEnvironmentalMonitoringById(id));
     }
@@ -353,9 +353,9 @@ public class FacilityController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_MANAGE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "시설·설비 교정 및 청정환경 신규 등록/제출 (createEnvironmentalMonitoring)", description = "시설·설비 교정 및 청정환경 POST 엔드포인트(/environments) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_MANAGE')")
+    @Operation(summary = "시설·설비 교정 및 청정환경 신규 등록/제출 (createEnvironmentalMonitoring)", description = "시설·설비 교정 및 청정환경 POST 엔드포인트(/environments) - 권한: @perm.can('facilityManagement', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/environments")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_MANAGE')")
+    @PreAuthorize("@perm.can('facilityManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<EnvironmentalMonitoringResponse> createEnvironmentalMonitoring(
             @Valid @RequestBody EnvironmentalMonitoringRequest req,
             Authentication authentication) {
@@ -369,9 +369,9 @@ public class FacilityController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_MANAGE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "시설·설비 교정 및 청정환경 수정/상태 전이 (updateEnvironmentalMonitoring)", description = "시설·설비 교정 및 청정환경 PUT 엔드포인트(/environments/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_MANAGE')")
+    @Operation(summary = "시설·설비 교정 및 청정환경 수정/상태 전이 (updateEnvironmentalMonitoring)", description = "시설·설비 교정 및 청정환경 PUT 엔드포인트(/environments/{id}) - 권한: @perm.can('facilityManagement', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/environments/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_MANAGE')")
+    @PreAuthorize("@perm.can('facilityManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<EnvironmentalMonitoringResponse> updateEnvironmentalMonitoring(
             @PathVariable Long id,
             @Valid @RequestBody EnvironmentalMonitoringRequest req,
@@ -386,9 +386,9 @@ public class FacilityController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_MANAGE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "시설·설비 교정 및 청정환경 삭제/복구 (deleteEnvironmentalMonitoring)", description = "시설·설비 교정 및 청정환경 DELETE 엔드포인트(/environments/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_MANAGE')")
+    @Operation(summary = "시설·설비 교정 및 청정환경 삭제/복구 (deleteEnvironmentalMonitoring)", description = "시설·설비 교정 및 청정환경 DELETE 엔드포인트(/environments/{id}) - 권한: @perm.can('facilityManagement', 'DELETE') and !@perm.isManufacturer()")
     @DeleteMapping("/environments/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('FACILITY_MANAGE')")
+    @PreAuthorize("@perm.can('facilityManagement', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Map<String, String>> deleteEnvironmentalMonitoring(
             @PathVariable Long id,
             Authentication authentication) {

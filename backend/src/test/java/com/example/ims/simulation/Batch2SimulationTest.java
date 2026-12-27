@@ -84,6 +84,18 @@ public class Batch2SimulationTest {
     private ApprovalTemplate seedTemplate;
     private ControlledDocument seedDocument;
 
+    @Autowired private com.example.ims.repository.RoleRepository seedRoleRepository;
+    @Autowired private org.springframework.jdbc.core.JdbcTemplate seedJdbc;
+    @Autowired private com.example.ims.service.PermissionService seedPermissionService;
+
+    @org.junit.jupiter.api.BeforeEach
+    void seedRoleCells() {
+        if (seedRoleRepository.findByRoleKey("ROLE_ADMIN").isEmpty()) {
+            com.example.ims.ReferenceRoleSeed.apply(seedJdbc);
+        }
+        seedPermissionService.invalidateCache();
+    }
+
     @BeforeEach
     void setupBaseData() {
         if (cacheManager != null) {
@@ -114,7 +126,7 @@ public class Batch2SimulationTest {
                         .username("b2_approver")
                         .name("품질승인자")
                         .password(passwordEncoder.encode("ApproverPass123!@#"))
-                        .role(RoleConstants.QUALITY_TEAM)
+                        .role(RoleConstants.QUALITY)
                         .department("품질보증팀")
                         .companyName("본사")
                         .enabled(true)
@@ -482,7 +494,7 @@ public class Batch2SimulationTest {
     @Test
     @Order(5)
     @DisplayName("[W] 특화 워크플로우: 21 CFR Part 11 전자서명(비밀번호재인증/서명해시/철회), 파일 Path Traversal 방어(403)")
-    @WithMockUser(username = "b2_approver", roles = {"QUALITY_TEAM"})
+    @WithMockUser(username = "b2_approver", roles = {"QUALITY"})
     void test05_Specialized_Part11_File_Vendor_Workflows() throws Exception {
         // 1. 21 CFR Part 11 전자서명 비밀번호 불일치 시 400 Bad Request 방어
         ElectronicSignatureRequest wrongPassReq = ElectronicSignatureRequest.builder()

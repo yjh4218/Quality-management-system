@@ -47,9 +47,9 @@ public class RiskAssessmentController {
      * - 접근 권한: @perm.can('riskManagement', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "위험관리 (ISO 14971 FMEA) 목록/상세 조회 (getAssessments)", description = "위험관리 (ISO 14971 FMEA) GET 엔드포인트(/) - 권한: @perm.can('riskManagement', 'VIEW') or hasAnyRole('ADMIN')")
+    @Operation(summary = "위험관리 (ISO 14971 FMEA) 목록/상세 조회 (getAssessments)", description = "위험관리 (ISO 14971 FMEA) GET 엔드포인트(/) - 권한: @perm.can('riskManagement', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping
-    @PreAuthorize("@perm.can('riskManagement', 'VIEW') or hasAnyRole('ADMIN')")
+    @PreAuthorize("@perm.can('riskManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<Page<RiskAssessmentResponse>> getAssessments(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String targetFamily,
@@ -66,9 +66,9 @@ public class RiskAssessmentController {
      * - 접근 권한: @perm.can('riskManagement', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "위험관리 (ISO 14971 FMEA) 목록/상세 조회 (getAssessmentById)", description = "위험관리 (ISO 14971 FMEA) GET 엔드포인트(/{id}) - 권한: @perm.can('riskManagement', 'VIEW') or hasAnyRole('ADMIN')")
+    @Operation(summary = "위험관리 (ISO 14971 FMEA) 목록/상세 조회 (getAssessmentById)", description = "위험관리 (ISO 14971 FMEA) GET 엔드포인트(/{id}) - 권한: @perm.can('riskManagement', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/{id}")
-    @PreAuthorize("@perm.can('riskManagement', 'VIEW') or hasAnyRole('ADMIN')")
+    @PreAuthorize("@perm.can('riskManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<RiskAssessmentResponse> getAssessmentById(@PathVariable Long id) {
         return ResponseEntity.ok(service.getAssessmentById(id));
     }
@@ -150,9 +150,9 @@ public class RiskAssessmentController {
      * - 접근 권한: @perm.can('riskManagement', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "위험관리 (ISO 14971 FMEA) 목록/상세 조회 (getHazardItems)", description = "위험관리 (ISO 14971 FMEA) GET 엔드포인트(/{id}/hazards) - 권한: @perm.can('riskManagement', 'VIEW') or hasAnyRole('ADMIN')")
+    @Operation(summary = "위험관리 (ISO 14971 FMEA) 목록/상세 조회 (getHazardItems)", description = "위험관리 (ISO 14971 FMEA) GET 엔드포인트(/{id}/hazards) - 권한: @perm.can('riskManagement', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/{id}/hazards")
-    @PreAuthorize("@perm.can('riskManagement', 'VIEW') or hasAnyRole('ADMIN')")
+    @PreAuthorize("@perm.can('riskManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<RiskHazardItem>> getHazardItems(@PathVariable Long id) {
         return ResponseEntity.ok(service.getHazardItems(id));
     }
@@ -220,9 +220,9 @@ public class RiskAssessmentController {
      * - 접근 권한: @perm.can('riskManagement', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "위험관리 (ISO 14971 FMEA) 통계/KPI 조회 (getKpiMetrics)", description = "위험관리 (ISO 14971 FMEA) GET 엔드포인트(/kpi) - 권한: @perm.can('riskManagement', 'VIEW') or hasAnyRole('ADMIN')")
+    @Operation(summary = "위험관리 (ISO 14971 FMEA) 통계/KPI 조회 (getKpiMetrics)", description = "위험관리 (ISO 14971 FMEA) GET 엔드포인트(/kpi) - 권한: @perm.can('riskManagement', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/kpi")
-    @PreAuthorize("@perm.can('riskManagement', 'VIEW') or hasAnyRole('ADMIN')")
+    @PreAuthorize("@perm.can('riskManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<RiskKpiResponse> getKpiMetrics() {
         return ResponseEntity.ok(service.getKpiMetrics());
     }

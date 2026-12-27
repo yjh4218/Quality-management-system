@@ -43,9 +43,9 @@ public class VigilanceRecallController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('VIEW_VIGILANCE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "규제보고(Vigilance) & 제품 회수 통계/KPI 조회 (getKpiSummary)", description = "규제보고(Vigilance) & 제품 회수 GET 엔드포인트(/vigilance-recall/kpi) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('VIEW_VIGILANCE')")
+    @Operation(summary = "규제보고(Vigilance) & 제품 회수 통계/KPI 조회 (getKpiSummary)", description = "규제보고(Vigilance) & 제품 회수 GET 엔드포인트(/vigilance-recall/kpi) - 권한: @perm.can('vigilanceRecallManagement', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/vigilance-recall/kpi")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('VIEW_VIGILANCE')")
+    @PreAuthorize("@perm.can('vigilanceRecallManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<VigilanceRecallKpiResponse> getKpiSummary() {
         return ResponseEntity.ok(service.getKpiMetrics());
     }
@@ -60,9 +60,9 @@ public class VigilanceRecallController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('VIEW_VIGILANCE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "규제보고(Vigilance) & 제품 회수 목록/상세 조회 (getAllVigilanceReports)", description = "규제보고(Vigilance) & 제품 회수 GET 엔드포인트(/vigilance) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('VIEW_VIGILANCE')")
+    @Operation(summary = "규제보고(Vigilance) & 제품 회수 목록/상세 조회 (getAllVigilanceReports)", description = "규제보고(Vigilance) & 제품 회수 GET 엔드포인트(/vigilance) - 권한: @perm.can('vigilanceRecallManagement', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/vigilance")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('VIEW_VIGILANCE')")
+    @PreAuthorize("@perm.can('vigilanceRecallManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<VigilanceReportResponse>> getAllVigilanceReports(
             @RequestParam(required = false) String startDate,
             @RequestParam(required = false) String endDate) {
@@ -78,9 +78,9 @@ public class VigilanceRecallController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('VIEW_VIGILANCE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "규제보고(Vigilance) & 제품 회수 목록/상세 조회 (getVigilanceReport)", description = "규제보고(Vigilance) & 제품 회수 GET 엔드포인트(/vigilance/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('VIEW_VIGILANCE')")
+    @Operation(summary = "규제보고(Vigilance) & 제품 회수 목록/상세 조회 (getVigilanceReport)", description = "규제보고(Vigilance) & 제품 회수 GET 엔드포인트(/vigilance/{id}) - 권한: @perm.can('vigilanceRecallManagement', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/vigilance/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('VIEW_VIGILANCE')")
+    @PreAuthorize("@perm.can('vigilanceRecallManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<VigilanceReportResponse> getVigilanceReport(@PathVariable Long id) {
         return ResponseEntity.ok(service.getVigilanceReport(id));
     }
@@ -91,9 +91,9 @@ public class VigilanceRecallController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('MANAGE_VIGILANCE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "규제보고(Vigilance) & 제품 회수 신규 등록/제출 (createVigilanceReport)", description = "규제보고(Vigilance) & 제품 회수 POST 엔드포인트(/vigilance) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('MANAGE_VIGILANCE')")
+    @Operation(summary = "규제보고(Vigilance) & 제품 회수 신규 등록/제출 (createVigilanceReport)", description = "규제보고(Vigilance) & 제품 회수 POST 엔드포인트(/vigilance) - 권한: @perm.can('vigilanceRecallManagement', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/vigilance")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('MANAGE_VIGILANCE')")
+    @PreAuthorize("@perm.can('vigilanceRecallManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<VigilanceReportResponse> createVigilanceReport(
             @Valid @RequestBody VigilanceReportRequest req,
             Authentication authentication) {
@@ -107,9 +107,9 @@ public class VigilanceRecallController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('MANAGE_VIGILANCE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "규제보고(Vigilance) & 제품 회수 수정/상태 전이 (updateVigilanceReport)", description = "규제보고(Vigilance) & 제품 회수 PUT 엔드포인트(/vigilance/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('MANAGE_VIGILANCE')")
+    @Operation(summary = "규제보고(Vigilance) & 제품 회수 수정/상태 전이 (updateVigilanceReport)", description = "규제보고(Vigilance) & 제품 회수 PUT 엔드포인트(/vigilance/{id}) - 권한: @perm.can('vigilanceRecallManagement', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/vigilance/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('MANAGE_VIGILANCE')")
+    @PreAuthorize("@perm.can('vigilanceRecallManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<VigilanceReportResponse> updateVigilanceReport(
             @PathVariable Long id,
             @Valid @RequestBody VigilanceReportRequest req,
@@ -124,9 +124,9 @@ public class VigilanceRecallController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('MANAGE_VIGILANCE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "규제보고(Vigilance) & 제품 회수 신규 등록/제출 (submitVigilanceReport)", description = "규제보고(Vigilance) & 제품 회수 POST 엔드포인트(/vigilance/{id}/submit) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('MANAGE_VIGILANCE')")
+    @Operation(summary = "규제보고(Vigilance) & 제품 회수 신규 등록/제출 (submitVigilanceReport)", description = "규제보고(Vigilance) & 제품 회수 POST 엔드포인트(/vigilance/{id}/submit) - 권한: @perm.can('vigilanceRecallManagement', 'APPROVE') and !@perm.isManufacturer()")
     @PostMapping("/vigilance/{id}/submit")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('MANAGE_VIGILANCE')")
+    @PreAuthorize("@perm.can('vigilanceRecallManagement', 'APPROVE') and !@perm.isManufacturer()")
     public ResponseEntity<VigilanceReportResponse> submitVigilanceReport(
             @PathVariable Long id,
             @RequestBody Map<String, Object> body,
@@ -145,9 +145,9 @@ public class VigilanceRecallController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('MANAGE_VIGILANCE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "규제보고(Vigilance) & 제품 회수 통계/KPI 등록/처리 (transitionVigilanceStatus)", description = "규제보고(Vigilance) & 제품 회수 POST 엔드포인트(/vigilance/{id}/status) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('MANAGE_VIGILANCE')")
+    @Operation(summary = "규제보고(Vigilance) & 제품 회수 통계/KPI 등록/처리 (transitionVigilanceStatus)", description = "규제보고(Vigilance) & 제품 회수 POST 엔드포인트(/vigilance/{id}/status) - 권한: @perm.can('vigilanceRecallManagement', 'APPROVE') and !@perm.isManufacturer()")
     @PostMapping("/vigilance/{id}/status")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('MANAGE_VIGILANCE')")
+    @PreAuthorize("@perm.can('vigilanceRecallManagement', 'APPROVE') and !@perm.isManufacturer()")
     public ResponseEntity<VigilanceReportResponse> transitionVigilanceStatus(
             @PathVariable Long id,
             @RequestBody Map<String, String> body,
@@ -163,9 +163,9 @@ public class VigilanceRecallController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'DEVICE') or hasAuthority('MANAGE_VIGILANCE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "규제보고(Vigilance) & 제품 회수 삭제/복구 (deleteVigilanceReport)", description = "규제보고(Vigilance) & 제품 회수 DELETE 엔드포인트(/vigilance/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'DEVICE') or hasAuthority('MANAGE_VIGILANCE')")
+    @Operation(summary = "규제보고(Vigilance) & 제품 회수 삭제/복구 (deleteVigilanceReport)", description = "규제보고(Vigilance) & 제품 회수 DELETE 엔드포인트(/vigilance/{id}) - 권한: @perm.can('vigilanceRecallManagement', 'DELETE') and !@perm.isManufacturer()")
     @DeleteMapping("/vigilance/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'DEVICE') or hasAuthority('MANAGE_VIGILANCE')")
+    @PreAuthorize("@perm.can('vigilanceRecallManagement', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Void> deleteVigilanceReport(
             @PathVariable Long id,
             Authentication authentication) {
@@ -184,9 +184,9 @@ public class VigilanceRecallController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('VIEW_VIGILANCE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "규제보고(Vigilance) & 제품 회수 목록/상세 조회 (getAllRecalls)", description = "규제보고(Vigilance) & 제품 회수 GET 엔드포인트(/recalls) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('VIEW_VIGILANCE')")
+    @Operation(summary = "규제보고(Vigilance) & 제품 회수 목록/상세 조회 (getAllRecalls)", description = "규제보고(Vigilance) & 제품 회수 GET 엔드포인트(/recalls) - 권한: @perm.can('vigilanceRecallManagement', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/recalls")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('VIEW_VIGILANCE')")
+    @PreAuthorize("@perm.can('vigilanceRecallManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<ProductRecallResponse>> getAllRecalls(
             @RequestParam(required = false) String startDate,
             @RequestParam(required = false) String endDate) {
@@ -202,9 +202,9 @@ public class VigilanceRecallController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('VIEW_VIGILANCE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "규제보고(Vigilance) & 제품 회수 목록/상세 조회 (getRecall)", description = "규제보고(Vigilance) & 제품 회수 GET 엔드포인트(/recalls/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('VIEW_VIGILANCE')")
+    @Operation(summary = "규제보고(Vigilance) & 제품 회수 목록/상세 조회 (getRecall)", description = "규제보고(Vigilance) & 제품 회수 GET 엔드포인트(/recalls/{id}) - 권한: @perm.can('vigilanceRecallManagement', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/recalls/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('VIEW_VIGILANCE')")
+    @PreAuthorize("@perm.can('vigilanceRecallManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<ProductRecallResponse> getRecall(@PathVariable Long id) {
         return ResponseEntity.ok(service.getRecall(id));
     }
@@ -215,9 +215,9 @@ public class VigilanceRecallController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('MANAGE_VIGILANCE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "규제보고(Vigilance) & 제품 회수 목록/상세 조회 (createRecall)", description = "규제보고(Vigilance) & 제품 회수 POST 엔드포인트(/recalls) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('MANAGE_VIGILANCE')")
+    @Operation(summary = "규제보고(Vigilance) & 제품 회수 목록/상세 조회 (createRecall)", description = "규제보고(Vigilance) & 제품 회수 POST 엔드포인트(/recalls) - 권한: @perm.can('vigilanceRecallManagement', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/recalls")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('MANAGE_VIGILANCE')")
+    @PreAuthorize("@perm.can('vigilanceRecallManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<ProductRecallResponse> createRecall(
             @Valid @RequestBody ProductRecallRequest req,
             Authentication authentication) {
@@ -231,9 +231,9 @@ public class VigilanceRecallController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('MANAGE_VIGILANCE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "규제보고(Vigilance) & 제품 회수 목록/상세 조회 (updateRecall)", description = "규제보고(Vigilance) & 제품 회수 PUT 엔드포인트(/recalls/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('MANAGE_VIGILANCE')")
+    @Operation(summary = "규제보고(Vigilance) & 제품 회수 목록/상세 조회 (updateRecall)", description = "규제보고(Vigilance) & 제품 회수 PUT 엔드포인트(/recalls/{id}) - 권한: @perm.can('vigilanceRecallManagement', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/recalls/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('MANAGE_VIGILANCE')")
+    @PreAuthorize("@perm.can('vigilanceRecallManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<ProductRecallResponse> updateRecall(
             @PathVariable Long id,
             @Valid @RequestBody ProductRecallRequest req,
@@ -248,9 +248,9 @@ public class VigilanceRecallController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('MANAGE_VIGILANCE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "규제보고(Vigilance) & 제품 회수 수정/상태 전이 (updateReconciliation)", description = "규제보고(Vigilance) & 제품 회수 PUT 엔드포인트(/recalls/{id}/reconciliation) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('MANAGE_VIGILANCE')")
+    @Operation(summary = "규제보고(Vigilance) & 제품 회수 수정/상태 전이 (updateReconciliation)", description = "규제보고(Vigilance) & 제품 회수 PUT 엔드포인트(/recalls/{id}/reconciliation) - 권한: @perm.can('vigilanceRecallManagement', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/recalls/{id}/reconciliation")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('MANAGE_VIGILANCE')")
+    @PreAuthorize("@perm.can('vigilanceRecallManagement', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<ProductRecallResponse> updateReconciliation(
             @PathVariable Long id,
             @Valid @RequestBody RecallReconciliationRequest req,
@@ -265,9 +265,9 @@ public class VigilanceRecallController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('MANAGE_VIGILANCE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "규제보고(Vigilance) & 제품 회수 통계/KPI 등록/처리 (transitionRecallStatus)", description = "규제보고(Vigilance) & 제품 회수 POST 엔드포인트(/recalls/{id}/status) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('MANAGE_VIGILANCE')")
+    @Operation(summary = "규제보고(Vigilance) & 제품 회수 통계/KPI 등록/처리 (transitionRecallStatus)", description = "규제보고(Vigilance) & 제품 회수 POST 엔드포인트(/recalls/{id}/status) - 권한: @perm.can('vigilanceRecallManagement', 'APPROVE') and !@perm.isManufacturer()")
     @PostMapping("/recalls/{id}/status")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES', 'DEVICE') or hasAuthority('MANAGE_VIGILANCE')")
+    @PreAuthorize("@perm.can('vigilanceRecallManagement', 'APPROVE') and !@perm.isManufacturer()")
     public ResponseEntity<ProductRecallResponse> transitionRecallStatus(
             @PathVariable Long id,
             @RequestBody Map<String, String> body,
@@ -284,9 +284,9 @@ public class VigilanceRecallController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'DEVICE') or hasAuthority('MANAGE_VIGILANCE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "규제보고(Vigilance) & 제품 회수 목록/상세 조회 (deleteRecall)", description = "규제보고(Vigilance) & 제품 회수 DELETE 엔드포인트(/recalls/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'DEVICE') or hasAuthority('MANAGE_VIGILANCE')")
+    @Operation(summary = "규제보고(Vigilance) & 제품 회수 목록/상세 조회 (deleteRecall)", description = "규제보고(Vigilance) & 제품 회수 DELETE 엔드포인트(/recalls/{id}) - 권한: @perm.can('vigilanceRecallManagement', 'DELETE') and !@perm.isManufacturer()")
     @DeleteMapping("/recalls/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'DEVICE') or hasAuthority('MANAGE_VIGILANCE')")
+    @PreAuthorize("@perm.can('vigilanceRecallManagement', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Void> deleteRecall(
             @PathVariable Long id,
             Authentication authentication) {

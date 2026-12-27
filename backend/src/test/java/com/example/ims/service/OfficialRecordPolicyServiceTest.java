@@ -55,7 +55,14 @@ class OfficialRecordPolicyServiceTest {
     private ObjectMapper objectMapper = new ObjectMapper();
 
     @org.mockito.Spy
-    private SignaturePermission signaturePermission = new SignaturePermission(null);
+    private SignaturePermission signaturePermission = new SignaturePermission(signCellOn());
+
+    private static com.example.ims.service.PermissionService signCellOn() {
+        var permissions = org.mockito.Mockito.mock(com.example.ims.service.PermissionService.class);
+        org.mockito.Mockito.when(permissions.roleCan(org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString())).thenReturn(true);
+        return permissions;
+    }
 
     @InjectMocks
     private OfficialRecordPolicyService policyService;

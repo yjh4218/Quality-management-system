@@ -46,9 +46,9 @@ public class TrainingController {
      * - 접근 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "교육훈련 및 자격관리 목록/상세 조회 (getCourses)", description = "교육훈련 및 자격관리 GET 엔드포인트(/courses) - 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')")
+    @Operation(summary = "교육훈련 및 자격관리 목록/상세 조회 (getCourses)", description = "교육훈련 및 자격관리 GET 엔드포인트(/courses) - 권한: @perm.can('trainingManagement', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/courses")
-    @PreAuthorize("@perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')")
+    @PreAuthorize("@perm.can('trainingManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<TrainingCourse>> getCourses(
             @RequestParam(required = false) TrainingCategory category,
             @RequestParam(required = false) ProductFamily targetFamily,
@@ -63,9 +63,9 @@ public class TrainingController {
      * - 접근 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "교육훈련 및 자격관리 목록/상세 조회 (getCourseById)", description = "교육훈련 및 자격관리 GET 엔드포인트(/courses/{id}) - 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')")
+    @Operation(summary = "교육훈련 및 자격관리 목록/상세 조회 (getCourseById)", description = "교육훈련 및 자격관리 GET 엔드포인트(/courses/{id}) - 권한: @perm.can('trainingManagement', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/courses/{id}")
-    @PreAuthorize("@perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')")
+    @PreAuthorize("@perm.can('trainingManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<TrainingCourse> getCourseById(@PathVariable Long id) {
         return ResponseEntity.ok(service.getCourseById(id));
     }
@@ -130,9 +130,9 @@ public class TrainingController {
      * - 접근 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "교육훈련 및 자격관리 목록/상세 조회 (getRecords)", description = "교육훈련 및 자격관리 GET 엔드포인트(/records) - 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')")
+    @Operation(summary = "교육훈련 및 자격관리 목록/상세 조회 (getRecords)", description = "교육훈련 및 자격관리 GET 엔드포인트(/records) - 권한: @perm.can('trainingManagement', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/records")
-    @PreAuthorize("@perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')")
+    @PreAuthorize("@perm.can('trainingManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<TrainingRecord>> getRecords(
             @RequestParam(required = false) Long courseId,
             @RequestParam(required = false) TrainingCategory category,
@@ -149,9 +149,9 @@ public class TrainingController {
      * - 접근 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "교육훈련 및 자격관리 목록/상세 조회 (getRecordById)", description = "교육훈련 및 자격관리 GET 엔드포인트(/records/{id}) - 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')")
+    @Operation(summary = "교육훈련 및 자격관리 목록/상세 조회 (getRecordById)", description = "교육훈련 및 자격관리 GET 엔드포인트(/records/{id}) - 권한: @perm.can('trainingManagement', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/records/{id}")
-    @PreAuthorize("@perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')")
+    @PreAuthorize("@perm.can('trainingManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<TrainingRecord> getRecordById(@PathVariable Long id) {
         return ResponseEntity.ok(service.getRecordById(id));
     }
@@ -216,9 +216,9 @@ public class TrainingController {
      * - 접근 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "교육훈련 및 자격관리 목록/상세 조회 (getQualifications)", description = "교육훈련 및 자격관리 GET 엔드포인트(/qualifications) - 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')")
+    @Operation(summary = "교육훈련 및 자격관리 목록/상세 조회 (getQualifications)", description = "교육훈련 및 자격관리 GET 엔드포인트(/qualifications) - 권한: @perm.can('trainingManagement', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/qualifications")
-    @PreAuthorize("@perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')")
+    @PreAuthorize("@perm.can('trainingManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<UserQualification>> getQualifications(
             @RequestParam(required = false) QualificationType type,
             @RequestParam(required = false) QualificationStatus status,
@@ -233,9 +233,9 @@ public class TrainingController {
      * - 접근 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "교육훈련 및 자격관리 목록/상세 조회 (getQualificationById)", description = "교육훈련 및 자격관리 GET 엔드포인트(/qualifications/{id}) - 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')")
+    @Operation(summary = "교육훈련 및 자격관리 목록/상세 조회 (getQualificationById)", description = "교육훈련 및 자격관리 GET 엔드포인트(/qualifications/{id}) - 권한: @perm.can('trainingManagement', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/qualifications/{id}")
-    @PreAuthorize("@perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')")
+    @PreAuthorize("@perm.can('trainingManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<UserQualification> getQualificationById(@PathVariable Long id) {
         return ResponseEntity.ok(service.getQualificationById(id));
     }
@@ -300,9 +300,9 @@ public class TrainingController {
      * - 접근 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "교육훈련 및 자격관리 목록/상세 조회 (getMetrics)", description = "교육훈련 및 자격관리 GET 엔드포인트(/metrics) - 권한: @perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')")
+    @Operation(summary = "교육훈련 및 자격관리 목록/상세 조회 (getMetrics)", description = "교육훈련 및 자격관리 GET 엔드포인트(/metrics) - 권한: @perm.can('trainingManagement', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/metrics")
-    @PreAuthorize("@perm.can('trainingManagement', 'VIEW') or hasAnyRole('ADMIN')")
+    @PreAuthorize("@perm.can('trainingManagement', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<TrainingMetricsResponse> getMetrics() {
         return ResponseEntity.ok(service.getMetrics());
     }

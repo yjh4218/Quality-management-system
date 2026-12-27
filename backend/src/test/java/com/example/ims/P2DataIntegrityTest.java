@@ -125,10 +125,26 @@ class P2DataIntegrityTest {
                 .andExpect(status().isForbidden());
     }
 
+    @Autowired private com.example.ims.repository.RoleRepository seedRoleRepository;
+    @Autowired private org.springframework.jdbc.core.JdbcTemplate seedJdbc;
+    @Autowired private com.example.ims.service.PermissionService seedPermissionService;
+
+    @org.junit.jupiter.api.BeforeEach
+    void seedRoleCells() {
+        if (seedRoleRepository.findByRoleKey("ROLE_ADMIN").isEmpty()) {
+            com.example.ims.ReferenceRoleSeed.apply(seedJdbc);
+        }
+        seedPermissionService.invalidateCache();
+    }
+
     // P2-7: NCR 권한 표현식 통일 (QUALITY 허용, MANUFACTURER 차단)
     @Test
     @WithMockUser(username = "qc_user", roles = {"QUALITY"})
     void p2_7_ncrAllowsQualityRole() throws Exception {
+        if (seedJdbc.queryForObject("SELECT COUNT(*) FROM users WHERE username = 'qc_user'", Integer.class) == 0) {
+            seedJdbc.update("INSERT INTO users (username, password, name, role, enabled, locked) "
+                    + "VALUES ('qc_user', 'x', 'qc_user', 'ROLE_QUALITY', TRUE, FALSE)");
+        }
         int code = mockMvc.perform(get("/api/ncr"))
                 .andReturn().getResponse().getStatus();
         assertNotEquals(403, code, "QUALITY 역할은 NCR 조회에 접근할 수 있어야 합니다.");

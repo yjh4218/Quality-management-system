@@ -39,6 +39,18 @@ class SignatureContentBindingTest {
     @Autowired private EntityManager entityManager;
     @Autowired private org.springframework.test.web.servlet.MockMvc mockMvc;
 
+    @Autowired private com.example.ims.repository.RoleRepository seedRoleRepository;
+    @Autowired private org.springframework.jdbc.core.JdbcTemplate seedJdbc;
+    @Autowired private com.example.ims.service.PermissionService seedPermissionService;
+
+    @org.junit.jupiter.api.BeforeEach
+    void seedRoleCells() {
+        if (seedRoleRepository.findByRoleKey("ROLE_ADMIN").isEmpty()) {
+            com.example.ims.ReferenceRoleSeed.apply(seedJdbc);
+        }
+        seedPermissionService.invalidateCache();
+    }
+
     @BeforeEach
     void setUp() {
         userRepository.save(User.builder().username("sig_binding_user").name("서명자")

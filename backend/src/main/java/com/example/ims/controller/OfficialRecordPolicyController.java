@@ -57,9 +57,9 @@ public class OfficialRecordPolicyController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "공식 원본 & 전자서명(Part 11) 통계/KPI 조회 (getKpi)", description = "공식 원본 & 전자서명(Part 11) GET 엔드포인트(/kpi) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_VIEW')")
+    @Operation(summary = "공식 원본 & 전자서명(Part 11) 통계/KPI 조회 (getKpi)", description = "공식 원본 & 전자서명(Part 11) GET 엔드포인트(/kpi) - 권한: @perm.can('officialRecords', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/kpi")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_VIEW')")
+    @PreAuthorize("@perm.can('officialRecords', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<OfficialRecordsKpiResponse> getKpi() {
         return ResponseEntity.ok(policyService.getKpi());
     }
@@ -74,9 +74,9 @@ public class OfficialRecordPolicyController {
      * - 접근 권한: 사내 인증 사용자(제조사 제외)
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "공식 원본 & 전자서명(Part 11) 신규 등록/제출 (createSignature)", description = "공식 원본 & 전자서명(Part 11) POST 엔드포인트(/signatures) - 권한: 사내 인증 사용자(제조사 제외)")
+    @Operation(summary = "공식 원본 & 전자서명(Part 11) 신규 등록/제출 (createSignature)", description = "공식 원본 & 전자서명(Part 11) POST 엔드포인트(/signatures) - 권한: @perm.can('officialRecords', 'SIGN') and !@perm.isManufacturer()")
     @PostMapping("/signatures")
-    @PreAuthorize("isAuthenticated() and !hasRole('MANUFACTURER')")
+    @PreAuthorize("@perm.can('officialRecords', 'SIGN') and !@perm.isManufacturer()")
     public ResponseEntity<ElectronicSignatureResponse> createSignature(
             @Valid @RequestBody ElectronicSignatureRequest req,
             Authentication authentication,
@@ -96,9 +96,9 @@ public class OfficialRecordPolicyController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "공식 원본 & 전자서명(Part 11) 목록/상세 조회 (getAllSignatures)", description = "공식 원본 & 전자서명(Part 11) GET 엔드포인트(/signatures) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_VIEW')")
+    @Operation(summary = "공식 원본 & 전자서명(Part 11) 목록/상세 조회 (getAllSignatures)", description = "공식 원본 & 전자서명(Part 11) GET 엔드포인트(/signatures) - 권한: @perm.can('officialRecords', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/signatures")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_VIEW')")
+    @PreAuthorize("@perm.can('officialRecords', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<ElectronicSignatureResponse>> getAllSignatures() {
         return ResponseEntity.ok(policyService.getAllSignatures());
     }
@@ -109,9 +109,9 @@ public class OfficialRecordPolicyController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "공식 원본 & 전자서명(Part 11) 목록/상세 조회 (getSignatureById)", description = "공식 원본 & 전자서명(Part 11) GET 엔드포인트(/signatures/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_VIEW')")
+    @Operation(summary = "공식 원본 & 전자서명(Part 11) 목록/상세 조회 (getSignatureById)", description = "공식 원본 & 전자서명(Part 11) GET 엔드포인트(/signatures/{id}) - 권한: @perm.can('officialRecords', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/signatures/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_VIEW')")
+    @PreAuthorize("@perm.can('officialRecords', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<ElectronicSignatureResponse> getSignatureById(@PathVariable Long id) {
         return ResponseEntity.ok(policyService.getSignatureById(id));
     }
@@ -122,9 +122,9 @@ public class OfficialRecordPolicyController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "공식 원본 & 전자서명(Part 11) 목록/상세 조회 (getSignaturesByTarget)", description = "공식 원본 & 전자서명(Part 11) GET 엔드포인트(/signatures/by-target) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_VIEW')")
+    @Operation(summary = "공식 원본 & 전자서명(Part 11) 목록/상세 조회 (getSignaturesByTarget)", description = "공식 원본 & 전자서명(Part 11) GET 엔드포인트(/signatures/by-target) - 권한: @perm.can('officialRecords', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/signatures/by-target")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_VIEW')")
+    @PreAuthorize("@perm.can('officialRecords', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<ElectronicSignatureResponse>> getSignaturesByTarget(
             @RequestParam String documentType,
             @RequestParam Long targetId) {
@@ -137,9 +137,9 @@ public class OfficialRecordPolicyController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_MANAGE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "공식 원본 & 전자서명(Part 11) 등록/처리 (revokeSignature)", description = "공식 원본 & 전자서명(Part 11) POST 엔드포인트(/signatures/{id}/revoke) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_MANAGE')")
+    @Operation(summary = "공식 원본 & 전자서명(Part 11) 등록/처리 (revokeSignature)", description = "공식 원본 & 전자서명(Part 11) POST 엔드포인트(/signatures/{id}/revoke) - 권한: @perm.can('officialRecords', 'APPROVE') and !@perm.isManufacturer()")
     @PostMapping("/signatures/{id}/revoke")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_MANAGE')")
+    @PreAuthorize("@perm.can('officialRecords', 'APPROVE') and !@perm.isManufacturer()")
     public ResponseEntity<ElectronicSignatureResponse> revokeSignature(
             @PathVariable Long id,
             @RequestBody Map<String, String> body,
@@ -154,7 +154,7 @@ public class OfficialRecordPolicyController {
      */
     @Operation(summary = "전자서명 무결성 및 문서 내용 해시 검증 (verifySignature)", description = "저장된 해시와 서버의 현재 문서 내용을 재계산하여 위변조 여부를 검증합니다.")
     @PostMapping("/signatures/{id}/verify")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_VIEW')")
+    @PreAuthorize("@perm.can('officialRecords', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<ElectronicSignatureResponse> verifySignature(@PathVariable Long id) {
         return ResponseEntity.ok(policyService.verifySignature(id));
     }
@@ -169,9 +169,9 @@ public class OfficialRecordPolicyController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "공식 원본 & 전자서명(Part 11) 목록/상세 조회 (getAllPart11Assessments)", description = "공식 원본 & 전자서명(Part 11) GET 엔드포인트(/part11-assessments) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_VIEW')")
+    @Operation(summary = "공식 원본 & 전자서명(Part 11) 목록/상세 조회 (getAllPart11Assessments)", description = "공식 원본 & 전자서명(Part 11) GET 엔드포인트(/part11-assessments) - 권한: @perm.can('officialRecords', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/part11-assessments")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_VIEW')")
+    @PreAuthorize("@perm.can('officialRecords', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<Part11AssessmentItemResponse>> getAllPart11Assessments() {
         return ResponseEntity.ok(policyService.getAllPart11Assessments());
     }
@@ -182,9 +182,9 @@ public class OfficialRecordPolicyController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_MANAGE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "공식 원본 & 전자서명(Part 11) 신규 등록/제출 (createPart11Assessment)", description = "공식 원본 & 전자서명(Part 11) POST 엔드포인트(/part11-assessments) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_MANAGE')")
+    @Operation(summary = "공식 원본 & 전자서명(Part 11) 신규 등록/제출 (createPart11Assessment)", description = "공식 원본 & 전자서명(Part 11) POST 엔드포인트(/part11-assessments) - 권한: @perm.can('officialRecords', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/part11-assessments")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_MANAGE')")
+    @PreAuthorize("@perm.can('officialRecords', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<Part11AssessmentItemResponse> createPart11Assessment(
             @Valid @RequestBody Part11AssessmentItemRequest req,
             Authentication authentication) {
@@ -199,9 +199,9 @@ public class OfficialRecordPolicyController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_MANAGE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "공식 원본 & 전자서명(Part 11) 수정/상태 전이 (updatePart11Assessment)", description = "공식 원본 & 전자서명(Part 11) PUT 엔드포인트(/part11-assessments/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_MANAGE')")
+    @Operation(summary = "공식 원본 & 전자서명(Part 11) 수정/상태 전이 (updatePart11Assessment)", description = "공식 원본 & 전자서명(Part 11) PUT 엔드포인트(/part11-assessments/{id}) - 권한: @perm.can('officialRecords', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/part11-assessments/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_MANAGE')")
+    @PreAuthorize("@perm.can('officialRecords', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<Part11AssessmentItemResponse> updatePart11Assessment(
             @PathVariable Long id,
             @Valid @RequestBody Part11AssessmentItemRequest req,
@@ -216,9 +216,9 @@ public class OfficialRecordPolicyController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_MANAGE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "공식 원본 & 전자서명(Part 11) 삭제/복구 (deletePart11Assessment)", description = "공식 원본 & 전자서명(Part 11) DELETE 엔드포인트(/part11-assessments/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_MANAGE')")
+    @Operation(summary = "공식 원본 & 전자서명(Part 11) 삭제/복구 (deletePart11Assessment)", description = "공식 원본 & 전자서명(Part 11) DELETE 엔드포인트(/part11-assessments/{id}) - 권한: @perm.can('officialRecords', 'DELETE') and !@perm.isManufacturer()")
     @DeleteMapping("/part11-assessments/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_MANAGE')")
+    @PreAuthorize("@perm.can('officialRecords', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Map<String, String>> deletePart11Assessment(@PathVariable Long id) {
         policyService.deletePart11Assessment(id);
         return ResponseEntity.ok(Map.of("message", "평가 항목이 삭제되었습니다.", "id", id.toString()));
@@ -234,9 +234,9 @@ public class OfficialRecordPolicyController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_VIEW')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "공식 원본 & 전자서명(Part 11) 목록/상세 조회 (getAllPolicies)", description = "공식 원본 & 전자서명(Part 11) GET 엔드포인트(/policies) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_VIEW')")
+    @Operation(summary = "공식 원본 & 전자서명(Part 11) 목록/상세 조회 (getAllPolicies)", description = "공식 원본 & 전자서명(Part 11) GET 엔드포인트(/policies) - 권한: @perm.can('officialRecords', 'VIEW') and !@perm.isManufacturer()")
     @GetMapping("/policies")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_VIEW')")
+    @PreAuthorize("@perm.can('officialRecords', 'VIEW') and !@perm.isManufacturer()")
     public ResponseEntity<List<OfficialRecordPolicyResponse>> getAllPolicies() {
         return ResponseEntity.ok(policyService.getAllPolicies());
     }
@@ -247,9 +247,9 @@ public class OfficialRecordPolicyController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_MANAGE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "공식 원본 & 전자서명(Part 11) 신규 등록/제출 (createPolicy)", description = "공식 원본 & 전자서명(Part 11) POST 엔드포인트(/policies) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_MANAGE')")
+    @Operation(summary = "공식 원본 & 전자서명(Part 11) 신규 등록/제출 (createPolicy)", description = "공식 원본 & 전자서명(Part 11) POST 엔드포인트(/policies) - 권한: @perm.can('officialRecords', 'EDIT') and !@perm.isManufacturer()")
     @PostMapping("/policies")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_MANAGE')")
+    @PreAuthorize("@perm.can('officialRecords', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<OfficialRecordPolicyResponse> createPolicy(
             @Valid @RequestBody OfficialRecordPolicyRequest req,
             Authentication authentication) {
@@ -264,9 +264,9 @@ public class OfficialRecordPolicyController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_MANAGE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "공식 원본 & 전자서명(Part 11) 수정/상태 전이 (updatePolicy)", description = "공식 원본 & 전자서명(Part 11) PUT 엔드포인트(/policies/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_MANAGE')")
+    @Operation(summary = "공식 원본 & 전자서명(Part 11) 수정/상태 전이 (updatePolicy)", description = "공식 원본 & 전자서명(Part 11) PUT 엔드포인트(/policies/{id}) - 권한: @perm.can('officialRecords', 'EDIT') and !@perm.isManufacturer()")
     @PutMapping("/policies/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_MANAGE')")
+    @PreAuthorize("@perm.can('officialRecords', 'EDIT') and !@perm.isManufacturer()")
     public ResponseEntity<OfficialRecordPolicyResponse> updatePolicy(
             @PathVariable Long id,
             @Valid @RequestBody OfficialRecordPolicyRequest req,
@@ -281,9 +281,9 @@ public class OfficialRecordPolicyController {
      * - 접근 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_MANAGE')
      * - 예외 처리: 인증/권한 미충족(401/403) 또는 잘못된 입력 시 GlobalExceptionHandler 표준 에러 반환
      */
-    @Operation(summary = "공식 원본 & 전자서명(Part 11) 삭제/복구 (deletePolicy)", description = "공식 원본 & 전자서명(Part 11) DELETE 엔드포인트(/policies/{id}) - 권한: hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_MANAGE')")
+    @Operation(summary = "공식 원본 & 전자서명(Part 11) 삭제/복구 (deletePolicy)", description = "공식 원본 & 전자서명(Part 11) DELETE 엔드포인트(/policies/{id}) - 권한: @perm.can('officialRecords', 'DELETE') and !@perm.isManufacturer()")
     @DeleteMapping("/policies/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES') or hasAuthority('POLICY_MANAGE')")
+    @PreAuthorize("@perm.can('officialRecords', 'DELETE') and !@perm.isManufacturer()")
     public ResponseEntity<Map<String, String>> deletePolicy(@PathVariable Long id) {
         policyService.deletePolicy(id);
         return ResponseEntity.ok(Map.of("message", "공식 원본 정책이 삭제되었습니다.", "id", id.toString()));

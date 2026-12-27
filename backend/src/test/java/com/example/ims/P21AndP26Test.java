@@ -97,7 +97,7 @@ class P21AndP26Test {
         OfficialRecordPolicyService service = new OfficialRecordPolicyService(
                 sigRepo, part11Repo, policyRepo, userRepo, encoder, new ObjectMapper(), resolver,
                 mock(com.example.ims.service.AuditLogService.class),
-                new com.example.ims.service.SignaturePermission(null)
+                new com.example.ims.service.SignaturePermission(signCellOn())
         );
 
         User signer = User.builder()
@@ -166,5 +166,12 @@ class P21AndP26Test {
         ElectronicSignatureResponse afterInvalidation = service.verifySignature(99L);
         assertThat(afterInvalidation.getIsIntegrityValid()).isFalse();
         assertThat(afterInvalidation.getRequiresResign()).isTrue();
+    }
+
+    private static com.example.ims.service.PermissionService signCellOn() {
+        var permissions = mock(com.example.ims.service.PermissionService.class);
+        org.mockito.Mockito.when(permissions.roleCan(org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString())).thenReturn(true);
+        return permissions;
     }
 }

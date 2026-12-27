@@ -49,6 +49,18 @@ class RecordCancellationFlowTest {
     @Autowired private CapaActionItemRepository capaActionRepository;
     @MockitoSpyBean private AuditLogService auditLogService;
 
+    @Autowired private com.example.ims.repository.RoleRepository seedRoleRepository;
+    @Autowired private org.springframework.jdbc.core.JdbcTemplate seedJdbc;
+    @Autowired private com.example.ims.service.PermissionService seedPermissionService;
+
+    @org.junit.jupiter.api.BeforeEach
+    void seedRoleCells() {
+        if (seedRoleRepository.findByRoleKey("ROLE_ADMIN").isEmpty()) {
+            com.example.ims.ReferenceRoleSeed.apply(seedJdbc);
+        }
+        seedPermissionService.invalidateCache();
+    }
+
     @org.junit.jupiter.api.BeforeEach
     void teamLeader() {
         // 취소 승인·반려는 부서 직책자만 할 수 있다.
@@ -64,6 +76,15 @@ class RecordCancellationFlowTest {
                     .role("cxl_admin".equals(name) ? "ROLE_ADMIN" : "ROLE_QUALITY")
                     .companyName("더파운더즈").department("취소시험팀").enabled(true).build());
         }
+        // 로그인 계정은 저장된 계정이어야 권한 칸을 읽는다. nocell 은 팀 직책이 있지만 승인 칸이 없는 역할이다.
+        for (String name : new String[] {"staff", "other", "author"}) {
+            entityManager.persist(User.builder().username(name).name(name).password("x").role("ROLE_QUALITY")
+                    .companyName("더파운더즈").department("취소시험팀").enabled(true).build());
+        }
+        User noCell = User.builder().username("nocell").name("칸 없는 직책자").password("x").role("ROLE_USER")
+                .companyName("더파운더즈").department("취소시험팀").enabled(true).build();
+        entityManager.persist(noCell);
+        entityManager.persist(DepartmentRole.builder().department(dept).roleCode("DEPUTY_HEAD").user(noCell).build());
         User outsider = User.builder().username("outsider").name("타부서 팀장").password("x").role("ROLE_QUALITY")
                 .companyName("더파운더즈").department("다른팀").enabled(true).build();
         entityManager.persist(outsider);
@@ -130,7 +151,7 @@ class RecordCancellationFlowTest {
         // 직책이 없는 품질 담당자는 승인할 수 없다.
         call(post(base + "/" + id + "/approve"), "staff", "QUALITY", null).andExpect(status().isForbidden());
         call(post(base + "/" + id + "/approve"), "outsider", "QUALITY", null).andExpect(status().isForbidden());
-        call(post(base + "/" + id + "/approve"), "approver", "QUALITY_TEAM", null).andExpect(status().isForbidden());
+        call(post(base + "/" + id + "/approve"), "nocell", "USER", null).andExpect(status().isForbidden());
         assertThat(ncrRepository.findById(ncr.getId()).orElseThrow().getStatus()).isEqualTo(NcrStatus.SUBMITTED);
 
         call(post(base + "/" + id + "/approve"), "approver", "QUALITY", Map.of("comment", "확인"))

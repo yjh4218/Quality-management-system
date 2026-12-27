@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
@@ -98,15 +99,15 @@ class SessionAuthorityRefreshTest extends AuthzTestBase {
         void save(Role role) throws Exception;
     }
 
-    /** VIEW_CAPA 는 hasAuthority, supplierManagement 는 @perm.can 으로 확인하는 API 다. */
+    /** INGREDIENT_SAFETY_VIEW 는 hasAuthority, supplierManagement 는 @perm.can 으로 확인하는 API 다. */
     private void assertRoleChangeApplies(RoleSave save) throws Exception {
         String key = "ROLE_SR_" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-        Role role = saveRole(key, "{\"supplierManagement\":[\"VIEW\"]}", "[\"VIEW_CAPA\"]");
+        Role role = saveRole(key, "{\"supplierManagement\":[\"VIEW\"]}", "[\"INGREDIENT_SAFETY_VIEW\"]");
         user.setRole(key);
         users.save(user);
         Cookie session = login(PASSWORD);
         for (int i = 0; i < 2; i++) {
-            assertEquals(200, status(session, "/api/capa"));
+            assertNotEquals(403, scanStatus(session));
             assertEquals(200, status(session, "/api/quality/suppliers/qualifications"));
         }
 
@@ -114,8 +115,13 @@ class SessionAuthorityRefreshTest extends AuthzTestBase {
         role.setAllowedPermissions("[]");
         save.save(role);
 
-        assertEquals(403, status(session, "/api/capa"));
+        assertEquals(403, scanStatus(session));
         assertEquals(403, status(session, "/api/quality/suppliers/qualifications"));
+    }
+
+    private int scanStatus(Cookie session) throws Exception {
+        return mockMvc.perform(post("/api/compliance/evaluate-precautions").cookie(session).header("Origin", ORIGIN)
+                .with(csrf()).contentType("application/json").content("{}")).andReturn().getResponse().getStatus();
     }
 
     private int status(Cookie session, String path) throws Exception {
