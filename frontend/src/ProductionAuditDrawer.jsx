@@ -107,7 +107,7 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
     const [brokenImages, setBrokenImages] = useState({});
     const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768;
 
-    const { canEdit, isAdmin, hasPerm, canDelete, canApproveProdAudit } = usePermissions(user);
+    const { canEdit, isAdmin, hasPerm, canDelete, canApproveProdAudit, getAccessProps } = usePermissions(user);
     const canRegister = canEdit('qualityPhotoAudit');
 
     const isManufacturerAccount = user?.department === '제조사' || user?.roles?.some(r => r.authority?.startsWith('ROLE_') && r.authority.includes('MANUFACTURER'));
@@ -125,7 +125,7 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
 
     // audit 또는 user 변경 시 권한 플래그 계산, formData 동기화 및 포장 컨텍스트/이력 조회
     useEffect(() => {
-        setIsQualityUser(isAdmin || user?.roles?.some(r => r.authority?.includes('QUALITY') || r.authority?.includes('RESPONSIBLE_SALES')));
+        setIsQualityUser(isAdmin || (canEdit('qualityPhotoAudit') && !isManufacturerAccount));
         setIsManufacturer(user?.roles?.some(r => r.authority?.includes('MANUFACTURER')));
 
         // 세부 기능 권한 기반 플래그
@@ -932,7 +932,7 @@ const ProductionAuditDrawer = ({ audit, onClose, user, onSaveSuccess }) => {
                             </div>
 
                             {/* 알림 메일 즉시 발송 (Claim과 스타일 100% 동일화) */}
-                            {isQualityUser && formData.isDisclosed && (
+                            {!isManufacturerAccount && !getAccessProps('qualityPhotoAudit', 'SEND_MAIL').disabled && formData.isDisclosed && (
                                 <div style={{
                                     display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap',
                                     padding: '20px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px',

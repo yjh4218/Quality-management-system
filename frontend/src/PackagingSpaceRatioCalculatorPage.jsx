@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import AnalyticsDashboardShell from './components/dashboard/AnalyticsDashboardShell';
 import NumericFormattedInput from './components/common/NumericFormattedInput';
 import { getSpaceRatioRules, updateSpaceRatioRule } from './api';
+import { usePermissions } from './usePermissions';
 import {
     calculateAllCountrySpaceRatios,
     calculateBoxVolume,
@@ -54,12 +55,13 @@ const PackagingSpaceRatioCalculatorPage = ({ user, onNavigate }) => {
     const [editingRules, setEditingRules] = useState([]);
     const [savingRuleId, setSavingRuleId] = useState(null);
 
+    const { canEdit } = usePermissions(user);
     const canManageRules = useMemo(() => {
         const authorities = (user?.roles || []).map(r => r?.authority || r);
         if (user?.department === '제조사' || authorities.some(a => String(a).startsWith('ROLE_') && String(a).includes('MANUFACTURER'))) return false;
-        return authorities.some(a => ['ROLE_ADMIN', 'ROLE_QUALITY', 'ROLE_QUALITY_TEAM', 'ADMIN', 'QUALITY', 'QUALITY_TEAM'].includes(a))
-            || ['ADMIN', 'QUALITY', 'QUALITY_TEAM', 'ROLE_ADMIN', 'ROLE_QUALITY', 'ROLE_QUALITY_TEAM'].includes(user?.role);
-    }, [user]);
+        return canEdit('spaceRatioCalculator') || canEdit('quality');
+    }, [user, canEdit]);
+
 
     const loadRules = async () => {
         try {

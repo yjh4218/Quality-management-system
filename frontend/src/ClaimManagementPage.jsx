@@ -119,8 +119,7 @@ const ClaimManagementPage = ({ user, onNavigate, navigationData, onNavigated, is
     );
     const [showSearchPopup, setShowSearchPopup] = useState(false);
 
-    const isInternal = user?.role === 'ROLE_ADMIN' || user?.role === 'ROLE_QUALITY' || user?.role === 'ADMIN' || user?.role === 'QUALITY' ||
-        user?.roles?.some(r => ['ROLE_ADMIN', 'ROLE_QUALITY', 'ADMIN', 'QUALITY'].includes(r.authority));
+    const isInternal = !user?.roles?.some(r => r.authority?.includes('MANUFACTURER'));
 
     /**
      * 검색 파라미터와 페이지 번호로 클레임 목록을 서버에서 조회하고 `tabStateStore('claims')`에 저장합니다.

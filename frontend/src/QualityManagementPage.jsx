@@ -29,6 +29,7 @@ import api, {
 } from './api';
 
 import { useQualityManagement } from './hooks/useQualityManagement';
+import { usePermissions } from './usePermissions';
 import useGridTabRecovery from './hooks/useGridTabRecovery';
 import useGridStatePersistence from './hooks/useGridStatePersistence';
 import useResponsiveGridColumns from './hooks/useResponsiveGridColumns';
@@ -183,12 +184,10 @@ const QualityManagementPage = ({ user, navigationData, onNavigated, onNavigate, 
         setTightenedOnlyFilter
     } = useQualityManagement(user, navigationData, onNavigated);
 
-    const userRoleUpper = String(user?.role || '').toUpperCase();
+    const { canEdit: canEditMenu } = usePermissions(user);
     const canConfigureCriteria = !isManufacturer && user?.department !== '제조사' && (
         isAdmin ||
-        isInternalQuality ||
-        ['ADMIN', 'QA', 'QC', 'QUALITY', 'QUALITY_TEAM', 'RESPONSIBLE_SALES'].some(r => userRoleUpper.includes(r)) ||
-        (Array.isArray(user?.permissions) && (user.permissions.includes('MENU_QUALITY_EDIT') || user.permissions.includes('inboundInspection')))
+        canEditMenu('quality')
     );
 
     const [isStatsExpanded, setIsStatsExpanded] = useState(false);

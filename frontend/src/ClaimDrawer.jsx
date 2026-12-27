@@ -93,10 +93,10 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
     const stands = user?.roles || [];
     const isManufacturer = stands.some(r => r.authority === 'ROLE_MANUFACTURER');
     const isAdmin = stands.some(r => r.authority === 'ROLE_ADMIN');
-    const isQuality = stands.some(r => r.authority === 'ROLE_QUALITY') || 
-        (!isManufacturer && (user?.department === 'Quality' || user?.department === '품질팀' || user?.department === '품질'));
-
-    const { canEdit: canEditClaim, canDelete: canDeleteClaim, canApproveClaim } = usePermissions(user);
+    const { canEdit: canEditClaim, canDelete: canDeleteClaim, canApproveClaim, getAccessProps } = usePermissions(user);
+    // 품질 구역: 품질 부서(업무 규칙) 또는 클레임 저장 권한
+    const isQuality = !isManufacturer && (canEditClaim('claims') ||
+        user?.department === 'Quality' || user?.department === '품질팀' || user?.department === '품질');
     const [isApprovalModalOpen, setIsApprovalModalOpen] = useState(false);
     const [isClaimDocTypeActive, setIsClaimDocTypeActive] = useState(false);
     const hasGlobalEdit = canEditClaim('claims');
@@ -1929,6 +1929,7 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
                                                             <>
                                                                 <button
                                                                     type="button"
+                                                                    hidden={!canEditClaim('mailTemplates')}
                                                                     onClick={() => handleMarkReplied(item.id)}
                                                                     disabled={markingId === item.id}
                                                                     style={{ 
@@ -1941,6 +1942,7 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
                                                                 </button>
                                                                 <button
                                                                     type="button"
+                                                                    hidden={getAccessProps('mailTemplates', 'SEND_MAIL').disabled}
                                                                     onClick={() => handleSendReminder(item.id)}
                                                                     disabled={remindingId === item.id}
                                                                     style={{ 
