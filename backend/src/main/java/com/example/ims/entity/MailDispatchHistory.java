@@ -54,6 +54,7 @@ public class MailDispatchHistory {
     private String manufacturer;
 
     @Column(nullable = false, length = 500)
+    @com.fasterxml.jackson.databind.annotation.JsonSerialize(using = com.example.ims.config.MakerEmailSerializer.class)
     private String recipientEmail;
 
     @Column(nullable = false, length = 500)

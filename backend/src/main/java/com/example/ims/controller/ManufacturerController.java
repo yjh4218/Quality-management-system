@@ -32,6 +32,7 @@ public class ManufacturerController {
 
     private final ManufacturerService manufacturerService;
     private final UserRepository userRepository;
+    private final com.example.ims.service.MakerEmailAccess makerEmailAccess;
 
     /**
      * 제조사 마스터 관리 목록/상세 조회 (getAll)
@@ -69,7 +70,11 @@ public class ManufacturerController {
                 return ResponseEntity.status(org.springframework.http.HttpStatus.FORBIDDEN).build();
             }
         }
-        return ResponseEntity.ok(manufacturerService.getCompanyDepartmentsAndEmails(companyName));
+        java.util.Map<String, List<String>> emails = manufacturerService.getCompanyDepartmentsAndEmails(companyName);
+        if (!com.example.ims.service.ManufacturerScope.isHeadquarters(companyName) && !makerEmailAccess.visible()) {
+            emails.replaceAll((department, list) -> list.stream().map(com.example.ims.util.EmailMask::partial).toList());
+        }
+        return ResponseEntity.ok(emails);
     }
 
     /**

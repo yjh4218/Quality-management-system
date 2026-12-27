@@ -32,6 +32,17 @@ class RecipientSearchIsolationTest {
     @Autowired private MockMvc mockMvc;
     @Autowired private UserRepository userRepository;
     @Autowired private ManufacturerRepository manufacturerRepository;
+    @Autowired private com.example.ims.repository.RoleRepository roleRepository;
+    @Autowired private org.springframework.jdbc.core.JdbcTemplate jdbc;
+    @Autowired private com.example.ims.service.PermissionService permissionService;
+
+    @org.junit.jupiter.api.BeforeEach
+    void seedRoles() {
+        if (roleRepository.findByRoleKey("ROLE_ADMIN").isEmpty()) {
+            com.example.ims.ReferenceRoleSeed.apply(jdbc);
+        }
+        permissionService.invalidateCache();
+    }
 
     @Test
     @DisplayName("users와 manufacturers 통합/중복제거 및 manufacturerName 필터링 검증")
@@ -123,7 +134,7 @@ class RecipientSearchIsolationTest {
                         .param("includeAll", "true")
                         .with(user("mfr_alpha_isolated").roles("MANUFACTURER")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].email", hasItem("al***@alpha.com")))
+                .andExpect(jsonPath("$[*].email", hasItem("alp***@alpha.com")))
                 .andExpect(jsonPath("$[*].email", not(hasItem("alpha.user@alpha.com"))))
                 .andExpect(jsonPath("$[*].email", not(hasItem("secret.beta@beta.com"))))
                 .andExpect(jsonPath("$[*].companyName", everyItem(is("알파제조사"))));

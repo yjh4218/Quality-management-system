@@ -93,9 +93,9 @@ class ProductTestReportControllerTest {
     }
 
     @Test
-    @DisplayName("[TASK-VAL-01] 제조사(ROLE_MANUFACTURER) 계정으로 성적서 등록 API 호출 시 정상 200 반환")
+    @DisplayName("[TASK-VAL-01] 제조사 계정은 제품 성적서를 등록할 수 없다")
     @WithMockUser(username = "mfr_user", roles = {"MANUFACTURER"})
-    void addTestReport_asManufacturer_success() throws Exception {
+    void addTestReport_asManufacturer_forbidden() throws Exception {
         ProductTestReportCreateDto dto = ProductTestReportCreateDto.builder()
                 .reportName("한국콜마 20261031 시험성적서(COA)")
                 .fileName("test_report_mfr.pdf")
@@ -106,10 +106,7 @@ class ProductTestReportControllerTest {
         mockMvc.perform(post("/api/products/" + testProduct.getId() + "/test-reports").with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).header("Origin", "https://qms-test.kro.kr")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(dto)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.reportName").value("한국콜마 20261031 시험성적서(COA)"))
-                .andExpect(jsonPath("$.data.fileName").value("test_report_mfr.pdf"));
+                .andExpect(status().isForbidden());
     }
 
     @Test

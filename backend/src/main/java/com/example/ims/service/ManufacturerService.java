@@ -170,9 +170,20 @@ public class ManufacturerService {
         
         boolean isNew = manufacturer.getId() == null;
         Manufacturer oldManufacturer = isNew ? null : getById(manufacturer.getId());
+        // 당사 이름의 제조사에 연결된 계정은 사내로 판정되므로, 그 이름은 시스템 관리자만 붙일 수 있다.
+        if (ManufacturerScope.isHeadquarters(manufacturer.getName())
+                && (oldManufacturer == null || !ManufacturerScope.isHeadquarters(oldManufacturer.getName()))
+                && userRepository.findByUsername(username)
+                        .map(user -> !RoleConstants.isSystemAdmin(user.getRole())).orElse(true)) {
+            throw new org.springframework.security.access.AccessDeniedException("당사 이름의 제조사는 시스템 관리자만 등록할 수 있습니다.");
+        }
         // 삭제 표시는 본문에서 받지 않는다(삭제는 삭제 API 로만).
         manufacturer.setDeleted(oldManufacturer != null && Boolean.TRUE.equals(oldManufacturer.getDeleted()));
         manufacturer.setDeletedAt(oldManufacturer != null ? oldManufacturer.getDeletedAt() : null);
+        // 가려진 주소가 그대로 돌아오면 저장된 주소를 유지한다.
+        if (oldManufacturer != null && manufacturer.getEmail() != null && manufacturer.getEmail().contains("***@")) {
+            manufacturer.setEmail(oldManufacturer.getEmail());
+        }
         ChildIds.keepOwn(manufacturer.getFiles(), oldManufacturer != null ? oldManufacturer.getFiles() : null,
                 com.example.ims.entity.ManufacturerFile::getId, com.example.ims.entity.ManufacturerFile::setId);
         Manufacturer saved = manufacturerRepository.save(manufacturer);

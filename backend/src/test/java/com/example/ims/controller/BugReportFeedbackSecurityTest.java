@@ -29,6 +29,9 @@ class BugReportFeedbackSecurityTest {
     @Autowired
     private BugReportRepository bugReportRepository;
 
+    @Autowired
+    private com.example.ims.repository.UserRepository userRepository;
+
     @Test
     @WithMockUser(username = "qa_user", roles = {"QUALITY"})
     void nonAdminCannotReadOrDeleteFeedback() throws Exception {
@@ -63,6 +66,10 @@ class BugReportFeedbackSecurityTest {
     @Test
     @WithMockUser(username = "admin", roles = {"ADMIN"})
     void adminCanReadFeedbackAndLocalBugReports() throws Exception {
+        if (userRepository.findByUsername("admin").isEmpty()) {
+            userRepository.save(com.example.ims.entity.User.builder().username("admin").password("encoded")
+                    .name("admin").role("ROLE_ADMIN").enabled(true).build());
+        }
         bugReportRepository.save(BugReport.builder()
                 .reporterUsername("qa_user")
                 .reporterName("QA")

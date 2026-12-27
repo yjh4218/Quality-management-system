@@ -66,6 +66,7 @@ public class Manufacturer {
     private LocalDateTime deletedAt;
 
     private String phoneNumber; // 전화번호
+    @com.fasterxml.jackson.databind.annotation.JsonSerialize(using = com.example.ims.config.MakerEmailSerializer.class)
     private String email; // 메일주소
 
     @OneToMany(mappedBy = "manufacturer", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)

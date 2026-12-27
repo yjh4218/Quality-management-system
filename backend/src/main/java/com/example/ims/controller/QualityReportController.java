@@ -480,14 +480,10 @@ public class QualityReportController {
         com.example.ims.entity.CoaRequestLog copy = new com.example.ims.entity.CoaRequestLog();
         org.springframework.beans.BeanUtils.copyProperties(source, copy);
         if (copy.getRecipientEmail() != null) {
-            copy.setRecipientEmail(EMAIL.matcher(copy.getRecipientEmail()).replaceAll(match ->
-                    match.group(1).substring(0, Math.min(3, match.group(1).length() / 2)) + "***@" + match.group(2)));
+            copy.setRecipientEmail(com.example.ims.util.EmailMask.partial(copy.getRecipientEmail()));
         }
         return copy;
     }
-
-    private static final java.util.regex.Pattern EMAIL =
-            java.util.regex.Pattern.compile("([^\\s,;<>@]+)@([^\\s,;<>]+)");
 
     private String normalizeFilterParam(String val) {
         if (val == null) return null;

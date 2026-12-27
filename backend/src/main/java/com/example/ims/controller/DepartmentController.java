@@ -104,8 +104,8 @@ public class DepartmentController {
             @RequestBody DepartmentDto dto,
             Principal principal) {
         User user = getUser(principal.getName());
-        if (!isAdmin(user) && (dto.getCompanyName() == null || !dto.getCompanyName().equalsIgnoreCase(user.getCompanyName()))) {
-            dto.setCompanyName(user.getCompanyName());
+        if (!isAdmin(user) && (dto.getCompanyName() == null || !dto.getCompanyName().equalsIgnoreCase(ownCompany(user)))) {
+            dto.setCompanyName(ownCompany(user));
         }
         dto.setId(null); // 생성 요청의 id 로 기존(타사) 부서를 덮어쓰지 못하게 한다
         requireAdminForHead(dto, user);
@@ -130,7 +130,7 @@ public class DepartmentController {
                     || !dto.getName().trim().equals(departmentService.getDepartment(id).getName())) {
                 throw new org.springframework.security.access.AccessDeniedException("부서 이름은 시스템 관리자만 변경할 수 있습니다.");
             }
-            dto.setCompanyName(caller.getCompanyName());
+            dto.setCompanyName(ownCompany(caller));
         }
         dto.setId(id);
         requireAdminForHead(dto, caller);
@@ -209,19 +209,20 @@ public class DepartmentController {
     private String resolveUserCompany(String requestedCompany, String username) {
         User user = getUser(username);
         if (isAdmin(user)) {
-            return (requestedCompany != null && !requestedCompany.isBlank()) ? requestedCompany : user.getCompanyName();
+            return (requestedCompany != null && !requestedCompany.isBlank()) ? requestedCompany : ownCompany(user);
         }
-        if (user.getCompanyName() == null || user.getCompanyName().isBlank()) {
+        String company = ownCompany(user);
+        if (company == null || company.isBlank()) {
             // 회사가 없으면 전체 회사가 조회되므로 거부한다
             throw new org.springframework.security.access.AccessDeniedException("소속 회사가 지정되지 않은 계정입니다.");
         }
-        return user.getCompanyName();
+        return company;
     }
 
     private void requireOwnDepartment(Long departmentId, Principal principal) {
         User user = getUser(principal.getName());
         if (!isAdmin(user)
-                && !sameCompany(departmentService.getDepartment(departmentId).getCompanyName(), user.getCompanyName())) {
+                && !sameCompany(departmentService.getDepartment(departmentId).getCompanyName(), ownCompany(user))) {
             throw new org.springframework.security.access.AccessDeniedException("다른 회사의 부서에는 접근할 수 없습니다.");
         }
     }
@@ -231,6 +232,11 @@ public class DepartmentController {
         if (!isAdmin(caller) && dto.getDepartmentHeadUserId() != null) {
             throw new org.springframework.security.access.AccessDeniedException("직책은 시스템 관리자만 지정할 수 있습니다.");
         }
+    }
+
+    /** 연결된 제조사가 있으면 그 이름이 소속 회사다. */
+    private String ownCompany(User user) {
+        return com.example.ims.service.ManufacturerScope.companyName(user);
     }
 
     private boolean sameCompany(String a, String b) {

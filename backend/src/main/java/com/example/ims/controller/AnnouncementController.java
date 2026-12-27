@@ -35,6 +35,8 @@ public class AnnouncementController {
 
     private final AnnouncementService announcementService;
     private final AnnouncementCategoryService categoryService;
+    private final com.example.ims.service.MakerEmailAccess makerEmailAccess;
+    private final com.example.ims.service.PermissionService permissionService;
 
     /**
      * 모든 전체공지 조회 (관리자/운영모니터링 전체 목록용)
@@ -123,7 +125,7 @@ public class AnnouncementController {
         if (announcementService.isManufacturerUser(userDetails.getUsername())) {
             return ResponseEntity.status(org.springframework.http.HttpStatus.FORBIDDEN).build();
         }
-        return ResponseEntity.ok(announcementService.getRecipientsForAnnouncement(id));
+        return ResponseEntity.ok(hideMakerEmails(announcementService.getRecipientsForAnnouncement(id)));
     }
 
     /**
@@ -137,7 +139,7 @@ public class AnnouncementController {
         if (announcementService.isManufacturerUser(userDetails.getUsername())) {
             return ResponseEntity.status(org.springframework.http.HttpStatus.FORBIDDEN).build();
         }
-        return ResponseEntity.ok(announcementService.getPreviewRecipients(announcement));
+        return ResponseEntity.ok(hideMakerEmails(announcementService.getPreviewRecipients(announcement)));
     }
 
     /**
@@ -152,7 +154,20 @@ public class AnnouncementController {
             @RequestParam(required = false, defaultValue = "false") boolean includeAll,
             @AuthenticationPrincipal UserDetails userDetails) {
         String username = userDetails != null ? userDetails.getUsername() : null;
-        return ResponseEntity.ok(announcementService.searchRecipients(keyword, manufacturerName, includeAll, username));
+        return ResponseEntity.ok(hideMakerEmails(
+                announcementService.searchRecipients(keyword, manufacturerName, includeAll, username)));
+    }
+
+    /** 당사가 아닌 회사의 주소만 가린다. 공지 메일은 공지 편집 칸으로 보내므로 그 칸은 그대로 받는다. */
+    private List<UserRecipientDto> hideMakerEmails(List<UserRecipientDto> recipients) {
+        if (makerEmailAccess.visible() || permissionService.can("announcements", "EDIT")) {
+            return recipients;
+        }
+        recipients.stream()
+                .filter(r -> r.getCompanyName() != null && !r.getCompanyName().isBlank()
+                        && !com.example.ims.service.ManufacturerScope.isHeadquarters(r.getCompanyName()))
+                .forEach(r -> r.setEmail(com.example.ims.util.EmailMask.partial(r.getEmail())));
+        return recipients;
     }
 
     // --- Announcement Category APIs ---

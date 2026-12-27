@@ -553,7 +553,7 @@ public class AnnouncementService {
                 .id(dto.getId())
                 .username(null)
                 .name(maskName(dto.getName()))
-                .email(maskEmail(dto.getEmail()))
+                .email(com.example.ims.util.EmailMask.partial(dto.getEmail()))
                 .companyName(dto.getCompanyName())
                 .department(dto.getDepartment())
                 .position(dto.getPosition())
@@ -566,16 +566,6 @@ public class AnnouncementService {
         String t = name.trim();
         if (t.length() <= 1) return "*";
         return t.charAt(0) + "*".repeat(t.length() - 1);
-    }
-
-    private String maskEmail(String email) {
-        if (email == null || email.isBlank()) return "";
-        int at = email.indexOf('@');
-        if (at <= 0) return "***";
-        String local = email.substring(0, at);
-        String domain = email.substring(at);
-        String prefix = local.length() <= 2 ? local.substring(0, 1) : local.substring(0, 2);
-        return prefix + "***" + domain;
     }
 
     /**
