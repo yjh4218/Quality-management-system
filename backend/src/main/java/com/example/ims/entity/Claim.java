@@ -176,5 +176,19 @@ public class Claim {
 
     @Version
     private Long version;
+
+    /* 종결 취소 요청 값. 종결일 null 은 "안 보냄"이므로 취소는 따로 받는다. */
+    @Transient
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.WRITE_ONLY)
+    private boolean cancelTermination;
+    @Transient
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.WRITE_ONLY)
+    private String terminationCancelReason;
+    @Transient
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.WRITE_ONLY)
+    private boolean cancelMfrTermination;
+    @Transient
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.WRITE_ONLY)
+    private String mfrTerminationCancelReason;
 }
 

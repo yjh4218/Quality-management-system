@@ -329,8 +329,12 @@ public class ClaimService {
             throw new RuntimeException("Product Name is mandatory.");
         }
 
-        determineStatus(claim);
         boolean isNew = claim.getId() == null;
+        // 기존 건의 상태는 updateClaim 에서만 다시 판정한다(직접 고른 상태 유지).
+        if (isNew) {
+            determineStatus(claim);
+            claim.setMfrStatus("1. 접수");
+        }
         Claim saved = claimRepository.save(claim);
 
         // [알림 연동] 신규 클레임이 등록되고 제조사 공유 상태일 때, 비동기 이벤트 발행
@@ -415,6 +419,50 @@ public class ClaimService {
         }
 
         claim.setQualityStatus(status.getValue());
+    }
+
+    private static final String LEGACY_DEFAULT_STATUS = "0단계 (접수 대기)";
+    private static final java.util.Set<String> QUALITY_STATUSES = java.util.Arrays
+            .stream(com.example.ims.entity.ClaimStatus.values())
+            .map(com.example.ims.entity.ClaimStatus::getValue)
+            .collect(java.util.stream.Collectors.toSet());
+    private static final java.util.Set<String> MFR_STATUSES =
+            java.util.Set.of("1. 접수", "2. 원인분석", "3. 대책수립", "4. 클레임 종결", "대책 재요청");
+
+    /** 품질 상태를 정하는 항목들. 값이 달라지면 다시 판정한다. */
+    private static List<Object> qualityStageInputs(Claim c) {
+        return java.util.Arrays.asList(c.getTerminationDate(), text(c.getPreventativeAction()), text(c.getRootCauseAnalysis()),
+                "수령".equals(c.getQualityReceivedReturnedProduct()), c.getQualityReceivedDate());
+    }
+
+    private static List<Object> mfrStageInputs(Claim c) {
+        return java.util.Arrays.asList(c.getMfrTerminationDate(), text(c.getMfrPreventativeAction()),
+                text(c.getMfrRootCauseAnalysis()), "회수".equals(c.getMfrRecallStatus()), c.getMfrRecallDate());
+    }
+
+    private static String text(String value) {
+        return value == null ? "" : value;
+    }
+
+    /**
+     * 사용자가 직접 바꾼 상태면 그 값을, 아니면 null 을 돌려준다.
+     * 상태를 생략한 요청에는 엔티티 기본값이 들어오므로 그 값은 "안 보냄"으로 본다.
+     */
+    private static String chosenStatus(String requested, String stored, java.util.Set<String> allowed) {
+        if (requested == null || requested.isBlank() || requested.equals(stored) || LEGACY_DEFAULT_STATUS.equals(requested)) {
+            return null;
+        }
+        if (!allowed.contains(requested)) {
+            throw new IllegalArgumentException("알 수 없는 클레임 상태입니다: " + requested);
+        }
+        return requested;
+    }
+
+    private static String requireCancelReason(String reason) {
+        if (reason == null || reason.isBlank()) {
+            throw new IllegalArgumentException("종결을 취소하려면 사유를 입력해야 합니다.");
+        }
+        return com.example.ims.util.XssSanitizer.sanitize(reason.trim());
     }
 
     // [수정] 제조사 4단계 자동 상태 판정 (1.접수, 2.원인분석, 3.대책수립, 4.종결)
@@ -555,6 +603,8 @@ public class ClaimService {
         changes.setMfrRecallDate(requested.getMfrRecallDate());
         changes.setMfrTerminationDate(requested.getMfrTerminationDate());
         changes.setMfrRemarks(requested.getMfrRemarks());
+        changes.setCancelMfrTermination(requested.isCancelMfrTermination());
+        changes.setMfrTerminationCancelReason(requested.getMfrTerminationCancelReason());
         // 답변 PDF 경로는 upload-response 로만 바꾼다. 여기서는 비우기만 허용한다.
         if ("".equals(requested.getManufacturerResponsePdf())) {
             changes.setManufacturerResponsePdf("");
@@ -591,6 +641,10 @@ public class ClaimService {
         }
 
         String oldJson = auditLogService.toCompactJson(existing);
+        List<Object> qualityBefore = qualityStageInputs(existing);
+        List<Object> mfrBefore = mfrStageInputs(existing);
+        String chosenQuality = chosenStatus(updatedData.getQualityStatus(), existing.getQualityStatus(), QUALITY_STATUSES);
+        String chosenMfr = chosenStatus(updatedData.getMfrStatus(), existing.getMfrStatus(), MFR_STATUSES);
 
         String company = user.getCompanyName() != null ? user.getCompanyName() : "시스템";
         String modifierName = user.getName() + " (" + company + ")";
@@ -626,7 +680,12 @@ public class ClaimService {
         }
 
         // 종결일 업데이트
-        if (updatedData.getTerminationDate() != null) {
+        if (updatedData.isCancelTermination() && existing.getTerminationDate() != null) {
+            String reason = requireCancelReason(updatedData.getTerminationCancelReason());
+            compareAndSave(id, user, "TerminationDate", existing.getTerminationDate().toString(), null);
+            compareAndSave(id, user, "TerminationCancelReason", null, reason);
+            existing.setTerminationDate(null);
+        } else if (updatedData.getTerminationDate() != null) {
             compareAndSave(id, user, "TerminationDate",
                     existing.getTerminationDate() != null ? existing.getTerminationDate().toString() : null,
                     updatedData.getTerminationDate().toString());
@@ -786,7 +845,12 @@ public class ClaimService {
                     updatedData.getMfrRecallStatus());
             existing.setMfrRecallStatus(updatedData.getMfrRecallStatus());
         }
-        if (updatedData.getMfrTerminationDate() != null) {
+        if (updatedData.isCancelMfrTermination() && existing.getMfrTerminationDate() != null) {
+            String reason = requireCancelReason(updatedData.getMfrTerminationCancelReason());
+            compareAndSave(id, user, "MfrTerminationDate", existing.getMfrTerminationDate().toString(), null);
+            compareAndSave(id, user, "MfrTerminationCancelReason", null, reason);
+            existing.setMfrTerminationDate(null);
+        } else if (updatedData.getMfrTerminationDate() != null) {
             compareAndSave(id, user, "MfrTerminationDate",
                     existing.getMfrTerminationDate() != null ? existing.getMfrTerminationDate().toString() : null,
                     updatedData.getMfrTerminationDate().toString());
@@ -803,20 +867,22 @@ public class ClaimService {
             existing.setMfrRemarks(updatedData.getMfrRemarks());
         }
 
-        // [수정] 수동으로 지정된 상태값이 있으면 우선 적용하고, 없으면 자동 판정 수행
-        if (updatedData.getQualityStatus() != null && !updatedData.getQualityStatus().trim().isEmpty()) {
-            compareAndSave(id, user, "QualityStatus", existing.getQualityStatus(), updatedData.getQualityStatus());
-            existing.setQualityStatus(updatedData.getQualityStatus());
-        } else {
+        // 직접 고른 상태가 우선, 아니면 판정 항목이 바뀐 경우에만 다시 판정한다.
+        String qualityStored = existing.getQualityStatus();
+        if (chosenQuality != null) {
+            existing.setQualityStatus(chosenQuality);
+        } else if (!qualityBefore.equals(qualityStageInputs(existing))) {
             determineStatus(existing);
         }
+        compareAndSave(id, user, "QualityStatus", qualityStored, existing.getQualityStatus());
 
-        if (updatedData.getMfrStatus() != null && !updatedData.getMfrStatus().trim().isEmpty()) {
-            compareAndSave(id, user, "MfrStatus", existing.getMfrStatus(), updatedData.getMfrStatus());
-            existing.setMfrStatus(updatedData.getMfrStatus());
-        } else {
+        String mfrStored = existing.getMfrStatus();
+        if (chosenMfr != null) {
+            existing.setMfrStatus(chosenMfr);
+        } else if (!mfrBefore.equals(mfrStageInputs(existing))) {
             determineMfrStatus(existing);
         }
+        compareAndSave(id, user, "MfrStatus", mfrStored, existing.getMfrStatus());
 
         boolean mfrSubmitted = (updatedData.getMfrRootCauseAnalysis() != null && !updatedData.getMfrRootCauseAnalysis().isEmpty()) 
                             || (updatedData.getMfrPreventativeAction() != null && !updatedData.getMfrPreventativeAction().isEmpty());
@@ -1289,7 +1355,10 @@ public class ClaimService {
             throw new IllegalStateException("해당 클레임은 크리티컬 클레임이 아닙니다.");
         }
         claim.setCriticalRequestStatus("RE_REQUESTED");
+        String mfrStored = claim.getMfrStatus();
         claim.setMfrStatus("대책 재요청");
+        userRepository.findByUsername(username)
+                .ifPresent(user -> compareAndSave(claimId, user, "MfrStatus", mfrStored, "대책 재요청"));
         if (reason != null && !reason.trim().isEmpty()) {
             claim.setQualityRemarks((claim.getQualityRemarks() != null ? claim.getQualityRemarks() + "\n" : "") + "[대책 재요청 사유] " + reason);
         }

@@ -60,6 +60,9 @@ class ApprovalRegressionDefectTest {
     private WmsInboundRepository wmsInboundRepository;
     @Mock
     private ClaimRepository claimRepository;
+
+    @Mock
+    private com.example.ims.repository.ClaimHistoryRepository claimHistoryRepository;
     @Mock
     private ProductionAuditRepository productionAuditRepository;
     @Mock

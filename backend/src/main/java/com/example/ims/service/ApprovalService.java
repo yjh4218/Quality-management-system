@@ -63,6 +63,7 @@ public class ApprovalService {
     private final AuditLogService auditLogService;
     private final WmsInboundRepository wmsInboundRepository;
     private final ClaimRepository claimRepository;
+    private final com.example.ims.repository.ClaimHistoryRepository claimHistoryRepository;
     private final ProductionAuditRepository productionAuditRepository;
     private final ManufacturerAuditRepository manufacturerAuditRepository;
     private final ApprovalDocumentReadRepository readRepository;
@@ -414,6 +415,9 @@ public class ApprovalService {
                     throw new IllegalStateException("원인 분석 및 대책 수립이 완료되지 않은 클레임은 대책보고서 승인으로 종결할 수 없습니다. (클레임 ID: " + sourceId + ")");
                 }
 
+                claimHistoryRepository.save(com.example.ims.entity.ClaimHistory.builder()
+                        .claimId(sourceId).modifier("시스템 (결재 승인)").fieldName("QualityStatus")
+                        .oldValue(claim.getQualityStatus()).newValue("5단계 (종결)").build());
                 claim.setQualityStatus("5단계 (종결)");
                 if (claim.getTerminationDate() == null) {
                     claim.setTerminationDate(java.time.LocalDate.now());

@@ -75,6 +75,8 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
         manufacturerResponsePdf: '',
         sharedWithManufacturer: false,
         terminationDate: '',
+        terminationCancelReason: '',
+        mfrTerminationCancelReason: '',
         isCriticalClaim: false,
         criticalRequestStatus: 'PENDING',
         
@@ -1111,7 +1113,7 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
         
         // 2. 빈 문자열 날짜 필드를 null로 정규화
         isSavingRef.current = true;
-        const sanitizedData = { ...formData };
+        const sanitizedData = { ...formData, cancelTermination: false, cancelMfrTermination: false };
         const dateFields = ['receiptDate', 'expectedRetrievalDate', 'recallDate', 'qualityReceivedDate', 'terminationDate', 'mfrRecallDate', 'mfrTerminationDate'];
         dateFields.forEach(field => {
             if (sanitizedData[field] === '') {
@@ -1119,14 +1121,32 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
             }
         });
 
+        // 저장돼 있던 종결일을 비웠으면 종결 취소로 보낸다
+        if (claim?.terminationDate && !formData.terminationDate) {
+            sanitizedData.cancelTermination = true;
+        }
+        if (claim?.mfrTerminationDate && !formData.mfrTerminationDate) {
+            sanitizedData.cancelMfrTermination = true;
+        }
+        if ((sanitizedData.cancelTermination && !formData.terminationCancelReason?.trim())
+            || (sanitizedData.cancelMfrTermination && !formData.mfrTerminationCancelReason?.trim())) {
+            alert("종결 취소 사유를 입력해 주세요.");
+            isSavingRef.current = false;
+            return;
+        }
+
         // 3. 수정/생성 API 분기 호출 (낙관적 락 version 포함)
         setLoading(true);
         try {
             if (claim) {
                 // 기존 보유 버전 전달 (불필요한 선행 GET 조회 제거)
                 sanitizedData.version = claim.version ?? formData.version ?? 0;
-                await updateClaim(claim.id, sanitizedData);
-                alert("수정되었습니다.");
+                const res = await updateClaim(claim.id, sanitizedData);
+                const saved = res?.data ?? res;
+                const changed = [['qualityStatus', '품질팀 처리 상태'], ['mfrStatus', '제조사 처리 상태']]
+                    .filter(([key]) => saved?.[key] && saved[key] !== sanitizedData[key])
+                    .map(([key, label]) => `${label}: ${saved[key]}`);
+                alert(changed.length ? `수정되었습니다.\n상태가 자동으로 변경되었습니다.\n${changed.join('\n')}` : "수정되었습니다.");
             } else {
                 await createClaim(sanitizedData);
                 alert("등록되었습니다.");
@@ -1534,11 +1554,17 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
                                                     <option value="2. 원인분석/개선방안">2. 원인분석/개선방안</option>
                                                     <option value="3. 재발방지 수립/적용">3. 재발방지 수립/적용</option>
                                                     <option value="4. 클레임 종결">4. 클레임 종결</option>
+                                                    {!/^(0\. 접수|1\. 클레임 접수|2\. 원인분석\/개선방안|3\. 재발방지 수립\/적용|4\. 클레임 종결)$/.test(formData.qualityStatus) && (
+                                                        <option value={formData.qualityStatus}>{formData.qualityStatus}</option>
+                                                    )}
                                                 </select>
                                             </div>
                                             <div className="form-group" style={{ marginBottom: 0 }}>
                                                 <label>품질팀 클레임 종결일</label>
-                                                <input type="date" name="terminationDate" value={formData.terminationDate} onChange={handleChange} disabled={!canEditQuality || !formData.preventativeAction} />
+                                                <input type="date" name="terminationDate" value={formData.terminationDate} onChange={handleChange} disabled={!canEditQuality || (!formData.preventativeAction && !claim?.terminationDate)} />
+                                                {claim?.terminationDate && canEditQuality && (formData.terminationDate
+                                                    ? <button type="button" onClick={() => setFormData(prev => ({ ...prev, terminationDate: '' }))}>종결 취소</button>
+                                                    : <input type="text" name="terminationCancelReason" placeholder="종결 취소 사유 (필수)" value={formData.terminationCancelReason || ''} onChange={handleChange} />)}
                                             </div>
                                         </div>
                                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '20px' }}>
@@ -1585,11 +1611,18 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
                                                     <option value="2. 원인분석">2. 원인분석</option>
                                                     <option value="3. 대책수립">3. 대책수립</option>
                                                     <option value="4. 클레임 종결">4. 클레임 종결</option>
+                                                    <option value="대책 재요청">대책 재요청</option>
+                                                    {!/^(1\. 접수|2\. 원인분석|3\. 대책수립|4\. 클레임 종결|대책 재요청)$/.test(formData.mfrStatus) && (
+                                                        <option value={formData.mfrStatus}>{formData.mfrStatus}</option>
+                                                    )}
                                                 </select>
                                             </div>
                                             <div className="form-group" style={{ marginBottom: 0 }}>
                                                 <label>제조사 종결일자</label>
-                                                <input type="date" name="mfrTerminationDate" value={formData.mfrTerminationDate} onChange={handleChange} disabled={!canEditMfr || !formData.mfrPreventativeAction} />
+                                                <input type="date" name="mfrTerminationDate" value={formData.mfrTerminationDate} onChange={handleChange} disabled={!canEditMfr || (!formData.mfrPreventativeAction && !claim?.mfrTerminationDate)} />
+                                                {claim?.mfrTerminationDate && canEditMfr && (formData.mfrTerminationDate
+                                                    ? <button type="button" onClick={() => setFormData(prev => ({ ...prev, mfrTerminationDate: '' }))}>종결 취소</button>
+                                                    : <input type="text" name="mfrTerminationCancelReason" placeholder="종결 취소 사유 (필수)" value={formData.mfrTerminationCancelReason || ''} onChange={handleChange} />)}
                                             </div>
                                         </div>
                                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '20px' }}>
