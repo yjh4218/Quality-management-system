@@ -22,7 +22,6 @@ import io.swagger.v3.oas.annotations.Operation;
 @RestController
 @RequestMapping("/api/notifications/settings")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_RESPONSIBLE_SALES')")
 public class NotificationSettingController {
 
     private final NotificationSettingRepository notificationSettingRepository;
