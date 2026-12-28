@@ -43,6 +43,7 @@ import ManufacturerRecipientAutocomplete from './components/common/ManufacturerR
 import ApprovalSubmitModal from './ApprovalSubmitModal';
 import { fileNameOf, useFileNames } from './utils/fileNames';
 import { RECIPIENT_HEADER } from './utils/recipientConfirm';
+import { buildClaimSavePayload, isCancelReasonMissing } from './utils/claimSavePayload';
 
 const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNavigateToEdit }) => {
     useFileNames();
@@ -870,6 +871,12 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
             toast.error("타 제조사 소속 이메일이 포함되어 있어 발송할 수 없습니다.");
             return;
         }
+        // 메일 전 저장도 일반 저장과 같은 요청을 만든다.
+        const sanitizedData = emailActionType === 'RE_REQUEST' ? null : buildClaimSavePayload(claim, formData);
+        if (sanitizedData && isCancelReasonMissing(sanitizedData)) {
+            alert("종결 취소 사유를 입력해 주세요.");
+            return;
+        }
         // 2. 발송 중 상태 잠금
         setIsSendingEmail(true);
         // 저장·재요청보다 먼저 수신자를 확인한다.
@@ -890,16 +897,9 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
                 finalClaim = await api.reRequestCriticalCapa(claim.id, reRequestReason);
             } else {
                 // 일반 메일 발송 시: 기존 저장 로직 수행
-                const sanitizedData = { ...formData };
                 if (claim) {
                     sanitizedData.sharedWithManufacturer = claim.sharedWithManufacturer;
                 }
-                const dateFields = ['receiptDate', 'expectedRetrievalDate', 'recallDate', 'qualityReceivedDate', 'terminationDate', 'mfrRecallDate', 'mfrTerminationDate'];
-                dateFields.forEach(field => {
-                    if (sanitizedData[field] === '') {
-                        sanitizedData[field] = null;
-                    }
-                });
                 if (claim && claim.id) {
                     try {
                         const latestRes = await api.getClaimById(claim.id);
@@ -1111,25 +1111,10 @@ const ClaimDrawer = ({ claim, onClose, onSaved, user, readOnly = false, onNaviga
         setIsConfirmOpen(false);
         if (loading || isSavingRef.current) return;
         
-        // 2. 빈 문자열 날짜 필드를 null로 정규화
+        // 2. 저장 요청 만들기 (빈 날짜, 종결 취소, 지운 날짜)
         isSavingRef.current = true;
-        const sanitizedData = { ...formData, cancelTermination: false, cancelMfrTermination: false };
-        const dateFields = ['receiptDate', 'expectedRetrievalDate', 'recallDate', 'qualityReceivedDate', 'terminationDate', 'mfrRecallDate', 'mfrTerminationDate'];
-        dateFields.forEach(field => {
-            if (sanitizedData[field] === '') {
-                sanitizedData[field] = null;
-            }
-        });
-
-        // 저장돼 있던 종결일을 비웠으면 종결 취소로 보낸다
-        if (claim?.terminationDate && !formData.terminationDate) {
-            sanitizedData.cancelTermination = true;
-        }
-        if (claim?.mfrTerminationDate && !formData.mfrTerminationDate) {
-            sanitizedData.cancelMfrTermination = true;
-        }
-        if ((sanitizedData.cancelTermination && !formData.terminationCancelReason?.trim())
-            || (sanitizedData.cancelMfrTermination && !formData.mfrTerminationCancelReason?.trim())) {
+        const sanitizedData = buildClaimSavePayload(claim, formData);
+        if (isCancelReasonMissing(sanitizedData)) {
             alert("종결 취소 사유를 입력해 주세요.");
             isSavingRef.current = false;
             return;

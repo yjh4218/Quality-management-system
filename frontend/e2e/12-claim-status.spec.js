@@ -44,10 +44,23 @@ test.describe('12. 클레임 상태: 자동 판정·직접 변경·종결 취소
       await expect(quality).toBeVisible();
     };
 
+    // 수령일자를 채웠다가 비우면 지워지고 이전 단계로 돌아간다
+    await open();
+    await drawer.locator('select[name="qualityReceivedReturnedProduct"]').selectOption('수령');
+    await drawer.locator('input[name="qualityReceivedDate"]').fill('2026-03-01');
+    let stored = await save();
+    expect(stored.qualityStatus).toBe('1. 클레임 접수');
+
+    await open();
+    await drawer.locator('input[name="qualityReceivedDate"]').fill('');
+    stored = await save();
+    expect(stored.qualityReceivedDate).toBeFalsy();
+    expect(stored.qualityStatus).toBe('0. 접수');
+
     // 항목을 채우면 자동 판정하고 안내한다
     await open();
     await drawer.locator('textarea[name="preventativeAction"]').fill('대책');
-    let stored = await save();
+    stored = await save();
     expect(stored.qualityStatus).toBe('3. 재발방지 수립/적용');
     expect(messages.at(-1)).toContain('상태가 자동으로 변경');
 

@@ -243,6 +243,83 @@ class ClaimStagePinTest {
     }
 
     @Test
+    @DisplayName("수정: 화면에서 비운 날짜는 지워지고 이력에 남으며 상태가 이전 단계로 돌아간다")
+    void clearedDatesAreRemoved() {
+        Claim claim = create(c -> {
+            c.setQualityReceivedReturnedProduct("수령");
+            c.setQualityReceivedDate(DAY);
+            c.setExpectedRetrievalDate(DAY);
+            c.setRecallDate(DAY);
+            c.setMfrRecallDate(DAY);
+        });
+        assertThat(claim.getQualityStatus()).isEqualTo("1. 클레임 접수");
+
+        claim = update(claim, c -> c.setClearedDates(java.util.List.of(
+                "qualityReceivedDate", "expectedRetrievalDate", "recallDate", "mfrRecallDate", "receiptDate")));
+
+        assertThat(claim.getQualityReceivedDate()).isNull();
+        assertThat(claim.getExpectedRetrievalDate()).isNull();
+        assertThat(claim.getRecallDate()).isNull();
+        assertThat(claim.getMfrRecallDate()).isNull();
+        assertThat(claim.getReceiptDate()).isEqualTo(DAY);
+        assertThat(claim.getQualityStatus()).isEqualTo("0. 접수");
+        assertThat(claimService.getClaimHistory(claim.getId()))
+                .extracting(h -> h.getFieldName() + "=" + h.getNewValue())
+                .contains("QualityReceivedDate=", "ExpectedRetrievalDate=", "RecallDate=",
+                        "MfrRecallDate=", "QualityStatus=0. 접수");
+    }
+
+    @Test
+    @DisplayName("수정: 날짜 항목이 없는 요청은 저장된 날짜를 남긴다")
+    void absentDatesAreKept() {
+        Claim claim = create(c -> {
+            c.setQualityReceivedReturnedProduct("수령");
+            c.setQualityReceivedDate(DAY);
+            c.setMfrRecallDate(DAY);
+        });
+
+        claim = update(claim, c -> c.setQualityRemarks("비고"));
+
+        assertThat(claim.getQualityReceivedDate()).isEqualTo(DAY);
+        assertThat(claim.getMfrRecallDate()).isEqualTo(DAY);
+        assertThat(claim.getQualityStatus()).isEqualTo("1. 클레임 접수");
+    }
+
+    @Test
+    @DisplayName("수정: 제조사 계정은 제조사 날짜만 지울 수 있다")
+    void manufacturerClearsOnlyOwnDates() {
+        User maker = users.save(User.builder().username("pin_claim_maker2").name("pin_claim_maker2").password("x")
+                .role("ROLE_MANUFACTURER").companyName("핀제조사").enabled(true).build());
+        Claim claim = create(c -> {
+            c.setSharedWithManufacturer(true);
+            c.setQualityReceivedDate(DAY);
+            c.setRecallDate(DAY);
+            c.setMfrRecallDate(DAY);
+        });
+
+        Claim change = new Claim();
+        change.setVersion(claim.getVersion());
+        change.setClearedDates(java.util.List.of("qualityReceivedDate", "recallDate", "mfrRecallDate"));
+        Claim updated = claimService.updateClaim(claim.getId(), change, maker);
+
+        assertThat(updated.getMfrRecallDate()).isNull();
+        assertThat(updated.getQualityReceivedDate()).isEqualTo(DAY);
+        assertThat(updated.getRecallDate()).isEqualTo(DAY);
+    }
+
+    @Test
+    @DisplayName("수정: 종결일은 비운 날짜 목록으로 지워지지 않는다")
+    void terminationDatesNeedCancel() {
+        Claim claim = create(c -> c.setTerminationDate(DAY));
+        claim = update(claim, c -> c.setMfrTerminationDate(DAY));
+
+        claim = update(claim, c -> c.setClearedDates(java.util.List.of("terminationDate", "mfrTerminationDate")));
+
+        assertThat(claim.getTerminationDate()).isEqualTo(DAY);
+        assertThat(claim.getMfrTerminationDate()).isEqualTo(DAY);
+    }
+
+    @Test
     @DisplayName("수정: 상태를 생략한 요청(엔티티 기본값)은 상태를 바꾸지 않는다")
     void untouchedDefaultsAreStoredAsStatus() {
         Claim claim = create(c -> c.setRootCauseAnalysis("원인"));

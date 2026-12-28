@@ -601,6 +601,7 @@ public class ClaimService {
         changes.setMfrPreventativeAction(requested.getMfrPreventativeAction());
         changes.setMfrRecallStatus(requested.getMfrRecallStatus());
         changes.setMfrRecallDate(requested.getMfrRecallDate());
+        changes.setClearedDates(isCleared(requested, "mfrRecallDate") ? List.of("mfrRecallDate") : null);
         changes.setMfrTerminationDate(requested.getMfrTerminationDate());
         changes.setMfrRemarks(requested.getMfrRemarks());
         changes.setCancelMfrTermination(requested.isCancelMfrTermination());
@@ -610,6 +611,20 @@ public class ClaimService {
             changes.setManufacturerResponsePdf("");
         }
         return changes;
+    }
+
+    private static boolean isCleared(Claim requested, String field) {
+        return requested.getClearedDates() != null && requested.getClearedDates().contains(field);
+    }
+
+    /** 화면에서 비운 날짜를 지우고 이력에 남긴다. 종결일은 종결 취소로만 지운다. */
+    private void clearDate(Long id, User user, Claim requested, String field, java.time.LocalDate stored,
+            java.util.function.Consumer<java.time.LocalDate> setter) {
+        if (stored == null || !isCleared(requested, field)) {
+            return;
+        }
+        compareAndSave(id, user, Character.toUpperCase(field.charAt(0)) + field.substring(1), stored.toString(), null);
+        setter.accept(null);
     }
 
     private Claim doUpdateClaim(Long id, Claim updatedData, User user) {
@@ -866,6 +881,13 @@ public class ClaimService {
             compareAndSave(id, user, "MfrRemarks", existing.getMfrRemarks(), updatedData.getMfrRemarks());
             existing.setMfrRemarks(updatedData.getMfrRemarks());
         }
+
+        clearDate(id, user, updatedData, "expectedRetrievalDate", existing.getExpectedRetrievalDate(),
+                existing::setExpectedRetrievalDate);
+        clearDate(id, user, updatedData, "recallDate", existing.getRecallDate(), existing::setRecallDate);
+        clearDate(id, user, updatedData, "qualityReceivedDate", existing.getQualityReceivedDate(),
+                existing::setQualityReceivedDate);
+        clearDate(id, user, updatedData, "mfrRecallDate", existing.getMfrRecallDate(), existing::setMfrRecallDate);
 
         // 직접 고른 상태가 우선, 아니면 판정 항목이 바뀐 경우에만 다시 판정한다.
         String qualityStored = existing.getQualityStatus();

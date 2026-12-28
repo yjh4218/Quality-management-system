@@ -190,5 +190,10 @@ public class Claim {
     @Transient
     @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.WRITE_ONLY)
     private String mfrTerminationCancelReason;
+
+    /* 화면에서 비운 날짜 항목 이름. 날짜 null 은 "안 보냄"이므로 지우기는 따로 받는다. */
+    @Transient
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.WRITE_ONLY)
+    private java.util.List<String> clearedDates;
 }
 

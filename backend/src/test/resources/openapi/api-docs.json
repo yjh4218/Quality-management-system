@@ -2856,6 +2856,13 @@
             },
             "type" : "array"
           },
+          "clearedDates" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array",
+            "writeOnly" : true
+          },
           "complaintCategory" : {
             "type" : "string"
           },
