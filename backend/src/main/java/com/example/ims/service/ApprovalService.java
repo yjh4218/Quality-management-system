@@ -417,13 +417,14 @@ public class ApprovalService {
 
                 claimHistoryRepository.save(com.example.ims.entity.ClaimHistory.builder()
                         .claimId(sourceId).modifier("시스템 (결재 승인)").fieldName("QualityStatus")
-                        .oldValue(claim.getQualityStatus()).newValue("5단계 (종결)").build());
-                claim.setQualityStatus("5단계 (종결)");
+                        .oldValue(claim.getQualityStatus())
+                        .newValue(com.example.ims.entity.ClaimStatus.TERMINATED.getValue()).build());
+                claim.setQualityStatus(com.example.ims.entity.ClaimStatus.TERMINATED.getValue());
                 if (claim.getTerminationDate() == null) {
                     claim.setTerminationDate(java.time.LocalDate.now());
                 }
                 claimRepository.save(claim);
-                log.info("[Approval Hook] CLAIM_REPORT 결재 승인 연동 완료: 클레임 ID {}, 5단계 종결 전환", sourceId);
+                log.info("[Approval Hook] CLAIM_REPORT 결재 승인 연동 완료: 클레임 ID {}, 종결 전환", sourceId);
 
             } else if ("PROD_AUDIT".equalsIgnoreCase(docTypeCode)) {
                 productionAuditRepository.findById(sourceId).ifPresent(audit -> {

@@ -292,7 +292,7 @@ function ClaimDashboardPage({ user, onNavigate }) {
     const slaUrgentCount = useMemo(() => {
         const today = new Date();
         return filteredClaims.filter(c => {
-            const isFinished = c.qualityStatus && (c.qualityStatus.includes('5단계') || c.qualityStatus.includes('완료'));
+            const isFinished = c.qualityStatus && (c.qualityStatus.includes('종결') || c.qualityStatus.includes('완료'));
             if (isFinished) return false;
             if (!c.receiptDate) return false;
             const rDate = new Date(c.receiptDate);

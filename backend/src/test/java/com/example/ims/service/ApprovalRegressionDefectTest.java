@@ -191,7 +191,7 @@ class ApprovalRegressionDefectTest {
         ArgumentCaptor<Claim> captor = ArgumentCaptor.forClass(Claim.class);
         verify(claimRepository).save(captor.capture());
         Claim savedClaim = captor.getValue();
-        assertEquals("5단계 (종결)", savedClaim.getQualityStatus());
+        assertEquals("4. 클레임 종결", savedClaim.getQualityStatus());
         assertNotNull(savedClaim.getTerminationDate());
     }
 

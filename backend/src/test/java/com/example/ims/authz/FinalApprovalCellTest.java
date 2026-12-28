@@ -108,7 +108,7 @@ class FinalApprovalCellTest extends AuthzTestBase {
 
         finalRole(cell);
         assertThat(act("pf_fa_final", id, "approve").getResponse().getStatus()).isEqualTo(200);
-        assertThat(claims.findById(claimId).orElseThrow().getQualityStatus()).isEqualTo("5단계 (종결)");
+        assertThat(claims.findById(claimId).orElseThrow().getQualityStatus()).isEqualTo("4. 클레임 종결");
     }
 
     @Test
