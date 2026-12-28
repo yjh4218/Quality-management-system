@@ -845,7 +845,7 @@ export default function CsvValidationPage({ user, onNavigate }) {
                 <div style={{ background: '#fff', padding: '16px', borderRadius: '8px', borderLeft: '4px solid #16a34a', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
                     <div style={{ fontSize: '12px', color: '#64748b', fontWeight: '600' }}>테스트 합격률 (Pass Rate)</div>
                     <div style={{ fontSize: '22px', fontWeight: '800', marginTop: '6px', color: '#16a34a' }}>
-                        {kpi?.passRate !== undefined ? kpi.passRate : 100.0} <span style={{ fontSize: '13px', fontWeight: 'normal', color: '#16a34a' }}>%</span>
+                        {kpi?.passRate == null ? '자료 없음' : <>{kpi.passRate} <span style={{ fontSize: '13px', fontWeight: 'normal', color: '#16a34a' }}>%</span></>}
                     </div>
                 </div>
                 <div style={{ background: '#fff', padding: '16px', borderRadius: '8px', borderLeft: '4px solid #dc2626', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>

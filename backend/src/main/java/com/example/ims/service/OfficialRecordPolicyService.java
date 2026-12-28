@@ -575,23 +575,22 @@ public class OfficialRecordPolicyService {
 
         long totalAssessments = part11Repository.count();
         long compliantAssessments = part11Repository.countByComplianceStatus(Part11ComplianceStatus.COMPLIANT);
-        double part11Rate = totalAssessments > 0 ? ((double) compliantAssessments / totalAssessments) * 100.0 : 100.0;
-        part11Rate = Math.round(part11Rate * 10.0) / 10.0;
+        // 자료가 없으면 비율을 내지 않는다(null = 자료 없음).
+        Double part11Rate = totalAssessments > 0 ? Math.round(((double) compliantAssessments / totalAssessments) * 1000.0) / 10.0 : null;
 
         long activePolicies = policyRepository.countByIsActiveTrue();
         long hybridPolicies = policyRepository.countByOfficialOriginalType(OfficialOriginalType.HYBRID);
         long totalPolicies = policyRepository.count();
-        double hybridRate = totalPolicies > 0 ? ((double) hybridPolicies / totalPolicies) * 100.0 : 0.0;
-        hybridRate = Math.round(hybridRate * 10.0) / 10.0;
+        Double hybridRate = totalPolicies > 0 ? Math.round(((double) hybridPolicies / totalPolicies) * 1000.0) / 10.0 : null;
 
         // 서명 무결성 유효율: 검증 대상(철회·이전 방식 제외) 중 VALID 비율
         List<SignatureIntegrityStatus> checked = signatureRepository.findAll().stream()
                 .map(this::integrityStatus)
                 .filter(status -> status != SignatureIntegrityStatus.REVOKED && status != SignatureIntegrityStatus.LEGACY)
                 .toList();
-        double integrityRate = checked.isEmpty() ? 100.0
-                : Math.round(checked.stream().filter(status -> status == SignatureIntegrityStatus.VALID).count()
-                        * 1000.0 / checked.size()) / 10.0;
+        Double integrityRate = checked.isEmpty() ? null
+                : (Double) (Math.round(checked.stream().filter(status -> status == SignatureIntegrityStatus.VALID).count()
+                        * 1000.0 / checked.size()) / 10.0);
 
         return OfficialRecordsKpiResponse.builder()
                 .totalSignatures(totalSignatures)

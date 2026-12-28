@@ -84,8 +84,8 @@ export default function TraceabilityManagementPage({ user, onNavigate }) {
         totalBatches: 0,
         finishedGoodsBatches: 0,
         rawMaterialBatches: 0,
-        traceabilityIntegrityRate: 0,
-        integrationSuccessRate: 100,
+        traceabilityIntegrityRate: null,
+        integrationSuccessRate: null,
         pendingReconciliationCount: 0
     });
 
@@ -656,12 +656,12 @@ export default function TraceabilityManagementPage({ user, onNavigate }) {
                 </div>
                 <div style={{ backgroundColor: '#ffffff', padding: '10px 12px', borderRadius: '10px', border: '1px solid #e2e8f0', borderLeft: '4px solid #0ea5e9' }}>
                     <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748b', marginBottom: '2px' }}>🔗 양방향 추적 무결성</div>
-                    <div style={{ fontSize: '20px', fontWeight: 800, color: '#0ea5e9' }}>{kpi.traceabilityIntegrityRate} <span style={{ fontSize: '12px', fontWeight: 600, color: '#64748b' }}>%</span></div>
+                    <div style={{ fontSize: '20px', fontWeight: 800, color: '#0ea5e9' }}>{kpi.traceabilityIntegrityRate == null ? '자료 없음' : <>{kpi.traceabilityIntegrityRate} <span style={{ fontSize: '12px', fontWeight: 600, color: '#64748b' }}>%</span></>}</div>
                     <div style={{ fontSize: '10.5px', color: '#94a3b8', marginTop: '2px' }}>투입 링크 매핑 완료율</div>
                 </div>
                 <div style={{ backgroundColor: '#ffffff', padding: '10px 12px', borderRadius: '10px', border: '1px solid #e2e8f0', borderLeft: '4px solid #8b5cf6' }}>
                     <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748b', marginBottom: '2px' }}>🔄 외부연계 성공률</div>
-                    <div style={{ fontSize: '20px', fontWeight: 800, color: '#8b5cf6' }}>{kpi.integrationSuccessRate} <span style={{ fontSize: '12px', fontWeight: 600, color: '#64748b' }}>%</span></div>
+                    <div style={{ fontSize: '20px', fontWeight: 800, color: '#8b5cf6' }}>{kpi.integrationSuccessRate == null ? '자료 없음' : <>{kpi.integrationSuccessRate} <span style={{ fontSize: '12px', fontWeight: 600, color: '#64748b' }}>%</span></>}</div>
                     <div style={{ fontSize: '10.5px', color: '#94a3b8', marginTop: '2px' }}>ERP / WMS 인터페이스 정합률</div>
                 </div>
                 <div style={{ backgroundColor: '#ffffff', padding: '10px 12px', borderRadius: '10px', border: '1px solid #e2e8f0', borderLeft: '4px solid #f59e0b' }}>
@@ -786,7 +786,7 @@ export default function TraceabilityManagementPage({ user, onNavigate }) {
                             </h2>
                             <div style={{ fontSize: '12px', color: '#64748b' }}>
                                 관련 배치 수: <strong style={{ color: '#2563eb' }}>{traceMatrixData?.totalRelatedBatches || 0}</strong>건 |
-                                추적 커버리지: <strong style={{ color: '#059669' }}>{traceMatrixData?.traceabilityCoverageRate || 100}%</strong>
+                                추적 커버리지: <strong style={{ color: '#059669' }}>{traceMatrixData?.traceabilityCoverageRate ?? '-'}%</strong>
                             </div>
                         </div>
 

@@ -25,7 +25,7 @@ public class DesignKpiResponse {
     /** 전체 검증 합격률 (%) */
     private double overallVerificationPassRate;
     /** 전체 요구사항 추적성 달성률 (%) */
-    private double overallTraceabilityRate;
+    private Double overallTraceabilityRate;
     /** 작성/진행 중(OPEN) DHF 건수 */
     private long openDhfCount;
     /** 동결(FROZEN) DHF 건수 */

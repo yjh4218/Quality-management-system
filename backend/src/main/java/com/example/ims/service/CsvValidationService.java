@@ -474,8 +474,8 @@ public class CsvValidationService {
         long totalProjects = projectRepository.countByIsDeletedFalse();
         long totalProtocols = protocolRepository.countByIsDeletedFalse();
         long passedProtocols = protocolRepository.countByResultStatusAndIsDeletedFalse(TestResultStatus.PASS);
-        double passRate = totalProtocols > 0 ? ((double) passedProtocols / totalProtocols) * 100.0 : 100.0;
-        passRate = Math.round(passRate * 10.0) / 10.0;
+        // 프로토콜이 없으면 비율을 내지 않는다(null = 자료 없음).
+        Double passRate = totalProtocols > 0 ? Math.round(((double) passedProtocols / totalProtocols) * 1000.0) / 10.0 : null;
 
         long openDefects = defectRepository.countByStatusAndIsDeletedFalse(DefectStatus.OPEN);
         long acceptedRisks = defectRepository.countByStatusAndIsDeletedFalse(DefectStatus.ACCEPTED_RISK);
@@ -485,8 +485,11 @@ public class CsvValidationService {
         String goLiveStatus = approvals.isEmpty() ? "PLANNING" : approvals.get(0).getFinalApprovalStatus();
 
         // Go-Live 준비도 지수 (프로토콜 통과율과 결함 해결도 종합 산출)
-        double readinessRate = (passRate * 0.7) + (openDefects == 0 ? 30.0 : Math.max(0.0, 30.0 - (openDefects * 10.0)));
-        readinessRate = Math.min(100.0, Math.round(readinessRate * 10.0) / 10.0);
+        Double readinessRate = null;
+        if (passRate != null) {
+            double score = (passRate * 0.7) + (openDefects == 0 ? 30.0 : Math.max(0.0, 30.0 - (openDefects * 10.0)));
+            readinessRate = Math.min(100.0, Math.round(score * 10.0) / 10.0);
+        }
 
         return CsvKpiResponse.builder()
                 .totalProjects(totalProjects)

@@ -82,7 +82,7 @@ export default function ChangeControlManagementPage({ user, onNavigate }) {
         totalChanges: 0,
         activeChanges: 0,
         ccbPendingCount: 0,
-        effectivenessPassRate: 100.0,
+        effectivenessPassRate: null,
         emergencyCount: 0,
         closedChanges: 0,
         categoryDistribution: {},
@@ -676,7 +676,7 @@ export default function ChangeControlManagementPage({ user, onNavigate }) {
 
                 <div style={{ backgroundColor: '#ffffff', padding: '10px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #10b981', boxShadow: '0 1px 2px rgba(0,0,0,0.02)' }}>
                     <div style={{ fontSize: '11.5px', fontWeight: '600', color: '#64748b' }}>효과성 검증 적합률</div>
-                    <div style={{ fontSize: '20px', fontWeight: '800', color: '#047857', marginTop: '3px' }}>{kpiData.effectivenessPassRate}%</div>
+                    <div style={{ fontSize: '20px', fontWeight: '800', color: '#047857', marginTop: '3px' }}>{kpiData.effectivenessPassRate == null ? '자료 없음' : `${kpiData.effectivenessPassRate}%`}</div>
                 </div>
 
                 <div style={{ backgroundColor: '#ffffff', padding: '10px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #ef4444', boxShadow: '0 1px 2px rgba(0,0,0,0.02)' }}>

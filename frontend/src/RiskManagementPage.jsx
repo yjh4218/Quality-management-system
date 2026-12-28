@@ -125,7 +125,7 @@ export default function RiskManagementPage() {
         totalHazards: 0,
         completedControls: 0,
         unacceptableRisks: 0,
-        residualAcceptableRate: 100.0,
+        residualAcceptableRate: null,
         pendingReviewCount: 0,
         initialMatrix: {},
         residualMatrix: {}
@@ -1065,7 +1065,7 @@ export default function RiskManagementPage() {
                 }}>
                     <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#16a34a' }}>잔여위험 수용가능률</div>
                     <div style={{ fontSize: '20px', fontWeight: 800, color: '#16a34a', marginTop: '2px' }}>
-                        {kpiMetrics.residualAcceptableRate}%
+                        {kpiMetrics.residualAcceptableRate == null ? '자료 없음' : `${kpiMetrics.residualAcceptableRate}%`}
                     </div>
                     <div style={{ fontSize: '10.5px', fontWeight: 600, color: '#16a34a', marginTop: '2px' }}>안전성 저감 목표 달성</div>
                 </div>

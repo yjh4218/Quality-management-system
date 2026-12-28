@@ -20,7 +20,7 @@ public class CsvKpiResponse {
     /** 합격(PASS) 처리된 프로토콜 수 */
     private long passedProtocols;
     /** 테스트 합격률 (%) */
-    private double passRate;
+    private Double passRate;
     /** 미해결 결함 건수 */
     private long openDefects;
     /** 위험 수용된 결함 건수 */
@@ -28,5 +28,5 @@ public class CsvKpiResponse {
     /** Go-Live 승인 진행 상태 요약 */
     private String goLiveStatus;
     /** Go-Live 준비도 (%) */
-    private double goLiveReadinessRate;
+    private Double goLiveReadinessRate;
 }

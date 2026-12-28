@@ -85,10 +85,10 @@ export default function OfficialRecordPolicyPage() {
     const [kpi, setKpi] = useState({
         totalSignatures: 0,
         qualityAuthoritySignatures: 0,
-        part11ComplianceRate: 100.0,
+        part11ComplianceRate: null,
         activePolicies: 0,
-        hybridPolicyRate: 0.0,
-        integrityValidRate: 100.0
+        hybridPolicyRate: null,
+        integrityValidRate: null
     });
 
     // 목록 데이터
@@ -631,7 +631,7 @@ export default function OfficialRecordPolicyPage() {
                 <div className="kpi-card card" style={{ backgroundColor: '#ffffff', padding: '16px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #7c3aed' }}>
                     <div style={{ fontSize: '12px', fontWeight: '600', color: '#64748b' }}>21 CFR Part 11 적합률</div>
                     <div style={{ fontSize: '24px', fontWeight: '800', color: '#7c3aed', marginTop: '4px' }}>
-                        {kpi.part11ComplianceRate}%
+                        {kpi.part11ComplianceRate == null ? '자료 없음' : `${kpi.part11ComplianceRate}%`}
                     </div>
                 </div>
                 <div className="kpi-card card" style={{ backgroundColor: '#ffffff', padding: '16px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #059669' }}>
@@ -643,13 +643,13 @@ export default function OfficialRecordPolicyPage() {
                 <div className="kpi-card card" style={{ backgroundColor: '#ffffff', padding: '16px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #0284c7' }}>
                     <div style={{ fontSize: '12px', fontWeight: '600', color: '#64748b' }}>하이브리드 보존 비율</div>
                     <div style={{ fontSize: '24px', fontWeight: '800', color: '#0284c7', marginTop: '4px' }}>
-                        {kpi.hybridPolicyRate}%
+                        {kpi.hybridPolicyRate == null ? '자료 없음' : `${kpi.hybridPolicyRate}%`}
                     </div>
                 </div>
                 <div className="kpi-card card" style={{ backgroundColor: '#ffffff', padding: '16px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #d97706' }}>
                     <div style={{ fontSize: '12px', fontWeight: '600', color: '#64748b' }}>서명 무결성 검증 유효율</div>
                     <div style={{ fontSize: '24px', fontWeight: '800', color: '#d97706', marginTop: '4px' }}>
-                        {kpi.integrityValidRate}%
+                        {kpi.integrityValidRate == null ? '자료 없음' : `${kpi.integrityValidRate}%`}
                     </div>
                 </div>
             </div>

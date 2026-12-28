@@ -123,7 +123,7 @@ export default function DesignControlManagementPage({ user, onNavigate }) {
         totalProjects: 0,
         activeProjects: 0,
         overallVerificationPassRate: 0,
-        overallTraceabilityRate: 0,
+        overallTraceabilityRate: null,
         openDhfCount: 0,
         frozenDhfCount: 0,
         pendingReviewCount: 0,
@@ -936,7 +936,7 @@ export default function DesignControlManagementPage({ user, onNavigate }) {
                 </div>
                 <div style={{ backgroundColor: '#ffffff', padding: '16px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #8b5cf6' }}>
                     <div style={{ fontSize: '12px', color: '#64748b', fontWeight: '600' }}>RTM 추적성 완성도</div>
-                    <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#7c3aed', marginTop: '6px' }}>{kpiMetrics.overallTraceabilityRate}%</div>
+                    <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#7c3aed', marginTop: '6px' }}>{kpiMetrics.overallTraceabilityRate == null ? '자료 없음' : `${kpiMetrics.overallTraceabilityRate}%`}</div>
                 </div>
                 <div style={{ backgroundColor: '#ffffff', padding: '16px', borderRadius: '8px', border: '1px solid #e2e8f0', borderLeft: '4px solid #f59e0b' }}>
                     <div style={{ fontSize: '12px', color: '#64748b', fontWeight: '600' }}>DHF 개방 / 동결</div>

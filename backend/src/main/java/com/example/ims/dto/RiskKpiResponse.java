@@ -25,7 +25,7 @@ public class RiskKpiResponse {
     /** 잔여 수용불가 위험 건수 */
     private long unacceptableRisks;
     /** 잔여위험 수용 가능 비율 (%) */
-    private double residualAcceptableRate;
+    private Double residualAcceptableRate;
     /** 검토 대기 중인 평가 건수 */
     private long pendingReviewCount;
 

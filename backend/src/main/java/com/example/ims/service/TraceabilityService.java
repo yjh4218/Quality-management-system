@@ -80,7 +80,7 @@ public class TraceabilityService {
 
         // 양방향 추적 무결성: 투입 관계 링크가 존재하는 배치 비율
         long totalLinks = linkRepository.count();
-        BigDecimal integrityRate = BigDecimal.ZERO;
+        BigDecimal integrityRate = null;
         if (totalBatches > 0) {
             BigDecimal rate = BigDecimal.valueOf(Math.min(totalLinks * 2, totalBatches))
                     .divide(BigDecimal.valueOf(totalBatches), 4, RoundingMode.HALF_UP)
@@ -93,7 +93,7 @@ public class TraceabilityService {
         long totalLogs = integrationLogRepository.count();
         long successLogs = integrationLogRepository.countByStatus(IntegrationStatus.SUCCESS)
                 + integrationLogRepository.countByStatus(IntegrationStatus.RECONCILED);
-        BigDecimal successRate = BigDecimal.valueOf(100.0);
+        BigDecimal successRate = null;
         if (totalLogs > 0) {
             successRate = BigDecimal.valueOf(successLogs)
                     .divide(BigDecimal.valueOf(totalLogs), 4, RoundingMode.HALF_UP)

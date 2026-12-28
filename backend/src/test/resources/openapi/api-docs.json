@@ -11016,7 +11016,7 @@
             "type" : "string"
           },
           "complianceStatus" : {
-            "enum" : [ "COMPLIANT", "PARTIALLY_COMPLIANT", "NON_COMPLIANT", "NOT_APPLICABLE" ],
+            "enum" : [ "COMPLIANT", "PARTIALLY_COMPLIANT", "NON_COMPLIANT", "NOT_APPLICABLE", "NOT_ASSESSED" ],
             "type" : "string"
           },
           "displayOrder" : {
@@ -11060,7 +11060,7 @@
             "type" : "string"
           },
           "complianceStatus" : {
-            "enum" : [ "COMPLIANT", "PARTIALLY_COMPLIANT", "NON_COMPLIANT", "NOT_APPLICABLE" ],
+            "enum" : [ "COMPLIANT", "PARTIALLY_COMPLIANT", "NON_COMPLIANT", "NOT_APPLICABLE", "NOT_ASSESSED" ],
             "type" : "string"
           },
           "complianceStatusDescription" : {

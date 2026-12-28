@@ -427,9 +427,9 @@ public class RiskAssessmentService {
         long unacceptableRisks = hazardItemRepository.countByInitialAcceptability("UNACCEPTABLE");
         long residualAcceptable = hazardItemRepository.countByResidualAcceptability("ACCEPTABLE");
 
-        double residualAcceptableRate = totalHazards > 0 
-                ? Math.round(((double) residualAcceptable / totalHazards) * 1000.0) / 10.0 
-                : 100.0;
+        Double residualAcceptableRate = totalHazards > 0 
+                ? (Double) (Math.round(((double) residualAcceptable / totalHazards) * 1000.0) / 10.0)
+                : null;
 
         long pendingReviewCount = assessmentRepository.countByStatus("REVIEW") 
                                 + assessmentRepository.countByStatus("DRAFT");

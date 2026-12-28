@@ -507,7 +507,7 @@ public class ChangeControlService {
 
         long effectiveClosed = changeRequestRepository.countEffectiveClosedChanges();
         long totalClosed = changeRequestRepository.countTotalClosedChanges();
-        double passRate = totalClosed > 0 ? Math.round((effectiveClosed * 100.0 / totalClosed) * 10.0) / 10.0 : 100.0;
+        Double passRate = totalClosed > 0 ? Math.round((effectiveClosed * 100.0 / totalClosed) * 10.0) / 10.0 : null;
 
         // 카테고리별 집계
         Map<String, Long> categoryMap = new HashMap<>();

@@ -139,8 +139,9 @@ const DashboardPage = ({ user, onNavigate }) => {
     const renderers = {
         WIDGET_QUALITY_STATS: () => {
             // 입고 조회 권한이 없으면 서버가 값을 비워 보낸다.
-            const noAccess = !!stats && stats.qualityPassRate == null;
-            const passRate = stats?.qualityPassRate ?? 100;
+            const noAccess = !!stats && stats.qualityPassRate == null && stats.qualityTotal == null;
+            const noData = !noAccess && stats?.qualityPassRate == null;
+            const passRate = stats?.qualityPassRate ?? 0;
             const failRate = Math.max(0, 100 - passRate);
             const total = stats?.qualityTotal || 0;
             const dataPie = [
@@ -157,10 +158,10 @@ const DashboardPage = ({ user, onNavigate }) => {
                         <h2>입고 품질 합격률 (최근 3개월)</h2>
                         <span className="count">{noAccess ? '-' : `${total}건`}</span>
                     </div>
-                    {noAccess ? (
+                    {noAccess || noData ? (
                     <div style={{ height: '240px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}>
                         <span style={{ fontSize: '24px', fontWeight: 'bold' }}>-</span>
-                        <div style={{ fontSize: '13px' }}>권한 없음</div>
+                        <div style={{ fontSize: '13px' }}>{noAccess ? '권한 없음' : '자료 없음'}</div>
                     </div>
                     ) : (
                     <div style={{ height: '240px', width: '100%', minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>

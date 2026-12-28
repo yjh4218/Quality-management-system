@@ -448,7 +448,7 @@ public class DashboardService {
         long passInbounds = inbounds.stream()
                 .filter(w -> w.getOverallStatus() != null && "합격".equals(w.getOverallStatus().getLabel()))
                 .count();
-        double qualityPassRate = totalInbounds > 0 ? ((double) passInbounds / totalInbounds) * 100.0 : 100.0;
+        double qualityPassRate = totalInbounds > 0 ? ((double) passInbounds / totalInbounds) * 100.0 : 0.0;
 
         // 2. CX 클레임 건수 (당월)
         List<Claim> claims;
@@ -506,7 +506,7 @@ public class DashboardService {
         }
 
         return DashboardStatsDTO.builder()
-                .qualityPassRate(inboundVisible ? Math.round(qualityPassRate * 10.0) / 10.0 : null)
+                .qualityPassRate(inboundVisible && totalInbounds > 0 ? Math.round(qualityPassRate * 10.0) / 10.0 : null)
                 .qualityTotal(inboundVisible ? totalInbounds : null)
                 .claimCountThisMonth(claimCountThisMonth)
                 .claimByCategory(claimByCategory)

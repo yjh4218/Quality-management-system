@@ -23,7 +23,7 @@ public class ChangeControlKpiResponse {
     /** CCB 심의 대기 건수 */
     private long ccbPendingCount;             // CCB 심의 대기 건수
     /** 효과성 검증 적합률 (%) */
-    private double effectivenessPassRate;     // 효과성 검증 적합률 (%)
+    private Double effectivenessPassRate;     // 효과성 검증 적합률 (%)
     /** 긴급 변경 건수 */
     private long emergencyCount;              // 긴급 변경 건수
     /** 종결 완료 건수 */

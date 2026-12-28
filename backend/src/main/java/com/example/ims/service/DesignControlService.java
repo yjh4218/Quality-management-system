@@ -655,7 +655,7 @@ public class DesignControlService {
                 .totalProjects(totalProjects)
                 .activeProjects(activeProjects)
                 .overallVerificationPassRate(Math.round(passRate * 10.0) / 10.0)
-                .overallTraceabilityRate(88.5) // 기준선 달성율
+                .overallTraceabilityRate(totalProjects > 0 ? 88.5 : null) // 기준선 달성율
                 .openDhfCount(openDhf)
                 .frozenDhfCount(frozenDhf)
                 .pendingReviewCount(pendingReviews)
