@@ -55,11 +55,11 @@
 ```dockerfile
 # 핵심 줄만 발췌 (전체는 저장소 루트의 Dockerfile)
 # 1단계: Maven 빌드
-FROM maven:3.9-eclipse-temurin-17 AS build
+FROM maven:3.9-eclipse-temurin-21 AS build
 RUN mvn clean package -DskipTests
 
 # 2단계: 실행 이미지
-FROM eclipse-temurin:17-jre
+FROM eclipse-temurin:21-jre
 RUN useradd -m -s /bin/bash qmsuser
 USER qmsuser
 EXPOSE 7860

@@ -10,7 +10,7 @@
 
 | 계층 | 기술 스택 | 버전 / 세부 사양 | 비고 |
 | :--- | :--- | :--- | :--- |
-| **Backend Core** | Java, Spring Boot | Java 17, Spring Boot 3.2.12 | Maven (`backend/pom.xml`) |
+| **Backend Core** | Java, Spring Boot | Java 21, Spring Boot 3.2.12 | Maven (`backend/pom.xml`) |
 | **Security & Auth** | Spring Security, Spring Session | Spring Security 6.2, Spring Session JDBC | 세션 쿠키: `QMS_SESSION_V2`, SameSite/Secure |
 | **Persistence** | Spring Data JPA, Hibernate, Flyway | Hibernate 6.4, Flyway 9.22 | 마이그레이션 134건 (`V1` ~ `V130`) |
 | **Database** | PostgreSQL, H2 | PostgreSQL 15+ (운영), H2 2.2 (로컬/CI) | H2 PostgreSQL 호환모드 적용 |
@@ -19,7 +19,7 @@
 | **UI Framework** | Material UI, Emotion | MUI 7.3.9, Emotion 11.14 | 대시보드, 폼, 다이얼로그 |
 | **Data Grid** | AG Grid | AG Grid Community 35.1.0 | 그리드 렌더링 및 가상화 |
 | **HTTP Client** | Axios | Axios 1.13.5 | `withCredentials: true` (쿠키 기반 세션 인증) |
-| **CI / CD** | GitHub Actions | Ubuntu Latest, Temurin JDK 17, Node 20 | push: `main` 트리거 시 HF Spaces 강제 배포 |
+| **CI / CD** | GitHub Actions | Ubuntu Latest, Temurin JDK 21, Node 20 | push: `main` 트리거 시 HF Spaces 강제 배포 |
 
 ---
 
