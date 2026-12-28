@@ -1429,6 +1429,7 @@ export const restoreTrashItem = (type, id) => api.post(`/api/admin/trash/${type}
 export const hardDeleteTrashItem = (type, id) => api.delete(`/api/admin/trash/${type}/${id}`);
 
 // Manufacturer Audit Management
+export const getAuditGradeThresholds = () => api.get('/api/audit-templates/grade-thresholds').then(res => res.data);
 export const getAuditTemplates = () => api.get('/api/audit-templates').then(res => res.data);
 export const getAuditTemplate = (id) => api.get(`/api/audit-templates/${id}`).then(res => res.data);
 export const uploadAuditPhoto = async (file) => {

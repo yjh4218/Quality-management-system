@@ -9,7 +9,7 @@
  * - `getAuditTemplates` (`GET /api/audit-templates`) : 점검 양식 템플릿 목록 조회
  * - `saveAuditTemplate` (`POST /api/audit-templates`) : 선택된 점검 양식 및 그룹/세부항목 저장
  * - `getManufacturerCategories` (`GET /api/manufacturer-categories`) : 자동 매핑용 제조사 분류 목록 조회
- * - `getSystemSetting` (`GET /api/system-settings/AUDIT_GRADE_THRESHOLDS`) : Audit 등급 산정 기준 점수 조회
+ * - `getAuditGradeThresholds` (`GET /api/audit-templates/grade-thresholds`) : Audit 등급 산정 기준 점수 조회
  * - `saveSystemSetting` (`POST /api/system-settings`) : Audit 등급 산정 기준 점수 저장
  * @related
  * - 공통 컴포넌트: `CommonLoadingView`
@@ -21,13 +21,14 @@ import CommonLoadingView from './components/common/CommonLoadingView';
 import { getAuditTemplates, saveAuditTemplate } from './api';
 import { toast } from 'react-toastify';
 
-const ManufacturerAuditItemPage = () => {
+const ManufacturerAuditItemPage = ({ isAdmin }) => {
     // 점검 양식 목록, 제조사 분류, 선택된 템플릿, 로딩 및 등급 산정 기준 상태
     const [templates, setTemplates] = useState([]);
     const [categories, setCategories] = useState([]);
     const [selectedTemplate, setSelectedTemplate] = useState(null);
     const [isLoading, setIsLoading] = useState(false);
-    const [thresholds, setThresholds] = useState({ A: 90, B: 80, C: 70, D: 60 });
+    // 저장된 값을 읽기 전에는 비워 둔다
+    const [thresholds, setThresholds] = useState(null);
 
     /**
      * 초기 마운트 시 점검 양식 템플릿, 제조사 분류, 등급 산정 기준 점수를 조회합니다.
@@ -57,11 +58,10 @@ const ManufacturerAuditItemPage = () => {
      */
     const loadThresholds = async () => {
         try {
-            const data = await import('./api').then(api => api.getSystemSetting('AUDIT_GRADE_THRESHOLDS'));
-            if (data && data.settingValue) setThresholds(JSON.parse(data.settingValue));
+            const data = await import('./api').then(api => api.getAuditGradeThresholds());
+            if (data?.settingValue) setThresholds(JSON.parse(data.settingValue));
         } catch (err) {
-            // Silently use defaults if not found or error
-            console.log("Using default grade thresholds");
+            toast.error('등급 기준을 불러오지 못했습니다.');
         }
     };
 
@@ -72,9 +72,7 @@ const ManufacturerAuditItemPage = () => {
     const handleSaveThresholds = async () => {
         try {
             await import('./api').then(api => api.saveSystemSetting({
-                settingKey: 'AUDIT_GRADE_THRESHOLDS',
-                settingValue: JSON.stringify(thresholds),
-                description: '제조사 Audit 등급 산정 기준 점수'
+                AUDIT_GRADE_THRESHOLDS: JSON.stringify(thresholds)
             }));
             toast.success('등급 기준이 저장되었습니다.');
         } catch (err) {
@@ -301,34 +299,36 @@ const ManufacturerAuditItemPage = () => {
             <div className="card" style={{ marginBottom: '20px', background: '#f0f7ff', border: '1px solid #c3dafe' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
                     <h3 style={{ margin: 0, color: '#2c5282' }}>📊 등급 산정 기준 관리 (백분율 %)</h3>
-                    <button className="primary" onClick={handleSaveThresholds} style={{ padding: '6px 15px', fontSize: '13px' }}>기준 저장</button>
+                    {isAdmin && (
+                        <button className="primary" onClick={handleSaveThresholds} disabled={!thresholds} style={{ padding: '6px 15px', fontSize: '13px' }}>기준 저장</button>
+                    )}
                 </div>
                 <div style={{ display: 'flex', gap: '20px', flexWrap: 'wrap' }}>
                     <div style={{ padding: '15px', background: '#fff', borderRadius: '8px', border: '1px solid #c3dafe', minWidth: '150px', textAlign: 'center' }}>
                         <span style={{ display: 'block', fontSize: '12px', color: '#666', marginBottom: '5px' }}>A등급 (우수) 기준</span>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}>
-                            <input type="number" value={thresholds.A} onChange={(e) => setThresholds({...thresholds, A: parseInt(e.target.value)})} style={{ width: '60px', textAlign: 'center', fontSize: '18px', fontWeight: 'bold' }} />
+                            <input type="number" value={thresholds?.A ?? ''} disabled={!isAdmin || !thresholds} onChange={(e) => setThresholds({...thresholds, A: parseInt(e.target.value)})} style={{ width: '60px', textAlign: 'center', fontSize: '18px', fontWeight: 'bold' }} />
                             <span>% 이상</span>
                         </div>
                     </div>
                     <div style={{ padding: '15px', background: '#fff', borderRadius: '8px', border: '1px solid #bee3f8', minWidth: '150px', textAlign: 'center' }}>
                         <span style={{ display: 'block', fontSize: '12px', color: '#666', marginBottom: '5px' }}>B등급 (보통) 기준</span>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}>
-                            <input type="number" value={thresholds.B} onChange={(e) => setThresholds({...thresholds, B: parseInt(e.target.value)})} style={{ width: '60px', textAlign: 'center', fontSize: '18px', fontWeight: 'bold' }} />
+                            <input type="number" value={thresholds?.B ?? ''} disabled={!isAdmin || !thresholds} onChange={(e) => setThresholds({...thresholds, B: parseInt(e.target.value)})} style={{ width: '60px', textAlign: 'center', fontSize: '18px', fontWeight: 'bold' }} />
                             <span>% 이상</span>
                         </div>
                     </div>
                     <div style={{ padding: '15px', background: '#fff', borderRadius: '8px', border: '1px solid #fed7d7', minWidth: '150px', textAlign: 'center' }}>
                         <span style={{ display: 'block', fontSize: '12px', color: '#666', marginBottom: '5px' }}>C등급 (요주의) 기준</span>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}>
-                            <input type="number" value={thresholds.C} onChange={(e) => setThresholds({...thresholds, C: parseInt(e.target.value)})} style={{ width: '60px', textAlign: 'center', fontSize: '18px', fontWeight: 'bold' }} />
+                            <input type="number" value={thresholds?.C ?? ''} disabled={!isAdmin || !thresholds} onChange={(e) => setThresholds({...thresholds, C: parseInt(e.target.value)})} style={{ width: '60px', textAlign: 'center', fontSize: '18px', fontWeight: 'bold' }} />
                             <span>% 이상</span>
                         </div>
                     </div>
                     <div style={{ padding: '15px', background: '#fff', borderRadius: '8px', border: '1px solid #feb2b2', minWidth: '150px', textAlign: 'center' }}>
                         <span style={{ display: 'block', fontSize: '12px', color: '#666', marginBottom: '5px' }}>D등급 (부적합) 기준</span>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}>
-                            <input type="number" value={thresholds.D} onChange={(e) => setThresholds({...thresholds, D: parseInt(e.target.value)})} style={{ width: '60px', textAlign: 'center', fontSize: '18px', fontWeight: 'bold' }} />
+                            <input type="number" value={thresholds?.D ?? ''} disabled={!isAdmin || !thresholds} onChange={(e) => setThresholds({...thresholds, D: parseInt(e.target.value)})} style={{ width: '60px', textAlign: 'center', fontSize: '18px', fontWeight: 'bold' }} />
                             <span>% 이상</span>
                         </div>
                     </div>

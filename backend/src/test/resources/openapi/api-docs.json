@@ -19247,6 +19247,29 @@
         "tags" : [ "03-제조사 점검항목 템플릿" ]
       }
     },
+    "/api/audit-templates/grade-thresholds" : {
+      "get" : {
+        "description" : "등급 산정 기준 하나만 반환 - 권한: @perm.can('manufacturerAuditItems', 'VIEW') and !@perm.isManufacturer()",
+        "operationId" : "getGradeThresholds",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "additionalProperties" : {
+                    "type" : "string"
+                  },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Audit 등급 산정 기준 조회",
+        "tags" : [ "03-제조사 점검항목 템플릿" ]
+      }
+    },
     "/api/audit-templates/{id}" : {
       "delete" : {
         "description" : "제조사 점검항목 템플릿 DELETE 엔드포인트(/{id}) - 권한: @perm.can('manufacturerAuditItems', 'DELETE') and !@perm.isManufacturer()",

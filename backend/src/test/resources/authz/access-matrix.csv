@@ -62,6 +62,7 @@ POST,/api/approvals/read-batch,"approvals:VIEW|approvalPending:VIEW|approvalSubm
 POST,/api/approvals/read-all,"approvals:VIEW|approvalPending:VIEW|approvalSubmitted:VIEW|approvalInProgress:VIEW|approvalCompleted:VIEW|approvalRejected:VIEW|approvalReference:VIEW|approvalHistory:VIEW","RESPONSIBLE_SALES|QUALITY",,전체
 GET,/api/audit-templates,manufacturerAuditItems:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
 GET,/api/audit-templates/{id},manufacturerAuditItems:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
+GET,/api/audit-templates/grade-thresholds,manufacturerAuditItems:VIEW,"RESPONSIBLE_SALES|QUALITY",,전체
 POST,/api/audit-templates,manufacturerAuditItems:EDIT,,,전체
 DELETE,/api/audit-templates/{id},manufacturerAuditItems:DELETE,,,전체
 POST,/api/auth/check-username,PUBLIC,"ANON|RESPONSIBLE_SALES|QUALITY|SALES|MANUFACTURER|USER|DEVICE",,전체

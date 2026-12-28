@@ -2,6 +2,7 @@ package com.example.ims.controller;
 
 import com.example.ims.entity.AuditTemplate;
 import com.example.ims.service.ManufacturerAuditService;
+import com.example.ims.service.SystemSettingService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -23,6 +24,15 @@ import io.swagger.v3.oas.annotations.Operation;
 public class AuditTemplateController {
 
     private final ManufacturerAuditService auditService;
+    private final SystemSettingService settingService;
+
+    @Operation(summary = "Audit 등급 산정 기준 조회", description = "등급 산정 기준 하나만 반환 - 권한: @perm.can('manufacturerAuditItems', 'VIEW') and !@perm.isManufacturer()")
+    @GetMapping("/grade-thresholds")
+    @PreAuthorize("@perm.can('manufacturerAuditItems', 'VIEW') and !@perm.isManufacturer()")
+    public ResponseEntity<java.util.Map<String, String>> getGradeThresholds() {
+        String value = settingService.getSettingValue("AUDIT_GRADE_THRESHOLDS");
+        return ResponseEntity.ok(java.util.Map.of("settingValue", value != null ? value : ""));
+    }
 
     /**
      * 제조사 점검항목 템플릿 목록/상세 조회 (getAllTemplates)
