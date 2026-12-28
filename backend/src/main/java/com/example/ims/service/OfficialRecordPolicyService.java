@@ -411,8 +411,8 @@ public class OfficialRecordPolicyService {
                 .complianceStatus(req.getComplianceStatus())
                 .implementationSummary(req.getImplementationSummary())
                 .evidenceDocument(req.getEvidenceDocument())
-                .assessedBy(req.getAssessedBy() != null ? req.getAssessedBy() : username)
-                .assessedDate(req.getAssessedDate() != null ? req.getAssessedDate() : LocalDate.now())
+                .assessedBy(req.getAssessedBy() != null || !isAssessed(req) ? req.getAssessedBy() : username)
+                .assessedDate(req.getAssessedDate() != null || !isAssessed(req) ? req.getAssessedDate() : LocalDate.now())
                 .verifiedBy(req.getVerifiedBy())
                 .displayOrder(req.getDisplayOrder() != null ? req.getDisplayOrder() : 99)
                 .build();
@@ -441,14 +441,19 @@ public class OfficialRecordPolicyService {
         item.setComplianceStatus(req.getComplianceStatus());
         item.setImplementationSummary(req.getImplementationSummary());
         item.setEvidenceDocument(req.getEvidenceDocument());
-        item.setAssessedBy(req.getAssessedBy() != null ? req.getAssessedBy() : username);
-        item.setAssessedDate(req.getAssessedDate() != null ? req.getAssessedDate() : LocalDate.now());
+        item.setAssessedBy(req.getAssessedBy() != null || !isAssessed(req) ? req.getAssessedBy() : username);
+        item.setAssessedDate(req.getAssessedDate() != null || !isAssessed(req) ? req.getAssessedDate() : LocalDate.now());
         item.setVerifiedBy(req.getVerifiedBy());
         if (req.getDisplayOrder() != null) {
             item.setDisplayOrder(req.getDisplayOrder());
         }
 
         return toPart11Response(item);
+    }
+
+    /** 미평가 항목에는 평가자·평가일을 자동으로 채우지 않는다. */
+    private boolean isAssessed(Part11AssessmentItemRequest req) {
+        return req.getComplianceStatus() != Part11ComplianceStatus.NOT_ASSESSED;
     }
 
     /**
@@ -623,12 +628,6 @@ public class OfficialRecordPolicyService {
                         .requirementTitle("컴퓨터화 시스템 밸리데이션(CSV)")
                         .regulatoryStandard("21 CFR Part 11")
                         .requirementDetails("정확성, 신뢰성, 일관된 성능을 보장하기 위한 시스템 검증 수행 의무")
-                        .complianceStatus(Part11ComplianceStatus.COMPLIANT)
-                        .implementationSummary("소프트웨어 수명주기 전 단계에 걸친 IQ/OQ/PQ 프로토콜 검증 및 통합 회귀 테스트 프레임워크 운영 (39건 100% 통과)")
-                        .evidenceDocument("SOP-CSV-01, V131~V146 회귀 테스트")
-                        .assessedBy("admin")
-                        .assessedDate(LocalDate.now())
-                        .verifiedBy("대표이사 홍길동")
                         .displayOrder(1)
                         .build(),
                 Part11AssessmentItem.builder()
@@ -636,12 +635,6 @@ public class OfficialRecordPolicyService {
                         .requirementTitle("기록 사본 생성 및 가독성 보장")
                         .regulatoryStandard("21 CFR Part 11")
                         .requirementDetails("규제기관 조사관의 검토 및 검사를 위해 정확하고 완전한 기록 사본을 인쇄 및 화면 조회할 수 있어야 함")
-                        .complianceStatus(Part11ComplianceStatus.COMPLIANT)
-                        .implementationSummary("화면 뷰어 및 CSV 내보내기 기능 전 모듈 기본 제공, 하이브리드 인쇄용 21 CFR §11.50 서명 매니페스트 블록 자동 출력")
-                        .evidenceDocument("SOP-DEC-01 §5.2, Manifest Viewer")
-                        .assessedBy("admin")
-                        .assessedDate(LocalDate.now())
-                        .verifiedBy("품질책임자 김품질")
                         .displayOrder(2)
                         .build(),
                 Part11AssessmentItem.builder()
@@ -649,12 +642,6 @@ public class OfficialRecordPolicyService {
                         .requirementTitle("시간 스탬프 감사추적(Audit Trail)")
                         .regulatoryStandard("21 CFR Part 11")
                         .requirementDetails("작업자의 기록 생성, 수정, 삭제 일시를 컴퓨터 생성 시간 스탬프로 독립적이고 안전하게 추적 기록")
-                        .complianceStatus(Part11ComplianceStatus.COMPLIANT)
-                        .implementationSummary("Spring Transaction 동기 커밋 기반 audit_logs 테이블 운영 (유실률 0%), SHA-256 record_hash 무결성 검증, 물리 삭제 원천 금지")
-                        .evidenceDocument("V132 감사추적, AuditTrailService")
-                        .assessedBy("admin")
-                        .assessedDate(LocalDate.now())
-                        .verifiedBy("대표이사 홍길동")
                         .displayOrder(3)
                         .build(),
                 Part11AssessmentItem.builder()
@@ -662,12 +649,6 @@ public class OfficialRecordPolicyService {
                         .requirementTitle("시스템 접근 통제(Access Control)")
                         .regulatoryStandard("21 CFR Part 11")
                         .requirementDetails("인가된 개인으로 시스템 접근을 제한하기 위한 권한별 보안 통제")
-                        .complianceStatus(Part11ComplianceStatus.COMPLIANT)
-                        .implementationSummary("Spring Security RBAC 기반 역할/권한(Role/Permission) 2계층 인가, OriginRefererGuardFilter(DEC-08) 비인가 접근 차단")
-                        .evidenceDocument("DEC-08, SecurityConfig, DynamicRBAC")
-                        .assessedBy("admin")
-                        .assessedDate(LocalDate.now())
-                        .verifiedBy("품질책임자 김품질")
                         .displayOrder(4)
                         .build(),
                 Part11AssessmentItem.builder()
@@ -675,12 +656,6 @@ public class OfficialRecordPolicyService {
                         .requirementTitle("감사추적의 독립성 및 보존")
                         .regulatoryStandard("21 CFR Part 11")
                         .requirementDetails("감사추적 기록은 기존 기록을 덮어쓰지 않고 영구 보존되어야 하며 작업자가 수정할 수 없어야 함")
-                        .complianceStatus(Part11ComplianceStatus.COMPLIANT)
-                        .implementationSummary("감사추적 테이블에 대한 UPDATE/DELETE 쿼리 차단, DB 레벨 감사추적 10년 법정보존 파티셔닝 정책 적용")
-                        .evidenceDocument("V131 Flyway 보존정책, DEC-06")
-                        .assessedBy("admin")
-                        .assessedDate(LocalDate.now())
-                        .verifiedBy("대표이사 홍길동")
                         .displayOrder(5)
                         .build(),
                 Part11AssessmentItem.builder()
@@ -688,12 +663,6 @@ public class OfficialRecordPolicyService {
                         .requirementTitle("전자서명 매니페스트(Signature Manifestations)")
                         .regulatoryStandard("21 CFR Part 11")
                         .requirementDetails("인쇄본 및 화면 표시에 서명자 성명, 서명 일시, 서명 사유/의미(작성, 검토, 승인 등)가 명확히 결합 표기되어야 함")
-                        .complianceStatus(Part11ComplianceStatus.COMPLIANT)
-                        .implementationSummary("전자서명 발행 시 JSON 서명 매니페스트 생성 및 화면/인쇄 시 서명자/일시/의도(Author/Reviewer/Approver)/해시 강제 표기")
-                        .evidenceDocument("ElectronicSignature, SOP-DEC-01")
-                        .assessedBy("admin")
-                        .assessedDate(LocalDate.now())
-                        .verifiedBy("품질책임자 김품질")
                         .displayOrder(6)
                         .build(),
                 Part11AssessmentItem.builder()
@@ -701,12 +670,6 @@ public class OfficialRecordPolicyService {
                         .requirementTitle("전자서명 결합(Signature Linking)")
                         .regulatoryStandard("21 CFR Part 11")
                         .requirementDetails("전자서명은 해당 전자기록과 분리 불가능하게 결합되어 위조, 복사, 전용되지 않아야 함")
-                        .complianceStatus(Part11ComplianceStatus.COMPLIANT)
-                        .implementationSummary("대상 레코드 ID 및 본문 속성과 타임스탬프를 Salt로 결합한 SHA-256 무결성 해시를 서명 원장에 동기 저장")
-                        .evidenceDocument("OfficialRecordPolicyService.createSignature")
-                        .assessedBy("admin")
-                        .assessedDate(LocalDate.now())
-                        .verifiedBy("대표이사 홍길동")
                         .displayOrder(7)
                         .build(),
                 Part11AssessmentItem.builder()
@@ -714,12 +677,6 @@ public class OfficialRecordPolicyService {
                         .requirementTitle("전자서명 제어 및 2차 재인증")
                         .regulatoryStandard("21 CFR Part 11")
                         .requirementDetails("서명 시마다 사용자 인증(아이디 + 비밀번호 재인증)을 요구하여 타인에 의한 부정 서명 방지")
-                        .complianceStatus(Part11ComplianceStatus.COMPLIANT)
-                        .implementationSummary("전자서명 생성 모달에서 계정 비밀번호 재입력 강제 및 BCryptPasswordEncoder 일치 여부 실시간 가드 검증")
-                        .evidenceDocument("validateReauthenticationGuard, Modal")
-                        .assessedBy("admin")
-                        .assessedDate(LocalDate.now())
-                        .verifiedBy("품질책임자 김품질")
                         .displayOrder(8)
                         .build()
         );
@@ -746,8 +703,6 @@ public class OfficialRecordPolicyService {
                         .disposalProcedure("품질책임자 승인 하에 분쇄 폐기 및 폐기확인서 3년 보존")
                         .isHybridSignedPaperRequired(true)
                         .isActive(true)
-                        .effectiveDate(LocalDate.of(2026, 1, 1))
-                        .approvedBy("대표이사 홍길동")
                         .build(),
                 OfficialRecordPolicy.builder()
                         .policyCode("POL-REC-02")
@@ -761,8 +716,6 @@ public class OfficialRecordPolicyService {
                         .disposalProcedure("보존 기한 만료 후 품질경영위원회 심의를 거쳐 영구 아카이브 이전")
                         .isHybridSignedPaperRequired(false)
                         .isActive(true)
-                        .effectiveDate(LocalDate.of(2026, 1, 1))
-                        .approvedBy("품질책임자 김품질")
                         .build(),
                 OfficialRecordPolicy.builder()
                         .policyCode("POL-REC-03")
@@ -776,8 +729,6 @@ public class OfficialRecordPolicyService {
                         .disposalProcedure("10년 경과 시 폐기 목록 작성 후 최고경영자 승인 하에 소각/파기")
                         .isHybridSignedPaperRequired(true)
                         .isActive(true)
-                        .effectiveDate(LocalDate.of(2026, 1, 1))
-                        .approvedBy("대표이사 홍길동")
                         .build(),
                 OfficialRecordPolicy.builder()
                         .policyCode("POL-REC-04")
@@ -791,8 +742,6 @@ public class OfficialRecordPolicyService {
                         .disposalProcedure("전자기록 보존 연한 만료 시 읽기 전용 콜드 스토리지 이전")
                         .isHybridSignedPaperRequired(false)
                         .isActive(true)
-                        .effectiveDate(LocalDate.of(2026, 1, 1))
-                        .approvedBy("품질책임자 김품질")
                         .build(),
                 OfficialRecordPolicy.builder()
                         .policyCode("POL-REC-05")
@@ -806,8 +755,6 @@ public class OfficialRecordPolicyService {
                         .disposalProcedure("설비 불용 처리 및 폐기 심의 의결 후 일괄 폐기")
                         .isHybridSignedPaperRequired(true)
                         .isActive(true)
-                        .effectiveDate(LocalDate.of(2026, 1, 1))
-                        .approvedBy("생산이사 박생산")
                         .build(),
                 OfficialRecordPolicy.builder()
                         .policyCode("POL-REC-06")
@@ -821,8 +768,6 @@ public class OfficialRecordPolicyService {
                         .disposalProcedure("품질 및 안전성 데이터 장기 분석을 위해 영구 전자 보존 권고")
                         .isHybridSignedPaperRequired(false)
                         .isActive(true)
-                        .effectiveDate(LocalDate.of(2026, 1, 1))
-                        .approvedBy("품질책임자 김품질")
                         .build()
         );
         policyRepository.saveAll(policies);

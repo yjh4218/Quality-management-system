@@ -45,7 +45,8 @@ public class Part11AssessmentItem {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "compliance_status", nullable = false, length = 50)
-    private Part11ComplianceStatus complianceStatus;
+    @Builder.Default
+    private Part11ComplianceStatus complianceStatus = Part11ComplianceStatus.NOT_ASSESSED;
 
     @Column(name = "implementation_summary", columnDefinition = "TEXT")
     private String implementationSummary;

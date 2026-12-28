@@ -14,7 +14,8 @@ public enum Part11ComplianceStatus {
     /** 부적합 */
     NON_COMPLIANT("부적합 (Non-Compliant)"),
     /** 해당 없음 */
-    NOT_APPLICABLE("해당 없음 (Not Applicable)");
+    NOT_APPLICABLE("해당 없음 (Not Applicable)"),
+    NOT_ASSESSED("미평가 (Not Assessed)");
 
     private final String description;
 

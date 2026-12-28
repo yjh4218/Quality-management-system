@@ -72,7 +72,8 @@ const COMPLIANCE_STATUS_OPTIONS = [
     { value: 'COMPLIANT', label: '완전 적합 (Compliant)', color: '#16a34a', bg: '#dcfce7' },
     { value: 'PARTIALLY_COMPLIANT', label: '부분 적합 / 보완 진행 (Partially)', color: '#d97706', bg: '#fef3c7' },
     { value: 'NON_COMPLIANT', label: '부적합 (Non-Compliant)', color: '#dc2626', bg: '#fee2e2' },
-    { value: 'NOT_APPLICABLE', label: '해당 없음 (N/A)', color: '#64748b', bg: '#f1f5f9' }
+    { value: 'NOT_APPLICABLE', label: '해당 없음 (N/A)', color: '#64748b', bg: '#f1f5f9' },
+    { value: 'NOT_ASSESSED', label: '미평가 (Not Assessed)', color: '#475569', bg: '#e2e8f0' }
 ];
 
 export default function OfficialRecordPolicyPage() {
@@ -300,6 +301,12 @@ export default function OfficialRecordPolicyPage() {
             ) : (
                 <span style={{ color: '#64748b' }}>전자 원본 단독</span>
             )
+        },
+        {
+            headerName: '승인자',
+            field: 'approvedBy',
+            width: 120,
+            valueFormatter: (p) => p.value || '승인 전'
         },
         {
             headerName: '상태',
@@ -1433,11 +1440,11 @@ function Part11Modal({ item, onClose, onSaved }) {
         requirementTitle: item?.requirementTitle || '',
         regulatoryStandard: item?.regulatoryStandard || '21 CFR Part 11 / EU Annex 11',
         requirementDetails: item?.requirementDetails || '',
-        complianceStatus: item?.complianceStatus || 'COMPLIANT',
+        complianceStatus: item?.complianceStatus || 'NOT_ASSESSED',
         implementationSummary: item?.implementationSummary || '',
         evidenceDocument: item?.evidenceDocument || '',
-        assessedBy: item?.assessedBy || 'admin',
-        verifiedBy: item?.verifiedBy || '품질책임자',
+        assessedBy: item?.assessedBy || '',
+        verifiedBy: item?.verifiedBy || '',
         displayOrder: item?.displayOrder || 1
     });
     const [saving, setSaving] = useState(false);
@@ -1447,11 +1454,12 @@ function Part11Modal({ item, onClose, onSaved }) {
         e.preventDefault();
         setSaving(true);
         try {
+            const payload = { ...form, assessedBy: form.assessedBy || null, verifiedBy: form.verifiedBy || null };
             if (isEdit) {
-                await updatePart11Assessment(item.id, form);
+                await updatePart11Assessment(item.id, payload);
                 toast.success('자가평가 항목이 수정되었습니다.');
             } else {
-                await createPart11Assessment(form);
+                await createPart11Assessment(payload);
                 toast.success('신규 자가평가 항목이 등록되었습니다.');
             }
             onSaved();
