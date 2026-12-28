@@ -19,6 +19,7 @@ import java.util.function.Consumer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
@@ -133,6 +134,44 @@ class InboundApprovalCellTest extends AuthzTestBase {
         assertThat(mockMvc.perform(as("pf_inbound_linked", post("/api/approvals")
                 .contentType(MediaType.APPLICATION_JSON).content("{}"))).andReturn().getResponse().getStatus())
                 .isEqualTo(403);
+    }
+
+    @Autowired com.example.ims.repository.WmsInboundHistoryRepository histories;
+
+    @Test
+    @DisplayName("내부 계정은 수정 칸으로 성적서 2종을 올려 저장하고 이력이 남으며, 최종 완료 건은 막힌다")
+    void internalCoa() throws Exception {
+        String ko = uploadCoa("ko.pdf");
+        String en = uploadCoa("en.pdf");
+        assertThat(update(false, row -> {
+            row.setCoaFileUrl(ko);
+            row.setCoaFileUrlEng(en);
+        })).isEqualTo(200);
+        WmsInbound saved = inbounds.findById(id).orElseThrow();
+        assertThat(saved.getCoaFileUrl()).isEqualTo(ko);
+        assertThat(saved.getCoaFileUrlEng()).isEqualTo(en);
+        assertThat(histories.findAll().stream().filter(h -> id.equals(h.getWmsInboundId())).map(h -> h.getFieldName()))
+                .contains("coaFileUrl", "coaFileUrlEng");
+
+        saved.setOverallStatus(WmsInbound.OverallStatus.STEP5_FINAL_COMPLETE);
+        inbounds.save(saved);
+        assertThat(update(false, row -> row.setCoaFileUrl(en))).isNotEqualTo(200);
+        assertThat(inbounds.findById(id).orElseThrow().getCoaFileUrl()).isEqualTo(ko);
+
+        saveRole(ROLE, "{\"quality\":[\"VIEW\"]}", "[]");
+        assertThat(status(multipart("/api/quality/inbound/upload-coa").file(pdf("ko.pdf")))).isEqualTo(403);
+    }
+
+    private static org.springframework.mock.web.MockMultipartFile pdf(String name) {
+        return new org.springframework.mock.web.MockMultipartFile("file", name, "application/pdf",
+                "%PDF-1.4\n%%EOF".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    private String uploadCoa(String name) throws Exception {
+        var response = mockMvc.perform(as("pf_inbound", multipart("/api/quality/inbound/upload-coa").file(pdf(name))))
+                .andReturn().getResponse();
+        assertThat(response.getStatus()).isEqualTo(200);
+        return response.getContentAsString();
     }
 
     private int update(boolean batch, Consumer<WmsInbound> change) throws Exception {

@@ -338,6 +338,8 @@ const QualityDetailDrawer = ({
     const canEditWms = isInternalQuality || isAdmin;
     const canEditQuality = isInternalQuality || isAdmin;
     const canEditMfr = isManufacturer || isAdmin;
+    // 성적서 파일은 내부 품질 담당자(quality EDIT)도 올린다. 최종 완료 건은 관리자만.
+    const canEditCoa = canEditMfr || (!isManufacturer && canEdit('quality') && selectedInbound?.overallStatus !== 'STEP5_FINAL_COMPLETE');
 
     return createPortal(
         <div className="drawer-overlay" style={{ zIndex: 5000 }}>
@@ -833,7 +835,7 @@ const QualityDetailDrawer = ({
                                                     >
                                                         열기
                                                     </a>
-                                                    {canEditMfr && (
+                                                    {canEditCoa && (
                                                         <label className="secondary" style={{ padding: '4px 10px', fontSize: '12px', borderRadius: '4px', background: '#fff', border: '1px solid #cbd5e1', color: '#334155', cursor: 'pointer', margin: 0 }}>
                                                             변경
                                                             <input type="file" accept=".pdf" style={{ display: 'none' }} onChange={e => handleFileUpload(e, selectedInbound, 'coaFileUrl')} />
@@ -843,7 +845,7 @@ const QualityDetailDrawer = ({
                                             </div>
                                         ) : (
                                             <div>
-                                                {canEditMfr ? (
+                                                {canEditCoa ? (
                                                     <input 
                                                         type="file" 
                                                         accept=".pdf" 
@@ -878,7 +880,7 @@ const QualityDetailDrawer = ({
                                                     >
                                                         열기
                                                     </a>
-                                                    {canEditMfr && (
+                                                    {canEditCoa && (
                                                         <label className="secondary" style={{ padding: '4px 10px', fontSize: '12px', borderRadius: '4px', background: '#fff', border: '1px solid #cbd5e1', color: '#334155', cursor: 'pointer', margin: 0 }}>
                                                             변경
                                                             <input type="file" accept=".pdf" style={{ display: 'none' }} onChange={e => handleFileUpload(e, selectedInbound, 'coaFileUrlEng')} />
@@ -888,7 +890,7 @@ const QualityDetailDrawer = ({
                                             </div>
                                         ) : (
                                             <div>
-                                                {canEditMfr ? (
+                                                {canEditCoa ? (
                                                     <input 
                                                         type="file" 
                                                         accept=".pdf" 
