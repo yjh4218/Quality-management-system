@@ -251,6 +251,50 @@ class OfficialRecordPolicyServiceTest {
         assertThat(kpi.getPart11ComplianceRate()).isEqualTo(90.0);
         assertThat(kpi.getActivePolicies()).isEqualTo(6L);
         assertThat(kpi.getHybridPolicyRate()).isEqualTo(50.0);
-        assertThat(kpi.getIntegrityValidRate()).isEqualTo(100.0);
+        assertThat(kpi.getIntegrityValidRate()).isNull();
+    }
+
+    @Test
+    @DisplayName("자료가 없으면 비율 KPI는 값을 내지 않는다")
+    void getKpi_noData() {
+        OfficialRecordsKpiResponse kpi = policyService.getKpi();
+
+        assertThat(kpi.getPart11ComplianceRate()).isNull();
+        assertThat(kpi.getHybridPolicyRate()).isNull();
+        assertThat(kpi.getIntegrityValidRate()).isNull();
+    }
+
+    @Test
+    @DisplayName("초기 항목은 미평가이고 평가·승인 정보가 비어 있으며, 자료가 있으면 다시 만들지 않는다")
+    @SuppressWarnings("unchecked")
+    void ensureDefaultsLoaded_startsUnassessedAndOnlyOnce() {
+        org.mockito.ArgumentCaptor<List<Part11AssessmentItem>> items = org.mockito.ArgumentCaptor.forClass(List.class);
+        org.mockito.ArgumentCaptor<List<OfficialRecordPolicy>> policies = org.mockito.ArgumentCaptor.forClass(List.class);
+
+        policyService.ensureDefaultsLoaded();
+
+        verify(part11Repository).saveAll(items.capture());
+        verify(policyRepository).saveAll(policies.capture());
+        assertThat(items.getValue()).hasSize(8).allSatisfy(item -> {
+            assertThat(item.getComplianceStatus()).isEqualTo(Part11ComplianceStatus.NOT_ASSESSED);
+            assertThat(item.getImplementationSummary()).isNull();
+            assertThat(item.getEvidenceDocument()).isNull();
+            assertThat(item.getAssessedBy()).isNull();
+            assertThat(item.getAssessedDate()).isNull();
+            assertThat(item.getVerifiedBy()).isNull();
+        });
+        assertThat(policies.getValue()).hasSize(6).allSatisfy(policy -> {
+            assertThat(policy.getApprovedBy()).isNull();
+            assertThat(policy.getEffectiveDate()).isNull();
+            assertThat(policy.getIsActive()).isTrue();
+        });
+
+        clearInvocations(part11Repository, policyRepository);
+        when(part11Repository.count()).thenReturn(8L);
+        when(policyRepository.count()).thenReturn(6L);
+        policyService.ensureDefaultsLoaded();
+
+        verify(part11Repository, never()).saveAll(any());
+        verify(policyRepository, never()).saveAll(any());
     }
 }
