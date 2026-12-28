@@ -27,6 +27,8 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.mockito.Mockito.when;
 
@@ -113,6 +115,27 @@ class PackagingSpecExcelPinTest {
         assertEquals("크림 170ml 70ml", PackagingSpecExportService.withCapacity("크림 170ml", "70ml"));
         assertEquals("크림 1.70ml 70ml", PackagingSpecExportService.withCapacity("크림 1.70ml", "70ml"));
         assertEquals("크림 70ml 7ml", PackagingSpecExportService.withCapacity("크림 70ml", "7ml"));
+    }
+
+    @Test
+    @DisplayName("PDF 도 용량은 한 번만 적고, 제품명이 없으면 비운다")
+    void pdfProductName() throws Exception {
+        when(productRepository.findById(3L)).thenReturn(Optional.of(Product.builder().id(3L)
+                .productName("Cream 70ml").englishProductName("Pin Cream 70ml").capacity("70ml").build()));
+        when(productRepository.findById(4L)).thenReturn(Optional.of(Product.builder().id(4L).capacity("70ml").build()));
+        when(specRepository.findByProductId(org.mockito.ArgumentMatchers.anyLong())).thenReturn(new ArrayList<>());
+
+        String named = pdfText(exportService.generatePdf(3L));
+        assertTrue(named.contains("Cream 70ml"), named);
+        assertFalse(named.contains("70ml 70ml"), named);
+        String unnamed = pdfText(exportService.generatePdf(4L));
+        assertFalse(unnamed.contains("null"), unnamed);
+    }
+
+    private static String pdfText(byte[] pdf) throws Exception {
+        try (org.apache.pdfbox.pdmodel.PDDocument document = org.apache.pdfbox.Loader.loadPDF(pdf)) {
+            return new org.apache.pdfbox.text.PDFTextStripper().getText(document).replaceAll("[\\s\\x00\\u00a0]+", " ");
+        }
     }
 
     /** 비어 있는 String 칸은 "[필드명]", Integer 칸은 선언 순서 번호로 채워 어느 칸이 어디에 나오는지 드러낸다. */

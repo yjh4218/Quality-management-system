@@ -258,7 +258,6 @@ public class PackagingSpecExportService {
             titleRow.getCell(0).setCellValue("📦 제품 포장 사양서 (Packaging Specification)");
             sheet0.addMergedRegion(new org.apache.poi.ss.util.CellRangeAddress(0, 1, 0, 7));
 
-            String capacityInfo = product.getCapacity() != null && !product.getCapacity().isEmpty() ? " " + product.getCapacity() : "";
             String weightInfo = product.getWeight() != null && !product.getWeight().isEmpty() ? " (" + product.getWeight() + ")" : "";
             String productNameWithSpecs = product.getProductName() == null || product.getProductName().isBlank() ? ""
                     : withCapacity(product.getProductName(), product.getCapacity()) + weightInfo;
@@ -1229,11 +1228,11 @@ public class PackagingSpecExportService {
                 // 대제목
                 table.addCell("제품 포장 사양서 (Packaging Specification)", titleStyle, BG_TITLE, BORDER_COLOR, 8, PDF_ALIGN_CENTER, 6f);
 
-                String capacityInfo = product.getCapacity() != null && !product.getCapacity().isEmpty() ? " " + product.getCapacity() : "";
                 String weightInfo = product.getWeight() != null && !product.getWeight().isEmpty() ? " (" + product.getWeight() + ")" : "";
-                String productNameWithSpecs = product.getProductName() + capacityInfo + weightInfo;
+                String productNameWithSpecs = product.getProductName() == null || product.getProductName().isBlank()
+                    ? "" : withCapacity(product.getProductName(), product.getCapacity()) + weightInfo;
                 String englishProductNameWithSpecs = (product.getEnglishProductName() != null && !product.getEnglishProductName().isBlank())
-                    ? (product.getEnglishProductName() + capacityInfo)
+                    ? withCapacity(product.getEnglishProductName(), product.getCapacity())
                     : "-";
                 String channelNames = product.getChannels() != null && !product.getChannels().isEmpty()
                     ? product.getChannels().stream().map(com.example.ims.entity.SalesChannel::getName).collect(Collectors.joining(", "))
