@@ -1573,12 +1573,12 @@ const App = () => {
 // (권한 평가 함수는 컴포넌트 상단 handleNavigate 직전에 일원화됨)
 
     const hasMonitoringAccess = canAccess('dashboard') || canAccess('announcements') || canAccess('notifications');
-    const hasSystemAccess = canAccess('users') || canAccess('logs') || canAccess('roles') || canAccess('guideManagement') || canAccess('dashboardMgmt') || canAccess('trashBin') || canAccess('accessLogs') || canAccess('bugReports') || canAccess('mailTemplates') || canAccess('notificationSettings') || canAccess('systemBenchmark') || canAccess('apiDocs');
+    const hasSystemAccess = canAccess('users') || canAccess('logs') || canAccess('roles') || canAccess('guideManagement') || canAccess('dashboardMgmt') || canAccess('trashBin') || canAccess('accessLogs') || canAccess('bugReports') || canAccess('mailTemplates') || canAccess('notificationSettings') || canAccess('systemBenchmark') || canAccess('apiDocs') || canAccess('menuManagement');
     const hasProductsAccess = canAccess('products') || canAccess('medicalDevices') || canAccess('brands') || canAccess('ingredientCompliance') || canAccess('bomMaster') || canAccess('bomCategories') || canAccess('salesChannels') || canAccess('productDashboard');
     const hasPartnerAccess = canAccess('manufacturers') || canAccess('manufacturerCategories') || canAccess('manufacturerGuide');
     const hasManualAccess = canAccess('sopManual') || canAccess('regulatoryGuide') || canAccess('controlledDocuments') || canAccess('trainingManagement') || canAccess('riskManagement') || canAccess('designControls') || canAccess('changeControl') || canAccess('supplierManagement') || canAccess('traceabilityManagement') || canAccess('ncrManagement') || canAccess('complaintSafetyManagement') || canAccess('capaManagement') || canAccess('vigilanceRecallManagement') || canAccess('facilityManagement') || canAccess('internalAuditManagement') || canAccess('officialRecords') || canAccess('csvValidation');
     const hasAuditAccess = canAccess('manufacturerAudits') || canAccess('manufacturerAuditDashboard') || canAccess('manufacturerAuditItems');
-    const hasQualityAccess = canAccess('qualityPhotoAudit') || canAccess('productionAuditDashboard');
+    const hasQualityAccess = canAccess('qualityPhotoAudit') || canAccess('productionAuditDashboard') || canAccess('documentRequests');
     const hasPackagingAccess = canAccess('packagingTemplates') || canAccess('spaceRatioCalculator') || canAccess('outboxCalculator');
     const hasInboundAccess = canAccess('quality') || canAccess('releaseRecord') || canAccess('qualityDashboard') || canAccess('coaHistory');
     const hasClaimAccess = canAccess('claims') || canAccess('claimDashboard') || canAccess('lotPpmDashboard') || canAccess('complaintSafetyManagement');
@@ -1656,6 +1656,8 @@ const App = () => {
         const isCurrentActive = tabs.find(t => t.id === activeTabId)?.page === pageKey;
         const isFav = favorites.includes(pageKey);
         const count = typeof badgeCount === 'number' ? badgeCount : 0;
+        // 동적 화면은 메뉴 트리·화면 목록 어느 쪽에서 그려도 권한이 있을 때만 표시한다
+        if (pageKey.startsWith('dynScreen_') && !canAccess(pageKey)) return null;
         return (
             <div key={pageKey} className="sidebar-item-wrapper">
                 <button
@@ -2255,13 +2257,13 @@ const App = () => {
                                 <div className="sidebar-group-content open">
                                     {renderDynamicSidebarSection('PRODUCTS_ROOT', () => (
                                         <>
-                                            {(canAccess('products') || canAccess('brands') || canAccess('ingredientCompliance') || canAccess('salesChannels')) && (
+                                            {(canAccess('products') || canAccess('brands') || canAccess('ingredientCompliance') || canAccess('salesChannels') || canAccess('productDashboard') || canAccess('medicalDevices')) && (
                                                 <>
                                                     <div className="sidebar-sub-header">기본 마스터</div>
                                                     {dynamicScreens.filter(s => s.screenCode?.includes('SCR_TEST_EXT') || s.parentMenuCode === 'PRODUCTS_ROOT').map(s => 
                                                         renderSidebarItem(`dynScreen_${s.screenCode}`, `🔬 ${s.screenName}`)
                                                     )}
-                                                    {renderSidebarItem('productDashboard', '📊 제품코드 대시보드')}
+                                                    {canAccess('productDashboard') && renderSidebarItem('productDashboard', '📊 제품코드 대시보드')}
                                                     {canAccess('products') && renderSidebarItem('products', '📦 제품코드 마스터')}
                                                     {canAccess('medicalDevices') && renderSidebarItem('medicalDevices', '🩺 의료기기 품목 마스터')}
                                                     {canAccess('brands') && renderSidebarItem('brands', '🏷️ 브랜드 마스터 관리')}
@@ -2995,7 +2997,7 @@ const App = () => {
                                         {canAccess('outboxCalculator') && tab.page === 'outboxCalculator' && (
                                             <OutboxSpecCalculatorPage user={user} onNavigate={handleNavigate} />
                                         )}
-                                        {canAccess('manufacturerAuditItems') && tab.page === 'manufacturerAuditItems' && <ManufacturerAuditItemPage user={user} />}
+                                        {canAccess('manufacturerAuditItems') && tab.page === 'manufacturerAuditItems' && <ManufacturerAuditItemPage user={user} isAdmin={isAdmin} />}
                                         {canAccess('manufacturerAudits') && tab.page === 'manufacturerAudits' && <ManufacturerAuditPage user={user} isActive={tab.id === activeTabId} />}
                                         {canAccess('manufacturerAuditDashboard') && tab.page === 'manufacturerAuditDashboard' && <ManufacturerAuditDashboard user={user} onNavigate={handleNavigate} />}
                                         {canAccess('manufacturerGuide') && tab.page === 'manufacturerGuide' && (
