@@ -31,9 +31,10 @@ test('입고 조회 권한이 없으면 합격률 대신 권한 없음을 보인
     await expect(card).not.toContainText('건');
 });
 
-test('권한이 있고 자료가 없으면 100%를 보인다', async ({ page }) => {
-    const card = await open(page, { qualityPassRate: 100, qualityTotal: 0 });
-    await expect(card).toContainText('100%');
+test('권한이 있고 자료가 없으면 자료 없음을 보인다', async ({ page }) => {
+    const card = await open(page, { qualityPassRate: null, qualityTotal: 0 });
+    await expect(card).toContainText('자료 없음');
+    await expect(card).not.toContainText('%');
     await expect(card).not.toContainText('권한 없음');
 });
 
