@@ -18,7 +18,8 @@ public final class ReferenceRoleSeed {
             "V199__connect_product_quality_permissions.sql", "V200__connect_quality_system_permissions.sql",
             "V201__grant_manufacturer_audit_view_edit.sql",
             "V203__grant_approval_submit_permissions.sql",
-            "V204__grant_screen_cell_permissions.sql"};
+            "V204__grant_screen_cell_permissions.sql",
+            "V205__grant_quality_dashboard_view.sql"};
 
     public static void apply(JdbcTemplate jdbc) {
         for (String script : ROLE_SCRIPTS) {
