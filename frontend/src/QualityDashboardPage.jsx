@@ -22,6 +22,7 @@ import useDateRangePreset, { DEFAULT_RANGE_MONTHS, getDefaultDateRangeMonths } f
 import InboundListModal from './components/dashboard/InboundListModal';
 import QualityDetailDrawer from './components/QualityDetailDrawer';
 import { pickCoaFile, addCoaUrl } from './utils/coaUpload';
+import { usePermissions } from './usePermissions';
 import { toast } from 'react-toastify';
 import { fileNameOf } from './utils/fileNames';
 
@@ -114,6 +115,7 @@ const QualityDashboardPage = ({ user, onNavigate }) => {
     });
 
     const isManufacturer = user?.roles?.some(r => r.authority === 'ROLE_MANUFACTURER');
+    const { canEdit } = usePermissions(user);
 
     /**
      * 내부 품질 담당자 권한일 때 제조사 필터 드롭다운용 제조사 목록을 조회합니다.
@@ -496,7 +498,7 @@ const QualityDashboardPage = ({ user, onNavigate }) => {
                 setActiveTab={setActiveDrawerTab}
                 history={history}
                 manufacturers={manufacturers}
-                isInternalQuality={!isManufacturer}
+                isInternalQuality={canEdit('quality') && !isManufacturer}
                 isAdmin={user?.roles?.some(r => r.authority === 'ROLE_ADMIN')}
                 isManufacturer={isManufacturer}
                 overallStatusMap={overallStatusMap}
