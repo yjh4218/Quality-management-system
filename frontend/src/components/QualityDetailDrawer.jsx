@@ -1025,7 +1025,7 @@ const QualityDetailDrawer = ({
 • 최종 판정일: ${selectedInbound.qualityDecisionDate || '-'}
 
 3. 출하 승인 요청 사유
-상기 품목에 대해 당사 입고 및 완제품 품질 규격 적합성 평가를 모두 통과하였기에 시장 출하 및 WMS 정상 재고 이관을 승인 요청합니다.`}
+상기 품목의 품질 검사 결과를 첨부 자료와 함께 검토하시어 시장 출하 및 WMS 정상 재고 이관 승인을 요청합니다.`}
                     onSubmitted={() => {
                         toast.success("출하승인서 결재가 성공적으로 상신되었습니다.");
                         setIsApprovalModalOpen(false);

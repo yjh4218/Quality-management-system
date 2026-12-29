@@ -15,6 +15,8 @@ export default defineConfig({
     ['list'],
     ['html', { open: 'never', outputFolder: 'playwright-report' }],
     ['json', { outputFile: '../qa-reports/results.json' }],
+    // CI에서 실패한 시험을 검사 결과 화면에 표시한다. 실계정을 쓰는 운영 스모크에서는 끈다.
+    ...(process.env.CI && !process.env.QA_PASSWORD ? [['github']] : []),
   ],
   use: {
     baseURL,
