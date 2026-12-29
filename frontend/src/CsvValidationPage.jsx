@@ -862,8 +862,8 @@ export default function CsvValidationPage({ user, onNavigate }) {
                 </div>
                 <div style={{ background: '#fff', padding: '16px', borderRadius: '8px', borderLeft: '4px solid #059669', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
                     <div style={{ fontSize: '12px', color: '#64748b', fontWeight: '600' }}>Go-Live 운영 릴리즈 상태</div>
-                    <div style={{ fontSize: '20px', fontWeight: '800', marginTop: '6px', color: '#059669' }}>
-                        {goLiveApproval ? goLiveApproval.finalApprovalStatus : 'APPROVED'}
+                    <div style={{ fontSize: '20px', fontWeight: '800', marginTop: '6px', color: goLiveApproval?.finalApprovalStatus === 'APPROVED' ? '#059669' : '#64748b' }}>
+                        {goLiveApproval?.finalApprovalStatus || '승인 전'}
                     </div>
                 </div>
             </div>
@@ -1178,8 +1178,8 @@ export default function CsvValidationPage({ user, onNavigate }) {
                                     borderRadius: '20px',
                                     fontSize: '14px',
                                     fontWeight: 'bold',
-                                    background: '#dcfce7',
-                                    color: '#16a34a'
+                                    background: goLiveApproval?.finalApprovalStatus === 'APPROVED' ? '#dcfce7' : '#f1f5f9',
+                                    color: goLiveApproval?.finalApprovalStatus === 'APPROVED' ? '#16a34a' : '#64748b'
                                 }}>
                                     운영 인가 상태: {goLiveApproval?.finalApprovalStatus || '승인 전'}
                                 </span>
@@ -1199,7 +1199,7 @@ export default function CsvValidationPage({ user, onNavigate }) {
                                 <div style={{ fontSize: '16px', fontWeight: '800', marginTop: '6px', color: '#0f172a' }}>
                                     {goLiveApproval?.systemOwnerName || '자료 없음'}
                                 </div>
-                                <div style={{ fontSize: '12px', color: '#16a34a', marginTop: '8px', fontWeight: '600' }}>
+                                <div style={{ fontSize: '12px', color: goLiveApproval?.systemOwnerSignedAt ? '#16a34a' : '#64748b', marginTop: '8px', fontWeight: '600' }}>
                                     {goLiveApproval?.systemOwnerSignedAt ? `✅ 전자서명 완료: ${goLiveApproval.systemOwnerSignedAt.replace('T', ' ').slice(0, 16)}` : '미서명'}
                                 </div>
                                 <div style={{ fontSize: '11px', color: '#64748b', marginTop: '4px' }}>
@@ -1213,7 +1213,7 @@ export default function CsvValidationPage({ user, onNavigate }) {
                                 <div style={{ fontSize: '16px', fontWeight: '800', marginTop: '6px', color: '#0f172a' }}>
                                     {goLiveApproval?.qaLeadName || '자료 없음'}
                                 </div>
-                                <div style={{ fontSize: '12px', color: '#16a34a', marginTop: '8px', fontWeight: '600' }}>
+                                <div style={{ fontSize: '12px', color: goLiveApproval?.qaLeadSignedAt ? '#16a34a' : '#64748b', marginTop: '8px', fontWeight: '600' }}>
                                     {goLiveApproval?.qaLeadSignedAt ? `✅ 전자서명 완료: ${goLiveApproval.qaLeadSignedAt.replace('T', ' ').slice(0, 16)}` : '미서명'}
                                 </div>
                                 <div style={{ fontSize: '11px', color: '#64748b', marginTop: '4px' }}>
@@ -1227,7 +1227,7 @@ export default function CsvValidationPage({ user, onNavigate }) {
                                 <div style={{ fontSize: '16px', fontWeight: '800', marginTop: '6px', color: '#0f172a' }}>
                                     {goLiveApproval?.executiveName || '자료 없음'}
                                 </div>
-                                <div style={{ fontSize: '12px', color: '#16a34a', marginTop: '8px', fontWeight: '600' }}>
+                                <div style={{ fontSize: '12px', color: goLiveApproval?.executiveSignedAt ? '#16a34a' : '#64748b', marginTop: '8px', fontWeight: '600' }}>
                                     {goLiveApproval?.executiveSignedAt ? `✅ 최종 인가 완료: ${goLiveApproval.executiveSignedAt.replace('T', ' ').slice(0, 16)}` : '미서명'}
                                 </div>
                                 <div style={{ fontSize: '11px', color: '#64748b', marginTop: '4px' }}>
@@ -1254,12 +1254,12 @@ export default function CsvValidationPage({ user, onNavigate }) {
                     </div>
 
                     {/* Go-Live 검증 종합 상태표 */}
-                    <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '8px', padding: '16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+                    <div style={{ background: kpi?.goLiveReadinessRate === 100 ? '#f0fdf4' : '#f8fafc', border: kpi?.goLiveReadinessRate === 100 ? '1px solid #bbf7d0' : '1px solid #e2e8f0', borderRadius: '8px', padding: '16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                             <span style={{ fontSize: '28px' }}>🚀</span>
                             <div>
-                                <div style={{ fontSize: '15px', fontWeight: '800', color: '#166534' }}>시스템 가동 준비도: {kpi?.goLiveReadinessRate == null ? '자료 없음' : `${kpi.goLiveReadinessRate}%`}</div>
-                                <div style={{ fontSize: '13px', color: '#15803d' }}>
+                                <div style={{ fontSize: '15px', fontWeight: '800', color: kpi?.goLiveReadinessRate === 100 ? '#166534' : '#475569' }}>시스템 가동 준비도: {kpi?.goLiveReadinessRate == null ? '자료 없음' : `${kpi.goLiveReadinessRate}%`}</div>
+                                <div style={{ fontSize: '13px', color: kpi?.goLiveReadinessRate === 100 ? '#15803d' : '#64748b' }}>
                                     프로토콜 통과율 {kpi?.passRate == null ? '자료 없음' : `${kpi.passRate}%`} • 미해결 결함 {kpi?.openDefects ?? '-'}건
                                 </div>
                             </div>

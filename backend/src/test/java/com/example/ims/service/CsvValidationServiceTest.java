@@ -240,6 +240,20 @@ class CsvValidationServiceTest {
     }
 
     @Test
+    @DisplayName("[CSV Go-Live] 상태가 없으면 승인으로 채우지 않는다")
+    void testGoLive_BlankStatusStaysPending() {
+        when(projectRepository.findById(1L)).thenReturn(Optional.of(testProject));
+        when(goLiveRepository.findByProjectIdAndIsDeletedFalse(1L)).thenReturn(Optional.empty());
+        when(goLiveRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        CsvGoLiveResponse res = csvService.createOrUpdateGoLiveApproval(
+                CsvGoLiveRequest.builder().projectId(1L).build(), "admin");
+
+        assertThat(res.getFinalApprovalStatus()).isEqualTo("PENDING");
+        assertThat(testProject.getProjectStatus()).isNotEqualTo(CsvProjectStatus.OPERATIONAL);
+    }
+
+    @Test
     @DisplayName("[CSV KPI] 6대 지표 정상 산출")
     void testGetKpi_Success() {
         when(projectRepository.countByIsDeletedFalse()).thenReturn(1L);

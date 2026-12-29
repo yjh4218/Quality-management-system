@@ -410,7 +410,7 @@ public class CsvValidationService {
         approval.setExecutiveSignedAt(req.getExecutiveSignedAt());
         approval.setExecutiveSignatureNumber(req.getExecutiveSignatureNumber());
 
-        approval.setFinalApprovalStatus(req.getFinalApprovalStatus() != null ? req.getFinalApprovalStatus() : "APPROVED");
+        approval.setFinalApprovalStatus(req.getFinalApprovalStatus() != null ? req.getFinalApprovalStatus() : "PENDING");
         approval.setGoLiveDate(req.getGoLiveDate() != null ? req.getGoLiveDate() : LocalDate.now());
         approval.setContingencyPlan(req.getContingencyPlan());
         approval.setAuthorizedNotes(req.getAuthorizedNotes());

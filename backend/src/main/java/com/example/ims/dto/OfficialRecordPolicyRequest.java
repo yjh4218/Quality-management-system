@@ -6,7 +6,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
 
-
 /**
  * [기능 정의] 공식 품질기록물(DHR/DMR/QMS 기록) 보존연한 및 원본 관리 정책 등록·수정 요청 DTO
  * [사용 위치] OfficialRecordController (/api/eqms/official-records) 및 공식기록물 정책 모달

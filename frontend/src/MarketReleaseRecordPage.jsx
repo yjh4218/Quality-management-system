@@ -136,7 +136,7 @@ const MarketReleaseRecordPage = ({ user }) => {
             grp.totalQuantity += qty;
             
             // Collect Result
-            const res = item.finalInspectionResult || item.inspectionResult || item.inboundInspectionResult || '적합';
+            const res = item.finalInspectionResult || item.inspectionResult || item.inboundInspectionResult || '자료 없음';
             if (!grp.inspectionResults.includes(res)) {
                 grp.inspectionResults.push(res);
             }
@@ -338,7 +338,7 @@ const MarketReleaseRecordPage = ({ user }) => {
                                 <td style={{ border: '1px solid #000', padding: '2px', textAlign: 'left', paddingLeft: '8px' }}>{r.productName || ''}</td>
                                 <td style={{ border: '1px solid #000', padding: '2px' }}>{r.lotNumber || ''}</td>
                                 <td style={{ border: '1px solid #000', padding: '2px' }}>{r.quantity ? r.quantity.toLocaleString() : (r.inboundQuantity ? r.inboundQuantity.toLocaleString() : '')}</td>
-                                <td style={{ border: '1px solid #000', padding: '2px' }}>{r.finalInspectionResult || r.inspectionResult || r.inboundInspectionResult || (r.id ? '적합' : '')}</td>
+                                <td style={{ border: '1px solid #000', padding: '2px' }}>{r.finalInspectionResult || r.inspectionResult || r.inboundInspectionResult || (r.id ? '자료 없음' : '')}</td>
                                 <td style={{ border: '1px solid #000', padding: '2px' }}>{r.qualityDecisionDate || (r.inboundDate ? r.inboundDate.substring(0, 10) : '')}</td>
                                 <td style={{ border: '1px solid #000', padding: '2px', wordBreak: 'break-all' }}>{r.testReportNumbers || r.coaNumber || r.grnNumber || ''}</td>
                             </tr>

@@ -5224,7 +5224,7 @@ const ProductDrawer = ({ product, onClose, user }) => {
                                                                     {prec.precautionType === 'MANDATORY_WARNING' ? '의무 기재 주의사항' : '성분 표시 의무'}
                                                                 </span>
                                                                 <strong style={{ color: '#1e293b' }}>{prec.ingredientName}</strong>
-                                                                {prec.inputPercent !== null && (
+                                                                {prec.inputPercent != null && (
                                                                     <span style={{ color: '#64748b' }}>(입력 함량: {prec.inputPercent}%)</span>
                                                                 )}
                                                             </div>

@@ -1066,19 +1066,19 @@ export default function FacilityManagementPage({ user, onNavigate }) {
             field: 'temperature',
             headerName: '온도 (℃)',
             width: 110,
-            cellRenderer: (params) => params.value !== null ? `${params.value} ℃` : '-'
+            cellRenderer: (params) => params.value != null ? `${params.value} ℃` : '-'
         },
         {
             field: 'humidity',
             headerName: '습도 (%)',
             width: 110,
-            cellRenderer: (params) => params.value !== null ? `${params.value} %` : '-'
+            cellRenderer: (params) => params.value != null ? `${params.value} %` : '-'
         },
         {
             field: 'differentialPressure',
             headerName: '차압 (Pa)',
             width: 110,
-            cellRenderer: (params) => params.value !== null ? `${params.value} Pa` : '-'
+            cellRenderer: (params) => params.value != null ? `${params.value} Pa` : '-'
         },
         {
             field: 'airborneParticles05',
@@ -1096,7 +1096,7 @@ export default function FacilityManagementPage({ user, onNavigate }) {
             field: 'microbialCount',
             headerName: '낙하균(CFU)',
             width: 120,
-            cellRenderer: (params) => params.value !== null ? `${params.value} CFU` : '-'
+            cellRenderer: (params) => params.value != null ? `${params.value} CFU` : '-'
         },
         {
             field: 'status',

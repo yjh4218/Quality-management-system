@@ -69,7 +69,7 @@ public class CsvGoLiveApproval {
 
     @Column(name = "final_approval_status", nullable = false, length = 30)
     @Builder.Default
-    private String finalApprovalStatus = "APPROVED"; // PENDING, APPROVED, REJECTED
+    private String finalApprovalStatus = "PENDING"; // PENDING, APPROVED, REJECTED
 
     @Column(name = "go_live_date", nullable = false)
     private LocalDate goLiveDate;

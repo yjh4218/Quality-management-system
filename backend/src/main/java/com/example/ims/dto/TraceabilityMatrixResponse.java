@@ -26,7 +26,6 @@ public class TraceabilityMatrixResponse {
     private TraceabilityTreeNode rootNode;
     /** 연관된 전체 배치 수 */
     private int totalRelatedBatches;
-    /** 추적성 커버리지 비율 (%) */
     /** 매트릭스 생성 일시 문자열 */
     private String generatedAt;
 

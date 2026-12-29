@@ -2539,7 +2539,7 @@ const TrainingManagementPage = ({ user, onNavigate }) => {
                                         <div style={{ padding: '14px', borderRadius: '8px', border: '1px solid #e2e8f0', backgroundColor: '#f8fafc' }}>
                                             <span style={{ fontSize: '12px', color: '#64748b' }}>평가점수 / 합격</span>
                                             <div style={{ fontSize: '16px', fontWeight: 700, color: selectedDetail.item.isPassed ? '#16a34a' : '#dc2626', marginTop: '4px' }}>
-                                                {selectedDetail.item.score !== null ? `${selectedDetail.item.score}점` : '-'} 
+                                                {selectedDetail.item.score != null ? `${selectedDetail.item.score}점` : '-'} 
                                                 ({selectedDetail.item.isPassed ? '합격' : '불합격'})
                                             </div>
                                         </div>

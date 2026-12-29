@@ -1968,7 +1968,7 @@ export default function RiskManagementPage() {
                                                                         color: h.verificationResult === 'PASS' ? '#059669' : '#d97706',
                                                                         border: `1px solid ${h.verificationResult === 'PASS' ? '#a7f3d0' : '#fde68a'}`
                                                                     }}>
-                                                                        {h.verificationResult || 'PASS'}
+                                                                        {h.verificationResult || '자료 없음'}
                                                                     </span>
                                                                 </td>
                                                                 <td style={{ padding: '12px 10px', textAlign: 'center' }}>

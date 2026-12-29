@@ -30,6 +30,7 @@ import NumericFormattedInput from './common/NumericFormattedInput';
 import { toast } from 'react-toastify';
 import ApprovalSubmitModal from '../ApprovalSubmitModal';
 import { useFileNames } from '../utils/fileNames';
+import { textOrNoData, isGravityValid, parseGravityInput } from '../utils/qualityValues';
 
 const QualityDetailDrawer = ({
     isOpen,
@@ -96,7 +97,7 @@ const QualityDetailDrawer = ({
                             controlSampleStatus: selectedInbound.controlSampleStatus || '',
                             finalInspectionResult: selectedInbound.finalInspectionResult || '',
                             qualityDecisionDate: selectedInbound.qualityDecisionDate || '',
-                            specificGravity: selectedInbound.specificGravity || '',
+                            specificGravity: selectedInbound.specificGravity ?? '',
                             testReportNumbers: selectedInbound.testReportNumbers || '',
                             mfrRemarks: selectedInbound.mfrRemarks || '',
                             controlSampleRemarks: selectedInbound.controlSampleRemarks || '',
@@ -137,7 +138,7 @@ const QualityDetailDrawer = ({
                 if (base.controlSampleStatus !== (cur.controlSampleStatus || '')) changedFields.push('관리품 확인 단계');
                 if (base.finalInspectionResult !== (cur.finalInspectionResult || '')) changedFields.push('완제품 검사 결과');
                 if (base.qualityDecisionDate !== (cur.qualityDecisionDate || '')) changedFields.push('품질 적합 판정일');
-                if (base.specificGravity !== (cur.specificGravity || '')) changedFields.push('비중값');
+                if (base.specificGravity !== (cur.specificGravity ?? '')) changedFields.push('비중값');
                 if (base.testReportNumbers !== (cur.testReportNumbers || '')) changedFields.push('시험성적서 번호');
                 if (base.mfrRemarks !== (cur.mfrRemarks || '')) changedFields.push('제조사 확인 비고');
                 if (base.controlSampleRemarks !== (cur.controlSampleRemarks || '')) changedFields.push('관리품 확인 특이사항');
@@ -296,12 +297,9 @@ const QualityDetailDrawer = ({
         }
 
         // 3. 비중값 입력 시 숫자 형식 검증
-        if (selectedInbound.specificGravity !== null && selectedInbound.specificGravity !== '') {
-            const parsedGravity = Number(selectedInbound.specificGravity);
-            if (Number.isNaN(parsedGravity)) {
-                toast.warning("비중값은 한글/영문이 아닌 정확한 숫자(또는 소수)만 입력 가능합니다.");
-                return;
-            }
+        if (!isGravityValid(selectedInbound.specificGravity)) {
+            toast.warning("비중값은 한글/영문이 아닌 정확한 숫자(또는 소수)만 입력 가능합니다.");
+            return;
         }
 
         // 4. 검증 통과 시 최종 저장 확인 모달 표시
@@ -774,8 +772,8 @@ const QualityDetailDrawer = ({
                                         <input 
                                             type="number" 
                                             step="0.001" 
-                                            value={selectedInbound.specificGravity || ''} 
-                                            onChange={e => setSelectedInbound(prev => ({ ...prev, specificGravity: parseFloat(e.target.value) }))}
+                                            value={selectedInbound.specificGravity ?? ''} 
+                                            onChange={e => setSelectedInbound(prev => ({ ...prev, specificGravity: parseGravityInput(e.target.value) }))}
                                             disabled={!canEditMfr} 
                                             placeholder="예: 1.025" 
                                         />
@@ -1020,9 +1018,9 @@ const QualityDetailDrawer = ({
 • GRN 번호: ${selectedInbound.grnNumber || '-'}
 
 2. 품질 검사 결과 요약
-• 입고검사 결과: ${selectedInbound.inboundInspectionResult || '적합'}
-• 완제품 판정: ${selectedInbound.finalInspectionResult || '적합'}
-• 비중값: ${selectedInbound.specificGravity || '기준 적합'}
+• 입고검사 결과: ${textOrNoData(selectedInbound.inboundInspectionResult)}
+• 완제품 판정: ${textOrNoData(selectedInbound.finalInspectionResult)}
+• 비중값: ${textOrNoData(selectedInbound.specificGravity)}
 • 성적서 판정일: ${selectedInbound.coaDecisionDate || '-'}
 • 최종 판정일: ${selectedInbound.qualityDecisionDate || '-'}
 
