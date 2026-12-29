@@ -75,6 +75,9 @@ async function eachMenu(page, visit = async () => {}) {
 }
 
 async function search(page, placeholder, value) {
+  // 조회 중에는 버튼 글자가 '⏳'로 바뀐다. 화면의 첫 조회가 끝난 뒤에 누른다.
+  await page.waitForLoadState('networkidle');
+  await expect(tabOf(page).getByRole('button', { name: /⏳/ }), '화면의 첫 조회가 끝나지 않음').toHaveCount(0);
   await tabOf(page).getByPlaceholder(placeholder).fill(value);
   await tabOf(page).getByRole('button', { name: /조회$/ }).click();
   await page.waitForLoadState('networkidle');
@@ -344,9 +347,11 @@ test.describe('13. 역할별 화면 권한', () => {
       expect(imported.status()).toBe(200);
     }
     const [record] = await api(admin, 'GET', '/api/quality/inbound?startDate=2000-01-01&endDate=2099-12-31');
+    const lot = `S13LOT-${stamp}`;
     await api(admin, 'PUT', `/api/quality/inbound/${record.id}`, {
-      // 비중값이 있는 입고 건으로 확인한다.
-      ...record, manufacturer: MAKER_A, specificGravity: 1.02, inboundDate: `${today()}T00:00:00`,
+      // 비중값이 있고 성적서가 없는 입고 건으로 확인한다.
+      ...record, manufacturer: MAKER_A, lotNumber: lot, specificGravity: 1.02, inboundDate: `${today()}T00:00:00`,
+      coaFileUrl: null, coaFileUrlEng: null,
     });
 
     // 시험 DB 시드는 품질 담당자 역할의 대시보드 조회 칸(V205)을 담지 않아 계정에 따로 준다.
@@ -354,14 +359,29 @@ test.describe('13. 역할별 화면 권한', () => {
     const page = await open(browser, 'quality');
     await page.reload({ waitUntil: 'networkidle' });
     await navigate(page, 'qualityDashboard');
-    await tabOf(page).locator('.recharts-bar-rectangle').first().click();
-    await page.getByRole('button', { name: /상세 현황/ }).first().click();
+    // 제조사별 막대를 차례로 열어 준비한 입고 건의 행을 찾는다.
+    const bars = tabOf(page).locator('.recharts-bar-rectangle');
+    await expect(bars.first()).toBeVisible();
+    const title = page.getByText(/\] 입고 검수 및 판정 목록/);
+    const row = page.getByRole('row').filter({ hasText: lot });
+    for (let i = 0; i < await bars.count(); i += 1) {
+      await bars.nth(i).click();
+      await expect(title).toBeVisible();
+      if (await row.count()) break;
+      await title.locator('xpath=ancestor::div[.//button[normalize-space()="✕"]][1]')
+        .getByRole('button', { name: '✕' }).click();
+    }
+    await row.getByRole('button', { name: /상세 현황/ }).click();
     const remarks = page.locator('.form-group', { hasText: '완제품 검사 중 특이사항' }).locator('textarea');
     const uploaded = page.waitForResponse((r) => r.url().includes('/api/quality/inbound/upload-coa'));
     await page.locator('.drawer-overlay input[type="file"][accept=".pdf"]').first()
       .setInputFiles({ name: 's13-coa.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') });
     expect((await uploaded).status()).toBe(200);
-    await expect(page.getByText(/✓ .*s13-coa/)).toBeVisible();
+    // 실패하면 열린 창의 첨부 표시와 안내 문구가 오류에 나온다.
+    await expect.poll(async () => [
+      ...await page.locator('.drawer-overlay').getByText(/✓/).allInnerTexts(),
+      ...await page.locator('.Toastify__toast').allInnerTexts(),
+    ].join(' | ')).toMatch(/✓ .*s13-coa/);
     await remarks.fill(`품질 저장 ${stamp}`);
     const saved = page.waitForResponse((r) => r.url().includes('/api/quality/inbound/') && r.request().method() === 'PUT');
     await page.getByRole('button', { name: '💾 변경 사항 저장' }).click();
