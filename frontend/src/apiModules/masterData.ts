@@ -1,12 +1,13 @@
 import api from './core';
 import { compressImageToWebP } from '../utils/imageCompressor';
+import type { QueryParams } from '../types/query';
 
 // Master Data APIs (Feature 2, 11)
 export const getMasterTemplates = () => api.get('/api/admin/master-data/templates', { skipToast: true }).catch(() => ({ data: [] }));
 export const saveMasterTemplate = (template) => api.post('/api/admin/master-data/templates', template);
 export const getMasterMaterials = (forceRefresh = false) =>
     api.get('/api/admin/master-data/materials', { skipCache: forceRefresh, skipToast: true }).catch(() => ({ data: [] }));
-export const getMasterMaterialsSearch = (params = {}) => {
+export const getMasterMaterialsSearch = (params: QueryParams = {}) => {
     const queryParams = new URLSearchParams();
     if (params.bomCode) queryParams.append('bomCode', params.bomCode);
     if (params.componentName) queryParams.append('componentName', params.componentName);
@@ -27,12 +28,12 @@ export const getSalesChannels = (forceRefresh = false) =>
 export const getActiveSalesChannels = (forceRefresh = false) =>
     api.get('/api/admin/master-data/sales-channels/active', { skipCache: forceRefresh, skipToast: true }).catch(() => ({ data: [] }));
 export const saveSalesChannel = (channel) => api.post('/api/admin/master-data/sales-channels', channel);
-export const toggleSalesChannel = (id) => api.post(`/api/admin/master-data/sales-channels/${id}/toggle`);
-export const deleteSalesChannel = (id) => api.delete(`/api/admin/master-data/sales-channels/${id}`);
-export const getChannelSpecialNotes = (channelId) => api.get(`/api/sales-channels/${channelId}/special-notes`, { skipToast: true }).catch(() => ({ data: { notes: [] } }));
+export const toggleSalesChannel = (id: number | string) => api.post(`/api/admin/master-data/sales-channels/${id}/toggle`);
+export const deleteSalesChannel = (id: number | string) => api.delete(`/api/admin/master-data/sales-channels/${id}`);
+export const getChannelSpecialNotes = (channelId: number | string) => api.get(`/api/sales-channels/${channelId}/special-notes`, { skipToast: true }).catch(() => ({ data: { notes: [] } }));
 
 // Master Data Upload (Common)
-export const uploadMasterFile = async (file, prefix = 'MASTER') => {
+export const uploadMasterFile = async (file: File, prefix = 'MASTER') => {
     const processedFile = await compressImageToWebP(file);
     const formData = new FormData();
     formData.append('file', processedFile);
@@ -47,8 +48,8 @@ export const getActiveBomCategories = (forceRefresh = false) =>
     api.get('/api/admin/master-data/bom-categories/active', { skipCache: forceRefresh });
 export const getAllBomCategories = () => api.get('/api/admin/master-data/bom-categories/all');
 export const saveBomCategory = (category) => api.post('/api/admin/master-data/bom-categories', category);
-export const softDeleteBomCategory = (id) => api.delete(`/api/admin/master-data/bom-categories/${id}/soft`);
-export const hardDeleteBomCategory = (id) => api.delete(`/api/admin/master-data/bom-categories/${id}/hard`);
+export const softDeleteBomCategory = (id: number | string) => api.delete(`/api/admin/master-data/bom-categories/${id}/soft`);
+export const hardDeleteBomCategory = (id: number | string) => api.delete(`/api/admin/master-data/bom-categories/${id}/hard`);
 
 // [Batch 2/3] 마스터 공통 스펙 통합 관리 API
 export const getMasterCommonSpecs = () =>
@@ -61,5 +62,5 @@ export const syncMasterCommonSpecs = (payload) =>
 export const getSpaceRatioRules = () =>
     api.get('/api/space-ratio/rules');
 
-export const updateSpaceRatioRule = (id, payload) =>
+export const updateSpaceRatioRule = (id: number | string, payload) =>
     api.put(`/api/space-ratio/rules/${id}`, payload);

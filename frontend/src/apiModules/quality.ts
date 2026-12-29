@@ -1,7 +1,8 @@
 import api from './core';
 import { compressImageToWebP } from '../utils/imageCompressor';
+import type { QueryParams } from '../types/query';
 
-export const getInboundData = (params = {}) => {
+export const getInboundData = (params: QueryParams = {}) => {
     const queryParams = new URLSearchParams();
     if (params.startDate) queryParams.append('startDate', params.startDate);
     if (params.endDate) queryParams.append('endDate', params.endDate);
@@ -13,12 +14,12 @@ export const getInboundData = (params = {}) => {
     if (params.grnNumber) queryParams.append('grnNumber', params.grnNumber);
     return api.get(`/api/quality/inbound?${queryParams.toString()}`);
 };
-export const updateInboundData = (id, data) => api.put(`/api/quality/inbound/${id}`, data);
+export const updateInboundData = (id: number | string, data) => api.put(`/api/quality/inbound/${id}`, data);
 export const batchUpdateInboundData = (updates) => api.put('/api/quality/inbound/batch', updates);
-export const completeInboundInspection = (id) => api.post(`/api/quality/inbound/${id}/complete`);
-export const getInboundHistory = (id) => api.get(`/api/quality/inbound/${id}/history`, { skipToast: true }).catch(() => ({ data: [] }));
-export const deleteInbound = (id) => api.delete(`/api/quality/inbound/${id}`);
-export const uploadCoaFile = async (file, productName = '', onUploadProgress = null) => {
+export const completeInboundInspection = (id: number | string) => api.post(`/api/quality/inbound/${id}/complete`);
+export const getInboundHistory = (id: number | string) => api.get(`/api/quality/inbound/${id}/history`, { skipToast: true }).catch(() => ({ data: [] }));
+export const deleteInbound = (id: number | string) => api.delete(`/api/quality/inbound/${id}`);
+export const uploadCoaFile = async (file: File, productName = '', onUploadProgress = null) => {
     const processedFile = await compressImageToWebP(file);
     const formData = new FormData();
     formData.append('file', processedFile);
@@ -29,7 +30,7 @@ export const uploadCoaFile = async (file, productName = '', onUploadProgress = n
 };
 export const submitQualityReport = (report) => api.post('/api/quality/report', report);
 export const triggerWmsFetch = () => api.post('/api/quality/fetch-wms');
-export const getLotPpmAnalysis = (params = {}) => {
+export const getLotPpmAnalysis = (params: QueryParams = {}) => {
     const query = new URLSearchParams();
     if (params.itemCode) query.append('itemCode', params.itemCode);
     if (params.productName) query.append('productName', params.productName);
@@ -39,7 +40,7 @@ export const getLotPpmAnalysis = (params = {}) => {
     if (params.groupByMaster !== undefined) query.append('groupByMaster', params.groupByMaster);
     return api.get(`/api/quality-analytics/lot-ppm?${query.toString()}`);
 };
-export const exportInboundExcel = (params) => {
+export const exportInboundExcel = (params: QueryParams) => {
     const queryParams = new URLSearchParams();
     if (params.startDate) queryParams.append('startDate', params.startDate);
     if (params.endDate) queryParams.append('endDate', params.endDate);
@@ -50,7 +51,7 @@ export const exportInboundExcel = (params) => {
     if (params.grnNumber) queryParams.append('grnNumber', params.grnNumber);
     return api.get(`/api/quality/export?${queryParams.toString()}`, { responseType: 'blob' });
 };
-export const importInboundExcel = (file) => {
+export const importInboundExcel = (file: File) => {
     const formData = new FormData();
     formData.append('file', file);
     return api.post('/api/quality/import', formData, {
@@ -60,7 +61,7 @@ export const importInboundExcel = (file) => {
 export const downloadInboundTemplate = () => api.get('/api/quality/import-template', { responseType: 'blob' });
 export const requestCoaEmails = (startDate, endDate, customEmails = {}) => api.post('/api/quality/request-coa', { startDate, endDate, customEmails });
 export const getCoaRequestPreview = (startDate, endDate) => api.get(`/api/quality/request-coa/preview?startDate=${startDate}&endDate=${endDate}`);
-export const getCoaRequestHistory = (params = {}) => {
+export const getCoaRequestHistory = (params: QueryParams = {}) => {
     const query = new URLSearchParams();
     const isValid = (v) => v !== undefined && v !== null && String(v).trim() !== '' && String(v).trim().toUpperCase() !== 'ALL' && String(v).trim() !== '전체';
     if (isValid(params.manufacturer)) query.append('manufacturer', String(params.manufacturer).trim());
@@ -71,7 +72,7 @@ export const getCoaRequestHistory = (params = {}) => {
     return api.get(qs ? `/api/quality/coa-requests/history?${qs}` : '/api/quality/coa-requests/history');
 };
 export const sendCoaReminders = (logIds) => api.post('/api/quality/coa-requests/remind', { logIds });
-export const getInboundLabelInfo = (inboundId) => api.get(`/api/quality/inbound/${inboundId}/label-info`);
+export const getInboundLabelInfo = (inboundId: number | string) => api.get(`/api/quality/inbound/${inboundId}/label-info`);
 export const getNonConformingStats = () => api.get('/api/quality/non-conforming-stats', { skipToast: true });
 export const getItemInspectionLevel = (itemCode) =>
     api.get(`/api/quality/inbound/inspection-level/${encodeURIComponent(itemCode)}`, { skipToast: true });

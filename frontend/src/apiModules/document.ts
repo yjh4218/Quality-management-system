@@ -1,10 +1,11 @@
 import api from './core';
+import type { QueryParams } from '../types/query';
 
 // [통제문서 및 개정관리(DMS) API - Step 07 & ISO 13485 / ISO 22716]
-export const fetchControlledDocuments = (params) =>
+export const fetchControlledDocuments = (params: QueryParams) =>
     api.get('/api/controlled-documents', { params });
 
-export const fetchControlledDocumentById = (id) =>
+export const fetchControlledDocumentById = (id: number | string) =>
     api.get(`/api/controlled-documents/${id}`).then(res => res.data);
 
 export const fetchControlledDocumentRevisionHistory = (docNo) =>
@@ -16,14 +17,14 @@ export const fetchControlledDocumentMetrics = () =>
 export const createControlledDocument = (data) =>
     api.post('/api/controlled-documents', data).then(res => res.data);
 
-export const updateControlledDocument = (id, data) =>
+export const updateControlledDocument = (id: number | string, data) =>
     api.put(`/api/controlled-documents/${id}`, data).then(res => res.data);
 
-export const createControlledDocumentRevision = (id, data) =>
+export const createControlledDocumentRevision = (id: number | string, data) =>
     api.post(`/api/controlled-documents/${id}/revision`, data).then(res => res.data);
 
-export const updateControlledDocumentStatus = (id, data) =>
+export const updateControlledDocumentStatus = (id: number | string, data) =>
     api.patch(`/api/controlled-documents/${id}/status`, data).then(res => res.data);
 
-export const deleteControlledDocument = (id) =>
+export const deleteControlledDocument = (id: number | string) =>
     api.delete(`/api/controlled-documents/${id}`);

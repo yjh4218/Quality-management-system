@@ -1,7 +1,8 @@
 import api, { bugReportAxios, getFormattedReporterInfo } from './core';
+import type { QueryParams } from '../types/query';
 
 // Global Admin & Profile APIs
-export const getAdminLogs = (params = {}) => {
+export const getAdminLogs = (params: QueryParams = {}) => {
     const queryParams = new URLSearchParams();
     if (params.entityType) queryParams.append('entityType', params.entityType);
     if (params.entityId) queryParams.append('entityId', params.entityId);
@@ -11,15 +12,15 @@ export const getAdminLogs = (params = {}) => {
     if (params.size !== undefined) queryParams.append('size', params.size);
     return api.get(`/api/admin/logs?${queryParams.toString()}`);
 };
-export const rollbackAuditLog = (logId) => api.post(`/api/admin/logs/${logId}/restore`);
+export const rollbackAuditLog = (logId: number | string) => api.post(`/api/admin/logs/${logId}/restore`);
 export const updateProfile = (profileData) => api.put('/api/auth/profile', profileData);
 
 // Page View Logging (비인증 경량 로깅: withCredentials: false로 Preflight CORS 원천 방지)
 export const logPageView = (data) => bugReportAxios.post('/api/logs/access/page-move', data).catch(() => { });
 
 // User Access Logs
-export const getAccessLogs = (params = {}) => {
-    const query = {};
+export const getAccessLogs = (params: QueryParams = {}) => {
+    const query: QueryParams = {};
     if (params?.keyword) query.keyword = params.keyword;
     if (params?.startDate) {
         query.startDate = params.startDate.includes('T') ? params.startDate : `${params.startDate}T00:00:00`;
@@ -39,7 +40,7 @@ export const getAccessLogs = (params = {}) => {
 };
 
 // Bug Reports
-export const submitBugReport = (report = {}) => {
+export const submitBugReport = (report: QueryParams = {}) => {
     const reporterInfo = getFormattedReporterInfo();
     const screenName = report?.screenName || report?.pageName || window.__QMS_ACTIVE_PAGE__ || window.location.pathname || '시스템 공통';
     const url = report?.url || report?.pageUrl || (typeof window !== 'undefined' ? (window.location.href || window.location.origin + '/') : '/');
@@ -77,7 +78,7 @@ export const submitFeedback = (formData) => api.post('/api/bug-reports/feedback'
     headers: { 'Content-Type': undefined },
     skipBugReport: true
 }).then(res => res.data);
-export const getBugReports = (reportType = '', params = {}) => {
+export const getBugReports = (reportType = '', params: QueryParams = {}) => {
     const query = new URLSearchParams();
     if (reportType && reportType !== 'ALL') query.append('reportType', reportType);
     if (params?.startDate) query.append('startDate', params.startDate);
@@ -86,9 +87,9 @@ export const getBugReports = (reportType = '', params = {}) => {
     const qs = query.toString();
     return api.get(`/api/bug-reports${qs ? `?${qs}` : ''}`).then(res => res.data);
 };
-export const deleteBugReport = (id) => api.delete(`/api/bug-reports/${id}`).then(res => res.data);
+export const deleteBugReport = (id: number | string) => api.delete(`/api/bug-reports/${id}`).then(res => res.data);
 export const getOpenBugReportCount = () => api.get('/api/bug-reports/open-count', { skipLoading: true, skipToast: true }).then(res => res.data?.openCount ?? 0).catch(() => 0);
-export const updateBugReportStatus = (id, status) => api.patch(`/api/bug-reports/${id}/status`, { status }).then(res => res.data);
+export const updateBugReportStatus = (id: number | string, status) => api.patch(`/api/bug-reports/${id}/status`, { status }).then(res => res.data);
 export const markBugReportsAsReadBatch = (ids) => api.post('/api/bug-reports/read-batch', { ids }).then(res => res.data);
 export const updateBugReportsBatchStatus = (ids, status) => api.post('/api/bug-reports/batch-status', { ids, status }).then(res => res.data);
 export const markAllBugReportsAsRead = () => api.post('/api/bug-reports/read-all').then(res => res.data);

@@ -12,10 +12,10 @@ export const fetchOfficialRecordsKpi = () =>
 export const fetchElectronicSignatures = () =>
     api.get('/api/official-records/signatures').then(res => res.data);
 
-export const fetchSignatureById = (id) =>
+export const fetchSignatureById = (id: number | string) =>
     api.get(`/api/official-records/signatures/${id}`).then(res => res.data);
 
-export const fetchSignaturesByTarget = (documentType, targetId) =>
+export const fetchSignaturesByTarget = (documentType, targetId: number | string) =>
     api.get(`/api/official-records/signatures/by-target?documentType=${documentType}&targetId=${targetId}`).then(res => res.data);
 
 export const fetchSignableDocumentTypes = () =>
@@ -24,7 +24,7 @@ export const fetchSignableDocumentTypes = () =>
 export const createElectronicSignature = (data) =>
     api.post('/api/official-records/signatures', data).then(res => res.data);
 
-export const revokeElectronicSignature = (id, reason) =>
+export const revokeElectronicSignature = (id: number | string, reason) =>
     api.post(`/api/official-records/signatures/${id}/revoke`, { reason }).then(res => res.data);
 
 // 2. 21 CFR Part 11 자가평가 매트릭스
@@ -34,10 +34,10 @@ export const fetchPart11Assessments = () =>
 export const createPart11Assessment = (data) =>
     api.post('/api/official-records/part11-assessments', data).then(res => res.data);
 
-export const updatePart11Assessment = (id, data) =>
+export const updatePart11Assessment = (id: number | string, data) =>
     api.put(`/api/official-records/part11-assessments/${id}`, data).then(res => res.data);
 
-export const deletePart11Assessment = (id) =>
+export const deletePart11Assessment = (id: number | string) =>
     api.delete(`/api/official-records/part11-assessments/${id}`).then(res => res.data);
 
 // 3. 공식 원본 및 보존 정책 (DEC-01)
@@ -47,11 +47,11 @@ export const fetchOfficialRecordPolicies = () =>
 export const createOfficialRecordPolicy = (data) =>
     api.post('/api/official-records/policies', data).then(res => res.data);
 
-export const updateOfficialRecordPolicy = (id, data) =>
+export const updateOfficialRecordPolicy = (id: number | string, data) =>
     api.put(`/api/official-records/policies/${id}`, data).then(res => res.data);
 
-export const approveOfficialRecordPolicy = (id, version) =>
+export const approveOfficialRecordPolicy = (id: number | string, version) =>
     api.post(`/api/official-records/policies/${id}/approve`, null, { params: { version } }).then(res => res.data);
 
-export const deleteOfficialRecordPolicy = (id) =>
+export const deleteOfficialRecordPolicy = (id: number | string) =>
     api.delete(`/api/official-records/policies/${id}`).then(res => res.data);

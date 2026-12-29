@@ -1,4 +1,5 @@
 import api from './core';
+import type { QueryParams } from '../types/query';
 import { swrCache } from '../utils/swrCache';
 
 // ════════════════════════════════════════════════════════════════
@@ -15,22 +16,22 @@ export const fetchCompanyUsersForApproval = (keyword, companyName) =>
 export const fetchAdminDepartments = (companyName, activeOnly = false) =>
     api.get('/api/admin/departments', { params: { companyName, activeOnly } });
 
-export const fetchAdminDepartment = (id) =>
+export const fetchAdminDepartment = (id: number | string) =>
     api.get(`/api/admin/departments/${id}`);
 
 export const saveDepartment = (data) =>
     data.id ? api.put(`/api/admin/departments/${data.id}`, data) : api.post('/api/admin/departments', data);
 
-export const deleteDepartment = (id) =>
+export const deleteDepartment = (id: number | string) =>
     api.delete(`/api/admin/departments/${id}`);
 
-export const assignDepartmentRole = (deptId, data) =>
+export const assignDepartmentRole = (deptId: number | string, data) =>
     api.post(`/api/admin/departments/${deptId}/roles`, data);
 
-export const removeDepartmentRole = (deptId, roleCode) =>
+export const removeDepartmentRole = (deptId: number | string, roleCode) =>
     api.delete(`/api/admin/departments/${deptId}/roles/${roleCode}`);
 
-export const fetchDepartmentRoleHistory = (deptId) =>
+export const fetchDepartmentRoleHistory = (deptId: number | string) =>
     api.get(`/api/admin/departments/${deptId}/roles`);
 
 export const initBatchDepartments = (companyName) =>
@@ -52,10 +53,10 @@ export const fetchApprovalTemplate = (docTypeCode) =>
 export const fetchDivisionHead = () =>
     api.get('/api/approvals/division-head');
 
-export const fetchAdminApprovalTemplateByDocTypeId = (docTypeId) =>
+export const fetchAdminApprovalTemplateByDocTypeId = (docTypeId: number | string) =>
     api.get(`/api/admin/approval-templates/${docTypeId}`);
 
-export const fetchApprovalTemplateHistory = (docTypeId) =>
+export const fetchApprovalTemplateHistory = (docTypeId: number | string) =>
     api.get(`/api/admin/approval-templates/${docTypeId}/history`);
 
 export const saveApprovalTemplate = (data) =>
@@ -64,42 +65,42 @@ export const saveApprovalTemplate = (data) =>
 export const fetchNotificationRules = () =>
     api.get('/api/admin/notification-rules');
 
-export const updateNotificationRule = (id, isActive) =>
+export const updateNotificationRule = (id: number | string, isActive) =>
     api.put(`/api/admin/notification-rules/${id}`, { isActive });
 
 // 3. 결재 상신 및 문서 처리 API
 export const submitApproval = (data) =>
     api.post('/api/approvals', data);
 
-export const fetchApprovalInbox = (tab = 'PENDING', page = 0, size = 20, extraParams = {}) => {
-    const params = { tab, page, size };
+export const fetchApprovalInbox = (tab = 'PENDING', page = 0, size = 20, extraParams: QueryParams = {}) => {
+    const params: QueryParams = { tab, page, size };
     if (extraParams?.startDate) params.startDate = extraParams.startDate;
     if (extraParams?.endDate) params.endDate = extraParams.endDate;
     return api.get('/api/approvals', { params });
 };
 
-export const fetchApprovalDocumentDetail = (id) =>
+export const fetchApprovalDocumentDetail = (id: number | string) =>
     api.get(`/api/approvals/${id}`);
 
-export const approveApprovalDocument = (id, comment) =>
+export const approveApprovalDocument = (id: number | string, comment) =>
     api.post(`/api/approvals/${id}/approve`, { comment });
 
-export const rejectApprovalDocument = (id, comment) =>
+export const rejectApprovalDocument = (id: number | string, comment) =>
     api.post(`/api/approvals/${id}/reject`, { comment });
 
-export const recallApprovalDocument = (id) =>
+export const recallApprovalDocument = (id: number | string) =>
     api.post(`/api/approvals/${id}/recall`);
 
-export const resubmitApprovalDocument = (id, data) =>
+export const resubmitApprovalDocument = (id: number | string, data) =>
     api.post(`/api/approvals/${id}/resubmit`, data);
 
-export const addAdhocApprover = (id, userId, stepType = 'APPROVAL') =>
+export const addAdhocApprover = (id: number | string, userId: number | string, stepType = 'APPROVAL') =>
     api.post(`/api/approvals/${id}/adhoc-approver`, { userId, stepType });
 
-export const fetchApprovalStatusBySource = (docTypeCode, sourceRecordId) =>
+export const fetchApprovalStatusBySource = (docTypeCode, sourceRecordId: number | string) =>
     api.get('/api/approvals/status-by-source', { params: { docTypeCode, sourceRecordId }, skipToast: true });
 
-export const markApprovalDocumentAsRead = (id) =>
+export const markApprovalDocumentAsRead = (id: number | string) =>
     api.post(`/api/approvals/${id}/read`, null, { skipToast: true });
 
 export const markApprovalDocumentsAsReadBatch = (documentIds) =>
