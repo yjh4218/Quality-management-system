@@ -18,7 +18,7 @@ export const AUDIT_RANGE_YEARS = 1;
  * @param {Date|string|number} [date=new Date()] - 변환할 날짜 값
  * @returns {string} `YYYY-MM-DD` 형식 문자열 (유효하지 않은 날짜인 경우 빈 문자열)
  */
-export function formatLocalDate(date = new Date()) {
+export function formatLocalDate(date: Date = new Date()): string {
     // 1. Date 인스턴스 정규화 및 유효성 검증
     const d = date instanceof Date ? date : new Date(date);
     if (Number.isNaN(d.getTime())) return '';
@@ -35,7 +35,7 @@ export function formatLocalDate(date = new Date()) {
  * @param {number} [months=DEFAULT_RANGE_MONTHS] - 과거로 거슬러 올라갈 개월 수
  * @returns {{ startDate: string, endDate: string }} 시작일/종료일(`YYYY-MM-DD`) 객체
  */
-export function getDefaultDateRangeMonths(months = DEFAULT_RANGE_MONTHS) {
+export function getDefaultDateRangeMonths(months: number = DEFAULT_RANGE_MONTHS): { startDate: string; endDate: string; } {
     const end = new Date();
     const start = new Date();
     start.setMonth(start.getMonth() - months);
@@ -51,7 +51,7 @@ export function getDefaultDateRangeMonths(months = DEFAULT_RANGE_MONTHS) {
  * @param {number} [years=AUDIT_RANGE_YEARS] - 과거로 거슬러 올라갈 연 수
  * @returns {{ startDate: string, endDate: string }} 시작일/종료일(`YYYY-MM-DD`) 객체
  */
-export function getDefaultDateRangeYears(years = AUDIT_RANGE_YEARS) {
+export function getDefaultDateRangeYears(years: number = AUDIT_RANGE_YEARS): { startDate: string; endDate: string; } {
     const end = new Date();
     const start = new Date();
     start.setFullYear(start.getFullYear() - years);
@@ -69,12 +69,12 @@ export function getDefaultDateRangeYears(years = AUDIT_RANGE_YEARS) {
  * @returns {{ applyPreset: Function, renderPresetButtons: Function }}
  * 프리셋 적용 함수(`applyPreset`) 및 버튼 그룹 렌더러(`renderPresetButtons`)
  */
-export function useDateRangePreset(setStartDate, setEndDate) {
+export function useDateRangePreset(setStartDate: (date: string) => void, setEndDate: (date: string) => void): { applyPreset: (type: string) => void; renderPresetButtons: () => React.JSX.Element; } {
     /**
      * 선택한 프리셋 키('전체'|'월'|'분기'|'반년'|'년')에 따라 시작일과 종료일을 계산·반영합니다.
      * @param {string} type - 프리셋 구분 키
      */
-    const applyPreset = (type) => {
+    const applyPreset = (type: string) => {
         const today = new Date();
         const endStr = formatLocalDate(today);
         let startObj = new Date();

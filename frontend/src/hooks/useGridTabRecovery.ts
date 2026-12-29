@@ -26,7 +26,7 @@ import { useEffect, useRef } from 'react';
  * @param {Array|null} [options.rowData=null] - 최신 행 데이터 참조 (오버레이/빈 그리드 복구용)
  * @returns {void}
  */
-export default function useGridTabRecovery(gridRef, isActive, options = {}) {
+export default function useGridTabRecovery(gridRef: { current: any }, isActive: boolean, options: { rowData?: unknown; [key: string]: any } = {}): void {
     const { sizeColumnsToFit = false, onRecover = null, rowData = null } = options;
     const isFirstMount = useRef(true);
     const rowDataRef = useRef(rowData);

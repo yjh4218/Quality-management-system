@@ -11,7 +11,7 @@ import { useState, useEffect } from 'react';
  * @param {number} [breakpoint=768] - 모바일 판정 기준 최대 너비(px)
  * @returns {boolean} 뷰포트 너비가 `breakpoint` 이하이면 `true`, 아니면 `false`
  */
-export default function useIsMobile(breakpoint = 768) {
+export default function useIsMobile(breakpoint: number = 768): boolean {
     // 초기 모바일 여부 상태(SSR 안전 처리)
     const [isMobile, setIsMobile] = useState(() =>
         typeof window !== 'undefined' ? window.innerWidth <= breakpoint : false
@@ -21,7 +21,7 @@ export default function useIsMobile(breakpoint = 768) {
     useEffect(() => {
         if (typeof window === 'undefined') return;
         const mq = window.matchMedia(`(max-width: ${breakpoint}px)`);
-        const onChange = (e) => setIsMobile(e.matches);
+        const onChange = (e: MediaQueryListEvent) => setIsMobile(e.matches);
         setIsMobile(mq.matches);
         mq.addEventListener('change', onChange);
         return () => mq.removeEventListener('change', onChange);

@@ -238,7 +238,5 @@
   "src/components/dynamic/DynamicGrid.jsx TS2769": 1,
   "src/components/dynamic/ScreenBuilderModal.jsx TS2322": 1,
   "src/components/dynamic/ScreenBuilderModal.jsx TS2345": 1,
-  "src/context/NavigationGuardContext.jsx TS2339": 17,
-  "src/hooks/useQualityManagement.js TS18048": 7,
-  "src/hooks/useQualityManagement.js TS2339": 9
+  "src/context/NavigationGuardContext.jsx TS2339": 17
 }

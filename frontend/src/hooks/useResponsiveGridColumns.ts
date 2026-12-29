@@ -18,7 +18,7 @@ const MAX_PINNED_WIDTH_RATIO = 0.35;
  * @returns {{ processedColumnDefs: Array<Object>, pinEnabled: boolean, canTogglePin: boolean, togglePin: Function }}
  * 가공된 컬럼 정의, 현재 고정 활성화 여부, 토글 가능 여부, 토글 함수
  */
-export default function useResponsiveGridColumns(columnDefs) {
+export default function useResponsiveGridColumns(columnDefs: any[]) {
     // 현재 뷰포트 너비 및 데스크톱 열고정 ON/OFF 상태
     const [windowWidth, setWindowWidth] = useState(() =>
         typeof window !== 'undefined' ? window.innerWidth : 1440
@@ -46,7 +46,7 @@ export default function useResponsiveGridColumns(columnDefs) {
     const processedColumnDefs = useMemo(() => {
         if (!Array.isArray(columnDefs)) return columnDefs;
 
-        const stripPins = (cols) =>
+        const stripPins = (cols: any[]) =>
             cols.map((col) => {
                 const next = { ...col, pinned: undefined };
                 if (Array.isArray(col.children)) {

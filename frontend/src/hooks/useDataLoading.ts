@@ -15,7 +15,7 @@ import { useState, useCallback, useRef, useEffect } from 'react';
  * @param {Function} setLoading - 로딩 상태를 false로 전환할 상태 세터 또는 콜백 함수
  * @returns {void}
  */
-export const finishLoadingAfterPaint = (setLoading) => {
+export const finishLoadingAfterPaint = (setLoading: (loading: boolean) => void): void => {
     // 1. 브라우저가 레이아웃 계산과 페인트를 모두 마친 2프레임 뒤 로딩 해제
     if (typeof requestAnimationFrame === 'function') {
         requestAnimationFrame(() => {
@@ -38,7 +38,7 @@ export const finishLoadingAfterPaint = (setLoading) => {
  * @returns {{ loading: boolean, setLoading: Function, startLoading: Function, finishLoading: Function }}
  * 로딩 상태 및 제어 함수 객체
  */
-export const useDataLoading = (initialState = false) => {
+export const useDataLoading = (initialState: boolean = false) => {
     // 로딩 상태 및 언마운트 안전 가드 ref
     const [loading, setLoadingState] = useState(initialState);
     const mountedRef = useRef(true);

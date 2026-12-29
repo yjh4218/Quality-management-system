@@ -295,12 +295,12 @@
       "count": 1
     }
   },
-  "src/hooks/useGridTabRecovery.js": {
+  "src/hooks/useGridTabRecovery.ts": {
     "react-hooks/exhaustive-deps": {
       "count": 2
     }
   },
-  "src/hooks/useQualityManagement.js": {
+  "src/hooks/useQualityManagement.ts": {
     "react-hooks/exhaustive-deps": {
       "count": 2
     }

@@ -42,11 +42,11 @@ import api, {
  * @param {Function|null} onNavigated - `navigationData` 처리 완료 후 호출되는 콜백
  * @returns {Object} 그리드 참조, 조회 데이터, 필터 상태, 업로드/저장/메일/모달 제어 핸들러 일체
  */
-export const useQualityManagement = (user, navigationData, onNavigated) => {
+export const useQualityManagement = (user: any, navigationData?: any, onNavigated?: Function) => {
     // 1. MDI 탭 전환 복귀 시 저장된 입고품질 검색·페이지 상태 복원
     const savedQualityState = useMemo(() => getTabState('quality'), []);
     const { registerGuard, unregisterGuard } = useNavigationGuard() || {};
-    const gridRef = useRef();
+    const gridRef = useRef<any>();
     const [rowData, setRowData] = useState(() => savedQualityState?.rowData || []);
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
     const [selectedInbound, setSelectedInbound] = useState(null);
@@ -112,7 +112,7 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
         'STEP5_FINAL_COMPLETE': '5. 최종 검사 완료'
     };
 
-    const getFullUrl = (url) => url?.startsWith('http') ? url : `${api.defaults.baseURL.replace('/api', '')}${url}`;
+    const getFullUrl = (url?: string | null) => url?.startsWith('http') ? url : `${api.defaults.baseURL.replace('/api', '')}${url}`;
 
     const getCleanFileName = fileNameOf;
 
@@ -309,7 +309,7 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
         }
     };
 
-    const handleRowAction = async (data) => {
+    const handleRowAction = async (data: any) => {
         setSelectedInbound(data);
         setActiveTab('info');
         setIsDrawerOpen(true);
@@ -331,7 +331,7 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
      * @param {Object} [options={}] - 추가 옵션 (`replaceIndex` 지정 시 기존 URL 인덱스를 교체)
      * @returns {Promise<void>}
      */
-    const handleFileUpload = async (e, record, field = 'coaFileUrl', options = {}) => {
+    const handleFileUpload = async (e: any, record: any, field: string = 'coaFileUrl', options: { [key: string]: any } = {}) => {
         const picked = pickCoaFile(e);
         if (!picked) return;
         const { file, resetInput } = picked;
@@ -429,7 +429,7 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
         toast.info("COA 삭제가 반영 대기 중입니다. 상단 [저장] 버튼을 눌러 확정하세요.");
     }, [searchParams, selectedInbound]);
 
-    const handleExcelImport = async (e) => {
+    const handleExcelImport = async (e: any) => {
         const file = e.target.files[0];
         if (!file) return;
 
@@ -484,7 +484,7 @@ export const useQualityManagement = (user, navigationData, onNavigated) => {
         }
     };
 
-    const handleCoaSend = async (customEmails = {}) => {
+    const handleCoaSend = async (customEmails: { [key: string]: any } = {}) => {
         setIsCoaPreviewOpen(false);
         setIsMailLoading(true);
         const toastId = toast.loading("이메일을 순차 발송 중입니다...");

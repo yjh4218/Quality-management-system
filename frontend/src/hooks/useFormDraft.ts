@@ -20,7 +20,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
  * @returns {{ hasDraft: boolean, draftSavedAt: string|null, restoreDraft: Function, clearDraft: Function }}
  * 임시저장 존재 여부, 마지막 저장 시각, 복원 함수, 삭제 함수
  */
-export const useFormDraft = (draftKey, formData, setFormData, options = {}) => {
+export const useFormDraft = (draftKey: string | null | undefined, formData: any, setFormData: (data: any) => void, options: { enabled?: boolean; debounceMs?: number; [key: string]: any } = {}) => {
     const { debounceMs = 1500, enabled = true } = options;
     // 임시저장 존재 여부, 저장 시각 및 초기 마운트/복원 직후 재저장 스킵 플래그
     const [hasDraft, setHasDraft] = useState(false);

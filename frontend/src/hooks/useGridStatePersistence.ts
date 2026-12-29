@@ -17,7 +17,7 @@ import { useEffect, useRef, useCallback } from 'react';
  * @returns {{ saveColumnState: Function, restoreColumnState: Function, resetColumnState: Function }}
  * 컬럼 상태 저장/복원/초기화 함수 객체
  */
-export default function useGridStatePersistence(gridRef, storageKey) {
+export default function useGridStatePersistence(gridRef: { current: any }, storageKey: string | null | undefined) {
     // 상태 복원 중 재저장 방지 플래그 및 디바운스 타이머
     const isApplyingRef = useRef(false);
     const saveTimerRef = useRef(null);
