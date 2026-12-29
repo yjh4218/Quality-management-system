@@ -62,11 +62,7 @@ public class ComplaintSafetyCreateRequest {
     @NotNull(message = "평가일자는 필수입니다.")
     private LocalDate evaluationDate;
 
-    // 고객/환자 정보
-    /** 고객/환자명 (개인정보 마스킹/관리 주의) */
-    private String customerName;
-    /** 고객/환자 연락처 */
-    private String customerContact;
+    // 환자 정보
     /** 환자 연령 */
     private Integer patientAge;
     /** 환자 성별 */

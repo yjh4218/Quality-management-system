@@ -146,8 +146,6 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
         receiptDate: new Date().toISOString().split('T')[0],
         evaluatorName: user?.name || user?.username || '안전관리자',
         evaluationDate: new Date().toISOString().split('T')[0],
-        customerName: '',
-        customerContact: '',
         patientAge: '',
         patientGender: 'UNKNOWN',
         adverseEventCategory: 'ACUTE_CONTACT_DERMATITIS',
@@ -880,8 +878,6 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
                                     receiptDate: new Date().toISOString().split('T')[0],
                                     evaluatorName: user?.name || user?.username || '안전관리자',
                                     evaluationDate: new Date().toISOString().split('T')[0],
-                                    customerName: '',
-                                    customerContact: '',
                                     patientAge: '',
                                     patientGender: 'UNKNOWN',
                                     adverseEventCategory: 'ACUTE_CONTACT_DERMATITIS',
@@ -994,7 +990,7 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
                         </label>
                         <input
                             type="text"
-                            placeholder="평가번호, 제품명, 품목코드, 고객명, LOT..."
+                            placeholder="평가번호, 제품명, 품목코드, LOT..."
                             value={searchFilters.keyword}
                             onChange={e => setSearchFilters(prev => ({ ...prev, keyword: e.target.value }))}
                             style={{ width: '100%', padding: '6px 9px', fontSize: '12.5px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
@@ -1396,31 +1392,7 @@ export default function ComplaintSafetyManagementPage({ user, onNavigate }) {
                             </div>
                         </div>
 
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '16px' }}>
-                            <div>
-                                <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-                                    환자/고객 성명
-                                </label>
-                                <input
-                                    type="text"
-                                    placeholder="홍길동"
-                                    value={formData.customerName}
-                                    onChange={e => setFormData(prev => ({ ...prev, customerName: e.target.value }))}
-                                    style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
-                                />
-                            </div>
-                            <div>
-                                <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-                                    고객 연락처
-                                </label>
-                                <input
-                                    type="text"
-                                    placeholder="010-0000-0000"
-                                    value={formData.customerContact}
-                                    onChange={e => setFormData(prev => ({ ...prev, customerContact: e.target.value }))}
-                                    style={{ width: '100%', padding: '8px 12px', fontSize: '13px', border: '1px solid #cbd5e1', borderRadius: '6px', boxSizing: 'border-box' }}
-                                />
-                            </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px', marginBottom: '16px' }}>
                             <div>
                                 <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
                                     연령 (세)

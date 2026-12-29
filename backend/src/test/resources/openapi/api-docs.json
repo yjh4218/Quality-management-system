@@ -3447,12 +3447,6 @@
           "claimNumber" : {
             "type" : "string"
           },
-          "customerContact" : {
-            "type" : "string"
-          },
-          "customerName" : {
-            "type" : "string"
-          },
           "evaluationDate" : {
             "format" : "date",
             "type" : "string"
@@ -3631,12 +3625,6 @@
             "type" : "string"
           },
           "createdBy" : {
-            "type" : "string"
-          },
-          "customerContact" : {
-            "type" : "string"
-          },
-          "customerName" : {
             "type" : "string"
           },
           "evaluationDate" : {

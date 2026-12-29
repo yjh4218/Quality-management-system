@@ -38,9 +38,7 @@ public class ComplaintSafetyResponse {
     private String evaluatorName;
     private LocalDate evaluationDate;
 
-    // 고객/환자 정보
-    private String customerName;
-    private String customerContact;
+    // 환자 정보
     private Integer patientAge;
     private String patientGender;
 
@@ -126,8 +124,6 @@ public class ComplaintSafetyResponse {
                 .receiptDate(e.getReceiptDate())
                 .evaluatorName(e.getEvaluatorName())
                 .evaluationDate(e.getEvaluationDate())
-                .customerName(e.getCustomerName())
-                .customerContact(e.getCustomerContact())
                 .patientAge(e.getPatientAge())
                 .patientGender(e.getPatientGender())
                 .adverseEventCategory(e.getAdverseEventCategory())

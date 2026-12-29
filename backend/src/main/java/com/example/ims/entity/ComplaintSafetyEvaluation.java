@@ -93,13 +93,7 @@ public class ComplaintSafetyEvaluation {
     @Column(name = "evaluation_date", nullable = false)
     private LocalDate evaluationDate;
 
-    // 환자/고객 정보
-    @Column(name = "customer_name", length = 100)
-    private String customerName;
-
-    @Column(name = "customer_contact", length = 100)
-    private String customerContact;
-
+    // 환자 정보
     @Column(name = "patient_age")
     private Integer patientAge;
 

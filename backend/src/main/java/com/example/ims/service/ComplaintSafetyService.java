@@ -98,9 +98,8 @@ public class ComplaintSafetyService {
                 Predicate titleMatch = cb.like(cb.lower(root.get("title")), pattern);
                 Predicate prodMatch = cb.like(cb.lower(root.get("productName")), pattern);
                 Predicate codeMatch = cb.like(cb.lower(root.get("itemCode")), pattern);
-                Predicate custMatch = cb.like(cb.lower(root.get("customerName")), pattern);
                 Predicate lotMatch = cb.like(cb.lower(root.get("lotNumber")), pattern);
-                predicates.add(cb.or(numMatch, titleMatch, prodMatch, codeMatch, custMatch, lotMatch));
+                predicates.add(cb.or(numMatch, titleMatch, prodMatch, codeMatch, lotMatch));
             }
 
             if (productType != null) {
@@ -184,8 +183,6 @@ public class ComplaintSafetyService {
                 .receiptDate(req.getReceiptDate() != null ? req.getReceiptDate() : LocalDate.now())
                 .evaluatorName(req.getEvaluatorName())
                 .evaluationDate(req.getEvaluationDate() != null ? req.getEvaluationDate() : LocalDate.now())
-                .customerName(req.getCustomerName())
-                .customerContact(req.getCustomerContact())
                 .patientAge(req.getPatientAge())
                 .patientGender(req.getPatientGender() != null ? req.getPatientGender() : "UNKNOWN")
                 .adverseEventCategory(req.getAdverseEventCategory())
