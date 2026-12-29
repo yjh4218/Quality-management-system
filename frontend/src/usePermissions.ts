@@ -75,7 +75,7 @@ export const usePermissions = (user: any) => {
     };
 
     // 사용자 변경 시 권한 헬퍼 객체 메모이제이션 반환
-    return useMemo((): Record<string, any> => ({
+    return useMemo(() => ({
         isAdmin,
         canView: (menuKey: string) => hasPermission(menuKey, 'VIEW'),
         canEdit: (menuKey: string) => hasPermission(menuKey, 'EDIT'),

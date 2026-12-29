@@ -2224,7 +2224,7 @@ const ProductDrawer = ({ product, onClose, user }) => {
     const [hideExpiryOnLabels, setHideExpiryOnLabels] = useState(false);
 
     useEffect(() => {
-        const canManageDisclosure = canEditProduct('products', 'EDIT') || isAdmin;
+        const canManageDisclosure = canEditProduct('products') || isAdmin;
         setPermissions({ canManageDisclosure, canViewPackaging });
     }, [user, isAdmin, canEditProduct, canViewPackaging]);
 
