@@ -4,6 +4,8 @@ import axios from 'axios';
 import { setNameFetcher, rememberUploadedName } from '../utils/fileNames';
 import { isRecipientWarning, confirmRecipients, RECIPIENT_HEADER } from '../utils/recipientConfirm';
 
+import type { AxiosRequestConfig } from 'axios';
+
 /**
  * @fileoverview QMS 전역 Axios HTTP 클라이언트 및 도메인 API 모듈
  * @description 동일 출처 프록시(`getBaseURL`) 우선 정책, CSRF(`X-XSRF-TOKEN`) 자동 주입,
@@ -20,7 +22,7 @@ export { swrCache };
  * @param {string} url 요청 URL 또는 절대 경로
  * @returns {string} 무효화 대상 도메인 prefix (예: `/api/products`, `/api/claims`)
  */
-export const extractDomainPrefix = (url) => {
+export const extractDomainPrefix = (url?: string | null) => {
     if (!url) return '';
     let clean = url.split('?')[0];
     if (clean.startsWith('http://') || clean.startsWith('https://')) {
@@ -100,7 +102,7 @@ export const getBaseURL = () => {
  * @param {string} path 원본 파일 경로 또는 URL
  * @returns {string} 정규화된 접근 가능 URL (입력이 비어 있으면 `''`)
  */
-export const getFileUrl = (path) => {
+export const getFileUrl = (path?: string | null) => {
     if (!path) return '';
     const trimmedPath = String(path).trim();
     if (!trimmedPath) return '';
@@ -146,7 +148,7 @@ export const getFileUrl = (path) => {
 // [고도화 3] 전역 로딩 상태 (글로벌 스피너) 제어 함수
 let activeRequests = 0;
 let loadingTimeout = null;
-const setGlobalLoading = (isLoading) => {
+const setGlobalLoading = (isLoading: boolean) => {
     if (isLoading) {
         activeRequests++;
         clearTimeout(loadingTimeout);
@@ -172,7 +174,7 @@ const SILENT_PROGRESS_PATTERNS = [
     '/api/bug-reports',
     '/auth/me'
 ];
-const shouldSkipGlobalProgress = (config) => {
+const shouldSkipGlobalProgress = (config?: AxiosRequestConfig | null) => {
     if (!config) return true;
     if (config.silent === true || config.skipLoading === true || config.silentAuthCheck === true) {
         return true;
@@ -180,7 +182,7 @@ const shouldSkipGlobalProgress = (config) => {
     const url = String(config.url || '').toLowerCase();
     return SILENT_PROGRESS_PATTERNS.some((pattern) => url.includes(pattern));
 };
-const setGlobalProgress = (isLoading) => {
+const setGlobalProgress = (isLoading: boolean) => {
     if (typeof window === 'undefined') return;
     if (isLoading) {
         activeProgressRequests++;
@@ -330,7 +332,7 @@ export const downloadBlob = async (response, defaultFileName, customMimeType = n
     }, 3000);
 };
 
-const getCookie = (name) => {
+const getCookie = (name: string) => {
     if (typeof document === 'undefined') return null;
     const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
     return match ? decodeURIComponent(match[2]) : null;
@@ -566,7 +568,7 @@ api.interceptors.response.use(
                 apiErrorCooldownMap.set(errorSig, nowTs);
             }
 
-            const sanitizePayloadData = (data) => {
+            const sanitizePayloadData = (data: unknown) => {
                 if (!data) return 'N/A';
                 let text = typeof data === 'string' ? data : '';
                 if (!text) {
@@ -650,7 +652,7 @@ api.interceptors.response.use(
                             ? serverErrorData.correlationId
                             : (error.response?.headers?.['x-correlation-id'] || error.response?.headers?.['X-Correlation-Id'] || null);
 
-                        const safeStringify = (obj) => {
+                        const safeStringify = (obj: unknown) => {
                             try {
                                 const seen = new WeakSet();
                                 const str = JSON.stringify(obj, (k, v) => {
@@ -762,7 +764,7 @@ const MASTER_PREFIXES = [
     '/api/admin/menus'
 ];
 
-const getTtlForUrl = (url) => {
+const getTtlForUrl = (url?: string) => {
     for (const prefix of MASTER_PREFIXES) {
         if (url.startsWith(prefix)) return 5 * 60 * 1000; // 기준정보: 5분
     }
