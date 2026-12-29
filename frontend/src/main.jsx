@@ -10,7 +10,7 @@ import ReactDOM from 'react-dom/client';
 import App from './App.jsx';
 import './index.css';
 import { GlobalErrorBoundary } from './components/common/GlobalErrorBoundary.jsx';
-import { NavigationGuardProvider } from './context/NavigationGuardContext.jsx';
+import { NavigationGuardProvider } from './context/NavigationGuardContext';
 import RecipientWarningDialog from './components/common/RecipientWarningDialog.jsx';
 import { ModuleRegistry, AllCommunityModule, provideGlobalGridOptions } from 'ag-grid-community';
 import 'ag-grid-community/styles/ag-grid.css';

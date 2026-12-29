@@ -24,7 +24,7 @@
  */
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigationGuard } from './context/NavigationGuardContext.jsx';
+import { useNavigationGuard } from './context/NavigationGuardContext';
 import {
     createProduct,
     updateProduct,

@@ -10,7 +10,7 @@ import { LinearProgress } from '@mui/material';
 import { toast } from 'react-toastify';
 import { TabErrorBoundary } from './components/common/GlobalErrorBoundary.jsx';
 import FeedbackCaptureModal from './components/common/FeedbackCaptureModal.jsx';
-import { useNavigationGuard } from './context/NavigationGuardContext.jsx';
+import { useNavigationGuard } from './context/NavigationGuardContext';
 import LoginPage from './LoginPage';
 import { swrCache } from './utils/swrCache';
 import { clearTabState, clearAllTabStates } from './utils/tabStateStore';

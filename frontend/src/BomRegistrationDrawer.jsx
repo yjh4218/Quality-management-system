@@ -24,7 +24,7 @@
  */
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigationGuard } from './context/NavigationGuardContext.jsx';
+import { useNavigationGuard } from './context/NavigationGuardContext';
 import * as api from './api';
 import { toast } from 'react-toastify';
 import ManufacturerSearchModal from './ManufacturerSearchModal';

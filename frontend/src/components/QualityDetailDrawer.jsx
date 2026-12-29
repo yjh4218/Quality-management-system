@@ -22,7 +22,7 @@
  */
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigationGuard } from '../context/NavigationGuardContext.jsx';
+import { useNavigationGuard } from '../context/NavigationGuardContext';
 import { getProductByItemCode, deleteInbound, getItemInspectionLevel } from '../api';
 import SaveConfirmModal from './SaveConfirmModal';
 import { usePermissions } from '../usePermissions';

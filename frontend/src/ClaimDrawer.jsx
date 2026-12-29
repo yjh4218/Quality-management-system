@@ -26,7 +26,7 @@
  */
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigationGuard } from './context/NavigationGuardContext.jsx';
+import { useNavigationGuard } from './context/NavigationGuardContext';
 import { createClaim, updateClaim, uploadClaimResponse, uploadClaimPhoto, getClaimHistory, deleteClaim, getFileUrl, fetchApprovalDocTypes } from './api';
 import { optimizeImage, runWithConcurrency, MAX_CONCURRENT_UPLOADS } from './utils/imageCompressor';
 import * as api from './api';
