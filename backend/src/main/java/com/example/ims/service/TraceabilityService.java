@@ -462,14 +462,12 @@ public class TraceabilityService {
         }
 
         int totalCount = visited.size();
-        BigDecimal coverageRate = BigDecimal.valueOf(100.0);
 
         return TraceabilityMatrixResponse.builder()
                 .queryBatchNumber(batchNumber)
                 .queryDirection(effDirection)
                 .rootNode(rootNode)
                 .totalRelatedBatches(totalCount)
-                .traceabilityCoverageRate(coverageRate)
                 .generatedAt(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")))
                 .build();
     }

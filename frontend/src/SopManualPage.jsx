@@ -1016,9 +1016,6 @@ const SopManualPage = ({ user, onNavigate }) => {
                         color: '#94a3b8'
                     }}>
                         <div>
-                            전자문서 고유식별 해시: SHA-256 Verified • 21 CFR Part 11 적합성 보증
-                        </div>
-                        <div>
                             eQMS 통제문서 보존연한: 영구 보존 (최소 5년 보존 후 규정 아카이빙)
                         </div>
                     </div>

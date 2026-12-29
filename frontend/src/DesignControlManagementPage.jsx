@@ -1192,7 +1192,7 @@ export default function DesignControlManagementPage({ user, onNavigate }) {
                 title={projectFormData.id ? `✏️ 설계개발 프로젝트 수정 [${projectFormData.projectCode}]` : '➕ 신규 의료기기 설계개발 프로젝트 등록 (ISO 13485:2016 §7.3)'}
                 subtitle="프로젝트 기본 정보 및 DHF(Design History File) 관리번호를 등록하고 초기 계획 단계를 수립합니다."
                 docNumber={projectFormData.projectCode}
-                complianceText="ISO 13485:2016 §7.3 설계 및 개발 프로세스 요건 준수"
+                complianceText="ISO 13485:2016 §7.3 설계 및 개발 프로세스 요건 기준"
                 footerRight={
                     <div style={{ display: 'flex', gap: '8px' }}>
                         <button

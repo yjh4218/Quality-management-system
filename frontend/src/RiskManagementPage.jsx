@@ -1422,7 +1422,7 @@ export default function RiskManagementPage() {
                 onClose={() => setIsFormOpen(false)}
                 title={isEditing ? '✏️ 위험성 평가 파일 수정' : '📄 신규 위험성 평가 파일 등록'}
                 subtitle="ISO 14971:2019 규정에 부합하는 위험관리 파일(RMF) 기본 정보 등록 및 관리"
-                complianceText="ISO 14971:2019 위험관리 표준 프로세스 규정 준수"
+                complianceText="ISO 14971:2019 위험관리 표준 프로세스 기준"
                 footerRight={
                     <div style={{ display: 'flex', gap: '8px' }}>
                         <button
@@ -2085,7 +2085,7 @@ export default function RiskManagementPage() {
                                                 위험관리 파일 종합 보고서 (Risk Management File Summary)
                                             </h3>
                                             <p style={{ margin: '4px 0 0', fontSize: '12px', color: '#64748b' }}>
-                                                ISO 14971:2019 및 ISO 13485:2016 규정 준수 검증
+                                                ISO 14971:2019 및 ISO 13485:2016 기준
                                             </p>
                                         </div>
                                         <span style={{

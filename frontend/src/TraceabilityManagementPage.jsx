@@ -785,8 +785,7 @@ export default function TraceabilityManagementPage({ user, onNavigate }) {
                                 🌲 계층형 배치 투입/산출 트리 다이어그램
                             </h2>
                             <div style={{ fontSize: '12px', color: '#64748b' }}>
-                                관련 배치 수: <strong style={{ color: '#2563eb' }}>{traceMatrixData?.totalRelatedBatches || 0}</strong>건 |
-                                추적 커버리지: <strong style={{ color: '#059669' }}>{traceMatrixData?.traceabilityCoverageRate ?? '-'}%</strong>
+                                관련 배치 수: <strong style={{ color: '#2563eb' }}>{traceMatrixData?.totalRelatedBatches || 0}</strong>건
                             </div>
                         </div>
 
@@ -1681,8 +1680,6 @@ function TraceabilityTreeModal({ matrixData, onClose }) {
                             <tr>
                                 <th style={{ backgroundColor: '#f1f5f9', padding: '10px', border: '1px solid #cbd5e1', textAlign: 'left' }}>연계 배치 총 수량</th>
                                 <td style={{ padding: '10px', border: '1px solid #cbd5e1', fontWeight: 700 }}>{matrixData.totalRelatedBatches} 개소</td>
-                                <th style={{ backgroundColor: '#f1f5f9', padding: '10px', border: '1px solid #cbd5e1', textAlign: 'left' }}>추적 무결성(커버리지)</th>
-                                <td style={{ padding: '10px', border: '1px solid #cbd5e1', fontWeight: 800, color: '#059669' }}>{matrixData.traceabilityCoverageRate}% 적합</td>
                             </tr>
                         </tbody>
                     </table>

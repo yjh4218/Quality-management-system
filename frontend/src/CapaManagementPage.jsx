@@ -763,7 +763,7 @@ export default function CapaManagementPage({ user, onNavigate }) {
                         <span>시정 및 예방조치 (CAPA) 관리 센터</span>
                     </h1>
                     <p style={{ margin: '4px 0 0 0', fontSize: '12.5px', color: '#64748b', lineHeight: 1.4 }}>
-                        ISO 13485:2016 §8.5.2/§8.5.3, ISO 22716 §10, 21 CFR 820.100 표준 준수 — 5대 품질 소스 통합 연계, 5-Why 원인 규명, 조치과제 추적 및 사후 효과성(Effectiveness) 검증 체계
+                        ISO 13485:2016 §8.5.2/§8.5.3, ISO 22716 §10, 21 CFR 820.100 기준 — 5대 품질 소스 통합 연계, 5-Why 원인 규명, 조치과제 추적 및 사후 효과성(Effectiveness) 검증 체계
                     </p>
                 </div>
                 <div style={{ display: 'flex', gap: '8px', flexShrink: 0, alignItems: 'center' }}>

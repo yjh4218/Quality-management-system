@@ -124,7 +124,6 @@ class TraceabilityControllerTest {
                 .queryBatchNumber("LOT-202610-FP01")
                 .queryDirection("BOTH")
                 .totalRelatedBatches(3)
-                .traceabilityCoverageRate(new BigDecimal("100.0"))
                 .build();
 
         when(service.getBidirectionalTraceability(eq("LOT-202610-FP01"), anyString())).thenReturn(matrix);

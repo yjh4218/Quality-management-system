@@ -1965,10 +1965,6 @@ const MedicalDeviceManagementPage = ({ user, onNavigate }) => {
                                             <div>• <strong>보관조건</strong>: {viewDevice.storageConditions || '실온 보관'}</div>
                                         </div>
                                     </div>
-
-                                    <div style={{ marginTop: '14px', paddingTop: '10px', borderTop: '1px solid #f1f5f9', fontSize: '11px', color: '#16a34a', fontWeight: 600 }}>
-                                        ✓ 식약처 의료기기통합정보시스템(IMDS) 보고 연동 규격 준수
-                                    </div>
                                 </div>
                             </div>
 

@@ -14720,9 +14720,6 @@
           "totalRelatedBatches" : {
             "format" : "int32",
             "type" : "integer"
-          },
-          "traceabilityCoverageRate" : {
-            "type" : "number"
           }
         },
         "type" : "object"

@@ -1181,7 +1181,7 @@ export default function CsvValidationPage({ user, onNavigate }) {
                                     background: '#dcfce7',
                                     color: '#16a34a'
                                 }}>
-                                    운영 인가 상태: {goLiveApproval?.finalApprovalStatus || 'APPROVED'}
+                                    운영 인가 상태: {goLiveApproval?.finalApprovalStatus || '승인 전'}
                                 </span>
                             </div>
                         </div>
@@ -1197,13 +1197,13 @@ export default function CsvValidationPage({ user, onNavigate }) {
                             <div style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '16px', background: '#f8fafc' }}>
                                 <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 'bold' }}>1. 시스템 관리자 (System Owner)</div>
                                 <div style={{ fontSize: '16px', fontWeight: '800', marginTop: '6px', color: '#0f172a' }}>
-                                    {goLiveApproval?.systemOwnerName || '시스템운영팀장 이운영'}
+                                    {goLiveApproval?.systemOwnerName || '자료 없음'}
                                 </div>
                                 <div style={{ fontSize: '12px', color: '#16a34a', marginTop: '8px', fontWeight: '600' }}>
-                                    ✅ 전자서명 완료: {goLiveApproval?.systemOwnerSignedAt ? goLiveApproval.systemOwnerSignedAt.replace('T', ' ').slice(0, 16) : '2026-10-25 14:00'}
+                                    {goLiveApproval?.systemOwnerSignedAt ? `✅ 전자서명 완료: ${goLiveApproval.systemOwnerSignedAt.replace('T', ' ').slice(0, 16)}` : '미서명'}
                                 </div>
                                 <div style={{ fontSize: '11px', color: '#64748b', marginTop: '4px' }}>
-                                    서명번호: {goLiveApproval?.systemOwnerSignatureNumber || 'SIG-20261025-SYS01'}
+                                    서명번호: {goLiveApproval?.systemOwnerSignatureNumber || '-'}
                                 </div>
                             </div>
 
@@ -1211,13 +1211,13 @@ export default function CsvValidationPage({ user, onNavigate }) {
                             <div style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '16px', background: '#f8fafc' }}>
                                 <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 'bold' }}>2. 품질관리 책임자 (QA Lead / QMR)</div>
                                 <div style={{ fontSize: '16px', fontWeight: '800', marginTop: '6px', color: '#0f172a' }}>
-                                    {goLiveApproval?.qaLeadName || '품질관리책임자 김품질'}
+                                    {goLiveApproval?.qaLeadName || '자료 없음'}
                                 </div>
                                 <div style={{ fontSize: '12px', color: '#16a34a', marginTop: '8px', fontWeight: '600' }}>
-                                    ✅ 전자서명 완료: {goLiveApproval?.qaLeadSignedAt ? goLiveApproval.qaLeadSignedAt.replace('T', ' ').slice(0, 16) : '2026-10-25 15:30'}
+                                    {goLiveApproval?.qaLeadSignedAt ? `✅ 전자서명 완료: ${goLiveApproval.qaLeadSignedAt.replace('T', ' ').slice(0, 16)}` : '미서명'}
                                 </div>
                                 <div style={{ fontSize: '11px', color: '#64748b', marginTop: '4px' }}>
-                                    서명번호: {goLiveApproval?.qaLeadSignatureNumber || 'SIG-20261025-QA001'}
+                                    서명번호: {goLiveApproval?.qaLeadSignatureNumber || '-'}
                                 </div>
                             </div>
 
@@ -1225,13 +1225,13 @@ export default function CsvValidationPage({ user, onNavigate }) {
                             <div style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '16px', background: '#f8fafc' }}>
                                 <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 'bold' }}>3. 최고경영자 (Executive Sponsor / CEO)</div>
                                 <div style={{ fontSize: '16px', fontWeight: '800', marginTop: '6px', color: '#0f172a' }}>
-                                    {goLiveApproval?.executiveName || '대표이사 홍길동'}
+                                    {goLiveApproval?.executiveName || '자료 없음'}
                                 </div>
                                 <div style={{ fontSize: '12px', color: '#16a34a', marginTop: '8px', fontWeight: '600' }}>
-                                    ✅ 최종 인가 완료: {goLiveApproval?.executiveSignedAt ? goLiveApproval.executiveSignedAt.replace('T', ' ').slice(0, 16) : '2026-10-25 17:00'}
+                                    {goLiveApproval?.executiveSignedAt ? `✅ 최종 인가 완료: ${goLiveApproval.executiveSignedAt.replace('T', ' ').slice(0, 16)}` : '미서명'}
                                 </div>
                                 <div style={{ fontSize: '11px', color: '#64748b', marginTop: '4px' }}>
-                                    서명번호: {goLiveApproval?.executiveSignatureNumber || 'SIG-20261025-CEO01'}
+                                    서명번호: {goLiveApproval?.executiveSignatureNumber || '-'}
                                 </div>
                             </div>
                         </div>
@@ -1242,13 +1242,13 @@ export default function CsvValidationPage({ user, onNavigate }) {
                         <div style={{ background: '#f8fafc', padding: '16px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
                             <h4 style={{ margin: '0 0 8px', fontSize: '14px', color: '#1e293b' }}>📌 최종 릴리즈 및 밸리데이션 결언</h4>
                             <p style={{ margin: 0, fontSize: '13px', lineHeight: '1.6', color: '#334155', whiteSpace: 'pre-wrap' }}>
-                                {goLiveApproval?.authorizedNotes || '본 시스템은 GAMP 5, FDA 21 CFR Part 11, ISO 13485:2016 §4.1.6 규정에 따라 소프트웨어 수명주기 전반의 적격성평가(IQ/OQ/PQ 13개 프로토콜)를 100% 완수하였으며, 잔여 위험에 대한 수용 심의를 거쳐 2026년 10월 26일부로 전사 정식 운영(Go-Live)을 최종 인가함.'}
+                                {goLiveApproval?.authorizedNotes || '자료 없음'}
                             </p>
                         </div>
                         <div style={{ background: '#f8fafc', padding: '16px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
                             <h4 style={{ margin: '0 0 8px', fontSize: '14px', color: '#1e293b' }}>🛡️ 비상 복구 및 롤백 컨틴전시 플랜 (Contingency Plan)</h4>
                             <p style={{ margin: 0, fontSize: '13px', lineHeight: '1.6', color: '#334155', whiteSpace: 'pre-wrap' }}>
-                                {goLiveApproval?.contingencyPlan || '장애 발생 시 1시간 이내 이전 핫픽스 버전 롤백 및 Supabase 6시간 단위 PITR 백업 복구 절차 수립 완료. 가동 후 30일간 비상 대응 모니터링 TF 운영.'}
+                                {goLiveApproval?.contingencyPlan || '자료 없음'}
                             </p>
                         </div>
                     </div>
@@ -1258,9 +1258,9 @@ export default function CsvValidationPage({ user, onNavigate }) {
                         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                             <span style={{ fontSize: '28px' }}>🚀</span>
                             <div>
-                                <div style={{ fontSize: '15px', fontWeight: '800', color: '#166534' }}>시스템 가동 준비도: 100% (Go-Live Ready)</div>
+                                <div style={{ fontSize: '15px', fontWeight: '800', color: '#166534' }}>시스템 가동 준비도: {kpi?.goLiveReadinessRate == null ? '자료 없음' : `${kpi.goLiveReadinessRate}%`}</div>
                                 <div style={{ fontSize: '13px', color: '#15803d' }}>
-                                    프로토콜 적합 통과율 100% • 미해결 중대 결함 0건 • 3자 전자서명 완비 • DEC-01 하이브리드 보존 체계 확정
+                                    프로토콜 통과율 {kpi?.passRate == null ? '자료 없음' : `${kpi.passRate}%`} • 미해결 결함 {kpi?.openDefects ?? '-'}건
                                 </div>
                             </div>
                         </div>

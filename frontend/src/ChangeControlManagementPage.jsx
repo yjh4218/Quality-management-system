@@ -1481,7 +1481,7 @@ function ChangeRequestModal({ isOpen, initialData, onClose, onSuccess }) {
                 {/* 푸터 */}
                 <div className="drawer-footer" style={{ padding: '14px 24px', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#f8fafc' }}>
                     <span style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>
-                        🛡️ ISO 13485:2016 §7.3.9 및 ISO 22716 §11 4M 변경관리 요건 준수
+                        🛡️ ISO 13485:2016 §7.3.9 및 ISO 22716 §11 4M 변경관리 요건 기준
                     </span>
                     <div style={{ display: 'flex', gap: '8px' }}>
                         <button type="button" onClick={onClose} className="secondary close-button">

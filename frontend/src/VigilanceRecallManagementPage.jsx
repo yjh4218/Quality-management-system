@@ -785,7 +785,7 @@ export default function VigilanceRecallManagementPage({ user, onNavigate }) {
                 </div>
 
                 <div style={{ fontSize: '13px', color: '#64748b', marginBottom: '14px' }}>
-                    의료기기법 제31조/제34조, 21 CFR Part 803(MDR)/Part 7(Recall), EU MDR 2017/745 Article 87, 화장품법 제5조의2/제5조의3 준수
+                    의료기기법 제31조/제34조, 21 CFR Part 803(MDR)/Part 7(Recall), EU MDR 2017/745 Article 87, 화장품법 제5조의2/제5조의3 기준
                 </div>
 
                 {/* 3행: 규제 매뉴얼 배너 */}
