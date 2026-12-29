@@ -599,6 +599,19 @@ public class DesignControlService {
     // =========================================================================
 
     /**
+     * 전 프로젝트의 설계 입력 중 완전 추적된 입력의 비율(%). 설계 입력이 없으면 null(자료 없음).
+     * 완전 추적의 기준은 추적성 매트릭스(RTM)와 같다.
+     */
+    private Double overallTraceabilityRate() {
+        List<DesignTraceabilityMatrixDto> rows = projectRepository.findAll().stream()
+                .flatMap(p -> getTraceabilityMatrix(p.getId()).stream())
+                .toList();
+        if (rows.isEmpty()) return null;
+        long traced = rows.stream().filter(DesignTraceabilityMatrixDto::isFullyTraced).count();
+        return Math.round(traced * 1000.0 / rows.size()) / 10.0;
+    }
+
+    /**
      * 전체 설계개발 프로젝트의 검증 합격률, 단계/상태 분포, DHF 현황 등 종합 KPI 지표를 집계합니다.
      *
      * @return 설계개발 KPI 응답 DTO
@@ -655,7 +668,7 @@ public class DesignControlService {
                 .totalProjects(totalProjects)
                 .activeProjects(activeProjects)
                 .overallVerificationPassRate(Math.round(passRate * 10.0) / 10.0)
-                .overallTraceabilityRate(totalProjects > 0 ? 88.5 : null) // 기준선 달성율
+                .overallTraceabilityRate(overallTraceabilityRate())
                 .openDhfCount(openDhf)
                 .frozenDhfCount(frozenDhf)
                 .pendingReviewCount(pendingReviews)

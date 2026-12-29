@@ -350,5 +350,19 @@ class DesignControlServiceTest {
         assertThat(kpi.getActiveProjects()).isEqualTo(2L);
         assertThat(kpi.getOverallVerificationPassRate()).isEqualTo(100.0);
         assertThat(kpi.getOpenDhfCount()).isEqualTo(2L);
+        assertThat(kpi.getOverallTraceabilityRate()).isNull();
+    }
+
+    @Test
+    @DisplayName("추적률은 완전 추적된 설계 입력의 비율이다")
+    void getDesignKpis_traceabilityRate() {
+        DesignControlItem untraced = DesignControlItem.builder()
+                .id(11L).project(sampleProject).itemCode("DI-002").itemType(DesignItemType.DESIGN_INPUT)
+                .title("배터리 발열 방지").build();
+        when(projectRepository.findAll()).thenReturn(List.of(sampleProject));
+        when(controlItemRepository.findByProjectIdOrderByIdAsc(1L))
+                .thenReturn(List.of(sampleInput, untraced, sampleOutput, sampleVerification));
+
+        assertThat(service.getDesignKpis().getOverallTraceabilityRate()).isEqualTo(50.0);
     }
 }
