@@ -3,7 +3,6 @@
  * @description
  * - 기능: EU PPWR 대응 포장재 유형별 분류 기준 안내, 제품별 계층 아코디언 뷰(`accordion`) 및 통합 플랫 뷰(`flat`, AG Grid) 2-Way 전환 조회, 단일 제품 마스터 요약 카드, 포장재 세부 사양 모달, 사진 확대 미리보기, CSV 내보내기를 제공합니다.
  * - 날짜 범위 정책: 별도의 날짜 범위 필터 없이 품목코드·키워드·BOM 유형·최신 사양서 여부(`latestOnly`) 조건(기간없음)으로 조회합니다.
- * - 권한: `usePermissions()`를 통해 접근 권한(`canAccess`)을 참조합니다.
  * - MDI 탭 연동: 메인 MDI 탭 시스템 내 독립 페이지로 렌더링되며 `isActive` prop과 `useGridTabRecovery(gridRef, isActive)`를 통해 탭 전환 시 AG Grid 레이아웃을 복구합니다.
  * - 스타일링: Tailwind CSS 미사용 (index.css / MUI sx / 인라인 style 전용).
  * @api
@@ -21,7 +20,6 @@ import { AgGridReact } from 'ag-grid-react';
 import * as api from './api';
 import { toast } from 'react-toastify';
 import ProductSearchPopup from './ProductSearchPopup';
-import { usePermissions } from './usePermissions';
 import CommonFilePreviewModal from './components/common/CommonFilePreviewModal';
 import useGridTabRecovery from './hooks/useGridTabRecovery';
 import ProductBomDetailModal from './ProductBomDetailModal';
@@ -40,8 +38,7 @@ const BOM_INQUIRY_LEGENDS = [
 ];
 
 const ProductBomInquiryPage = ({ user, isActive = true }) => {
-    // 권한, 로딩, BOM 요약 데이터, 카테고리, 팝업 및 사진 미리보기 상태
-    const { canAccess } = usePermissions();
+    // 로딩, BOM 요약 데이터, 카테고리, 팝업 및 사진 미리보기 상태
     const [loading, setLoading] = useState(false);
     const [bomData, setBomData] = useState([]);
     const [categories, setCategories] = useState([]);
