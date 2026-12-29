@@ -93,6 +93,8 @@ function startBackend(workDir) {
         .join('\\;')}`,
       `--server.port=${backendPort}`,
       // Flyway 가 꺼져 있으므로 역할 시드 SQL 은 스키마 생성 뒤에 직접 실행한다.
+      // 운영(application-prod)과 같게 끈다. 켜져 있으면 알림 스트림이 DB 연결을 계속 쥔다.
+      '--spring.jpa.open-in-view=false',
       '--spring.sql.init.mode=always',
       '--spring.sql.init.encoding=UTF-8',
       '--spring.jpa.defer-datasource-initialization=true',
