@@ -30,7 +30,7 @@ import NumericFormattedInput from './common/NumericFormattedInput';
 import { toast } from 'react-toastify';
 import ApprovalSubmitModal from '../ApprovalSubmitModal';
 import { useFileNames } from '../utils/fileNames';
-import { splitCoaUrls } from '../utils/coaUpload';
+import { splitCoaUrls, formatFileNames } from '../utils/coaUpload';
 import { textOrNoData, isGravityValid, parseGravityInput } from '../utils/qualityValues';
 
 const QualityDetailDrawer = ({
@@ -258,7 +258,7 @@ const QualityDetailDrawer = ({
         } catch (e) {}
         
         if (typeof val === 'string' && (val.startsWith('http') || val.startsWith('/uploads'))) {
-            return getCleanFileName(val);
+            return formatFileNames(val, getCleanFileName);
         }
         
         return val;

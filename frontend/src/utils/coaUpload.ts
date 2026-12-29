@@ -47,6 +47,13 @@ export function splitCoaUrls(value: string | null | undefined): string[] {
     return value && typeof value === 'string' ? value.split(',').map(u => u.trim()).filter(Boolean) : [];
 }
 
+/** 저장된 파일 값을 이름으로 바꿔 보인다. 파일이 여러 개면 모든 이름을 쉼표로 잇는다. */
+export function formatFileNames(value: string, nameOf: (url: string) => string): string {
+    const urls = splitCoaUrls(value);
+    const isList = urls.length > 1 && urls.every(u => u.startsWith('http') || u.startsWith('/uploads'));
+    return isList ? urls.map(u => nameOf(u)).join(', ') : nameOf(value);
+}
+
 /** 쉼표로 이은 URL 목록에 새 URL 을 붙인다. replaceIndex 가 범위 안이면 그 자리를 바꾼다. */
 export function addCoaUrl(current: string | null | undefined, fileUrl: string, replaceIndex?: number): string {
     const urls = splitCoaUrls(current);
