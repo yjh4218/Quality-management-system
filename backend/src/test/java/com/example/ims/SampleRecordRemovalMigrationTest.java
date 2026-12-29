@@ -103,4 +103,58 @@ class SampleRecordRemovalMigrationTest {
         assertThat(count("SELECT COUNT(*) FROM part11_assessment_items WHERE compliance_status = 'COMPLIANT'")).isOne();
         assertThat(count("SELECT COUNT(*) FROM official_record_policies WHERE approved_by IS NOT NULL")).isOne();
     }
+
+    private static final String SAMPLE_MAKERS =
+            "SELECT name FROM manufacturers WHERE identification_code LIKE 'M-2026-00%' ORDER BY identification_code";
+
+    private static final String SAMPLE_DEPARTMENTS =
+            "SELECT COUNT(*) FROM departments WHERE company_name IN ('글로벌 코스메틱', '퓨어 네이처', '에코 펫푸드')";
+
+    @Test
+    @DisplayName("표준 부서를 고친 제조사는 부서와 함께 남는다")
+    void manufacturerWithChangedDepartmentIsPreserved() {
+        migrate("206");
+        jdbc.update("UPDATE departments SET name = '해외영업팀' WHERE company_name = '퓨어 네이처' AND code = 'SALES'");
+
+        migrate("latest");
+
+        assertThat(jdbc.queryForList(SAMPLE_MAKERS, String.class)).containsExactly("퓨어 네이처");
+        assertThat(count(SAMPLE_DEPARTMENTS)).isEqualTo(9);
+    }
+
+    @Test
+    @DisplayName("빈 DB: 견본 제조사와 견본 부자재는 남지 않고, 다시 실행해도 문제없다")
+    void freshDatabaseHasNoSampleManufacturersOrMaterials() {
+        migrate("latest");
+        migrate("latest");
+
+        assertThat(jdbc.queryForList(SAMPLE_MAKERS, String.class)).isEmpty();
+        assertThat(count("SELECT COUNT(*) FROM master_packaging_materials WHERE bom_code LIKE 'MAT-%'")).isZero();
+        assertThat(count(SAMPLE_DEPARTMENTS)).isZero();
+    }
+
+    @Test
+    @DisplayName("고쳤거나 다른 자료가 가리키는 제조사·부자재는 남는다")
+    void touchedOrReferencedManufacturersAndMaterialsArePreserved() {
+        migrate("206");
+        // 제조사: 하나는 내용을 고치고, 하나는 파일이 달려 있고, 하나는 이름으로 적혀 있다
+        jdbc.update("UPDATE manufacturers SET contact_person = '실담당' WHERE identification_code = 'M-2026-001'");
+        jdbc.update("INSERT INTO manufacturer_files (manufacturer_id, file_name) "
+                + "SELECT id, 'a.pdf' FROM manufacturers WHERE identification_code = 'M-2026-002'");
+        jdbc.update("UPDATE master_packaging_materials SET manufacturer = '에코 펫푸드' WHERE bom_code = 'MAT-ETC-0001'");
+        // 부자재: 하나는 층 구성이 달려 있고, 하나는 수정 시각이 있다
+        jdbc.update("INSERT INTO master_packaging_material_layers (layer_seq, material_name, weight, thickness, master_material_id) "
+                + "SELECT 1, 'PET', 1, 1, id FROM master_packaging_materials WHERE bom_code = 'MAT-CNT-0001'");
+        jdbc.update("UPDATE master_packaging_materials SET updated_at = DATEADD('DAY', 1, CURRENT_TIMESTAMP) "
+                + "WHERE bom_code = 'MAT-CAP-0001'");
+
+        migrate("latest");
+
+        assertThat(jdbc.queryForList(SAMPLE_MAKERS, String.class))
+                .containsExactly("글로벌 코스메틱", "퓨어 네이처", "에코 펫푸드");
+        assertThat(count(SAMPLE_DEPARTMENTS)).isEqualTo(27);
+        assertThat(jdbc.queryForList("SELECT bom_code FROM master_packaging_materials WHERE bom_code LIKE 'MAT-%' "
+                + "ORDER BY bom_code", String.class))
+                .containsExactly("MAT-CAP-0001", "MAT-CNT-0001", "MAT-ETC-0001");
+    }
 }

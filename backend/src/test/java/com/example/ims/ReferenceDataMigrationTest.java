@@ -56,7 +56,8 @@ class ReferenceDataMigrationTest {
         assertThat(count("SELECT COUNT(*) FROM roles")).isEqualTo(7);
         assertThat(count("SELECT COUNT(*) FROM roles WHERE allowed_menus IS NULL OR allowed_permissions IS NULL")).isZero();
         assertThat(count("SELECT COUNT(*) FROM departments WHERE company_name = '더파운더즈'")).isEqualTo(16);
-        assertThat(count("SELECT COUNT(*) FROM departments")).isEqualTo(43);
+        // 견본 제조사와 그 표준 부서는 V207에서 지워진다
+        assertThat(count("SELECT COUNT(*) FROM departments")).isEqualTo(16);
         assertThat(count("SELECT COUNT(*) FROM approval_doc_types")).isEqualTo(7);
         assertThat(count("SELECT COUNT(*) FROM dashboard_layouts")).isEqualTo(4);
         assertThat(count("SELECT COUNT(*) FROM channel_note_categories")).isEqualTo(10);
