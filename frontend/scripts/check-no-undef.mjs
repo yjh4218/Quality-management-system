@@ -30,7 +30,7 @@ function walk(dir) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
       results.push(...walk(full));
-    } else if (/\.(jsx?|mjs)$/.test(entry.name)) {
+    } else if (/\.(jsx?|mjs|tsx?)$/.test(entry.name)) {
       results.push(full);
     }
   }
@@ -45,7 +45,8 @@ for (const file of files) {
   const code = fs.readFileSync(file, 'utf8');
   const ast = parser.parse(code, {
     sourceType: 'module',
-    plugins: ['jsx']
+    // .ts 는 jsx 문법을 끄고 읽는다 (<T>값 꼴과 겹친다)
+    plugins: /\.tsx?$/.test(file) ? (file.endsWith('x') ? ['typescript', 'jsx'] : ['typescript']) : ['jsx']
   });
 
   traverse(ast, {
@@ -53,6 +54,8 @@ for (const file of files) {
       if (!p.isReferencedIdentifier()) return;
       const name = p.node.name;
       if (BROWSER_GLOBALS.has(name)) return;
+      // 타입 자리의 이름은 값이 아니다 (typecheck 가 확인한다)
+      if (p.parent.type.startsWith('TS') && !/Expression$|TSTypeAssertion|TSExportAssignment/.test(p.parent.type)) return;
       // Ignore JSX intrinsic lowercase tags (e.g., <div>)
       if (p.parentPath?.isJSXOpeningElement() && p.parent.name === p.node && /^[a-z]/.test(name)) return;
       if (p.parentPath?.isJSXClosingElement() && p.parent.name === p.node && /^[a-z]/.test(name)) return;

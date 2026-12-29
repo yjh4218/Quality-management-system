@@ -3,6 +3,7 @@
 // 목록 갱신: npx eslint src --suppress-all   (줄어든 것만 반영: npx eslint src --prune-suppressions)
 import globals from 'globals';
 import reactHooks from 'eslint-plugin-react-hooks';
+import tseslint from 'typescript-eslint';
 
 export default [
   {
@@ -17,6 +18,22 @@ export default [
     plugins: { 'react-hooks': reactHooks },
     rules: {
       'no-undef': 'error',
+      'react-hooks/rules-of-hooks': 'error',
+      'react-hooks/exhaustive-deps': 'error',
+    },
+  },
+  // TypeScript 파일도 같은 규칙만 본다. 정의되지 않은 값은 typecheck 와 lint:undef 가 함께 확인한다.
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    languageOptions: {
+      parser: tseslint.parser,
+      sourceType: 'module',
+      globals: globals.browser,
+      parserOptions: { ecmaFeatures: { jsx: true } },
+    },
+    linterOptions: { reportUnusedDisableDirectives: 'off' },
+    plugins: { 'react-hooks': reactHooks },
+    rules: {
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'error',
     },
