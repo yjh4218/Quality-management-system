@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { cleanNameFromUrl, fileNameOf, rememberUploadedName, setNameFetcher } from './fileNames';
+import { cleanNameFromUrl, fileNameOf, rememberUploadedName, setNameFetcher } from '../src/utils/fileNames';
 
 describe('파일 이름 표시', () => {
     it('저장된 이름이 없으면 주소에서 뽑는다', () => {

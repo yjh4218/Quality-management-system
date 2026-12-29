@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { confirmRecipients, isRecipientWarning, setRecipientDialog } from './recipientConfirm';
+import { confirmRecipients, isRecipientWarning, setRecipientDialog } from '../src/utils/recipientConfirm';
 
 describe('수신자 확인', () => {
     it('409 수신자 경고만 골라낸다', () => {
