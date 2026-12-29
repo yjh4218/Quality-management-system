@@ -1639,10 +1639,7 @@ function ManifestPreviewTab({ signatures }) {
                 boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)'
             }}>
                 <div style={{ textAlign: 'center', borderBottom: '2px solid #0f172a', paddingBottom: '12px', marginBottom: '16px' }}>
-                    <div style={{ fontSize: '12px', fontWeight: '700', color: '#64748b', letterSpacing: '2px' }}>
-                        UNITED STATES FDA 21 CFR PART 11 / EU GMP ANNEX 11 COMPLIANT
-                    </div>
-                    <div style={{ fontSize: '18px', fontWeight: '800', color: '#0f172a', marginTop: '4px' }}>
+                    <div style={{ fontSize: '18px', fontWeight: '800', color: '#0f172a' }}>
                         공식 전자기록 서명 매니페스트 증명서 (ELECTRONIC SIGNATURE MANIFEST)
                     </div>
                 </div>
