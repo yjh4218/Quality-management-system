@@ -13,7 +13,7 @@ import { useMemo } from 'react';
  * @returns {Object} 관리자 여부(`isAdmin`), 메뉴 권한 검사(`canView`, `canEdit`, `canDelete`),
  * 기능 권한 검사(`hasPerm` 및 개별 `canApprove*` 플래그), UI 비활성화 헬퍼(`getAccessProps`)를 포함한 객체
  */
-export const usePermissions = (user) => {
+export const usePermissions = (user: any) => {
     
     // 로그인 사용자 역할 목록에서 관리자(ROLE_ADMIN / ADMIN) 여부 메모이제이션
     const isAdmin = useMemo(() => 
@@ -29,7 +29,7 @@ export const usePermissions = (user) => {
      * @param {string} [action='VIEW'] 검사할 권한 액션 (`VIEW` | `EDIT` | `DELETE`)
      * @returns {boolean} 권한 보유 여부
      */
-    const hasPermission = (menuKey, action = 'VIEW') => {
+    const hasPermission = (menuKey: string, action: string = 'VIEW') => {
         // 1. 관리자는 모든 메뉴/액션 무조건 허용
         if (isAdmin) return true;
         // 2. 미로그인 또는 역할 미할당 사용자는 차단
@@ -59,7 +59,7 @@ export const usePermissions = (user) => {
      * @param {string} permKey 기능 권한 식별 키
      * @returns {boolean} 기능 권한 보유 여부
      */
-    const hasFunctionalPermission = (permKey) => {
+    const hasFunctionalPermission = (permKey: string) => {
         // 1. 관리자는 모든 기능 권한 허용
         if (isAdmin) return true;
         // 2. 각 역할의 allowedPermissions JSON 배열에서 기능 키 포함 여부 확인
@@ -75,13 +75,13 @@ export const usePermissions = (user) => {
     };
 
     // 사용자 변경 시 권한 헬퍼 객체 메모이제이션 반환
-    return useMemo(() => ({
+    return useMemo((): Record<string, any> => ({
         isAdmin,
-        canView: (menuKey) => hasPermission(menuKey, 'VIEW'),
-        canEdit: (menuKey) => hasPermission(menuKey, 'EDIT'),
-        canDelete: (menuKey) => hasPermission(menuKey, 'DELETE'),
-        canApprove: (menuKey) => hasPermission(menuKey, 'APPROVE'),
-        canExport: (menuKey) => isAdmin || hasPermission(menuKey, 'EXPORT'),
+        canView: (menuKey: string) => hasPermission(menuKey, 'VIEW'),
+        canEdit: (menuKey: string) => hasPermission(menuKey, 'EDIT'),
+        canDelete: (menuKey: string) => hasPermission(menuKey, 'DELETE'),
+        canApprove: (menuKey: string) => hasPermission(menuKey, 'APPROVE'),
+        canExport: (menuKey: string) => isAdmin || hasPermission(menuKey, 'EXPORT'),
         hasPerm: hasFunctionalPermission,
         canViewHistory: hasFunctionalPermission('VIEW_CHANGE_HISTORY') || isAdmin,
         canViewSystemLegend: hasFunctionalPermission('GRID_SYSTEM_LEGEND_VIEW') || hasFunctionalPermission('GRID_SYSTEM_LEGEND_MANAGE') || isAdmin,
@@ -93,7 +93,7 @@ export const usePermissions = (user) => {
         // 서버가 판정한 제조사 계정 여부
         isManufacturer: !!user?.manufacturerAccount,
         // Utility for UI
-        getAccessProps: (menuKey, action = 'EDIT') => ({
+        getAccessProps: (menuKey: string, action: string = 'EDIT') => ({
             disabled: !hasPermission(menuKey, action),
             style: !hasPermission(menuKey, action) ? { opacity: 0.5, cursor: 'not-allowed' } : {}
         })

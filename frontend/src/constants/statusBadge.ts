@@ -37,7 +37,7 @@ export const STATUS_BADGE = {
  * 주어진 상태값에 가장 알맞은 배지 스타일 클래스를 반환합니다.
  * 부분 일치 매핑 및 최우선 순위 매핑 규칙을 적용합니다.
  */
-export const getStatusBadgeClass = (status) => {
+export const getStatusBadgeClass = (status?: string | null) => {
   if (!status) return STATUS_BADGE['대기'];
   const trimmed = status.trim();
 

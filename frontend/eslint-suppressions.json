@@ -305,7 +305,7 @@
       "count": 2
     }
   },
-  "src/usePermissions.js": {
+  "src/usePermissions.ts": {
     "react-hooks/exhaustive-deps": {
       "count": 1
     }

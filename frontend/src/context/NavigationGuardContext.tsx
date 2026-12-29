@@ -7,7 +7,23 @@
 import React, { createContext, useContext, useState, useRef, useCallback, useEffect } from 'react';
 import UnsavedChangesModal from '../components/common/UnsavedChangesModal';
 
-const NavigationGuardContext = createContext(null);
+export interface NavigationGuard {
+    id: string;
+    targetName?: string;
+    isDirty?: () => any;
+    hasChanges?: Function;
+    getChangedFields?: () => unknown;
+    onSave?: Function;
+    onDiscard?: Function;
+    onClose?: Function;
+}
+export interface NavigationGuardApi {
+    registerGuard: (guardConfig: NavigationGuard) => void;
+    unregisterGuard: (guardId: string) => void;
+    requestNavigation: (fn?: () => void) => boolean;
+}
+
+const NavigationGuardContext = createContext<NavigationGuardApi | null>(null);
 
 /**
  * 하위 트리에 미저장 변경사항 감시 및 확인 모달(`UnsavedChangesModal`)을 제공하는 컨텍스트 프로바이더입니다.
@@ -16,8 +32,8 @@ const NavigationGuardContext = createContext(null);
  * @param {React.ReactNode} props.children 보호할 하위 React 노드
  * @returns {JSX.Element} NavigationGuardContext.Provider 및 전역 UnsavedChangesModal
  */
-export const NavigationGuardProvider = ({ children }) => {
-    const guardsRef = useRef([]);
+export const NavigationGuardProvider = ({ children }: { children?: React.ReactNode }) => {
+    const guardsRef = useRef<NavigationGuard[]>([]);
     const [pendingModal, setPendingModal] = useState({
         isOpen: false,
         targetName: '',
@@ -28,10 +44,10 @@ export const NavigationGuardProvider = ({ children }) => {
 
     // [전역 팝업 수정 감지] 모든 팝업 내 input/textarea/select 변경 시 dirty 플래그 자동 마킹
     useEffect(() => {
-        const handleGlobalInput = (e) => {
-            const target = e.target;
+        const handleGlobalInput = (e: Event) => {
+            const target = e.target as HTMLElement;
             if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) {
-                const overlay = target.closest('.drawer-overlay, .modal-overlay, div[role="dialog"]');
+                const overlay = target.closest<HTMLElement>('.drawer-overlay, .modal-overlay, div[role="dialog"]');
                 if (overlay) {
                     target.dataset.dirty = 'true';
                     overlay.dataset.dirty = 'true';
@@ -52,13 +68,13 @@ export const NavigationGuardProvider = ({ children }) => {
      * 페이지별 이탈 방지 가드를 등록/갱신한다.
      * @param {object} guardConfig - 가드 ID, hasChanges 판별 함수, 저장 핸들러 등
      */
-    const registerGuard = useCallback((guardConfig) => {
+    const registerGuard = useCallback((guardConfig: NavigationGuard) => {
         // 1. 동일 ID 기존 가드 제거 후 최신 가드 등록
         guardsRef.current = guardsRef.current.filter(g => g.id !== guardConfig.id);
         guardsRef.current.push(guardConfig);
     }, []);
 
-    const unregisterGuard = useCallback((guardId) => {
+    const unregisterGuard = useCallback((guardId: string) => {
         guardsRef.current = guardsRef.current.filter(g => g.id !== guardId);
     }, []);
 
@@ -73,7 +89,7 @@ export const NavigationGuardProvider = ({ children }) => {
      * 화면 이동 전 미저장 변경사항 가드를 검사해 필요 시 확인 모달을 띄운다.
      * @param {Function} navigateAction - 확인 후 실행할 실제 이동 콜백
      */
-    const requestNavigation = useCallback((navigateAction) => {
+    const requestNavigation = useCallback((navigateAction?: () => void) => {
         // [Layer 1]: 등록된 가드가 있는 경우
         if (guardsRef.current && guardsRef.current.length > 0) {
             const activeGuard = guardsRef.current[guardsRef.current.length - 1];
@@ -100,7 +116,7 @@ export const NavigationGuardProvider = ({ children }) => {
 
                 // [Fallback Check]: 만약 가드의 isDirty가 false더라도 실제 DOM에 수정 플래그가 있으면 dirty로 승격
                 if (!isDirty) {
-                    const openOverlay = document.querySelector('.drawer-overlay, .modal-overlay, div[role="dialog"]');
+                    const openOverlay = document.querySelector<HTMLElement>('.drawer-overlay, .modal-overlay, div[role="dialog"]');
                     const isDomDirty = openOverlay && (
                         openOverlay.dataset.dirty === 'true' || 
                         !!openOverlay.querySelector('[data-dirty="true"], [data-modified="true"]')
@@ -137,11 +153,11 @@ export const NavigationGuardProvider = ({ children }) => {
         }
 
         // [Layer 2 - Global DOM Fallback]: 등록된 가드가 없더라도 현재 DOM에 열려 있는 드로어/모달 전역 감지
-        const openOverlay = document.querySelector('.drawer-overlay, .modal-overlay, div[role="dialog"]');
+        const openOverlay = document.querySelector<HTMLElement>('.drawer-overlay, .modal-overlay, div[role="dialog"]');
         if (openOverlay) {
             const isOverlayDirty = openOverlay.dataset.dirty === 'true';
             // 열린 팝업 내부의 입력 요소 감지
-            const inputs = Array.from(openOverlay.querySelectorAll('input:not([type="hidden"]):not([readonly]):not([disabled]), textarea:not([readonly]):not([disabled]), select:not([disabled])'));
+            const inputs = Array.from(openOverlay.querySelectorAll<HTMLInputElement>('input:not([type="hidden"]):not([readonly]):not([disabled]), textarea:not([readonly]):not([disabled]), select:not([disabled])'));
             
             // 사용자가 수정한 요소 필터링
             const modifiedInputs = inputs.filter(el => {
@@ -150,7 +166,7 @@ export const NavigationGuardProvider = ({ children }) => {
                 return el.defaultValue !== undefined && el.defaultValue !== el.value && el.value.trim() !== '';
             });
 
-            const closeBtn = openOverlay.querySelector('.close-button, button[title*="닫기"], .drawer-header button, .modal-header button');
+            const closeBtn = openOverlay.querySelector<HTMLElement>('.close-button, button[title*="닫기"], .drawer-header button, .modal-header button');
 
             if (isOverlayDirty || modifiedInputs.length > 0) {
                 const fieldLabels = modifiedInputs.map(el => {
@@ -245,7 +261,7 @@ export const NavigationGuardProvider = ({ children }) => {
 
     // [단축키] ESC 키 입력 시 최상위 활성 모달/드로어 안전 닫기
     useEffect(() => {
-        const handleKeyDown = (e) => {
+        const handleKeyDown = (e: KeyboardEvent) => {
             if (e.key === 'Escape') {
                 // 저장 확인 모달이 열려 있는 경우 취소 처리
                 if (pendingModal.isOpen) {
@@ -301,7 +317,7 @@ export const useNavigationGuard = () => {
         return {
             registerGuard: () => {},
             unregisterGuard: () => {},
-            requestNavigation: (fn) => { if (fn) fn(); return true; }
+            requestNavigation: (fn?: () => void) => { if (fn) fn(); return true; }
         };
     }
     return ctx;

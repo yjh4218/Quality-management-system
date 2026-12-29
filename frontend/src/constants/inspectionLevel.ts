@@ -38,7 +38,7 @@ export const INSPECTION_LEVEL_META = {
  * @param {string|null|undefined} level 검사 등급 키 (`TIGHTENED` | `NORMAL` | `REDUCED`)
  * @returns {Object} 등급 메타데이터 객체 (미일치 시 `NORMAL` 기본 반환)
  */
-export const getInspectionLevelMeta = (level) => {
+export const getInspectionLevelMeta = (level?: string | null) => {
     // 1. 등급 값이 비어 있으면 기본 일반(NORMAL) 등급 반환
     if (!level) return INSPECTION_LEVEL_META.NORMAL;
     // 2. 대문자 정규화 후 메타데이터 조회, 미존재 시 NORMAL 폴백

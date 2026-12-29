@@ -328,7 +328,7 @@ class UserPermissionOverrideTest extends AuthzTestBase {
     @Test
     @DisplayName("저장 가능한 키는 화면의 메뉴·기능 권한 목록과 같다")
     void catalogMatchesScreen() throws Exception {
-        String registry = Files.readString(Path.of("../frontend/src/config/menuRegistry.js"));
+        String registry = Files.readString(Path.of("../frontend/src/config/menuRegistry.ts"));
         List<String> menus = Pattern.compile("key: '(\\w+)'[\\s\\S]*?actions: \\[").matcher(registry).results()
                 .map(match -> match.group(1)).toList();
         List<String> expected = new ArrayList<>(menus);
