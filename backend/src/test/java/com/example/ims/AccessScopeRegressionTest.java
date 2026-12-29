@@ -89,6 +89,7 @@ class AccessScopeRegressionTest {
     @Autowired private com.example.ims.repository.ProductionAuditRepository productionAudits;
     @Autowired private org.springframework.cache.CacheManager cacheManager;
     @Autowired private com.example.ims.service.PermissionService permissions;
+    @Autowired private com.example.ims.config.RateLimitFilter rateLimitFilter;
 
     private Product mine;
     private Product others;
@@ -102,6 +103,9 @@ class AccessScopeRegressionTest {
         // 앞 테스트에서 되돌려진 역할이 캐시에 남지 않게 한다.
         cacheManager.getCache("roles").clear();
         permissions.invalidateCache();
+        // 업로드 분당 한도는 시험끼리 공유되므로 시험마다 비운다.
+        ((com.github.benmanes.caffeine.cache.Cache<?, ?>) org.springframework.test.util.ReflectionTestUtils
+                .getField(rateLimitFilter, "buckets")).invalidateAll();
         // 관리 화면 조회 권한 (V180 의 품질 담당자 기본 메뉴)
         role("ROLE_QUALITY", java.util.stream.Stream.of("capaManagement", "changeControl", "complaintSafetyManagement",
                         "designControls", "facilityManagement", "internalAuditManagement", "officialRecords",
@@ -692,7 +696,7 @@ class AccessScopeRegressionTest {
 
         var response = uploadCoa("성적서 (1차).pdf", "scope_mfr");
 
-        assertThat(response.getStatus()).isEqualTo(200);
+        assertThat(response.getStatus()).as(response.getContentAsString()).isEqualTo(200);
         String url = response.getContentAsString();
         StoredFile stored = storedFiles.findById(url.substring("/uploads/".length())).orElseThrow();
         assertThat(stored.getManufacturerId()).isEqualTo(company);
