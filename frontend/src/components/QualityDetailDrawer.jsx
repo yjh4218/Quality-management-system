@@ -30,6 +30,7 @@ import NumericFormattedInput from './common/NumericFormattedInput';
 import { toast } from 'react-toastify';
 import ApprovalSubmitModal from '../ApprovalSubmitModal';
 import { useFileNames } from '../utils/fileNames';
+import { splitCoaUrls } from '../utils/coaUpload';
 import { textOrNoData, isGravityValid, parseGravityInput } from '../utils/qualityValues';
 
 const QualityDetailDrawer = ({
@@ -338,6 +339,28 @@ const QualityDetailDrawer = ({
     const canEditMfr = isManufacturer || isAdmin;
     // 성적서 파일은 내부 품질 담당자(quality EDIT)도 올린다. 최종 완료 건은 관리자만.
     const canEditCoa = canEditMfr || (!isManufacturer && canEdit('quality') && selectedInbound?.overallStatus !== 'STEP5_FINAL_COMPLETE');
+
+    // 성적서가 2개 이상이면 파일마다 원래 이름과 열기 버튼을 보인다. 추가 첨부는 목록 끝에 붙는다.
+    const renderCoaList = (field) => (
+        <div data-testid={`coa-list-${field}`} style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            {splitCoaUrls(selectedInbound[field]).map((url, index) => (
+                <div key={`${url}-${index}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', background: '#ecfdf5', padding: '10px 12px', borderRadius: '6px', border: '1px solid #a7f3d0' }}>
+                    <span title={getCleanFileName(url)} style={{ fontSize: '12.5px', color: '#065f46', fontWeight: '600', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '300px' }}>
+                        ✓ {getCleanFileName(url)}
+                    </span>
+                    <a href={getFullUrl(url)} target="_blank" rel="noreferrer" className="secondary" style={{ padding: '4px 10px', fontSize: '12px', textDecoration: 'none', borderRadius: '4px', background: '#fff', border: '1px solid #cbd5e1', color: '#334155' }}>
+                        열기
+                    </a>
+                </div>
+            ))}
+            {canEditCoa && (
+                <label className="secondary" style={{ alignSelf: 'flex-end', padding: '4px 10px', fontSize: '12px', borderRadius: '4px', background: '#fff', border: '1px solid #cbd5e1', color: '#334155', cursor: 'pointer', margin: 0 }}>
+                    파일 추가
+                    <input type="file" accept=".pdf" style={{ display: 'none' }} onChange={e => handleFileUpload(e, selectedInbound, field)} />
+                </label>
+            )}
+        </div>
+    );
 
     return createPortal(
         <div className="drawer-overlay" style={{ zIndex: 5000 }}>
@@ -818,7 +841,9 @@ const QualityDetailDrawer = ({
                                             <span style={{ fontWeight: 'bold', fontSize: '13px', color: '#92400e' }}>📄 COA 국문 (PDF)</span>
                                             <span style={{ fontSize: '11px', color: '#94a3b8' }}>최대 10MB</span>
                                         </div>
-                                        {selectedInbound.coaFileUrl ? (
+                                        {splitCoaUrls(selectedInbound.coaFileUrl).length > 1 ? (
+                                            renderCoaList('coaFileUrl')
+                                        ) : selectedInbound.coaFileUrl ? (
                                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#ecfdf5', padding: '10px 12px', borderRadius: '6px', border: '1px solid #a7f3d0' }}>
                                                 <span style={{ fontSize: '12.5px', color: '#065f46', fontWeight: '600', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '300px' }}>
                                                     ✓ {getCleanFileName(selectedInbound.coaFileUrl)}
@@ -863,7 +888,9 @@ const QualityDetailDrawer = ({
                                             <span style={{ fontWeight: 'bold', fontSize: '13px', color: '#0369a1' }}>🌐 COA 영문 (PDF)</span>
                                             <span style={{ fontSize: '11px', color: '#94a3b8' }}>최대 10MB</span>
                                         </div>
-                                        {selectedInbound.coaFileUrlEng ? (
+                                        {splitCoaUrls(selectedInbound.coaFileUrlEng).length > 1 ? (
+                                            renderCoaList('coaFileUrlEng')
+                                        ) : selectedInbound.coaFileUrlEng ? (
                                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#ecfdf5', padding: '10px 12px', borderRadius: '6px', border: '1px solid #a7f3d0' }}>
                                                 <span style={{ fontSize: '12.5px', color: '#065f46', fontWeight: '600', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '300px' }}>
                                                     ✓ {getCleanFileName(selectedInbound.coaFileUrlEng)}

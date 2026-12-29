@@ -42,11 +42,14 @@ export function pickCoaFile(e: any): { file: any; resetInput: () => void; } {
     return { file, resetInput };
 }
 
+/** 저장된 값(쉼표로 이은 URL)을 파일별 URL 목록으로 나눈다. */
+export function splitCoaUrls(value: string | null | undefined): string[] {
+    return value && typeof value === 'string' ? value.split(',').map(u => u.trim()).filter(Boolean) : [];
+}
+
 /** 쉼표로 이은 URL 목록에 새 URL 을 붙인다. replaceIndex 가 범위 안이면 그 자리를 바꾼다. */
 export function addCoaUrl(current: string | null | undefined, fileUrl: string, replaceIndex?: number): string {
-    const urls = current && typeof current === 'string'
-        ? current.split(',').map(u => u.trim()).filter(Boolean)
-        : [];
+    const urls = splitCoaUrls(current);
     if (typeof replaceIndex === 'number' && replaceIndex >= 0 && replaceIndex < urls.length) {
         return urls.map((u, i) => (i === replaceIndex ? fileUrl : u)).join(',');
     }
