@@ -77,7 +77,14 @@ async function eachMenu(page, visit = async () => {}) {
 async function search(page, placeholder, value) {
   // 조회 중에는 버튼 글자가 '⏳'로 바뀐다. 화면의 첫 조회가 끝난 뒤에 누른다.
   await page.waitForLoadState('networkidle');
-  await expect(tabOf(page).getByRole('button', { name: /⏳/ }), '화면의 첫 조회가 끝나지 않음').toHaveCount(0);
+  // 실패하면 그 창이 화면 갱신(requestAnimationFrame)을 하고 있었는지가 오류에 나온다.
+  await expect.poll(async () => {
+    if (!(await tabOf(page).getByRole('button', { name: /⏳/ }).count())) return '조회 끝남';
+    return page.evaluate(() => new Promise((resolve) => {
+      setTimeout(() => resolve(`조회 중, 화면 갱신 멈춤, ${document.visibilityState}`), 1000);
+      requestAnimationFrame(() => resolve(`조회 중, 화면 갱신 동작, ${document.visibilityState}`));
+    }));
+  }, '화면의 첫 조회가 끝나지 않음').toBe('조회 끝남');
   await tabOf(page).getByPlaceholder(placeholder).fill(value);
   await tabOf(page).getByRole('button', { name: /조회$/ }).click();
   await page.waitForLoadState('networkidle');
