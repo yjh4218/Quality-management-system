@@ -48,4 +48,4 @@ EXPOSE 7860
 # 애플리케이션 실행 설정
 # [JVM 메모리 최적화] Hugging Face 컨테이너 cgroup 메모리 자동 인식 및 G1GC 저지연 가비지 컬렉션 적용
 ENV JAVA_OPTS="-XX:MaxRAMPercentage=75.0 -XX:+UseG1GC -XX:+ExitOnOutOfMemoryError"
-ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -Djava.awt.headless=true -Dspring.profiles.active=prod -Dserver.port=${SERVER_PORT:-7860} -jar app.jar"]
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -Djava.awt.headless=true -Duser.timezone=Asia/Seoul -Dspring.profiles.active=prod -Dserver.port=${SERVER_PORT:-7860} -jar app.jar"]

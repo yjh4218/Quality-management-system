@@ -29,6 +29,8 @@
 	<properties>
 		<!-- 컴퓨터마다 테스트 클래스 순서가 달라지지 않게 한다 -->
 		<surefire.runOrder>alphabetical</surefire.runOrder>
+		<!-- 시험 JVM 도 서비스와 같은 시간대로 띄운다 -->
+		<argLine>-Duser.timezone=Asia/Seoul</argLine>
 		<java.version>21</java.version>
 		<maven.compiler.source>21</maven.compiler.source>
 		<maven.compiler.target>21</maven.compiler.target>

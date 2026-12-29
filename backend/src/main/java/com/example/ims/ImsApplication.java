@@ -14,12 +14,9 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 @org.springframework.scheduling.annotation.EnableAsync
 public class ImsApplication {
 
-	@jakarta.annotation.PostConstruct
-	public void init() {
-		java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Asia/Seoul"));
-	}
-
 	public static void main(String[] args) {
+		// DB 연결이 만들어지기 전에 정해야 날짜가 밀리지 않는다.
+		java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Asia/Seoul"));
 		SpringApplication.run(ImsApplication.class, args);
 	}
 
