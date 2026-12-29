@@ -297,4 +297,66 @@ class OfficialRecordPolicyServiceTest {
         verify(part11Repository, never()).saveAll(any());
         verify(policyRepository, never()).saveAll(any());
     }
+
+    private OfficialRecordPolicy pendingPolicy(String lastEditedBy) {
+        OfficialRecordPolicy policy = OfficialRecordPolicy.builder()
+                .id(7L).policyCode("POL-T").policyTitle("보존 규정")
+                .recordCategory(RecordCategory.RELEASE_RECORD)
+                .officialOriginalType(OfficialOriginalType.HYBRID)
+                .retentionPeriodYears(10).lastEditedBy(lastEditedBy).version(3L).build();
+        when(policyRepository.findById(7L)).thenReturn(Optional.of(policy));
+        return policy;
+    }
+
+    private OfficialRecordPolicyRequest sameContent(int years) {
+        return OfficialRecordPolicyRequest.builder()
+                .policyCode("POL-T").policyTitle("보존 규정")
+                .recordCategory(RecordCategory.RELEASE_RECORD)
+                .officialOriginalType(OfficialOriginalType.HYBRID)
+                .storageFormat("").retentionPeriodYears(years).build();
+    }
+
+    @Test
+    @DisplayName("다른 사람이 승인하면 로그인 계정과 서버 날짜가 기록된다")
+    void approvePolicy_success() {
+        pendingPolicy("writer");
+
+        OfficialRecordPolicyResponse res = policyService.approvePolicy(7L, 3L, "approver");
+
+        assertThat(res.getApprovedBy()).isEqualTo("approver");
+        assertThat(res.getEffectiveDate()).isEqualTo(LocalDate.now());
+    }
+
+    @Test
+    @DisplayName("마지막 편집자, 이미 승인된 정책, 바뀐 버전은 승인할 수 없다")
+    void approvePolicy_rejected() {
+        OfficialRecordPolicy policy = pendingPolicy("writer");
+
+        assertThatThrownBy(() -> policyService.approvePolicy(7L, 3L, "Writer"))
+                .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
+        assertThatThrownBy(() -> policyService.approvePolicy(7L, 2L, "approver"))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(policy.getApprovedBy()).isNull();
+
+        policyService.approvePolicy(7L, 3L, "approver");
+        assertThatThrownBy(() -> policyService.approvePolicy(7L, 3L, "other"))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("내용이 바뀌면 승인이 풀리고, 같은 내용의 저장은 승인을 유지한다")
+    void updatePolicy_releasesApprovalOnlyOnChange() {
+        OfficialRecordPolicy policy = pendingPolicy("writer");
+        policy.setApprovedBy("approver");
+        policy.setEffectiveDate(LocalDate.of(2026, 1, 1));
+
+        policyService.updatePolicy(7L, sameContent(10), "editor");
+        assertThat(policy.getApprovedBy()).isEqualTo("approver");
+        assertThat(policy.getLastEditedBy()).isEqualTo("writer");
+
+        policyService.updatePolicy(7L, sameContent(15), "editor");
+        assertThat(policy.getApprovedBy()).isNull();
+        assertThat(policy.getEffectiveDate()).isNull();
+        assertThat(policy.getLastEditedBy()).isEqualTo("editor");
+    }
 }

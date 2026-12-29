@@ -51,6 +51,8 @@ public class OfficialRecordPolicyResponse {
     private LocalDate effectiveDate;
     /** 승인자 성명 */
     private String approvedBy;
+    private String lastEditedBy;
+    private Long version;
     /** 생성 일시 */
     private LocalDateTime createdAt;
     /** 수정 일시 */

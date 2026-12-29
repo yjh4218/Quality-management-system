@@ -505,8 +505,7 @@ public class OfficialRecordPolicyService {
                 .disposalProcedure(req.getDisposalProcedure())
                 .isHybridSignedPaperRequired(req.getIsHybridSignedPaperRequired() != null ? req.getIsHybridSignedPaperRequired() : false)
                 .isActive(req.getIsActive() != null ? req.getIsActive() : true)
-                .effectiveDate(req.getEffectiveDate() != null ? req.getEffectiveDate() : LocalDate.now())
-                .approvedBy(req.getApprovedBy() != null ? req.getApprovedBy() : username)
+                .lastEditedBy(username)
                 .build();
 
         return toPolicyResponse(policyRepository.save(policy));
@@ -526,6 +525,7 @@ public class OfficialRecordPolicyService {
         OfficialRecordPolicy policy = policyRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("공식 원본 정책을 찾을 수 없습니다: " + id));
 
+        boolean changed = isContentChanged(policy, req);
         policy.setPolicyCode(req.getPolicyCode());
         policy.setPolicyTitle(req.getPolicyTitle());
         policy.setRecordCategory(req.getRecordCategory());
@@ -541,10 +541,75 @@ public class OfficialRecordPolicyService {
         if (req.getIsActive() != null) {
             policy.setIsActive(req.getIsActive());
         }
-        policy.setEffectiveDate(req.getEffectiveDate());
-        policy.setApprovedBy(req.getApprovedBy() != null ? req.getApprovedBy() : username);
-
+        if (changed) {
+            policy.setLastEditedBy(username);
+            if (policy.getApprovedBy() != null || policy.getEffectiveDate() != null) {
+                auditPolicy(policy, "APPROVAL_REVOKED", username, "내용 수정으로 승인 해제", approvalText(policy), "승인 전");
+                policy.setApprovedBy(null);
+                policy.setEffectiveDate(null);
+            }
+        }
+        policyRepository.flush();
         return toPolicyResponse(policy);
+    }
+
+    /**
+     * 승인 전 정책을 승인한다. 승인자는 로그인 계정, 승인일은 서버 날짜다.
+     *
+     * @param version 승인 화면에서 본 정책의 버전
+     */
+    @Transactional
+    public OfficialRecordPolicyResponse approvePolicy(Long id, Long version, String username) {
+        OfficialRecordPolicy policy = policyRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("공식 원본 정책을 찾을 수 없습니다: " + id));
+        if (username.equalsIgnoreCase(policy.getLastEditedBy())) {
+            throw new org.springframework.security.access.AccessDeniedException("마지막으로 편집한 사람은 승인할 수 없습니다.");
+        }
+        if (isApproved(policy)) {
+            throw new IllegalStateException("이미 승인된 정책입니다.");
+        }
+        if (!java.util.Objects.equals(version, policy.getVersion())) {
+            throw new IllegalStateException("정책 내용이 바뀌었습니다. 목록을 새로 고친 뒤 다시 확인해 주세요.");
+        }
+        policy.setApprovedBy(username);
+        policy.setEffectiveDate(LocalDate.now());
+        auditPolicy(policy, "APPROVE", username, "보존 정책 승인", "승인 전", approvalText(policy));
+        policyRepository.flush();
+        return toPolicyResponse(policy);
+    }
+
+    private boolean isApproved(OfficialRecordPolicy p) {
+        return p.getApprovedBy() != null && p.getEffectiveDate() != null;
+    }
+
+    private String approvalText(OfficialRecordPolicy p) {
+        return "승인자=" + p.getApprovedBy() + ", 승인일=" + p.getEffectiveDate();
+    }
+
+    private void auditPolicy(OfficialRecordPolicy p, String action, String username, String description,
+                             String oldValue, String newValue) {
+        auditLogService.log("OFFICIAL_RECORD_POLICY", p.getId(), action, username, null, username, null, null,
+                description, oldValue, newValue);
+    }
+
+    private boolean isContentChanged(OfficialRecordPolicy p, OfficialRecordPolicyRequest r) {
+        return !same(p.getPolicyCode(), r.getPolicyCode())
+                || !same(p.getPolicyTitle(), r.getPolicyTitle())
+                || p.getRecordCategory() != r.getRecordCategory()
+                || p.getOfficialOriginalType() != r.getOfficialOriginalType()
+                || !same(p.getStorageFormat(), r.getStorageFormat())
+                || !java.util.Objects.equals(p.getRetentionPeriodYears(), r.getRetentionPeriodYears())
+                || !same(p.getRetentionPeriodCriteria(), r.getRetentionPeriodCriteria())
+                || !same(p.getLegalBasis(), r.getLegalBasis())
+                || !same(p.getDisposalProcedure(), r.getDisposalProcedure())
+                || (r.getIsHybridSignedPaperRequired() != null
+                        && !r.getIsHybridSignedPaperRequired().equals(p.getIsHybridSignedPaperRequired()))
+                || (r.getIsActive() != null && !r.getIsActive().equals(p.getIsActive()));
+    }
+
+    /** 빈 문자열과 null 은 같은 값으로 본다. */
+    private boolean same(String a, String b) {
+        return java.util.Objects.equals(a == null ? "" : a, b == null ? "" : b);
     }
 
     /**
@@ -874,6 +939,8 @@ public class OfficialRecordPolicyService {
                 .isActive(p.getIsActive())
                 .effectiveDate(p.getEffectiveDate())
                 .approvedBy(p.getApprovedBy())
+                .lastEditedBy(p.getLastEditedBy())
+                .version(p.getVersion())
                 .createdAt(p.getCreatedAt())
                 .updatedAt(p.getUpdatedAt())
                 .build();

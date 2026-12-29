@@ -2639,6 +2639,9 @@ export const createOfficialRecordPolicy = (data) =>
 export const updateOfficialRecordPolicy = (id, data) =>
     api.put(`/api/official-records/policies/${id}`, data).then(res => res.data);
 
+export const approveOfficialRecordPolicy = (id, version) =>
+    api.post(`/api/official-records/policies/${id}/approve`, null, { params: { version } }).then(res => res.data);
+
 export const deleteOfficialRecordPolicy = (id) =>
     api.delete(`/api/official-records/policies/${id}`).then(res => res.data);
 

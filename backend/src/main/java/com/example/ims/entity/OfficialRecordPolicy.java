@@ -74,6 +74,13 @@ public class OfficialRecordPolicy {
     @Column(name = "approved_by", length = 100)
     private String approvedBy;
 
+    /** 마지막으로 내용을 등록·수정한 계정. 이 계정은 승인할 수 없다. */
+    @Column(name = "last_edited_by", length = 100)
+    private String lastEditedBy;
+
+    @Version
+    private Long version;
+
     @Column(name = "is_deleted", nullable = false)
     @Builder.Default
     private Boolean isDeleted = false;

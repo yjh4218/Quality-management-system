@@ -275,6 +275,17 @@ public class OfficialRecordPolicyController {
         return ResponseEntity.ok(policyService.updatePolicy(id, req, username));
     }
 
+    /** 승인 전 보존 정책을 승인한다. 마지막 편집자는 승인할 수 없다. */
+    @Operation(summary = "공식 원본 보존 정책 승인 (approvePolicy)", description = "POST /policies/{id}/approve - 권한: @perm.can('officialRecords', 'APPROVE') and !@perm.isManufacturer()")
+    @PostMapping("/policies/{id}/approve")
+    @PreAuthorize("@perm.can('officialRecords', 'APPROVE') and !@perm.isManufacturer()")
+    public ResponseEntity<OfficialRecordPolicyResponse> approvePolicy(
+            @PathVariable Long id,
+            @RequestParam Long version,
+            Authentication authentication) {
+        return ResponseEntity.ok(policyService.approvePolicy(id, version, resolveUsername(authentication)));
+    }
+
     /**
      * 공식 원본 & 전자서명(Part 11) 삭제/복구 (deletePolicy)
      * - 주요 처리 흐름: 공식 원본 & 전자서명(Part 11) 도메인 비즈니스 로직 수행 및 표준 응답 반환

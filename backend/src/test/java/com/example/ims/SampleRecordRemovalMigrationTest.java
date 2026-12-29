@@ -157,4 +157,19 @@ class SampleRecordRemovalMigrationTest {
                 + "ORDER BY bom_code", String.class))
                 .containsExactly("MAT-CAP-0001", "MAT-CNT-0001", "MAT-ETC-0001");
     }
+
+    @Test
+    @DisplayName("승인일 없이 승인자만 있는 보존 정책은 승인자를 비우고, 둘 다 있으면 둔다")
+    void approverWithoutDateIsCleared() {
+        migrate("207");
+        jdbc.update("UPDATE official_record_policies SET approved_by = 'user1' WHERE policy_code = 'POL-REC-01'");
+        jdbc.update("UPDATE official_record_policies SET approved_by = 'user2', effective_date = CURRENT_DATE "
+                + "WHERE policy_code = 'POL-REC-02'");
+
+        migrate("latest");
+
+        assertThat(jdbc.queryForList("SELECT approved_by FROM official_record_policies WHERE approved_by IS NOT NULL",
+                String.class)).containsExactly("user2");
+        assertThat(count("SELECT COUNT(*) FROM official_record_policies WHERE version = 0")).isEqualTo(6);
+    }
 }

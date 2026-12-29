@@ -33,8 +33,10 @@ import {
     fetchOfficialRecordPolicies,
     createOfficialRecordPolicy,
     updateOfficialRecordPolicy,
-    deleteOfficialRecordPolicy
+    deleteOfficialRecordPolicy,
+    approveOfficialRecordPolicy
 } from './api';
+import { usePermissions } from './usePermissions';
 
 // =========================================================================
 // 상수 & 옵션 (21 CFR Part 11 & DEC-01)
@@ -76,7 +78,11 @@ const COMPLIANCE_STATUS_OPTIONS = [
     { value: 'NOT_ASSESSED', label: '미평가 (Not Assessed)', color: '#475569', bg: '#e2e8f0' }
 ];
 
-export default function OfficialRecordPolicyPage() {
+const isPolicyApproved = (p) => Boolean(p?.approvedBy && p?.effectiveDate);
+
+export default function OfficialRecordPolicyPage({ user }) {
+    const { canApprove } = usePermissions(user);
+    const mayApprove = canApprove('officialRecords') && !user?.manufacturerAccount;
     // 활성 탭('signatures' | 'policies' | 'part11' | 'manifest') 및 전체 로딩 상태
     const [activeTab, setActiveTab] = useState('signatures'); // 'signatures' | 'policies' | 'part11' | 'manifest'
     const [loading, setLoading] = useState(false);
@@ -303,10 +309,12 @@ export default function OfficialRecordPolicyPage() {
             )
         },
         {
-            headerName: '승인자',
+            headerName: '승인 상태',
             field: 'approvedBy',
-            width: 120,
-            valueFormatter: (p) => p.value || '승인 전'
+            width: 210,
+            valueGetter: (p) => isPolicyApproved(p.data)
+                ? `승인됨 (${p.data.approvedBy}, ${p.data.effectiveDate})`
+                : '승인 전'
         },
         {
             headerName: '상태',
@@ -320,10 +328,28 @@ export default function OfficialRecordPolicyPage() {
         },
         {
             headerName: '관리',
-            width: 120,
+            width: 180,
             pinned: 'right',
             cellRenderer: (params) => (
                 <div style={{ display: 'flex', gap: '4px' }}>
+                    {mayApprove && !isPolicyApproved(params.data)
+                        && params.data.lastEditedBy?.toLowerCase() !== user?.username?.toLowerCase() && (
+                        <button
+                            type="button"
+                            onClick={() => handleApprovePolicy(params.data)}
+                            style={{
+                                padding: '4px 8px',
+                                backgroundColor: '#16a34a',
+                                color: '#ffffff',
+                                border: 'none',
+                                borderRadius: '4px',
+                                fontSize: '11px',
+                                cursor: 'pointer'
+                            }}
+                        >
+                            승인
+                        </button>
+                    )}
                     <button
                         type="button"
                         onClick={() => setSelectedPolicy(params.data)}
@@ -357,7 +383,7 @@ export default function OfficialRecordPolicyPage() {
                 </div>
             )
         }
-    ], []);
+    ], [mayApprove, user?.username]);
 
     // 3. 21 CFR Part 11 자가평가 매트릭스 컬럼
     const part11Columns = useMemo(() => [
@@ -445,6 +471,18 @@ export default function OfficialRecordPolicyPage() {
             console.error(err);
             toast.error('삭제 실패');
         }
+    };
+
+    const handleApprovePolicy = async (policy) => {
+        if (!window.confirm(`'${policy.policyTitle}' 정책을 승인하시겠습니까?`)) return;
+        try {
+            await approveOfficialRecordPolicy(policy.id, policy.version);
+            toast.success('정책이 승인되었습니다.');
+        } catch (err) {
+            console.error(err);
+            toast.error(err.response?.data?.message || '승인 실패');
+        }
+        loadAllData();
     };
 
     /**
@@ -1294,6 +1332,11 @@ function PolicyModal({ policy, onClose, onSaved }) {
                 </div>
 
                 <form onSubmit={handleSubmit} style={{ padding: '24px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                    {isEdit && isPolicyApproved(policy) && (
+                        <div style={{ fontSize: '12px', color: '#b45309', backgroundColor: '#fef3c7', padding: '8px 12px', borderRadius: '6px' }}>
+                            승인된 정책입니다. 내용을 고쳐 저장하면 승인이 풀립니다.
+                        </div>
+                    )}
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '12px' }}>
                         <div>
                             <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#334155', marginBottom: '4px' }}>정책 코드</label>

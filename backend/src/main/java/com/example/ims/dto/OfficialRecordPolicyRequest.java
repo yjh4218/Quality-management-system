@@ -6,7 +6,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
 
-import java.time.LocalDate;
 
 /**
  * [기능 정의] 공식 품질기록물(DHR/DMR/QMS 기록) 보존연한 및 원본 관리 정책 등록·수정 요청 DTO
@@ -53,8 +52,4 @@ public class OfficialRecordPolicyRequest {
     private Boolean isHybridSignedPaperRequired;
     /** 정책 사용 활성 여부 */
     private Boolean isActive;
-    /** 정책 시행 일자 (YYYY-MM-DD) */
-    private LocalDate effectiveDate;
-    /** 정책 승인자 성명 */
-    private String approvedBy;
 }

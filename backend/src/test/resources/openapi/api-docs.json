@@ -8961,14 +8961,7 @@
       },
       "OfficialRecordPolicyRequest" : {
         "properties" : {
-          "approvedBy" : {
-            "type" : "string"
-          },
           "disposalProcedure" : {
-            "type" : "string"
-          },
-          "effectiveDate" : {
-            "format" : "date",
             "type" : "string"
           },
           "isActive" : {
@@ -9036,6 +9029,9 @@
           "isHybridSignedPaperRequired" : {
             "type" : "boolean"
           },
+          "lastEditedBy" : {
+            "type" : "string"
+          },
           "legalBasis" : {
             "type" : "string"
           },
@@ -9072,6 +9068,10 @@
           "updatedAt" : {
             "format" : "date-time",
             "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
           }
         },
         "type" : "object"
@@ -28700,6 +28700,43 @@
           }
         },
         "summary" : "공식 원본 & 전자서명(Part 11) 수정/상태 전이 (updatePolicy)",
+        "tags" : [ "04-공식 원본 & 전자서명(Part 11)" ]
+      }
+    },
+    "/api/official-records/policies/{id}/approve" : {
+      "post" : {
+        "description" : "POST /policies/{id}/approve - 권한: @perm.can('officialRecords', 'APPROVE') and !@perm.isManufacturer()",
+        "operationId" : "approvePolicy",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "version",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OfficialRecordPolicyResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "공식 원본 보존 정책 승인 (approvePolicy)",
         "tags" : [ "04-공식 원본 & 전자서명(Part 11)" ]
       }
     },

@@ -80,6 +80,7 @@ export const usePermissions = (user) => {
         canView: (menuKey) => hasPermission(menuKey, 'VIEW'),
         canEdit: (menuKey) => hasPermission(menuKey, 'EDIT'),
         canDelete: (menuKey) => hasPermission(menuKey, 'DELETE'),
+        canApprove: (menuKey) => hasPermission(menuKey, 'APPROVE'),
         canExport: (menuKey) => isAdmin || hasPermission(menuKey, 'EXPORT'),
         hasPerm: hasFunctionalPermission,
         canViewHistory: hasFunctionalPermission('VIEW_CHANGE_HISTORY') || isAdmin,
