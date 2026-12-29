@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchesAllTokens, splitSearchTokens } from '../src/utils/searchUtils.js';
+import { matchesAllTokens, splitSearchTokens } from '../src/utils/searchUtils.ts';
 
 describe('searchUtils', () => {
   it('쉼표와 공백으로 나눠 소문자 토큰을 만든다', () => {

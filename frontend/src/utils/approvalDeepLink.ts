@@ -1,3 +1,20 @@
+declare global {
+    interface Window {
+        __QMS_NAVIGATE__?: (pageKey: string, navData?: Record<string, number | string>) => void;
+    }
+}
+
+export interface ApprovalDocumentRef {
+    referenceType?: string;
+    docTypeCode?: string;
+    referenceId?: number | string;
+    sourceRecordId?: number | string;
+}
+export interface ApprovalTarget {
+    pageKey: string;
+    navData: Record<string, number | string>;
+}
+
 /**
  * @fileoverview 전자결재 문서-원본 업무 화면 딥링크(Deep Link) 매퍼 유틸리티
  * @description 결재 문서의 `referenceType`(또는 `docTypeCode`)과 `referenceId`(또는 `sourceRecordId`)를
@@ -10,7 +27,7 @@
  * @param {Object|null} doc - 전자결재 문서 객체 (`referenceType`, `docTypeCode`, `referenceId`, `sourceRecordId` 포함)
  * @returns {{ pageKey: string, navData: Object }|null} 매핑된 화면 키 및 내비게이션 데이터 (미지원 유형이면 `null`)
  */
-export function resolveApprovalReferenceTarget(doc) {
+export function resolveApprovalReferenceTarget(doc?: ApprovalDocumentRef) {
     if (!doc) return null;
     // 1. 참조 유형 코드 및 원본 레코드 ID 정규화
     const refType = String(doc.referenceType || doc.docTypeCode || '').trim().toUpperCase();
@@ -59,7 +76,7 @@ export function resolveApprovalReferenceTarget(doc) {
  * @param {Object|null} doc - 전자결재 문서 객체
  * @returns {boolean} 유효한 참조 대상이 존재하면 `true`
  */
-export function hasApprovalReference(doc) {
+export function hasApprovalReference(doc?: ApprovalDocumentRef): boolean {
     return resolveApprovalReferenceTarget(doc) !== null;
 }
 
@@ -70,7 +87,7 @@ export function hasApprovalReference(doc) {
  * @param {Object|null} doc - 전자결재 문서 객체
  * @returns {boolean} 내비게이션 실행 성공 여부
  */
-export function openApprovalReferenceDocument(doc) {
+export function openApprovalReferenceDocument(doc?: ApprovalDocumentRef): boolean {
     // 1. 대상 화면 키 및 내비게이션 데이터 해석
     const target = resolveApprovalReferenceTarget(doc);
     if (!target) return false;

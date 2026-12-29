@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import * as calc from '../src/utils/packagingRatioCalculator.js';
+import * as calc from '../src/utils/packagingRatioCalculator.ts';
 
 const box = { width: 100, depth: 100, height: 100 };
 const container = (quantity) => ({ id: 1, shape: 'rect', width: 50, depth: 50, height: 50, capacity_ml: 50, quantity });

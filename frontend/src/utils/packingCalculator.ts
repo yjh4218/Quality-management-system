@@ -1,3 +1,22 @@
+/** 팔레트 위 상자 한 개: [x, y, 가로, 세로] */
+export type PalletBox = number[];
+export interface ArrangementOption {
+    cols: number;
+    rows: number;
+    layers: number;
+    qty: number;
+    label: string;
+    status?: string;
+    statusLabel?: string;
+    fitsRotated?: boolean;
+    reason?: string | null;
+}
+export interface Size3 {
+    w?: any;
+    d?: any;
+    h?: any;
+}
+
 /**
  * @fileoverview 포장 및 팔레트 적재 최적화 계산 엔진 (Packaging & Pallet Loading Calculator)
  * @description 아웃박스·인박스 규격 한계 상수(`LIMITS`), 팔레트 PI 한계 계산,
@@ -24,7 +43,7 @@ export const IB_MAX = 300;   // 인박스 최대 가로/세로 (mm)
  * @returns {{ pi: number, warn: number, piL: number, warnL: number, piS: number, warnS: number }}
  * 장변/단변별 허용 한계 및 경고 한계 객체
  */
-export function getPIValues(palW, palD) {
+export function getPIValues(palW: number, palD: number): { pi: number; warn: number; piL: number; warnL: number; piS: number; warnS: number; } {
   const is1100 = palW === 1100 && palD === 1100;
   const is1200 = palW === 1200 && palD === 1000;
   const is1000 = palW === 1000 && palD === 1200;
@@ -39,7 +58,7 @@ export function getPIValues(palW, palD) {
 }
 
 // ── 8방 핀휠 ──
-export function check8Pin(bw, bd, palW = 1100, palD = 1100) {
+export function check8Pin(bw: number, bd: number, palW: number = 1100, palD: number = 1100) {
   const pv = getPIValues(palW, palD);
   const sw = Math.min(bw, bd), lg = Math.max(bw, bd);
   const fp = 2 * sw + lg;
@@ -69,10 +88,10 @@ export function check8Pin(bw, bd, palW = 1100, palD = 1100) {
 }
 
 // ── 4방 핀휠 ──
-export function check4Pin(bw, bd, palW = 1100, palD = 1100) {
+export function check4Pin(bw: number, bd: number, palW: number = 1100, palD: number = 1100) {
   const pv = getPIValues(palW, palD);
   let best = null;
-  for (const [w, d, rot] of [[bw, bd, ''], [bd, bw, '(90°)']]) {
+  for (const [w, d, rot] of [[bw, bd, ''], [bd, bw, '(90°)']] as [number, number, string][]) {
     const sw = Math.min(w, d), lg = Math.max(w, d), fp = lg + sw;
     const maxXY = lg + sw;
     if (maxXY > palW || maxXY > palD) continue;
@@ -96,12 +115,12 @@ export function check4Pin(bw, bd, palW = 1100, palD = 1100) {
 }
 
 // ── 격자 패턴 ──
-export function checkGrid(bw, bd, cols, rows, palW = 1100, palD = 1100) {
+export function checkGrid(bw: number, bd: number, cols: number, rows: number, palW: number = 1100, palD: number = 1100) {
   const pv = getPIValues(palW, palD);
   const twWarn = palW >= palD ? pv.warnL : pv.warnS;
   const tdWarn = palW >= palD ? pv.warnS : pv.warnL;
   let best = null;
-  for (const [w, d, rot] of [[bw, bd, ''], [bd, bw, '(90°)']]) {
+  for (const [w, d, rot] of [[bw, bd, ''], [bd, bw, '(90°)']] as [number, number, string][]) {
     const tw = cols * w, td = rows * d;
     if (tw > palW || td > palD || tw > twWarn || td > tdWarn) continue;
     const fp = Math.max(tw, td);
@@ -128,7 +147,7 @@ export function checkGrid(bw, bd, cols, rows, palW = 1100, palD = 1100) {
   return best;
 }
 
-export function check8Grid(bw, bd, palW = 1100, palD = 1100) {
+export function check8Grid(bw: number, bd: number, palW: number = 1100, palD: number = 1100) {
   const g1 = checkGrid(bw, bd, 4, 2, palW, palD);
   const g2 = checkGrid(bw, bd, 2, 4, palW, palD);
   if (!g1 && !g2) return null;
@@ -137,7 +156,7 @@ export function check8Grid(bw, bd, palW = 1100, palD = 1100) {
   return g1.fp <= g2.fp ? g1 : g2;
 }
 
-export function check6(bw, bd, palW = 1100, palD = 1100) {
+export function check6(bw: number, bd: number, palW: number = 1100, palD: number = 1100) {
   const g1 = checkGrid(bw, bd, 3, 2, palW, palD);
   const g2 = checkGrid(bw, bd, 2, 3, palW, palD);
   if (!g1 && !g2) return null;
@@ -146,7 +165,7 @@ export function check6(bw, bd, palW = 1100, palD = 1100) {
   return g1.fp <= g2.fp ? g1 : g2;
 }
 
-export function build4FoldPinwheel(quadrantBoxes, QW, QD) {
+export function build4FoldPinwheel(quadrantBoxes: PalletBox[], QW: number, QD: number) {
   const positions = [];
 
   // Q1 (Top-Left): original
@@ -178,7 +197,7 @@ export function build4FoldPinwheel(quadrantBoxes, QW, QD) {
   return positions;
 }
 
-export function checkNPin(bw, bd, n, palW = 1100, palD = 1100) {
+export function checkNPin(bw: number, bd: number, n: number, palW: number = 1100, palD: number = 1100) {
   if (n % 4 !== 0) return null;
   const pv = getPIValues(palW, palD);
   const k = n / 4; // 사분면당 박스 수
@@ -242,12 +261,12 @@ export function checkNPin(bw, bd, n, palW = 1100, palD = 1100) {
   return best;
 }
 
-export function checkNGrid(bw, bd, n, palW = 1100, palD = 1100) {
+export function checkNGrid(bw: number, bd: number, n: number, palW: number = 1100, palD: number = 1100) {
   const pv = getPIValues(palW, palD);
   const twWarn = palW >= palD ? pv.warnL : pv.warnS;
   const tdWarn = palW >= palD ? pv.warnS : pv.warnL;
   let best = null;
-  for (const [w, d, rot] of [[bw, bd, ''], [bd, bw, '(90°)']]) {
+  for (const [w, d, rot] of [[bw, bd, ''], [bd, bw, '(90°)']] as [number, number, string][]) {
     for (let cols = 1; cols <= n; cols++) {
       if (n % cols !== 0) continue;
       const rows = n / cols;
@@ -274,7 +293,7 @@ export function checkNGrid(bw, bd, n, palW = 1100, palD = 1100) {
   return best;
 }
 
-export function checkNBest(bw, bd, n, palW = 1100, palD = 1100) {
+export function checkNBest(bw: number, bd: number, n: number, palW: number = 1100, palD: number = 1100) {
   const g = checkNGrid(bw, bd, n, palW, palD);
   const p = checkNPin(bw, bd, n, palW, palD);
   if (!g && !p) return null;
@@ -283,16 +302,16 @@ export function checkNBest(bw, bd, n, palW = 1100, palD = 1100) {
   return p.fp <= g.fp ? p : g;
 }
 
-export function check12(bw, bd, palW = 1100, palD = 1100) { return checkNBest(bw, bd, 12, palW, palD); }
-export function check16(bw, bd, palW = 1100, palD = 1100) { return checkNBest(bw, bd, 16, palW, palD); }
-export function check20(bw, bd, palW = 1100, palD = 1100) { return checkNBest(bw, bd, 20, palW, palD); }
-export function check24(bw, bd, palW = 1100, palD = 1100) { return checkNBest(bw, bd, 24, palW, palD); }
+export function check12(bw: number, bd: number, palW: number = 1100, palD: number = 1100) { return checkNBest(bw, bd, 12, palW, palD); }
+export function check16(bw: number, bd: number, palW: number = 1100, palD: number = 1100) { return checkNBest(bw, bd, 16, palW, palD); }
+export function check20(bw: number, bd: number, palW: number = 1100, palD: number = 1100) { return checkNBest(bw, bd, 20, palW, palD); }
+export function check24(bw: number, bd: number, palW: number = 1100, palD: number = 1100) { return checkNBest(bw, bd, 24, palW, palD); }
 
 // ── 벽돌형 (Brick) ──
-export function checkBrick(bw, bd, palW = 1100, palD = 1100) {
+export function checkBrick(bw: number, bd: number, palW: number = 1100, palD: number = 1100) {
   const pv = getPIValues(palW, palD);
   let bestCount = 0, bestInfo = null;
-  for (const [ew, ed, ow, od, rot] of [[bw, bd, bd, bw, ''], [bd, bw, bw, bd, '(90°)']]) {
+  for (const [ew, ed, ow, od, rot] of [[bw, bd, bd, bw, ''], [bd, bw, bw, bd, '(90°)']] as [number, number, number, number, string][]) {
     let y = 0, total = 0, rows_info = [], row = 0;
     while (true) {
       const rh = row % 2 === 0 ? ed : od;
@@ -334,14 +353,14 @@ export function checkBrick(bw, bd, palW = 1100, palD = 1100) {
 }
 
 // ── 혼합 길로틴 (Guillotine) ──
-export function checkGuillotine(bw, bd, palW = 1100, palD = 1100) {
+export function checkGuillotine(bw: number, bd: number, palW: number = 1100, palD: number = 1100) {
   const pv = getPIValues(palW, palD);
   const twWarn = palW >= palD ? pv.warnL : pv.warnS;
   const tdWarn = palW >= palD ? pv.warnS : pv.warnL;
   let best = null;
   const variants = [[bw, bd], [bd, bw]];
 
-  function tryLayout(positions, usedW, usedD, count, desc) {
+  function tryLayout(positions: PalletBox[], usedW: number, usedD: number, count: number, desc: string) {
     if (!count || usedW > palW || usedD > palD || usedW > twWarn || usedD > tdWarn) return;
     const fp = Math.max(usedW, usedD);
     if (!best || count > best.count || (count === best.count && fp < best.fp)) {
@@ -423,7 +442,7 @@ export function checkGuillotine(bw, bd, palW = 1100, palD = 1100) {
  * @param {number} [palD=1100] - 팔레트 세로(mm)
  * @returns {Array<Object>} 적재 개수 내림차순·풋프린트 오름차순으로 정렬된 패턴 결과 배열
  */
-export function calcAllPalletPatterns(bw, bd, palW = 1100, palD = 1100) {
+export function calcAllPalletPatterns(bw: number, bd: number, palW: number = 1100, palD: number = 1100) {
   if (!bw || !bd || bw <= 0 || bd <= 0) return [];
   const pv = getPIValues(palW, palD);
 
@@ -475,7 +494,7 @@ export function calcAllPalletPatterns(bw, bd, palW = 1100, palD = 1100) {
  * @param {Object|null} [containerBox=null] - 외부 컨테이너(아웃박스/인박스) 내경 (`{ w, d, h }`)
  * @returns {Array<Object>} 적합도·단수·정방형 순으로 정렬된 배열 옵션 목록
  */
-export function generateArrangementOptions(targetQty, maxLayers = 5, unitBox = null, containerBox = null) {
+export function generateArrangementOptions(targetQty: number, maxLayers: number = 5, unitBox: Size3 | null = null, containerBox: Size3 | null = null) {
   if (!targetQty || targetQty <= 0) return [];
   const options = [];
   const seen = new Set();
@@ -489,7 +508,7 @@ export function generateArrangementOptions(targetQty, maxLayers = 5, unitBox = n
       const key = `${c}x${r}x${l}`;
       if (!seen.has(key)) {
         seen.add(key);
-        const opt = {
+        const opt: ArrangementOption = {
           cols: c,
           rows: r,
           layers: l,
@@ -534,7 +553,7 @@ export function generateArrangementOptions(targetQty, maxLayers = 5, unitBox = n
  * @returns {{ valid: boolean, status: string, statusLabel: string, fitsRotated?: boolean, actualNeeded?: Object, reason: string|null }}
  * 적합성 판정 결과 객체
  */
-export function validateArrangement(unitBox, containerBox, arrangement, gap = { w: 0, d: 0, h: 0 }) {
+export function validateArrangement(unitBox: Size3 | null | undefined, containerBox: Size3 | null | undefined, arrangement: any, gap: Size3 = { w: 0, d: 0, h: 0 }) {
   if (!unitBox || !containerBox || !arrangement) {
     return { valid: false, status: 'ng', statusLabel: '초과', reason: '치수 또는 배열 정보가 누락되었습니다.' };
   }
@@ -636,7 +655,7 @@ export function validateArrangement(unitBox, containerBox, arrangement, gap = { 
  * @param {Object} [gap={ w: 0, d: 0, h: 0 }] - 여유 공차(mm)
  * @returns {Object} `validateArrangement` 판정 결과 객체
  */
-export function validateInboxArrangement(unitBox, inbox, arrangement, gap = { w: 0, d: 0, h: 0 }) {
+export function validateInboxArrangement(unitBox: Size3 | null | undefined, inbox: Size3 | null | undefined, arrangement: any, gap: Size3 = { w: 0, d: 0, h: 0 }) {
   return validateArrangement(unitBox, inbox, arrangement, gap);
 }
 

@@ -24,11 +24,11 @@ export const MAX_CONCURRENT_UPLOADS = 3;
  * @returns {Promise<File>} 압축된 `File` 객체 또는 조건 미충족 시 원본 `File`
  */
 export const compressImageToWebP = async (
-    file, 
-    maxWidth = MAX_IMAGE_DIMENSION, 
-    maxHeight = MAX_IMAGE_DIMENSION, 
-    quality = IMAGE_QUALITY
-) => {
+    file: File, 
+    maxWidth: number = MAX_IMAGE_DIMENSION, 
+    maxHeight: number = MAX_IMAGE_DIMENSION, 
+    quality: number = IMAGE_QUALITY
+): Promise<File> => {
     // 1. 이미지가 아니거나 이미 100KB 이하의 소형 파일인 경우 원본 유지
     if (!file || !file.type || !file.type.startsWith('image/')) {
         return file;
@@ -41,13 +41,13 @@ export const compressImageToWebP = async (
         return file;
     }
 
-    return new Promise((resolve) => {
+    return new Promise<File>((resolve) => {
         try {
             const reader = new FileReader();
             reader.readAsDataURL(file);
             reader.onload = (event) => {
                 const img = new Image();
-                img.src = event.target.result;
+                img.src = event.target.result as string;
                 img.onload = () => {
                     let width = img.width;
                     let height = img.height;
@@ -140,11 +140,11 @@ export const optimizeImage = compressImageToWebP;
  * @returns {Promise<Array>} 입력 순서와 동일한 결과 배열 (개별 실패 시 `{ error }` 객체 저장)
  */
 export const runWithConcurrency = async (
-    items, 
-    fn, 
-    limit = MAX_CONCURRENT_UPLOADS, 
-    onProgress = null
-) => {
+    items: any[], 
+    fn: (item: any, index: number) => Promise<any>, 
+    limit: number = MAX_CONCURRENT_UPLOADS, 
+    onProgress: ((done: number, total: number) => void) | null = null
+): Promise<any[]> => {
     if (!items || items.length === 0) return [];
     const results = new Array(items.length);
     let currentIndex = 0;

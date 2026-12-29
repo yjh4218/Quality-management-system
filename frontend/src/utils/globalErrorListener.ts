@@ -10,12 +10,19 @@
 import { submitBugReport, getFormattedReporterInfo } from '../api';
 import { toast } from 'react-toastify';
 
+declare global {
+    interface Window {
+        __QMS_ACTIVE_PAGE__?: string;
+        __QMS_ERROR_LISTENER_INITIALIZED__?: boolean;
+    }
+}
+
 const reportedErrors = new Set();
 const ERROR_COOLDOWN_MS = 15000;
 const breadcrumbs = [];
 const MAX_BREADCRUMBS = 10;
 
-const detectEnvironment = () => {
+const detectEnvironment = (): "PROD" | "LOCAL" => {
     if (typeof window === 'undefined') return 'PROD';
     const host = window.location.hostname || '';
     return (host === 'localhost' || host === '127.0.0.1' || host.startsWith('192.168.')) ? 'LOCAL' : 'PROD';
@@ -28,7 +35,7 @@ const detectEnvironment = () => {
  * @param {string} [category='UI'] - 행동 분류 태그 (`'UI'`, `'CLICK'`, `'NAV'` 등)
  * @returns {void}
  */
-export const addBreadcrumb = (action, category = 'UI') => {
+export const addBreadcrumb = (action: string, category: string = 'UI'): void => {
     try {
         const time = new Date().toTimeString().split(' ')[0];
         breadcrumbs.push(`[${time}] [${category}] ${action}`);
@@ -40,7 +47,7 @@ export const addBreadcrumb = (action, category = 'UI') => {
     }
 };
 
-const isExtensionOrNoise = (errorMsg = '', stackTrace = '') => {
+const isExtensionOrNoise = (errorMsg: string = '', stackTrace: string = ''): boolean => {
     const text = `${errorMsg} ${stackTrace}`.toLowerCase();
     return (
         text.includes('chrome-extension://') ||
@@ -64,7 +71,7 @@ const isExtensionOrNoise = (errorMsg = '', stackTrace = '') => {
  * @param {string} [category='RUNTIME'] - 오류 분류 (`'RUNTIME'`, `'NETWORK'`, `'PROMISE'`)
  * @returns {Promise<void>}
  */
-export const reportGlobalError = async (errorMsg, stackTrace, source = 'Global JS Error', category = 'RUNTIME') => {
+export const reportGlobalError = async (errorMsg: string, stackTrace?: string, source: string = 'Global JS Error', category: string = 'RUNTIME'): Promise<void> => {
     if (!errorMsg || isExtensionOrNoise(errorMsg, stackTrace)) {
         return;
     }
@@ -118,7 +125,7 @@ export const reportGlobalError = async (errorMsg, stackTrace, source = 'Global J
  *
  * @returns {void}
  */
-export const initGlobalErrorListener = () => {
+export const initGlobalErrorListener = (): void => {
     if (typeof window === 'undefined' || window.__QMS_ERROR_LISTENER_INITIALIZED__) {
         return;
     }
@@ -146,7 +153,7 @@ export const initGlobalErrorListener = () => {
         try {
             const target = e.target;
             if (!target) return;
-            const btn = target.closest('button, a, [role="button"], input[type="submit"]');
+            const btn = (target as Element).closest<HTMLElement & { title: string }>('button, a, [role="button"], input[type="submit"]');
             if (btn) {
                 const label = (btn.innerText || btn.getAttribute('aria-label') || btn.title || btn.tagName).trim().slice(0, 40);
                 if (label) addBreadcrumb(`Click: "${label}"`, 'CLICK');

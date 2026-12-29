@@ -12,7 +12,7 @@ const tabStateMap = new Map();
  * @param {string} tabKey - MDI 탭 고유 키 (예: `'quality'`)
  * @returns {Object|null} 저장된 탭 상태 객체 (없거나 키가 유효하지 않으면 `null`)
  */
-export function getTabState(tabKey) {
+export function getTabState(tabKey: string) {
     // 1. 유효하지 않은 키 방어 후 문자열 키로 인메모리 상태 조회
     if (!tabKey) return null;
     return tabStateMap.get(String(tabKey)) || null;
@@ -25,7 +25,7 @@ export function getTabState(tabKey) {
  * @param {Object} patch - 병합할 상태 필드 객체
  * @returns {void}
  */
-export function setTabState(tabKey, patch) {
+export function setTabState(tabKey: string, patch: Record<string, unknown>): void {
     // 1. 유효성 검증 후 기존 상태와 병합(shallow merge)하여 저장
     if (!tabKey || !patch || typeof patch !== 'object') return;
     const key = String(tabKey);
@@ -39,7 +39,7 @@ export function setTabState(tabKey, patch) {
  * @param {string} tabKey - 삭제할 MDI 탭 고유 키
  * @returns {void}
  */
-export function clearTabState(tabKey) {
+export function clearTabState(tabKey: string): void {
     if (!tabKey) return;
     tabStateMap.delete(String(tabKey));
 }
@@ -49,6 +49,6 @@ export function clearTabState(tabKey) {
  *
  * @returns {void}
  */
-export function clearAllTabStates() {
+export function clearAllTabStates(): void {
     tabStateMap.clear();
 }

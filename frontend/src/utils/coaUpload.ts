@@ -1,6 +1,12 @@
 /** 성적서(COA) 첨부의 파일 검사와 URL 목록 갱신. 품질관리 화면과 입고 품질 대시보드가 함께 쓴다. */
 import { toast } from 'react-toastify';
 
+/** input change·drop 이벤트 */
+interface FileEventLike {
+    target?: EventTarget & { files?: FileList | null; value?: string };
+    dataTransfer?: { files?: FileList };
+}
+
 const MAX_SIZE = 10 * 1024 * 1024;
 
 /**
@@ -8,7 +14,7 @@ const MAX_SIZE = 10 * 1024 * 1024;
  *
  * @returns {{ file: File, resetInput: Function } | null} 파일이 없거나 검사에 걸리면 null
  */
-export function pickCoaFile(e) {
+export function pickCoaFile(e: any): { file: any; resetInput: () => void; } {
     const file = e?.target?.files?.[0] || e?.dataTransfer?.files?.[0] || (e instanceof File ? e : null);
     if (!file) return null;
 
@@ -37,7 +43,7 @@ export function pickCoaFile(e) {
 }
 
 /** 쉼표로 이은 URL 목록에 새 URL 을 붙인다. replaceIndex 가 범위 안이면 그 자리를 바꾼다. */
-export function addCoaUrl(current, fileUrl, replaceIndex) {
+export function addCoaUrl(current: string | null | undefined, fileUrl: string, replaceIndex?: number): string {
     const urls = current && typeof current === 'string'
         ? current.split(',').map(u => u.trim()).filter(Boolean)
         : [];

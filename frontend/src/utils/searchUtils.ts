@@ -11,7 +11,7 @@
  * @param {string|any} query 
  * @returns {string[]} 토큰 배열 (예: ['어성초', '250'])
  */
-export const splitSearchTokens = (query) => {
+export const splitSearchTokens = (query?: unknown): string[] => {
     if (query === null || query === undefined) return [];
     const str = String(query).trim().toLowerCase();
     if (!str) return [];
@@ -29,7 +29,7 @@ export const splitSearchTokens = (query) => {
  * @param {string|any} query 
  * @returns {boolean}
  */
-export const matchesAllTokens = (target, query) => {
+export const matchesAllTokens = (target: unknown, query: unknown): boolean => {
     // 1. 검색어 토큰 분리 (토큰이 없으면 전체 허용)
     const tokens = splitSearchTokens(query);
     if (tokens.length === 0) return true;
@@ -46,7 +46,7 @@ export const matchesAllTokens = (target, query) => {
  * @param {string|any} query - 검색어
  * @returns {boolean}
  */
-export const matchesMultiFieldTokens = (fieldsOrValues, query) => {
+export const matchesMultiFieldTokens = (fieldsOrValues: unknown, query: unknown): boolean => {
     // 1. 검색어 토큰 분리
     const tokens = splitSearchTokens(query);
     if (tokens.length === 0) return true;
@@ -81,7 +81,7 @@ export const matchesMultiFieldTokens = (fieldsOrValues, query) => {
  * @param {Object} customFieldExtractors - 필드별 커스텀 값 추출 함수 맵 (선택)
  * @returns {boolean}
  */
-export const matchesClassifiedCriteria = (item, criteriaMap = {}, customFieldExtractors = {}) => {
+export const matchesClassifiedCriteria = (item: Record<string, any> | null | undefined, criteriaMap: Record<string, unknown> = {}, customFieldExtractors: Record<string, (item: Record<string, any>) => unknown> = {}): boolean => {
     if (!item || typeof item !== 'object') return false;
     if (!criteriaMap || typeof criteriaMap !== 'object') return true;
 
@@ -90,7 +90,7 @@ export const matchesClassifiedCriteria = (item, criteriaMap = {}, customFieldExt
         const queryStr = String(queryVal).trim();
         if (!queryStr) continue;
 
-        let targetValue = '';
+        let targetValue: unknown = '';
         if (customFieldExtractors && typeof customFieldExtractors[key] === 'function') {
             targetValue = customFieldExtractors[key](item);
         } else {

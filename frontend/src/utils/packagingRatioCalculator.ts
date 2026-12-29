@@ -1,3 +1,34 @@
+/** 화면 입력값은 숫자나 문자열이 섞여 들어온다. */
+type Numeric = any;
+export interface ContainerInput {
+    shape?: string;
+    width?: Numeric;
+    depth?: Numeric;
+    height?: Numeric;
+    diameter?: Numeric;
+    capacity_ml?: Numeric;
+    quantity?: Numeric;
+}
+export interface BoxInput {
+    width?: Numeric;
+    depth?: Numeric;
+    height?: Numeric;
+}
+export interface SpaceRatioInput {
+    secondaryBox?: BoxInput | null;
+    primaryContainers?: ContainerInput[];
+    productCategory?: string;
+    chinaKValue?: number;
+    isElectricDeviceIncluded?: boolean;
+    taiwanCValue?: number;
+    packagingLayers?: number;
+    usesCompositePvcCushion?: boolean;
+    isParcel?: boolean;
+    isPerfume?: boolean;
+    useVoidFill?: boolean;
+    rulesMap?: Record<string, any>;
+}
+
 /**
  * @fileoverview 6개국(한국·중국·대만·유럽·미국·일본) 화장품 포장공간비율 및 과대포장 규제 판정 엔진
  * @description 1차 용기·2차 단상자 치수 기반 부피 계산, 국가별 법적 기준(한국 환경부 고시, 중국 GB 23350-2021,
@@ -10,7 +41,7 @@
  * @param {Object|null} container - 용기 정보 (`{ shape, width, depth, height, diameter, capacity_ml }`)
  * @returns {number} 산출된 부피 (mm³)
  */
-export const calculateSingleContainerVolume = (container) => {
+export const calculateSingleContainerVolume = (container?: ContainerInput | null): number => {
     if (!container) return 0;
 
     const { shape, width, depth, height, diameter, capacity_ml } = container;
@@ -46,7 +77,7 @@ export const calculateSingleContainerVolume = (container) => {
 };
 
 /** 비어 있거나 숫자가 아니면 1, 0 은 0. */
-const quantityOf = (c) => {
+const quantityOf = (c: ContainerInput): number => {
     const qty = parseInt(c.quantity, 10);
     return Number.isNaN(qty) ? 1 : qty;
 };
@@ -56,7 +87,7 @@ const quantityOf = (c) => {
  * @param {Array} containers - [{ ...container, quantity }]
  * @returns {number} 총 부피 (mm³)
  */
-export const calculateTotalContainersVolume = (containers) => {
+export const calculateTotalContainersVolume = (containers?: ContainerInput[] | null): number => {
     if (!Array.isArray(containers) || containers.length === 0) return 0;
 
     return containers.reduce((sum, c) => {
@@ -71,7 +102,7 @@ export const calculateTotalContainersVolume = (containers) => {
  * @param {Object} box - { width, depth, height } (mm)
  * @returns {number} 단상자 외형 부피 (mm³)
  */
-export const calculateBoxVolume = (box) => {
+export const calculateBoxVolume = (box?: BoxInput | null): number => {
     if (!box) return 0;
     const w = parseFloat(box.width) || 0;
     const d = parseFloat(box.depth) || 0;
@@ -89,7 +120,7 @@ export const calculateBoxVolume = (box) => {
  * @returns {{ recommendedWidth: number, recommendedLength: number, recommendedHeight: number, targetOuterVolume: number }|null}
  * 권장 치수 객체 (이미 합격이거나 입력이 유효하지 않으면 `null`)
  */
-export const shrinkBoxToFit = ({ secondaryBox, totalContentVolume, targetRatio = 10.0 }) => {
+export const shrinkBoxToFit = ({ secondaryBox, totalContentVolume, targetRatio = 10.0 }: { secondaryBox?: BoxInput | null; totalContentVolume?: number; targetRatio?: number }) => {
     const w = parseFloat(secondaryBox?.width) || 0;
     const d = parseFloat(secondaryBox?.depth) || 0;
     const h = parseFloat(secondaryBox?.height) || 0;
@@ -134,7 +165,7 @@ export const calculateAllCountrySpaceRatios = ({
     isPerfume = false,
     useVoidFill = false,
     rulesMap = {}
-}) => {
+}: SpaceRatioInput): any[] => {
     const boxVolume = calculateBoxVolume(secondaryBox);
     const totalContentVolume = calculateTotalContainersVolume(primaryContainers);
     const containerCount = primaryContainers.reduce((sum, c) => sum + quantityOf(c), 0);
@@ -155,7 +186,7 @@ export const calculateAllCountrySpaceRatios = ({
     // ==========================================
     // 1. 🇰🇷 한국 (Korea) - 법적 강제
     // ==========================================
-    const ruleVal = (key, fallback) => {
+    const ruleVal = (key: string, fallback: number) => {
         const r = rulesMap && rulesMap[key];
         return r && r.maxRatioPct != null ? Number(r.maxRatioPct) : fallback;
     };
@@ -444,7 +475,7 @@ export const calculateAllCountrySpaceRatios = ({
  * @param {boolean} [params.isCleansingProduct] - 세정류 제품 여부
  * @returns {Array<Object>} 축소 시뮬레이션 결과 배열
  */
-export const generateOptimizationSuggestions = ({ secondaryBox, primaryContainers, productCategory, isCleansingProduct }) => {
+export const generateOptimizationSuggestions = ({ secondaryBox, primaryContainers, productCategory, isCleansingProduct }: { secondaryBox?: BoxInput | null; primaryContainers?: ContainerInput[]; productCategory?: string; isCleansingProduct?: boolean }) => {
     const w = parseFloat(secondaryBox.width) || 0;
     const d = parseFloat(secondaryBox.depth) || 0;
     const h = parseFloat(secondaryBox.height) || 0;
@@ -456,7 +487,7 @@ export const generateOptimizationSuggestions = ({ secondaryBox, primaryContainer
     if (productCategory === 'CLEANSING' || isCleansingProduct) targetLimit = 15.0;
     else if (productCategory === 'SET' || primaryContainers.length > 1) targetLimit = 25.0;
 
-    const createSim = (wMod, dMod, hMod, label, icon) => {
+    const createSim = (wMod: number, dMod: number, hMod: number, label: string, icon: string) => {
         const newW = Math.round(w * wMod);
         const newD = Math.round(d * dMod);
         const newH = Math.round(h * hMod);

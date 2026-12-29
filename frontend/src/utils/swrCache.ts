@@ -1,3 +1,11 @@
+export interface CacheEntry {
+    data: any;
+    timestamp?: number;
+    ttl?: number;
+    expiresAt?: number;
+    isRevalidating?: boolean;
+}
+
 /**
  * @fileoverview QMS용 SWR(Stale-While-Revalidate) 인메모리 캐시 매니저
  * @description 최대 엔트리 수 기반 LRU 제거, TTL(Time-To-Live) 만료 판정,
@@ -11,6 +19,10 @@ class SwrCache {
     /**
      * @param {number} [maxEntries=120] - 캐시에 보관할 최대 엔트리 수
      */
+    declare cache: Map<string, CacheEntry>;
+    declare maxEntries: number;
+    declare listeners: Map<string, Set<(data?: unknown) => void>>;
+
     constructor(maxEntries = 120) {
         this.cache = new Map();
         this.maxEntries = maxEntries;
@@ -33,7 +45,7 @@ class SwrCache {
      * @param {string} key - 캐시 키
      * @returns {{ data: any, timestamp: number, ttl: number, isRevalidating: boolean }|null} 캐시 엔트리 또는 `null`
      */
-    get(key) {
+    get(key: string) {
         const entry = this.cache.get(key);
         if (!entry) return null;
 
@@ -51,7 +63,7 @@ class SwrCache {
      * @param {number} [ttl=30000] - 유효 기간(ms, 기본 30초)
      * @returns {{ data: any, timestamp: number, ttl: number, isRevalidating: boolean }} 저장된 캐시 엔트리
      */
-    set(key, data, ttl = 30000) {
+    set(key: string, data: unknown, ttl: number = 30000) {
         // 1. 기존 키 갱신 또는 최대 엔트리 초과 시 가장 오래된(LRU) 항목 제거
         if (this.cache.has(key)) {
             this.cache.delete(key);
@@ -77,7 +89,7 @@ class SwrCache {
      * @param {Object|null} entry - 캐시 엔트리 객체
      * @returns {boolean} 만료되었거나 엔트리가 없으면 `true`
      */
-    isStale(entry) {
+    isStale(entry?: CacheEntry | null) {
         if (!entry) return true;
         return Date.now() - entry.timestamp > entry.ttl;
     }
@@ -89,7 +101,7 @@ class SwrCache {
      * @param {boolean} isRevalidating - 재검증 진행 여부
      * @returns {void}
      */
-    setRevalidating(key, isRevalidating) {
+    setRevalidating(key: string, isRevalidating: boolean) {
         const entry = this.cache.get(key);
         if (entry) {
             entry.isRevalidating = isRevalidating;
@@ -102,7 +114,7 @@ class SwrCache {
      * @param {string} key - 삭제할 캐시 키
      * @returns {void}
      */
-    invalidate(key) {
+    invalidate(key: string) {
         this.cache.delete(key);
     }
 
@@ -113,7 +125,7 @@ class SwrCache {
      * @param {string} prefix - 무효화할 키 프리픽스
      * @returns {void}
      */
-    invalidateByPrefix(prefix) {
+    invalidateByPrefix(prefix: string) {
         if (!prefix) return;
         let count = 0;
         // URL 경계('', '?', '/', '_')를 기준으로 정확히 매칭되는 캐시만 일괄 삭제
@@ -139,7 +151,7 @@ class SwrCache {
         console.debug('[SWR] Cleared all in-memory cache');
     }
 
-    has(key) {
+    has(key: string) {
         return this.cache.has(key);
     }
 

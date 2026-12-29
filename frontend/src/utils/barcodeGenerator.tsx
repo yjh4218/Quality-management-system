@@ -29,7 +29,7 @@ const CODE128_PATTERNS = [
  * @param {boolean} [options.showText=false] - 하단 사람이 읽을 수 있는 텍스트 표시 여부
  * @returns {JSX.Element|null} 생성된 `<svg>` 엘리먼트 (유효하지 않은 입력 시 `null`)
  */
-export function generateCode128Svg(text, { height = 40, barWidth = 1.6, showText = false } = {}) {
+export function generateCode128Svg(text: string, { height = 40, barWidth = 1.6, showText = false }: { height?: number; barWidth?: number; showText?: boolean } = {}) {
     // 1. 입력 문자열 정규화 (빈 문자열이면 null 반환)
     if (!text || typeof text !== 'string') return null;
     const cleanText = text.trim();

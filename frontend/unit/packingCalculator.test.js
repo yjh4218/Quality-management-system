@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getPIValues, validateArrangement } from '../src/utils/packingCalculator.js';
+import { getPIValues, validateArrangement } from '../src/utils/packingCalculator.ts';
 
 describe('getPIValues', () => {
   it('1100 x 1100 팔레트의 한계값', () => {

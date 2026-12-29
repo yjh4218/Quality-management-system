@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calcAllPalletPatterns, check4Pin, check8Pin, checkGrid } from '../src/utils/packingCalculator.js';
+import { calcAllPalletPatterns, check4Pin, check8Pin, checkGrid } from '../src/utils/packingCalculator.ts';
 
 // 팔레트 크기를 넘기지 않았을 때 1100 x 1100 으로 계산하는지 고정한다.
 const boxes = [];
